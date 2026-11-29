@@ -4,19 +4,25 @@
 /**
  * MedOrbits Local Agent
  * File: /local-agent/src/index.js
- * Version: 1.0.0
- *
- * Purpose:
- *   Initialize the local agent, validate configuration, register approved
- *   tasks, and coordinate repository checks and backup operations.
- *
- * Security:
- *   - No arbitrary shell-command execution.
- *   - No automatic deletion or overwriting of existing files.
- *   - Repository operations must remain within the configured root.
- *   - Optional tasks must fail independently where safe.
+ * Version: 1.2.0
  *
  * Runtime: Node.js 20+
+ *
+ * Features:
+ * - Validated configuration
+ * - Repository-root path confinement
+ * - Registered task execution
+ * - Concurrency limits and cancellation
+ * - Task timeouts
+ * - Repository status and file inspection
+ * - JSON validation
+ * - Controlled backup-script execution
+ *
+ * Security:
+ * - No arbitrary command execution API
+ * - No automatic file deletion or overwriting
+ * - Repository paths are confined to the configured root
+ * - Sensitive log metadata is redacted
  */
 
 const fs = require('node:fs');
@@ -25,7 +31,7 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
-const VERSION = '1.0.0';
+const VERSION = '1.2.0';
 const SERVICE_NAME = 'medorbits-local-agent';
 
 const DEFAULT_CONFIG = Object.freeze({
@@ -35,7 +41,11 @@ const DEFAULT_CONFIG = Object.freeze({
   maxConcurrentTasks: 2,
   continueOnIndependentFailure: true,
   backupScript: 'local-agent/agent-backup/agent-backup.sh',
-  allowExternalPaths: false
+  allowExternalPaths: false,
+  maxInspectBytes: 1024 * 1024,
+  maxJsonBytes: 5 * 1024 * 1024,
+  maxJsonFiles: 100,
+  maxBackupOutputBytes: 64 * 1024
 });
 
 const VALID_LOG_LEVELS = new Set([
@@ -62,6 +72,9 @@ const LOG_PRIORITY = Object.freeze({
   error: 40
 });
 
+const SENSITIVE_KEY_PATTERN =
+  /token|password|secret|credential|authorization|private.?key|api.?key|cookie/i;
+
 class AgentError extends Error {
   constructor(message, code = 'AGENT_ERROR', options = {}) {
     super(message, options);
@@ -70,26 +83,81 @@ class AgentError extends Error {
   }
 }
 
+function isPlainObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function sanitizeMetadata(metadata) {
+  if (!isPlainObject(metadata)) {
+    return {};
+  }
+
+  const result = {};
+
+  for (const [key, value] of Object.entries(metadata)) {
+    if (SENSITIVE_KEY_PATTERN.test(key)) {
+      result[key] = '[REDACTED]';
+      continue;
+    }
+
+    if (
+      value === null ||
+      typeof value === 'string' ||
+      typeof value === 'boolean'
+    ) {
+      result[key] = value;
+    } else if (typeof value === 'number') {
+      result[key] = Number.isFinite(value) ? value : '[NON-FINITE]';
+    } else if (Array.isArray(value)) {
+      result[key] = value.slice(0, 50).map((item) => {
+        if (
+          item === null ||
+          ['string', 'number', 'boolean'].includes(typeof item)
+        ) {
+          return item;
+        }
+
+        return '[NON-PRIMITIVE]';
+      });
+    } else {
+      result[key] = '[NON-PRIMITIVE]';
+    }
+  }
+
+  return result;
+}
+
 function createLogger(level = 'info') {
-  const threshold = LOG_PRIORITY[level] ?? LOG_PRIORITY.info;
+  if (!VALID_LOG_LEVELS.has(level)) {
+    throw new AgentError('Invalid logger level.', 'INVALID_LOG_LEVEL');
+  }
+
+  const threshold = LOG_PRIORITY[level];
 
   function write(severity, message, metadata = {}) {
-    if (LOG_PRIORITY[severity] < threshold) return;
+    if (LOG_PRIORITY[severity] < threshold) {
+      return;
+    }
 
     const entry = {
       timestamp: new Date().toISOString(),
       service: SERVICE_NAME,
       severity,
-      message: String(message),
-      ...sanitizeMetadata(metadata)
+      message: String(message).slice(0, 2000),
+      metadata: sanitizeMetadata(metadata)
     };
 
-    const output = JSON.stringify(entry);
+    const output = `${JSON.stringify(entry)}\n`;
 
     if (severity === 'error') {
-      process.stderr.write(`${output}\n`);
+      process.stderr.write(output);
     } else {
-      process.stdout.write(`${output}\n`);
+      process.stdout.write(output);
     }
   }
 
@@ -101,64 +169,74 @@ function createLogger(level = 'info') {
   });
 }
 
-function sanitizeMetadata(metadata) {
-  if (!metadata || typeof metadata !== 'object') return {};
-
-  const result = {};
-  const sensitivePattern =
-    /token|password|secret|credential|authorization|private.?key|api.?key/i;
-
-  for (const [key, value] of Object.entries(metadata)) {
-    if (sensitivePattern.test(key)) {
-      result[key] = '[REDACTED]';
-      continue;
-    }
-
-    if (
-      value === null ||
-      typeof value === 'string' ||
-      typeof value === 'number' ||
-      typeof value === 'boolean'
-    ) {
-      result[key] = value;
-    } else if (Array.isArray(value)) {
-      result[key] = value.slice(0, 50).map((item) => {
-        if (
-          item === null ||
-          ['string', 'number', 'boolean'].includes(typeof item)
-        ) {
-          return item;
-        }
-        return '[NON-PRIMITIVE]';
-      });
-    } else {
-      result[key] = '[NON-PRIMITIVE]';
-    }
+function validateInteger(value, name, min, max) {
+  if (
+    !Number.isSafeInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    throw new AgentError(
+      `${name} must be an integer between ${min} and ${max}.`,
+      'INVALID_CONFIGURATION'
+    );
   }
 
-  return result;
+  return value;
+}
+
+function isInsideRoot(root, candidate) {
+  const relative = path.relative(root, candidate);
+
+  return (
+    relative === '' ||
+    (
+      relative !== '..' &&
+      !relative.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relative)
+    )
+  );
 }
 
 function loadConfiguration(environment = process.env) {
-  const repositoryRoot = path.resolve(
-    environment.MEDORBITS_REPO_ROOT || DEFAULT_CONFIG.repositoryRoot
+  if (!isPlainObject(environment)) {
+    throw new AgentError(
+      'Environment configuration must be a plain object.',
+      'INVALID_CONFIGURATION'
+    );
+  }
+
+  const requestedRoot = path.resolve(
+    String(
+      environment.MEDORBITS_REPO_ROOT ||
+      DEFAULT_CONFIG.repositoryRoot
+    )
   );
+
+  let rootStat;
+
+  try {
+    rootStat = fs.statSync(requestedRoot);
+  } catch (error) {
+    throw new AgentError(
+      'Configured repository root does not exist or is inaccessible.',
+      'REPOSITORY_NOT_FOUND',
+      { cause: error }
+    );
+  }
+
+  if (!rootStat.isDirectory()) {
+    throw new AgentError(
+      'Configured repository root is not a directory.',
+      'INVALID_REPOSITORY_ROOT'
+    );
+  }
+
+  const repositoryRoot = fs.realpathSync(requestedRoot);
 
   const logLevel = String(
     environment.MEDORBITS_AGENT_LOG_LEVEL ||
     DEFAULT_CONFIG.logLevel
   ).toLowerCase();
-
-  const timeoutRaw = environment.MEDORBITS_AGENT_TIMEOUT_MS;
-  const concurrencyRaw = environment.MEDORBITS_AGENT_MAX_CONCURRENCY;
-
-  const taskTimeoutMs = timeoutRaw === undefined
-    ? DEFAULT_CONFIG.taskTimeoutMs
-    : Number(timeoutRaw);
-
-  const maxConcurrentTasks = concurrencyRaw === undefined
-    ? DEFAULT_CONFIG.maxConcurrentTasks
-    : Number(concurrencyRaw);
 
   if (!VALID_LOG_LEVELS.has(logLevel)) {
     throw new AgentError(
@@ -167,45 +245,27 @@ function loadConfiguration(environment = process.env) {
     );
   }
 
-  if (
-    !Number.isSafeInteger(taskTimeoutMs) ||
-    taskTimeoutMs < 1000 ||
-    taskTimeoutMs > 3600000
-  ) {
-    throw new AgentError(
-      'Task timeout must be between 1000 and 3600000 milliseconds.',
-      'INVALID_CONFIGURATION'
-    );
-  }
+  const taskTimeoutMs = validateInteger(
+    environment.MEDORBITS_AGENT_TIMEOUT_MS === undefined
+      ? DEFAULT_CONFIG.taskTimeoutMs
+      : Number(environment.MEDORBITS_AGENT_TIMEOUT_MS),
+    'Task timeout',
+    1000,
+    3600000
+  );
 
-  if (
-    !Number.isSafeInteger(maxConcurrentTasks) ||
-    maxConcurrentTasks < 1 ||
-    maxConcurrentTasks > 16
-  ) {
-    throw new AgentError(
-      'Maximum concurrency must be between 1 and 16.',
-      'INVALID_CONFIGURATION'
-    );
-  }
-
-  if (!fs.existsSync(repositoryRoot)) {
-    throw new AgentError(
-      'Configured repository root does not exist.',
-      'REPOSITORY_NOT_FOUND'
-    );
-  }
-
-  if (!fs.statSync(repositoryRoot).isDirectory()) {
-    throw new AgentError(
-      'Configured repository root is not a directory.',
-      'INVALID_REPOSITORY_ROOT'
-    );
-  }
+  const maxConcurrentTasks = validateInteger(
+    environment.MEDORBITS_AGENT_MAX_CONCURRENCY === undefined
+      ? DEFAULT_CONFIG.maxConcurrentTasks
+      : Number(environment.MEDORBITS_AGENT_MAX_CONCURRENCY),
+    'Maximum concurrency',
+    1,
+    16
+  );
 
   return Object.freeze({
     ...DEFAULT_CONFIG,
-    repositoryRoot: fs.realpathSync(repositoryRoot),
+    repositoryRoot,
     logLevel,
     taskTimeoutMs,
     maxConcurrentTasks,
@@ -214,45 +274,141 @@ function loadConfiguration(environment = process.env) {
   });
 }
 
+function validateAgentConfig(config) {
+  if (!isPlainObject(config)) {
+    throw new AgentError(
+      'Agent configuration must be a plain object.',
+      'INVALID_CONFIGURATION'
+    );
+  }
+
+  const root = path.resolve(String(config.repositoryRoot || ''));
+
+  let realRoot;
+
+  try {
+    realRoot = fs.realpathSync(root);
+  } catch (error) {
+    throw new AgentError(
+      'Agent repository root is invalid.',
+      'INVALID_REPOSITORY_ROOT',
+      { cause: error }
+    );
+  }
+
+  if (!fs.statSync(realRoot).isDirectory()) {
+    throw new AgentError(
+      'Agent repository root must be a directory.',
+      'INVALID_REPOSITORY_ROOT'
+    );
+  }
+
+  if (!VALID_LOG_LEVELS.has(config.logLevel)) {
+    throw new AgentError(
+      'Invalid agent log level.',
+      'INVALID_CONFIGURATION'
+    );
+  }
+
+  const validated = {
+    ...DEFAULT_CONFIG,
+    ...config,
+    repositoryRoot: realRoot
+  };
+
+  validateInteger(
+    validated.taskTimeoutMs,
+    'Task timeout',
+    1000,
+    3600000
+  );
+
+  validateInteger(
+    validated.maxConcurrentTasks,
+    'Maximum concurrency',
+    1,
+    16
+  );
+
+  validateInteger(
+    validated.maxInspectBytes,
+    'Maximum inspection size',
+    1,
+    50 * 1024 * 1024
+  );
+
+  validateInteger(
+    validated.maxJsonBytes,
+    'Maximum JSON size',
+    1,
+    50 * 1024 * 1024
+  );
+
+  validateInteger(
+    validated.maxJsonFiles,
+    'Maximum JSON file count',
+    1,
+    500
+  );
+
+  validateInteger(
+    validated.maxBackupOutputBytes,
+    'Maximum backup output size',
+    1024,
+    1024 * 1024
+  );
+
+  if (
+    typeof validated.backupScript !== 'string' ||
+    validated.backupScript.trim() === ''
+  ) {
+    throw new AgentError(
+      'Backup script path must be a non-empty relative path.',
+      'INVALID_CONFIGURATION'
+    );
+  }
+
+  return Object.freeze(validated);
+}
+
+/**
+ * Resolves a relative path while checking the nearest existing ancestor.
+ * This is a path-confinement check, not a complete defence against
+ * filesystem races. Sensitive operations also perform lstat/open checks.
+ */
 function resolveInsideRoot(root, requestedPath) {
-  if (typeof requestedPath !== 'string' || requestedPath.trim() === '') {
+  if (
+    typeof requestedPath !== 'string' ||
+    requestedPath.trim() === '' ||
+    requestedPath.includes('\0')
+  ) {
     throw new AgentError(
-      'A non-empty relative path is required.',
+      'A valid non-empty relative path is required.',
       'INVALID_PATH'
     );
   }
 
-  if (requestedPath.includes('\0')) {
+  if (
+    path.isAbsolute(requestedPath) ||
+    path.win32.isAbsolute(requestedPath) ||
+    requestedPath.includes('\\')
+  ) {
     throw new AgentError(
-      'Null bytes are not permitted in paths.',
-      'INVALID_PATH'
-    );
-  }
-
-  if (path.isAbsolute(requestedPath)) {
-    throw new AgentError(
-      'Absolute paths are not permitted.',
+      'Absolute paths and backslash paths are not permitted.',
       'PATH_NOT_ALLOWED'
     );
   }
 
   const resolvedRoot = fs.realpathSync(root);
   const candidate = path.resolve(resolvedRoot, requestedPath);
-  const relative = path.relative(resolvedRoot, candidate);
 
-  if (
-    relative === '..' ||
-    relative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relative)
-  ) {
+  if (!isInsideRoot(resolvedRoot, candidate)) {
     throw new AgentError(
       'Path escapes the configured repository root.',
       'PATH_NOT_ALLOWED'
     );
   }
 
-  // Existing paths must resolve to a location inside the root.
-  // For nonexistent paths, inspect the nearest existing parent.
   let existing = candidate;
 
   while (!fs.existsSync(existing)) {
@@ -269,13 +425,8 @@ function resolveInsideRoot(root, requestedPath) {
   }
 
   const realExisting = fs.realpathSync(existing);
-  const realRelative = path.relative(resolvedRoot, realExisting);
 
-  if (
-    realRelative === '..' ||
-    realRelative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(realRelative)
-  ) {
+  if (!isInsideRoot(resolvedRoot, realExisting)) {
     throw new AgentError(
       'Path resolves outside the configured repository root.',
       'PATH_NOT_ALLOWED'
@@ -285,27 +436,114 @@ function resolveInsideRoot(root, requestedPath) {
   return candidate;
 }
 
-function getRepositoryMetadata(config) {
-  const root = config.repositoryRoot;
-  const packagePath = path.join(root, 'package.json');
+function openRegularFile(filePath, maxBytes) {
+  let descriptor;
 
+  try {
+    const noFollow = fs.constants.O_NOFOLLOW || 0;
+
+    descriptor = fs.openSync(
+      filePath,
+      fs.constants.O_RDONLY | noFollow
+    );
+
+    const stat = fs.fstatSync(descriptor);
+
+    if (!stat.isFile()) {
+      throw new AgentError(
+        'Target must be a regular file.',
+        'UNSAFE_FILE'
+      );
+    }
+
+    if (stat.size > maxBytes) {
+      throw new AgentError(
+        `File exceeds the ${maxBytes}-byte limit.`,
+        'FILE_TOO_LARGE'
+      );
+    }
+
+    return { descriptor, stat };
+  } catch (error) {
+    if (descriptor !== undefined) {
+      fs.closeSync(descriptor);
+    }
+
+    if (error instanceof AgentError) {
+      throw error;
+    }
+
+    if (error.code === 'ELOOP') {
+      throw new AgentError(
+        'Symbolic links are not permitted for this file.',
+        'UNSAFE_FILE',
+        { cause: error }
+      );
+    }
+
+    throw new AgentError(
+      'Unable to safely open the requested file.',
+      'FILE_READ_ERROR',
+      { cause: error }
+    );
+  }
+}
+
+function readRegularFile(filePath, maxBytes) {
+  const { descriptor, stat } = openRegularFile(filePath, maxBytes);
+
+  try {
+    const chunks = [];
+    const buffer = Buffer.alloc(64 * 1024);
+    let total = 0;
+
+    while (true) {
+      const bytesRead = fs.readSync(
+        descriptor,
+        buffer,
+        0,
+        buffer.length,
+        null
+      );
+
+      if (bytesRead === 0) {
+        break;
+      }
+
+      total += bytesRead;
+
+      if (total > maxBytes) {
+        throw new AgentError(
+          'File exceeded the permitted read size.',
+          'FILE_TOO_LARGE'
+        );
+      }
+
+      chunks.push(Buffer.from(buffer.subarray(0, bytesRead)));
+    }
+
+    return {
+      data: Buffer.concat(chunks),
+      stat
+    };
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+function getRepositoryMetadata(config) {
+  const packagePath = path.join(config.repositoryRoot, 'package.json');
   let packageInfo = null;
 
   if (fs.existsSync(packagePath)) {
     try {
-      const stat = fs.lstatSync(packagePath);
+      const { data } = readRegularFile(packagePath, 1024 * 1024);
+      packageInfo = JSON.parse(data.toString('utf8'));
 
-      if (!stat.isFile() || stat.isSymbolicLink()) {
-        throw new AgentError(
-          'package.json must be a regular file.',
-          'UNSAFE_FILE'
-        );
+      if (!isPlainObject(packageInfo)) {
+        throw new Error('Package metadata must be a JSON object.');
       }
-
-      packageInfo = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
     } catch (error) {
-      if (error instanceof AgentError) throw error;
-
       throw new AgentError(
         'Unable to read valid package metadata.',
         'INVALID_PACKAGE_METADATA',
@@ -314,17 +552,28 @@ function getRepositoryMetadata(config) {
     }
   }
 
+  const gitPath = path.join(config.repositoryRoot, '.git');
+  let gitMetadataFound = false;
+
+  try {
+    const stat = fs.lstatSync(gitPath);
+    gitMetadataFound = stat.isDirectory() || stat.isFile();
+  } catch {
+    gitMetadataFound = false;
+  }
+
   return {
-    root,
+    root: config.repositoryRoot,
     packageName:
-      packageInfo && typeof packageInfo.name === 'string'
+      typeof packageInfo?.name === 'string'
         ? packageInfo.name
         : null,
     packageVersion:
-      packageInfo && typeof packageInfo.version === 'string'
+      typeof packageInfo?.version === 'string'
         ? packageInfo.version
         : null,
     packageJsonFound: packageInfo !== null,
+    gitMetadataFound,
     nodeVersion: process.version,
     platform: process.platform,
     architecture: process.arch
@@ -333,8 +582,8 @@ function getRepositoryMetadata(config) {
 
 class TaskRunner {
   constructor(config, logger) {
-    this.config = config;
-    this.logger = logger;
+    this.config = validateAgentConfig(config);
+    this.logger = logger || createLogger(this.config.logLevel);
     this.handlers = new Map();
     this.activeTasks = new Map();
   }
@@ -364,10 +613,21 @@ class TaskRunner {
       );
     }
 
+    const timeoutMs = options.timeoutMs === undefined
+      ? this.config.taskTimeoutMs
+      : validateInteger(
+          options.timeoutMs,
+          'Task handler timeout',
+          1,
+          3600000
+        );
+
     this.handlers.set(taskType, Object.freeze({
       handler,
-      timeoutMs: options.timeoutMs || this.config.taskTimeoutMs
+      timeoutMs
     }));
+
+    return this;
   }
 
   async run(taskType, parameters = {}) {
@@ -393,15 +653,11 @@ class TaskRunner {
       return result;
     }
 
-    if (
-      !parameters ||
-      typeof parameters !== 'object' ||
-      Array.isArray(parameters)
-    ) {
+    if (!isPlainObject(parameters)) {
       result.status = 'failed';
       result.error = {
         code: 'INVALID_TASK_PARAMETERS',
-        message: 'Task parameters must be a JSON object.'
+        message: 'Task parameters must be a plain JSON object.'
       };
       return result;
     }
@@ -415,65 +671,115 @@ class TaskRunner {
       return result;
     }
 
-    result.status = 'running';
-    result.startedAt = new Date().toISOString();
-
     const controller = new AbortController();
 
-    this.activeTasks.set(taskId, {
+    let resolveCancellation;
+
+    const cancellationPromise = new Promise((resolve) => {
+      resolveCancellation = resolve;
+    });
+
+    const task = {
+      taskId,
       taskType,
       controller,
-      startedAt: Date.now()
-    });
+      startedAt: Date.now(),
+      cancel: (reason = 'Task cancelled.') => {
+        if (controller.signal.aborted) {
+          return false;
+        }
+
+        controller.abort(
+          new AgentError(reason, 'TASK_CANCELLED')
+        );
+
+        resolveCancellation({
+          type: 'cancelled',
+          error: new AgentError(reason, 'TASK_CANCELLED')
+        });
+
+        return true;
+      }
+    };
+
+    this.activeTasks.set(taskId, task);
+
+    result.status = 'running';
+    result.startedAt = new Date().toISOString();
 
     this.logger.info('Task started.', { taskId, taskType });
 
     let timeout;
 
     try {
-      const timeoutPromise = new Promise((_, reject) => {
+      const timeoutPromise = new Promise((resolve) => {
         timeout = setTimeout(() => {
-          controller.abort();
-
-          reject(new AgentError(
+          const error = new AgentError(
             'Task exceeded its execution time limit.',
             'TASK_TIMEOUT'
-          ));
+          );
+
+          controller.abort(error);
+
+          resolve({
+            type: 'timed_out',
+            error
+          });
         }, registered.timeoutMs);
       });
 
-      const handlerPromise = Promise.resolve().then(() =>
-        registered.handler({
+      const handlerPromise = Promise.resolve()
+        .then(() => registered.handler({
           taskId,
           parameters,
           config: this.config,
           signal: controller.signal
-        })
-      );
+        }))
+        .then(
+          (data) => ({ type: 'succeeded', data }),
+          (error) => ({ type: 'failed', error })
+        );
 
-      result.data = await Promise.race([
+      const outcome = await Promise.race([
         handlerPromise,
-        timeoutPromise
+        timeoutPromise,
+        cancellationPromise
       ]);
 
-      result.status = 'succeeded';
-    } catch (error) {
-      result.status = error.code === 'TASK_TIMEOUT'
-        ? 'timed_out'
-        : 'failed';
+      if (outcome.type === 'succeeded') {
+        result.status = 'succeeded';
+        result.data = outcome.data;
+      } else {
+        const error = outcome.error || new Error('Task failed.');
 
+        result.status = outcome.type === 'timed_out'
+          ? 'timed_out'
+          : outcome.type === 'cancelled'
+            ? 'cancelled'
+            : 'failed';
+
+        result.error = {
+          code: error.code || 'TASK_FAILED',
+          message: error.code
+            ? String(error.message).slice(0, 1000)
+            : 'Task failed. See sanitized logs for diagnostics.'
+        };
+
+        this.logger.error('Task failed.', {
+          taskId,
+          taskType,
+          errorCode: result.error.code,
+          status: result.status
+        });
+      }
+    } catch (error) {
+      result.status = 'failed';
       result.error = {
         code: error.code || 'TASK_FAILED',
         message: error.code
-          ? error.message
+          ? String(error.message).slice(0, 1000)
           : 'Task failed. See sanitized logs for diagnostics.'
       };
-
-      this.logger.error('Task failed.', {
-        taskId,
-        taskType,
-        errorCode: result.error.code
-      });
     } finally {
       clearTimeout(timeout);
       this.activeTasks.delete(taskId);
@@ -489,17 +795,6 @@ class TaskRunner {
     return result;
   }
 
-  getStatus() {
-    return {
-      registeredTaskTypes: [...this.handlers.keys()].sort(),
-      activeTasks: [...this.activeTasks.entries()].map(([taskId, task]) => ({
-        taskId,
-        taskType: task.taskType,
-        runningForMs: Date.now() - task.startedAt
-      }))
-    };
-  }
-
   async cancel(taskId) {
     const task = this.activeTasks.get(taskId);
 
@@ -507,14 +802,44 @@ class TaskRunner {
       return false;
     }
 
-    task.controller.abort();
-    return true;
+    return task.cancel();
+  }
+
+  getStatus() {
+    return {
+      registeredTaskTypes: [...this.handlers.keys()].sort(),
+      activeTasks: [...this.activeTasks.values()].map((task) => ({
+        taskId: task.taskId,
+        taskType: task.taskType,
+        runningForMs: Date.now() - task.startedAt
+      }))
+    };
   }
 }
 
 function createAgent(options = {}) {
-  const config = options.config || loadConfiguration();
+  if (!isPlainObject(options)) {
+    throw new AgentError(
+      'Agent options must be a plain object.',
+      'INVALID_OPTIONS'
+    );
+  }
+
+  const config = validateAgentConfig(
+    options.config || loadConfiguration()
+  );
+
   const logger = options.logger || createLogger(config.logLevel);
+
+  for (const method of ['debug', 'info', 'warn', 'error']) {
+    if (typeof logger[method] !== 'function') {
+      throw new AgentError(
+        `Logger must implement ${method}().`,
+        'INVALID_LOGGER'
+      );
+    }
+  }
+
   const runner = new TaskRunner(config, logger);
 
   runner.register('agent.status', async () => ({
@@ -527,242 +852,277 @@ function createAgent(options = {}) {
     tasks: runner.getStatus()
   }));
 
-  runner.register('repository.status', async () => {
-    const metadata = getRepositoryMetadata(config);
+  runner.register('repository.status', async () => (
+    getRepositoryMetadata(config)
+  ));
 
-    let gitAvailable = false;
-
-    try {
-      const gitDirectory = path.join(config.repositoryRoot, '.git');
-      gitAvailable = fs.existsSync(gitDirectory);
-    } catch {
-      gitAvailable = false;
-    }
-
-    return {
-      ...metadata,
-      gitMetadataFound: gitAvailable
-    };
-  });
-
-  runner.register('repository.inspect-file', async ({ parameters }) => {
-    if (typeof parameters.path !== 'string') {
-      throw new AgentError(
-        'Provide a relative file path.',
-        'INVALID_PARAMETERS'
-      );
-    }
-
-    const filePath = resolveInsideRoot(
-      config.repositoryRoot,
-      parameters.path
-    );
-
-    const stat = fs.lstatSync(filePath);
-
-    if (!stat.isFile() || stat.isSymbolicLink()) {
-      throw new AgentError(
-        'Only regular, non-symlink files can be inspected.',
-        'UNSAFE_FILE'
-      );
-    }
-
-    const maxBytes = 1024 * 1024;
-
-    if (stat.size > maxBytes) {
-      throw new AgentError(
-        'File exceeds the 1 MiB inspection limit.',
-        'FILE_TOO_LARGE'
-      );
-    }
-
-    return {
-      path: path.relative(config.repositoryRoot, filePath),
-      sizeBytes: stat.size,
-      modifiedAt: stat.mtime.toISOString(),
-      extension: path.extname(filePath),
-      sha256: crypto
-        .createHash('sha256')
-        .update(fs.readFileSync(filePath))
-        .digest('hex')
-    };
-  });
-
-  runner.register('repository.validate-json', async ({ parameters }) => {
-    const requestedPaths = parameters.paths;
-
-    if (
-      !Array.isArray(requestedPaths) ||
-      requestedPaths.length === 0 ||
-      requestedPaths.length > 100
-    ) {
-      throw new AgentError(
-        'Provide between 1 and 100 JSON file paths.',
-        'INVALID_PARAMETERS'
-      );
-    }
-
-    const results = [];
-
-    for (const relativePath of requestedPaths) {
-      try {
-        const filePath = resolveInsideRoot(
-          config.repositoryRoot,
-          relativePath
+  runner.register(
+    'repository.inspect-file',
+    async ({ parameters }) => {
+      if (typeof parameters.path !== 'string') {
+        throw new AgentError(
+          'Provide a relative file path.',
+          'INVALID_PARAMETERS'
         );
-
-        const stat = fs.lstatSync(filePath);
-
-        if (!stat.isFile() || stat.isSymbolicLink()) {
-          throw new AgentError(
-            'Target must be a regular, non-symlink file.',
-            'UNSAFE_FILE'
-          );
-        }
-
-        if (stat.size > 5 * 1024 * 1024) {
-          throw new AgentError(
-            'JSON file exceeds the 5 MiB validation limit.',
-            'FILE_TOO_LARGE'
-          );
-        }
-
-        JSON.parse(fs.readFileSync(filePath, 'utf8'));
-
-        results.push({
-          path: relativePath,
-          valid: true
-        });
-      } catch (error) {
-        results.push({
-          path: String(relativePath),
-          valid: false,
-          errorCode: error.code || 'INVALID_JSON',
-          message: error.code
-            ? error.message
-            : 'JSON parsing failed.'
-        });
-      }
-    }
-
-    const passed = results.filter((item) => item.valid).length;
-    const failed = results.length - passed;
-
-    return {
-      status: failed === 0 ? 'passed' : 'failed',
-      total: results.length,
-      passed,
-      failed,
-      results
-    };
-  });
-
-  runner.register('backup.create', async ({ parameters, signal }) => {
-    const scope = parameters.scope || 'local-agent';
-
-    if (!['local-agent', 'repository'].includes(scope)) {
-      throw new AgentError(
-        'Backup scope must be local-agent or repository.',
-        'INVALID_BACKUP_SCOPE'
-      );
-    }
-
-    const scriptPath = resolveInsideRoot(
-      config.repositoryRoot,
-      config.backupScript
-    );
-
-    const stat = fs.lstatSync(scriptPath);
-
-    if (!stat.isFile() || stat.isSymbolicLink()) {
-      throw new AgentError(
-        'Backup script must be a regular, non-symlink file.',
-        'UNSAFE_BACKUP_SCRIPT'
-      );
-    }
-
-    const args = scope === 'repository'
-      ? ['backup', '--full']
-      : ['backup'];
-
-    return await new Promise((resolve, reject) => {
-      if (signal.aborted) {
-        reject(new AgentError('Backup cancelled.', 'TASK_CANCELLED'));
-        return;
       }
 
-      const child = spawn('/bin/bash', [scriptPath, ...args], {
-        cwd: config.repositoryRoot,
-        env: {
-          PATH: process.env.PATH || '/usr/bin:/bin',
-          HOME: os.homedir(),
-          MEDORBITS_REPO_ROOT: config.repositoryRoot
-        },
-        shell: false,
-        stdio: ['ignore', 'pipe', 'pipe']
-      });
+      const filePath = resolveInsideRoot(
+        config.repositoryRoot,
+        parameters.path
+      );
 
-      let stdout = '';
-      let stderr = '';
-      const maxOutput = 64 * 1024;
+      const { data, stat } = readRegularFile(
+        filePath,
+        config.maxInspectBytes
+      );
 
-      const onAbort = () => {
-        child.kill('SIGTERM');
+      return {
+        path: path.relative(config.repositoryRoot, filePath),
+        sizeBytes: data.length,
+        modifiedAt: stat.mtime.toISOString(),
+        extension: path.extname(filePath),
+        sha256: crypto
+          .createHash('sha256')
+          .update(data)
+          .digest('hex')
       };
+    }
+  );
 
-      signal.addEventListener('abort', onAbort, { once: true });
+  runner.register(
+    'repository.validate-json',
+    async ({ parameters, signal }) => {
+      const requestedPaths = parameters.paths;
 
-      child.stdout.on('data', (chunk) => {
-        if (stdout.length < maxOutput) {
-          stdout += chunk.toString().slice(0, maxOutput - stdout.length);
+      if (
+        !Array.isArray(requestedPaths) ||
+        requestedPaths.length === 0 ||
+        requestedPaths.length > config.maxJsonFiles
+      ) {
+        throw new AgentError(
+          `Provide between 1 and ${config.maxJsonFiles} JSON file paths.`,
+          'INVALID_PARAMETERS'
+        );
+      }
+
+      const results = [];
+
+      for (const relativePath of requestedPaths) {
+        if (signal.aborted) {
+          throw new AgentError(
+            'JSON validation was cancelled.',
+            'TASK_CANCELLED'
+          );
         }
-      });
 
-      child.stderr.on('data', (chunk) => {
-        if (stderr.length < maxOutput) {
-          stderr += chunk.toString().slice(0, maxOutput - stderr.length);
+        try {
+          if (typeof relativePath !== 'string') {
+            throw new AgentError(
+              'JSON file path must be a string.',
+              'INVALID_PATH'
+            );
+          }
+
+          const filePath = resolveInsideRoot(
+            config.repositoryRoot,
+            relativePath
+          );
+
+          const { data } = readRegularFile(
+            filePath,
+            config.maxJsonBytes
+          );
+
+          JSON.parse(data.toString('utf8'));
+
+          results.push({
+            path: relativePath,
+            valid: true
+          });
+        } catch (error) {
+          results.push({
+            path: String(relativePath).slice(0, 500),
+            valid: false,
+            errorCode: error.code || 'INVALID_JSON',
+            message: error.code
+              ? String(error.message).slice(0, 500)
+              : 'JSON parsing failed.'
+          });
         }
-      });
+      }
 
-      child.on('error', (error) => {
-        signal.removeEventListener('abort', onAbort);
+      const passed = results.filter((item) => item.valid).length;
+      const failed = results.length - passed;
 
-        reject(new AgentError(
-          'Unable to launch the backup process.',
-          'BACKUP_PROCESS_ERROR',
-          { cause: error }
-        ));
-      });
+      return {
+        status: failed === 0 ? 'passed' : 'failed',
+        total: results.length,
+        passed,
+        failed,
+        results
+      };
+    }
+  );
 
-      child.on('close', (code) => {
-        signal.removeEventListener('abort', onAbort);
+  runner.register(
+    'backup.create',
+    async ({ parameters, signal }) => {
+      const scope = parameters.scope || 'local-agent';
 
+      if (!['local-agent', 'repository'].includes(scope)) {
+        throw new AgentError(
+          'Backup scope must be local-agent or repository.',
+          'INVALID_BACKUP_SCOPE'
+        );
+      }
+
+      if (process.platform === 'win32') {
+        throw new AgentError(
+          'The configured Bash backup script is not supported on Windows.',
+          'BACKUP_PLATFORM_UNSUPPORTED'
+        );
+      }
+
+      const scriptPath = resolveInsideRoot(
+        config.repositoryRoot,
+        config.backupScript
+      );
+
+      const { stat } = openRegularFile(scriptPath, 2 * 1024 * 1024);
+      fs.closeSync(fs.openSync(scriptPath, fs.constants.O_RDONLY));
+
+      if (!stat.isFile()) {
+        throw new AgentError(
+          'Backup script must be a regular file.',
+          'UNSAFE_BACKUP_SCRIPT'
+        );
+      }
+
+      const args = scope === 'repository'
+        ? ['backup', '--full']
+        : ['backup'];
+
+      return new Promise((resolve, reject) => {
         if (signal.aborted) {
           reject(new AgentError(
-            'Backup operation was interrupted.',
+            'Backup was cancelled.',
             'TASK_CANCELLED'
           ));
           return;
         }
 
-        if (code !== 0) {
-          reject(new AgentError(
-            `Backup process failed with exit code ${code}.`,
-            'BACKUP_FAILED'
-          ));
-          return;
+        const child = spawn('/bin/bash', [scriptPath, ...args], {
+          cwd: config.repositoryRoot,
+          env: {
+            PATH: process.env.PATH || '/usr/bin:/bin',
+            HOME: os.homedir(),
+            MEDORBITS_REPO_ROOT: config.repositoryRoot
+          },
+          shell: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe']
+        });
+
+        const stdout = [];
+        const stderr = [];
+        let stdoutBytes = 0;
+        let stderrBytes = 0;
+        let settled = false;
+
+        const cleanup = () => {
+          signal.removeEventListener('abort', onAbort);
+        };
+
+        const rejectOnce = (error) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(error);
+        };
+
+        const onAbort = () => {
+          child.kill('SIGTERM');
+
+          const forceKill = setTimeout(() => {
+            if (!child.killed) {
+              child.kill('SIGKILL');
+            }
+          }, 3000);
+
+          forceKill.unref();
+        };
+
+        signal.addEventListener('abort', onAbort, { once: true });
+
+        function collect(target, chunk, currentBytes) {
+          const remaining = config.maxBackupOutputBytes - currentBytes;
+
+          if (remaining <= 0) {
+            return currentBytes;
+          }
+
+          const accepted = chunk.subarray(
+            0,
+            Math.min(chunk.length, remaining)
+          );
+
+          target.push(accepted);
+          return currentBytes + accepted.length;
         }
 
-        resolve({
-          status: 'completed',
-          scope,
-          exitCode: code,
-          output: stdout.trim(),
-          diagnostic: stderr.trim()
+        child.stdout.on('data', (chunk) => {
+          stdoutBytes = collect(stdout, chunk, stdoutBytes);
+        });
+
+        child.stderr.on('data', (chunk) => {
+          stderrBytes = collect(stderr, chunk, stderrBytes);
+        });
+
+        child.on('error', (error) => {
+          rejectOnce(new AgentError(
+            'Unable to launch the backup process.',
+            'BACKUP_PROCESS_ERROR',
+            { cause: error }
+          ));
+        });
+
+        child.on('close', (code, childSignal) => {
+          if (settled) return;
+
+          cleanup();
+
+          if (signal.aborted) {
+            rejectOnce(new AgentError(
+              'Backup operation was interrupted.',
+              'TASK_CANCELLED'
+            ));
+            return;
+          }
+
+          if (code !== 0) {
+            rejectOnce(new AgentError(
+              `Backup process failed (exit code: ${code}, signal: ${childSignal || 'none'}).`,
+              'BACKUP_FAILED'
+            ));
+            return;
+          }
+
+          settled = true;
+
+          resolve({
+            status: 'completed',
+            scope,
+            exitCode: code,
+            output: Buffer.concat(stdout).toString('utf8').trim(),
+            diagnostic: Buffer.concat(stderr).toString('utf8').trim(),
+            outputTruncated:
+              stdoutBytes >= config.maxBackupOutputBytes ||
+              stderrBytes >= config.maxBackupOutputBytes
+          });
         });
       });
-    });
-  });
+    }
+  );
 
   return Object.freeze({
     config,
@@ -780,32 +1140,30 @@ function createAgent(options = {}) {
         repositoryRoot: config.repositoryRoot,
         tasks: runner.getStatus()
       };
+    },
+
+    async cancel(taskId) {
+      return runner.cancel(taskId);
     }
   });
 }
 
 async function main() {
-  let agent;
-
   try {
     const config = loadConfiguration();
     const logger = createLogger(config.logLevel);
-
-    agent = createAgent({ config, logger });
+    const agent = createAgent({ config, logger });
 
     const command = process.argv[2] || 'status';
-
-    logger.info('Local agent initialized.', {
-      version: VERSION,
-      nodeVersion: process.version,
-      repositoryRoot: config.repositoryRoot
-    });
-
     let result;
 
     switch (command) {
       case 'status':
         result = await agent.execute('agent.status');
+        break;
+
+      case 'repository-status':
+        result = await agent.execute('repository.status');
         break;
 
       case 'inspect': {
@@ -818,9 +1176,10 @@ async function main() {
           );
         }
 
-        result = await agent.execute('repository.inspect-file', {
-          path: requestedPath
-        });
+        result = await agent.execute(
+          'repository.inspect-file',
+          { path: requestedPath }
+        );
         break;
       }
 
@@ -834,35 +1193,38 @@ async function main() {
           );
         }
 
-        result = await agent.execute('repository.validate-json', {
-          paths: requestedPaths
-        });
+        result = await agent.execute(
+          'repository.validate-json',
+          { paths: requestedPaths }
+        );
         break;
       }
 
       case 'backup': {
         const scope = process.argv[3] || 'local-agent';
 
-        result = await agent.execute('backup.create', { scope });
+        result = await agent.execute(
+          'backup.create',
+          { scope }
+        );
         break;
       }
 
       case 'help':
       case '--help':
       case '-h':
-        process.stdout.write(
-          [
-            'MedOrbits Local Agent',
-            '',
-            'Commands:',
-            '  node local-agent/src/index.js status',
-            '  node local-agent/src/index.js inspect RELATIVE_PATH',
-            '  node local-agent/src/index.js validate-json FILE.json [...]',
-            '  node local-agent/src/index.js backup [local-agent|repository]',
-            '  node local-agent/src/index.js help',
-            ''
-          ].join('\n')
-        );
+        process.stdout.write([
+          'MedOrbits Local Agent',
+          '',
+          'Commands:',
+          '  node local-agent/src/index.js status',
+          '  node local-agent/src/index.js repository-status',
+          '  node local-agent/src/index.js inspect RELATIVE_PATH',
+          '  node local-agent/src/index.js validate-json FILE.json [...]',
+          '  node local-agent/src/index.js backup [local-agent|repository]',
+          '  node local-agent/src/index.js help',
+          ''
+        ].join('\n'));
         return;
 
       default:
@@ -874,13 +1236,9 @@ async function main() {
 
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 
-    if (result.status === 'failed' || result.status === 'timed_out') {
-      process.exitCode = 1;
-    }
-
     if (
-      result.data &&
-      result.data.status === 'failed'
+      result.status !== 'succeeded' ||
+      result.data?.status === 'failed'
     ) {
       process.exitCode = 1;
     }
@@ -891,7 +1249,7 @@ async function main() {
       error: {
         code: error.code || 'STARTUP_ERROR',
         message: error.code
-          ? error.message
+          ? String(error.message).slice(0, 1000)
           : 'Unexpected error. Review local diagnostics.'
       }
     };
@@ -908,10 +1266,16 @@ if (require.main === module) {
 module.exports = {
   VERSION,
   SERVICE_NAME,
+  DEFAULT_CONFIG,
+  VALID_TASK_STATES,
   AgentError,
   createLogger,
+  sanitizeMetadata,
   loadConfiguration,
+  validateAgentConfig,
+  isInsideRoot,
   resolveInsideRoot,
+  readRegularFile,
   getRepositoryMetadata,
   TaskRunner,
   createAgent

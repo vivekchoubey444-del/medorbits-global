@@ -2,95 +2,180 @@
 #!/usr/bin/env sh
 
 # ==============================================================================
-# MedOrbits / GHAR -- Commit Message Validation
-# File: /.husky/commit-msg
-# Version: 1.0.0
+# MedOrbits / GHAR
+# File: .husky/commit-msg
+# Version: 2.0.0
 #
 # Purpose:
-#   Enforce Conventional Commits specification.
+#   Validate Git commit messages against Conventional Commits.
 #
-# Accepted examples:
+# Format:
+#   type(scope)!: description
+#
+# Examples:
 #   feat: add student dashboard
-#   fix(auth): resolve login validation error
+#   feat(auth): add OAuth authentication
+#   fix(api): resolve request validation
 #   docs: update installation guide
-#   refactor(api): simplify request handling
-#   chore(deps): update dependencies
+#   refactor(database): optimize queries
+#   security(upload)!: enforce file validation
 #
-# Security:
+# Rules:
 #   - Reject empty commit messages.
-#   - Reject malformed commit headers.
-#   - Reject excessively long headers.
+#   - Ignore Git comment lines.
+#   - Validate Conventional Commit headers.
+#   - Maximum header length: 100 characters.
+#   - Maximum description length: 72 characters.
 #   - Preserve Git-generated merge and revert commits.
+#   - Support POSIX-compatible shell syntax.
 # ==============================================================================
 
 set -eu
 
+# ------------------------------------------------------------------------------
+# Configuration
+# ------------------------------------------------------------------------------
+
+MAX_HEADER_LENGTH=100
+MAX_DESCRIPTION_LENGTH=72
+
 COMMIT_MSG_FILE="${1:-}"
 
+# ------------------------------------------------------------------------------
+# Validate input
+# ------------------------------------------------------------------------------
+
 if [ -z "$COMMIT_MSG_FILE" ] || [ ! -f "$COMMIT_MSG_FILE" ]; then
-    echo "ERROR: Commit message file not found."
+    echo "ERROR: Valid commit message file was not provided." >&2
     exit 1
 fi
 
-# Read the first non-comment, non-empty line.
+# ------------------------------------------------------------------------------
+# Read first non-empty, non-comment line
+# ------------------------------------------------------------------------------
+
 HEADER=$(
-    sed '/^[[:space:]]*#/d' "$COMMIT_MSG_FILE" |
-    sed '/^[[:space:]]*$/d' |
-    head -n 1
+    sed \
+        -e '/^[[:space:]]*#/d' \
+        -e '/^[[:space:]]*$/d' \
+        "$COMMIT_MSG_FILE" |
+    sed -n '1p'
 )
+
+# ------------------------------------------------------------------------------
+# Reject empty commit messages
+# ------------------------------------------------------------------------------
 
 if [ -z "$HEADER" ]; then
     echo ""
-    echo "ERROR: Commit message cannot be empty."
+    echo "ERROR: Commit message cannot be empty." >&2
     exit 1
 fi
 
-# Allow standard Git-generated merge commits.
+# ------------------------------------------------------------------------------
+# Preserve Git-generated merge commits
+# ------------------------------------------------------------------------------
+
 case "$HEADER" in
     "Merge "*)
-        exit 0
-        ;;
-    "Revert "*)
+        echo "Merge commit detected. Validation skipped."
         exit 0
         ;;
 esac
 
-# Enforce maximum header length.
-HEADER_LENGTH=${#HEADER}
+# ------------------------------------------------------------------------------
+# Preserve Git-generated revert commits
+# ------------------------------------------------------------------------------
 
-if [ "$HEADER_LENGTH" -gt 100 ]; then
+case "$HEADER" in
+    "Revert "*)
+        echo "Revert commit detected. Validation skipped."
+        exit 0
+        ;;
+esac
+
+# ------------------------------------------------------------------------------
+# Validate maximum header length
+# ------------------------------------------------------------------------------
+
+HEADER_LENGTH=$(printf '%s' "$HEADER" | wc -m | tr -d '[:space:]')
+
+if [ "$HEADER_LENGTH" -gt "$MAX_HEADER_LENGTH" ]; then
     echo ""
-    echo "ERROR: Commit header exceeds 100 characters."
+    echo "ERROR: Commit header exceeds $MAX_HEADER_LENGTH characters."
     echo "Current length: $HEADER_LENGTH"
     exit 1
 fi
 
-# Conventional Commit header validation.
+# ------------------------------------------------------------------------------
+# Conventional Commit validation
+#
+# Supported:
+#   type: description
+#   type(scope): description
+#   type!: description
+#   type(scope)!: description
+#
+# Description must contain 1-72 characters.
+# ------------------------------------------------------------------------------
+
 PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-z0-9._/-]+\))?(!)?: .{1,72}$'
 
 if ! printf '%s\n' "$HEADER" | grep -Eq "$PATTERN"; then
+
     echo ""
     echo "=================================================="
-    echo "INVALID COMMIT MESSAGE"
+    echo "          INVALID COMMIT MESSAGE"
     echo "=================================================="
     echo ""
     echo "Expected format:"
-    echo "type(scope): description"
     echo ""
-    echo "Accepted types:"
-    echo "feat, fix, docs, style, refactor, perf,"
-    echo "test, build, ci, chore, revert, security"
+    echo "  type(scope): description"
+    echo ""
+    echo "Optional breaking change marker:"
+    echo ""
+    echo "  type(scope)!: description"
+    echo ""
+    echo "Allowed types:"
+    echo ""
+    echo "  feat       New feature"
+    echo "  fix        Bug fix"
+    echo "  docs       Documentation"
+    echo "  style      Formatting"
+    echo "  refactor   Code restructuring"
+    echo "  perf       Performance improvement"
+    echo "  test       Tests"
+    echo "  build      Build system"
+    echo "  ci         CI/CD configuration"
+    echo "  chore      Maintenance"
+    echo "  revert     Revert changes"
+    echo "  security   Security improvements"
     echo ""
     echo "Examples:"
-    echo "feat: add admission application form"
-    echo "fix(auth): resolve authentication issue"
-    echo "docs: update README"
-    echo "security(api): improve upload validation"
-    echo "chore(deps): update npm dependencies"
+    echo ""
+    echo "  feat: add admission application form"
+    echo "  feat(auth): implement OAuth login"
+    echo "  fix(api): resolve validation error"
+    echo "  docs: update README"
+    echo "  security(upload)!: validate uploaded files"
+    echo "  chore(deps): update dependencies"
+    echo ""
+    echo "Rules:"
+    echo "  Maximum header: $MAX_HEADER_LENGTH characters"
+    echo "  Maximum description: $MAX_DESCRIPTION_LENGTH characters"
     echo ""
     echo "=================================================="
 
     exit 1
 fi
 
+# ------------------------------------------------------------------------------
+# Success
+# ------------------------------------------------------------------------------
+
+echo ""
 echo "Commit message validation passed."
+echo "Header: $HEADER"
+echo ""
+
+exit 0

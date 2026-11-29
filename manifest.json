@@ -1,15 +1,22 @@
+
 {
   "id": "/",
   "name": "MedOrbits",
   "short_name": "MedOrbits",
   "description": "MedOrbits education, medical admissions, career guidance and consultancy services.",
   "lang": "en-IN",
+  "dir": "ltr",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait-primary",
   "background_color": "#041321",
   "theme_color": "#041321",
+  "prefer_related_applications": false,
   "categories": [
     "education",
     "productivity"

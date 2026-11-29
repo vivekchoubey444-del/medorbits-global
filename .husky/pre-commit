@@ -2,217 +2,492 @@
 #!/usr/bin/env sh
 
 # ==============================================================================
-# MedOrbits / GHAR -- Pre-Commit Validation
-# File: /.husky/pre-commit
-# Version: 1.0.0
+# MEDORBITS / GHAR
+# File: .husky/pre-commit
+# Version: 2.0.0
 #
 # Purpose:
-#   Validate staged changes before Git commits them.
+#   Validate staged Git changes before committing.
 #
 # Checks:
-#   - Node.js availability
-#   - package.json syntax
-#   - JSON syntax
-#   - Python syntax
-#   - ESLint (when configured)
-#   - Prettier (when configured)
-#   - lint-staged (when configured)
+#   - Staged file integrity.
+#   - JSON syntax and structure.
+#   - Python syntax without generating bytecode.
+#   - package.json validation.
+#   - lint-staged execution when configured.
+#   - Staged whitespace errors.
+#   - Sensitive environment files.
+#   - Private key filenames and content.
 #
 # Security:
-#   - No automatic dependency installation
-#   - No automatic Git commits
-#   - No deployment
-#   - No database migrations
-#   - Never prints environment variable values
+#   - No automatic dependency installation.
+#   - No automatic Git commits.
+#   - No deployment.
+#   - No database migrations.
+#   - No environment variable values displayed.
+#   - Validation uses staged Git content.
 #
 # Exit:
-#   0 = validation successful
-#   1 = validation failed
+#   0 = Validation successful.
+#   1 = Validation failed.
+#
+# Compatibility:
+#   POSIX shell.
 # ==============================================================================
 
 set -eu
 
-PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
+# ------------------------------------------------------------------------------
+# Configuration
+# ------------------------------------------------------------------------------
 
-cd "$PROJECT_ROOT"
+PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    echo "ERROR: Not inside a Git repository."
+    exit 1
+}
 
-echo ""
-echo "=================================================="
-echo " MEDORBITS / GHAR -- PRE-COMMIT CHECK"
-echo "=================================================="
+cd "$PROJECT_ROOT" || exit 1
 
-# ----------------------------------------------------------------------
-# Ensure there are staged changes
-# ----------------------------------------------------------------------
+TMP_DIR=${TMPDIR:-/tmp}
+STAGED_LIST=$(mktemp "$TMP_DIR/medorbits-precommit.XXXXXX") || {
+    echo "ERROR: Unable to create temporary file."
+    exit 1
+}
+
+TMP_CONTENT="${STAGED_LIST}.content"
+
+cleanup() {
+    rm -f "$STAGED_LIST" "$TMP_CONTENT"
+}
+
+trap cleanup 0
+trap 'exit 1' HUP INT TERM
+
+ERRORS=0
+CHECKS=0
+
+# ------------------------------------------------------------------------------
+# Utility functions
+# ------------------------------------------------------------------------------
+
+pass() {
+    CHECKS=$((CHECKS + 1))
+    printf '  [PASS] %s\n' "$1"
+}
+
+warn() {
+    printf '  [WARN] %s\n' "$1"
+}
+
+fail() {
+    ERRORS=$((ERRORS + 1))
+    printf '  [FAIL] %s\n' "$1" >&2
+}
+
+info() {
+    printf '  [INFO] %s\n' "$1"
+}
+
+section() {
+    printf '\n--------------------------------------------------\n'
+    printf ' %s\n' "$1"
+    printf '%s\n' '--------------------------------------------------'
+}
+
+# ------------------------------------------------------------------------------
+# Check staged changes
+# ------------------------------------------------------------------------------
+
+section "STAGED CHANGES"
 
 if git diff --cached --quiet; then
     echo "No staged changes found."
     exit 0
 fi
 
-# ----------------------------------------------------------------------
-# Runtime validation
-# ----------------------------------------------------------------------
-
-if ! command -v node >/dev/null 2>&1; then
-    echo "ERROR: Node.js is required for pre-commit validation."
+if ! git diff --cached --name-only --diff-filter=ACMR > "$STAGED_LIST"; then
+    echo "ERROR: Unable to inspect staged files."
     exit 1
 fi
 
-echo "Node.js: $(node --version)"
+STAGED_COUNT=0
 
-# ----------------------------------------------------------------------
-# Run lint-staged when available
-# ----------------------------------------------------------------------
+while IFS= read -r FILE || [ -n "$FILE" ]; do
+    [ -n "$FILE" ] || continue
 
-if node -e "
-const p = require('./package.json');
-process.exit(
-  p.devDependencies?.['lint-staged'] ||
-  p.dependencies?.['lint-staged'] ? 0 : 1
-)
-" 2>/dev/null; then
+    STAGED_COUNT=$((STAGED_COUNT + 1))
+    printf '  %s\n' "$FILE"
+done < "$STAGED_LIST"
 
-    if [ ! -x node_modules/.bin/lint-staged ]; then
-        echo "ERROR: lint-staged is configured but not installed."
-        echo "Run npm ci before committing."
-        exit 1
+printf '\nTotal staged files: %s\n' "$STAGED_COUNT"
+
+# ------------------------------------------------------------------------------
+# Check staged whitespace errors
+# ------------------------------------------------------------------------------
+
+section "GIT WHITESPACE VALIDATION"
+
+if git diff --cached --check; then
+    pass "No staged whitespace errors."
+else
+    fail "Whitespace errors detected in staged changes."
+fi
+
+# ------------------------------------------------------------------------------
+# Runtime detection
+# ------------------------------------------------------------------------------
+
+section "RUNTIME ENVIRONMENT"
+
+if command -v node >/dev/null 2>&1; then
+    NODE_AVAILABLE=1
+    pass "Node.js $(node --version)"
+else
+    NODE_AVAILABLE=0
+    info "Node.js unavailable."
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON_COMMAND=python3
+elif command -v python >/dev/null 2>&1; then
+    PYTHON_COMMAND=python
+else
+    PYTHON_COMMAND=""
+fi
+
+if [ -n "$PYTHON_COMMAND" ]; then
+    pass "$("$PYTHON_COMMAND" --version 2>&1)"
+else
+    info "Python unavailable."
+fi
+
+# ------------------------------------------------------------------------------
+# Detect lint-staged configuration
+# ------------------------------------------------------------------------------
+
+section "LINT-STAGED"
+
+LINT_STAGED_CONFIGURED=0
+
+if [ -f package.json ] && [ "$NODE_AVAILABLE" -eq 1 ]; then
+
+    if node -e '
+        const fs = require("fs");
+        const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+        const configured =
+            p["lint-staged"] ||
+            p.devDependencies?.["lint-staged"] ||
+            p.dependencies?.["lint-staged"];
+
+        process.exit(configured ? 0 : 1);
+    ' >/dev/null 2>&1; then
+
+        LINT_STAGED_CONFIGURED=1
+
     fi
 
-    echo "Running lint-staged..."
-    npx --no-install lint-staged
-else
-    echo "INFO: lint-staged is not configured. Running basic checks."
 fi
 
-# ----------------------------------------------------------------------
+if [ "$LINT_STAGED_CONFIGURED" -eq 1 ]; then
+
+    if [ ! -x node_modules/.bin/lint-staged ]; then
+
+        fail "lint-staged is configured but not installed."
+        info "Install dependencies using the project's package manager."
+
+    else
+
+        echo "Running lint-staged..."
+
+        if node_modules/.bin/lint-staged; then
+            pass "lint-staged completed successfully."
+        else
+            fail "lint-staged validation failed."
+        fi
+
+    fi
+
+else
+
+    info "lint-staged is not configured."
+
+fi
+
+# ------------------------------------------------------------------------------
 # Validate staged JSON files
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
-echo ""
-echo "Checking staged JSON files..."
+section "JSON VALIDATION"
 
-git diff --cached --name-only --diff-filter=ACMR |
-while IFS= read -r FILE; do
+JSON_COUNT=0
+
+while IFS= read -r FILE || [ -n "$FILE" ]; do
+
     case "$FILE" in
         *.json)
-            if [ -f "$FILE" ]; then
-                echo "Validating: $FILE"
-                python3 -m json.tool "$FILE" > /dev/null || exit 1
+
+            JSON_COUNT=$((JSON_COUNT + 1))
+
+            echo "Validating: $FILE"
+
+            if ! git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
+                fail "Unable to read staged JSON: $FILE"
+                continue
             fi
+
+            if [ "$NODE_AVAILABLE" -eq 1 ]; then
+
+                if node -e '
+                    const fs = require("fs");
+                    const data = JSON.parse(fs.readFileSync(0, "utf8"));
+
+                    if (!data || typeof data !== "object" ||
+                        Array.isArray(data)) {
+                        throw new Error("JSON root must be an object or array");
+                    }
+                ' < "$TMP_CONTENT" >/dev/null 2>&1; then
+
+                    pass "Valid JSON: $FILE"
+
+                else
+
+                    fail "Invalid JSON: $FILE"
+
+                fi
+
+            elif [ -n "$PYTHON_COMMAND" ]; then
+
+                if "$PYTHON_COMMAND" -m json.tool "$TMP_CONTENT" \
+                    >/dev/null 2>&1; then
+
+                    pass "Valid JSON: $FILE"
+
+                else
+
+                    fail "Invalid JSON: $FILE"
+
+                fi
+
+            else
+
+                fail "Cannot validate JSON without Node.js or Python."
+
+            fi
+
             ;;
     esac
-done
 
-# ----------------------------------------------------------------------
-# Validate staged Python files
-# ----------------------------------------------------------------------
+done < "$STAGED_LIST"
 
-echo ""
-echo "Checking staged Python files..."
+if [ "$JSON_COUNT" -eq 0 ]; then
+    info "No staged JSON files."
+fi
 
-git diff --cached --name-only --diff-filter=ACMR |
-while IFS= read -r FILE; do
+# ------------------------------------------------------------------------------
+# Validate staged package.json
+# ------------------------------------------------------------------------------
+
+section "PACKAGE CONFIGURATION"
+
+PACKAGE_STAGED=0
+
+while IFS= read -r FILE || [ -n "$FILE" ]; do
+
+    case "$FILE" in
+        package.json|*/package.json)
+            PACKAGE_STAGED=1
+            ;;
+    esac
+
+done < "$STAGED_LIST"
+
+if [ "$PACKAGE_STAGED" -eq 1 ]; then
+
+    while IFS= read -r FILE || [ -n "$FILE" ]; do
+
+        case "$FILE" in
+            package.json|*/package.json)
+
+                echo "Checking $FILE..."
+
+                if ! git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
+                    fail "Unable to read staged package.json."
+                    continue
+                fi
+
+                if [ "$NODE_AVAILABLE" -eq 1 ]; then
+
+                    if node -e '
+                        const fs = require("fs");
+                        const p = JSON.parse(fs.readFileSync(0, "utf8"));
+
+                        if (!p || typeof p !== "object" ||
+                            Array.isArray(p)) {
+                            throw new Error("Invalid package metadata");
+                        }
+
+                        if (p.scripts !== undefined &&
+                            (!p.scripts ||
+                             typeof p.scripts !== "object" ||
+                             Array.isArray(p.scripts))) {
+                            throw new Error("Invalid scripts configuration");
+                        }
+                    ' < "$TMP_CONTENT" >/dev/null 2>&1; then
+
+                        pass "Valid package configuration: $FILE"
+
+                    else
+
+                        fail "Invalid package configuration: $FILE"
+
+                    fi
+
+                fi
+
+                ;;
+        esac
+
+    done < "$STAGED_LIST"
+
+else
+
+    info "No staged package.json changes."
+
+fi
+
+# ------------------------------------------------------------------------------
+# Validate staged Python syntax
+# ------------------------------------------------------------------------------
+
+section "PYTHON VALIDATION"
+
+PYTHON_COUNT=0
+
+while IFS= read -r FILE || [ -n "$FILE" ]; do
+
     case "$FILE" in
         *.py)
-            if [ -f "$FILE" ]; then
-                if command -v python3 >/dev/null 2>&1; then
-                    echo "Validating: $FILE"
-                    python3 -m py_compile "$FILE"
-                else
-                    echo "ERROR: Python 3 is required for Python validation."
-                    exit 1
-                fi
+
+            PYTHON_COUNT=$((PYTHON_COUNT + 1))
+
+            echo "Validating: $FILE"
+
+            if [ -z "$PYTHON_COMMAND" ]; then
+                fail "Python is required to validate $FILE."
+                continue
             fi
+
+            if ! git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
+                fail "Unable to read staged Python file: $FILE"
+                continue
+            fi
+
+            if "$PYTHON_COMMAND" -c '
+import sys
+
+source = sys.stdin.read()
+filename = sys.argv[1]
+
+compile(source, filename, "exec")
+' "$FILE" < "$TMP_CONTENT" >/dev/null 2>&1; then
+
+                pass "Valid Python syntax: $FILE"
+
+            else
+
+                fail "Python syntax error: $FILE"
+
+            fi
+
             ;;
     esac
-done
 
-# ----------------------------------------------------------------------
-# Validate package.json
-# ----------------------------------------------------------------------
+done < "$STAGED_LIST"
 
-if [ -f package.json ]; then
-    echo ""
-    echo "Checking package.json..."
-
-    node -e "
-      const fs = require('fs');
-      const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-
-      if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) {
-        throw new Error('Invalid package.json structure');
-      }
-
-      console.log('package.json is valid.');
-    "
+if [ "$PYTHON_COUNT" -eq 0 ]; then
+    info "No staged Python files."
 fi
 
-# ----------------------------------------------------------------------
-# ESLint validation
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# Sensitive file detection
+# ------------------------------------------------------------------------------
 
-if [ -x node_modules/.bin/eslint ]; then
-    echo ""
-    echo "Running ESLint..."
+section "SECURITY VALIDATION"
 
-    npx --no-install eslint .
-else
-    echo "INFO: ESLint not installed. Skipping."
-fi
+while IFS= read -r FILE || [ -n "$FILE" ]; do
 
-# ----------------------------------------------------------------------
-# Prettier validation
-# ----------------------------------------------------------------------
-
-if [ -x node_modules/.bin/prettier ]; then
-    echo ""
-    echo "Checking formatting..."
-
-    npx --no-install prettier --check .
-else
-    echo "INFO: Prettier not installed. Skipping."
-fi
-
-# ----------------------------------------------------------------------
-# Reject accidentally staged environment files
-# ----------------------------------------------------------------------
-
-echo ""
-echo "Checking staged sensitive files..."
-
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
-
-for FILE in $STAGED_FILES; do
     case "$FILE" in
-        .env|.env.*)
-            case "$FILE" in
-                .env.example|.env.sample|.env.template)
-                    echo "Allowed environment template: $FILE"
+
+        .env|.env.*|*/.env|*/.env.*)
+
+            case "${FILE##*/}" in
+                .env.example|.env.sample|.env.template|.env.development.example)
+                    pass "Allowed environment template: $FILE"
                     ;;
                 *)
-                    echo "ERROR: Sensitive environment file staged: $FILE"
-                    echo "Remove it using: git restore --staged \"$FILE\""
-                    exit 1
+                    fail "Potential secret environment file staged: $FILE"
+                    info "Unstage it using: git restore --staged \"$FILE\""
                     ;;
             esac
-            ;;
-        *.pem|*.key)
-            echo "ERROR: Potential private key staged: $FILE"
-            exit 1
-            ;;
-    esac
-done
 
-# ----------------------------------------------------------------------
-# Final result
-# ----------------------------------------------------------------------
+            ;;
+
+        *.pem|*.key|*.p12|*.pfx|*.keystore|*.jks|\
+        */id_rsa|*/id_ed25519|*/id_ecdsa|*/id_dsa)
+
+            fail "Potential private key or certificate staged: $FILE"
+
+            ;;
+
+    esac
+
+    # Inspect staged content rather than the working-tree file.
+    if git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
+
+        if LC_ALL=C grep -a -Eq \
+            -- '-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----' \
+            "$TMP_CONTENT" 2>/dev/null; then
+
+            fail "Private key content detected in: $FILE"
+
+        fi
+
+    fi
+
+done < "$STAGED_LIST"
+
+# ------------------------------------------------------------------------------
+# Final report
+# ------------------------------------------------------------------------------
+
+section "PRE-COMMIT SUMMARY"
+
+printf '  Staged files : %s\n' "$STAGED_COUNT"
+printf '  Checks       : %s\n' "$CHECKS"
+printf '  Errors       : %s\n' "$ERRORS"
 
 echo ""
+
+if [ "$ERRORS" -gt 0 ]; then
+
+    echo "=================================================="
+    echo " PRE-COMMIT VALIDATION FAILED"
+    echo "=================================================="
+    echo ""
+    echo "Resolve the errors before committing."
+    echo "No commit was created by this hook."
+    echo ""
+
+    exit 1
+
+fi
+
 echo "=================================================="
 echo " PRE-COMMIT VALIDATION PASSED"
 echo "=================================================="
-echo "Repository checks completed successfully."
+echo ""
+echo "All configured checks completed successfully."
 echo "Commit is permitted."
 echo ""
 

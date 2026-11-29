@@ -2,16 +2,18 @@
 # ============================================================
 # MedOrbits -- Root Git Ignore Policy
 # File: .gitignore
-# Policy version: 3.1.2
-# Runtime: Node.js >=20
+# Policy version: 3.2.0
+# Project version: 3.0.0
+# Runtime baseline: Node.js >=22, Python >=3.12
+# Last updated: 2026-11-29
 # ============================================================
 #
-# SECURITY:
-# - Never commit real environment files or credentials.
+# SECURITY POLICY
+# - Never commit real environment files, credentials or tokens.
+# - Keep sanitized environment templates tracked.
 # - .gitignore does not untrack files already committed.
-# - Rotate exposed credentials and assess Git history if secrets leak.
-# - Keep sanitized templates such as .env.example tracked.
-# - Review ignored files before adding security-sensitive exceptions.
+# - Rotate exposed credentials and review Git history if secrets leak.
+# - Review every exception before allowing sensitive files into Git.
 # ============================================================
 
 
@@ -52,8 +54,7 @@ settings.local.*
 nodemon.local.json
 .envrc.local
 
-# IMPORTANT: Do not add !/.env here.
-# The real root .env must remain ignored.
+# Never unignore the real root .env.
 
 
 # ------------------------------------------------------------
@@ -130,7 +131,7 @@ certs/private/
 certificates/private/
 
 # Do not globally ignore *.pem, *.crt or *.cer.
-# Inspect these files before committing them.
+# Inspect certificates before committing them.
 
 
 # ------------------------------------------------------------
@@ -156,6 +157,7 @@ certificates/private/
 .mysql_history
 
 # Preserve SQL migrations, schemas and sanitized fixtures.
+# Do not globally ignore *.sql or *.db without reviewing usage.
 
 
 # ------------------------------------------------------------
@@ -205,7 +207,7 @@ lerna-debug.log*
 
 .bun/
 
-# Preserve package.json, package-lock.json and intentional lockfiles.
+# Preserve package.json and intentional dependency lockfiles.
 
 
 # ------------------------------------------------------------
@@ -323,10 +325,13 @@ $RECYCLE.BIN/
 
 .vscode/*
 !.vscode/extensions.json
+!.vscode/README.md
+
+# Only sanitized shared examples are permitted.
+# Local settings, launch configurations and tasks stay ignored.
 !.vscode/settings.example.json
 !.vscode/launch.example.json
 !.vscode/tasks.example.json
-!.vscode/README.md
 
 .idea/
 *.iml
@@ -338,8 +343,6 @@ TAGS
 
 *.code-workspace.local
 workspace.local.json
-
-# Keep only reviewed, sanitized shared workspace files.
 
 
 # ------------------------------------------------------------
@@ -410,7 +413,7 @@ test-reports/
 /reports/coverage/
 
 # Ignore only confidential test fixtures.
-# Preserve sanitized test data and fixtures.
+# Preserve sanitized fixtures and test data.
 /tests/fixtures/private/
 /tests/fixtures/real-user-data/
 /tests/data/private/
@@ -438,7 +441,7 @@ test-reports/
 # 15. GENERATED API CLIENTS AND DOCUMENTATION
 # ------------------------------------------------------------
 
-# Keep these rules only if these paths contain generated output.
+# Keep these rules only for generated output directories.
 /api-client-generated/
 /openapi-generated/
 /swagger-generated/
@@ -458,7 +461,7 @@ test-reports/
 /storage-local/
 /media-local/
 
-# Private storage directories; never serve these as public static assets.
+# Private runtime storage; never expose as public static assets.
 /storage/uploads/
 /storage/tmp/
 
@@ -507,7 +510,7 @@ docker-compose.override.yml
 .gcloud/
 .azure/
 
-# Review provider-specific rules before adding credential patterns.
+# Review provider-specific rules before adding exceptions.
 
 
 # ------------------------------------------------------------
@@ -532,7 +535,7 @@ nodemon-debug.log
 # *.zip, *.7z, *.rar, *.tar, *.tar.gz
 # *.pdf, *.png, *.jpg, *.xlsx
 #
-# These may be maintained assets, public documents or release files.
+# Review large files and maintained release assets before committing.
 
 
 # ------------------------------------------------------------
@@ -651,35 +654,3 @@ nodemon-debug.log
 # ============================================================
 # END OF MEDORBITS ROOT .gitignore
 # ============================================================
-!/.vscode/css-code.snippets
-
-!/.vscode/html.code-snippets
-
-!/.vscode/javascript.code-snippets
-
-!/.vscode/json.code.snoppets
-
-!/.vscode/launch.json
-
-!/.vscode/markdown-2.code-snippets
-
-!/.vscode/yaml.code-snippets
-
-!/.vscode/tasks.json
-
-!/.vscode/settings.json
-
-!/.vscode/python.code.snippets
-
-!/.vscode/markdown.code-snippets
-
-!/.vscode/extensions-recomendations.md
-
-!/.vscode/html-code-snippets
-
-!/.vscode/json-code.snoppets
-
-!/.vscode/json-code.snippets
-
-!/.vscode/python.code-snippets
-

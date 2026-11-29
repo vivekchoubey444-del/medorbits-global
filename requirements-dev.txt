@@ -1,53 +1,152 @@
 
-# ============================================================
-# MedOrbits Python Dependencies
-# File: requirements.txt
+# =============================================================================
+# MedOrbits -- Python Development Dependencies
+# File: /requirements-dev.txt
+# Project version: 3.0.0
+# Configuration revision: 3.1.0
 # Python: 3.12+
 #
 # Purpose:
-#   Repository utilities, validation scripts, security checks,
-#   automated testing and optional API integrations.
+#   Repository utilities, validation, security analysis,
+#   automated testing and development integrations.
 #
-# Install:
-#   python -m pip install -r requirements.txt
-#
-# Audit:
-#   python -m pip check
-#   python -m pip_audit
-#
-# Note:
-#   These are version ranges, not a fully reproducible lockfile.
-#   Pin resolved versions in a generated lock/constraints file
-#   before using this set for production or release builds.
-# ============================================================
+# IMPORTANT:
+#   This file is intended for development and CI environments.
+#   Do not install it as the production dependency manifest.
+# =============================================================================
 
-# HTTP and API clients
+
+# -----------------------------------------------------------------------------
+# 01. HTTP AND API CLIENTS
+# -----------------------------------------------------------------------------
+
 requests>=2.32.4,<3.0.0
 httpx>=0.27.2,<1.0.0
 
-# Environment and configuration
+
+# -----------------------------------------------------------------------------
+# 02. ENVIRONMENT AND CONFIGURATION
+# -----------------------------------------------------------------------------
+
 python-dotenv>=1.0.1,<2.0.0
 PyYAML>=6.0.2,<7.0.0
 
-# Data validation and serialization
+
+# -----------------------------------------------------------------------------
+# 03. DATA VALIDATION AND SERIALIZATION
+# -----------------------------------------------------------------------------
+
 jsonschema>=4.23.0,<5.0.0
 pydantic>=2.9.2,<3.0.0
 
-# HTML parsing and validation helpers
+
+# -----------------------------------------------------------------------------
+# 04. HTML PARSING AND VALIDATION
+# -----------------------------------------------------------------------------
+
 beautifulsoup4>=4.12.3,<5.0.0
 lxml>=5.3.0,<7.0.0
 
-# Retry and resilience utilities
+
+# -----------------------------------------------------------------------------
+# 05. RETRY AND RESILIENCE
+# -----------------------------------------------------------------------------
+
 tenacity>=9.0.0,<10.0.0
 
-# Testing
-pytest>=8.3.3,<9.0.0
-pytest-cov>=5.0.0,<7.0.0
 
-# Code quality and static analysis
-ruff>=0.7.0,<1.0.0
-mypy>=1.11.0,<2.0.0
-bandit>=1.7.10,<2.0.0
+# -----------------------------------------------------------------------------
+# 06. TESTING AND COVERAGE
+# -----------------------------------------------------------------------------
 
-# Dependency vulnerability auditing
+pytest>=8.3.3,<10.0.0
+pytest-cov>=5.0.0,<8.0.0
+
+
+# -----------------------------------------------------------------------------
+# 07. LINTING, FORMATTING AND STATIC TYPE CHECKING
+# -----------------------------------------------------------------------------
+
+ruff>=0.11.0,<1.0.0
+mypy>=1.15.0,<2.0.0
+
+
+# -----------------------------------------------------------------------------
+# 08. SECURITY ANALYSIS
+# -----------------------------------------------------------------------------
+
+bandit>=1.8.0,<2.0.0
 pip-audit>=2.7.3,<3.0.0
+
+
+# =============================================================================
+# INSTALLATION
+# =============================================================================
+
+# Linux / macOS:
+#
+# python3.12 -m venv .venv
+# source .venv/bin/activate
+# python -m pip install --upgrade pip
+# python -m pip install -r requirements.txt
+# python -m pip install -r requirements-dev.txt
+#
+# Windows PowerShell:
+#
+# py -3.12 -m venv .venv
+# .venv\Scripts\Activate.ps1
+# python -m pip install --upgrade pip
+# python -m pip install -r requirements.txt
+# python -m pip install -r requirements-dev.txt
+
+
+# =============================================================================
+# VALIDATION AND QUALITY CHECKS
+# =============================================================================
+
+# Dependency consistency:
+# python -m pip check
+
+# Unit and integration tests:
+# python -m pytest
+
+# Tests with coverage:
+# python -m pytest --cov=python --cov-branch --cov-report=term-missing
+
+# Generate XML coverage:
+# python -m pytest --cov=python --cov-branch --cov-report=xml:coverage.xml
+
+# Python lint:
+# python -m ruff check .
+
+# Formatting verification:
+# python -m ruff format --check .
+
+# Static type checking:
+# python -m mypy
+
+# Security analysis:
+# python -m bandit -r python -x python/tests
+
+# Dependency vulnerability audit:
+# python -m pip_audit
+
+
+# =============================================================================
+# DEVELOPMENT DEPENDENCY POLICY
+# =============================================================================
+
+# 1. Keep production and development dependencies separate.
+# 2. Use Python 3.12 or later.
+# 3. Install packages inside an isolated virtual environment.
+# 4. Review package compatibility before upgrading.
+# 5. Run tests, linting, type checking and security scans after changes.
+# 6. Do not commit credentials, tokens or private URLs.
+# 7. Keep optional integrations limited to implemented functionality.
+# 8. Generate a tested, pinned dependency lock for reproducible CI.
+# 9. Review vulnerability reports before production releases.
+# 10. Never treat version ranges as a reproducible dependency lock.
+#
+# =============================================================================
+# END OF MEDORBITS DEVELOPMENT DEPENDENCIES
+# =============================================================================

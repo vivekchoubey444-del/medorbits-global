@@ -7,14 +7,14 @@
   "manifestType": "project-manifest",
   "manifestFormat": "json",
   "manifestPath": "/project.manifest.json",
-  "lastUpdated": "2026-11-01",
+  "lastUpdated": "2026-11-29",
 
   "package": {
     "name": "medorbits",
     "version": "3.0.0",
     "type": "all-in-one-repository-starter",
     "status": "starter-scaffold",
-    "license": "MIT",
+    "license": "BSD-3-Clause",
     "licenseFile": "LICENSE",
     "supplementaryNotice": "NOTICE"
   },
@@ -50,18 +50,23 @@
     "nodeVersionFile": ".nvmrc",
     "environmentTemplate": ".env.example",
     "testEnvironmentTemplate": ".env.test.example",
-    "moduleSystem": "must-be-verified",
+    "moduleSystem": "esm",
+
     "moduleSystemPolicy": {
       "packageTypeMustMatchSourceModules": true,
       "esmAndCommonjsInteroperabilityMustBeDocumented": true,
       "serverEntryPointMustMatchModuleSystem": true,
-      "noImplicitModuleSystemConversion": true
+      "noImplicitModuleSystemConversion": true,
+      "commonjsFilesMustUseCjsExtension": true
     },
 
     "python": {
       "minimumVersion": "3.12",
       "versionTarget": "py312",
       "packageManager": "pip",
+      "packageManifest": "pyproject.toml",
+      "productionRequirements": "requirements.txt",
+      "developmentRequirements": "requirements-dev.txt",
       "testRunner": "pytest",
       "lintTool": "ruff",
       "typeChecker": "mypy"
@@ -83,6 +88,18 @@
       "frontend": {
         "path": "index.html",
         "purpose": "Public website entry page",
+        "status": "planned",
+        "required": false
+      },
+      "pwaManifest": {
+        "path": "manifest.json",
+        "purpose": "Progressive Web App installation metadata",
+        "status": "planned",
+        "required": false
+      },
+      "serviceWorker": {
+        "path": "service-worker.js",
+        "purpose": "PWA caching and offline functionality",
         "status": "planned",
         "required": false
       }
@@ -129,12 +146,30 @@
       "prettierIgnore": ".prettierignore",
       "editorConfig": ".editorconfig",
       "prettierConfig": ".prettierrc.json",
-      "pytestConfig": "pytest.ini",
-      "pythonLintConfig": "ruff.toml",
+      "pythonProjectConfig": "pyproject.toml",
+      "pythonRequirements": "requirements.txt",
+      "pythonDevelopmentRequirements": "requirements-dev.txt",
+      "pythonQualityConfig": "pyproject.toml",
+      "pytestConfig": "pyproject.toml",
+      "pythonLintConfig": "pyproject.toml",
+      "pythonTypeConfig": "pyproject.toml",
       "vitestConfig": "vitest.config.js",
       "makefile": "Makefile",
       "environmentTemplate": ".env.example",
-      "testEnvironmentTemplate": ".env.test.example"
+      "testEnvironmentTemplate": ".env.test.example",
+
+      "legacyPythonConfigurations": [
+        "pytest.ini",
+        "ruff.toml",
+        "mypy.ini"
+      ],
+
+      "configurationPolicy": {
+        "pyprojectTomlIsIntendedPythonConfigurationSource": true,
+        "duplicateConfigurationMustBeReviewed": true,
+        "legacyConfigurationsMustNotSilentlyOverrideCentralConfiguration": true,
+        "legacyFilesMustBeRetiredOnlyAfterSuccessfulMigration": true
+      }
     },
 
     "documentation": {
@@ -146,6 +181,7 @@
       "codeOfConduct": "CODE_OF_CONDUCT.md",
       "security": "SECURITY.md",
       "support": "SUPPORT.md",
+      "supportGuide": "SUPPORT_GUIDE.md",
       "license": "LICENSE",
       "notice": "NOTICE"
     },
@@ -156,7 +192,9 @@
       "pushUtility": "PUSH.sh",
       "verificationUtility": "VERIFY.sh",
       "schemaUtility": "SCHEMA-CHECK.sh",
-      "securityUtility": "SECURITY.sh"
+      "securityUtility": "SECURITY.sh",
+      "lockfileRepairUtility": "repair-lockfile.sh",
+      "pwaIntegrationUtility": "install_pwa.py"
     },
 
     "directories": {
@@ -170,7 +208,8 @@
       "source": "src",
       "nodeTests": "tests",
       "tools": "tools",
-      "publicDocuments": "assets/documents"
+      "publicDocuments": "assets/documents",
+      "pwaAssets": "assets/pwa"
     },
 
     "fileStatusPolicy": {
@@ -241,7 +280,7 @@
 
     "python": {
       "runner": "pytest",
-      "configuration": "pytest.ini",
+      "configuration": "pyproject.toml",
       "testDirectory": "python/tests",
       "pythonMinimumVersion": "3.12",
       "markers": [
@@ -251,7 +290,7 @@
         "security",
         "regression",
         "slow",
-        "external",
+        "network",
         "database",
         "smoke",
         "asyncio",
@@ -291,6 +330,7 @@
     "backupRestoreTestingRequired": true,
     "connectionPoolingMustBeReviewed": true,
     "databaseCredentialsMustComeFromEnvironment": true,
+    "connectionHealthCheckRequired": true,
     "status": "must-be-verified"
   },
 
@@ -335,6 +375,21 @@
     "backupAndRestoreProcedureRequired": true,
     "deploymentMustBeExplicit": true,
     "automaticDeploymentByReleaseUtilities": false,
+    "status": "must-be-verified"
+  },
+
+  "pwa": {
+    "manifest": "manifest.json",
+    "serviceWorker": "service-worker.js",
+    "registrationScript": "pwa-register.js",
+    "iconDirectory": "assets/pwa",
+    "startUrl": "/?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "offlinePage": "offline.html",
+    "installationMetadataMustBeValidated": true,
+    "iconFilesMustExistBeforeRelease": true,
+    "serviceWorkerMustNotCachePrivateResponses": true,
     "status": "must-be-verified"
   },
 

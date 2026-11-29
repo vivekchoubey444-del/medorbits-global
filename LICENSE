@@ -7,15 +7,13 @@ Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
 
 1. Redistributions of source code must retain the above copyright notice,
-   this list of conditions and the following disclaimer.
-
+    this list of conditions and the following disclaimer.
 2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
 3. Neither the name of MedOrbits nor the names of its contributors may be used
-   to endorse or promote products derived from this software without specific
-   prior written permission.
+    to endorse or promote products derived from this software without specific
+    prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
 AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
@@ -29,10 +27,16 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
-
 THIRD-PARTY COMPONENTS
 
 This license applies only to the portions of the project owned by MedOrbits.
-Third-party libraries, assets, datasets, and other components remain subject
-to their respective copyright notices and license terms. Preserve and include
-all applicable third-party notices when redistributing those components.
+Third-party software, libraries, frameworks, fonts, images, icons, datasets,
+documentation, and other externally sourced materials remain subject to their
+respective copyright notices, licenses, and terms of use.
+
+Redistributions must preserve and include all applicable third-party license
+texts, copyright notices, attribution requirements, and other notices.
+
+Nothing in this license grants ownership of, or additional rights to,
+third-party materials beyond the permissions granted by their respective
+licenses.

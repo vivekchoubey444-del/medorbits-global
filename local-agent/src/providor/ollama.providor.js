@@ -7,14 +7,16 @@
  * Connects the provider interface to the local Ollama service.
  *
  * Runtime: Node.js 20+
- * Dependencies: local-agent/src/services/ollama-services.js
- *               local-agent/src/services/providor-interface.js
+ *
+ * Dependencies:
+ *   ../services/provider-interface.js
+ *   ../services/ollama-services.js
  */
 
 const {
   ProviderInterface,
   ProviderError
-} = require('../services/providor-interface');
+} = require('../services/provider-interface');
 
 const {
   OLLAMA_SERVICE_VERSION,
@@ -22,18 +24,90 @@ const {
   OllamaServiceError
 } = require('../services/ollama-services');
 
-const OLLAMA_PROVIDER_VERSION = '1.0.0';
+const OLLAMA_PROVIDER_VERSION = '1.1.0';
+
+const REQUIRED_SERVICE_METHODS = [
+  'generate',
+  'chat',
+  'health',
+  'listModels',
+  'hasModel',
+  'ensureModel',
+  'streamChat'
+];
+
+function validateOptions(options) {
+  if (
+    options === null ||
+    typeof options !== 'object' ||
+    Array.isArray(options)
+  ) {
+    throw new TypeError('Ollama provider options must be an object.');
+  }
+}
+
+function validateService(service) {
+  if (!service || typeof service !== 'object') {
+    throw new TypeError('A valid Ollama service instance is required.');
+  }
+
+  for (const method of REQUIRED_SERVICE_METHODS) {
+    if (typeof service[method] !== 'function') {
+      throw new TypeError(
+        `Invalid Ollama service: missing ${method}() method.`
+      );
+    }
+  }
+}
+
+function normalizeMetadata(result = {}) {
+  return {
+    totalDuration:
+      result.totalDuration ??
+      result.total_duration ??
+      null,
+
+    promptEvalCount:
+      result.promptEvalCount ??
+      result.prompt_eval_count ??
+      null,
+
+    evalCount:
+      result.evalCount ??
+      result.eval_count ??
+      null
+  };
+}
+
+function normalizeModel(result, fallback) {
+  return typeof result?.model === 'string' && result.model.trim()
+    ? result.model
+    : fallback;
+}
 
 class OllamaProvider extends ProviderInterface {
   constructor(options = {}) {
+    validateOptions(options);
+
+    const model =
+      options.model ||
+      process.env.OLLAMA_MODEL ||
+      'llama3.2';
+
     super({
       ...options,
       name: options.name || 'ollama',
-      model: options.model || process.env.OLLAMA_MODEL || 'llama3.2'
+      model
     });
 
+    this.ownsService = !options.service;
+
     this.service = options.service || createOllamaService({
-      host: options.host || process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
+      host:
+        options.host ||
+        process.env.OLLAMA_HOST ||
+        'http://127.0.0.1:11434',
+
       model: this.defaultModel,
       timeoutMs: options.timeoutMs,
       connectTimeoutMs: options.connectTimeoutMs,
@@ -41,11 +115,11 @@ class OllamaProvider extends ProviderInterface {
       fetch: options.fetch
     });
 
-    this.ownsService = !options.service;
+    validateService(this.service);
   }
 
   /**
-   * Translate Ollama-specific errors into normalized provider errors.
+   * Convert service errors into normalized provider errors.
    */
   translateError(error) {
     if (error instanceof ProviderError) {
@@ -56,20 +130,33 @@ class OllamaProvider extends ProviderInterface {
       return new ProviderError(error.message, {
         provider: this.name,
         code: error.code || 'OLLAMA_ERROR',
-        retryable: error.retryable,
+        retryable: error.retryable === true,
         status: error.status,
         cause: error
       });
     }
 
-    return new ProviderError('Ollama provider operation failed.', {
-      provider: this.name,
-      code: 'OLLAMA_OPERATION_FAILED',
-      cause: error
-    });
+    return new ProviderError(
+      'Ollama provider operation failed.',
+      {
+        provider: this.name,
+        code: 'OLLAMA_OPERATION_FAILED',
+        retryable: false,
+        cause: error
+      }
+    );
   }
 
-  async generate({ model, prompt, system, options, signal }) {
+  /**
+   * Generate a completion from a prompt.
+   */
+  async generate({
+    model = this.defaultModel,
+    prompt,
+    system,
+    options,
+    signal
+  } = {}) {
     this.ensureOpen();
 
     try {
@@ -82,21 +169,28 @@ class OllamaProvider extends ProviderInterface {
       });
 
       return {
-        model: result.model || model,
-        content: result.response,
-        done: result.done === true,
-        metadata: {
-          totalDuration: result.totalDuration ?? null,
-          promptEvalCount: result.promptEvalCount ?? null,
-          evalCount: result.evalCount ?? null
-        }
+        model: normalizeModel(result, model),
+        content:
+          typeof result?.response === 'string'
+            ? result.response
+            : '',
+        done: result?.done === true,
+        metadata: normalizeMetadata(result)
       };
     } catch (error) {
       throw this.translateError(error);
     }
   }
 
-  async chat({ model, messages, options, signal }) {
+  /**
+   * Generate a chat completion.
+   */
+  async chat({
+    model = this.defaultModel,
+    messages,
+    options,
+    signal
+  } = {}) {
     this.ensureOpen();
 
     try {
@@ -108,20 +202,22 @@ class OllamaProvider extends ProviderInterface {
       });
 
       return {
-        model: result.model || model,
-        content: result.message.content,
-        done: result.done === true,
-        metadata: {
-          totalDuration: result.totalDuration ?? null,
-          promptEvalCount: result.promptEvalCount ?? null,
-          evalCount: result.evalCount ?? null
-        }
+        model: normalizeModel(result, model),
+        content:
+          typeof result?.message?.content === 'string'
+            ? result.message.content
+            : '',
+        done: result?.done === true,
+        metadata: normalizeMetadata(result)
       };
     } catch (error) {
       throw this.translateError(error);
     }
   }
 
+  /**
+   * Check Ollama availability.
+   */
   async health() {
     this.ensureOpen();
 
@@ -129,30 +225,60 @@ class OllamaProvider extends ProviderInterface {
       const result = await this.service.health();
 
       return {
-        ok: result.ok === true,
+        ok: result?.ok === true,
         provider: this.name,
         model: this.defaultModel,
-        host: result.host || null,
-        version: result.version || null,
-        ...(result.error ? { error: result.error } : {})
+        host: result?.host || null,
+        version: result?.version || null,
+        ...(result?.error
+          ? { error: result.error }
+          : {})
       };
     } catch (error) {
       throw this.translateError(error);
     }
   }
 
+  /**
+   * Return installed model names.
+   */
   async listModels() {
     this.ensureOpen();
 
     try {
       const models = await this.service.listModels();
 
-      return models.map((model) => model.name);
+      if (!Array.isArray(models)) {
+        throw new ProviderError(
+          'Ollama returned an invalid model list.',
+          {
+            provider: this.name,
+            code: 'INVALID_MODEL_LIST'
+          }
+        );
+      }
+
+      return models
+        .map((model) => {
+          if (typeof model === 'string') {
+            return model;
+          }
+
+          return model?.name;
+        })
+        .filter(
+          (name) =>
+            typeof name === 'string' &&
+            name.trim().length > 0
+        );
     } catch (error) {
       throw this.translateError(error);
     }
   }
 
+  /**
+   * Check whether a model is installed.
+   */
   async hasModel(model) {
     this.ensureOpen();
 
@@ -163,6 +289,9 @@ class OllamaProvider extends ProviderInterface {
     }
   }
 
+  /**
+   * Ensure a model is available.
+   */
   async ensureModel(model) {
     this.ensureOpen();
 
@@ -174,12 +303,26 @@ class OllamaProvider extends ProviderInterface {
   }
 
   /**
-   * Stream chat chunks from Ollama.
+   * Stream chat responses.
    *
-   * Each yielded item is the original Ollama NDJSON response object.
+   * Each yielded object has a normalized provider response shape.
    */
   async *streamChat(input = {}) {
     this.ensureOpen();
+
+    if (
+      input === null ||
+      typeof input !== 'object' ||
+      Array.isArray(input)
+    ) {
+      throw new ProviderError(
+        'Streaming input must be an object.',
+        {
+          provider: this.name,
+          code: 'INVALID_STREAM_INPUT'
+        }
+      );
+    }
 
     const model = input.model || this.defaultModel;
 
@@ -194,24 +337,27 @@ class OllamaProvider extends ProviderInterface {
     }
 
     try {
-      for await (const chunk of this.service.streamChat({
+      const stream = this.service.streamChat({
         model,
         messages: input.messages,
         options: input.options,
         keepAlive: input.keepAlive,
         timeoutMs: input.timeoutMs,
         signal: input.signal
-      })) {
+      });
+
+      for await (const chunk of stream) {
+        const content =
+          typeof chunk?.message?.content === 'string'
+            ? chunk.message.content
+            : '';
+
         yield {
           provider: this.name,
-          model: chunk.model || model,
-          content: chunk.message?.content || '',
-          done: chunk.done === true,
-          metadata: {
-            totalDuration: chunk.total_duration ?? null,
-            promptEvalCount: chunk.prompt_eval_count ?? null,
-            evalCount: chunk.eval_count ?? null
-          }
+          model: normalizeModel(chunk, model),
+          content,
+          done: chunk?.done === true,
+          metadata: normalizeMetadata(chunk)
         };
       }
     } catch (error) {
@@ -219,6 +365,11 @@ class OllamaProvider extends ProviderInterface {
     }
   }
 
+  /**
+   * Close the provider and its owned service.
+   *
+   * Injected services are not closed by this adapter.
+   */
   async close() {
     if (this.closed) {
       return;
@@ -226,11 +377,21 @@ class OllamaProvider extends ProviderInterface {
 
     await super.close();
 
-    if (this.ownsService && typeof this.service.close === 'function') {
-      this.service.close();
+    if (
+      this.ownsService &&
+      typeof this.service.close === 'function'
+    ) {
+      try {
+        await this.service.close();
+      } catch (error) {
+        throw this.translateError(error);
+      }
     }
   }
 
+  /**
+   * Return safe provider metadata.
+   */
   getInfo() {
     return {
       name: this.name,
@@ -243,6 +404,9 @@ class OllamaProvider extends ProviderInterface {
   }
 }
 
+/**
+ * Factory.
+ */
 function createOllamaProvider(options = {}) {
   return new OllamaProvider(options);
 }

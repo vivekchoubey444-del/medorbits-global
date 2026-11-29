@@ -4,25 +4,19 @@
 /**
  * MedOrbits Local Agent -- Structured Logger
  * File: /local-agent/src/utils/logger.js
- * Version: 1.0.0
+ * Version: 1.1.0
  * Runtime: Node.js 20+
  *
  * Features:
- * - Structured JSON logging.
+ * - Structured JSON and text logging.
  * - Configurable severity levels.
- * - Secret and sensitive-data redaction.
- * - Error serialization.
- * - Child loggers with contextual metadata.
- * - Optional file output with rotation.
- * - Safe handling of circular objects and oversized fields.
+ * - Recursive secret redaction.
+ * - Safe Error serialization.
+ * - Child loggers sharing one file writer.
+ * - Serialized file writes and rotation.
+ * - Symlink-safe log destination checks.
+ * - Circular-reference and oversized-field protection.
  * - No external dependencies.
- *
- * Usage:
- *   const { createLogger } = require('./utils/logger');
- *   const logger = createLogger({ service: 'medorbits-local-agent' });
- *
- *   logger.info('Agent started', { version: '1.0.0' });
- *   logger.error('Task failed', { error: new Error('Example failure') });
  */
 
 const fs = require('node:fs');
@@ -30,7 +24,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 
-const LOGGER_VERSION = '1.0.0';
+const LOGGER_VERSION = '1.1.0';
 
 const LEVELS = Object.freeze({
   debug: 10,
@@ -66,12 +60,21 @@ const ENV_SECRET_PATTERN =
 
 const SECRET_VALUE_PATTERNS = [
   /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,
-  /\b(?:sk|pk|rk|ghp|github_pat|xox[baprs])_[A-Za-z0-9_-]{12,}\b/g,
+  /\b(?:sk|pk|rk|ghp|github_pat|xox[baprs])_[A-Za-z0-9_-]{12,}\b/gi,
   /\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\b/g
 ];
 
 const REDACTED = '[REDACTED]';
 const OMITTED = '[OMITTED]';
+
+const RESERVED_FIELDS = new Set([
+  'timestamp',
+  'level',
+  'service',
+  'message',
+  'pid',
+  'hostname'
+]);
 
 function normalizeLevel(level) {
   const normalized = String(level || 'info').toLowerCase();
@@ -84,14 +87,22 @@ function normalizeLevel(level) {
 }
 
 function sanitizeString(value, maxLength = DEFAULTS.maxStringLength) {
-  let result = String(value);
+  let result;
+
+  try {
+    result = String(value);
+  } catch {
+    result = '[Unprintable Value]';
+  }
 
   for (const pattern of SECRET_VALUE_PATTERNS) {
     result = result.replace(pattern, REDACTED);
   }
 
-  // Reduce the risk of log injection using forged multiline records.
-  result = result.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  // Prevent forged multiline log records.
+  result = result
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n');
 
   if (result.length > maxLength) {
     result = `${result.slice(0, maxLength)}…[TRUNCATED]`;
@@ -107,6 +118,14 @@ function isSensitiveKey(key) {
     ENV_SECRET_PATTERN.test(name);
 }
 
+function safeGet(object, key) {
+  try {
+    return object[key];
+  } catch {
+    return '[Uninspectable Property]';
+  }
+}
+
 function safeError(error, options, depth, seen) {
   if (!(error instanceof Error)) {
     return sanitizeValue(error, options, depth, seen);
@@ -119,27 +138,49 @@ function safeError(error, options, depth, seen) {
   seen.add(error);
 
   const result = {
-    name: sanitizeString(error.name || 'Error', 200),
-    message: sanitizeString(error.message || 'Unknown error', options.maxStringLength)
+    name: sanitizeString(safeGet(error, 'name') || 'Error', 200),
+    message: sanitizeString(
+      safeGet(error, 'message') || 'Unknown error',
+      options.maxStringLength
+    )
   };
 
-  if (error.code !== undefined) {
-    result.code = sanitizeValue(error.code, options, depth + 1, seen);
+  const code = safeGet(error, 'code');
+
+  if (code !== undefined) {
+    result.code = sanitizeValue(code, options, depth + 1, seen);
   }
 
-  if (error.stack) {
-    result.stack = sanitizeString(error.stack, options.maxStringLength * 2);
+  const stack = safeGet(error, 'stack');
+
+  if (typeof stack === 'string') {
+    result.stack = sanitizeString(
+      stack,
+      options.maxStringLength * 2
+    );
   }
 
-  if (error.cause !== undefined && depth < options.maxDepth) {
-    result.cause = sanitizeValue(error.cause, options, depth + 1, seen);
+  const cause = safeGet(error, 'cause');
+
+  if (cause !== undefined && depth < options.maxDepth) {
+    result.cause = sanitizeValue(
+      cause,
+      options,
+      depth + 1,
+      seen
+    );
   }
 
   seen.delete(error);
   return result;
 }
 
-function sanitizeValue(value, options = DEFAULTS, depth = 0, seen = new WeakSet()) {
+function sanitizeValue(
+  value,
+  options = DEFAULTS,
+  depth = 0,
+  seen = new WeakSet()
+) {
   if (value === null || value === undefined) {
     return value === undefined ? null : value;
   }
@@ -188,48 +229,60 @@ function sanitizeValue(value, options = DEFAULTS, depth = 0, seen = new WeakSet(
 
   let result;
 
-  if (Array.isArray(value)) {
-    result = value
-      .slice(0, options.maxArrayItems)
-      .map((item) => sanitizeValue(item, options, depth + 1, seen));
+  try {
+    if (value instanceof Date) {
+      result = Number.isNaN(value.getTime())
+        ? '[Invalid Date]'
+        : value.toISOString();
+    } else if (Buffer.isBuffer(value)) {
+      result = `[Buffer ${value.length} bytes]`;
+    } else if (Array.isArray(value)) {
+      result = value
+        .slice(0, options.maxArrayItems)
+        .map((item) =>
+          sanitizeValue(item, options, depth + 1, seen)
+        );
 
-    if (value.length > options.maxArrayItems) {
-      result.push(`[${value.length - options.maxArrayItems} items omitted]`);
-    }
-  } else if (
-    value instanceof Date
-  ) {
-    result = Number.isNaN(value.getTime())
-      ? '[Invalid Date]'
-      : value.toISOString();
-  } else if (
-    Buffer.isBuffer(value)
-  ) {
-    result = `[Buffer ${value.length} bytes]`;
-  } else {
-    result = {};
+      if (value.length > options.maxArrayItems) {
+        result.push(
+          `[${value.length - options.maxArrayItems} items omitted]`
+        );
+      }
+    } else {
+      result = {};
 
-    let entries = [];
+      let keys;
 
-    try {
-      entries = Object.entries(value).slice(0, options.maxMetadataKeys);
-    } catch {
-      result = '[Uninspectable Object]';
-    }
-
-    if (result !== '[Uninspectable Object]') {
-      for (const [key, item] of entries) {
-        if (isSensitiveKey(key)) {
-          result[key] = REDACTED;
-        } else {
-          result[key] = sanitizeValue(item, options, depth + 1, seen);
-        }
+      try {
+        keys = Object.keys(value);
+      } catch {
+        return '[Uninspectable Object]';
       }
 
-      if (Object.keys(value).length > options.maxMetadataKeys) {
+      const selectedKeys = keys.slice(0, options.maxMetadataKeys);
+
+      for (const key of selectedKeys) {
+        if (isSensitiveKey(key)) {
+          result[key] = REDACTED;
+          continue;
+        }
+
+        const item = safeGet(value, key);
+
+        result[key] = sanitizeValue(
+          item,
+          options,
+          depth + 1,
+          seen
+        );
+      }
+
+      if (keys.length > options.maxMetadataKeys) {
         result._omittedKeys = true;
       }
     }
+  } catch {
+    result = '[Uninspectable Object]';
   }
 
   seen.delete(value);
@@ -242,25 +295,45 @@ function normalizeMetadata(metadata, options) {
   }
 
   if (metadata instanceof Error) {
-    return { error: safeError(metadata, options, 0, new WeakSet()) };
+    return {
+      error: safeError(metadata, options, 0, new WeakSet())
+    };
   }
 
   if (typeof metadata !== 'object' || Array.isArray(metadata)) {
-    return { value: sanitizeValue(metadata, options) };
+    return {
+      value: sanitizeValue(metadata, options)
+    };
   }
 
   const result = {};
+  let keys;
+
+  try {
+    keys = Object.keys(metadata);
+  } catch {
+    return {
+      metadata: '[Uninspectable Object]'
+    };
+  }
+
   let count = 0;
 
-  for (const [key, value] of Object.entries(metadata)) {
+  for (const key of keys) {
     if (count >= options.maxMetadataKeys) {
       result._omittedKeys = true;
       break;
     }
 
-    result[key] = isSensitiveKey(key)
-      ? REDACTED
-      : sanitizeValue(value, options);
+    if (RESERVED_FIELDS.has(key)) {
+      result[`metadata_${key}`] = isSensitiveKey(key)
+        ? REDACTED
+        : sanitizeValue(safeGet(metadata, key), options);
+    } else {
+      result[key] = isSensitiveKey(key)
+        ? REDACTED
+        : sanitizeValue(safeGet(metadata, key), options);
+    }
 
     count += 1;
   }
@@ -269,12 +342,27 @@ function normalizeMetadata(metadata, options) {
 }
 
 function normalizeOptions(input = {}) {
+  if (
+    input === null ||
+    typeof input !== 'object' ||
+    Array.isArray(input)
+  ) {
+    throw new TypeError('Logger options must be an object.');
+  }
+
   const options = {
     ...DEFAULTS,
     ...input
   };
 
   options.level = normalizeLevel(options.level);
+
+  if (
+    typeof options.service !== 'string' ||
+    !options.service.trim()
+  ) {
+    throw new TypeError('Logger service must be a non-empty string.');
+  }
 
   if (!['json', 'text'].includes(options.format)) {
     throw new TypeError('Logger format must be "json" or "text".');
@@ -286,10 +374,26 @@ function normalizeOptions(input = {}) {
     );
   }
 
-  for (const name of ['maxFileBytes', 'maxFiles', 'maxDepth',
-    'maxArrayItems', 'maxStringLength', 'maxMetadataKeys']) {
+  for (const name of [
+    'maxFileBytes',
+    'maxFiles',
+    'maxDepth',
+    'maxArrayItems',
+    'maxStringLength',
+    'maxMetadataKeys'
+  ]) {
     if (!Number.isSafeInteger(options[name]) || options[name] < 1) {
       throw new TypeError(`${name} must be a positive integer.`);
+    }
+  }
+
+  for (const name of [
+    'includeHostname',
+    'includePid',
+    'timestamp'
+  ]) {
+    if (typeof options[name] !== 'boolean') {
+      throw new TypeError(`${name} must be a boolean.`);
     }
   }
 
@@ -327,70 +431,81 @@ function formatText(entry) {
   return `${prefix} ${message}${details}`;
 }
 
-function createFileWriter(options) {
-  const filePath = path.resolve(options.filePath);
-  const directory = path.dirname(filePath);
+function ensureSafeLogFile(filePath) {
+  const absolutePath = path.resolve(filePath);
+  const directory = path.dirname(absolutePath);
 
   fs.mkdirSync(directory, {
     recursive: true,
     mode: 0o700
   });
 
-  let stream = null;
-  let currentSize = 0;
-  let closed = false;
+  const directoryStat = fs.lstatSync(directory);
+
+  if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) {
+    throw new TypeError('Log directory must be a real directory.');
+  }
 
   try {
-    const stat = fs.statSync(filePath);
+    const stat = fs.lstatSync(absolutePath);
+
+    if (stat.isSymbolicLink()) {
+      throw new TypeError('Symbolic-link log destinations are not allowed.');
+    }
 
     if (!stat.isFile()) {
       throw new TypeError('Log destination must be a regular file.');
     }
-
-    currentSize = stat.size;
   } catch (error) {
     if (error.code !== 'ENOENT') {
       throw error;
     }
   }
 
-  function openStream() {
-    if (closed) return;
+  return absolutePath;
+}
 
-    stream = fs.createWriteStream(filePath, {
-      flags: 'a',
-      mode: 0o600
-    });
+function createFileWriter(options) {
+  const filePath = ensureSafeLogFile(options.filePath);
 
-    stream.on('error', (error) => {
-      process.stderr.write(
-        `[medorbits-logger] File logging failed: ${sanitizeString(error.message, 300)}\n`
-      );
-    });
+  let currentSize = 0;
+  let closed = false;
+  let queue = Promise.resolve();
+
+  try {
+    currentSize = fs.statSync(filePath).size;
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error;
+    }
   }
 
-  function rotateIfNeeded(nextBytes) {
-    if (currentSize + nextBytes <= options.maxFileBytes) {
-      return;
-    }
-
-    if (stream) {
-      stream.end();
-      stream = null;
-    }
-
+  function reportFailure(error) {
     try {
-      for (let index = options.maxFiles - 1; index >= 1; index -= 1) {
-        const source = `${filePath}.${index}`;
-        const destination = `${filePath}.${index + 1}`;
+      process.stderr.write(
+        `[medorbits-logger] ${sanitizeString(error.message, 300)}\n`
+      );
+    } catch {
+      // Logger failure reporting must never crash the application.
+    }
+  }
 
-        if (index + 1 > options.maxFiles) {
+  function rotate() {
+    // All writes and rotations are serialized through the same queue.
+    try {
+      for (let index = options.maxFiles; index >= 1; index -= 1) {
+        const source = index === 1
+          ? filePath
+          : `${filePath}.${index - 1}`;
+
+        const destination = `${filePath}.${index}`;
+
+        if (index === options.maxFiles) {
           try {
-            fs.unlinkSync(source);
+            fs.unlinkSync(destination);
           } catch (error) {
             if (error.code !== 'ENOENT') throw error;
           }
-          continue;
         }
 
         try {
@@ -400,73 +515,93 @@ function createFileWriter(options) {
         }
       }
 
-      if (options.maxFiles > 1) {
-        try {
-          fs.renameSync(filePath, `${filePath}.1`);
-        } catch (error) {
-          if (error.code !== 'ENOENT') throw error;
-        }
-      } else {
-        try {
-          fs.unlinkSync(filePath);
-        } catch (error) {
-          if (error.code !== 'ENOENT') throw error;
-        }
-      }
-
       currentSize = 0;
     } catch (error) {
-      process.stderr.write(
-        `[medorbits-logger] Rotation failed: ${sanitizeString(error.message, 300)}\n`
-      );
+      reportFailure(error);
+      throw error;
     }
-
-    openStream();
   }
 
-  openStream();
+  async function append(line) {
+    if (closed) return false;
+
+    const data = `${line}\n`;
+    const bytes = Buffer.byteLength(data);
+
+    if (currentSize > 0 && currentSize + bytes > options.maxFileBytes) {
+      rotate();
+    }
+
+    const flags = fs.constants.O_WRONLY |
+      fs.constants.O_CREAT |
+      fs.constants.O_APPEND |
+      (fs.constants.O_NOFOLLOW || 0);
+
+    let descriptor;
+
+    try {
+      descriptor = fs.openSync(filePath, flags, 0o600);
+
+      const stat = fs.fstatSync(descriptor);
+
+      if (!stat.isFile()) {
+        throw new TypeError('Log destination is not a regular file.');
+      }
+
+      fs.writeSync(descriptor, data, null, 'utf8');
+      currentSize = stat.size + bytes;
+
+      return true;
+    } finally {
+      if (descriptor !== undefined) {
+        fs.closeSync(descriptor);
+      }
+    }
+  }
 
   return {
     write(line) {
       if (closed) return false;
 
-      const bytes = Buffer.byteLength(line) + 1;
+      queue = queue
+        .then(() => append(line))
+        .catch((error) => {
+          reportFailure(error);
+          return false;
+        });
 
-      rotateIfNeeded(bytes);
-
-      if (!stream || stream.destroyed) {
-        openStream();
-      }
-
-      if (!stream || stream.destroyed) {
-        return false;
-      }
-
-      currentSize += bytes;
-      return stream.write(`${line}\n`);
+      return true;
     },
 
-    close() {
+    async close() {
+      if (closed) {
+        await queue;
+        return;
+      }
+
       closed = true;
-
-      if (!stream) return Promise.resolve();
-
-      return new Promise((resolve) => {
-        stream.end(resolve);
-      });
+      await queue;
     }
   };
 }
 
-function createLogger(inputOptions = {}, parentContext = {}) {
-  const options = normalizeOptions(inputOptions);
+function createLogger(inputOptions = {}, parentContext = {}, shared = null) {
+  const options = shared
+    ? shared.options
+    : normalizeOptions(inputOptions);
+
   const context = normalizeMetadata(parentContext, options);
 
-  let fileWriter = null;
+  const fileWriter = shared
+    ? shared.fileWriter
+    : ['file', 'both'].includes(options.destination)
+      ? createFileWriter(options)
+      : null;
 
-  if (['file', 'both'].includes(options.destination)) {
-    fileWriter = createFileWriter(options);
-  }
+  const sharedState = shared || {
+    options,
+    fileWriter
+  };
 
   function emit(level, message, metadata) {
     if (LEVELS[level] < LEVELS[options.level]) {
@@ -474,7 +609,9 @@ function createLogger(inputOptions = {}, parentContext = {}) {
     }
 
     const safeMessage = sanitizeString(
-      message instanceof Error ? message.message : message,
+      message instanceof Error
+        ? message.message
+        : message,
       options.maxStringLength
     );
 
@@ -492,15 +629,17 @@ function createLogger(inputOptions = {}, parentContext = {}) {
     }
 
     if (options.includeHostname) {
-      entry.hostname = os.hostname();
+      entry.hostname = sanitizeString(os.hostname(), 255);
     }
 
     entry.message = safeMessage;
 
-    const safeContext = normalizeMetadata(context, options);
-    const safeMetadata = normalizeMetadata(metadata, options);
+    // Context is applied first; per-call metadata cannot overwrite
+    // reserved log-record fields.
+    Object.assign(entry, context);
 
-    Object.assign(entry, safeContext, safeMetadata);
+    const safeMetadata = normalizeMetadata(metadata, options);
+    Object.assign(entry, safeMetadata);
 
     let output;
 
@@ -522,7 +661,11 @@ function createLogger(inputOptions = {}, parentContext = {}) {
         ? process.stderr
         : process.stdout;
 
-      target.write(`${output}\n`);
+      try {
+        target.write(`${output}\n`);
+      } catch {
+        // Console output failures must not crash the application.
+      }
     }
 
     if (fileWriter) {
@@ -554,21 +697,33 @@ function createLogger(inputOptions = {}, parentContext = {}) {
     },
 
     child(additionalContext = {}) {
+      const childContext = normalizeMetadata(
+        additionalContext,
+        options
+      );
+
       const mergedContext = {
         ...context,
-        ...normalizeMetadata(additionalContext, options)
+        ...childContext
       };
 
-      return createLogger(inputOptions, mergedContext);
+      return createLogger(
+        inputOptions,
+        mergedContext,
+        sharedState
+      );
     },
 
     isLevelEnabled(level) {
       const normalized = normalizeLevel(level);
-      return LEVELS[normalized] >= LEVELS[options.level] &&
-        normalized !== 'silent';
+
+      return normalized !== 'silent' &&
+        LEVELS[normalized] >= LEVELS[options.level];
     },
 
     async close() {
+      // Child loggers share the writer. Closing any logger closes
+      // the shared writer, so close it once during application shutdown.
       if (fileWriter) {
         await fileWriter.close();
       }

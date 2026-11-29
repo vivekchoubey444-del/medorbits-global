@@ -1,22 +1,27 @@
 
-# ==============================================================================
-# MedOrbits Local Agent -- Python Dependencies
-# File: /local-agent/requirements.txt
-# Version: 1.1.0
-# Python: 3.10+
-#
-# Core agent utilities use the Python standard library.
-# Install optional development tools only when needed.
-# ==============================================================================
+# MedOrbits Local Agent -- Python dependencies
+# Python version: >= 3.10
 
-# Testing
-pytest>=8.0,<10.0
+# HTTP client for online API requests, retries and hybrid mode
+httpx>=0.27.0,<1.0
 
-# Linting and formatting
-ruff>=0.17.2,<1.0
+# Load environment variables from .env files
+python-dotenv>=1.0.1,<2.0
 
-# Static type checking
-mypy>=1.15,<2.0
+# Configuration and data validation
+pydantic>=2.7.0,<3.0
 
-# Python security analysis
-bandit>=1.8,<2.0
+# Cross-platform process and system information
+psutil>=5.9.8,<8.0
+
+# Structured logging support
+structlog>=24.1.0,<26.0
+
+# Retry utilities for network and transient failures
+tenacity>=8.2.3,<10.0
+
+# Secure password/token hashing utilities
+bcrypt>=4.1.2,<6.0
+
+# YAML configuration support
+PyYAML>=6.0.1,<7.0

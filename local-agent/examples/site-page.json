@@ -1,10 +1,10 @@
 
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "metadata": {
     "name": "MedOrbits Site Page Example",
-    "description": "Reference configuration for creating, validating, and maintaining repository website pages through the MedOrbits Local Agent.",
+    "description": "Reference configuration for validating and generating MedOrbits website pages through the local agent.",
     "project": "MedOrbits",
     "type": "site-page",
     "locale": "en-IN",
@@ -299,6 +299,7 @@
       "json-syntax",
       "schema-validation",
       "unique-section-ids",
+      "unique-card-ids",
       "internal-link-validation",
       "asset-existence",
       "accessibility-review",

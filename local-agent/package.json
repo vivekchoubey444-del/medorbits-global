@@ -1,25 +1,45 @@
+
 {
   "name": "medorbits-local-agent",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Local automation, repository validation, security checks, and maintenance utilities for MedOrbits.",
+  "description": "MedOrbits AI Local Agent - Offline and Online Automation, API Integration, and Intelligent Workflow Management",
   "license": "UNLICENSED",
+
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=20.0.0",
     "npm": ">=10.0.0"
   },
-  "type": "commonjs",
-  "main": "src/index.js",
+
+  "packageManager": "npm@10.9.0",
+
   "scripts": {
-    "start": "node server.js",
-    "check": "npm run check:json && npm run check:javascript",
-    "check:json": "node scripts/validate-json.js",
-    "check:javascript": "node scripts/check-javascript.js",
     "test": "node --test",
+    "test:watch": "node --test --watch",
+    "check:json": "node -e \"const fs=require('fs');for(const f of fs.readdirSync('.').filter(x=>x.endsWith('.json'))){JSON.parse(fs.readFileSync(f,'utf8'));console.log('PASS:',f)}\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "security:audit": "npm audit",
+    "security:audit:production": "npm audit --omit=dev",
     "lockfile:generate": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
-    "lockfile:validate": "node -e \"const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));const l=JSON.parse(fs.readFileSync('package-lock.json','utf8'));if(l.name!==p.name||l.version!==p.version)process.exit(1);console.log('Lockfile metadata validated')\"",
-    "start:cli": "node src/index.js"
+    "lockfile:check": "npm ci --dry-run --ignore-scripts --no-audit --no-fund",
+    "validate": "npm run check:json && npm run test"
   },
-  "dependencies": {},
-  "devDependencies": {}
+
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.5.0",
+    "lint-staged": "^16.0.0"
+  },
+
+  "lint-staged": {
+    "*.{js,jsx,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  }
 }

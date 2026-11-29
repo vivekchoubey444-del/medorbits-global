@@ -1,115 +1,152 @@
 
 # =============================================================================
 # MedOrbits -- Python Dependencies
-# File: requirements.txt
-# Purpose: Repository tooling, validation, testing, reporting and security.
-# Python: 3.10+
-# Policy: Use a virtual environment. Pin tested versions for reproducible builds.
+# File: /requirements.txt
+# Project version: 3.0.0
+# Configuration revision: 3.1.0
+# Python: 3.12+
+#
+# Purpose:
+#   Repository tooling, validation, testing, reporting and security.
+#
+# Policy:
+#   Use a virtual environment.
+#   Pin tested versions in a separate lock file for reproducible builds.
 # =============================================================================
 
+
 # -----------------------------------------------------------------------------
-# Testing and coverage
+# 01. TESTING AND COVERAGE
 # -----------------------------------------------------------------------------
+
 pytest>=8.3,<10.0
 pytest-cov>=5.0,<8.0
 
+
 # -----------------------------------------------------------------------------
-# Python linting, formatting and static typing
+# 02. LINTING, FORMATTING AND STATIC TYPE CHECKING
 # -----------------------------------------------------------------------------
+
 ruff>=0.11,<1.0
 mypy>=1.15,<2.0
 
+
 # -----------------------------------------------------------------------------
-# Security analysis and dependency auditing
+# 03. SECURITY ANALYSIS AND DEPENDENCY AUDITING
 # -----------------------------------------------------------------------------
+
 pip-audit>=2.7,<3.0
 bandit>=1.8,<2.0
 
-# -----------------------------------------------------------------------------
-# JSON and JSON Schema validation
-# -----------------------------------------------------------------------------
-jsonschema>=4.23,<5.0
 
 # -----------------------------------------------------------------------------
-# HTML parsing and validation support
+# 04. JSON AND JSON SCHEMA VALIDATION
 # -----------------------------------------------------------------------------
+
+jsonschema>=4.23,<5.0
+
+
+# -----------------------------------------------------------------------------
+# 05. HTML PARSING AND VALIDATION
+# -----------------------------------------------------------------------------
+
 beautifulsoup4>=4.12,<5.0
 html5lib>=1.1,<2.0
 
+
 # -----------------------------------------------------------------------------
-# YAML configuration and workflow validation
+# 06. YAML CONFIGURATION VALIDATION
 # -----------------------------------------------------------------------------
+
 PyYAML>=6.0,<7.0
 
+
 # -----------------------------------------------------------------------------
-# HTTP requests for explicitly configured integrations
+# 07. HTTP CLIENT
 # -----------------------------------------------------------------------------
+
 requests>=2.32,<3.0
 
-# -----------------------------------------------------------------------------
-# Optional packages -- uncomment only when implemented and needed
-# -----------------------------------------------------------------------------
-# Rich terminal output:
-# rich>=13.9,<15.0
-#
-# Environment configuration:
-# python-dotenv>=1.0,<2.0
-#
-# Retry utilities for external network integrations:
-# tenacity>=9.0,<10.0
 
 # =============================================================================
-# INSTALLATION
+# 08. OPTIONAL DEPENDENCIES
 # =============================================================================
-# Linux/macOS:
+
+# Install only when the corresponding functionality is implemented.
+
+# Rich terminal output:
+# rich>=13.9,<15.0
+
+# Environment configuration:
+# python-dotenv>=1.0,<2.0
+
+# Retry utilities:
+# tenacity>=9.0,<10.0
+
+
+# =============================================================================
+# 09. INSTALLATION
+# =============================================================================
+
+# Linux / macOS:
+#
 # python3 -m venv .venv
 # source .venv/bin/activate
 # python -m pip install --upgrade pip
 # python -m pip install -r requirements.txt
 #
 # Windows PowerShell:
-# py -3 -m venv .venv
+#
+# py -3.12 -m venv .venv
 # .venv\Scripts\Activate.ps1
 # python -m pip install --upgrade pip
 # python -m pip install -r requirements.txt
 
+
 # =============================================================================
-# VALIDATION AND QUALITY CHECKS
+# 10. VALIDATION AND QUALITY CHECKS
 # =============================================================================
-# Tests:
+
+# Run tests:
 # python -m pytest
-#
-# Tests with coverage:
-# python -m pytest --cov=python --cov-report=term-missing
-#
+
+# Run tests with coverage:
+# python -m pytest --cov=python --cov-branch --cov-report=term-missing
+
 # Python lint:
 # python -m ruff check .
-#
-# Python formatting check:
+
+# Formatting check:
 # python -m ruff format --check .
-#
+
 # Type checking:
-# python -m mypy python
-#
+# python -m mypy
+
 # Security scan:
 # python -m bandit -r python -x python/tests
-#
+
 # Dependency vulnerability audit:
 # python -m pip_audit
-#
-# JSON Schema validation:
-# Implement the repository's schema-checking script using jsonschema.
+
+# Validate package metadata:
+# python -m pip check
+
+
+# =============================================================================
+# 11. DEPENDENCY MANAGEMENT POLICY
+# =============================================================================
+
+# 1. Use Python 3.12 or later.
+# 2. Keep dependencies inside a virtual environment.
+# 3. Pin tested versions in a separate lock file.
+# 4. Review compatibility before upgrading dependencies.
+# 5. Run tests, linting and security checks after dependency changes.
+# 6. Do not commit credentials, tokens or private URLs.
+# 7. Do not automatically upgrade production dependencies.
+# 8. Keep optional integrations optional.
+# 9. Review pip-audit findings before deployment.
+# 10. Keep production and development dependencies separate.
 #
 # =============================================================================
-# DEPENDENCY POLICY
-# =============================================================================
-# 1. Keep standard-library-only tools dependency-free where practical.
-# 2. Install dependencies in a virtual environment, not globally.
-# 3. Review Python-version and package compatibility before upgrades.
-# 4. Run tests, linting and security checks after changing dependencies.
-# 5. Generate and review a lock file separately for reproducible CI builds.
-# 6. Never commit credentials, tokens, private URLs or API keys.
-# 7. Do not use automated dependency upgrades without reviewing their changes.
-# 8. Optional dependencies must remain optional until their features are used.
-# 9. Keep this file compatible with the Python versions supported by MedOrbits.
+# END OF MEDORBITS PYTHON DEPENDENCIES
 # =============================================================================

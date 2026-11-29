@@ -2,27 +2,55 @@
 # =============================================================================
 # MedOrbits -- Prettier Ignore Policy
 # File: /.prettierignore
-# Policy version: 1.0.0
+# Policy version: 1.1.0
+# Project version: 3.0.0
+# Last updated: 2026-11-29
+# =============================================================================
+#
+# PURPOSE
+#   Exclude generated, binary, private and temporary files from formatting.
+#
+# IMPORTANT
+#   - This file controls Prettier only.
+#   - It does not control Git tracking or deployment.
+#   - It does not provide security or access-control protection.
+#   - Preserve maintained source, configuration and documentation.
 # =============================================================================
 
-# Dependencies and package-manager artifacts
+
+# -----------------------------------------------------------------------------
+# 01. DEPENDENCIES AND PACKAGE-MANAGER ARTIFACTS
+# -----------------------------------------------------------------------------
+
 node_modules/
 vendor/
 .pnp/
 .pnp.*
 .npm/
+.npm-cache/
 .pnpm-store/
 .yarn/
+.bun/
 bower_components/
 
-# Build output and generated bundles
+
+# -----------------------------------------------------------------------------
+# 02. BUILD OUTPUT AND FRAMEWORK ARTIFACTS
+# -----------------------------------------------------------------------------
+
 dist/
 build/
 out/
+site-build/
+release-build/
+generated-build/
+
 coverage/
 .nyc_output/
+
 .next/
 .nuxt/
+.nitro/
 .output/
 .svelte-kit/
 .angular/
@@ -31,92 +59,219 @@ coverage/
 .parcel-cache/
 .vite/
 .esbuild/
+.rspack-cache/
+.webpack-cache/
 storybook-static/
 
-# Minified and bundled assets
+
+# -----------------------------------------------------------------------------
+# 03. MINIFIED AND BUNDLED ASSETS
+# -----------------------------------------------------------------------------
+
 *.min.js
 *.min.css
 *.bundle.js
 *.chunk.js
 *.map
 
-# Generated documentation and API clients
+
+# -----------------------------------------------------------------------------
+# 04. GENERATED DOCUMENTATION AND API CLIENTS
+# -----------------------------------------------------------------------------
+
 docs/generated/
 generated/
 api/generated/
+api-client-generated/
+openapi-generated/
+swagger-generated/
+docs-build/
+documentation-build/
+
 openapi.generated.*
 swagger.generated.*
 
-# Logs and temporary runtime files
+
+# -----------------------------------------------------------------------------
+# 05. LOGS AND TEMPORARY RUNTIME FILES
+# -----------------------------------------------------------------------------
+
 logs/
+log/
+
 *.log
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+
 *.tmp
 *.temp
 *.swp
 *.swo
+*.swn
+*.orig
+*.rej
 *~
 
-# Environment files and secrets
+tmp/
+temp/
+.tmp/
+.temp/
+
+
+# -----------------------------------------------------------------------------
+# 06. ENVIRONMENT FILES AND LOCAL SECRETS
+# -----------------------------------------------------------------------------
+
 .env
 .env.*
+
 !.env.example
+!.env.sample
+!.env.template
+!.env.development.example
 !.env.test.example
+!.env.production.example
+!.env.staging.example
+
 secrets/
-private/
+private-secrets/
+local-secrets/
 credentials/
+
+*.secret
+*.secrets
+*.token
+*.tokens
+*.credential
+*.credentials
+
+# Review certificate files individually.
 *.pem
 *.key
 *.p12
 *.pfx
+*.keystore
+*.jks
 
-# Local databases and runtime state
+
+# -----------------------------------------------------------------------------
+# 07. LOCAL DATABASES AND PRIVATE RUNTIME DATA
+# -----------------------------------------------------------------------------
+
 *.sqlite
 *.sqlite3
-*.db
+*.db-journal
+*.sqlite-journal
+*.sqlite3-journal
+
 data/private/
 storage/private/
-uploads/
-tmp/
-temp/
+storage/uploads/
+storage/tmp/
 
-# Test artifacts and reports
+uploads-local/
+local-uploads/
+private-data/
+private-uploads/
+
+# Preserve SQL migrations, schemas and sanitized database fixtures.
+
+
+# -----------------------------------------------------------------------------
+# 08. TEST ARTIFACTS AND REPORTS
+# -----------------------------------------------------------------------------
+
 test-results/
+test-output/
+test-artifacts/
+test-reports/
+
 playwright-report/
 blob-report/
+playwright/.cache/
+
+cypress/videos/
+cypress/screenshots/
+
 junit.xml
 report.xml
-reports/generated/
 
-# Python environments and generated artifacts
+reports/generated/
+reports/test/
+reports/coverage/
+
+
+# -----------------------------------------------------------------------------
+# 09. PYTHON ENVIRONMENTS AND GENERATED ARTIFACTS
+# -----------------------------------------------------------------------------
+
 .venv/
 venv/
+env/
+ENV/
+virtualenv/
+
 __pycache__/
 *.py[cod]
+*$py.class
+
 .pytest_cache/
 .mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
 .ruff_cache/
+.hypothesis/
 .tox/
-htmlcov/
+.nox/
 
-# Machine-learning outputs and large model files
-artifacts/
-checkpoints/
-models/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+coverage.json
+
+.ipynb_checkpoints/
+
+
+# -----------------------------------------------------------------------------
+# 10. MACHINE-LEARNING AND DATA-SCIENCE OUTPUTS
+# -----------------------------------------------------------------------------
+
+# Generated artifacts only; do not exclude maintained source directories.
+artifacts/generated/
+checkpoints/generated/
+models/generated/
+
 *.onnx
 *.pt
 *.pth
 *.safetensors
 
-# Operating system and editor state
-.DS_Store
-Thumbs.db
-Desktop.ini
-.idea/
 
-# Ignore VS Code workspace state, but preserve shared examples
+# -----------------------------------------------------------------------------
+# 11. OPERATING SYSTEM AND EDITOR STATE
+# -----------------------------------------------------------------------------
+
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+
+.idea/
+.vs/
+
+
+# -----------------------------------------------------------------------------
+# 12. VS CODE WORKSPACE STATE
+# -----------------------------------------------------------------------------
+
 .vscode/
 !.vscode/
 .vscode/*
@@ -126,43 +281,99 @@ Desktop.ini
 !.vscode/launch.example.json
 !.vscode/tasks.example.json
 
-# Git metadata
+# Do not add personal settings.json, launch.json or tasks.json
+# unless they have been reviewed and contain no private information.
+
+
+# -----------------------------------------------------------------------------
+# 13. GIT METADATA
+# -----------------------------------------------------------------------------
+
 .git/
 .git-*
 
-# Large archives and binary exports
+
+# -----------------------------------------------------------------------------
+# 14. ARCHIVES AND BINARY BACKUPS
+# -----------------------------------------------------------------------------
+
 *.zip
 *.7z
 *.rar
 *.tar
-*.gz
+*.tar.gz
 *.tgz
+*.gz
+
 *.bak
 *.backup
 
-# Generated frontend assets
+
+# -----------------------------------------------------------------------------
+# 15. GENERATED FRONTEND ASSETS
+# -----------------------------------------------------------------------------
+
 public/build/
 public/dist/
 public/assets/generated/
 
-# Generated data exports
+
+# -----------------------------------------------------------------------------
+# 16. GENERATED DATA EXPORTS
+# -----------------------------------------------------------------------------
+
 exports/generated/
 data/exports/
 *.generated.json
 
-# Dependency lockfiles and snapshots
-package-lock.json
-npm-shrinkwrap.json
-yarn.lock
-pnpm-lock.yaml
+
+# -----------------------------------------------------------------------------
+# 17. GENERATED AND TOOL-SPECIFIC STATE
+# -----------------------------------------------------------------------------
+
+.eslintcache
+.stylelintcache
+.prettier-cache/
+.biome/
+
+*.tsbuildinfo
+
+.runtime/
+.instance/
+.project-cache/
+.application-cache/
+
 
 # =============================================================================
 # POLICY NOTES
 #
-# - Do not ignore maintained source directories such as api/, assets/,
-#   education/, config/, services/, or controllers/.
-# - Keep public assets eligible for formatting unless they are generated.
-# - Add exclusions only for generated, private, temporary, or binary content.
-# - This file controls Prettier only; it does not control Git tracking,
-#   deployment uploads, access permissions, or secret protection.
+# Preserve maintained source directories, including:
+#   api/
+#   assets/
+#   education/
+#   config/
+#   services/
+#   controllers/
+#   pages/
+#   public/assets/
+#   tests/
+#   scripts/
+#
+# Preserve:
+#   - Maintained HTML, CSS, JS, TS and Python source
+#   - JSON schemas and sanitized data
+#   - Database migrations and SQL schemas
+#   - Official public documents and approved media
+#   - README, LICENSE, SECURITY and contribution documentation
+#   - package.json and dependency lockfiles
+#
+# This file controls Prettier formatting only. It does not control:
+#   - Git tracking
+#   - Deployment packaging
+#   - Runtime file access
+#   - Authentication or authorization
+#   - Secret protection
+#
+# =============================================================================
+# END OF MEDORBITS PRETTIER IGNORE POLICY
 # =============================================================================

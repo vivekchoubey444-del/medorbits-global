@@ -1,153 +1,111 @@
 
 # ==============================================================================
 # MedOrbits -- Local Agent Lockfile Generator
-# File: .github/workflows/generate-lockfile.yml
-# Release: 1.0.0
+# File: local-agent/workflows/generate-lockfile.yml
+# Version: 2.0.0
 #
 # Purpose:
-#   Generate and validate local-agent/package-lock.json.
+#   Define the lockfile generation and validation workflow for Local Agent.
+#
+# Responsibilities:
+#   - Validate package.json.
+#   - Generate package-lock.json.
+#   - Validate lockfile structure.
+#   - Check dependency consistency.
+#   - Verify npm and Node.js versions.
+#   - Produce a validation report.
+#
+# Execution:
+#   Invoked by the parent GitHub Actions workflow.
 #
 # Security:
-#   - Manual execution by default.
-#   - No repository write permissions.
-#   - npm lifecycle scripts disabled during lockfile generation.
-#   - No automatic commits, pushes, or deployments.
+#   - npm lifecycle scripts disabled.
+#   - No automatic Git commits.
+#   - No automatic pushes.
+#   - No deployment.
+#   - No database migrations.
+#   - No environment file modifications.
 # ==============================================================================
 
-name: Generate Local Agent Lockfile
+name: MedOrbits Local Agent Lockfile
 
-on:
-  workflow_dispatch:
-    inputs:
-      refresh_lockfile:
-        description: "Regenerate the lockfile from package.json"
-        required: true
-        type: boolean
-        default: true
+version: "2.0.0"
 
-permissions:
-  contents: read
+project:
+  name: medorbits-local-agent
+  directory: local-agent
 
-concurrency:
-  group: generate-local-agent-lockfile
-  cancel-in-progress: false
+runtime:
+  node: "22"
+  package_manager: npm
 
-jobs:
-  generate:
-    name: Generate and validate npm lockfile
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+configuration:
+  package_manifest: package.json
+  lockfile: package-lock.json
 
-    defaults:
-      run:
-        shell: bash
+  generation:
+    enabled: true
+    command:
+      - npm
+      - install
+      - --package-lock-only
+      - --ignore-scripts
+      - --no-audit
+      - --no-fund
+      - --no-progress
 
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+  validation:
+    json_syntax: true
+    package_metadata: true
+    lockfile_structure: true
+    lockfile_version: true
+    dependency_consistency: true
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: local-agent/package-lock.json
+    consistency_command:
+      - npm
+      - ci
+      - --dry-run
+      - --ignore-scripts
+      - --no-audit
+      - --no-fund
+      - --no-progress
 
-      - name: Verify package manifest
-        run: |
-          set -euo pipefail
+  security:
+    lifecycle_scripts: false
+    automatic_installation: false
+    automatic_dependency_upgrades: false
+    automatic_commit: false
+    automatic_push: false
+    deployment: false
+    database_migrations: false
+    environment_modification: false
 
-          test -f local-agent/package.json || {
-            echo "::error::local-agent/package.json does not exist."
-            exit 1
-          }
+  artifact:
+    enabled: true
+    name: local-agent-package-lock
+    file: package-lock.json
+    retention_days: 7
 
-          node -e "
-            const fs = require('fs');
-            const p = JSON.parse(
-              fs.readFileSync('local-agent/package.json', 'utf8')
-            );
+  reporting:
+    enabled: true
+    include:
+      - node_version
+      - npm_version
+      - package_name
+      - package_version
+      - lockfile_version
+      - validation_status
 
-            if (!p.name || !p.version) {
-              throw new Error('package.json must define name and version');
-            }
+execution:
+  timeout_minutes: 15
+  fail_on_invalid_manifest: true
+  fail_on_invalid_lockfile: true
+  fail_on_dependency_mismatch: true
 
-            console.log('Package:', p.name);
-            console.log('Version:', p.version);
-          "
-
-      - name: Generate lockfile
-        if: ${{ inputs.refresh_lockfile }}
-        run: |
-          set -euo pipefail
-
-          cd local-agent
-
-          npm install \
-            --package-lock-only \
-            --ignore-scripts \
-            --no-audit \
-            --no-fund
-
-      - name: Validate lockfile
-        run: |
-          set -euo pipefail
-
-          test -s local-agent/package-lock.json || {
-            echo "::error::Lockfile is missing or empty."
-            exit 1
-          }
-
-          node <<'NODE'
-          const fs = require('fs');
-
-          const packagePath = 'local-agent/package.json';
-          const lockPath = 'local-agent/package-lock.json';
-
-          const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
-          const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-
-          if (lock.lockfileVersion === undefined) {
-            throw new Error('Lockfile version is missing.');
-          }
-
-          if (lock.name && lock.name !== pkg.name) {
-            throw new Error('Lockfile package name does not match package.json.');
-          }
-
-          if (lock.version && lock.version !== pkg.version) {
-            throw new Error('Lockfile package version does not match package.json.');
-          }
-
-          if (!lock.packages || !lock.packages['']) {
-            throw new Error('Lockfile is missing the root package entry.');
-          }
-
-          console.log('Lockfile JSON is valid.');
-          console.log('Lockfile version:', lock.lockfileVersion);
-          console.log('Package:', pkg.name);
-          NODE
-
-      - name: Check dependency consistency
-        run: |
-          set -euo pipefail
-
-          cd local-agent
-
-          npm install \
-            --package-lock-only \
-            --ignore-scripts \
-            --no-audit \
-            --no-fund
-
-          git diff --check
-
-      - name: Upload generated lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: local-agent-package-lock
-          path: local-agent/package-lock.json
-          if-no-files-found: error
-          retention-days: 7
+  steps:
+    - validate_runtime
+    - validate_manifest
+    - generate_lockfile
+    - validate_lockfile
+    - check_dependency_consistency
+    - generate_report

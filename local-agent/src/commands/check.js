@@ -4,31 +4,33 @@
 /**
  * MedOrbits Local Agent
  * File: /local-agent/src/commands/check.js
- * Version: 1.0.0
+ * Version: 1.1.0
  *
- * Purpose:
- *   Perform read-only repository health checks:
- *   - Required project files and directories
- *   - JSON syntax and package.json validation
- *   - JavaScript syntax using Node.js --check
- *   - Python syntax using Python's AST parser when available
- *   - Local-agent configuration and security indicators
+ * Read-only repository health checks:
+ * - Required project files and directories
+ * - JSON syntax and package.json validation
+ * - JavaScript syntax using Node.js --check
+ * - Python syntax using Python AST parser, when available
+ * - Protected paths and symbolic-link checks
+ * - Bounded file inspection and subprocess execution
+ *
+ * Security:
+ * - Never executes repository application code.
+ * - Never installs dependencies.
+ * - Never modifies inspected files.
+ * - Never follows repository symbolic links.
+ * - Never prints source lines or file contents in diagnostics.
+ * - Restricts inspected paths to the canonical repository root.
  *
  * Runtime: Node.js 20+
  * Dependencies: Node.js built-ins only.
- *
- * Security:
- *   - Never executes repository application code.
- *   - Never installs dependencies.
- *   - Never modifies inspected files.
- *   - All inspected paths remain inside the repository root.
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const CHECK_VERSION = '1.0.0';
+const CHECK_VERSION = '1.1.0';
 
 const DEFAULTS = Object.freeze({
   maxFiles: 3000,
@@ -36,12 +38,23 @@ const DEFAULTS = Object.freeze({
   maxFileBytes: 2 * 1024 * 1024,
   maxTotalBytes: 30 * 1024 * 1024,
   maxCommandOutputBytes: 64 * 1024,
-  timeoutMs: 10_000,
+  maxResults: 10000,
+  timeoutMs: 10000,
   checkJavaScript: true,
   checkPython: true,
   checkJson: true,
   checkRequiredFiles: true,
   checkSecurityIndicators: true
+});
+
+const LIMITS = Object.freeze({
+  maxFiles: 50000,
+  maxDepth: 100,
+  maxFileBytes: 50 * 1024 * 1024,
+  maxTotalBytes: 500 * 1024 * 1024,
+  maxCommandOutputBytes: 1024 * 1024,
+  maxResults: 50000,
+  timeoutMs: 120000
 });
 
 const EXCLUDED_DIRECTORIES = new Set([
@@ -55,7 +68,8 @@ const EXCLUDED_DIRECTORIES = new Set([
   '.venv',
   'venv',
   '__pycache__',
-  '.pytest_cache'
+  '.pytest_cache',
+  '.cache'
 ]);
 
 const REQUIRED_FILES = Object.freeze([
@@ -72,45 +86,78 @@ const PROTECTED_SEGMENTS = new Set([
   '.ssh',
   '.aws',
   '.azure',
+  '.config',
+  '.local',
   'credentials',
   'secrets',
   'private'
 ]);
 
-const SOURCE_EXTENSIONS = new Set([
+const SENSITIVE_FILENAME_PATTERN =
+  /(^|[._-])(?:\.env(?:\..*)?|id_rsa|id_ed25519|credentials?|secrets?|private[-_.]?key|service[-_.]?account)(?:$|[._-])/i;
+
+const JAVASCRIPT_EXTENSIONS = new Set([
   '.js',
   '.cjs',
-  '.mjs',
-  '.json',
-  '.py'
+  '.mjs'
 ]);
 
 class CheckError extends Error {
   constructor(message, code = 'CHECK_ERROR', options = {}) {
-    super(message, options);
+    super(
+      message,
+      options.cause ? { cause: options.cause } : undefined
+    );
+
     this.name = 'CheckError';
     this.code = code;
   }
 }
 
-function validateOptions(options = {}) {
-  if (!options || typeof options !== 'object' || Array.isArray(options)) {
-    throw new CheckError('Options must be an object.', 'INVALID_OPTIONS');
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object') {
+    return false;
   }
 
-  const config = { ...DEFAULTS, ...options };
+  const prototype = Object.getPrototypeOf(value);
 
-  for (const key of [
-    'maxFiles',
-    'maxDepth',
-    'maxFileBytes',
-    'maxTotalBytes',
-    'maxCommandOutputBytes',
-    'timeoutMs'
-  ]) {
-    if (!Number.isSafeInteger(config[key]) || config[key] < 1) {
-      throw new CheckError(`${key} must be a positive integer.`, 'INVALID_OPTIONS');
+  return (
+    prototype === Object.prototype ||
+    prototype === null
+  );
+}
+
+function validateOptions(options = {}) {
+  if (!isPlainObject(options)) {
+    throw new CheckError(
+      'Options must be a plain object.',
+      'INVALID_OPTIONS'
+    );
+  }
+
+  const config = {
+    ...DEFAULTS,
+    ...options
+  };
+
+  for (const [key, maximum] of Object.entries(LIMITS)) {
+    if (
+      !Number.isSafeInteger(config[key]) ||
+      config[key] < 1 ||
+      config[key] > maximum
+    ) {
+      throw new CheckError(
+        `${key} must be between 1 and ${maximum}.`,
+        'INVALID_OPTIONS'
+      );
     }
+  }
+
+  if (config.maxFileBytes > config.maxTotalBytes) {
+    throw new CheckError(
+      'maxFileBytes cannot exceed maxTotalBytes.',
+      'INVALID_OPTIONS'
+    );
   }
 
   for (const key of [
@@ -121,22 +168,32 @@ function validateOptions(options = {}) {
     'checkSecurityIndicators'
   ]) {
     if (typeof config[key] !== 'boolean') {
-      throw new CheckError(`${key} must be a boolean.`, 'INVALID_OPTIONS');
+      throw new CheckError(
+        `${key} must be a boolean.`,
+        'INVALID_OPTIONS'
+      );
     }
   }
 
-  return config;
+  return Object.freeze(config);
 }
 
 function canonicalRoot(rootPath) {
-  if (typeof rootPath !== 'string' || !rootPath.trim()) {
-    throw new CheckError('Repository root is required.', 'INVALID_ROOT');
+  if (
+    typeof rootPath !== 'string' ||
+    !rootPath.trim() ||
+    rootPath.includes('\0')
+  ) {
+    throw new CheckError(
+      'A valid repository root is required.',
+      'INVALID_ROOT'
+    );
   }
 
   let root;
 
   try {
-    root = fs.realpathSync(path.resolve(rootPath));
+    root = fs.realpathSync.native(path.resolve(rootPath));
   } catch (error) {
     throw new CheckError(
       'Repository root does not exist or cannot be accessed.',
@@ -145,8 +202,23 @@ function canonicalRoot(rootPath) {
     );
   }
 
-  if (!fs.statSync(root).isDirectory()) {
-    throw new CheckError('Repository root must be a directory.', 'INVALID_ROOT');
+  let stat;
+
+  try {
+    stat = fs.statSync(root);
+  } catch (error) {
+    throw new CheckError(
+      'Repository root cannot be inspected.',
+      'INVALID_ROOT',
+      { cause: error }
+    );
+  }
+
+  if (!stat.isDirectory()) {
+    throw new CheckError(
+      'Repository root must be a directory.',
+      'INVALID_ROOT'
+    );
   }
 
   return root;
@@ -155,48 +227,149 @@ function canonicalRoot(rootPath) {
 function isInsideRoot(root, target) {
   const relative = path.relative(root, target);
 
-  return relative === '' ||
-    (!path.isAbsolute(relative) &&
+  return (
+    relative === '' ||
+    (
+      !path.isAbsolute(relative) &&
       relative !== '..' &&
-      !relative.startsWith(`..${path.sep}`));
+      !relative.startsWith(`..${path.sep}`)
+    )
+  );
+}
+
+function normalizeRelativePath(relative) {
+  if (
+    typeof relative !== 'string' ||
+    !relative ||
+    relative.includes('\0') ||
+    relative.length > 4096
+  ) {
+    throw new CheckError(
+      'Invalid repository-relative path.',
+      'INVALID_PATH'
+    );
+  }
+
+  const normalized = relative.replace(/\\/g, '/');
+
+  if (
+    normalized.startsWith('/') ||
+    /^[A-Za-z]:/.test(normalized) ||
+    normalized.split('/').some(
+      (segment) =>
+        segment === '..' ||
+        segment === '.' ||
+        segment === ''
+    )
+  ) {
+    throw new CheckError(
+      'Unsafe repository-relative path.',
+      'PATH_ESCAPE'
+    );
+  }
+
+  return normalized;
+}
+
+function resolveInsideRoot(root, relative) {
+  const safeRelative = normalizeRelativePath(relative);
+
+  const absolute = path.resolve(
+    root,
+    ...safeRelative.split('/')
+  );
+
+  if (!isInsideRoot(root, absolute)) {
+    throw new CheckError(
+      'Path escapes repository root.',
+      'PATH_ESCAPE'
+    );
+  }
+
+  return absolute;
 }
 
 function relativePath(root, target) {
   if (!isInsideRoot(root, target)) {
-    throw new CheckError('Path escapes repository root.', 'PATH_ESCAPE');
+    throw new CheckError(
+      'Path escapes repository root.',
+      'PATH_ESCAPE'
+    );
   }
 
-  return path.relative(root, target).split(path.sep).join('/');
+  return path.relative(root, target)
+    .split(path.sep)
+    .join('/');
 }
 
 function isProtected(relative) {
-  return relative.split('/').filter(Boolean).some((segment) => {
+  const normalized = normalizeRelativePath(relative);
+
+  return normalized.split('/').some((segment) => {
     const name = segment.toLowerCase();
 
-    return PROTECTED_SEGMENTS.has(name) ||
+    return (
+      PROTECTED_SEGMENTS.has(name) ||
       name === '.env' ||
-      name.startsWith('.env.');
+      name.startsWith('.env.') ||
+      SENSITIVE_FILENAME_PATTERN.test(segment)
+    );
   });
 }
 
 function addResult(results, options, result) {
-  if (results.length >= options.maxFiles) return;
+  if (results.length >= options.maxResults) {
+    return false;
+  }
+
+  const validStatuses = new Set([
+    'pass',
+    'fail',
+    'warn',
+    'skip',
+    'info'
+  ]);
+
+  const validSeverities = new Set([
+    'critical',
+    'high',
+    'medium',
+    'low',
+    'info'
+  ]);
+
+  const status = validStatuses.has(result.status)
+    ? result.status
+    : 'fail';
+
+  const severity = validSeverities.has(result.severity)
+    ? result.severity
+    : 'medium';
 
   results.push({
-    check: result.check,
-    status: result.status || 'fail',
-    severity: result.severity || 'medium',
-    path: result.path || '',
-    message: result.message,
-    ...(result.details ? { details: result.details } : {})
+    check: String(result.check || 'general.unknown').slice(0, 120),
+    status,
+    severity,
+    path: String(result.path || '').slice(0, 4096),
+    message: String(result.message || 'Check completed.').slice(0, 1000),
+    ...(result.details
+      ? { details: String(result.details).slice(0, 500) }
+      : {})
   });
+
+  return true;
 }
 
+/**
+ * Inventories regular files only.
+ * Symbolic links are never followed.
+ */
 function listFiles(root, options, results) {
   const files = [];
-  const visited = new Set();
-  let totalBytes = 0;
+  const visitedDirectories = new Set();
+
   let truncated = false;
+  let directoryCount = 0;
 
   function walk(directory, depth) {
     if (truncated) return;
@@ -209,40 +382,58 @@ function listFiles(root, options, results) {
         path: relativePath(root, directory),
         message: 'Maximum directory depth reached.'
       });
+
       return;
     }
 
     let realDirectory;
 
     try {
-      realDirectory = fs.realpathSync(directory);
+      realDirectory = fs.realpathSync.native(directory);
     } catch {
       addResult(results, options, {
         check: 'inventory.directory',
         status: 'warn',
+        severity: 'low',
         path: relativePath(root, directory),
         message: 'Directory could not be resolved.'
       });
+
       return;
     }
 
-    if (!isInsideRoot(root, realDirectory) || visited.has(realDirectory)) {
+    if (!isInsideRoot(root, realDirectory)) {
+      addResult(results, options, {
+        check: 'security.directory-escape',
+        status: 'fail',
+        severity: 'high',
+        path: relativePath(root, directory),
+        message: 'Directory resolves outside the repository root.'
+      });
+
       return;
     }
 
-    visited.add(realDirectory);
+    if (visitedDirectories.has(realDirectory)) return;
+
+    visitedDirectories.add(realDirectory);
+    directoryCount += 1;
 
     let entries;
 
     try {
-      entries = fs.readdirSync(directory, { withFileTypes: true });
+      entries = fs.readdirSync(directory, {
+        withFileTypes: true
+      });
     } catch {
       addResult(results, options, {
         check: 'inventory.read',
         status: 'warn',
+        severity: 'low',
         path: relativePath(root, directory),
         message: 'Directory could not be listed.'
       });
+
       return;
     }
 
@@ -251,12 +442,23 @@ function listFiles(root, options, results) {
     for (const entry of entries) {
       if (truncated) return;
 
+      // Hidden files and directories are skipped by default.
       if (entry.name.startsWith('.')) continue;
 
       const absolute = path.join(directory, entry.name);
       const rel = relativePath(root, absolute);
 
-      if (isProtected(rel)) continue;
+      if (isProtected(rel)) {
+        addResult(results, options, {
+          check: 'security.protected-path',
+          status: 'info',
+          severity: 'low',
+          path: rel,
+          message: 'Protected path skipped; its contents were not inspected.'
+        });
+
+        continue;
+      }
 
       let stat;
 
@@ -266,9 +468,11 @@ function listFiles(root, options, results) {
         addResult(results, options, {
           check: 'inventory.stat',
           status: 'warn',
+          severity: 'low',
           path: rel,
-          message: 'File metadata could not be read.'
+          message: 'File metadata could not be inspected.'
         });
+
         continue;
       }
 
@@ -276,7 +480,7 @@ function listFiles(root, options, results) {
         let target;
 
         try {
-          target = fs.realpathSync(absolute);
+          target = fs.realpathSync.native(absolute);
         } catch {
           addResult(results, options, {
             check: 'inventory.symlink',
@@ -285,6 +489,7 @@ function listFiles(root, options, results) {
             path: rel,
             message: 'Broken or inaccessible symbolic link skipped.'
           });
+
           continue;
         }
 
@@ -296,14 +501,24 @@ function listFiles(root, options, results) {
             path: rel,
             message: 'Symbolic link escapes the repository root.'
           });
+        } else {
+          addResult(results, options, {
+            check: 'inventory.symlink',
+            status: 'info',
+            severity: 'low',
+            path: rel,
+            message: 'Internal symbolic link skipped; it was not followed.'
+          });
         }
 
-        // Do not follow symlinks, even when they point inside the root.
         continue;
       }
 
       if (stat.isDirectory()) {
-        if (EXCLUDED_DIRECTORIES.has(entry.name.toLowerCase())) continue;
+        if (EXCLUDED_DIRECTORIES.has(entry.name.toLowerCase())) {
+          continue;
+        }
+
         walk(absolute, depth + 1);
         continue;
       }
@@ -312,119 +527,256 @@ function listFiles(root, options, results) {
 
       if (files.length >= options.maxFiles) {
         truncated = true;
+
         addResult(results, options, {
           check: 'inventory.limit',
           status: 'warn',
-          severity: 'low',
+          severity: 'medium',
           path: rel,
           message: 'Maximum file count reached; inventory is incomplete.'
         });
+
         return;
       }
 
       files.push({
         path: rel,
         extension: path.extname(entry.name).toLowerCase(),
-        size: stat.size
+        size: stat.size,
+        inspected: false
       });
-
-      if (stat.size > options.maxFileBytes) {
-        addResult(results, options, {
-          check: 'file.size',
-          status: 'warn',
-          severity: 'low',
-          path: rel,
-          message: 'File exceeds the content-inspection size limit.'
-        });
-        continue;
-      }
-
-      if (totalBytes + stat.size > options.maxTotalBytes) {
-        truncated = true;
-        addResult(results, options, {
-          check: 'inventory.byte-limit',
-          status: 'warn',
-          severity: 'low',
-          path: rel,
-          message: 'Total content-inspection byte limit reached.'
-        });
-        continue;
-      }
-
-      totalBytes += stat.size;
     }
   }
 
   walk(root, 0);
 
-  return { files, totalBytes, truncated };
+  return {
+    files,
+    truncated,
+    directoryCount
+  };
 }
 
-function readEligibleText(root, relative, maxBytes) {
-  if (isProtected(relative)) {
-    throw new CheckError('Protected paths cannot be inspected.', 'PROTECTED_PATH');
+/**
+ * Bounded, descriptor-based content reader.
+ *
+ * Each unique file is charged against the cumulative byte budget once.
+ * Symbolic links are rejected, including final-component symlinks.
+ */
+function createContentReader(root, options) {
+  const cache = new Map();
+
+  let bytesRead = 0;
+  let budgetExceeded = false;
+
+  function read(relative) {
+    const safeRelative = normalizeRelativePath(relative);
+
+    if (cache.has(safeRelative)) {
+      return cache.get(safeRelative);
+    }
+
+    if (isProtected(safeRelative)) {
+      throw new CheckError(
+        'Protected paths cannot be inspected.',
+        'PROTECTED_PATH'
+      );
+    }
+
+    const absolute = resolveInsideRoot(root, safeRelative);
+
+    let descriptor;
+
+    try {
+      // Reject final-component symlinks where supported.
+      descriptor = fs.openSync(
+        absolute,
+        fs.constants.O_RDONLY |
+          (fs.constants.O_NOFOLLOW || 0)
+      );
+
+      const stat = fs.fstatSync(descriptor);
+
+      if (!stat.isFile()) {
+        throw new CheckError(
+          'Target is not a regular file.',
+          'INVALID_FILE_TYPE'
+        );
+      }
+
+      if (stat.size > options.maxFileBytes) {
+        throw new CheckError(
+          'File exceeds the individual inspection limit.',
+          'FILE_TOO_LARGE'
+        );
+      }
+
+      if (stat.size > options.maxTotalBytes - bytesRead) {
+        budgetExceeded = true;
+
+        throw new CheckError(
+          'Cumulative content inspection limit reached.',
+          'TOTAL_BYTES_LIMIT'
+        );
+      }
+
+      const chunks = [];
+      const chunk = Buffer.allocUnsafe(
+        Math.min(64 * 1024, Math.max(1, stat.size))
+      );
+
+      let position = 0;
+      let actualBytes = 0;
+
+      while (true) {
+        const count = fs.readSync(
+          descriptor,
+          chunk,
+          0,
+          chunk.length,
+          position
+        );
+
+        if (count === 0) break;
+
+        actualBytes += count;
+        position += count;
+
+        if (actualBytes > options.maxFileBytes) {
+          throw new CheckError(
+            'File grew beyond its individual inspection limit.',
+            'FILE_TOO_LARGE'
+          );
+        }
+
+        if (actualBytes > options.maxTotalBytes - bytesRead) {
+          budgetExceeded = true;
+
+          throw new CheckError(
+            'Cumulative content inspection limit reached.',
+            'TOTAL_BYTES_LIMIT'
+          );
+        }
+
+        chunks.push(Buffer.from(chunk.subarray(0, count)));
+      }
+
+      const buffer = Buffer.concat(chunks);
+
+      bytesRead += buffer.length;
+
+      const value = buffer.includes(0)
+        ? null
+        : buffer.toString('utf8');
+
+      cache.set(safeRelative, value);
+
+      return value;
+    } catch (error) {
+      if (error instanceof CheckError) {
+        throw error;
+      }
+
+      throw new CheckError(
+        'File could not be safely inspected.',
+        'FILE_READ_FAILED',
+        { cause: error }
+      );
+    } finally {
+      if (descriptor !== undefined) {
+        try {
+          fs.closeSync(descriptor);
+        } catch {
+          // Descriptor cleanup is best effort.
+        }
+      }
+    }
   }
 
-  const absolute = path.resolve(root, relative);
+  return {
+    read,
+    getBytesRead() {
+      return bytesRead;
+    },
+    isBudgetExceeded() {
+      return budgetExceeded;
+    }
+  };
+}
 
-  if (!isInsideRoot(root, absolute)) {
-    throw new CheckError('Path escapes repository root.', 'PATH_ESCAPE');
+function inspectRequiredPath(root, relative, expectedType) {
+  const absolute = resolveInsideRoot(root, relative);
+
+  let stat;
+
+  try {
+    stat = fs.lstatSync(absolute);
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return {
+        exists: false,
+        valid: false,
+        message: 'Required path is missing.'
+      };
+    }
+
+    return {
+      exists: false,
+      valid: false,
+      message: 'Required path could not be inspected.'
+    };
   }
 
-  const real = fs.realpathSync(absolute);
-
-  if (!isInsideRoot(root, real)) {
-    throw new CheckError('Resolved path escapes repository root.', 'PATH_ESCAPE');
+  if (stat.isSymbolicLink()) {
+    return {
+      exists: true,
+      valid: false,
+      message: 'Required path is a symbolic link and was not followed.'
+    };
   }
 
-  const stat = fs.statSync(real);
+  const valid = expectedType === 'file'
+    ? stat.isFile()
+    : stat.isDirectory();
 
-  if (!stat.isFile() || stat.size > maxBytes) {
-    throw new CheckError('File is not eligible for inspection.', 'FILE_LIMIT');
-  }
-
-  const buffer = fs.readFileSync(real);
-
-  if (buffer.includes(0)) return null;
-
-  return buffer.toString('utf8');
+  return {
+    exists: true,
+    valid,
+    message: valid
+      ? `Required ${expectedType} exists.`
+      : `Required path is not a regular ${expectedType}.`
+  };
 }
 
 function checkRequiredPaths(root, options, results) {
   if (!options.checkRequiredFiles) return;
 
   for (const relative of REQUIRED_FILES) {
-    const absolute = path.join(root, relative);
-    const exists = fs.existsSync(absolute);
+    const outcome = inspectRequiredPath(root, relative, 'file');
 
     addResult(results, options, {
       check: 'repository.required-file',
-      status: exists && fs.statSync(absolute).isFile() ? 'pass' : 'fail',
+      status: outcome.valid ? 'pass' : 'fail',
       severity: 'medium',
       path: relative,
-      message: exists
-        ? 'Required file exists.'
-        : 'Required file is missing.'
+      message: outcome.message
     });
   }
 
   for (const relative of REQUIRED_DIRECTORIES) {
-    const absolute = path.join(root, relative);
-    const exists = fs.existsSync(absolute);
+    const outcome = inspectRequiredPath(root, relative, 'directory');
 
     addResult(results, options, {
       check: 'repository.required-directory',
-      status: exists && fs.statSync(absolute).isDirectory() ? 'pass' : 'fail',
+      status: outcome.valid ? 'pass' : 'fail',
       severity: 'medium',
       path: relative,
-      message: exists
-        ? 'Required directory exists.'
-        : 'Required directory is missing.'
+      message: outcome.message
     });
   }
 }
 
-function checkJsonFiles(root, files, options, results) {
+function checkJsonFiles(files, reader, options, results) {
   if (!options.checkJson) return;
 
   for (const file of files) {
@@ -433,15 +785,35 @@ function checkJsonFiles(root, files, options, results) {
     let content;
 
     try {
-      content = readEligibleText(root, file.path, options.maxFileBytes);
-    } catch {
+      content = reader.read(file.path);
+    } catch (error) {
+      addResult(results, options, {
+        check: 'syntax.json',
+        status: 'skip',
+        severity: 'low',
+        path: file.path,
+        message: 'JSON file could not be inspected within the configured safety limits.',
+        details: error.code || 'FILE_READ_FAILED'
+      });
+
       continue;
     }
 
-    if (content === null) continue;
+    if (content === null) {
+      addResult(results, options, {
+        check: 'syntax.json',
+        status: 'skip',
+        severity: 'low',
+        path: file.path,
+        message: 'Binary or non-text JSON file skipped.'
+      });
+
+      continue;
+    }
 
     try {
       JSON.parse(content);
+
       addResult(results, options, {
         check: 'syntax.json',
         status: 'pass',
@@ -449,43 +821,88 @@ function checkJsonFiles(root, files, options, results) {
         path: file.path,
         message: 'Valid JSON.'
       });
-    } catch (error) {
+    } catch {
       addResult(results, options, {
         check: 'syntax.json',
         status: 'fail',
         severity: 'high',
         path: file.path,
-        message: 'Invalid JSON syntax.',
-        details: error.message.slice(0, 300)
+        message: 'Invalid JSON syntax.'
       });
     }
   }
 }
 
-function checkPackageJson(root, files, options, results) {
-  const packageFile = files.find((file) => file.path === 'package.json');
+function checkPackageJson(reader, files, options, results) {
+  const packageFile = files.find(
+    (file) => file.path === 'package.json'
+  );
 
   if (!packageFile) return;
 
-  let packageJson;
+  let content;
 
   try {
-    const content = readEligibleText(root, packageFile.path, options.maxFileBytes);
-    if (content === null) throw new Error('package.json appears to be binary.');
-    packageJson = JSON.parse(content);
+    content = reader.read('package.json');
   } catch (error) {
+    addResult(results, options, {
+      check: 'package.json',
+      status: 'skip',
+      severity: 'high',
+      path: 'package.json',
+      message: 'package.json could not be safely inspected.',
+      details: error.code || 'FILE_READ_FAILED'
+    });
+
+    return;
+  }
+
+  if (content === null) {
     addResult(results, options, {
       check: 'package.json',
       status: 'fail',
       severity: 'high',
       path: 'package.json',
-      message: 'package.json cannot be parsed.',
-      details: error.message.slice(0, 300)
+      message: 'package.json is not valid text.'
     });
+
     return;
   }
 
-  const validName = typeof packageJson.name === 'string' &&
+  let packageJson;
+
+  try {
+    packageJson = JSON.parse(content);
+  } catch {
+    addResult(results, options, {
+      check: 'package.json',
+      status: 'fail',
+      severity: 'high',
+      path: 'package.json',
+      message: 'package.json contains invalid JSON.'
+    });
+
+    return;
+  }
+
+  if (
+    packageJson === null ||
+    typeof packageJson !== 'object' ||
+    Array.isArray(packageJson)
+  ) {
+    addResult(results, options, {
+      check: 'package.json.structure',
+      status: 'fail',
+      severity: 'high',
+      path: 'package.json',
+      message: 'package.json must contain a JSON object.'
+    });
+
+    return;
+  }
+
+  const validName =
+    typeof packageJson.name === 'string' &&
     packageJson.name.trim().length > 0;
 
   addResult(results, options, {
@@ -498,10 +915,13 @@ function checkPackageJson(root, files, options, results) {
       : 'Package name is missing or invalid.'
   });
 
-  const validScripts = packageJson.scripts === undefined ||
-    (packageJson.scripts !== null &&
+  const validScripts =
+    packageJson.scripts === undefined ||
+    (
+      packageJson.scripts !== null &&
       typeof packageJson.scripts === 'object' &&
-      !Array.isArray(packageJson.scripts));
+      !Array.isArray(packageJson.scripts)
+    );
 
   addResult(results, options, {
     check: 'package.scripts',
@@ -514,37 +934,92 @@ function checkPackageJson(root, files, options, results) {
   });
 
   const engines = packageJson.engines;
-  const nodeEngine = engines && typeof engines.node === 'string';
 
-  addResult(results, options, {
-    check: 'package.node-engine',
-    status: nodeEngine ? 'pass' : 'warn',
-    severity: 'low',
-    path: 'package.json',
-    message: nodeEngine
-      ? `Node.js engine declared: ${engines.node}`
-      : 'Node.js engine is not declared.'
-  });
+  const validEngines =
+    engines === undefined ||
+    (
+      engines !== null &&
+      typeof engines === 'object' &&
+      !Array.isArray(engines)
+    );
 
-  const dependencies = {
-    ...(packageJson.dependencies || {}),
-    ...(packageJson.devDependencies || {})
-  };
+  if (!validEngines) {
+    addResult(results, options, {
+      check: 'package.engines',
+      status: 'fail',
+      severity: 'medium',
+      path: 'package.json',
+      message: 'engines must be an object.'
+    });
+  } else {
+    const nodeEngine =
+      engines &&
+      typeof engines.node === 'string' &&
+      engines.node.trim().length > 0;
 
-  for (const [name, version] of Object.entries(dependencies)) {
-    if (typeof version !== 'string') {
+    addResult(results, options, {
+      check: 'package.node-engine',
+      status: nodeEngine ? 'pass' : 'warn',
+      severity: 'low',
+      path: 'package.json',
+      message: nodeEngine
+        ? `Node.js engine declared: ${engines.node.slice(0, 100)}`
+        : 'Node.js engine is not declared.'
+    });
+  }
+
+  for (const dependencyGroup of [
+    'dependencies',
+    'devDependencies',
+    'optionalDependencies',
+    'peerDependencies'
+  ]) {
+    const group = packageJson[dependencyGroup];
+
+    if (group === undefined) continue;
+
+    if (
+      group === null ||
+      typeof group !== 'object' ||
+      Array.isArray(group)
+    ) {
       addResult(results, options, {
-        check: 'package.dependency-version',
+        check: 'package.dependencies',
         status: 'fail',
         severity: 'medium',
         path: 'package.json',
-        message: `Dependency "${name}" has an invalid version declaration.`
+        message: `${dependencyGroup} must be an object.`
       });
+
+      continue;
+    }
+
+    for (const [name, version] of Object.entries(group)) {
+      if (
+        typeof name !== 'string' ||
+        typeof version !== 'string' ||
+        !version.trim()
+      ) {
+        addResult(results, options, {
+          check: 'package.dependency-version',
+          status: 'fail',
+          severity: 'medium',
+          path: 'package.json',
+          message: `A dependency in ${dependencyGroup} has an invalid version declaration.`
+        });
+      }
     }
   }
 }
 
-function runSyntaxCheck(executable, args, options, relativePathValue) {
+/**
+ * Run a bounded subprocess.
+ *
+ * No shell is used. No repository script is invoked.
+ * Diagnostic output is intentionally not returned because compiler
+ * output can contain source lines or accidentally expose credentials.
+ */
+function runSyntaxCheck(executable, args, options) {
   const result = spawnSync(executable, args, {
     encoding: 'utf8',
     timeout: options.timeoutMs,
@@ -555,71 +1030,111 @@ function runSyntaxCheck(executable, args, options, relativePathValue) {
   });
 
   if (result.error) {
+    if (result.error.code === 'ENOENT') {
+      return {
+        status: 'skip',
+        message: `${executable} is not installed or is not available on PATH.`
+      };
+    }
+
+    if (
+      result.error.code === 'ETIMEDOUT' ||
+      result.error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
+    ) {
+      return {
+        status: 'fail',
+        message: 'Syntax checker exceeded its timeout or output limit.'
+      };
+    }
+
     return {
-      status: result.error.code === 'ENOENT' ? 'skip' : 'fail',
-      message: result.error.code === 'ENOENT'
-        ? `${executable} is not installed or not available on PATH.`
-        : `Syntax check could not run: ${result.error.message.slice(0, 200)}`
+      status: 'fail',
+      message: 'Syntax checker could not be started.'
     };
   }
 
   if (result.signal || result.status === null) {
     return {
       status: 'fail',
-      message: 'Syntax check timed out or was terminated.'
+      message: 'Syntax checker timed out or was terminated.'
     };
   }
 
   if (result.status === 0) {
-    return { status: 'pass', message: 'Syntax check passed.' };
+    return {
+      status: 'pass',
+      message: 'Syntax check passed.'
+    };
   }
-
-  const output = `${result.stderr || ''}\n${result.stdout || ''}`
-    .trim()
-    .slice(0, 500);
 
   return {
     status: 'fail',
-    message: output || `Syntax check failed for ${relativePathValue}.`
+    message: 'Syntax validation failed. Diagnostic source output was suppressed.'
   };
 }
 
-function checkJavaScriptFiles(root, files, options, results) {
+function prepareSourceFile(root, file, reader, options, results, checkName) {
+  try {
+    const content = reader.read(file.path);
+
+    if (content === null) {
+      addResult(results, options, {
+        check: checkName,
+        status: 'skip',
+        severity: 'low',
+        path: file.path,
+        message: 'Binary or non-text source file skipped.'
+      });
+
+      return null;
+    }
+
+    const absolute = resolveInsideRoot(root, file.path);
+    const real = fs.realpathSync.native(absolute);
+
+    if (!isInsideRoot(root, real)) {
+      throw new CheckError(
+        'Resolved source file escapes repository root.',
+        'PATH_ESCAPE'
+      );
+    }
+
+    return absolute;
+  } catch (error) {
+    addResult(results, options, {
+      check: checkName,
+      status: 'skip',
+      severity: 'low',
+      path: file.path,
+      message: 'Source file could not be safely inspected.',
+      details: error.code || 'FILE_READ_FAILED'
+    });
+
+    return null;
+  }
+}
+
+function checkJavaScriptFiles(root, files, reader, options, results) {
   if (!options.checkJavaScript) return;
 
   for (const file of files) {
-    if (!['.js', '.cjs', '.mjs'].includes(file.extension)) continue;
+    if (!JAVASCRIPT_EXTENSIONS.has(file.extension)) continue;
 
-    let absolute;
+    const absolute = prepareSourceFile(
+      root,
+      file,
+      reader,
+      options,
+      results,
+      'syntax.javascript'
+    );
 
-    try {
-      absolute = path.resolve(root, file.path);
-
-      if (!isInsideRoot(root, absolute)) {
-        throw new CheckError('Path escapes root.', 'PATH_ESCAPE');
-      }
-
-      const real = fs.realpathSync(absolute);
-
-      if (!isInsideRoot(root, real)) {
-        throw new CheckError('Resolved path escapes root.', 'PATH_ESCAPE');
-      }
-    } catch {
-      addResult(results, options, {
-        check: 'syntax.javascript',
-        status: 'fail',
-        severity: 'high',
-        path: file.path,
-        message: 'File path could not be safely resolved.'
-      });
-      continue;
-    }
+    if (!absolute) continue;
 
     const result = runSyntaxCheck(
       process.execPath,
       ['--check', absolute],
-      options,
-      file.path
+      options
     );
 
     addResult(results, options, {
@@ -632,7 +1147,7 @@ function checkJavaScriptFiles(root, files, options, results) {
   }
 }
 
-function checkPythonFiles(root, files, options, results) {
+function checkPythonFiles(root, files, reader, options, results) {
   if (!options.checkPython) return;
 
   const script = [
@@ -644,35 +1159,39 @@ function checkPythonFiles(root, files, options, results) {
   for (const file of files) {
     if (file.extension !== '.py') continue;
 
-    const absolute = path.resolve(root, file.path);
+    const absolute = prepareSourceFile(
+      root,
+      file,
+      reader,
+      options,
+      results,
+      'syntax.python'
+    );
 
-    if (!isInsideRoot(root, absolute)) continue;
+    if (!absolute) continue;
 
-    let real;
+    let executable =
+      process.env.PYTHON ||
+      process.env.PYTHON3 ||
+      (process.platform === 'win32' ? 'python' : 'python3');
 
-    try {
-      real = fs.realpathSync(absolute);
-    } catch {
-      continue;
-    }
-
-    if (!isInsideRoot(root, real)) continue;
-
-    let executable = process.env.PYTHON || process.env.PYTHON3 || 'python3';
     let result = runSyntaxCheck(
       executable,
       ['-I', '-c', script, absolute],
-      options,
-      file.path
+      options
     );
 
-    if (result.status === 'skip' && process.platform === 'win32') {
+    if (
+      result.status === 'skip' &&
+      process.platform === 'win32' &&
+      executable !== 'python'
+    ) {
       executable = 'python';
+
       result = runSyntaxCheck(
         executable,
         ['-I', '-c', script, absolute],
-        options,
-        file.path
+        options
       );
     }
 
@@ -689,32 +1208,34 @@ function checkPythonFiles(root, files, options, results) {
 function checkSecurityIndicators(files, options, results) {
   if (!options.checkSecurityIndicators) return;
 
-  const riskyNames = /(^|\/)(\.env(?:\..*)?|id_rsa|id_ed25519|credentials(?:\.json)?|service-account(?:\.json)?)$/i;
-
   for (const file of files) {
-    if (!riskyNames.test(file.path)) continue;
+    if (!SENSITIVE_FILENAME_PATTERN.test(path.posix.basename(file.path))) {
+      continue;
+    }
 
     addResult(results, options, {
       check: 'security.sensitive-file',
       status: 'warn',
       severity: 'medium',
       path: file.path,
-      message: 'Potentially sensitive file name detected. File contents were not inspected.',
-      details: 'Verify that this file contains no committed credentials and is appropriately ignored.'
+      message: 'Potentially sensitive filename detected. Contents were not inspected.',
+      details: 'Verify that credentials are not committed and that access is restricted.'
     });
   }
 
-  const envExample = files.find((file) => file.path === '.env.example');
+  const envExample = files.some(
+    (file) => file.path === '.env.example'
+  );
 
-  if (!envExample) {
-    addResult(results, options, {
-      check: 'security.env-example',
-      status: 'info',
-      severity: 'low',
-      path: '.env.example',
-      message: 'No .env.example file was inventoried; this is informational.'
-    });
-  }
+  addResult(results, options, {
+    check: 'security.env-example',
+    status: envExample ? 'pass' : 'info',
+    severity: 'low',
+    path: '.env.example',
+    message: envExample
+      ? '.env.example is present.'
+      : 'No .env.example file was inventoried; this is informational.'
+  });
 }
 
 function summarize(results) {
@@ -729,16 +1250,17 @@ function summarize(results) {
       critical: 0,
       high: 0,
       medium: 0,
-      low: 0
+      low: 0,
+      info: 0
     }
   };
 
   for (const result of results) {
-    if (Object.prototype.hasOwnProperty.call(summary, result.status)) {
+    if (Object.hasOwn(summary, result.status)) {
       summary[result.status] += 1;
     }
 
-    if (Object.prototype.hasOwnProperty.call(summary.bySeverity, result.severity)) {
+    if (Object.hasOwn(summary.bySeverity, result.severity)) {
       summary.bySeverity[result.severity] += 1;
     }
   }
@@ -753,13 +1275,52 @@ function checkRepository(rootPath, inputOptions = {}) {
 
   checkRequiredPaths(root, options, results);
 
-  const inventory = listFiles(root, options, results);
+  const inventory = listFiles(
+    root,
+    options,
+    results
+  );
 
-  checkPackageJson(root, inventory.files, options, results);
-  checkJsonFiles(root, inventory.files, options, results);
-  checkJavaScriptFiles(root, inventory.files, options, results);
-  checkPythonFiles(root, inventory.files, options, results);
-  checkSecurityIndicators(inventory.files, options, results);
+  const reader = createContentReader(
+    root,
+    options
+  );
+
+  checkPackageJson(
+    reader,
+    inventory.files,
+    options,
+    results
+  );
+
+  checkJsonFiles(
+    inventory.files,
+    reader,
+    options,
+    results
+  );
+
+  checkJavaScriptFiles(
+    root,
+    inventory.files,
+    reader,
+    options,
+    results
+  );
+
+  checkPythonFiles(
+    root,
+    inventory.files,
+    reader,
+    options,
+    results
+  );
+
+  checkSecurityIndicators(
+    inventory.files,
+    options,
+    results
+  );
 
   results.sort((a, b) =>
     a.path.localeCompare(b.path) ||
@@ -771,19 +1332,47 @@ function checkRepository(rootPath, inputOptions = {}) {
     generatedAt: new Date().toISOString(),
     root,
     mode: 'read-only',
+
+    checks: {
+      requiredPaths: options.checkRequiredFiles,
+      packageJson: true,
+      jsonSyntax: options.checkJson,
+      javascriptSyntax: options.checkJavaScript,
+      pythonSyntax: options.checkPython,
+      securityIndicators: options.checkSecurityIndicators
+    },
+
     inventory: {
       files: inventory.files.length,
-      inspectedBytesBudget: inventory.totalBytes,
-      truncated: inventory.truncated
+      directories: inventory.directoryCount,
+      truncated: inventory.truncated,
+      maxFiles: options.maxFiles,
+      maxDepth: options.maxDepth
     },
+
+    inspection: {
+      bytesRead: reader.getBytesRead(),
+      maxFileBytes: options.maxFileBytes,
+      maxTotalBytes: options.maxTotalBytes,
+      budgetExceeded: reader.isBudgetExceeded()
+    },
+
     summary: summarize(results),
     results
   };
 }
 
 function formatReport(report) {
-  if (!report || typeof report !== 'object' || !report.summary) {
-    throw new CheckError('A valid check report is required.', 'INVALID_REPORT');
+  if (
+    !report ||
+    typeof report !== 'object' ||
+    !report.summary ||
+    !Array.isArray(report.results)
+  ) {
+    throw new CheckError(
+      'A valid check report is required.',
+      'INVALID_REPORT'
+    );
   }
 
   const lines = [
@@ -792,12 +1381,23 @@ function formatReport(report) {
     `Generated: ${report.generatedAt}`,
     `Mode: ${report.mode}`,
     '',
-    `Files inventoried: ${report.inventory.files}`,
-    `Checks: ${report.summary.total}`,
-    `Passed: ${report.summary.pass}`,
-    `Failed: ${report.summary.fail}`,
-    `Warnings: ${report.summary.warn}`,
-    `Skipped: ${report.summary.skip}`,
+    'Inventory',
+    `  Files: ${report.inventory.files}`,
+    `  Directories: ${report.inventory.directories}`,
+    `  Truncated: ${report.inventory.truncated ? 'yes' : 'no'}`,
+    '',
+    'Inspection',
+    `  Bytes read: ${report.inspection.bytesRead}`,
+    `  Maximum total bytes: ${report.inspection.maxTotalBytes}`,
+    `  Budget exceeded: ${report.inspection.budgetExceeded ? 'yes' : 'no'}`,
+    '',
+    'Summary',
+    `  Checks: ${report.summary.total}`,
+    `  Passed: ${report.summary.pass}`,
+    `  Failed: ${report.summary.fail}`,
+    `  Warnings: ${report.summary.warn}`,
+    `  Skipped: ${report.summary.skip}`,
+    `  Info: ${report.summary.info}`,
     '',
     'Results'
   ];
@@ -816,12 +1416,38 @@ function formatReport(report) {
   return lines.join('\n');
 }
 
-function parseArguments(args) {
-  if (!Array.isArray(args) || args.some((arg) => typeof arg !== 'string')) {
-    throw new CheckError('Arguments must be an array of strings.', 'INVALID_ARGUMENTS');
+function readArgumentValue(args, index, optionName) {
+  const value = args[index + 1];
+
+  if (
+    typeof value !== 'string' ||
+    !value.trim() ||
+    value.startsWith('--')
+  ) {
+    throw new CheckError(
+      `${optionName} requires a value.`,
+      'INVALID_ARGUMENTS'
+    );
   }
 
-  let root = process.env.MEDORBITS_REPO_ROOT || process.cwd();
+  return value;
+}
+
+function parseArguments(args = []) {
+  if (
+    !Array.isArray(args) ||
+    args.some((arg) => typeof arg !== 'string')
+  ) {
+    throw new CheckError(
+      'Arguments must be an array of strings.',
+      'INVALID_ARGUMENTS'
+    );
+  }
+
+  let root =
+    process.env.MEDORBITS_REPO_ROOT ||
+    process.cwd();
+
   const options = {};
   let output = 'text';
 
@@ -829,34 +1455,66 @@ function parseArguments(args) {
     const arg = args[index];
 
     if (arg === '--root') {
-      if (!args[index + 1]) {
-        throw new CheckError('--root requires a path.', 'INVALID_ARGUMENTS');
-      }
-      root = args[++index];
+      root = readArgumentValue(args, index++, '--root');
     } else if (arg === '--max-files') {
-      options.maxFiles = Number(args[++index]);
+      options.maxFiles = Number(
+        readArgumentValue(args, index++, '--max-files')
+      );
     } else if (arg === '--max-depth') {
-      options.maxDepth = Number(args[++index]);
+      options.maxDepth = Number(
+        readArgumentValue(args, index++, '--max-depth')
+      );
+    } else if (arg === '--max-file-bytes') {
+      options.maxFileBytes = Number(
+        readArgumentValue(args, index++, '--max-file-bytes')
+      );
+    } else if (arg === '--max-total-bytes') {
+      options.maxTotalBytes = Number(
+        readArgumentValue(args, index++, '--max-total-bytes')
+      );
     } else if (arg === '--timeout') {
-      options.timeoutMs = Number(args[++index]);
+      options.timeoutMs = Number(
+        readArgumentValue(args, index++, '--timeout')
+      );
+    } else if (arg === '--max-results') {
+      options.maxResults = Number(
+        readArgumentValue(args, index++, '--max-results')
+      );
     } else if (arg === '--no-js') {
       options.checkJavaScript = false;
     } else if (arg === '--no-python') {
       options.checkPython = false;
     } else if (arg === '--no-json') {
       options.checkJson = false;
+    } else if (arg === '--no-required') {
+      options.checkRequiredFiles = false;
     } else if (arg === '--no-security') {
       options.checkSecurityIndicators = false;
     } else if (arg === '--json') {
       output = 'json';
     } else if (arg === '--help' || arg === '-h') {
-      return { help: true, root, options, output };
+      return {
+        help: true,
+        root,
+        options,
+        output
+      };
     } else {
-      throw new CheckError(`Unknown argument: ${arg}`, 'INVALID_ARGUMENTS');
+      throw new CheckError(
+        `Unknown argument: ${arg}`,
+        'INVALID_ARGUMENTS'
+      );
     }
   }
 
-  return { help: false, root, options, output };
+  validateOptions(options);
+
+  return {
+    help: false,
+    root,
+    options,
+    output
+  };
 }
 
 function printHelp() {
@@ -864,31 +1522,52 @@ function printHelp() {
     'Usage: node local-agent/src/commands/check.js [options]',
     '',
     'Options:',
-    '  --root <path>      Repository root',
-    '  --max-files <n>    Maximum inventory file count',
-    '  --max-depth <n>    Maximum directory traversal depth',
-    '  --timeout <ms>     Per-file syntax-check timeout',
-    '  --no-js            Skip JavaScript syntax checks',
-    '  --no-python        Skip Python syntax checks',
-    '  --no-json          Skip JSON syntax checks',
-    '  --no-security      Skip sensitive filename indicators',
-    '  --json             Print JSON report',
-    '  --help, -h         Show this help',
+    '  --root <path>          Repository root',
+    '  --max-files <n>        Maximum inventory file count',
+    '  --max-depth <n>        Maximum directory traversal depth',
+    '  --max-file-bytes <n>   Maximum individual file size',
+    '  --max-total-bytes <n>  Maximum cumulative content inspection',
+    '  --timeout <ms>         Per-file syntax-check timeout',
+    '  --max-results <n>      Maximum number of check results',
+    '  --no-js                Skip JavaScript syntax checks',
+    '  --no-python            Skip Python syntax checks',
+    '  --no-json              Skip JSON syntax checks',
+    '  --no-required          Skip required path checks',
+    '  --no-security          Skip sensitive filename checks',
+    '  --json                 Print JSON report',
+    '  --help, -h             Show this help',
     '',
-    'This command is read-only and does not install packages or run project code.'
+    'The command is read-only.',
+    'It does not install dependencies or run application scripts.',
+    'Python syntax checks require an available Python interpreter.'
   ].join('\n');
 }
 
 function runCheckCommand(args = process.argv.slice(2), dependencies = {}) {
   const logger = dependencies.logger || console;
+
+  if (!logger || typeof logger.log !== 'function') {
+    throw new CheckError(
+      'Logger must provide a log() method.',
+      'INVALID_LOGGER'
+    );
+  }
+
   const parsed = parseArguments(args);
 
   if (parsed.help) {
     logger.log(printHelp());
-    return { exitCode: 0, help: true };
+
+    return {
+      exitCode: 0,
+      help: true
+    };
   }
 
-  const report = checkRepository(parsed.root, parsed.options);
+  const report = checkRepository(
+    parsed.root,
+    parsed.options
+  );
 
   logger.log(
     parsed.output === 'json'
@@ -907,7 +1586,10 @@ if (require.main === module) {
     const result = runCheckCommand();
     process.exitCode = result.exitCode;
   } catch (error) {
-    console.error(`[check] ${error.code || 'ERROR'}: ${error.message}`);
+    console.error(
+      `[check] ${error.code || 'ERROR'}: ${error.message}`
+    );
+
     process.exitCode = 2;
   }
 }
@@ -916,9 +1598,11 @@ module.exports = {
   CHECK_VERSION,
   CheckError,
   DEFAULTS,
+  EXCLUDED_DIRECTORIES,
   REQUIRED_FILES,
   REQUIRED_DIRECTORIES,
   isInsideRoot,
+  isProtected,
   validateOptions,
   checkRepository,
   formatReport,

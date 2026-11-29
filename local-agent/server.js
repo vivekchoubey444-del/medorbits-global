@@ -3,11 +3,13 @@
 
 /**
  * MedOrbits Local Agent -- Local HTTP Server
- * File: /local-agent/server.mjs
- * Version: 1.0.0
+ * File: /local-agent/server.js
+ * Version: 1.1.0
  * Runtime: Node.js 20+
  *
- * Provides:
+ * Dependencies: Node.js standard library only.
+ *
+ * API:
  *   GET  /api/agent/status
  *   GET  /api/agent/tasks
  *   GET  /api/agent/config
@@ -18,14 +20,13 @@
  *
  * Security:
  *   - Loopback-only by default.
- *   - Optional bearer-token authentication.
- *   - Non-loopback binding requires an API token.
+ *   - Bearer-token authentication for API requests when configured.
+ *   - Non-loopback binding requires a strong API token.
  *   - Fixed allowlist of Python utility scripts.
- *   - No shell execution or arbitrary command execution.
- *   - Bounded request bodies, task history, concurrency, and timeouts.
- *   - Static files are restricted to the public directory.
- *
- * Dependencies: Node.js standard library only.
+ *   - No shell or arbitrary command execution.
+ *   - Bounded request bodies, task history, concurrency and timeouts.
+ *   - Static files restricted to the real public directory.
+ *   - No trust in forwarded proxy headers.
  */
 
 const http = require('node:http');
@@ -35,7 +36,7 @@ const crypto = require('node:crypto');
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const APP_NAME = 'MedOrbits Local Agent';
 
 const AGENT_DIR = __dirname;
@@ -46,32 +47,61 @@ const REPOSITORY_ROOT = path.resolve(
 );
 
 const HOST = process.env.API_HOST || process.env.HOST || '127.0.0.1';
-const PORT = parseInteger(process.env.API_PORT || process.env.PORT, 4173, 1, 65535);
+
+const PORT = parseInteger(
+  process.env.API_PORT || process.env.PORT,
+  4173,
+  1,
+  65535
+);
 
 const MAX_BODY_BYTES = parseInteger(
-  process.env.MAX_REQUEST_BODY_BYTES, 1024 * 1024, 1024, 5 * 1024 * 1024
+  process.env.MAX_REQUEST_BODY_BYTES,
+  1024 * 1024,
+  1024,
+  5 * 1024 * 1024
 );
 
 const MAX_TASKS = parseInteger(
-  process.env.TASK_MAX_HISTORY, 500, 20, 5000
+  process.env.TASK_MAX_HISTORY,
+  500,
+  20,
+  5000
 );
 
 const MAX_CONCURRENT_TASKS = parseInteger(
-  process.env.MAX_CONCURRENT_TASKS, 2, 1, 4
+  process.env.MAX_CONCURRENT_TASKS,
+  2,
+  1,
+  4
 );
 
 const TASK_TIMEOUT_MS = parseInteger(
-  process.env.TASK_TIMEOUT_MS, 120000, 1000, 600000
+  process.env.TASK_TIMEOUT_MS,
+  120000,
+  1000,
+  600000
 );
 
 const REQUEST_TIMEOUT_MS = parseInteger(
-  process.env.REQUEST_TIMEOUT_MS, 30000, 1000, 120000
+  process.env.REQUEST_TIMEOUT_MS,
+  30000,
+  1000,
+  120000
+);
+
+const SHUTDOWN_GRACE_MS = parseInteger(
+  process.env.SHUTDOWN_GRACE_MS,
+  5000,
+  1000,
+  30000
 );
 
 const READ_ONLY = parseBoolean(process.env.MEDORBITS_READ_ONLY, true);
-const LOG_LEVEL = process.env.LOG_LEVEL || 'info';
+const LOG_LEVEL = String(process.env.LOG_LEVEL || 'info').toLowerCase();
 
-const PYTHON = process.env.PYTHON_EXECUTABLE ||
+const PYTHON =
+  process.env.PYTHON_EXECUTABLE ||
   (process.platform === 'win32' ? 'python' : 'python3');
 
 const API_TOKEN = process.env.API_TOKEN || '';
@@ -84,26 +114,29 @@ const CORS_ORIGINS = new Set(
 );
 
 const ALLOWED_TASKS = Object.freeze({
-  validate: {
+  validate: Object.freeze({
     label: 'Repository validation',
     script: 'tools/validate_repository.py',
     args: [],
-  },
-  audit: {
+  }),
+
+  audit: Object.freeze({
     label: 'Security audit',
     script: 'tools/security_audit.py',
     args: [],
-  },
-  check: {
+  }),
+
+  check: Object.freeze({
     label: 'Syntax check',
     script: 'tools/syntax_check.py',
     args: [],
-  },
-  catalog: {
+  }),
+
+  catalog: Object.freeze({
     label: 'File catalog',
     script: 'tools/file_catalog.py',
     args: [],
-  },
+  }),
 });
 
 const MIME_TYPES = Object.freeze({
@@ -119,6 +152,7 @@ const MIME_TYPES = Object.freeze({
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 });
 
@@ -128,7 +162,8 @@ const taskQueue = [];
 
 let activeTasks = 0;
 let stopping = false;
-let server;
+let server = null;
+let shutdownTimer = null;
 
 /* -------------------------------------------------------------------------- */
 /* Utilities                                                                  */
@@ -142,7 +177,9 @@ function parseInteger(value, fallback, min, max) {
   const parsed = Number(value);
 
   if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
-    throw new Error(`Configuration integer must be between ${min} and ${max}.`);
+    throw new Error(
+      `Configuration integer must be between ${min} and ${max}.`
+    );
   }
 
   return parsed;
@@ -153,7 +190,9 @@ function parseBoolean(value, fallback) {
     return fallback;
   }
 
-  return ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
+  return ['1', 'true', 'yes', 'on'].includes(
+    String(value).trim().toLowerCase()
+  );
 }
 
 function now() {
@@ -161,14 +200,24 @@ function now() {
 }
 
 function log(level, message, details) {
-  const levels = { error: 0, warn: 1, info: 2, debug: 3 };
-  const configured = levels[String(LOG_LEVEL).toLowerCase()] ?? 2;
+  const levels = {
+    error: 0,
+    warn: 1,
+    info: 2,
+    debug: 3,
+  };
 
-  if ((levels[level] ?? 2) > configured) {
+  const configured = levels[LOG_LEVEL] ?? levels.info;
+
+  if ((levels[level] ?? levels.info) > configured) {
     return;
   }
 
-  const suffix = details ? ` ${JSON.stringify(details)}` : '';
+  // Avoid accidentally logging secrets or request bodies.
+  const suffix = details
+    ? ` ${JSON.stringify(details)}`
+    : '';
+
   const line = `[${now()}] [${level.toUpperCase()}] ${message}${suffix}`;
 
   if (level === 'error') {
@@ -178,9 +227,9 @@ function log(level, message, details) {
   }
 }
 
-function safeEqual(a, b) {
-  const first = Buffer.from(String(a));
-  const second = Buffer.from(String(b));
+function safeEqual(firstValue, secondValue) {
+  const first = Buffer.from(String(firstValue));
+  const second = Buffer.from(String(secondValue));
 
   if (first.length !== second.length) {
     return false;
@@ -192,10 +241,12 @@ function safeEqual(a, b) {
 function isLoopback(host) {
   const value = String(host).toLowerCase();
 
-  return value === 'localhost' ||
+  return (
+    value === 'localhost' ||
     value === '127.0.0.1' ||
     value === '::1' ||
-    value === '::ffff:127.0.0.1';
+    value === '::ffff:127.0.0.1'
+  );
 }
 
 function jsonResponse(res, status, data, extraHeaders = {}) {
@@ -228,16 +279,11 @@ function errorResponse(res, status, message) {
 
 function getUrl(req) {
   try {
-    return new URL(req.url, `http://${HOST}:${PORT}`);
+    // Use a fixed base instead of trusting the incoming Host header.
+    return new URL(req.url, 'http://localhost');
   } catch {
     return null;
   }
-}
-
-function getClientAddress(req) {
-  // Do not trust forwarded headers unless operating behind a configured,
-  // trusted reverse proxy. This server does not enable proxy trust.
-  return req.socket.remoteAddress || 'unknown';
 }
 
 function trimTaskHistory() {
@@ -249,7 +295,7 @@ function trimTaskHistory() {
     .filter(task => !['queued', 'running'].includes(task.status))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
-  while (tasks.size > MAX_TASKS && removable.length) {
+  while (tasks.size > MAX_TASKS && removable.length > 0) {
     const task = removable.shift();
     tasks.delete(task.id);
   }
@@ -295,6 +341,10 @@ function countStatuses() {
 
   return result;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Task validation                                                            */
+/* -------------------------------------------------------------------------- */
 
 function normalizeTaskType(value) {
   if (typeof value !== 'string') {
@@ -344,7 +394,13 @@ function createTask(type, description) {
   const definition = ALLOWED_TASKS[type];
 
   if (!definition) {
-    throw new Error('Unsupported task type. Allowed types: validate, audit, check, catalog.');
+    throw new Error(
+      'Unsupported task type. Allowed types: validate, audit, check, catalog.'
+    );
+  }
+
+  if (stopping) {
+    throw new Error('The server is shutting down.');
   }
 
   const task = {
@@ -389,7 +445,10 @@ function applyCors(req, res) {
 
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader(
+    'Access-Control-Allow-Methods',
+    'GET, POST, OPTIONS'
+  );
   res.setHeader(
     'Access-Control-Allow-Headers',
     'Content-Type, Authorization'
@@ -400,6 +459,7 @@ function applyCors(req, res) {
 }
 
 function authorized(req) {
+  // Local access without a token is allowed only when bound to loopback.
   if (isLoopback(HOST) && !API_TOKEN) {
     return true;
   }
@@ -431,12 +491,27 @@ async function readJsonBody(req) {
     );
   }
 
-  const contentLength = Number(req.headers['content-length'] || 0);
+  const contentLengthHeader = req.headers['content-length'];
 
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-    throw Object.assign(new Error('Request body is too large.'), {
-      statusCode: 413,
-    });
+  if (contentLengthHeader !== undefined) {
+    const contentLength = Number(contentLengthHeader);
+
+    if (
+      !Number.isSafeInteger(contentLength) ||
+      contentLength < 0
+    ) {
+      throw Object.assign(
+        new Error('Invalid Content-Length header.'),
+        { statusCode: 400 }
+      );
+    }
+
+    if (contentLength > MAX_BODY_BYTES) {
+      throw Object.assign(
+        new Error('Request body is too large.'),
+        { statusCode: 413 }
+      );
+    }
   }
 
   const chunks = [];
@@ -446,9 +521,10 @@ async function readJsonBody(req) {
     total += chunk.length;
 
     if (total > MAX_BODY_BYTES) {
-      throw Object.assign(new Error('Request body is too large.'), {
-        statusCode: 413,
-      });
+      throw Object.assign(
+        new Error('Request body is too large.'),
+        { statusCode: 413 }
+      );
     }
 
     chunks.push(chunk);
@@ -463,34 +539,43 @@ async function readJsonBody(req) {
   try {
     value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
-    throw Object.assign(new Error('Invalid JSON request body.'), {
-      statusCode: 400,
-    });
+    throw Object.assign(
+      new Error('Invalid JSON request body.'),
+      { statusCode: 400 }
+    );
   }
 
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw Object.assign(new Error('Request body must be a JSON object.'), {
-      statusCode: 400,
-    });
+    throw Object.assign(
+      new Error('Request body must be a JSON object.'),
+      { statusCode: 400 }
+    );
   }
 
   return value;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Fixed allowlisted task execution                                           */
+/* Task lifecycle                                                             */
 /* -------------------------------------------------------------------------- */
 
 function finishTask(task, status, message, exitCode = null, output = '') {
-  if (!task || ['completed', 'failed', 'cancelled'].includes(task.status)) {
+  if (!task) {
+    return;
+  }
+
+  if (['completed', 'failed', 'cancelled'].includes(task.status)) {
+    runningChildren.delete(task.id);
     return;
   }
 
   task.status = status;
   task.completedAt = now();
+
   task.durationMs = task.internalStartedAt
     ? Date.now() - task.internalStartedAt
     : 0;
+
   task.exitCode = exitCode;
   task.message = message;
   task.output = String(output).slice(-12000);
@@ -504,6 +589,49 @@ function finishTask(task, status, message, exitCode = null, output = '') {
   });
 
   trimTaskHistory();
+}
+
+function isInsideDirectory(parent, target) {
+  const relative = path.relative(parent, target);
+
+  return (
+    relative !== '' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    relative !== '..' &&
+    !path.isAbsolute(relative)
+  );
+}
+
+function getAllowedScriptPath(definition) {
+  const scriptPath = path.resolve(AGENT_DIR, definition.script);
+
+  if (!isInsideDirectory(AGENT_DIR, scriptPath)) {
+    return null;
+  }
+
+  let realScriptPath;
+  let realAgentDir;
+
+  try {
+    realScriptPath = fs.realpathSync(scriptPath);
+    realAgentDir = fs.realpathSync(AGENT_DIR);
+  } catch {
+    return null;
+  }
+
+  if (!isInsideDirectory(realAgentDir, realScriptPath)) {
+    return null;
+  }
+
+  try {
+    if (!fs.statSync(realScriptPath).isFile()) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return realScriptPath;
 }
 
 function executeTask(task) {
@@ -521,12 +649,14 @@ function executeTask(task) {
       return;
     }
 
-    const scriptPath = path.resolve(AGENT_DIR, definition.script);
+    const scriptPath = getAllowedScriptPath(definition);
 
-    if (!scriptPath.startsWith(`${AGENT_DIR}${path.sep}`) ||
-        !fs.existsSync(scriptPath) ||
-        !fs.statSync(scriptPath).isFile()) {
-      finishTask(task, 'failed', 'Required utility script is unavailable.');
+    if (!scriptPath) {
+      finishTask(
+        task,
+        'failed',
+        'Required utility script is unavailable or outside the agent directory.'
+      );
       resolve();
       return;
     }
@@ -538,28 +668,79 @@ function executeTask(task) {
 
     let output = '';
     let settled = false;
-    let timeout;
-    let child;
+    let timedOut = false;
+    let timeoutTimer = null;
+    let forceKillTimer = null;
+    let child = null;
 
-    const settle = (status, message, exitCode = null) => {
+    function appendOutput(chunk) {
+      output += chunk.toString('utf8');
+
+      if (output.length > 16000) {
+        output = output.slice(-12000);
+      }
+    }
+
+    function clearTimers() {
+      if (timeoutTimer) {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+      }
+
+      if (forceKillTimer) {
+        clearTimeout(forceKillTimer);
+        forceKillTimer = null;
+      }
+    }
+
+    function settle(status, message, exitCode = null) {
       if (settled) {
         return;
       }
 
       settled = true;
-      clearTimeout(timeout);
+      clearTimers();
 
-      if (task.status !== 'cancelled') {
+      if (task.status === 'cancelled') {
+        runningChildren.delete(task.id);
+      } else {
         finishTask(task, status, message, exitCode, output);
       }
 
       resolve();
-    };
+    }
+
+    function terminateChild(reason) {
+      if (!child || settled) {
+        return;
+      }
+
+      task.message = reason;
+
+      try {
+        child.kill('SIGTERM');
+      } catch {
+        // The process may already have exited.
+      }
+
+      forceKillTimer = setTimeout(() => {
+        if (
+          child &&
+          child.exitCode === null &&
+          child.signalCode === null
+        ) {
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            // Best-effort force termination.
+          }
+        }
+      }, 1500);
+
+      forceKillTimer.unref();
+    }
 
     try {
-      // The command is a fixed Python executable plus a known script and
-      // repository root. No shell is used, and user text is never an argument
-      // to a command interpreter.
       child = spawn(
         PYTHON,
         [scriptPath, REPOSITORY_ROOT, ...definition.args],
@@ -582,45 +763,23 @@ function executeTask(task) {
 
       runningChildren.set(task.id, child);
 
-      const append = chunk => {
-        output += chunk.toString('utf8');
+      child.stdout.on('data', appendOutput);
+      child.stderr.on('data', appendOutput);
 
-        if (output.length > 16000) {
-          output = output.slice(-12000);
-        }
-      };
-
-      child.stdout.on('data', append);
-      child.stderr.on('data', append);
-
-      timeout = setTimeout(() => {
+      timeoutTimer = setTimeout(() => {
         if (task.status === 'running') {
-          task.message = 'Task timed out; terminating the utility process.';
-          try {
-            child.kill('SIGTERM');
-          } catch {
-            // The process may already have exited.
-          }
-
-          const forceKill = setTimeout(() => {
-            if (child && child.exitCode === null && !child.killed) {
-              try {
-                child.kill('SIGKILL');
-              } catch {
-                // Best-effort termination only.
-              }
-            }
-          }, 1500);
-
-          forceKill.unref();
-          settle('failed', 'Task timed out.', null);
+          timedOut = true;
+          terminateChild('Task timed out; terminating utility process.');
         }
       }, TASK_TIMEOUT_MS);
 
-      timeout.unref();
+      timeoutTimer.unref();
 
       child.on('error', error => {
-        settle('failed', `Could not start utility: ${error.message}`);
+        settle(
+          'failed',
+          `Could not start utility: ${error.message}`
+        );
       });
 
       child.on('close', (code, signal) => {
@@ -629,18 +788,33 @@ function executeTask(task) {
           return;
         }
 
+        if (timedOut) {
+          settle('failed', 'Task timed out.', code);
+          return;
+        }
+
         if (code === 0) {
-          settle('completed', 'Task completed successfully.', code);
-        } else {
           settle(
-            'failed',
-            signal ? `Utility terminated by ${signal}.` : 'Task failed.',
+            'completed',
+            'Task completed successfully.',
             code
           );
+          return;
         }
+
+        settle(
+          'failed',
+          signal
+            ? `Utility terminated by ${signal}.`
+            : 'Task failed.',
+          code
+        );
       });
     } catch (error) {
-      settle('failed', `Task execution failed: ${error.message}`);
+      settle(
+        'failed',
+        `Task execution failed: ${error.message}`
+      );
     }
   });
 }
@@ -650,7 +824,10 @@ function scheduleQueue() {
     return;
   }
 
-  while (activeTasks < MAX_CONCURRENT_TASKS && taskQueue.length > 0) {
+  while (
+    activeTasks < MAX_CONCURRENT_TASKS &&
+    taskQueue.length > 0
+  ) {
     const id = taskQueue.shift();
     const task = tasks.get(id);
 
@@ -662,7 +839,18 @@ function scheduleQueue() {
 
     executeTask(task)
       .catch(error => {
-        log('error', 'Task executor error', { message: error.message });
+        log('error', 'Task executor error', {
+          id: task.id,
+          message: error.message,
+        });
+
+        if (task.status === 'running') {
+          finishTask(
+            task,
+            'failed',
+            'Unexpected task executor error.'
+          );
+        }
       })
       .finally(() => {
         activeTasks = Math.max(0, activeTasks - 1);
@@ -672,7 +860,62 @@ function scheduleQueue() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Status and configuration                                                   */
+/* Task cancellation                                                          */
+/* -------------------------------------------------------------------------- */
+
+function cancelTask(task) {
+  if (!task) {
+    return false;
+  }
+
+  if (task.status === 'queued') {
+    task.status = 'cancelled';
+    task.completedAt = now();
+    task.durationMs = 0;
+    task.message = 'Task cancelled before execution.';
+    return true;
+  }
+
+  if (task.status === 'running') {
+    const child = runningChildren.get(task.id);
+
+    if (!child) {
+      return false;
+    }
+
+    task.status = 'cancelled';
+    task.completedAt = now();
+    task.message = 'Cancellation requested.';
+
+    try {
+      child.kill('SIGTERM');
+    } catch {
+      // Best-effort termination.
+    }
+
+    const forceKillTimer = setTimeout(() => {
+      if (
+        child.exitCode === null &&
+        child.signalCode === null
+      ) {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // Best-effort force termination.
+        }
+      }
+    }, 1500);
+
+    forceKillTimer.unref();
+
+    return true;
+  }
+
+  return false;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Status and public configuration                                            */
 /* -------------------------------------------------------------------------- */
 
 function getStatus() {
@@ -706,6 +949,7 @@ function getPublicConfig() {
     version: VERSION,
     mode: READ_ONLY ? 'read-only' : 'restricted',
     readOnly: READ_ONLY,
+
     features: {
       repositoryValidation: true,
       securityAudit: true,
@@ -717,7 +961,9 @@ function getPublicConfig() {
       automaticGitPush: false,
       fileMutationAPI: false,
     },
+
     allowedTasks: Object.keys(ALLOWED_TASKS),
+
     limits: {
       maxRequestBodyBytes: MAX_BODY_BYTES,
       maxConcurrentTasks: MAX_CONCURRENT_TASKS,
@@ -761,11 +1007,17 @@ async function handleApi(req, res, url) {
     const body = await readJsonBody(req);
 
     if (body.readOnly === false) {
-      errorResponse(res, 403, 'Write-enabled tasks are not supported.');
+      errorResponse(
+        res,
+        403,
+        'Write-enabled tasks are not supported.'
+      );
       return;
     }
 
-    const type = normalizeTaskType(body.type || body.taskType || body.task);
+    const type = normalizeTaskType(
+      body.type || body.taskType || body.task
+    );
 
     if (!type) {
       errorResponse(
@@ -780,14 +1032,22 @@ async function handleApi(req, res, url) {
 
     try {
       description = normalizeDescription(
-        typeof body.task === 'string' ? body.task : type
+        body.description ||
+        (typeof body.task === 'string' ? body.task : type)
       );
     } catch (error) {
       errorResponse(res, 400, error.message);
       return;
     }
 
-    const task = createTask(type, description);
+    let task;
+
+    try {
+      task = createTask(type, description);
+    } catch (error) {
+      errorResponse(res, 503, error.message);
+      return;
+    }
 
     jsonResponse(res, 202, {
       message: 'Task accepted.',
@@ -798,26 +1058,54 @@ async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/agent/audit') {
-    const task = createTask('audit', 'Security audit');
+    let task;
+
+    try {
+      task = createTask('audit', 'Security audit');
+    } catch (error) {
+      errorResponse(res, 503, error.message);
+      return;
+    }
+
     jsonResponse(res, 202, {
       message: 'Security audit queued.',
       task: serializeTask(task),
     });
+
     return;
   }
 
   if (pathname === '/api/agent/check') {
-    const task = createTask('check', 'Syntax check');
+    let task;
+
+    try {
+      task = createTask('check', 'Syntax check');
+    } catch (error) {
+      errorResponse(res, 503, error.message);
+      return;
+    }
+
     jsonResponse(res, 202, {
       message: 'Syntax check queued.',
       task: serializeTask(task),
     });
+
     return;
   }
 
   if (pathname === '/api/agent/cancel') {
     const body = await readJsonBody(req);
-    const requestedId = typeof body.taskId === 'string' ? body.taskId : null;
+
+    const requestedId =
+      typeof body.taskId === 'string'
+        ? body.taskId.trim()
+        : null;
+
+    if (requestedId && !tasks.has(requestedId)) {
+      errorResponse(res, 404, 'Task not found.');
+      return;
+    }
+
     let cancelled = 0;
 
     for (const task of tasks.values()) {
@@ -825,34 +1113,15 @@ async function handleApi(req, res, url) {
         continue;
       }
 
-      if (task.status === 'queued') {
-        task.status = 'cancelled';
-        task.completedAt = now();
-        task.message = 'Task cancelled before execution.';
+      if (cancelTask(task)) {
         cancelled += 1;
-        continue;
-      }
-
-      if (task.status === 'running') {
-        const child = runningChildren.get(task.id);
-
-        if (child) {
-          task.status = 'cancelled';
-          task.completedAt = now();
-          task.message = 'Cancellation requested.';
-          cancelled += 1;
-
-          try {
-            child.kill('SIGTERM');
-          } catch {
-            // Best-effort process termination.
-          }
-        }
       }
     }
 
     jsonResponse(res, 200, {
-      message: cancelled ? 'Cancellation requested.' : 'No cancellable tasks found.',
+      message: cancelled
+        ? 'Cancellation requested.'
+        : 'No cancellable tasks found.',
       cancelled,
       counts: countStatuses(),
     });
@@ -876,18 +1145,34 @@ function resolvePublicFile(urlPath) {
     return null;
   }
 
-  if (decoded.includes('\0') || decoded.includes('\\')) {
+  if (
+    decoded.includes('\0') ||
+    decoded.includes('\\') ||
+    decoded.includes(':')
+  ) {
     return null;
   }
 
-  if (decoded.split('/').some(segment => segment === '..' || segment.startsWith('.'))) {
+  const segments = decoded.split('/');
+
+  if (
+    segments.some(segment =>
+      segment === '..' ||
+      segment.startsWith('.')
+    )
+  ) {
     return null;
   }
 
-  const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
-  const target = path.resolve(PUBLIC_DIR, relative);
+  const relative =
+    decoded === '/'
+      ? 'index.html'
+      : decoded.replace(/^\/+/, '');
 
-  if (!target.startsWith(`${path.resolve(PUBLIC_DIR)}${path.sep}`)) {
+  const publicRoot = path.resolve(PUBLIC_DIR);
+  const target = path.resolve(publicRoot, relative);
+
+  if (!isInsideDirectory(publicRoot, target)) {
     return null;
   }
 
@@ -900,17 +1185,30 @@ async function serveStatic(req, res, url) {
     return;
   }
 
-  const file = resolvePublicFile(url.pathname);
+  const target = resolvePublicFile(url.pathname);
 
-  if (!file) {
+  if (!target) {
     errorResponse(res, 400, 'Invalid file path.');
     return;
   }
 
+  let realFile;
+  let realPublicRoot;
   let stat;
 
   try {
-    stat = await fs.promises.stat(file);
+    [realFile, realPublicRoot] = await Promise.all([
+      fs.promises.realpath(target),
+      fs.promises.realpath(PUBLIC_DIR),
+    ]);
+
+    // Resolve symlinks before serving to prevent public-directory escape.
+    if (!isInsideDirectory(realPublicRoot, realFile)) {
+      errorResponse(res, 403, 'File is outside the public directory.');
+      return;
+    }
+
+    stat = await fs.promises.stat(realFile);
   } catch {
     errorResponse(res, 404, 'Resource not found.');
     return;
@@ -921,7 +1219,7 @@ async function serveStatic(req, res, url) {
     return;
   }
 
-  const extension = path.extname(file).toLowerCase();
+  const extension = path.extname(realFile).toLowerCase();
   const mime = MIME_TYPES[extension];
 
   if (!mime) {
@@ -932,15 +1230,24 @@ async function serveStatic(req, res, url) {
   res.writeHead(200, {
     'Content-Type': mime,
     'Content-Length': stat.size,
-    'Cache-Control': extension === '.html' ? 'no-store' : 'public, max-age=300',
+    'Cache-Control':
+      extension === '.html'
+        ? 'no-store'
+        : 'public, max-age=300',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy':
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
-      "style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
-      "font-src 'self'; connect-src 'self'; object-src 'none'; " +
-      "base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+      "default-src 'self'; " +
+      "script-src 'self' 'unsafe-inline'; " +
+      "style-src 'self' 'unsafe-inline'; " +
+      "img-src 'self' data:; " +
+      "font-src 'self'; " +
+      "connect-src 'self'; " +
+      "object-src 'none'; " +
+      "base-uri 'self'; " +
+      "frame-ancestors 'none'; " +
+      "form-action 'self'",
   });
 
   if (req.method === 'HEAD') {
@@ -948,8 +1255,13 @@ async function serveStatic(req, res, url) {
     return;
   }
 
-  const stream = fs.createReadStream(file);
-  stream.on('error', () => {
+  const stream = fs.createReadStream(realFile);
+
+  stream.on('error', error => {
+    log('warn', 'Static file read failed', {
+      message: error.message,
+    });
+
     if (!res.headersSent) {
       errorResponse(res, 500, 'Unable to read resource.');
     } else {
@@ -982,6 +1294,7 @@ async function handleRequest(req, res) {
       'Cache-Control': 'no-store',
       'Content-Length': '0',
     });
+
     res.end();
     return;
   }
@@ -1000,9 +1313,9 @@ async function handleRequest(req, res) {
 }
 
 function createServer() {
-  return http.createServer((req, res) => {
+  const httpServer = http.createServer((req, res) => {
     res.setTimeout(REQUEST_TIMEOUT_MS, () => {
-      if (!res.writableEnded) {
+      if (!res.writableEnded && !res.destroyed) {
         errorResponse(res, 408, 'Request timed out.');
       }
     });
@@ -1015,12 +1328,40 @@ function createServer() {
       });
 
       if (!res.headersSent && !res.destroyed) {
-        errorResponse(res, error.statusCode || 500, 'Request failed.');
+        errorResponse(
+          res,
+          error.statusCode || 500,
+          error.statusCode ? error.message : 'Request failed.'
+        );
       } else if (!res.destroyed) {
         res.destroy();
       }
     });
   });
+
+  httpServer.requestTimeout = REQUEST_TIMEOUT_MS;
+  httpServer.headersTimeout = Math.min(REQUEST_TIMEOUT_MS, 15000);
+  httpServer.keepAliveTimeout = 5000;
+  httpServer.maxRequestsPerSocket = 100;
+
+  httpServer.on('clientError', (_error, socket) => {
+    if (socket.writable) {
+      socket.end(
+        'HTTP/1.1 400 Bad Request\r\n' +
+        'Connection: close\r\n\r\n'
+      );
+    }
+  });
+
+  httpServer.on('error', error => {
+    log('error', 'Server error', {
+      message: error.message,
+    });
+
+    process.exitCode = 1;
+  });
+
+  return httpServer;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1033,17 +1374,21 @@ function shutdown(signal) {
   }
 
   stopping = true;
+
   log('info', 'Shutdown requested', { signal });
 
+  // Cancel queued work.
   for (const task of tasks.values()) {
     if (task.status === 'queued') {
       task.status = 'cancelled';
       task.completedAt = now();
+      task.durationMs = 0;
       task.message = 'Cancelled during server shutdown.';
     }
   }
 
-  for (const [id, child] of runningChildren) {
+  // Terminate running child processes.
+  for (const [id, child] of runningChildren.entries()) {
     const task = tasks.get(id);
 
     if (task && task.status === 'running') {
@@ -1057,43 +1402,86 @@ function shutdown(signal) {
     } catch {
       // Best effort.
     }
+
+    const forceKillTimer = setTimeout(() => {
+      if (
+        child.exitCode === null &&
+        child.signalCode === null
+      ) {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // Best effort.
+        }
+      }
+    }, 1500);
+
+    forceKillTimer.unref();
   }
 
-  if (server) {
-    server.close(() => {
-      log('info', 'HTTP server closed.');
-      process.exitCode = 0;
-    });
-
-    const forceTimer = setTimeout(() => {
-      log('warn', 'Forcing shutdown after grace period.');
-      process.exit(1);
-    }, 5000);
-
-    forceTimer.unref();
-  } else {
+  if (!server) {
     process.exitCode = 0;
+    return;
   }
+
+  server.close(() => {
+    if (shutdownTimer) {
+      clearTimeout(shutdownTimer);
+      shutdownTimer = null;
+    }
+
+    log('info', 'HTTP server closed.');
+    process.exitCode = 0;
+  });
+
+  shutdownTimer = setTimeout(() => {
+    log('warn', 'Forcing shutdown after grace period.');
+    process.exit(1);
+  }, SHUTDOWN_GRACE_MS);
+
+  shutdownTimer.unref();
 }
 
 /* -------------------------------------------------------------------------- */
 /* Startup                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function start() {
-  if (!fs.existsSync(REPOSITORY_ROOT) ||
-      !fs.statSync(REPOSITORY_ROOT).isDirectory()) {
-    throw new Error('Configured repository root does not exist or is not a directory.');
+function validateStartupConfiguration() {
+  let repositoryStat;
+  let publicStat;
+
+  try {
+    repositoryStat = fs.statSync(REPOSITORY_ROOT);
+  } catch {
+    throw new Error(
+      'Configured repository root does not exist.'
+    );
   }
 
-  if (!fs.existsSync(PUBLIC_DIR) ||
-      !fs.statSync(PUBLIC_DIR).isDirectory()) {
-    throw new Error(`Dashboard public directory not found: ${PUBLIC_DIR}`);
+  if (!repositoryStat.isDirectory()) {
+    throw new Error(
+      'Configured repository root is not a directory.'
+    );
+  }
+
+  try {
+    publicStat = fs.statSync(PUBLIC_DIR);
+  } catch {
+    throw new Error(
+      `Dashboard public directory not found: ${PUBLIC_DIR}`
+    );
+  }
+
+  if (!publicStat.isDirectory()) {
+    throw new Error(
+      'Dashboard public path is not a directory.'
+    );
   }
 
   if (!isLoopback(HOST) && !API_TOKEN) {
     throw new Error(
-      'Non-loopback binding requires API_TOKEN. Refusing unsafe network exposure.'
+      'Non-loopback binding requires API_TOKEN. ' +
+      'Refusing unsafe network exposure.'
     );
   }
 
@@ -1103,23 +1491,21 @@ function start() {
     );
   }
 
+  if (API_TOKEN && API_TOKEN.length < 16) {
+    throw new Error(
+      'API_TOKEN must be at least 16 characters when configured.'
+    );
+  }
+}
+
+function start() {
+  if (server) {
+    throw new Error('Server has already been started.');
+  }
+
+  validateStartupConfiguration();
+
   server = createServer();
-
-  server.requestTimeout = REQUEST_TIMEOUT_MS;
-  server.headersTimeout = Math.min(REQUEST_TIMEOUT_MS, 15000);
-  server.keepAliveTimeout = 5000;
-  server.maxRequestsPerSocket = 100;
-
-  server.on('clientError', (_error, socket) => {
-    if (socket.writable) {
-      socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
-    }
-  });
-
-  server.on('error', error => {
-    log('error', 'Server error', { message: error.message });
-    process.exitCode = 1;
-  });
 
   server.listen(PORT, HOST, () => {
     log('info', `${APP_NAME} ${VERSION} started`, {
@@ -1131,9 +1517,32 @@ function start() {
     });
   });
 
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+
+  return server;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Module exports                                                             */
+/* -------------------------------------------------------------------------- */
+
+module.exports = {
+  VERSION,
+  APP_NAME,
+  ALLOWED_TASKS,
+  normalizeTaskType,
+  normalizeDescription,
+  getStatus,
+  getPublicConfig,
+  createServer,
+  start,
+  shutdown,
+};
+
+/* -------------------------------------------------------------------------- */
+/* Direct execution                                                           */
+/* -------------------------------------------------------------------------- */
 
 if (require.main === module) {
   try {
@@ -1143,14 +1552,3 @@ if (require.main === module) {
     process.exitCode = 1;
   }
 }
-
-module.exports = {
-  VERSION,
-  ALLOWED_TASKS,
-  normalizeTaskType,
-  normalizeDescription,
-  getStatus,
-  getPublicConfig,
-  createServer,
-  start,
-};

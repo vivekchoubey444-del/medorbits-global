@@ -5,195 +5,233 @@
  * =============================================================================
  * MEDORBITS -- APPLICATION SERVER
  * File: /server.js
- * Version: 3.0.0
+ * Project version: 3.0.0
+ * Runtime: Node.js >= 22
+ * Framework: Express 5
+ * Module system: ES Modules
  *
- * Runtime: Node.js >= 20
- * Framework: Express.js
- * Database: MySQL (adapter integration required separately)
- *
- * Responsibilities:
- * - Environment initialization and validation
- * - Express application bootstrap
+ * Features:
+ * - Environment configuration
  * - Security headers and CORS
- * - Compression and HTTP request parsing
- * - Request identification and logging
+ * - Compression and request parsing
+ * - Request identification
  * - API rate limiting
- * - API route registration
- * - Static website delivery
- * - Health, readiness and liveness endpoints
- * - Error handling and 404 responses
- * - Graceful application shutdown
+ * - MedOrbits API route registration
+ * - Static website and PWA delivery
+ * - Health, liveness and readiness endpoints
+ * - Centralized error handling
+ * - Graceful shutdown
  *
  * Safety:
  * - No automatic database migrations
  * - No automatic database seeding
  * - No automatic dependency upgrades
- * - No deployment operations
  * - No secret exposure in logs
  * =============================================================================
  */
 
+import path from "node:path";
+import fs from "node:fs";
+import crypto from "node:crypto";
+import http from "node:http";
+import { fileURLToPath } from "node:url";
+
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import compression from "compression";
+import rateLimit from "express-rate-limit";
+import dotenv from "dotenv";
+
 // =============================================================================
-// 01. CORE MODULES
+// 01. PROJECT ROOT
 // =============================================================================
 
-const path = require("node:path");
-const fs = require("node:fs");
-const crypto = require("node:crypto");
-const http = require("node:http");
-
-// =============================================================================
-// 02. PROJECT DIRECTORIES
-// =============================================================================
-
-const ROOT_DIR = __dirname;
-
-const NODE_DIR = path.join(ROOT_DIR, "node");
+const __filename = fileURLToPath(import.meta.url);
+const ROOT_DIR = path.dirname(__filename);
 
 const ROUTES_DIR = path.join(ROOT_DIR, "routes");
-
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
-
-const STORAGE_DIR = path.join(ROOT_DIR, "storage");
-
-// =============================================================================
-// 03. LOAD ENVIRONMENT VARIABLES
-// =============================================================================
+const ASSETS_DIR = path.join(ROOT_DIR, "assets");
 
 const NODE_ENV = process.env.NODE_ENV || "development";
 
-if (NODE_ENV !== "production") {
-  const dotenv = require("dotenv");
+const IS_PRODUCTION = NODE_ENV === "production";
+const IS_DEVELOPMENT = NODE_ENV === "development";
+const IS_TEST = NODE_ENV === "test";
 
+// =============================================================================
+// 02. ENVIRONMENT INITIALIZATION
+// =============================================================================
+
+if (!IS_PRODUCTION) {
   dotenv.config({
     path: path.join(ROOT_DIR, ".env"),
     override: false
   });
 }
 
-// =============================================================================
-// 04. LOAD CENTRALIZED ENVIRONMENT CONFIGURATION
-// =============================================================================
+const PORT = Number.parseInt(process.env.PORT || "3000", 10);
+const HOST = process.env.HOST || "0.0.0.0";
 
-const environment = require(
-  "./node/config/environment.config.js"
+const APP_NAME = process.env.APP_NAME || "MedOrbits";
+const APP_VERSION = process.env.APP_VERSION || "3.0.0";
+
+const API_PREFIX = process.env.API_PREFIX || "/api";
+
+const REQUEST_TIMEOUT_MS = Number.parseInt(
+  process.env.REQUEST_TIMEOUT_MS || "30000",
+  10
 );
 
-// Validate all environment variables before application startup.
-environment.validateEnvironment();
-
-const config = environment.config;
-
-const IS_PRODUCTION = environment.IS_PRODUCTION;
-
-const IS_DEVELOPMENT = environment.IS_DEVELOPMENT;
-
-const IS_TEST = environment.IS_TEST;
-
-// =============================================================================
-// 05. LOAD NODE CONFIGURATION
-// =============================================================================
-
-const nodeConfigurationPath = path.join(
-  NODE_DIR,
-  "config",
-  "node.config.js"
+const HEADERS_TIMEOUT_MS = Number.parseInt(
+  process.env.HEADERS_TIMEOUT_MS || "35000",
+  10
 );
 
-let nodeConfiguration = null;
+const KEEP_ALIVE_TIMEOUT_MS = Number.parseInt(
+  process.env.KEEP_ALIVE_TIMEOUT_MS || "5000",
+  10
+);
 
-if (fs.existsSync(nodeConfigurationPath)) {
-  nodeConfiguration = require(nodeConfigurationPath);
+const SHUTDOWN_TIMEOUT_MS = Number.parseInt(
+  process.env.SHUTDOWN_TIMEOUT_MS || "10000",
+  10
+);
 
-  if (typeof nodeConfiguration.validateConfig === "function") {
-    nodeConfiguration.validateConfig();
+const RATE_LIMIT_WINDOW_MS = Number.parseInt(
+  process.env.RATE_LIMIT_WINDOW_MS || "900000",
+  10
+);
+
+const RATE_LIMIT_MAX = Number.parseInt(
+  process.env.RATE_LIMIT_MAX || "200",
+  10
+);
+
+const RATE_LIMIT_ENABLED =
+  process.env.RATE_LIMIT_ENABLED !== "false";
+
+const TRUST_PROXY_HOPS = Number.parseInt(
+  process.env.TRUST_PROXY_HOPS || "0",
+  10
+);
+
+const CORS_ORIGINS = (
+  process.env.CORS_ORIGINS ||
+  "http://localhost:3000,http://127.0.0.1:3000"
+)
+  .split(",")
+  .map(value => value.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+const CORS_METHODS = (
+  process.env.CORS_METHODS ||
+  "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS"
+)
+  .split(",")
+  .map(value => value.trim())
+  .filter(Boolean);
+
+const CORS_HEADERS = (
+  process.env.CORS_HEADERS ||
+  "Content-Type,Authorization,X-Request-ID,X-Correlation-ID"
+)
+  .split(",")
+  .map(value => value.trim())
+  .filter(Boolean);
+
+const CORS_CREDENTIALS =
+  process.env.CORS_CREDENTIALS === "true";
+
+// =============================================================================
+// 03. CONFIGURATION VALIDATION
+// =============================================================================
+
+function validateNumber(name, value, minimum, maximum) {
+  if (
+    !Number.isSafeInteger(value) ||
+    value < minimum ||
+    value > maximum
+  ) {
+    throw new Error(`Invalid configuration: ${name}`);
   }
 }
 
-// =============================================================================
-// 06. THIRD-PARTY DEPENDENCIES
-// =============================================================================
+validateNumber("PORT", PORT, 1, 65535);
+validateNumber("REQUEST_TIMEOUT_MS", REQUEST_TIMEOUT_MS, 1000, 300000);
+validateNumber("HEADERS_TIMEOUT_MS", HEADERS_TIMEOUT_MS, 1000, 300000);
+validateNumber("KEEP_ALIVE_TIMEOUT_MS", KEEP_ALIVE_TIMEOUT_MS, 1000, 300000);
+validateNumber("SHUTDOWN_TIMEOUT_MS", SHUTDOWN_TIMEOUT_MS, 1000, 120000);
+validateNumber("RATE_LIMIT_WINDOW_MS", RATE_LIMIT_WINDOW_MS, 1000, 86400000);
+validateNumber("RATE_LIMIT_MAX", RATE_LIMIT_MAX, 1, 1000000);
+validateNumber("TRUST_PROXY_HOPS", TRUST_PROXY_HOPS, 0, 20);
 
-const express = require("express");
+if (!API_PREFIX.startsWith("/") || API_PREFIX.endsWith("/")) {
+  throw new Error("API_PREFIX must start with / and must not end with /.");
+}
 
-const helmet = require("helmet");
-
-const cors = require("cors");
-
-const compression = require("compression");
-
-const morgan = require("morgan");
-
-const rateLimitModule = require("express-rate-limit");
-
-const rateLimit =
-  rateLimitModule.rateLimit ||
-  rateLimitModule.default ||
-  rateLimitModule;
-
-if (typeof rateLimit !== "function") {
+if (CORS_CREDENTIALS && CORS_ORIGINS.includes("*")) {
   throw new Error(
-    "[MedOrbits] express-rate-limit is not configured correctly."
+    "Wildcard CORS origins cannot be combined with credentials."
+  );
+}
+
+if (HEADERS_TIMEOUT_MS <= KEEP_ALIVE_TIMEOUT_MS) {
+  throw new Error(
+    "HEADERS_TIMEOUT_MS must be greater than KEEP_ALIVE_TIMEOUT_MS."
   );
 }
 
 // =============================================================================
-// 07. EXPRESS APPLICATION
+// 04. LOGGING
+// =============================================================================
+
+function log(message) {
+  console.log(`[MedOrbits] ${message}`);
+}
+
+function warn(message) {
+  console.warn(`[MedOrbits WARNING] ${message}`);
+}
+
+function logError(message, error) {
+  console.error(`[MedOrbits ERROR] ${message}`, {
+    message: error instanceof Error ? error.message : "Unknown error"
+  });
+}
+
+log("Initializing application server.");
+log(`Environment: ${NODE_ENV}`);
+log(`Node.js: ${process.version}`);
+log(`Port: ${PORT}`);
+
+// =============================================================================
+// 05. EXPRESS APPLICATION
 // =============================================================================
 
 const app = express();
 
 app.disable("x-powered-by");
-
-app.set("env", config.environment.name);
-
-app.set("trust proxy", config.application
-  ? config.cors.trustProxyHops
-  : 0);
+app.set("env", NODE_ENV);
+app.set("trust proxy", TRUST_PROXY_HOPS);
 
 // =============================================================================
-// 08. STARTUP INFORMATION
-// =============================================================================
-
-function startupLog(message) {
-  console.log(`[MedOrbits] ${message}`);
-}
-
-function startupWarning(message) {
-  console.warn(`[MedOrbits WARNING] ${message}`);
-}
-
-startupLog("Initializing application server.");
-
-startupLog(`Environment: ${config.environment.name}`);
-
-startupLog(`Node.js: ${process.version}`);
-
-startupLog(`Database adapter: ${config.database.client}`);
-
-startupLog(`Port: ${config.application.port}`);
-
-for (const warning of environment.getWarnings()) {
-  startupWarning(warning);
-}
-
-// =============================================================================
-// 09. SECURITY HEADERS
+// 06. SECURITY HEADERS
 // =============================================================================
 
 app.use(
   helmet({
-    contentSecurityPolicy:
-      config.cors.contentSecurityPolicy
-        ? undefined
-        : false,
+    contentSecurityPolicy: IS_PRODUCTION
+      ? undefined
+      : false,
 
     crossOriginResourcePolicy: {
-      policy: config.cors.crossOriginResourcePolicy
+      policy: "same-site"
     },
 
     referrerPolicy: {
-      policy: config.cors.referrerPolicy
+      policy: "strict-origin-when-cross-origin"
     },
 
     hsts: IS_PRODUCTION
@@ -207,47 +245,40 @@ app.use(
 );
 
 // =============================================================================
-// 10. CORS CONFIGURATION
+// 07. CORS
 // =============================================================================
 
-const allowedOrigins = new Set(
-  config.cors.origins.map(origin => origin.replace(/\/$/, ""))
-);
+const allowedOrigins = new Set(CORS_ORIGINS);
 
 const corsOptions = {
-  credentials: config.cors.credentials,
-
-  methods: config.cors.methods,
-
-  allowedHeaders: config.cors.headers,
-
-  maxAge: config.cors.maxAgeSeconds,
+  credentials: CORS_CREDENTIALS,
+  methods: CORS_METHODS,
+  allowedHeaders: CORS_HEADERS,
+  maxAge: 86400,
 
   origin(origin, callback) {
-    // Allow requests without Origin, such as same-origin and server-to-server.
     if (!origin) {
       return callback(null, true);
     }
 
-    const normalizedOrigin = origin.replace(/\/$/, "");
-
-    if (allowedOrigins.has(normalizedOrigin)) {
+    if (allowedOrigins.has(origin.replace(/\/$/, ""))) {
       return callback(null, true);
     }
 
     return callback(
-      new Error("Origin not allowed by MedOrbits CORS policy.")
+      Object.assign(
+        new Error("Origin not allowed by MedOrbits CORS policy."),
+        { status: 403 }
+      )
     );
   }
 };
 
 app.use(cors(corsOptions));
-
-// Explicitly handle preflight requests.
 app.options(/.*/, cors(corsOptions));
 
 // =============================================================================
-// 11. COMPRESSION
+// 08. COMPRESSION
 // =============================================================================
 
 app.use(
@@ -258,92 +289,71 @@ app.use(
 );
 
 // =============================================================================
-// 12. REQUEST IDENTIFICATION
+// 09. REQUEST IDENTIFICATION
 // =============================================================================
 
 app.use((req, res, next) => {
   const incomingId = req.get("X-Request-ID");
 
-  const validIncomingId =
-    incomingId &&
+  const validId =
+    typeof incomingId === "string" &&
     incomingId.length <= 128 &&
     /^[a-zA-Z0-9._:-]+$/.test(incomingId);
 
-  const requestId = validIncomingId
+  const requestId = validId
     ? incomingId
     : crypto.randomUUID();
 
   const incomingCorrelationId = req.get("X-Correlation-ID");
 
-  const correlationId =
-    incomingCorrelationId &&
+  const validCorrelationId =
+    typeof incomingCorrelationId === "string" &&
     incomingCorrelationId.length <= 128 &&
-    /^[a-zA-Z0-9._:-]+$/.test(incomingCorrelationId)
-      ? incomingCorrelationId
-      : requestId;
+    /^[a-zA-Z0-9._:-]+$/.test(incomingCorrelationId);
 
   req.id = requestId;
 
-  req.correlationId = correlationId;
+  req.correlationId = validCorrelationId
+    ? incomingCorrelationId
+    : requestId;
 
   res.setHeader("X-Request-ID", requestId);
-
-  res.setHeader(
-    "X-Correlation-ID",
-    correlationId
-  );
+  res.setHeader("X-Correlation-ID", req.correlationId);
 
   next();
 });
 
 // =============================================================================
-// 13. REQUEST TIMEOUT
+// 10. REQUEST LOGGING
 // =============================================================================
 
 app.use((req, res, next) => {
-  req.setTimeout(
-    config.application.requestTimeoutMs,
-    () => {
-      if (!res.headersSent && !res.writableEnded) {
-        res.status(408).json({
-          success: false,
-          error: "Request timeout",
-          requestId: req.id
-        });
-      }
-    }
-  );
+  if (
+    req.path === "/health" ||
+    req.path === "/health/live" ||
+    req.path === "/live"
+  ) {
+    return next();
+  }
+
+  const startedAt = Date.now();
+
+  res.on("finish", () => {
+    log(
+      `${req.method} ${req.path} ${res.statusCode} ${Date.now() - startedAt}ms ${req.id}`
+    );
+  });
 
   next();
 });
 
 // =============================================================================
-// 14. REQUEST LOGGING
-// =============================================================================
-
-const logFormat = IS_PRODUCTION
-  ? "combined"
-  : "dev";
-
-app.use(
-  morgan(logFormat, {
-    skip(req) {
-      return (
-        req.path === "/health" ||
-        req.path === "/health/live" ||
-        req.path === "/live"
-      );
-    }
-  })
-);
-
-// =============================================================================
-// 15. REQUEST BODY PARSING
+// 11. REQUEST BODY PARSING
 // =============================================================================
 
 app.use(
   express.json({
-    limit: "10mb",
+    limit: process.env.JSON_BODY_LIMIT || "10mb",
     strict: true
   })
 );
@@ -351,22 +361,38 @@ app.use(
 app.use(
   express.urlencoded({
     extended: true,
-    limit: "10mb",
+    limit: process.env.FORM_BODY_LIMIT || "10mb",
     parameterLimit: 1000
   })
 );
 
 // =============================================================================
-// 16. API RATE LIMITING
+// 12. REQUEST TIMEOUT
+// =============================================================================
+
+app.use((req, res, next) => {
+  req.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    if (!res.headersSent && !res.writableEnded) {
+      res.status(408).json({
+        success: false,
+        error: "Request timeout.",
+        requestId: req.id
+      });
+    }
+  });
+
+  next();
+});
+
+// =============================================================================
+// 13. RATE LIMITING
 // =============================================================================
 
 const apiLimiter = rateLimit({
-  windowMs: config.rateLimit.windowMs,
-
-  limit: config.rateLimit.maximumRequests,
+  windowMs: RATE_LIMIT_WINDOW_MS,
+  limit: RATE_LIMIT_MAX,
 
   standardHeaders: "draft-8",
-
   legacyHeaders: false,
 
   message: {
@@ -383,55 +409,32 @@ const apiLimiter = rateLimit({
   }
 });
 
-if (config.rateLimit.enabled) {
-  app.use("/api", apiLimiter);
+if (RATE_LIMIT_ENABLED) {
+  app.use(API_PREFIX, apiLimiter);
 }
 
 // =============================================================================
-// 17. SECURITY CONFIGURATION
+// 14. APPLICATION INFORMATION
 // =============================================================================
 
-app.locals.config = Object.freeze({
-  application: {
-    name: config.application.name,
-    version: config.application.version,
-    environment: config.environment.name
-  },
-
-  apiPrefix: config.application.apiPrefix,
-
-  features: config.features
+app.locals.application = Object.freeze({
+  name: APP_NAME,
+  version: APP_VERSION,
+  environment: NODE_ENV,
+  apiPrefix: API_PREFIX
 });
 
 // =============================================================================
-// 18. STATIC FILE SERVING
+// 15. STATIC FILE DELIVERY
 // =============================================================================
 
 const staticDirectories = [
-  {
-    url: "/public",
-    directory: PUBLIC_DIR
-  },
-  {
-    url: "/assets",
-    directory: path.join(ROOT_DIR, "assets")
-  },
-  {
-    url: "/images",
-    directory: path.join(ROOT_DIR, "images")
-  },
-  {
-    url: "/brochures",
-    directory: path.join(ROOT_DIR, "brochures")
-  },
-  {
-    url: "/data",
-    directory: path.join(ROOT_DIR, "data")
-  },
-  {
-    url: "/pages",
-    directory: path.join(ROOT_DIR, "pages")
-  }
+  { url: "/assets", directory: ASSETS_DIR },
+  { url: "/public", directory: PUBLIC_DIR },
+  { url: "/images", directory: path.join(ROOT_DIR, "images") },
+  { url: "/brochures", directory: path.join(ROOT_DIR, "brochures") },
+  { url: "/data", directory: path.join(ROOT_DIR, "data") },
+  { url: "/pages", directory: path.join(ROOT_DIR, "pages") }
 ];
 
 for (const item of staticDirectories) {
@@ -451,16 +454,21 @@ for (const item of staticDirectories) {
     })
   );
 
-  startupLog(`Static directory mounted: ${item.url}`);
+  log(`Static directory mounted: ${item.url}`);
 }
 
-// Serve selected root-level public files only.
+// =============================================================================
+// 16. ROOT-LEVEL PUBLIC FILES
+// =============================================================================
+
 const publicRootFiles = [
   "favicon.ico",
   "robots.txt",
   "sitemap.xml",
+  "manifest.json",
   "manifest.webmanifest",
-  "offline.html"
+  "offline.html",
+  "service-worker.js"
 ];
 
 for (const filename of publicRootFiles) {
@@ -471,6 +479,11 @@ for (const filename of publicRootFiles) {
   }
 
   app.get(`/${filename}`, (req, res, next) => {
+    if (filename === "service-worker.js") {
+      res.setHeader("Service-Worker-Allowed", "/");
+      res.setHeader("Cache-Control", "no-cache");
+    }
+
     res.sendFile(filePath, error => {
       if (error && !res.headersSent) {
         next(error);
@@ -480,7 +493,7 @@ for (const filename of publicRootFiles) {
 }
 
 // =============================================================================
-// 19. ROOT WEBSITE ROUTE
+// 17. ROOT WEBSITE
 // =============================================================================
 
 app.get("/", (req, res, next) => {
@@ -489,9 +502,8 @@ app.get("/", (req, res, next) => {
   if (!fs.existsSync(indexFile)) {
     return res.status(200).json({
       success: true,
-      application: config.application.name,
-      version: config.application.version,
-      environment: config.environment.name,
+      application: APP_NAME,
+      version: APP_VERSION,
       message: "MedOrbits application server is running."
     });
   }
@@ -504,7 +516,7 @@ app.get("/", (req, res, next) => {
 });
 
 // =============================================================================
-// 20. OPTIONAL PAGE ROUTES
+// 18. PUBLIC PAGE ROUTES
 // =============================================================================
 
 const allowedPages = [
@@ -517,7 +529,8 @@ const allowedPages = [
   "brochures.html",
   "help-centre.html",
   "sitemap.html",
-  "offline.html"
+  "offline.html",
+  "request-guidance.html"
 ];
 
 app.get("/:page", (req, res, next) => {
@@ -541,29 +554,46 @@ app.get("/:page", (req, res, next) => {
 });
 
 // =============================================================================
-// 21. API ROOT
+// 19. API ROOT
 // =============================================================================
 
-app.get("/api", (req, res) => {
+app.get(API_PREFIX, (req, res) => {
   res.status(200).json({
     success: true,
-    application: config.application.name,
-    version: config.application.version,
-    apiPrefix: config.application.apiPrefix,
-    environment: config.environment.name,
+    application: APP_NAME,
+    version: APP_VERSION,
+    environment: NODE_ENV,
     message: "MedOrbits API is operational."
   });
 });
 
 // =============================================================================
-// 22. ROUTE LOADER
+// 20. MEDORBITS API ROUTE DEFINITIONS
 // =============================================================================
 
-function loadRouter(relativePath) {
-  const absolutePath = path.join(
-    ROUTES_DIR,
-    relativePath
-  );
+const routeDefinitions = [
+  { prefix: "/auth", files: ["auth.routes.js"] },
+  { prefix: "/users", files: ["user.routes.js", "users.routes.js"] },
+  { prefix: "/admissions", files: ["admission.routes.js", "admissions.routes.js"] },
+  { prefix: "/applications", files: ["application.routes.js", "applications.routes.js"] },
+  { prefix: "/colleges", files: ["college.routes.js", "colleges.routes.js"] },
+  { prefix: "/universities", files: ["university.routes.js", "universities.routes.js"] },
+  { prefix: "/courses", files: ["course.routes.js", "courses.routes.js"] },
+  { prefix: "/documents", files: ["document.routes.js", "documents.routes.js"] },
+  { prefix: "/payments", files: ["payment.routes.js", "payments.routes.js"] },
+  { prefix: "/careers", files: ["career.routes.js", "careers.routes.js"] },
+  { prefix: "/recruitment", files: ["recruitment.routes.js"] },
+  { prefix: "/search", files: ["search.routes.js"] },
+  { prefix: "/contact", files: ["contact.routes.js"] },
+  { prefix: "/notifications", files: ["notification.routes.js", "notifications.routes.js"] }
+];
+
+// =============================================================================
+// 21. ROUTER LOADER
+// =============================================================================
+
+async function loadRouter(filename) {
+  const absolutePath = path.resolve(ROUTES_DIR, filename);
 
   if (!absolutePath.startsWith(ROUTES_DIR + path.sep)) {
     throw new Error("Invalid route module path.");
@@ -573,26 +603,17 @@ function loadRouter(relativePath) {
     return null;
   }
 
-  let imported;
+  const imported = await import(
+    new URL(`file://${absolutePath}`).href
+  );
 
-  try {
-    imported = require(absolutePath);
-  } catch (error) {
-    throw new Error(
-      `Failed to load ${relativePath}: ${error.message}`,
-      { cause: error }
-    );
-  }
-
-  // Support CommonJS routers and transpiled default exports.
   const router =
-    imported?.default ||
-    imported?.router ||
-    imported;
+    imported.default ||
+    imported.router;
 
   if (typeof router !== "function") {
     throw new TypeError(
-      `${relativePath} must export an Express Router.`
+      `${filename} must export an Express Router as default or router.`
     );
   }
 
@@ -600,206 +621,114 @@ function loadRouter(relativePath) {
 }
 
 // =============================================================================
-// 23. API ROUTE REGISTRATION
+// 22. ROUTE REGISTRATION
 // =============================================================================
-
-const routeDefinitions = [
-  {
-    name: "Authentication",
-    prefix: "/api/auth",
-    file: "auth.routes.js"
-  },
-  {
-    name: "Users",
-    prefix: "/api/users",
-    file: "user.routes.js",
-    alternate: "users.routes.js"
-  },
-  {
-    name: "Properties",
-    prefix: "/api/properties",
-    file: "property.routes.js",
-    alternate: "properties.routes.js"
-  },
-  {
-    name: "Search",
-    prefix: "/api/search",
-    file: "search.routes.js"
-  },
-  {
-    name: "Visits",
-    prefix: "/api/visits",
-    file: "visit.routes.js",
-    alternate: "visits.routes.js"
-  },
-  {
-    name: "Offers",
-    prefix: "/api/offers",
-    file: "offer.routes.js",
-    alternate: "offers.routes.js"
-  },
-  {
-    name: "Applications",
-    prefix: "/api/applications",
-    file: "application.routes.js",
-    alternate: "applications.routes.js"
-  },
-  {
-    name: "Documents",
-    prefix: "/api/documents",
-    file: "document.routes.js",
-    alternate: "documents.routes.js"
-  }
-];
 
 const mountedRoutes = [];
 
 const skippedRoutes = [];
 
-for (const definition of routeDefinitions) {
-  const candidates = [
-    definition.file,
-    definition.alternate
-  ].filter(Boolean);
-
-  let selectedFile = null;
-
-  for (const candidate of candidates) {
-    if (
-      fs.existsSync(
-        path.join(ROUTES_DIR, candidate)
-      )
-    ) {
-      selectedFile = candidate;
-      break;
-    }
-  }
-
-  if (!selectedFile) {
-    skippedRoutes.push(definition.name);
-
-    startupWarning(
-      `Route not found: ${definition.name}.`
+async function registerRoutes() {
+  for (const definition of routeDefinitions) {
+    const selectedFile = definition.files.find(filename =>
+      fs.existsSync(path.join(ROUTES_DIR, filename))
     );
 
-    continue;
-  }
-
-  try {
-    const router = loadRouter(selectedFile);
-
-    if (!router) {
+    if (!selectedFile) {
+      skippedRoutes.push(definition.prefix);
       continue;
     }
 
-    app.use(definition.prefix, router);
+    const router = await loadRouter(selectedFile);
+
+    app.use(`${API_PREFIX}${definition.prefix}`, router);
 
     mountedRoutes.push({
-      name: definition.name,
-      prefix: definition.prefix,
+      prefix: `${API_PREFIX}${definition.prefix}`,
       file: selectedFile
     });
 
-    startupLog(
-      `Mounted ${definition.prefix} -> ${selectedFile}`
-    );
+    log(`Mounted ${API_PREFIX}${definition.prefix} -> ${selectedFile}`);
+  }
 
-  } catch (error) {
-    startupWarning(
-      `Failed to mount ${definition.name}: ${error.message}`
-    );
+  app.locals.routes = Object.freeze(
+    mountedRoutes.map(route => route.prefix)
+  );
 
-    throw error;
+  log(`${mountedRoutes.length} API route modules mounted.`);
+
+  if (skippedRoutes.length) {
+    warn(`${skippedRoutes.length} optional API route modules not found.`);
   }
 }
 
 // =============================================================================
-// 24. ROUTE REGISTRATION SUMMARY
-// =============================================================================
-
-app.locals.routes = Object.freeze(
-  mountedRoutes.map(route => ({
-    name: route.name,
-    prefix: route.prefix
-  }))
-);
-
-startupLog(
-  `${mountedRoutes.length} API route module(s) mounted.`
-);
-
-// =============================================================================
-// 25. HEALTH CHECK
+// 23. HEALTH AND LIVENESS
 // =============================================================================
 
 function healthResponse(req, res) {
   res.status(200).json({
     success: true,
-
     status: "ok",
-
-    application: config.application.name,
-
-    version: config.application.version,
-
-    environment: config.environment.name,
-
+    application: APP_NAME,
+    version: APP_VERSION,
     uptimeSeconds: Math.floor(process.uptime()),
-
     timestamp: new Date().toISOString(),
-
     requestId: req.id
   });
 }
 
-if (config.health.enabled) {
-  app.get(config.health.path, healthResponse);
-
-  app.get(config.health.livenessPath, healthResponse);
-
-  app.get("/live", healthResponse);
-
-  // Process readiness only.
-  // A real database check must be added after a MySQL adapter exists.
-  app.get(config.health.readinessPath, (req, res) => {
-    res.status(200).json({
-      success: true,
-      status: "ready",
-      checks: {
-        application: "ok",
-        database: "not-integrated"
-      },
-      requestId: req.id,
-      timestamp: new Date().toISOString()
-    });
-  });
-
-  app.get("/ready", (req, res) => {
-    res.status(200).json({
-      success: true,
-      status: "ready",
-      requestId: req.id
-    });
-  });
-}
+app.get("/health", healthResponse);
+app.get("/health/live", healthResponse);
+app.get("/live", healthResponse);
 
 // =============================================================================
-// 26. APPLICATION INFORMATION
+// 24. READINESS
 // =============================================================================
 
-app.get("/api/status", (req, res) => {
+// Database readiness is deliberately not assumed.
+// Implement a real database adapter probe before returning ready.
+
+app.get("/health/ready", (req, res) => {
+  res.status(503).json({
+    success: false,
+    status: "not_ready",
+    checks: {
+      application: "ok",
+      database: "not_integrated"
+    },
+    requestId: req.id,
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get("/ready", (req, res) => {
+  res.status(503).json({
+    success: false,
+    status: "not_ready",
+    message: "Database readiness adapter is not configured.",
+    requestId: req.id
+  });
+});
+
+// =============================================================================
+// 25. API STATUS
+// =============================================================================
+
+app.get(`${API_PREFIX}/status`, (req, res) => {
   res.json({
     success: true,
-    application: config.application.name,
-    version: config.application.version,
-    environment: config.environment.name,
+    application: APP_NAME,
+    version: APP_VERSION,
+    environment: NODE_ENV,
     uptimeSeconds: Math.floor(process.uptime()),
+    mountedRoutes: mountedRoutes.length,
     timestamp: new Date().toISOString()
   });
 });
 
 // =============================================================================
-// 27. 404 HANDLER
+// 26. 404 HANDLER
 // =============================================================================
 
 app.use((req, res) => {
@@ -812,7 +741,7 @@ app.use((req, res) => {
 });
 
 // =============================================================================
-// 28. GLOBAL ERROR HANDLER
+// 27. GLOBAL ERROR HANDLER
 // =============================================================================
 
 app.use((error, req, res, next) => {
@@ -820,86 +749,77 @@ app.use((error, req, res, next) => {
     return next(error);
   }
 
-  const statusCode = Number.isInteger(error.status)
-    ? error.status
-    : error.message?.includes("CORS policy")
-      ? 403
+  const requestedStatus = Number(error.status || error.statusCode);
+
+  const statusCode =
+    Number.isInteger(requestedStatus) &&
+    requestedStatus >= 400 &&
+    requestedStatus < 600
+      ? requestedStatus
       : 500;
 
-  const safeStatus = statusCode >= 400 && statusCode < 600
-    ? statusCode
-    : 500;
+  const safeMessage =
+    statusCode >= 500
+      ? "Internal server error."
+      : error.message || "Request failed.";
 
   console.error("[MedOrbits ERROR]", {
     requestId: req.id,
     method: req.method,
     path: req.path,
-    status: safeStatus,
-    message: safeStatus >= 500
+    status: statusCode,
+    message: statusCode >= 500
       ? "Internal application error."
-      : error.message
+      : safeMessage
   });
 
   const response = {
     success: false,
-    error: safeStatus >= 500
-      ? "Internal server error."
-      : error.message,
+    error: safeMessage,
     requestId: req.id
   };
 
-  if (IS_DEVELOPMENT && config.application.stackTraces) {
+  if (IS_DEVELOPMENT && process.env.EXPOSE_ERROR_STACK === "true") {
     response.stack = error.stack;
   }
 
-  res.status(safeStatus).json(response);
+  res.status(statusCode).json(response);
 });
 
 // =============================================================================
-// 29. HTTP SERVER
+// 28. HTTP SERVER
 // =============================================================================
 
 const server = http.createServer(app);
 
-server.requestTimeout =
-  config.application.requestTimeoutMs;
-
-server.headersTimeout =
-  config.application.headersTimeoutMs;
-
-server.keepAliveTimeout =
-  config.application.keepAliveTimeoutMs;
+server.requestTimeout = REQUEST_TIMEOUT_MS;
+server.headersTimeout = HEADERS_TIMEOUT_MS;
+server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
 
 // =============================================================================
-// 30. GRACEFUL SHUTDOWN
+// 29. GRACEFUL SHUTDOWN
 // =============================================================================
 
 let shuttingDown = false;
 
-function shutdown(signal) {
+function shutdown(signal = "SHUTDOWN") {
   if (shuttingDown) {
     return;
   }
 
   shuttingDown = true;
 
-  startupWarning(
-    `Received ${signal}. Starting graceful shutdown.`
-  );
+  warn(`Received ${signal}. Starting graceful shutdown.`);
 
   const forceExitTimer = setTimeout(() => {
-    startupWarning(
-      "Graceful shutdown timeout exceeded."
-    );
-
+    warn("Graceful shutdown timeout exceeded.");
     process.exit(1);
-  }, config.application.shutdownTimeoutMs);
+  }, SHUTDOWN_TIMEOUT_MS);
 
   forceExitTimer.unref();
 
   if (!server.listening) {
     clearTimeout(forceExitTimer);
-    process.exit(0);
     return;
   }
 
@@ -907,22 +827,12 @@ function shutdown(signal) {
     clearTimeout(forceExitTimer);
 
     if (error) {
-      console.error(
-        "[MedOrbits] Shutdown error:",
-        error.message
-      );
-
+      logError("HTTP server shutdown failed.", error);
       process.exitCode = 1;
       return;
     }
 
-    startupLog(
-      "HTTP server closed successfully."
-    );
-
-    // Add database pool and worker shutdown here
-    // after their respective adapters are implemented.
-
+    log("HTTP server closed successfully.");
     process.exitCode = 0;
   });
 
@@ -931,139 +841,92 @@ function shutdown(signal) {
   }
 }
 
-if (config.application.gracefulShutdown) {
-  process.on("SIGINT", () => shutdown("SIGINT"));
-
-  process.on("SIGTERM", () => shutdown("SIGTERM"));
-}
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 // =============================================================================
-// 31. PROCESS ERROR HANDLING
+// 30. PROCESS ERROR HANDLING
 // =============================================================================
 
 process.on("unhandledRejection", reason => {
-  console.error(
-    "[MedOrbits] Unhandled promise rejection:",
-    reason instanceof Error
-      ? reason.message
-      : "Unknown rejection"
+  logError(
+    "Unhandled promise rejection.",
+    reason instanceof Error ? reason : new Error("Unknown rejection")
   );
 
   if (IS_PRODUCTION) {
     shutdown("UNHANDLED_REJECTION");
+    process.exitCode = 1;
   }
 });
 
 process.on("uncaughtException", error => {
-  console.error(
-    "[MedOrbits] Uncaught exception:",
-    error.message
-  );
-
-  console.error(
-    error.stack || "Stack unavailable."
-  );
-
-  // An uncaught exception leaves application state uncertain.
-  // Do not continue serving requests.
-  shutdown("UNCAUGHT_EXCEPTION");
-
+  logError("Uncaught exception.", error);
   process.exitCode = 1;
+  shutdown("UNCAUGHT_EXCEPTION");
 });
 
 // =============================================================================
-// 32. START SERVER
+// 31. SERVER STARTUP
 // =============================================================================
 
-function startServer() {
+async function startServer() {
+  await registerRoutes();
+
   return new Promise((resolve, reject) => {
-    server.once("error", reject);
+    const onError = error => reject(error);
 
-    server.listen(
-      config.application.port,
-      config.application.host,
-      () => {
-        server.removeListener("error", reject);
+    server.once("error", onError);
 
-        startupLog(
-          "================================================"
-        );
+    server.listen(PORT, HOST, () => {
+      server.removeListener("error", onError);
 
-        startupLog(
-          "MEDORBITS SERVER STARTED"
-        );
+      log("==============================================");
+      log("MEDORBITS SERVER STARTED");
+      log(`Host: ${HOST}`);
+      log(`Port: ${PORT}`);
+      log(`Environment: ${NODE_ENV}`);
+      log(`Version: ${APP_VERSION}`);
+      log(`API prefix: ${API_PREFIX}`);
+      log(`Mounted routes: ${mountedRoutes.length}`);
+      log("Database migrations: disabled");
+      log("Database seeding: disabled");
+      log("==============================================");
 
-        startupLog(
-          `URL: ${config.application.url}`
-        );
-
-        startupLog(
-          `API: ${config.application.apiPrefix}`
-        );
-
-        startupLog(
-          `Environment: ${config.environment.name}`
-        );
-
-        startupLog(
-          `Mounted API routes: ${mountedRoutes.length}`
-        );
-
-        startupLog(
-          `Skipped optional routes: ${skippedRoutes.length}`
-        );
-
-        startupLog(
-          "Database migrations: disabled"
-        );
-
-        startupLog(
-          "================================================"
-        );
-
-        resolve(server);
-      }
-    );
+      resolve(server);
+    });
   });
 }
 
 // =============================================================================
-// 33. SERVER BOOTSTRAP
+// 32. BOOTSTRAP
 // =============================================================================
 
-if (require.main === module) {
-  startServer().catch(error => {
-    console.error(
-      "[MedOrbits] Server startup failed:",
-      error.message
-    );
+const isMainModule =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === __filename;
 
+if (isMainModule && !IS_TEST) {
+  startServer().catch(error => {
+    logError("Server startup failed.", error);
     process.exitCode = 1;
   });
 }
 
 // =============================================================================
-// 34. MODULE EXPORTS
+// 33. EXPORTS
 // =============================================================================
 
-module.exports = {
+export {
   app,
   server,
   startServer,
   shutdown,
-  config,
-
   mountedRoutes,
-
-  getServerStatus() {
-    return {
-      listening: server.listening,
-      shuttingDown,
-      environment: config.environment.name,
-      uptimeSeconds: Math.floor(process.uptime())
-    };
-  }
+  skippedRoutes
 };
+
+export default app;
 
 // =============================================================================
 // END OF MEDORBITS SERVER

@@ -2,27 +2,39 @@
 'use strict';
 
 /**
- * MedOrbits Local Agent
- * Provider Interface
+ * MedOrbits Local Agent -- Provider Interface
+ * ------------------------------------------
+ * Node.js 20+
  *
- * Defines a common contract for AI providers such as Ollama and
- * remote API providers. Includes validation, timeouts, cancellation,
- * normalized responses, and provider registry support.
+ * Common contract for AI providers:
+ * - Ollama
+ * - Remote API providers
+ * - Custom local AI providers
  *
- * Runtime: Node.js 20+
+ * Features:
+ * - Input validation
+ * - Timeouts and cancellation
+ * - Normalized responses
+ * - Provider registry
+ * - Safe cleanup
+ *
  * Dependencies: Node.js built-ins only.
  */
 
-const PROVIDER_INTERFACE_VERSION = '1.0.0';
+const PROVIDER_INTERFACE_VERSION = '1.1.0';
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_PROMPT_LENGTH = 1_000_000;
 const MAX_MESSAGES = 500;
 const MAX_MODEL_LENGTH = 200;
+const MAX_PROVIDER_NAME_LENGTH = 100;
 
 class ProviderError extends Error {
   constructor(message, options = {}) {
-    super(message, options.cause ? { cause: options.cause } : undefined);
+    super(
+      message,
+      options.cause ? { cause: options.cause } : undefined
+    );
 
     this.name = 'ProviderError';
     this.code = options.code || 'PROVIDER_ERROR';
@@ -32,7 +44,44 @@ class ProviderError extends Error {
   }
 }
 
-function validateString(value, name, maxLength = MAX_PROMPT_LENGTH) {
+/* -------------------------------------------------------------------------- */
+/* Validation                                                                 */
+/* -------------------------------------------------------------------------- */
+
+function isPlainObject(value) {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    Array.isArray(value)
+  ) {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  return (
+    prototype === Object.prototype ||
+    prototype === null
+  );
+}
+
+function validateOptionsObject(value, name = 'options') {
+  if (value === undefined || value === null) {
+    return {};
+  }
+
+  if (!isPlainObject(value)) {
+    throw new TypeError(`${name} must be a plain object.`);
+  }
+
+  return value;
+}
+
+function validateString(
+  value,
+  name,
+  maxLength = MAX_PROMPT_LENGTH
+) {
   if (typeof value !== 'string') {
     throw new TypeError(`${name} must be a string.`);
   }
@@ -45,11 +94,27 @@ function validateString(value, name, maxLength = MAX_PROMPT_LENGTH) {
     throw new TypeError(`${name} exceeds the maximum length.`);
   }
 
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
+    throw new TypeError(`${name} contains invalid control characters.`);
+  }
+
   return value;
 }
 
 function validateModel(model) {
-  return validateString(model, 'model', MAX_MODEL_LENGTH).trim();
+  return validateString(
+    model,
+    'model',
+    MAX_MODEL_LENGTH
+  ).trim();
+}
+
+function validateProviderName(name) {
+  return validateString(
+    name,
+    'provider name',
+    MAX_PROVIDER_NAME_LENGTH
+  ).trim();
 }
 
 function validateMessages(messages) {
@@ -58,22 +123,28 @@ function validateMessages(messages) {
   }
 
   if (messages.length > MAX_MESSAGES) {
-    throw new TypeError(`messages cannot exceed ${MAX_MESSAGES} items.`);
+    throw new TypeError(
+      `messages cannot exceed ${MAX_MESSAGES} items.`
+    );
   }
 
-  const allowedRoles = new Set(['system', 'user', 'assistant']);
+  const allowedRoles = new Set([
+    'system',
+    'user',
+    'assistant'
+  ]);
 
   return messages.map((message, index) => {
-    if (
-      !message ||
-      typeof message !== 'object' ||
-      Array.isArray(message)
-    ) {
-      throw new TypeError(`messages[${index}] must be an object.`);
+    if (!isPlainObject(message)) {
+      throw new TypeError(
+        `messages[${index}] must be a plain object.`
+      );
     }
 
     if (!allowedRoles.has(message.role)) {
-      throw new TypeError(`messages[${index}].role is invalid.`);
+      throw new TypeError(
+        `messages[${index}].role is invalid.`
+      );
     }
 
     return Object.freeze({
@@ -89,19 +160,95 @@ function validateMessages(messages) {
 function validateTimeout(timeoutMs) {
   const value = timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new TypeError('timeoutMs must be a positive safe integer.');
+  if (
+    !Number.isSafeInteger(value) ||
+    value <= 0
+  ) {
+    throw new TypeError(
+      'timeoutMs must be a positive safe integer.'
+    );
   }
 
   return value;
 }
 
+function validateAbortSignal(signal) {
+  if (signal === undefined || signal === null) {
+    return null;
+  }
+
+  if (
+    typeof signal !== 'object' ||
+    typeof signal.aborted !== 'boolean' ||
+    typeof signal.addEventListener !== 'function' ||
+    typeof signal.removeEventListener !== 'function'
+  ) {
+    throw new TypeError('signal must be an AbortSignal.');
+  }
+
+  return signal;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Safe response snapshots                                                   */
+/* -------------------------------------------------------------------------- */
+
+function deepFreeze(value, seen = new WeakSet()) {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    seen.has(value)
+  ) {
+    return value;
+  }
+
+  seen.add(value);
+
+  for (const key of Reflect.ownKeys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+
+    if (descriptor && 'value' in descriptor) {
+      deepFreeze(descriptor.value, seen);
+    }
+  }
+
+  return Object.freeze(value);
+}
+
+function cloneResponseValue(value, name) {
+  if (
+    value === null ||
+    typeof value !== 'object'
+  ) {
+    return null;
+  }
+
+  try {
+    if (typeof structuredClone !== 'function') {
+      throw new Error('structuredClone is unavailable.');
+    }
+
+    return deepFreeze(structuredClone(value));
+  } catch (error) {
+    throw new ProviderError(
+      `Provider returned invalid ${name} data.`,
+      {
+        code: 'INVALID_PROVIDER_RESPONSE',
+        cause: error
+      }
+    );
+  }
+}
+
 function normalizeProviderResult(provider, result) {
-  if (!result || typeof result !== 'object' || Array.isArray(result)) {
-    throw new ProviderError('Provider returned an invalid response.', {
-      provider,
-      code: 'INVALID_PROVIDER_RESPONSE'
-    });
+  if (!isPlainObject(result)) {
+    throw new ProviderError(
+      'Provider returned an invalid response.',
+      {
+        provider,
+        code: 'INVALID_PROVIDER_RESPONSE'
+      }
+    );
   }
 
   const content =
@@ -114,25 +261,38 @@ function normalizeProviderResult(provider, result) {
           : null;
 
   if (content === null) {
-    throw new ProviderError('Provider response has no text content.', {
-      provider,
-      code: 'INVALID_PROVIDER_RESPONSE'
-    });
+    throw new ProviderError(
+      'Provider response has no text content.',
+      {
+        provider,
+        code: 'INVALID_PROVIDER_RESPONSE'
+      }
+    );
   }
+
+  const usage = result.usage === undefined
+    ? null
+    : cloneResponseValue(result.usage, 'usage');
+
+  const metadata = result.metadata === undefined
+    ? null
+    : cloneResponseValue(result.metadata, 'metadata');
 
   return Object.freeze({
     provider,
-    model: typeof result.model === 'string' ? result.model : null,
+    model: typeof result.model === 'string'
+      ? result.model
+      : null,
     content,
     done: result.done !== false,
-    usage: result.usage && typeof result.usage === 'object'
-      ? result.usage
-      : null,
-    metadata: result.metadata && typeof result.metadata === 'object'
-      ? result.metadata
-      : null
+    usage,
+    metadata
   });
 }
+
+/* -------------------------------------------------------------------------- */
+/* Provider base class                                                        */
+/* -------------------------------------------------------------------------- */
 
 class ProviderInterface {
   constructor(options = {}) {
@@ -142,10 +302,12 @@ class ProviderInterface {
       );
     }
 
-    this.name = validateString(
-      options.name || this.constructor.providerName || this.constructor.name,
-      'provider name',
-      100
+    validateOptionsObject(options);
+
+    this.name = validateProviderName(
+      options.name ||
+      this.constructor.providerName ||
+      this.constructor.name
     );
 
     this.defaultModel = options.model
@@ -153,15 +315,19 @@ class ProviderInterface {
       : null;
 
     this.timeoutMs = validateTimeout(options.timeoutMs);
+
     this.closed = false;
   }
 
   ensureOpen() {
     if (this.closed) {
-      throw new ProviderError('Provider is closed.', {
-        provider: this.name,
-        code: 'PROVIDER_CLOSED'
-      });
+      throw new ProviderError(
+        'Provider is closed.',
+        {
+          provider: this.name,
+          code: 'PROVIDER_CLOSED'
+        }
+      );
     }
   }
 
@@ -193,9 +359,6 @@ class ProviderInterface {
     );
   }
 
-  /**
-   * Optional capability check.
-   */
   async health() {
     this.ensureOpen();
 
@@ -206,13 +369,12 @@ class ProviderInterface {
     };
   }
 
-  /**
-   * Optional capability check for installed/available models.
-   */
   async listModels() {
     this.ensureOpen();
 
-    return this.defaultModel ? [this.defaultModel] : [];
+    return this.defaultModel
+      ? [this.defaultModel]
+      : [];
   }
 
   /**
@@ -220,17 +382,36 @@ class ProviderInterface {
    */
   async runGenerate(input = {}) {
     this.ensureOpen();
+    validateOptionsObject(input, 'generate input');
 
-    const prompt = validateString(input.prompt, 'prompt');
-    const model = validateModel(input.model || this.defaultModel || '');
-    const timeoutMs = validateTimeout(input.timeoutMs ?? this.timeoutMs);
+    const prompt = validateString(
+      input.prompt,
+      'prompt'
+    );
+
+    const model = validateModel(
+      input.model || this.defaultModel || ''
+    );
+
+    const timeoutMs = validateTimeout(
+      input.timeoutMs ?? this.timeoutMs
+    );
+
+    const options = validateOptionsObject(
+      input.options,
+      'options'
+    );
+
+    const system = input.system === undefined
+      ? undefined
+      : validateString(input.system, 'system');
 
     const result = await executeWithTimeout(
       (signal) => this.generate({
         model,
         prompt,
-        system: input.system,
-        options: input.options,
+        system,
+        options,
         signal
       }),
       {
@@ -240,7 +421,10 @@ class ProviderInterface {
       }
     );
 
-    return normalizeProviderResult(this.name, result);
+    return normalizeProviderResult(
+      this.name,
+      result
+    );
   }
 
   /**
@@ -248,16 +432,28 @@ class ProviderInterface {
    */
   async runChat(input = {}) {
     this.ensureOpen();
+    validateOptionsObject(input, 'chat input');
 
-    const model = validateModel(input.model || this.defaultModel || '');
+    const model = validateModel(
+      input.model || this.defaultModel || ''
+    );
+
     const messages = validateMessages(input.messages);
-    const timeoutMs = validateTimeout(input.timeoutMs ?? this.timeoutMs);
+
+    const timeoutMs = validateTimeout(
+      input.timeoutMs ?? this.timeoutMs
+    );
+
+    const options = validateOptionsObject(
+      input.options,
+      'options'
+    );
 
     const result = await executeWithTimeout(
       (signal) => this.chat({
         model,
         messages,
-        options: input.options,
+        options,
         signal
       }),
       {
@@ -267,110 +463,195 @@ class ProviderInterface {
       }
     );
 
-    return normalizeProviderResult(this.name, result);
+    return normalizeProviderResult(
+      this.name,
+      result
+    );
   }
 
-  /**
-   * Optional resource cleanup hook.
-   */
   async close() {
     this.closed = true;
   }
 }
 
-async function executeWithTimeout(operation, options = {}) {
-  const timeoutMs = validateTimeout(options.timeoutMs);
-  const provider = options.provider || 'unknown';
-  const externalSignal = options.signal;
-  const controller = new AbortController();
+/* -------------------------------------------------------------------------- */
+/* Timeout and cancellation                                                   */
+/* -------------------------------------------------------------------------- */
 
-  if (externalSignal?.aborted) {
-    throw new ProviderError('Provider request was cancelled.', {
-      provider,
-      code: 'REQUEST_ABORTED'
-    });
+async function executeWithTimeout(operation, options = {}) {
+  if (typeof operation !== 'function') {
+    throw new TypeError('operation must be a function.');
   }
 
+  validateOptionsObject(options, 'execution options');
+
+  const timeoutMs = validateTimeout(options.timeoutMs);
+  const provider = options.provider || 'unknown';
+
+  const externalSignal = validateAbortSignal(
+    options.signal
+  );
+
+  if (externalSignal?.aborted) {
+    throw new ProviderError(
+      'Provider request was cancelled.',
+      {
+        provider,
+        code: 'REQUEST_ABORTED'
+      }
+    );
+  }
+
+  const controller = new AbortController();
+
   let timer;
+  let abortHandler;
+  let settled = false;
 
-  const timeoutPromise = new Promise((_, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
+  let rejectCancellation;
 
-      reject(
-        new ProviderError('Provider request timed out.', {
+  const cancellationPromise = new Promise((_, reject) => {
+    rejectCancellation = reject;
+  });
+
+  const cleanup = () => {
+    clearTimeout(timer);
+
+    if (externalSignal && abortHandler) {
+      externalSignal.removeEventListener(
+        'abort',
+        abortHandler
+      );
+    }
+  };
+
+  const abort = (error) => {
+    if (settled) return;
+
+    settled = true;
+
+    if (!controller.signal.aborted) {
+      controller.abort(error);
+    }
+
+    rejectCancellation(error);
+  };
+
+  timer = setTimeout(() => {
+    abort(
+      new ProviderError(
+        'Provider request timed out.',
+        {
           provider,
           code: 'REQUEST_TIMEOUT',
           retryable: true
-        })
-      );
-    }, timeoutMs);
+        }
+      )
+    );
+  }, timeoutMs);
 
-    timer.unref?.();
-  });
+  timer.unref?.();
 
-  let abortHandler;
-
-  const abortPromise = new Promise((_, reject) => {
-    if (!externalSignal) return;
-
+  if (externalSignal) {
     abortHandler = () => {
-      controller.abort(externalSignal.reason);
-
-      reject(
-        new ProviderError('Provider request was cancelled.', {
-          provider,
-          code: 'REQUEST_ABORTED'
-        })
+      abort(
+        new ProviderError(
+          'Provider request was cancelled.',
+          {
+            provider,
+            code: 'REQUEST_ABORTED'
+          }
+        )
       );
     };
 
-    externalSignal.addEventListener('abort', abortHandler, { once: true });
-  });
-
-  try {
-    const operationPromise = Promise.resolve().then(() =>
-      operation(controller.signal)
+    externalSignal.addEventListener(
+      'abort',
+      abortHandler,
+      { once: true }
     );
 
-    const races = [operationPromise, timeoutPromise];
+    // Protect against cancellation between the initial check
+    // and listener registration.
+    if (externalSignal.aborted) {
+      abortHandler();
+    }
+  }
 
-    if (externalSignal) {
-      races.push(abortPromise);
+  try {
+    if (settled) {
+      throw new ProviderError(
+        'Provider request was cancelled.',
+        {
+          provider,
+          code: 'REQUEST_ABORTED'
+        }
+      );
     }
 
-    return await Promise.race(races);
+    const operationPromise = Promise.resolve().then(() => {
+      if (controller.signal.aborted) {
+        throw controller.signal.reason;
+      }
+
+      return operation(controller.signal);
+    });
+
+    // Promise.race attaches rejection handlers to every promise.
+    // A provider that ignores cancellation may continue executing,
+    // but its eventual rejection will not become unhandled here.
+    return await Promise.race([
+      operationPromise,
+      cancellationPromise
+    ]);
   } catch (error) {
     if (error instanceof ProviderError) {
       throw error;
     }
 
-    throw new ProviderError('Provider operation failed.', {
-      provider,
-      code: 'PROVIDER_OPERATION_FAILED',
-      cause: error
-    });
-  } finally {
-    clearTimeout(timer);
+    if (controller.signal.aborted) {
+      const reason = controller.signal.reason;
 
-    if (externalSignal && abortHandler) {
-      externalSignal.removeEventListener('abort', abortHandler);
+      if (reason instanceof ProviderError) {
+        throw reason;
+      }
     }
+
+    throw new ProviderError(
+      'Provider operation failed.',
+      {
+        provider,
+        code: 'PROVIDER_OPERATION_FAILED',
+        cause: error
+      }
+    );
+  } finally {
+    settled = true;
+    cleanup();
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Provider registry                                                          */
+/* -------------------------------------------------------------------------- */
 
 class ProviderRegistry {
   constructor() {
     this.providers = new Map();
   }
 
+  normalizeName(name) {
+    return validateProviderName(name).toLowerCase();
+  }
+
   register(name, provider, options = {}) {
-    const normalizedName = validateString(name, 'provider name', 100)
-      .trim()
-      .toLowerCase();
+    validateOptionsObject(options, 'registry options');
+
+    const normalizedName = this.normalizeName(name);
 
     if (
       !provider ||
+      typeof provider !== 'object' ||
       typeof provider.generate !== 'function' ||
       typeof provider.chat !== 'function'
     ) {
@@ -379,7 +660,27 @@ class ProviderRegistry {
       );
     }
 
-    if (this.providers.has(normalizedName) && !options.replace) {
+    if (provider.closed === true) {
+      throw new ProviderError(
+        'A closed provider cannot be registered.',
+        {
+          provider: normalizedName,
+          code: 'PROVIDER_CLOSED'
+        }
+      );
+    }
+
+    if (
+      options.replace !== undefined &&
+      typeof options.replace !== 'boolean'
+    ) {
+      throw new TypeError('replace must be a boolean.');
+    }
+
+    if (
+      this.providers.has(normalizedName) &&
+      options.replace !== true
+    ) {
       throw new ProviderError(
         `Provider "${normalizedName}" is already registered.`,
         {
@@ -395,9 +696,7 @@ class ProviderRegistry {
   }
 
   get(name) {
-    const normalizedName = validateString(name, 'provider name', 100)
-      .trim()
-      .toLowerCase();
+    const normalizedName = this.normalizeName(name);
 
     const provider = this.providers.get(normalizedName);
 
@@ -411,29 +710,79 @@ class ProviderRegistry {
       );
     }
 
+    if (provider.closed === true) {
+      throw new ProviderError(
+        `Provider "${normalizedName}" is closed.`,
+        {
+          provider: normalizedName,
+          code: 'PROVIDER_CLOSED'
+        }
+      );
+    }
+
     return provider;
   }
 
   has(name) {
-    return typeof name === 'string' &&
-      this.providers.has(name.trim().toLowerCase());
+    if (
+      typeof name !== 'string' ||
+      !name.trim()
+    ) {
+      return false;
+    }
+
+    return this.providers.has(
+      name.trim().toLowerCase()
+    );
   }
 
   list() {
-    return [...this.providers.entries()].map(([name, provider]) => ({
-      name,
-      model: provider.defaultModel || null,
-      closed: provider.closed === true
-    }));
+    return [...this.providers.entries()].map(
+      ([name, provider]) => ({
+        name,
+        model: provider.defaultModel || null,
+        closed: provider.closed === true
+      })
+    );
   }
 
   async healthAll() {
-    const results = await Promise.all(
-      [...this.providers.entries()].map(async ([name, provider]) => {
+    const entries = [...this.providers.entries()];
+
+    return Promise.all(
+      entries.map(async ([name, provider]) => {
         try {
+          if (provider.closed === true) {
+            return {
+              name,
+              ok: false,
+              error: {
+                code: 'PROVIDER_CLOSED',
+                message: 'Provider is closed.'
+              }
+            };
+          }
+
+          if (typeof provider.health !== 'function') {
+            return {
+              name,
+              ok: false,
+              error: {
+                code: 'HEALTH_NOT_SUPPORTED',
+                message: 'Provider does not implement health().'
+              }
+            };
+          }
+
+          const result = await provider.health();
+
+          if (!isPlainObject(result)) {
+            throw new Error('Provider returned an invalid health result.');
+          }
+
           return {
             name,
-            ...(await provider.health())
+            ...result
           };
         } catch (error) {
           return {
@@ -441,38 +790,97 @@ class ProviderRegistry {
             ok: false,
             error: {
               code: error.code || 'PROVIDER_ERROR',
-              message: error.message
+              message: String(
+                error.message || 'Health check failed.'
+              ).slice(0, 1000)
             }
           };
         }
       })
     );
-
-    return results;
   }
 
   async closeAll() {
+    const entries = [...this.providers.entries()];
+
     const results = await Promise.allSettled(
-      [...this.providers.values()].map((provider) =>
-        typeof provider.close === 'function'
-          ? provider.close()
-          : undefined
-      )
+      entries.map(async ([, provider]) => {
+        if (typeof provider.close === 'function') {
+          await provider.close();
+        }
+      })
     );
 
     return results.map((result, index) => ({
-      provider: [...this.providers.keys()][index],
+      provider: entries[index][0],
       status: result.status,
       ...(result.status === 'rejected'
-        ? { error: result.reason?.message || 'Cleanup failed.' }
+        ? {
+            error: String(
+              result.reason?.message || 'Cleanup failed.'
+            ).slice(0, 1000)
+          }
         : {})
     }));
   }
+
+  unregister(name, options = {}) {
+    validateOptionsObject(options, 'unregister options');
+
+    const normalizedName = this.normalizeName(name);
+    const provider = this.providers.get(normalizedName);
+
+    if (!provider) {
+      return false;
+    }
+
+    this.providers.delete(normalizedName);
+
+    if (
+      options.close === true &&
+      typeof provider.close === 'function'
+    ) {
+      // Caller can await close directly through unregisterAsync().
+      Promise.resolve(provider.close()).catch(() => {});
+    }
+
+    return true;
+  }
+
+  async unregisterAsync(name, options = {}) {
+    validateOptionsObject(options, 'unregister options');
+
+    const normalizedName = this.normalizeName(name);
+    const provider = this.providers.get(normalizedName);
+
+    if (!provider) {
+      return false;
+    }
+
+    this.providers.delete(normalizedName);
+
+    if (
+      options.close === true &&
+      typeof provider.close === 'function'
+    ) {
+      await provider.close();
+    }
+
+    return true;
+  }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Factory                                                                    */
+/* -------------------------------------------------------------------------- */
 
 function createProviderRegistry() {
   return new ProviderRegistry();
 }
+
+/* -------------------------------------------------------------------------- */
+/* Exports                                                                    */
+/* -------------------------------------------------------------------------- */
 
 module.exports = {
   PROVIDER_INTERFACE_VERSION,
@@ -484,5 +892,8 @@ module.exports = {
   normalizeProviderResult,
   validateModel,
   validateMessages,
-  validateTimeout
+  validateTimeout,
+  validateProviderName,
+  validateString,
+  deepFreeze
 };

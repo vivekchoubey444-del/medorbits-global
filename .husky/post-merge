@@ -2,233 +2,474 @@
 #!/usr/bin/env sh
 
 # ==============================================================================
-# MedOrbits / GHAR -- Post Merge Hook
-# File: /.husky/post-merge
-# Version: 1.0.0
+# MEDORBITS / GHAR
+# File: .husky/post-merge
+# Version: 2.0.0
 #
 # Purpose:
-#   Perform safe repository checks after Git merge.
+#   Perform safe repository diagnostics after Git merge.
+#
+# Git arguments:
+#   $1 = 1 if merge was squash, otherwise 0
 #
 # Features:
-#   - Detect current branch and commit.
-#   - Detect dependency manifest changes.
-#   - Check package-lock.json consistency.
+#   - Detect branch, commit and merge type.
+#   - Detect merged files accurately.
+#   - Detect root and nested dependency changes.
+#   - Recognize npm, pnpm, Yarn and Bun.
+#   - Detect Python dependency changes.
+#   - Validate package.json syntax.
 #   - Detect environment template changes.
-#   - Check repository configuration.
-#   - Identify missing dependencies.
-#   - Display recommended follow-up commands.
+#   - Check dependency installation status.
+#   - Detect CI/CD configuration.
+#   - Report recommended follow-up commands.
 #
 # Security:
-#   - No automatic npm install.
+#   - No automatic dependency installation.
 #   - No automatic dependency upgrades.
-#   - No automatic database migrations.
+#   - No database migrations.
 #   - No deployment.
-#   - No modification of environment files.
+#   - No environment-file modifications.
 #   - No destructive Git operations.
+#   - No secret values displayed.
 #
 # Exit:
-#   0 = Merge inspection completed.
+#   0 = Inspection completed.
 # ==============================================================================
 
 set -u
 
+# ------------------------------------------------------------------------------
+# Configuration
+# ------------------------------------------------------------------------------
+
 PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 
-cd "$PROJECT_ROOT" || exit 0
+cd "$PROJECT_ROOT" 2>/dev/null || exit 0
 
-echo ""
-echo "=================================================="
-echo " MEDORBITS / GHAR -- POST MERGE CHECK"
-echo "=================================================="
+SQUASH_MERGE="${1:-0}"
 
-# ----------------------------------------------------------------------
+WARNINGS=0
+CHECKS=0
+DEPENDENCY_CHANGED=0
+PYTHON_CHANGED=0
+ENV_CHANGED=0
+NODE_CHANGED=0
+LOCK_CHANGED=0
+
+# ------------------------------------------------------------------------------
+# Utility functions
+# ------------------------------------------------------------------------------
+
+pass() {
+    CHECKS=$((CHECKS + 1))
+    printf '  [PASS] %s\n' "$1"
+}
+
+warn() {
+    WARNINGS=$((WARNINGS + 1))
+    printf '  [WARN] %s\n' "$1"
+}
+
+info() {
+    printf '  [INFO] %s\n' "$1"
+}
+
+section() {
+    printf '\n--------------------------------------------------\n'
+    printf ' %s\n' "$1"
+    printf '%s\n' '--------------------------------------------------'
+}
+
+# ------------------------------------------------------------------------------
 # Git information
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
-BRANCH=$(git branch --show-current 2>/dev/null || echo "detached")
+BRANCH=$(git branch --show-current 2>/dev/null || true)
+
+if [ -z "$BRANCH" ]; then
+    BRANCH="DETACHED HEAD"
+fi
+
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 
-echo "Repository: $PROJECT_ROOT"
-echo "Branch: $BRANCH"
-echo "Commit: $COMMIT"
+PREVIOUS_COMMIT=$(git rev-parse --short HEAD^ 2>/dev/null || echo "unavailable")
 
-# ----------------------------------------------------------------------
-# Detect files changed by the latest merge
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# Detect files changed by merge
+# ------------------------------------------------------------------------------
+
+section "MERGE INFORMATION"
+
+if [ "$SQUASH_MERGE" = "1" ]; then
+
+    MERGE_TYPE="SQUASH MERGE"
+
+    # Squash merges leave changes staged in the working tree.
+    CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null || true)
+
+else
+
+    MERGE_TYPE="STANDARD MERGE"
+
+    # Compare the merge result with its first parent.
+    # This also handles fast-forward merges.
+    if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+
+        CHANGED_FILES=$(git diff --name-only HEAD^ HEAD 2>/dev/null || true)
+
+    else
+
+        # Initial commit or unusual repository state.
+        CHANGED_FILES=$(git diff-tree \
+            --no-commit-id \
+            --name-only \
+            -r HEAD 2>/dev/null || true)
+
+    fi
+fi
+
+printf '  Repository : %s\n' "$PROJECT_ROOT"
+printf '  Branch     : %s\n' "$BRANCH"
+printf '  Commit     : %s\n' "$COMMIT"
+printf '  Previous   : %s\n' "$PREVIOUS_COMMIT"
+printf '  Merge type : %s\n' "$MERGE_TYPE"
 
 echo ""
-echo "CHECK: Latest merge changes"
-
-MERGE_BASE=$(git rev-parse -q --verify MERGE_HEAD 2>/dev/null || true)
-
-if [ -n "$MERGE_BASE" ]; then
-    CHANGED_FILES=$(git diff --name-only ORIG_HEAD HEAD 2>/dev/null || true)
-else
-    CHANGED_FILES=$(git diff-tree \
-        --no-commit-id \
-        --name-only \
-        -r HEAD 2>/dev/null || true)
-fi
+echo "Changed files:"
 
 if [ -n "$CHANGED_FILES" ]; then
     printf '%s\n' "$CHANGED_FILES"
 else
-    echo "No changed files detected."
+    info "No changed files detected."
 fi
 
-# ----------------------------------------------------------------------
-# Dependency change detection
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# Detect dependency changes
+# ------------------------------------------------------------------------------
 
-echo ""
-echo "CHECK: Dependency configuration"
-
-DEPENDENCY_CHANGED=false
-
-for FILE in \
-    package.json \
-    package-lock.json \
-    requirements.txt \
-    requirements.in \
-    pyproject.toml
-do
-    if printf '%s\n' "$CHANGED_FILES" | grep -Fxq "$FILE"; then
-        DEPENDENCY_CHANGED=true
-        echo "Dependency file changed: $FILE"
-    fi
-done
-
-if [ "$DEPENDENCY_CHANGED" = true ]; then
-    echo ""
-    echo "WARNING: Dependency changes detected."
-
-    if [ -f package.json ] && [ -f package-lock.json ]; then
-        echo "Recommended: npm ci"
-    fi
-
-    if [ -f requirements.txt ]; then
-        echo "Recommended: python -m pip install -r requirements.txt"
-    fi
-else
-    echo "No root dependency changes detected."
-fi
-
-# ----------------------------------------------------------------------
-# Node.js checks
-# ----------------------------------------------------------------------
-
-echo ""
-echo "CHECK: Node.js environment"
-
-if [ -f package.json ]; then
-    if command -v node >/dev/null 2>&1; then
-        echo "Node.js: $(node --version)"
-
-        if [ -d node_modules ]; then
-            echo "PASS: node_modules exists."
-        else
-            echo "WARNING: node_modules is missing."
-        fi
-    else
-        echo "WARNING: Node.js is unavailable."
-    fi
-
-    if [ ! -f package-lock.json ]; then
-        echo "WARNING: package-lock.json is missing."
-    fi
-else
-    echo "No root package.json found."
-fi
-
-# ----------------------------------------------------------------------
-# Python environment
-# ----------------------------------------------------------------------
-
-echo ""
-echo "CHECK: Python environment"
-
-if command -v python3 >/dev/null 2>&1; then
-    echo "Python: $(python3 --version)"
-else
-    echo "INFO: Python 3 is unavailable."
-fi
-
-# ----------------------------------------------------------------------
-# Environment template checks
-# ----------------------------------------------------------------------
-
-echo ""
-echo "CHECK: Environment configuration"
+section "DEPENDENCY CONFIGURATION"
 
 if printf '%s\n' "$CHANGED_FILES" |
-    grep -Eq '(^|/)\.env\.example$|(^|/)requirements\.txt$'; then
-    echo "WARNING: Environment or dependency configuration changed."
-    echo "Review local configuration before restarting the application."
+    grep -Eq '(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|bun\.lockb)$'
+then
+    DEPENDENCY_CHANGED=1
+    NODE_CHANGED=1
+
+    warn "Node.js dependency configuration changed."
+fi
+
+if printf '%s\n' "$CHANGED_FILES" |
+    grep -Eq '(^|/)(requirements\.txt|requirements\.in|pyproject\.toml|setup\.py|setup\.cfg|Pipfile|Pipfile\.lock|poetry\.lock|uv\.lock|environment\.yml|environment\.yaml)$'
+then
+    DEPENDENCY_CHANGED=1
+    PYTHON_CHANGED=1
+
+    warn "Python dependency configuration changed."
+fi
+
+if printf '%s\n' "$CHANGED_FILES" |
+    grep -Eq '(^|/)(\.env\.example|\.env\.template|\.env\.sample|\.env\.[^/]*\.example)$'
+then
+    ENV_CHANGED=1
+    warn "Environment template changed."
+fi
+
+if [ "$DEPENDENCY_CHANGED" -eq 0 ]; then
+    info "No recognized dependency manifest changes detected."
+fi
+
+# ------------------------------------------------------------------------------
+# Node.js environment
+# ------------------------------------------------------------------------------
+
+section "NODE.JS ENVIRONMENT"
+
+if [ -f package.json ]; then
+
+    pass "Root package.json found."
+
+    if command -v node >/dev/null 2>&1; then
+
+        NODE_VERSION=$(node --version 2>/dev/null || echo "unknown")
+        pass "Node.js $NODE_VERSION"
+
+        if node -e '
+            const fs = require("fs");
+            const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+            if (!p || typeof p !== "object" || Array.isArray(p)) {
+                process.exit(1);
+            }
+
+            if (p.scripts !== undefined &&
+                (!p.scripts || typeof p.scripts !== "object" ||
+                 Array.isArray(p.scripts))) {
+                process.exit(1);
+            }
+        ' >/dev/null 2>&1; then
+
+            pass "package.json JSON validation passed."
+
+        else
+
+            warn "package.json contains invalid JSON or metadata."
+
+        fi
+
+    else
+
+        warn "Node.js is unavailable; JSON validation skipped."
+
+    fi
+
+    if [ -d node_modules ]; then
+        pass "Root node_modules exists."
+    else
+        warn "Root node_modules is missing."
+    fi
+
+else
+
+    info "No root package.json found."
+
+fi
+
+# ------------------------------------------------------------------------------
+# Package manager detection
+# ------------------------------------------------------------------------------
+
+section "PACKAGE MANAGER"
+
+if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+
+    pass "npm lockfile detected."
+
+    if [ "$NODE_CHANGED" -eq 1 ]; then
+        info "Recommended: npm ci"
+    fi
+
+fi
+
+if [ -f pnpm-lock.yaml ]; then
+
+    pass "pnpm lockfile detected."
+
+    if [ "$NODE_CHANGED" -eq 1 ]; then
+        info "Recommended: pnpm install --frozen-lockfile"
+    fi
+
+fi
+
+if [ -f yarn.lock ]; then
+
+    pass "Yarn lockfile detected."
+
+    if [ "$NODE_CHANGED" -eq 1 ]; then
+        info "Review the project's Yarn version before reinstalling."
+    fi
+
+fi
+
+if [ -f bun.lock ] || [ -f bun.lockb ]; then
+
+    pass "Bun lockfile detected."
+
+    if [ "$NODE_CHANGED" -eq 1 ]; then
+        info "Recommended: bun install --frozen-lockfile"
+    fi
+
+fi
+
+if [ "$NODE_CHANGED" -eq 1 ] &&
+   [ ! -f package-lock.json ] &&
+   [ ! -f npm-shrinkwrap.json ] &&
+   [ ! -f pnpm-lock.yaml ] &&
+   [ ! -f yarn.lock ] &&
+   [ ! -f bun.lock ] &&
+   [ ! -f bun.lockb ]; then
+
+    warn "No recognized Node.js lockfile found."
+
+fi
+
+# ------------------------------------------------------------------------------
+# Python environment
+# ------------------------------------------------------------------------------
+
+section "PYTHON ENVIRONMENT"
+
+if command -v python3 >/dev/null 2>&1; then
+
+    PYTHON_VERSION=$(python3 --version 2>/dev/null || echo "unknown")
+    pass "$PYTHON_VERSION"
+
+elif command -v python >/dev/null 2>&1; then
+
+    PYTHON_VERSION=$(python --version 2>/dev/null || echo "unknown")
+    pass "$PYTHON_VERSION"
+
+else
+
+    info "Python is unavailable."
+
+fi
+
+if [ -f requirements.txt ]; then
+
+    pass "requirements.txt found."
+
+    if [ "$PYTHON_CHANGED" -eq 1 ]; then
+        info "Recommended: python3 -m pip install -r requirements.txt"
+    fi
+
+fi
+
+if [ -f pyproject.toml ]; then
+    pass "pyproject.toml found."
+fi
+
+if [ -f poetry.lock ]; then
+    pass "poetry.lock found."
+fi
+
+if [ -f uv.lock ]; then
+    pass "uv.lock found."
+fi
+
+if [ -f .venv ] || [ -d .venv ] || [ -d venv ]; then
+    pass "Python virtual environment detected."
+else
+    info "No root Python virtual environment detected."
+fi
+
+# ------------------------------------------------------------------------------
+# Environment configuration
+# ------------------------------------------------------------------------------
+
+section "ENVIRONMENT CONFIGURATION"
+
+if [ -f .env.example ] || [ -f .env.template ] || [ -f .env.sample ]; then
+    pass "Environment template exists."
+else
+    info "No root environment template found."
 fi
 
 if [ -f .env ]; then
-    echo "PASS: Local environment file exists."
+    pass "Local .env file exists."
 else
-    echo "INFO: Local .env is not configured."
+    info "Local .env is not configured."
 fi
 
-# ----------------------------------------------------------------------
-# Repository configuration
-# ----------------------------------------------------------------------
+if [ "$ENV_CHANGED" -eq 1 ]; then
+    warn "Review new environment variables before restarting services."
+    info "Never copy production secrets into tracked environment templates."
+fi
 
-echo ""
-echo "CHECK: Repository configuration"
+# ------------------------------------------------------------------------------
+# Repository configuration
+# ------------------------------------------------------------------------------
+
+section "REPOSITORY CONFIGURATION"
 
 for FILE in \
     .gitignore \
     README.md \
     LICENSE \
-    .github/workflows/ci.yml
+    .editorconfig \
+    .gitattributes
 do
+
     if [ -f "$FILE" ]; then
-        echo "PASS: $FILE"
+        pass "$FILE exists."
     else
-        echo "WARNING: Missing $FILE"
+        info "$FILE is missing."
     fi
+
 done
 
-# ----------------------------------------------------------------------
-# Git status
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# CI/CD configuration
+# ------------------------------------------------------------------------------
 
-echo ""
-echo "CHECK: Working tree"
+section "CI/CD CONFIGURATION"
+
+if [ -d .github/workflows ]; then
+
+    WORKFLOW_COUNT=0
+
+    for FILE in .github/workflows/*; do
+
+        if [ -f "$FILE" ]; then
+            WORKFLOW_COUNT=$((WORKFLOW_COUNT + 1))
+            pass "Workflow detected: ${FILE##*/}"
+        fi
+
+    done
+
+    if [ "$WORKFLOW_COUNT" -eq 0 ]; then
+        info "No GitHub Actions workflows found."
+    fi
+
+else
+
+    info "GitHub Actions is not configured."
+
+fi
+
+# ------------------------------------------------------------------------------
+# Git working tree
+# ------------------------------------------------------------------------------
+
+section "WORKING TREE"
 
 if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
-    echo "PASS: Working tree is clean."
+    pass "Working tree is clean."
 else
-    echo "INFO: Local changes are present."
-    echo "Existing developer changes have not been modified."
+    info "Working tree contains local or merge-related changes."
+    info "No existing changes were modified."
 fi
 
-# ----------------------------------------------------------------------
-# Recommended next actions
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# Final report
+# ------------------------------------------------------------------------------
+
+section "POST MERGE SUMMARY"
+
+printf '  Repository : %s\n' "$PROJECT_ROOT"
+printf '  Branch     : %s\n' "$BRANCH"
+printf '  Commit     : %s\n' "$COMMIT"
+printf '  Checks     : %s\n' "$CHECKS"
+printf '  Warnings   : %s\n' "$WARNINGS"
+
+echo ""
+
+if [ "$DEPENDENCY_CHANGED" -eq 1 ]; then
+
+    echo "RECOMMENDED ACTIONS:"
+    echo "  1. Review dependency manifest changes."
+    echo "  2. Install dependencies using the correct package manager."
+    echo "  3. Review environment variable changes."
+    echo "  4. Run automated tests."
+    echo "  5. Run the production build."
+
+else
+
+    echo "RECOMMENDED ACTIONS:"
+    echo "  1. Review merged source changes."
+    echo "  2. Run relevant automated tests."
+    echo "  3. Verify application behaviour."
+
+fi
+
+echo ""
+echo "No automatic installation was performed."
+echo "No migrations or deployments were executed."
+echo "No environment files were modified."
 
 echo ""
 echo "=================================================="
-echo " POST MERGE SUMMARY"
-echo "=================================================="
-
-if [ "$DEPENDENCY_CHANGED" = true ]; then
-    echo "1. Review dependency changes."
-    echo "2. Run npm ci if npm dependencies changed."
-    echo "3. Run automated tests."
-    echo "4. Run the production build."
-else
-    echo "1. Review merged source changes."
-    echo "2. Run relevant automated tests."
-    echo "3. Verify application behaviour."
-fi
-
-echo ""
-echo "No automatic installation or migration was performed."
-echo "Post-merge inspection completed."
+echo " POST MERGE INSPECTION COMPLETED"
 echo "=================================================="
 
 exit 0

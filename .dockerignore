@@ -1,25 +1,25 @@
+
 # ==============================================================================
 # MedOrbits -- Docker Build Context Exclusions
 # File: /.dockerignore
-# Release: 3.0.0
+# Release: 3.1.0
 #
 # Purpose:
-#   Minimize Docker build-context size, prevent accidental exposure of local
-#   secrets, and exclude development artifacts without removing required
-#   application source, production assets, or build inputs.
+#   Reduce Docker build-context size, prevent accidental inclusion of local
+#   secrets and development artifacts, and preserve production build inputs.
 #
 # Security:
-#   - Never copy secrets into the build context unless explicitly required.
+#   - Never pass production secrets through the Docker build context.
 #   - Use BuildKit secret mounts for build-time credentials.
 #   - Use runtime secret management for production credentials.
 #   - Review Dockerfile COPY/ADD instructions and final image contents.
-#   - This file is not a replacement for .gitignore, secret scanning,
-#     dependency auditing, or container image scanning.
+#   - This file does not replace .gitignore, secret scanning, dependency
+#     auditing, or container image scanning.
 #
 # IMPORTANT:
-#   Docker ignore patterns are evaluated in order.
-#   Negation rules cannot re-include files beneath an excluded parent directory
-#   unless that parent directory is also made available.
+#   Patterns are evaluated relative to the build-context root.
+#   Negation rules cannot re-include files beneath excluded parent directories
+#   unless those parent directories are also made available.
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -34,7 +34,7 @@
 .gitkeep
 
 # ------------------------------------------------------------------------------
-# 2. Repository governance and development-only tooling
+# 2. Repository governance and development tooling
 # ------------------------------------------------------------------------------
 
 .github
@@ -46,15 +46,11 @@
 .history
 .history/**
 
-# Repository reports and local audit artifacts
 tools/repository-reports
 tools/repository-reports/**
 
 # ------------------------------------------------------------------------------
 # 3. Environment files and local configuration
-#
-# Keep only explicitly approved environment templates.
-# Never include actual environment files in the Docker build context.
 # ------------------------------------------------------------------------------
 
 .env
@@ -62,6 +58,7 @@ tools/repository-reports/**
 **/.env
 **/.env.*
 
+# Retain explicitly approved non-secret templates.
 !.env.example
 !.env.sample
 !.env.template
@@ -69,7 +66,7 @@ tools/repository-reports/**
 !**/.env.sample
 !**/.env.template
 
-# Local development configuration
+# Local package-manager credentials and overrides.
 .npmrc.local
 .npmrc.dev
 .npmrc.secret
@@ -80,7 +77,7 @@ tools/repository-reports/**
 **/.npmrc.auth
 
 # ------------------------------------------------------------------------------
-# 4. Private keys, certificates, credentials, and secret material
+# 4. Private keys, certificates, and secret files
 # ------------------------------------------------------------------------------
 
 **/*.pem
@@ -100,27 +97,24 @@ tools/repository-reports/**
 **/id_ecdsa
 **/id_ecdsa.*
 
-**/*_rsa
-**/*_ed25519
 **/*_private_key*
+**/*-private-key*
 
 **/credentials.json
 **/service-account*.json
 **/*service-account*.json
-**/secrets.*
-**/*secret*
-**/*credential*
-**/*password*
-**/*token*
-**/*private-key*
+**/secrets.json
+**/secrets.yaml
+**/secrets.yml
+**/secret.env
+**/credentials.env
 
-# Do not exclude ordinary application configuration indiscriminately.
-# Review any JSON/YAML files containing credentials before building.
+# Review application configuration files for embedded credentials.
+# Do not broadly exclude source files containing words such as "token",
+# "secret", "password", or "credential".
 
 # ------------------------------------------------------------------------------
 # 5. Dependencies and package-manager caches
-#
-# Install dependencies in the image or build stage using lockfiles.
 # ------------------------------------------------------------------------------
 
 node_modules
@@ -175,7 +169,7 @@ desktop.ini
 **/desktop.ini
 
 # ------------------------------------------------------------------------------
-# 8. Test reports, coverage, and browser-test artifacts
+# 8. Test reports and coverage
 # ------------------------------------------------------------------------------
 
 coverage
@@ -190,7 +184,6 @@ test-results
 __screenshots__
 **/__screenshots__
 
-# Common test-runner caches
 .vitest
 **/.vitest
 .jest
@@ -219,11 +212,8 @@ __screenshots__
 # ------------------------------------------------------------------------------
 # 10. Build output
 #
-# Leave dist/build/.next/out enabled by default because some projects
-# intentionally generate artifacts before docker build.
-#
-# Uncomment these only when the Dockerfile builds everything from source
-# and does not COPY prebuilt application artifacts.
+# Keep prebuilt assets available by default.
+# Enable these exclusions only if the Dockerfile builds from source.
 # ------------------------------------------------------------------------------
 
 # dist
@@ -238,7 +228,7 @@ __screenshots__
 # **/.output
 
 # ------------------------------------------------------------------------------
-# 11. Python virtual environments and generated artifacts
+# 11. Python environments and generated artifacts
 # ------------------------------------------------------------------------------
 
 .venv
@@ -279,14 +269,14 @@ htmlcov
 *.backup.sql
 *.dump.sql
 
-# Local uploads and runtime-generated data; adjust if required at build time.
+# Exclude only if these are runtime-generated and not build inputs.
 storage
 **/storage
 uploads
 **/uploads
 
 # ------------------------------------------------------------------------------
-# 13. Backups, recovery files, and migration leftovers
+# 13. Backups and recovery files
 # ------------------------------------------------------------------------------
 
 *.bak
@@ -299,9 +289,9 @@ uploads
 *~
 
 # ------------------------------------------------------------------------------
-# 14. Documentation excluded from production builds
+# 14. Optional documentation exclusions
 #
-# Uncomment only if these documents are not needed during the image build.
+# Uncomment only when documentation is not needed by the Docker build.
 # ------------------------------------------------------------------------------
 
 # CONTRIBUTING.md
@@ -313,7 +303,7 @@ uploads
 # **/docs
 
 # ------------------------------------------------------------------------------
-# 15. Docker development overrides and local orchestration files
+# 15. Local Docker overrides
 # ------------------------------------------------------------------------------
 
 docker-compose.override.yml
@@ -322,9 +312,7 @@ compose.override.yml
 compose.override.yaml
 
 # ------------------------------------------------------------------------------
-# 16. Archive files and unrelated binary artifacts
-#
-# Do not exclude fonts, images, or other assets required by the application.
+# 16. Archives and unrelated binary artifacts
 # ------------------------------------------------------------------------------
 
 *.zip
@@ -335,17 +323,15 @@ compose.override.yaml
 *.rar
 
 # ------------------------------------------------------------------------------
-# 17. Explicitly retained build inputs
+# 17. Preserve required production build inputs
 #
 # Do not add broad exclusions for:
-#   - Dockerfile / Dockerfile.*
-#   - package.json and the active package-manager lockfile
-#   - required source files, scripts, and application assets
-#   - required public directories
-#   - build configuration and schemas consumed during the build
+#   - Dockerfile and Dockerfile.*
+#   - package.json and active lockfiles
+#   - required application source files
+#   - required public assets, fonts, and images
+#   - build configuration and schemas
+#   - required Python dependency manifests
 #
-# IMPORTANT:
-#   Docker does not support ordinary .gitignore-style directory exceptions
-#   in every situation as users might expect. Test all negation rules with
-#   the actual Dockerfile and build context.
+# Verify the actual build context against every Dockerfile.
 # ==============================================================================

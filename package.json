@@ -26,6 +26,7 @@
     "check:syntax": "node --check server.js && node --check scripts/check-json.mjs && node --check tools/compatible-share.js",
     "check:syntax:server": "node --check server.js",
     "check:syntax:json": "node --check scripts/check-json.mjs",
+    "check:syntax:tools": "node --check tools/compatible-share.js",
 
     "check:json": "node scripts/check-json.mjs",
     "check:json:strict": "node scripts/check-json.mjs --strict",

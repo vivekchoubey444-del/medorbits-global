@@ -3,34 +3,41 @@
 
 /**
  * MedOrbits Local Agent -- Ollama Service
- * -------------------------------------
+ * --------------------------------------
  * Node.js 20+
  *
- * Provides:
- * - Ollama connectivity and model discovery
+ * Features:
+ * - Ollama health and model discovery
  * - Chat and text generation
  * - Streaming chat responses
- * - Request timeouts and cancellation
- * - Model availability checks
- * - Structured error handling
- * - Safe defaults for a local-first agent
+ * - Request timeouts and cancellation through body consumption
+ * - Response-size and stream-line limits
+ * - Structured errors
+ * - Local-first HTTP security
  *
- * No external npm dependencies required.
+ * No external npm dependencies.
  */
 
-const OLLAMA_SERVICE_VERSION = '1.0.0';
+const OLLAMA_SERVICE_VERSION = '1.1.0';
 
 const DEFAULT_HOST = 'http://127.0.0.1:11434';
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_CONNECT_TIMEOUT_MS = 5_000;
 const DEFAULT_KEEP_ALIVE = '5m';
+
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 const MAX_PROMPT_LENGTH = 1_000_000;
 const MAX_MODEL_NAME_LENGTH = 200;
+const MAX_STREAM_LINE_BYTES = 1024 * 1024;
+
+const RESPONSE_LIFECYCLE = Symbol('ollamaResponseLifecycle');
 
 class OllamaServiceError extends Error {
   constructor(message, options = {}) {
-    super(message, options.cause ? { cause: options.cause } : undefined);
+    super(
+      message,
+      options.cause ? { cause: options.cause } : undefined
+    );
 
     this.name = 'OllamaServiceError';
     this.code = options.code || 'OLLAMA_ERROR';
@@ -112,7 +119,9 @@ function validateModelName(model) {
     value.length > MAX_MODEL_NAME_LENGTH ||
     /[\u0000-\u001f\u007f]/.test(value)
   ) {
-    throw new TypeError('Model name is empty, too long, or contains control characters.');
+    throw new TypeError(
+      'Model name is empty, too long, or contains control characters.'
+    );
   }
 
   return value;
@@ -139,12 +148,20 @@ function validateMessages(messages) {
     throw new TypeError('messages must be a non-empty array.');
   }
 
+  const allowedRoles = new Set([
+    'system',
+    'user',
+    'assistant'
+  ]);
+
   return messages.map((message, index) => {
-    if (!message || typeof message !== 'object' || Array.isArray(message)) {
+    if (
+      !message ||
+      typeof message !== 'object' ||
+      Array.isArray(message)
+    ) {
       throw new TypeError(`messages[${index}] must be an object.`);
     }
-
-    const allowedRoles = new Set(['system', 'user', 'assistant']);
 
     if (!allowedRoles.has(message.role)) {
       throw new TypeError(`messages[${index}].role is invalid.`);
@@ -152,9 +169,56 @@ function validateMessages(messages) {
 
     return {
       role: message.role,
-      content: validatePrompt(message.content, `messages[${index}].content`)
+      content: validatePrompt(
+        message.content,
+        `messages[${index}].content`
+      )
     };
   });
+}
+
+function validateOptionsObject(value, name) {
+  if (
+    value === undefined ||
+    value === null
+  ) {
+    return undefined;
+  }
+
+  if (
+    typeof value !== 'object' ||
+    Array.isArray(value)
+  ) {
+    throw new TypeError(`${name} must be an object.`);
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  if (
+    prototype !== Object.prototype &&
+    prototype !== null
+  ) {
+    throw new TypeError(`${name} must be a plain object.`);
+  }
+
+  return value;
+}
+
+function validateKeepAlive(value, fallback = DEFAULT_KEEP_ALIVE) {
+  const result = value === undefined || value === null
+    ? fallback
+    : value;
+
+  if (
+    typeof result !== 'string' ||
+    !result.trim() ||
+    result.length > 100 ||
+    /[\u0000-\u001f\u007f]/.test(result)
+  ) {
+    throw new TypeError('keepAlive must be a valid non-empty string.');
+  }
+
+  return result.trim();
 }
 
 function sanitizeErrorMessage(message) {
@@ -163,10 +227,109 @@ function sanitizeErrorMessage(message) {
     .slice(0, 1000);
 }
 
+function getErrorCode(error) {
+  return error && typeof error.code === 'string'
+    ? error.code
+    : 'OLLAMA_ERROR';
+}
+
+function createLifecycle(timeoutMs, externalSignal) {
+  const controller = new AbortController();
+
+  let finished = false;
+  let timedOut = false;
+
+  const cleanup = () => {
+    if (finished) return;
+
+    finished = true;
+    clearTimeout(timeout);
+
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onAbort);
+    }
+  };
+
+  const onAbort = () => {
+    if (!controller.signal.aborted) {
+      controller.abort(
+        new OllamaServiceError('Ollama request was cancelled.', {
+          code: 'REQUEST_ABORTED'
+        })
+      );
+    }
+  };
+
+  const timeout = setTimeout(() => {
+    timedOut = true;
+
+    if (!controller.signal.aborted) {
+      controller.abort(
+        new OllamaServiceError('Ollama request timed out.', {
+          code: 'REQUEST_TIMEOUT',
+          retryable: true
+        })
+      );
+    }
+  }, timeoutMs);
+
+  timeout.unref?.();
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timeout);
+
+      throw new OllamaServiceError(
+        'Ollama request was cancelled.',
+        { code: 'REQUEST_ABORTED' }
+      );
+    }
+
+    externalSignal.addEventListener('abort', onAbort, {
+      once: true
+    });
+  }
+
+  return {
+    signal: controller.signal,
+    controller,
+    cleanup,
+
+    get timedOut() {
+      return timedOut;
+    },
+
+    get finished() {
+      return finished;
+    }
+  };
+}
+
+function lifecycleError(lifecycle) {
+  if (lifecycle.timedOut) {
+    return new OllamaServiceError(
+      'Ollama request timed out.',
+      {
+        code: 'REQUEST_TIMEOUT',
+        retryable: true
+      }
+    );
+  }
+
+  return new OllamaServiceError(
+    'Ollama request was cancelled.',
+    { code: 'REQUEST_ABORTED' }
+  );
+}
+
 class OllamaService {
   constructor(options = {}) {
+    validateOptionsObject(options, 'options');
+
     this.host = normalizeHost(
-      options.host || process.env.OLLAMA_HOST || DEFAULT_HOST
+      options.host ||
+      process.env.OLLAMA_HOST ||
+      DEFAULT_HOST
     );
 
     this.timeoutMs = positiveInteger(
@@ -181,11 +344,10 @@ class OllamaService {
       'connectTimeoutMs'
     );
 
-    this.keepAlive = options.keepAlive || DEFAULT_KEEP_ALIVE;
-
-    if (typeof this.keepAlive !== 'string' || !this.keepAlive.trim()) {
-      throw new TypeError('keepAlive must be a non-empty string.');
-    }
+    this.keepAlive = validateKeepAlive(
+      options.keepAlive,
+      DEFAULT_KEEP_ALIVE
+    );
 
     this.fetch = options.fetch || globalThis.fetch;
 
@@ -206,24 +368,40 @@ class OllamaService {
 
   ensureOpen() {
     if (this.closed) {
-      throw new OllamaServiceError('Ollama service is closed.', {
-        code: 'SERVICE_CLOSED'
-      });
+      throw new OllamaServiceError(
+        'Ollama service is closed.',
+        { code: 'SERVICE_CLOSED' }
+      );
     }
   }
 
   buildUrl(endpoint) {
-    const normalized = String(endpoint).replace(/^\/+/, '');
-
-    if (normalized.includes('..')) {
+    if (
+      typeof endpoint !== 'string' ||
+      !endpoint.trim() ||
+      endpoint.includes('..') ||
+      endpoint.includes('\\') ||
+      endpoint.includes('?') ||
+      endpoint.includes('#')
+    ) {
       throw new TypeError('Invalid Ollama endpoint.');
     }
 
-    return new URL(normalized, `${this.host}/`).toString();
+    const normalized = endpoint.replace(/^\/+/, '');
+
+    if (!/^[A-Za-z0-9/_-]+$/.test(normalized)) {
+      throw new TypeError('Invalid Ollama endpoint.');
+    }
+
+    return new URL(
+      normalized,
+      `${this.host}/`
+    ).toString();
   }
 
   async request(endpoint, options = {}) {
     this.ensureOpen();
+    validateOptionsObject(options, 'request options');
 
     const timeoutMs = positiveInteger(
       options.timeoutMs,
@@ -231,123 +409,218 @@ class OllamaService {
       'timeoutMs'
     );
 
-    const externalSignal = options.signal;
-    const controller = new AbortController();
+    const lifecycle = createLifecycle(
+      timeoutMs,
+      options.signal
+    );
 
-    const timeout = setTimeout(() => {
-      controller.abort(
-        new OllamaServiceError('Ollama request timed out.', {
-          code: 'REQUEST_TIMEOUT',
-          retryable: true
-        })
-      );
-    }, timeoutMs);
+    const method = options.method || 'GET';
 
-    timeout.unref?.();
+    if (!['GET', 'POST'].includes(method)) {
+      lifecycle.cleanup();
+      throw new TypeError('Unsupported HTTP method.');
+    }
 
-    const onAbort = () => {
-      controller.abort(externalSignal.reason);
+    const headers = {
+      Accept: options.stream
+        ? 'application/x-ndjson'
+        : 'application/json'
     };
 
-    if (externalSignal) {
-      if (externalSignal.aborted) {
-        clearTimeout(timeout);
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
 
-        throw new OllamaServiceError('Ollama request was cancelled.', {
-          code: 'REQUEST_ABORTED'
-        });
+    if (options.headers !== undefined) {
+      const suppliedHeaders = options.headers;
+
+      if (
+        !suppliedHeaders ||
+        typeof suppliedHeaders !== 'object' ||
+        Array.isArray(suppliedHeaders)
+      ) {
+        lifecycle.cleanup();
+        throw new TypeError('headers must be an object.');
       }
 
-      externalSignal.addEventListener('abort', onAbort, { once: true });
+      for (const [key, value] of Object.entries(suppliedHeaders)) {
+        if (
+          typeof value !== 'string' ||
+          /[\r\n]/.test(value)
+        ) {
+          lifecycle.cleanup();
+          throw new TypeError(`Invalid header value: ${key}`);
+        }
+
+        headers[key] = value;
+      }
+    }
+
+    let body;
+
+    try {
+      body = options.body === undefined
+        ? undefined
+        : JSON.stringify(options.body);
+    } catch (error) {
+      lifecycle.cleanup();
+
+      throw new OllamaServiceError(
+        'Unable to serialize Ollama request.',
+        {
+          code: 'INVALID_REQUEST',
+          cause: error
+        }
+      );
     }
 
     try {
-      const response = await this.fetch(this.buildUrl(endpoint), {
-        method: options.method || 'GET',
-        headers: {
-          Accept: options.stream ? 'application/x-ndjson' : 'application/json',
-          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-          ...options.headers
-        },
-        body: options.body ? JSON.stringify(options.body) : undefined,
-        signal: controller.signal,
-        redirect: 'error'
-      });
+      const response = await this.fetch(
+        this.buildUrl(endpoint),
+        {
+          method,
+          headers,
+          body,
+          signal: lifecycle.signal,
+          redirect: 'error'
+        }
+      );
+
+      if (!response || typeof response.ok !== 'boolean') {
+        throw new OllamaServiceError(
+          'Ollama returned an invalid HTTP response.',
+          { code: 'INVALID_RESPONSE' }
+        );
+      }
 
       if (!response.ok) {
         let detail = `HTTP ${response.status}`;
 
         try {
-          const text = await response.text();
-          detail = sanitizeErrorMessage(text || detail);
+          const errorText = await response.text();
+
+          if (
+            Buffer.byteLength(errorText, 'utf8') >
+            MAX_RESPONSE_BYTES
+          ) {
+            detail = `HTTP ${response.status}`;
+          } else {
+            detail = sanitizeErrorMessage(errorText || detail);
+          }
         } catch {
-          // Preserve the HTTP status if the response body cannot be read.
+          if (lifecycle.signal.aborted) {
+            throw lifecycleError(lifecycle);
+          }
         }
 
-        throw new OllamaServiceError(`Ollama request failed: ${detail}`, {
-          code: 'HTTP_ERROR',
-          status: response.status,
-          retryable: response.status === 429 || response.status >= 500
-        });
-      }
-
-      return response;
-    } catch (error) {
-      if (error instanceof OllamaServiceError) {
-        throw error;
-      }
-
-      if (controller.signal.aborted) {
-        const timedOut = controller.signal.reason?.code === 'REQUEST_TIMEOUT';
-
         throw new OllamaServiceError(
-          timedOut ? 'Ollama request timed out.' : 'Ollama request was cancelled.',
+          `Ollama request failed: ${detail}`,
           {
-            code: timedOut ? 'REQUEST_TIMEOUT' : 'REQUEST_ABORTED',
-            retryable: timedOut
+            code: 'HTTP_ERROR',
+            status: response.status,
+            retryable:
+              response.status === 429 ||
+              response.status >= 500
           }
         );
       }
 
-      throw new OllamaServiceError('Unable to reach the Ollama service.', {
-        code: 'CONNECTION_ERROR',
-        retryable: true,
-        cause: error
+      Object.defineProperty(response, RESPONSE_LIFECYCLE, {
+        value: lifecycle,
+        enumerable: false,
+        configurable: false
       });
-    } finally {
-      clearTimeout(timeout);
 
-      if (externalSignal) {
-        externalSignal.removeEventListener('abort', onAbort);
+      return response;
+    } catch (error) {
+      lifecycle.cleanup();
+
+      if (error instanceof OllamaServiceError) {
+        throw error;
       }
+
+      if (lifecycle.signal.aborted) {
+        throw lifecycleError(lifecycle);
+      }
+
+      throw new OllamaServiceError(
+        'Unable to reach the Ollama service.',
+        {
+          code: 'CONNECTION_ERROR',
+          retryable: true,
+          cause: error
+        }
+      );
     }
   }
 
   async readJson(response) {
-    const contentLength = Number(response.headers.get('content-length') || 0);
-
-    if (contentLength > MAX_RESPONSE_BYTES) {
-      throw new OllamaServiceError('Ollama response exceeds the size limit.', {
-        code: 'RESPONSE_TOO_LARGE'
-      });
-    }
-
-    const text = await response.text();
-
-    if (Buffer.byteLength(text, 'utf8') > MAX_RESPONSE_BYTES) {
-      throw new OllamaServiceError('Ollama response exceeds the size limit.', {
-        code: 'RESPONSE_TOO_LARGE'
-      });
-    }
+    const lifecycle = response[RESPONSE_LIFECYCLE];
 
     try {
-      return JSON.parse(text);
+      const contentLength = Number(
+        response.headers.get('content-length') || 0
+      );
+
+      if (
+        Number.isFinite(contentLength) &&
+        contentLength > MAX_RESPONSE_BYTES
+      ) {
+        throw new OllamaServiceError(
+          'Ollama response exceeds the size limit.',
+          { code: 'RESPONSE_TOO_LARGE' }
+        );
+      }
+
+      const text = await response.text();
+
+      if (
+        Buffer.byteLength(text, 'utf8') >
+        MAX_RESPONSE_BYTES
+      ) {
+        throw new OllamaServiceError(
+          'Ollama response exceeds the size limit.',
+          { code: 'RESPONSE_TOO_LARGE' }
+        );
+      }
+
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        throw new OllamaServiceError(
+          'Ollama returned invalid JSON.',
+          {
+            code: 'INVALID_RESPONSE',
+            cause: error
+          }
+        );
+      }
     } catch (error) {
-      throw new OllamaServiceError('Ollama returned invalid JSON.', {
-        code: 'INVALID_RESPONSE',
-        cause: error
-      });
+      if (lifecycle && lifecycle.signal.aborted) {
+        throw lifecycleError(lifecycle);
+      }
+
+      if (error instanceof OllamaServiceError) {
+        throw error;
+      }
+
+      throw new OllamaServiceError(
+        'Unable to read Ollama response.',
+        {
+          code: 'RESPONSE_READ_ERROR',
+          retryable: true,
+          cause: error
+        }
+      );
+    } finally {
+      lifecycle?.cleanup();
     }
+  }
+
+  resolveModel(model) {
+    return validateModelName(
+      model || this.defaultModel || ''
+    );
   }
 
   async health(options = {}) {
@@ -363,7 +636,10 @@ class OllamaService {
         ok: true,
         service: 'ollama',
         host: this.host,
-        version: typeof data.version === 'string' ? data.version : null
+        version:
+          typeof data.version === 'string'
+            ? data.version
+            : null
       };
     } catch (error) {
       return {
@@ -371,8 +647,8 @@ class OllamaService {
         service: 'ollama',
         host: this.host,
         error: {
-          code: error.code || 'OLLAMA_ERROR',
-          message: error.message
+          code: getErrorCode(error),
+          message: sanitizeErrorMessage(error.message)
         }
       };
     }
@@ -386,21 +662,51 @@ class OllamaService {
 
     const data = await this.readJson(response);
 
-    if (!Array.isArray(data.models)) {
-      throw new OllamaServiceError('Ollama returned an invalid model list.', {
-        code: 'INVALID_RESPONSE'
-      });
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !Array.isArray(data.models)
+    ) {
+      throw new OllamaServiceError(
+        'Ollama returned an invalid model list.',
+        { code: 'INVALID_RESPONSE' }
+      );
     }
 
-    return data.models.map((model) => ({
-      name: String(model.name || ''),
-      model: String(model.model || model.name || ''),
-      size: Number.isFinite(model.size) ? model.size : null,
-      digest: typeof model.digest === 'string' ? model.digest : null,
-      modifiedAt: typeof model.modified_at === 'string'
-        ? model.modified_at
-        : null
-    }));
+    return data.models.map((model, index) => {
+      if (
+        !model ||
+        typeof model !== 'object' ||
+        Array.isArray(model)
+      ) {
+        throw new OllamaServiceError(
+          `Ollama returned an invalid model entry at index ${index}.`,
+          { code: 'INVALID_RESPONSE' }
+        );
+      }
+
+      const name = typeof model.name === 'string'
+        ? model.name
+        : '';
+
+      const modelName = typeof model.model === 'string'
+        ? model.model
+        : name;
+
+      return {
+        name,
+        model: modelName,
+        size: Number.isFinite(model.size)
+          ? model.size
+          : null,
+        digest: typeof model.digest === 'string'
+          ? model.digest
+          : null,
+        modifiedAt: typeof model.modified_at === 'string'
+          ? model.modified_at
+          : null
+      };
+    });
   }
 
   async hasModel(model, options = {}) {
@@ -408,7 +714,9 @@ class OllamaService {
     const models = await this.listModels(options);
 
     return models.some(
-      (item) => item.name === expected || item.model === expected
+      (item) =>
+        item.name === expected ||
+        item.model === expected
     );
   }
 
@@ -427,11 +735,15 @@ class OllamaService {
   }
 
   async chat(options = {}) {
-    const model = validateModelName(
-      options.model || this.defaultModel || ''
-    );
+    validateOptionsObject(options, 'chat options');
 
+    const model = this.resolveModel(options.model);
     const messages = validateMessages(options.messages);
+
+    const requestOptions = validateOptionsObject(
+      options.options,
+      'options'
+    );
 
     const response = await this.request('api/chat', {
       method: 'POST',
@@ -441,24 +753,40 @@ class OllamaService {
         model,
         messages,
         stream: false,
-        keep_alive: options.keepAlive || this.keepAlive,
-        ...(options.format ? { format: options.format } : {}),
-        ...(options.options ? { options: options.options } : {})
+        keep_alive: validateKeepAlive(
+          options.keepAlive,
+          this.keepAlive
+        ),
+        ...(options.format !== undefined
+          ? { format: options.format }
+          : {}),
+        ...(requestOptions
+          ? { options: requestOptions }
+          : {})
       }
     });
 
     const data = await this.readJson(response);
 
-    if (!data.message || typeof data.message.content !== 'string') {
-      throw new OllamaServiceError('Ollama returned an invalid chat response.', {
-        code: 'INVALID_RESPONSE'
-      });
+    if (
+      !data ||
+      !data.message ||
+      typeof data.message.content !== 'string'
+    ) {
+      throw new OllamaServiceError(
+        'Ollama returned an invalid chat response.',
+        { code: 'INVALID_RESPONSE' }
+      );
     }
 
     return {
-      model: String(data.model || model),
+      model: typeof data.model === 'string'
+        ? data.model
+        : model,
       message: {
-        role: String(data.message.role || 'assistant'),
+        role: typeof data.message.role === 'string'
+          ? data.message.role
+          : 'assistant',
         content: data.message.content
       },
       done: data.done === true,
@@ -469,39 +797,61 @@ class OllamaService {
   }
 
   async generate(options = {}) {
-    const model = validateModelName(
-      options.model || this.defaultModel || ''
+    validateOptionsObject(options, 'generate options');
+
+    const model = this.resolveModel(options.model);
+    const prompt = validatePrompt(options.prompt);
+
+    const requestOptions = validateOptionsObject(
+      options.options,
+      'options'
     );
 
-    const prompt = validatePrompt(options.prompt);
+    const body = {
+      model,
+      prompt,
+      stream: false,
+      keep_alive: validateKeepAlive(
+        options.keepAlive,
+        this.keepAlive
+      )
+    };
+
+    if (options.system !== undefined) {
+      body.system = validatePrompt(options.system, 'system');
+    }
+
+    if (options.format !== undefined) {
+      body.format = options.format;
+    }
+
+    if (requestOptions) {
+      body.options = requestOptions;
+    }
 
     const response = await this.request('api/generate', {
       method: 'POST',
       signal: options.signal,
       timeoutMs: options.timeoutMs,
-      body: {
-        model,
-        prompt,
-        stream: false,
-        keep_alive: options.keepAlive || this.keepAlive,
-        ...(options.system ? {
-          system: validatePrompt(options.system, 'system')
-        } : {}),
-        ...(options.format ? { format: options.format } : {}),
-        ...(options.options ? { options: options.options } : {})
-      }
+      body
     });
 
     const data = await this.readJson(response);
 
-    if (typeof data.response !== 'string') {
-      throw new OllamaServiceError('Ollama returned an invalid generation response.', {
-        code: 'INVALID_RESPONSE'
-      });
+    if (
+      !data ||
+      typeof data.response !== 'string'
+    ) {
+      throw new OllamaServiceError(
+        'Ollama returned an invalid generation response.',
+        { code: 'INVALID_RESPONSE' }
+      );
     }
 
     return {
-      model: String(data.model || model),
+      model: typeof data.model === 'string'
+        ? data.model
+        : model,
       response: data.response,
       done: data.done === true,
       totalDuration: data.total_duration ?? null,
@@ -511,11 +861,15 @@ class OllamaService {
   }
 
   async *streamChat(options = {}) {
-    const model = validateModelName(
-      options.model || this.defaultModel || ''
-    );
+    validateOptionsObject(options, 'stream options');
 
+    const model = this.resolveModel(options.model);
     const messages = validateMessages(options.messages);
+
+    const requestOptions = validateOptionsObject(
+      options.options,
+      'options'
+    );
 
     const response = await this.request('api/chat', {
       method: 'POST',
@@ -526,63 +880,114 @@ class OllamaService {
         model,
         messages,
         stream: true,
-        keep_alive: options.keepAlive || this.keepAlive,
-        ...(options.options ? { options: options.options } : {})
+        keep_alive: validateKeepAlive(
+          options.keepAlive,
+          this.keepAlive
+        ),
+        ...(requestOptions
+          ? { options: requestOptions }
+          : {})
       }
     });
 
+    const lifecycle = response[RESPONSE_LIFECYCLE];
+
     if (!response.body) {
-      throw new OllamaServiceError('Ollama response has no readable body.', {
-        code: 'INVALID_RESPONSE'
-      });
+      lifecycle?.cleanup();
+
+      throw new OllamaServiceError(
+        'Ollama response has no readable body.',
+        { code: 'INVALID_RESPONSE' }
+      );
     }
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+
     let buffer = '';
     let totalBytes = 0;
+    let completed = false;
+
+    const parseLine = (line) => {
+      if (!line.trim()) return null;
+
+      let item;
+
+      try {
+        item = JSON.parse(line);
+      } catch (error) {
+        throw new OllamaServiceError(
+          'Ollama stream returned invalid JSON.',
+          {
+            code: 'INVALID_RESPONSE',
+            cause: error
+          }
+        );
+      }
+
+      if (
+        !item ||
+        typeof item !== 'object' ||
+        Array.isArray(item)
+      ) {
+        throw new OllamaServiceError(
+          'Ollama stream returned an invalid event.',
+          { code: 'INVALID_RESPONSE' }
+        );
+      }
+
+      if (item.error) {
+        throw new OllamaServiceError(
+          sanitizeErrorMessage(item.error),
+          { code: 'OLLAMA_STREAM_ERROR' }
+        );
+      }
+
+      return item;
+    };
 
     try {
       while (true) {
-        const { done, value } = await reader.read();
+        const result = await reader.read();
 
-        if (done) break;
-
-        totalBytes += value.byteLength;
-
-        if (totalBytes > MAX_RESPONSE_BYTES) {
-          throw new OllamaServiceError('Ollama stream exceeds the size limit.', {
-            code: 'RESPONSE_TOO_LARGE'
-          });
+        if (result.done) {
+          completed = true;
+          break;
         }
 
-        buffer += decoder.decode(value, { stream: true });
+        totalBytes += result.value.byteLength;
+
+        if (totalBytes > MAX_RESPONSE_BYTES) {
+          throw new OllamaServiceError(
+            'Ollama stream exceeds the size limit.',
+            { code: 'RESPONSE_TOO_LARGE' }
+          );
+        }
+
+        buffer += decoder.decode(result.value, {
+          stream: true
+        });
 
         let newlineIndex;
 
         while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
-          const line = buffer.slice(0, newlineIndex).trim();
+          const line = buffer.slice(0, newlineIndex);
+
           buffer = buffer.slice(newlineIndex + 1);
 
-          if (!line) continue;
-
-          let item;
-
-          try {
-            item = JSON.parse(line);
-          } catch (error) {
-            throw new OllamaServiceError('Ollama stream returned invalid JSON.', {
-              code: 'INVALID_RESPONSE',
-              cause: error
-            });
-          }
-
-          if (item.error) {
+          if (
+            Buffer.byteLength(line, 'utf8') >
+            MAX_STREAM_LINE_BYTES
+          ) {
             throw new OllamaServiceError(
-              sanitizeErrorMessage(item.error),
-              { code: 'OLLAMA_STREAM_ERROR' }
+              'Ollama stream line exceeds the size limit.',
+              { code: 'RESPONSE_TOO_LARGE' }
             );
           }
+
+          const item = parseLine(line);
+
+          if (!item) continue;
 
           yield item;
 
@@ -590,39 +995,70 @@ class OllamaService {
             return;
           }
         }
+
+        if (
+          Buffer.byteLength(buffer, 'utf8') >
+          MAX_STREAM_LINE_BYTES
+        ) {
+          throw new OllamaServiceError(
+            'Ollama stream line exceeds the size limit.',
+            { code: 'RESPONSE_TOO_LARGE' }
+          );
+        }
       }
 
       buffer += decoder.decode();
 
       if (buffer.trim()) {
-        let item;
-
-        try {
-          item = JSON.parse(buffer);
-        } catch (error) {
-          throw new OllamaServiceError('Ollama stream ended with invalid JSON.', {
-            code: 'INVALID_RESPONSE',
-            cause: error
-          });
-        }
-
-        if (item.error) {
+        if (
+          Buffer.byteLength(buffer, 'utf8') >
+          MAX_STREAM_LINE_BYTES
+        ) {
           throw new OllamaServiceError(
-            sanitizeErrorMessage(item.error),
-            { code: 'OLLAMA_STREAM_ERROR' }
+            'Ollama stream line exceeds the size limit.',
+            { code: 'RESPONSE_TOO_LARGE' }
           );
         }
 
-        yield item;
+        const item = parseLine(buffer);
+
+        if (item) {
+          yield item;
+        }
       }
-    } finally {
-      try {
-        await reader.cancel();
-      } catch {
-        // The stream may already be closed.
+    } catch (error) {
+      if (lifecycle && lifecycle.signal.aborted) {
+        throw lifecycleError(lifecycle);
       }
 
-      reader.releaseLock();
+      if (error instanceof OllamaServiceError) {
+        throw error;
+      }
+
+      throw new OllamaServiceError(
+        'Unable to read Ollama stream.',
+        {
+          code: 'STREAM_READ_ERROR',
+          retryable: true,
+          cause: error
+        }
+      );
+    } finally {
+      if (!completed) {
+        try {
+          await reader.cancel();
+        } catch {
+          // The stream may already be cancelled or closed.
+        }
+      }
+
+      try {
+        reader.releaseLock();
+      } catch {
+        // Ignore release errors during shutdown.
+      }
+
+      lifecycle?.cleanup();
     }
   }
 

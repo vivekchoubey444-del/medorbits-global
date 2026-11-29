@@ -2,8 +2,9 @@
 # =============================================================================
 # MedOrbits -- Ruff Configuration
 # File: /ruff.toml
-# Release target: 2.0.1
-# Python: 3.11+
+# Configuration revision: 2.1.0
+# Project version: 3.0.0
+# Python: 3.12+
 #
 # Purpose:
 #   Python linting, import sorting, security checks,
@@ -14,8 +15,21 @@
 #   an explicit formatting or autofix command is executed.
 # =============================================================================
 
-# Python language version targeted by the project.
-target-version = "py311"
+
+# -----------------------------------------------------------------------------
+# PROJECT SETTINGS
+# -----------------------------------------------------------------------------
+
+target-version = "py312"
+
+line-length = 100
+indent-width = 4
+
+# Respect repository ignore rules.
+respect-gitignore = true
+
+# Apply exclusions even to explicitly supplied file paths.
+force-exclude = true
 
 # Project source directories.
 src = [
@@ -26,12 +40,6 @@ src = [
     "tools",
     "python",
 ]
-
-# Maximum line length.
-line-length = 100
-
-# Indentation.
-indent-width = 4
 
 # Generated, external and environment directories.
 extend-exclude = [
@@ -58,7 +66,10 @@ extend-exclude = [
     "vendor",
     "site-packages",
     "third_party",
+    "generated",
+    "storage/uploads",
 ]
+
 
 # -----------------------------------------------------------------------------
 # LINTER
@@ -76,6 +87,7 @@ extend-exclude = [
 # RUF: Ruff-specific checks
 # PTH: pathlib best practices
 # PERF: performance-oriented checks
+
 select = [
     "E4",
     "E7",
@@ -91,10 +103,11 @@ select = [
     "PERF",
 ]
 
-# Long lines are handled by formatting and code review.
+# Line length is enforced by formatting and code review.
 ignore = [
     "E501",
 ]
+
 
 # -----------------------------------------------------------------------------
 # PER-FILE RULE EXCEPTIONS
@@ -107,22 +120,26 @@ ignore = [
     "F401",
 ]
 
-# Assertions are appropriate in test code.
+# Assertions are permitted in tests.
 "tests/**/*.py" = [
     "S101",
 ]
+
 "test/**/*.py" = [
     "S101",
 ]
+
 "**/tests/**/*.py" = [
     "S101",
 ]
+
 "**/test_*.py" = [
     "S101",
 ]
 
-# Keep security checks enabled for test code except for explicitly
-# permitted assertion usage. Add further exceptions only with justification.
+# Security checks remain enabled for test code.
+# Add further exceptions only when justified.
+
 
 # -----------------------------------------------------------------------------
 # IMPORT SORTING
@@ -139,6 +156,7 @@ force-sort-within-sections = true
 force-single-line = false
 split-on-trailing-comma = true
 
+
 # -----------------------------------------------------------------------------
 # FORMATTER
 # -----------------------------------------------------------------------------
@@ -148,12 +166,13 @@ split-on-trailing-comma = true
 quote-style = "double"
 indent-style = "space"
 line-ending = "lf"
+
 docstring-code-format = true
 skip-magic-trailing-comma = false
 
-# Ruff format --check verifies formatting without rewriting files.
-# Ruff format modifies files only when explicitly invoked without --check.
+# Formatter checks remain non-destructive when invoked with --check.
+
 
 # =============================================================================
-# END OF CONFIGURATION
+# END OF MEDORBITS RUFF CONFIGURATION
 # =============================================================================

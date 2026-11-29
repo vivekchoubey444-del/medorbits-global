@@ -1,13 +1,13 @@
 
 /**
+ * =============================================================================
  * MedOrbits -- Vitest Configuration
  * File: /vitest.config.js
- * Policy version: 2.1.0
+ * Policy version: 2.2.0
  *
- * Requirements:
- *   Node.js >= 20
- *   vitest
- *   @vitest/coverage-v8 (for coverage reports)
+ * Runtime: Node.js >= 22
+ * Test runner: Vitest
+ * Coverage: @vitest/coverage-v8
  *
  * Commands:
  *   npx vitest run
@@ -15,14 +15,17 @@
  *   npx vitest run --coverage
  *   npx vitest run --reporter=verbose
  *   npx vitest run tests/
+ *   npx vitest run --pool=forks
  *
  * Design goals:
  *   - Deterministic Node.js testing
  *   - Explicit test discovery
- *   - Isolated mocks and predictable cleanup
- *   - Coverage for API and repository tooling
- *   - Stable CI execution
+ *   - Isolated test execution
+ *   - Predictable mock cleanup
+ *   - API and repository tooling coverage
+ *   - CI-compatible execution
  *   - No implicit developer-specific setup files
+ * =============================================================================
  */
 
 import { defineConfig } from "vitest/config";
@@ -30,6 +33,15 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
+
+const sourceExtensions = [
+  "js",
+  "mjs",
+  "cjs",
+  "ts",
+  "mts",
+  "cts",
+];
 
 const excludedPaths = [
   "**/node_modules/**",
@@ -41,9 +53,12 @@ const excludedPaths = [
   "**/.nuxt/**",
   "**/.cache/**",
   "**/.turbo/**",
+  "**/.output/**",
   "**/storage/**",
+  "**/uploads/**",
   "**/vendor/**",
   "**/generated/**",
+  "**/fixtures/**",
   "**/*.d.ts",
 ];
 
@@ -52,12 +67,26 @@ const testPatterns = [
   "api/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
   "scripts/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
   "tools/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
+  "local-agent/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
+  "src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
 ];
 
 const coveragePatterns = [
-  "api/**/*.{js,mjs,cjs,ts,mts,cts}",
-  "scripts/**/*.{js,mjs,cjs,ts,mts,cts}",
-  "tools/**/*.{js,mjs,cjs,ts,mts,cts}",
+  ...sourceExtensions.map((extension) =>
+    `api/**/*.${extension}`
+  ),
+  ...sourceExtensions.map((extension) =>
+    `scripts/**/*.${extension}`
+  ),
+  ...sourceExtensions.map((extension) =>
+    `tools/**/*.${extension}`
+  ),
+  ...sourceExtensions.map((extension) =>
+    `src/**/*.${extension}`
+  ),
+  ...sourceExtensions.map((extension) =>
+    `local-agent/**/*.${extension}`
+  ),
 ];
 
 export default defineConfig({
@@ -65,10 +94,12 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      "@": resolve(rootDir, "api"),
+      "@": resolve(rootDir, "src"),
+      "@src": resolve(rootDir, "src"),
       "@api": resolve(rootDir, "api"),
       "@scripts": resolve(rootDir, "scripts"),
       "@tools": resolve(rootDir, "tools"),
+      "@local-agent": resolve(rootDir, "local-agent"),
     },
   },
 
@@ -81,31 +112,44 @@ export default defineConfig({
     include: testPatterns,
     exclude: excludedPaths,
 
-    // Test isolation and mock lifecycle.
+    // Test isolation.
     isolate: true,
+    fileParallelism: true,
+
+    // Mock lifecycle.
     clearMocks: true,
     mockReset: true,
     restoreMocks: true,
 
-    // Async operations and timeouts.
+    // Async operation limits.
     testTimeout: 10_000,
     hookTimeout: 10_000,
     teardownTimeout: 10_000,
 
-    // Parallel execution.
-    fileParallelism: true,
-    maxWorkers: "50%",
+    // Worker configuration.
+    // Avoid a hard-coded worker percentage on small CI instances.
+    maxWorkers: 2,
+    minWorkers: 1,
 
-    // Predictable test environment.
+    // Predictable environment.
     env: {
       NODE_ENV: "test",
+      APP_ENVIRONMENT: "test",
+      DEBUG: "false",
+      ENABLE_TEST_ROUTES: "false",
+      ENABLE_DEMO_DATA: "false",
     },
 
-    // Do not automatically retry flaky tests.
+    // Do not hide intermittent failures with automatic retries.
     retry: 0,
 
-    // Default test reporting.
+    // Test reporting.
     reporters: ["default"],
+
+    // Snapshot configuration.
+    snapshotFormat: {
+      printBasicPrototype: false,
+    },
 
     // Coverage is enabled explicitly with --coverage.
     coverage: {
@@ -116,6 +160,7 @@ export default defineConfig({
 
       reporter: [
         "text",
+        "text-summary",
         "html",
         "lcov",
         "json-summary",
@@ -134,10 +179,10 @@ export default defineConfig({
         "**/*.d.ts",
       ],
 
-      // Introduce thresholds after establishing a measured baseline.
+      // Establish measured coverage before enforcing thresholds.
       thresholds: undefined,
 
-      // Do not require untested files to be included by default.
+      // Do not automatically include every untested file.
       all: false,
     },
   },

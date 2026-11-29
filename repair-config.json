@@ -1,15 +1,151 @@
 
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "project": "MedOrbits",
-  "version": "1.0.0",
+  "version": "3.0.0",
+  "configVersion": "2.0.0",
+  "description": "Controlled repository repair configuration with explicit script authorization and non-destructive defaults.",
+
   "execution_policy": {
     "mode": "explicit_allowlist",
+
     "execute_all_python_files": false,
+    "execute_unlisted_scripts": false,
+    "approved_python_scripts": [],
+
     "require_backup_before_repair": true,
+    "verify_backup_before_modification": true,
+    "preserve_original_file_permissions": true,
+    "preserve_original_encoding": true,
+
     "allow_database_mutations": false,
+    "allow_database_schema_changes": false,
+    "allow_database_seeding": false,
+
     "allow_file_deletion": false,
+    "allow_file_overwrite_without_backup": false,
+    "allow_recursive_cleanup": false,
+
     "allow_deployment": false,
-    "allow_external_commands": false
+    "allow_remote_git_operations": false,
+    "allow_force_push": false,
+    "allow_external_commands": false,
+    "allow_network_access": false,
+
+    "allow_dependency_installation": false,
+    "allow_package_lock_changes": false,
+    "allow_environment_file_modification": false,
+    "allow_secret_modification": false,
+
+    "require_explicit_confirmation_for_repair": true,
+    "require_dry_run_before_write": true,
+    "stop_on_first_unrecoverable_error": true,
+    "rollback_on_failed_repair": true,
+
+    "execute_scripts_from_repository_root_only": true,
+    "reject_symbolic_link_targets": true,
+    "reject_paths_outside_repository": true,
+    "reject_unapproved_file_extensions": true
   },
-  "approved_python_scripts": []
+
+  "approved_file_extensions": [
+    ".py",
+    ".json",
+    ".jsonc",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".html",
+    ".css",
+    ".md",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ini",
+    ".txt",
+    ".sh"
+  ],
+
+  "excluded_directories": [
+    ".git",
+    ".github",
+    ".venv",
+    "venv",
+    "env",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    ".next",
+    ".nuxt",
+    ".cache",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "storage/private",
+    "storage/uploads",
+    "storage/backups",
+    "logs",
+    "tmp",
+    "temp"
+  ],
+
+  "protected_files": [
+    ".env",
+    ".env.local",
+    ".env.production",
+    ".env.test",
+    "package-lock.json",
+    "project.manifest.json",
+    "repair-config.json",
+    "LICENSE",
+    "NOTICE"
+  ],
+
+  "backup": {
+    "enabled": true,
+    "directory": ".repair-backups",
+    "timestamp_format": "YYYYMMDD-HHmmss",
+    "preserve_directory_structure": true,
+    "verify_file_integrity": true,
+    "checksum_algorithm": "sha256",
+    "never_overwrite_existing_backups": true,
+    "backup_failure_action": "abort"
+  },
+
+  "logging": {
+    "enabled": true,
+    "directory": "storage/repair-reports",
+    "format": "json",
+    "record_started_at": true,
+    "record_completed_at": true,
+    "record_script_path": true,
+    "record_modified_files": true,
+    "record_backup_paths": true,
+    "record_exit_codes": true,
+    "record_errors": true,
+    "record_skipped_actions": true,
+    "never_log_secret_values": true
+  },
+
+  "repair_policy": {
+    "syntax_validation_before_repair": true,
+    "syntax_validation_after_repair": true,
+    "json_validation_after_repair": true,
+    "preserve_user_data": true,
+    "preserve_unrelated_files": true,
+    "require_review_of_generated_changes": true,
+    "do_not_claim_unexecuted_checks_passed": true,
+    "do_not_mark_unverified_files_as_verified": true
+  },
+
+  "approved_python_scripts": [],
+
+  "status": {
+    "configuration": "ready_for_review",
+    "repair_execution": "not_authorized",
+    "database_mutations": "disabled",
+    "deployment": "disabled"
+  }
 }

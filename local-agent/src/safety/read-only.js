@@ -4,18 +4,18 @@
 /**
  * MedOrbits Local Agent -- Read-Only Safety Layer
  * ------------------------------------------------
- * Restricts repository operations to read-only access by default.
+ * Node.js 20+
  *
  * Features:
- * - Explicit read-only mode
- * - Path confinement through path-guard.js
- * - File-size and total-read limits
- * - Directory listing limits
- * - Symlink rejection
- * - Read-only repository inspection
+ * - Read-only repository access
+ * - Repository-root confinement
+ * - Protected path filtering
+ * - File-size and cumulative read limits
+ * - Bounded directory listings and inventories
+ * - Symlink-safe inspection
  * - No shell execution or network access
  *
- * Runtime: Node.js 20+
+ * All public filesystem methods are synchronous.
  */
 
 const fs = require('node:fs');
@@ -23,10 +23,11 @@ const path = require('node:path');
 
 const {
   PathGuardError,
-  resolveInsideRoot
+  resolveInsideRoot,
+  safeReadFile
 } = require('./path-guard');
 
-const READ_ONLY_VERSION = '1.0.0';
+const READ_ONLY_VERSION = '1.1.0';
 
 const DEFAULT_MAX_FILE_BYTES = 2 * 1024 * 1024;
 const DEFAULT_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
@@ -35,7 +36,10 @@ const DEFAULT_MAX_DEPTH = 8;
 
 class ReadOnlyError extends Error {
   constructor(message, options = {}) {
-    super(message);
+    super(
+      message,
+      options.cause ? { cause: options.cause } : undefined
+    );
 
     this.name = 'ReadOnlyError';
     this.code = options.code || 'READ_ONLY_ERROR';
@@ -43,18 +47,66 @@ class ReadOnlyError extends Error {
   }
 }
 
-function positiveInteger(value, fallback, name) {
-  const result = value === undefined ? fallback : value;
+/* -------------------------------------------------------------------------- */
+/* Validation                                                                 */
+/* -------------------------------------------------------------------------- */
 
-  if (!Number.isSafeInteger(result) || result <= 0) {
-    throw new TypeError(`${name} must be a positive safe integer.`);
+function isPlainObject(value) {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    Array.isArray(value)
+  ) {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  return (
+    prototype === Object.prototype ||
+    prototype === null
+  );
+}
+
+function validateOptions(options, name = 'options') {
+  if (!isPlainObject(options)) {
+    throw new TypeError(`${name} must be a plain object.`);
+  }
+
+  return options;
+}
+
+function positiveInteger(value, fallback, name) {
+  const result = value ?? fallback;
+
+  if (
+    !Number.isSafeInteger(result) ||
+    result <= 0
+  ) {
+    throw new TypeError(
+      `${name} must be a positive safe integer.`
+    );
   }
 
   return result;
 }
 
+function boundedInteger(value, maximum, fallback, name) {
+  const requested = positiveInteger(
+    value,
+    fallback,
+    name
+  );
+
+  return Math.min(requested, maximum);
+}
+
 function validateRoot(root) {
-  if (typeof root !== 'string' || !root.trim()) {
+  if (
+    typeof root !== 'string' ||
+    !root.trim() ||
+    root.includes('\0')
+  ) {
     throw new ReadOnlyError(
       'A valid repository root is required.',
       { code: 'INVALID_ROOT' }
@@ -64,11 +116,16 @@ function validateRoot(root) {
   let canonicalRoot;
 
   try {
-    canonicalRoot = fs.realpathSync.native(path.resolve(root));
-  } catch {
+    canonicalRoot = fs.realpathSync.native(
+      path.resolve(root)
+    );
+  } catch (error) {
     throw new ReadOnlyError(
       'Repository root must exist and be accessible.',
-      { code: 'INVALID_ROOT' }
+      {
+        code: 'INVALID_ROOT',
+        cause: error
+      }
     );
   }
 
@@ -76,10 +133,13 @@ function validateRoot(root) {
 
   try {
     stat = fs.statSync(canonicalRoot);
-  } catch {
+  } catch (error) {
     throw new ReadOnlyError(
       'Unable to inspect repository root.',
-      { code: 'INVALID_ROOT' }
+      {
+        code: 'INVALID_ROOT',
+        cause: error
+      }
     );
   }
 
@@ -106,10 +166,41 @@ function isInsideRoot(root, target) {
   );
 }
 
+function normalizeInventoryPath(root, target) {
+  const relative = path.relative(root, target);
+
+  return relative
+    .split(path.sep)
+    .join('/');
+}
+
+function mapPathError(error, candidate) {
+  if (error instanceof ReadOnlyError) {
+    return error;
+  }
+
+  return new ReadOnlyError(
+    'Repository path failed safety validation.',
+    {
+      code: error.code || 'PATH_REJECTED',
+      path: candidate,
+      cause: error
+    }
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Read-only repository                                                       */
+/* -------------------------------------------------------------------------- */
+
 class ReadOnlyRepository {
   constructor(options = {}) {
+    validateOptions(options, 'repository options');
+
     this.root = validateRoot(
-      options.root || process.env.MEDORBITS_REPO_ROOT || process.cwd()
+      options.root ||
+      process.env.MEDORBITS_REPO_ROOT ||
+      process.cwd()
     );
 
     this.maxFileBytes = positiveInteger(
@@ -136,6 +227,12 @@ class ReadOnlyRepository {
       'maxDepth'
     );
 
+    if (this.maxFileBytes > this.maxTotalBytes) {
+      throw new TypeError(
+        'maxFileBytes cannot exceed maxTotalBytes.'
+      );
+    }
+
     this.bytesRead = 0;
     this.closed = false;
   }
@@ -153,12 +250,19 @@ class ReadOnlyRepository {
     this.ensureOpen();
 
     try {
-      const target = resolveInsideRoot(this.root, candidate, {
-        operation: 'read',
-        protectSensitive: true
-      });
+      const target = resolveInsideRoot(
+        this.root,
+        candidate,
+        {
+          operation: 'read',
+          protectSensitive: true
+        }
+      );
 
-      if (!isInsideRoot(this.root, target) || target === this.root) {
+      if (
+        !isInsideRoot(this.root, target) ||
+        target === this.root
+      ) {
         throw new ReadOnlyError(
           'Requested path is outside the repository root.',
           {
@@ -170,24 +274,30 @@ class ReadOnlyRepository {
 
       return target;
     } catch (error) {
-      if (error instanceof ReadOnlyError) {
-        throw error;
-      }
-
-      throw new ReadOnlyError(
-        'Repository path failed safety validation.',
-        {
-          code: error.code || 'PATH_REJECTED',
-          path: candidate
-        }
-      );
+      throw mapPathError(error, candidate);
     }
   }
 
+  /* ------------------------------------------------------------------------ */
+  /* File reading                                                             */
+  /* ------------------------------------------------------------------------ */
+
   readFile(candidate, options = {}) {
     this.ensureOpen();
+    validateOptions(options, 'read options');
 
     const target = this.resolve(candidate);
+
+    const requestedLimit = positiveInteger(
+      options.maxBytes,
+      this.maxFileBytes,
+      'maxBytes'
+    );
+
+    const effectiveLimit = Math.min(
+      requestedLimit,
+      this.maxFileBytes
+    );
 
     let stat;
 
@@ -199,8 +309,11 @@ class ReadOnlyRepository {
           ? 'Requested file does not exist.'
           : 'Unable to inspect requested file.',
         {
-          code: error.code === 'ENOENT' ? 'FILE_NOT_FOUND' : 'FILE_INSPECTION_FAILED',
-          path: candidate
+          code: error.code === 'ENOENT'
+            ? 'FILE_NOT_FOUND'
+            : 'FILE_INSPECTION_FAILED',
+          path: candidate,
+          cause: error
         }
       );
     }
@@ -215,17 +328,6 @@ class ReadOnlyRepository {
       );
     }
 
-    const requestedLimit = options.maxBytes ?? this.maxFileBytes;
-
-    if (
-      !Number.isSafeInteger(requestedLimit) ||
-      requestedLimit <= 0
-    ) {
-      throw new TypeError('maxBytes must be a positive safe integer.');
-    }
-
-    const effectiveLimit = Math.min(requestedLimit, this.maxFileBytes);
-
     if (stat.size > effectiveLimit) {
       throw new ReadOnlyError(
         'File exceeds the configured read-size limit.',
@@ -236,7 +338,10 @@ class ReadOnlyRepository {
       );
     }
 
-    if (this.bytesRead + stat.size > this.maxTotalBytes) {
+    if (
+      this.bytesRead + stat.size >
+      this.maxTotalBytes
+    ) {
       throw new ReadOnlyError(
         'Total read budget would be exceeded.',
         {
@@ -249,19 +354,31 @@ class ReadOnlyRepository {
     let content;
 
     try {
-      content = fs.readFileSync(target);
-    } catch {
-      throw new ReadOnlyError(
-        'Failed to read requested file.',
+      content = safeReadFile(
+        this.root,
+        candidate,
         {
-          code: 'FILE_READ_FAILED',
-          path: candidate
+          maxBytes: effectiveLimit,
+          encoding: null,
+          protectSensitive: true
+        }
+      );
+    } catch (error) {
+      throw new ReadOnlyError(
+        error.message || 'Failed to read requested file.',
+        {
+          code: error.code || 'FILE_READ_FAILED',
+          path: candidate,
+          cause: error
         }
       );
     }
 
-    // Account for actual bytes read, not only the earlier stat size.
-    if (this.bytesRead + content.length > this.maxTotalBytes) {
+    // Account for actual bytes returned, not just the earlier stat size.
+    if (
+      this.bytesRead + content.length >
+      this.maxTotalBytes
+    ) {
       throw new ReadOnlyError(
         'Total read budget exceeded while reading.',
         {
@@ -277,7 +394,20 @@ class ReadOnlyRepository {
       return content;
     }
 
-    return content.toString(options.encoding || 'utf8');
+    const encoding = options.encoding || 'utf8';
+
+    try {
+      return content.toString(encoding);
+    } catch (error) {
+      throw new ReadOnlyError(
+        'Invalid file encoding.',
+        {
+          code: 'INVALID_ENCODING',
+          path: candidate,
+          cause: error
+        }
+      );
+    }
   }
 
   readJson(candidate) {
@@ -287,38 +417,43 @@ class ReadOnlyRepository {
 
     try {
       return JSON.parse(contents);
-    } catch {
+    } catch (error) {
       throw new ReadOnlyError(
         'Requested file contains invalid JSON.',
         {
           code: 'INVALID_JSON',
-          path: candidate
+          path: candidate,
+          cause: error
         }
       );
     }
   }
 
+  /* ------------------------------------------------------------------------ */
+  /* Directory listing                                                        */
+  /* ------------------------------------------------------------------------ */
+
   listDirectory(candidate = '.', options = {}) {
     this.ensureOpen();
+    validateOptions(options, 'directory options');
 
-    let directory;
-
-    if (candidate === '.') {
-      directory = this.root;
-    } else {
-      directory = this.resolve(candidate);
-    }
+    const directory = candidate === '.'
+      ? this.root
+      : this.resolve(candidate);
 
     let stat;
 
     try {
       stat = fs.lstatSync(directory);
-    } catch {
+    } catch (error) {
       throw new ReadOnlyError(
         'Directory does not exist or cannot be inspected.',
         {
-          code: 'DIRECTORY_NOT_FOUND',
-          path: candidate
+          code: error.code === 'ENOENT'
+            ? 'DIRECTORY_NOT_FOUND'
+            : 'DIRECTORY_INSPECTION_FAILED',
+          path: candidate,
+          cause: error
         }
       );
     }
@@ -333,8 +468,9 @@ class ReadOnlyRepository {
       );
     }
 
-    const limit = positiveInteger(
+    const limit = boundedInteger(
       options.limit,
+      this.maxDirectoryEntries,
       this.maxDirectoryEntries,
       'limit'
     );
@@ -345,23 +481,37 @@ class ReadOnlyRepository {
       entries = fs.readdirSync(directory, {
         withFileTypes: true
       });
-    } catch {
+    } catch (error) {
       throw new ReadOnlyError(
         'Unable to list directory.',
         {
           code: 'DIRECTORY_READ_FAILED',
-          path: candidate
+          path: candidate,
+          cause: error
         }
       );
     }
 
-    const truncated = entries.length > limit;
+    const visibleEntries = [];
 
-    return {
-      path: path.relative(this.root, directory) || '.',
-      totalEntries: entries.length,
-      truncated,
-      entries: entries.slice(0, limit).map((entry) => ({
+    for (const entry of entries) {
+      const fullPath = path.join(directory, entry.name);
+      const relative = normalizeInventoryPath(
+        this.root,
+        fullPath
+      );
+
+      // Filter protected paths and symlink escapes.
+      try {
+        resolveInsideRoot(this.root, relative, {
+          operation: 'inspect',
+          protectSensitive: true
+        });
+      } catch {
+        continue;
+      }
+
+      visibleEntries.push({
         name: entry.name,
         type: entry.isDirectory()
           ? 'directory'
@@ -370,9 +520,22 @@ class ReadOnlyRepository {
             : entry.isSymbolicLink()
               ? 'symlink'
               : 'other'
-      }))
+      });
+    }
+
+    const truncated = visibleEntries.length > limit;
+
+    return {
+      path: path.relative(this.root, directory) || '.',
+      totalEntries: visibleEntries.length,
+      truncated,
+      entries: visibleEntries.slice(0, limit)
     };
   }
+
+  /* ------------------------------------------------------------------------ */
+  /* File and directory inspection                                            */
+  /* ------------------------------------------------------------------------ */
 
   inspect(candidate) {
     this.ensureOpen();
@@ -389,8 +552,11 @@ class ReadOnlyRepository {
           ? 'Requested path does not exist.'
           : 'Unable to inspect requested path.',
         {
-          code: error.code === 'ENOENT' ? 'PATH_NOT_FOUND' : 'PATH_INSPECTION_FAILED',
-          path: candidate
+          code: error.code === 'ENOENT'
+            ? 'PATH_NOT_FOUND'
+            : 'PATH_INSPECTION_FAILED',
+          path: candidate,
+          cause: error
         }
       );
     }
@@ -412,34 +578,44 @@ class ReadOnlyRepository {
         : stat.isDirectory()
           ? 'directory'
           : 'other',
-      size: stat.isFile() ? stat.size : null,
+      size: stat.isFile()
+        ? stat.size
+        : null,
       modifiedAt: stat.mtime.toISOString(),
       readable: true,
       writable: false
     };
   }
 
-  /**
-   * Return a bounded, read-only file inventory.
-   */
+  /* ------------------------------------------------------------------------ */
+  /* Bounded inventory                                                        */
+  /* ------------------------------------------------------------------------ */
+
   inventory(candidate = '.', options = {}) {
     this.ensureOpen();
+    validateOptions(options, 'inventory options');
 
-    const maxDepth = positiveInteger(
+    const maxDepth = boundedInteger(
       options.maxDepth,
+      this.maxDepth,
       this.maxDepth,
       'maxDepth'
     );
 
-    const maxEntries = positiveInteger(
+    const maxEntries = boundedInteger(
       options.maxEntries,
+      this.maxDirectoryEntries,
       this.maxDirectoryEntries,
       'maxEntries'
     );
 
-    const start = candidate === '.' ? this.root : this.resolve(candidate);
+    const start = candidate === '.'
+      ? this.root
+      : this.resolve(candidate);
+
     const results = [];
     const visited = new Set();
+
     let truncated = false;
 
     const walk = (directory, depth) => {
@@ -473,10 +649,14 @@ class ReadOnlyRepository {
         });
       } catch {
         results.push({
-          path: path.relative(this.root, directory),
+          path: normalizeInventoryPath(
+            this.root,
+            directory
+          ),
           type: 'directory',
           error: 'DIRECTORY_READ_FAILED'
         });
+
         return;
       }
 
@@ -486,8 +666,25 @@ class ReadOnlyRepository {
           return;
         }
 
-        const fullPath = path.join(directory, entry.name);
-        const relative = path.relative(this.root, fullPath);
+        const fullPath = path.join(
+          directory,
+          entry.name
+        );
+
+        const relative = normalizeInventoryPath(
+          this.root,
+          fullPath
+        );
+
+        // Do not expose protected paths or paths resolving outside root.
+        try {
+          resolveInsideRoot(this.root, relative, {
+            operation: 'inspect',
+            protectSensitive: true
+          });
+        } catch {
+          continue;
+        }
 
         let type = 'other';
 
@@ -504,7 +701,11 @@ class ReadOnlyRepository {
           type
         });
 
-        if (type === 'directory' && depth < maxDepth) {
+        // Never follow symlinks.
+        if (
+          type === 'directory' &&
+          depth < maxDepth
+        ) {
           walk(fullPath, depth + 1);
         }
       }
@@ -514,17 +715,23 @@ class ReadOnlyRepository {
 
     try {
       startStat = fs.lstatSync(start);
-    } catch {
+    } catch (error) {
       throw new ReadOnlyError(
         'Inventory target does not exist.',
         {
-          code: 'PATH_NOT_FOUND',
-          path: candidate
+          code: error.code === 'ENOENT'
+            ? 'PATH_NOT_FOUND'
+            : 'PATH_INSPECTION_FAILED',
+          path: candidate,
+          cause: error
         }
       );
     }
 
-    if (startStat.isSymbolicLink() || !startStat.isDirectory()) {
+    if (
+      startStat.isSymbolicLink() ||
+      !startStat.isDirectory()
+    ) {
       throw new ReadOnlyError(
         'Inventory target must be a regular directory.',
         {
@@ -545,6 +752,10 @@ class ReadOnlyRepository {
     };
   }
 
+  /* ------------------------------------------------------------------------ */
+  /* Status and cleanup                                                       */
+  /* ------------------------------------------------------------------------ */
+
   getStatus() {
     return {
       version: READ_ONLY_VERSION,
@@ -553,7 +764,9 @@ class ReadOnlyRepository {
       closed: this.closed,
       bytesRead: this.bytesRead,
       maxFileBytes: this.maxFileBytes,
-      maxTotalBytes: this.maxTotalBytes
+      maxTotalBytes: this.maxTotalBytes,
+      maxDirectoryEntries: this.maxDirectoryEntries,
+      maxDepth: this.maxDepth
     };
   }
 
@@ -562,13 +775,23 @@ class ReadOnlyRepository {
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/* Factory                                                                    */
+/* -------------------------------------------------------------------------- */
+
 function createReadOnlyRepository(options = {}) {
   return new ReadOnlyRepository(options);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Exports                                                                    */
+/* -------------------------------------------------------------------------- */
 
 module.exports = {
   READ_ONLY_VERSION,
   ReadOnlyError,
   ReadOnlyRepository,
-  createReadOnlyRepository
+  createReadOnlyRepository,
+  validateRoot,
+  isInsideRoot
 };

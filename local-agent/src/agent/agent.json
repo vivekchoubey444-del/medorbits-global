@@ -1,0 +1,103 @@
+
+{
+  "version": "1.2.0",
+  "project": "MedOrbits",
+  "agent": {
+    "name": "MedOrbits Local Agent",
+    "mode": "safe",
+    "enabled": true,
+    "defaultOperation": "read-only",
+    "allowExternalPaths": false,
+    "allowShellExecution": false,
+    "requireValidationBeforeWrite": true,
+    "requireBackupBeforeOverwrite": true,
+    "stopOnError": false
+  },
+  "limits": {
+    "maxTasks": 100,
+    "maxFilesPerSpec": 500,
+    "maxFileBytes": 5000000,
+    "maxTotalReadBytes": 10000000,
+    "maxDirectoryDepth": 8,
+    "maxDirectoryEntries": 500,
+    "taskTimeoutMs": 60000,
+    "maxConcurrentTasks": 2
+  },
+  "supportedKinds": [
+    "css",
+    "env",
+    "html",
+    "js",
+    "json",
+    "markdown",
+    "python",
+    "text"
+  ],
+  "security": {
+    "rejectPathTraversal": true,
+    "rejectAbsolutePaths": true,
+    "rejectExternalSymlinks": true,
+    "rejectWriteSymlinks": true,
+    "protectEnvironmentFiles": true,
+    "protectCredentialFiles": true,
+    "allowAutomaticDeletion": false,
+    "allowAutomaticOverwrite": false,
+    "excludeDirectories": [
+      ".git",
+      "node_modules",
+      ".next",
+      "dist",
+      "build",
+      "coverage",
+      ".cache",
+      ".venv",
+      "venv",
+      ".ssh",
+      ".aws",
+      ".config",
+      "secrets",
+      "credentials",
+      "private"
+    ]
+  },
+  "logging": {
+    "enabled": true,
+    "level": "info",
+    "format": "json",
+    "toFile": true,
+    "includeTimestamps": true,
+    "redactSecrets": true,
+    "maxFileBytes": 5242880,
+    "maxFiles": 5,
+    "directory": "logs"
+  },
+  "backup": {
+    "enabled": true,
+    "directory": "backups",
+    "retentionCount": 10,
+    "verifyChecksums": true,
+    "createBeforeOverwrite": true,
+    "allowAutomaticRestore": false
+  },
+  "validation": {
+    "validateJson": true,
+    "validateJavaScriptSyntax": true,
+    "validatePythonSyntax": true,
+    "validatePaths": true,
+    "validateFileKinds": true,
+    "validateBeforeWrite": true,
+    "rejectUnknownFileKinds": true
+  },
+  "providers": {
+    "default": "ollama",
+    "enabled": true,
+    "allowRemoteProviders": false,
+    "ollama": {
+      "enabled": true,
+      "host": "http://127.0.0.1:11434",
+      "model": "llama3.2",
+      "timeoutMs": 60000,
+      "connectTimeoutMs": 10000
+    }
+  }
+}
