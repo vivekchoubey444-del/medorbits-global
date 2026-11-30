@@ -1,0 +1,110 @@
+
+name: MedOrbits Configuration Validation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "config/**"
+      - ".github/scripts/check-config-secrets.py"
+      - ".github/workflows/configuration-validation.yml"
+
+  pull_request:
+    paths:
+      - "config/**"
+      - ".github/scripts/check-config-secrets.py"
+      - ".github/workflows/configuration-validation.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-configuration-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  configuration-validation:
+    name: Configuration Security Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      # 1. Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # 2. Set up Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 3. Verify required files
+      - name: Verify configuration validator files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f config/env.schema.json || {
+            echo "::error::config/env.schema.json is missing."
+            exit 1
+          }
+
+          test -f .github/scripts/check-config-secrets.py || {
+            echo "::error::Configuration secret validator is missing."
+            exit 1
+          }
+
+          echo "Required configuration files found."
+
+      # 4. Validate Python syntax
+      - name: Validate configuration scanner syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m py_compile \
+            .github/scripts/check-config-secrets.py
+
+          echo "Configuration scanner syntax is valid."
+
+      # 5. Validate JSON schema syntax
+      - name: Validate environment schema JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m json.tool \
+            config/env.schema.json \
+            > /dev/null
+
+          echo "Environment schema JSON is valid."
+
+      # 6. Detect embedded secret-like configuration
+      - name: Detect embedded secret-like configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python .github/scripts/check-config-secrets.py \
+            config/env.schema.json
+
+      # 7. Final result
+      - name: Configuration validation summary
+        if: success()
+        run: |
+          echo "======================================"
+          echo "MEDORBITS CONFIGURATION VALIDATION"
+          echo "======================================"
+          echo "Python syntax: PASS"
+          echo "JSON validation: PASS"
+          echo "Configuration secret scan: PASS"
+          echo "======================================"
