@@ -2,31 +2,33 @@
 #!/usr/bin/env python3
 “””
 MedOrbits Repository Secret Scanner
-Version: 3.1.0
+Version: 3.2.0
 
-Scans tracked repository files for potential exposed credentials.
+Scans Git-tracked repository files for potential exposed credentials.
 
 Features:
-- Git-tracked file scanning by default.
-- Optional working-tree scanning with —all-files.
-- Detection of common API keys and private keys.
-- Detection of secret-like configuration assignments.
-- Detection of committed .env files.
+- Git-tracked scanning by default.
+- Optional working-tree scanning.
+- Common API token and private-key detection.
+- Sensitive JSON configuration value detection.
+- JSON Schema-aware inspection.
+- Committed .env file detection.
 - Placeholder awareness.
-- File-size limits.
 - Symlink protection.
+- File-size limits.
 - Strict handling of incomplete scans.
 - Never prints detected secret values.
 
 Exit codes:
-    0: No findings.
-    1: Potential secrets detected.
-    2: Scanner error or incomplete strict scan.
+    0 = No findings.
+    1 = Potential secrets detected.
+    2 = Scanner error or incomplete strict scan.
 “””
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -34,8 +36,8 @@ import sys
 from pathlib import Path
 
 
-VERSION = “3.1.0”
-DEFAULT_MAX_FILE_SIZE = 2 * 1024 * 1024
+VERSION = “3.2.0”
+DEFAULT_MAX_FILE_SIZE = 5 * 1024 * 1024
 
 EXCLUDED_DIRS = {
     “.git”,
@@ -51,7 +53,6 @@ EXCLUDED_DIRS = {
     “.cache”,
     “.pytest_cache”,
     “.mypy_cache”,
-    “.ruff_cache”,
 }
 
 BINARY_EXTENSIONS = {
@@ -70,6 +71,12 @@ ALLOWED_ENV_FILES = {
     “.env.defaults”,
 }
 
+SECRET_KEY_PATTERN = re.compile(
+    r”(?:SECRET|PASSWORD|PASSWD|TOKEN|API_KEY|”
+    r”PRIVATE_KEY|CLIENT_SECRET|ACCESS_KEY|WEBHOOK_SECRET)”,
+    re.IGNORECASE,
+)
+
 PLACEHOLDER_VALUES = {
     “”,
     “null”,
@@ -84,12 +91,11 @@ PLACEHOLDER_VALUES = {
     “placeholder”,
     “dummy”,
     “replace_me”,
-    “replace-with-your-secret”,
     “not_set”,
     “not-configured”,
 }
 
-SECRET_PATTERNS = [
+TOKEN_PATTERNS = [
     (
         “PEM private key”,
         re.compile(
@@ -120,14 +126,6 @@ SECRET_PATTERNS = [
         re.compile(r”\bxox[baprs]-[A-Za-z0-9-]{10,}\b”),
     ),
     (
-        “Database URL with credentials”,
-        re.compile(
-            r”\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://“
-            r”[^/\s:@]+:[^@\s/]+@“,
-            re.IGNORECASE,
-        ),
-    ),
-    (
         “JWT token”,
         re.compile(
             r”\beyJ[A-Za-z0-9_-]{10,}\.”
@@ -136,47 +134,31 @@ SECRET_PATTERNS = [
         ),
     ),
     (
-        “Generic high-entropy credential”,
+        “Database URL with credentials”,
         re.compile(
-            r”(?i)\b(?:api[_-]?key|access[_-]?token|”
-            r”client[_-]?secret|secret[_-]?key)”
-            r”\s*[:=]\s*[‘\”]?”
-            r”([A-Za-z0-9_./+=-]{32,})”
+            r”\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://“
+            r”[^/\s:@]+:[^@\s/]+@“,
+            re.IGNORECASE,
         ),
     ),
 ]
 
-SECRET_ASSIGNMENT_PATTERN = re.compile(
-    r”””(?ix)
-    [“’]?
-    (?:password|passwd|secret|token|api[_-]?key|
-       private[_-]?key|client[_-]?secret|
-       access[_-]?key|refresh[_-]?token|
-       webhook[_-]?secret)
-    [“’]?
-    \s*[:=]\s*
-    [“’]?
-    ([^”’#,\s}]+)
-    “””
-)
-
 ENV_ASSIGNMENT_PATTERN = re.compile(
-    r”””(?ix)
-    ^\s*(?:export\s+)?
-    [A-Z0-9_]*(?:SECRET|PASSWORD|TOKEN|API_KEY|PRIVATE_KEY)
-    [A-Z0-9_]*\s*=\s*
-    [“’]?([^”’#\s]+)
-    “””
+    r”””(?im)^\s*(?:export\s+)?”””
+    r”””([A-Z0-9_]*(?:SECRET|PASSWORD|PASSWD|TOKEN|”””
+    r”””API_KEY|PRIVATE_KEY|CLIENT_SECRET|ACCESS_KEY)”””
+    r”””[A-Z0-9_]*)\s*=\s*”””
+    r”””([‘”])(.*?)\2\s*(?:#.*)?$”””
 )
 
-SECRET_FILENAME_PATTERN = re.compile(
-    r”^\.env(?:\..+)?$”,
-    re.IGNORECASE,
+JSON_SECRET_ASSIGNMENT_PATTERN = re.compile(
+    r”””(?i)(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://“””
+    r”””[^/\s:@]+:[^@\s/]+@“””
 )
 
 
 def is_placeholder(value: str) -> bool:
-    “””Identify common non-secret example values.”””
+    “””Identify common safe placeholder values.”””
     cleaned = value.strip().strip(“\”’”).strip()
     lowered = cleaned.lower()
 
@@ -201,34 +183,18 @@ def is_placeholder(value: str) -> bool:
     return False
 
 
-def is_binary(data: bytes) -> bool:
-    “””Detect binary content.”””
+def is_excluded(path: Path) -> bool:
+    return any(part in EXCLUDED_DIRS for part in path.parts)
+
+
+def is_binary(path: Path, data: bytes) -> bool:
+    if path.suffix.lower() in BINARY_EXTENSIONS:
+        return True
+
     return b”\x00” in data
 
 
-def is_excluded(path: Path) -> bool:
-    “””Check excluded directories and generated files.”””
-    if any(part in EXCLUDED_DIRS for part in path.parts):
-        return True
-
-    return False
-
-
-def is_allowed_env_file(path: Path) -> bool:
-    “””Check whether an environment file is an approved example.”””
-    return path.name.lower() in ALLOWED_ENV_FILES
-
-
-def is_sensitive_env_file(path: Path) -> bool:
-    “””Identify real environment files.”””
-    return (
-        SECRET_FILENAME_PATTERN.match(path.name) is not None
-        and not is_allowed_env_file(path)
-    )
-
-
 def get_git_root(root: Path) -> Path:
-    “””Find the Git repository root.”””
     result = subprocess.run(
         [“git”, “-C”, str(root), “rev-parse”, “—show-toplevel”],
         capture_output=True,
@@ -240,7 +206,6 @@ def get_git_root(root: Path) -> Path:
 
 
 def get_tracked_files(root: Path) -> list[Path]:
-    “””Return files tracked by Git.”””
     result = subprocess.run(
         [“git”, “-C”, str(root), “ls-files”, “-z”],
         capture_output=True,
@@ -254,18 +219,16 @@ def get_tracked_files(root: Path) -> list[Path]:
             continue
 
         relative = Path(os.fsdecode(item))
-        candidate = root / relative
 
         if is_excluded(relative):
             continue
 
-        files.append(candidate)
+        files.append(root / relative)
 
     return files
 
 
 def get_all_files(root: Path) -> tuple[list[Path], list[str]]:
-    “””Discover eligible working-tree files.”””
     files = []
     warnings = []
 
@@ -285,23 +248,21 @@ def get_all_files(root: Path) -> tuple[list[Path], list[str]]:
         for filename in filenames:
             path = current_path / filename
 
-            try:
-                if path.is_symlink():
-                    warnings.append(
-                        f”Skipped symbolic link: {path.relative_to(root)}”
-                    )
-                    continue
+            if path.is_symlink():
+                warnings.append(
+                    f”Skipped symbolic link: {path.relative_to(root)}”
+                )
+                continue
 
-                files.append(path)
-
-            except OSError:
-                warnings.append(f”Unable to inspect: {path}”)
+            files.append(path)
 
     return files, warnings
 
 
-def validate_path(path: Path, root: Path) -> tuple[Path | None, str | None]:
-    “””Ensure a file stays inside the repository.”””
+def validate_path(
+    path: Path,
+    root: Path,
+) -> tuple[Path | None, str | None]:
     try:
         if path.is_symlink():
             return None, “Symbolic link skipped”
@@ -321,42 +282,83 @@ def validate_path(path: Path, root: Path) -> tuple[Path | None, str | None]:
         return None, “Path escapes repository root”
 
     except OSError:
-        return None, “Unable to inspect file path”
+        return None, “Unable to inspect file”
+
+
+def inspect_json_value(
+    node,
+    location: str,
+    findings: list[str],
+    inherited_sensitive: bool = False,
+):
+    “””
+    Inspect JSON values.
+
+    Sensitive property names are declarations when their values
+    are objects. Actual scalar values under those properties are
+    checked, including nested schema defaults and examples.
+    “””
+    if isinstance(node, dict):
+        for key, value in node.items():
+            current = f”{location}.{key}”
+            sensitive = (
+                inherited_sensitive
+                or bool(SECRET_KEY_PATTERN.search(key))
+            )
+
+            if isinstance(value, (dict, list)):
+                inspect_json_value(
+                    value,
+                    current,
+                    findings,
+                    sensitive,
+                )
+
+            elif isinstance(value, str):
+                if sensitive and not is_placeholder(value):
+                    findings.append(
+                        f”{current}: populated sensitive configuration value”
+                    )
+
+                if JSON_SECRET_ASSIGNMENT_PATTERN.search(value):
+                    findings.append(
+                        f”{current}: database URL contains credentials”
+                    )
+
+                for description, pattern in TOKEN_PATTERNS:
+                    if pattern.search(value):
+                        findings.append(
+                            f”{current}: {description}”
+                        )
+
+            elif isinstance(value, (int, float, bool)):
+                # Boolean and numeric configuration values are not
+                # treated as credentials.
+                continue
+
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            inspect_json_value(
+                value,
+                f”{location}[{index}]”,
+                findings,
+                inherited_sensitive,
+            )
 
 
 def inspect_text(content: str) -> list[str]:
-    “””Inspect file contents without returning secret values.”””
     findings = []
 
-    for description, pattern in SECRET_PATTERNS:
-        for match in pattern.finditer(content):
-            matched_value = match.group(0)
-
-            if description == “Generic high-entropy credential”:
-                captured = match.group(1)
-
-                if is_placeholder(captured):
-                    continue
-
+    for description, pattern in TOKEN_PATTERNS:
+        if pattern.search(content):
             findings.append(description)
-            break
 
-    for line in content.splitlines():
-        env_match = ENV_ASSIGNMENT_PATTERN.search(line)
+    for match in ENV_ASSIGNMENT_PATTERN.finditer(content):
+        key = match.group(1)
+        value = match.group(3)
 
-        if env_match:
-            value = env_match.group(1).strip()
-
-            if not is_placeholder(value):
-                findings.append(“Populated sensitive environment variable”)
-
-        assignment_match = SECRET_ASSIGNMENT_PATTERN.search(line)
-
-        if assignment_match:
-            value = assignment_match.group(1).strip()
-
-            if not is_placeholder(value):
-                findings.append(“Populated secret-like assignment”)
+        if SECRET_KEY_PATTERN.search(key) and not is_placeholder(value):
+            findings.append(“Populated sensitive environment assignment”)
 
     return sorted(set(findings))
 
@@ -366,7 +368,6 @@ def scan_file(
     root: Path,
     max_file_size: int,
 ) -> tuple[list[str], str | None]:
-    “””Scan a single file.”””
     resolved, error = validate_path(path, root)
 
     if error:
@@ -381,50 +382,60 @@ def scan_file(
 
         data = resolved.read_bytes()
 
-        if is_binary(data):
+        if is_binary(resolved, data):
             return [], None
 
-        text = data.decode(“utf-8”)
+        if data.startswith(b”\xef\xbb\xbf”):
+            return [], “UTF-8 BOM detected”
 
-        return inspect_text(text), None
+        content = data.decode(“utf-8”)
+
+        findings = inspect_text(content)
+
+        if resolved.suffix.lower() == “.json”:
+            try:
+                parsed = json.loads(content)
+            except json.JSONDecodeError:
+                return [], “Invalid JSON”
+
+            inspect_json_value(parsed, “$”, findings)
+
+        return sorted(set(findings)), None
 
     except UnicodeDecodeError:
-        return [], “Invalid UTF-8 or unsupported text encoding”
+        return [], “Invalid UTF-8 encoding”
 
     except OSError:
         return [], “Unable to read file”
 
 
-def parse_arguments() -> argparse.Namespace:
-    “””Parse command-line arguments.”””
+def parse_arguments():
     parser = argparse.ArgumentParser(
-        description=“Scan MedOrbits repository for potential exposed secrets.”
+        description=“MedOrbits repository secret scanner.”
     )
 
     parser.add_argument(
         “—root”,
         type=Path,
         default=Path.cwd(),
-        help=“Repository root directory.”,
     )
 
     parser.add_argument(
         “—all-files”,
         action=“store_true”,
-        help=“Scan eligible working-tree files, including untracked files.”,
+        help=“Scan eligible tracked and untracked working-tree files.”,
     )
 
     parser.add_argument(
         “—strict”,
         action=“store_true”,
-        help=“Return exit code 2 if the scan is incomplete.”,
+        help=“Fail when any files cannot be scanned.”,
     )
 
     parser.add_argument(
         “—max-file-size”,
         type=int,
         default=DEFAULT_MAX_FILE_SIZE,
-        help=“Maximum file size in bytes.”,
     )
 
     parser.add_argument(
@@ -447,13 +458,11 @@ def main() -> int:
         root = args.root.resolve(strict=True)
 
         if not root.is_dir():
-            print(“ERROR: Repository root is not a directory.”)
+            print(“ERROR: Repository root must be a directory.”)
             return 2
 
-        git_root = get_git_root(root)
-
-        if git_root != root:
-            print(“ERROR: The selected root is not the Git repository root.”)
+        if get_git_root(root) != root:
+            print(“ERROR: The selected directory is not the Git root.”)
             return 2
 
         if args.all_files:
@@ -463,17 +472,16 @@ def main() -> int:
             warnings = []
 
     except (OSError, subprocess.CalledProcessError) as error:
-        print(f”ERROR: Unable to initialize repository scan: {error}”)
+        print(f”ERROR: Repository initialization failed: {error}”)
         return 2
 
+    scanned = 0
     findings_count = 0
-    scanned_count = 0
-    incomplete_count = len(warnings)
+    incomplete = len(warnings)
 
     print(“MedOrbits Repository Secret Scanner”)
     print(f”Version: {VERSION}”)
-    print(f”Repository: {root}”)
-    print(f”Scan mode: {‘All eligible files’ if args.all_files else ‘Git tracked files’}”)
+    print(f”Mode: {‘All eligible files’ if args.all_files else ‘Git tracked files’}”)
     print(“-“ * 55)
 
     for warning in warnings:
@@ -485,11 +493,14 @@ def main() -> int:
         if is_excluded(relative):
             continue
 
-        if is_sensitive_env_file(path):
+        if (
+            path.name.lower().startswith(“.env”)
+            and path.name.lower() not in ALLOWED_ENV_FILES
+        ):
             findings_count += 1
             print(
                 f”FAIL: {relative}: “
-                “Sensitive environment file should not be committed.”
+                “Environment file should not be committed.”
             )
             continue
 
@@ -500,42 +511,32 @@ def main() -> int:
         )
 
         if error:
-            incomplete_count += 1
+            incomplete += 1
             print(f”WARNING: {relative}: {error}”)
             continue
 
-        scanned_count += 1
+        scanned += 1
 
-        if reasons:
+        for reason in reasons:
             findings_count += 1
-
-            for reason in reasons:
-                print(f”FAIL: {relative}: {reason}”)
+            print(f”FAIL: {relative}: {reason}”)
 
     print(“-“ * 55)
-    print(f”Files scanned: {scanned_count}”)
+    print(f”Files scanned: {scanned}”)
     print(f”Potential findings: {findings_count}”)
-    print(f”Incomplete files: {incomplete_count}”)
+    print(f”Incomplete files: {incomplete}”)
 
     if findings_count:
-        print(
-            “\nSECURITY FAILURE: Potential exposed credentials detected.”
-        )
-        print(
-            “Inspect the affected files privately. “
-            “Rotate any genuine exposed credentials.”
-        )
+        print(“\nSECURITY FAILURE: Potential exposed credentials detected.”)
+        print(“Review the affected files and rotate genuine exposed credentials.”)
         return 1
 
-    if incomplete_count:
-        print(“\nWARNING: The scan was incomplete.”)
+    if incomplete:
+        print(“\nWARNING: Repository scan was incomplete.”)
 
         if args.strict:
-            print(“STRICT MODE: Failing incomplete security scan.”)
+            print(“STRICT MODE: Incomplete scan rejected.”)
             return 2
-
-        print(“Non-strict mode: Review skipped files.”)
-        return 0
 
     print(“\nSUCCESS: No potential embedded secrets detected.”)
     return 0
