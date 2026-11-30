@@ -1,0 +1,207 @@
+
+{
+  "schemaVersion": "1.0.0",
+  "site": "MedOrbits",
+  "title": "Official Documents Directory",
+  "description": "Central directory of official admission documents, government notifications, counselling guidelines and academic resources.",
+  "basePath": "/official-documents/",
+  "lastUpdated": null,
+
+  "settings": {
+    "searchEnabled": true,
+    "categoryFilterEnabled": true,
+    "showLastVerified": true,
+    "showSourceLinks": true,
+    "showDownloadButtons": true,
+    "requireOfficialSource": true,
+    "openExternalLinksInNewTab": true
+  },
+
+  "categories": [
+    {
+      "id": "neet-ug",
+      "name": "NEET UG",
+      "icon": "graduation-cap",
+      "description": "NEET UG information bulletins, eligibility rules and examination resources."
+    },
+    {
+      "id": "mbbs-admission",
+      "name": "MBBS Admission",
+      "icon": "book-open",
+      "description": "Official MBBS admission notifications, brochures and admission guidelines."
+    },
+    {
+      "id": "counselling",
+      "name": "Counselling",
+      "icon": "clipboard-list",
+      "description": "Central and state counselling notifications, schedules and seat matrices."
+    },
+    {
+      "id": "domicile",
+      "name": "Domicile Certificates",
+      "icon": "map-pin",
+      "description": "Official domicile and residence certificate resources."
+    },
+    {
+      "id": "reservation",
+      "name": "Reservation & Category",
+      "icon": "users",
+      "description": "Official category, reservation and eligibility documentation."
+    },
+    {
+      "id": "scholarships",
+      "name": "Scholarships",
+      "icon": "award",
+      "description": "Government scholarship schemes and application guidelines."
+    },
+    {
+      "id": "documents",
+      "name": "Required Documents",
+      "icon": "folder-check",
+      "description": "Admission, identity, academic and verification document requirements."
+    },
+    {
+      "id": "international",
+      "name": "International Education",
+      "icon": "globe",
+      "description": "Official international admission and credential resources."
+    },
+    {
+      "id": "career",
+      "name": "Career & Recruitment",
+      "icon": "briefcase",
+      "description": "Government recruitment notices, examinations and career resources."
+    }
+  ],
+
+  "documents": [
+    {
+      "id": "neet-ug-information-bulletin",
+      "title": "NEET UG Information Bulletin",
+      "category": "neet-ug",
+      "description": "Official examination information, eligibility, application instructions and examination rules.",
+      "authority": "National Testing Agency",
+      "authorityWebsite": "https://nta.ac.in/",
+      "sourceUrl": "https://neet.nta.nic.in/",
+      "downloadUrl": null,
+      "localFile": null,
+      "fileType": "PDF",
+      "year": null,
+      "status": "pending-verification",
+      "lastVerified": null,
+      "tags": ["NEET", "UG", "Eligibility", "Examination"]
+    },
+    {
+      "id": "neet-ug-result",
+      "title": "NEET UG Result and Scorecard",
+      "category": "neet-ug",
+      "description": "Official examination result and candidate scorecard portal.",
+      "authority": "National Testing Agency",
+      "authorityWebsite": "https://nta.ac.in/",
+      "sourceUrl": "https://neet.nta.nic.in/",
+      "downloadUrl": null,
+      "localFile": null,
+      "fileType": "Web",
+      "year": null,
+      "status": "pending-verification",
+      "lastVerified": null,
+      "tags": ["NEET", "Result", "Scorecard"]
+    },
+    {
+      "id": "mcc-counselling",
+      "title": "MCC Medical Counselling",
+      "category": "counselling",
+      "description": "Official counselling portal for applicable central medical counselling processes.",
+      "authority": "Medical Counselling Committee",
+      "authorityWebsite": "https://mcc.nic.in/",
+      "sourceUrl": "https://mcc.nic.in/",
+      "downloadUrl": null,
+      "localFile": null,
+      "fileType": "Web",
+      "year": null,
+      "status": "pending-verification",
+      "lastVerified": null,
+      "tags": ["MCC", "MBBS", "Counselling", "Medical"]
+    },
+    {
+      "id": "west-bengal-counselling",
+      "title": "West Bengal Medical Counselling",
+      "category": "counselling",
+      "description": "Official West Bengal medical admission and counselling resources.",
+      "authority": "West Bengal Medical Counselling Committee",
+      "authorityWebsite": "https://wbmcc.nic.in/",
+      "sourceUrl": "https://wbmcc.nic.in/",
+      "downloadUrl": null,
+      "localFile": null,
+      "fileType": "Web",
+      "year": null,
+      "status": "pending-verification",
+      "lastVerified": null,
+      "tags": ["WBMCC", "West Bengal", "MBBS", "BDS"]
+    },
+    {
+      "id": "nmc-regulations",
+      "title": "Medical Education Regulations",
+      "category": "mbbs-admission",
+      "description": "Official medical education regulations, standards and notifications.",
+      "authority": "National Medical Commission",
+      "authorityWebsite": "https://www.nmc.org.in/",
+      "sourceUrl": "https://www.nmc.org.in/",
+      "downloadUrl": null,
+      "localFile": null,
+      "fileType": "Web",
+      "year": null,
+      "status": "pending-verification",
+      "lastVerified": null,
+      "tags": ["NMC", "Medical Education", "Regulations"]
+    },
+    {
+      "id": "aadhaar-services",
+      "title": "Aadhaar Services",
+      "category": "documents",
+      "description": "Official Aadhaar information and identity document services.",
+      "authority": "Unique Identification Authority of India",
+      "authorityWebsite": "https://uidai.gov.in/",
+      "sourceUrl": "https://uidai.gov.in/",
+      "downloadUrl": null,
+      "localFile": null,
+      "fileType": "Web",
+      "year": null,
+      "status": "pending-verification",
+      "lastVerified": null,
+      "tags": ["Aadhaar", "Identity", "Verification"]
+    },
+    {
+      "id": "national-scholarship-portal",
+      "title": "National Scholarship Portal",
+      "category": "scholarships",
+      "description": "Official government scholarship application and information portal.",
+      "authority": "Government of India",
+      "authorityWebsite": "https://scholarships.gov.in/",
+      "sourceUrl": "https://scholarships.gov.in/",
+      "downloadUrl": null,
+      "localFile": null,
+      "fileType": "Web",
+      "year": null,
+      "status": "pending-verification",
+      "lastVerified": null,
+      "tags": ["Scholarship", "Government", "Financial Assistance"]
+    }
+  ],
+
+  "documentStatus": {
+    "verified": "Verified against the issuing authority's official source.",
+    "pending-verification": "Added to the catalogue but not independently verified.",
+    "archived": "Historical document retained for reference.",
+    "expired": "No longer current for the stated application period."
+  },
+
+  "display": {
+    "title": "Official Documents & Resources",
+    "subtitle": "Access official notifications, admission brochures, eligibility guidelines and government resources.",
+    "searchPlaceholder": "Search documents, authorities or categories...",
+    "emptyMessage": "No matching documents found.",
+    "disclaimer": "MedOrbits is an independent education guidance platform. Documents and external links are provided for reference. Always verify current eligibility, deadlines and instructions with the issuing authority.",
+    "footerLabel": "MedOrbits Official Resources Directory"
+  }
+}
