@@ -2,244 +2,366 @@
 # ============================================================
 # MEDORBITS -- DOCUMENTATION ISSUE FORM
 # File: .github/ISSUE_TEMPLATE/documentation.yml
-# Purpose: Documentation corrections and improvements
+# Version: 3.0.0
+#
+# Purpose:
+#   Report documentation errors, missing content, outdated
+#   information, and documentation improvement opportunities.
 # ============================================================
 
-name: "Documentation Improvement"
-description: "Report documentation errors or suggest improvements."
+name: Documentation Issue
+description: Report incorrect, outdated, incomplete, or missing MedOrbits documentation.
 title: "[DOCS]: "
 labels:
   - documentation
   - needs-triage
 
-assignees: []
-
 body:
-
-  # ----------------------------------------------------------
   # INTRODUCTION
-  # ----------------------------------------------------------
-
   - type: markdown
     attributes:
       value: |
-        ## MedOrbits Documentation Improvement
+        ## MedOrbits - Documentation Issue
 
-        Help us maintain accurate, complete and understandable
-        MedOrbits documentation.
+        Thank you for helping us improve MedOrbits documentation.
 
-        Before submitting:
-        - Search existing documentation issues.
-        - Identify the affected document or section.
-        - Never include passwords, API keys or confidential information.
+        Use this form to report:
+        - Incorrect or outdated documentation
+        - Missing information or instructions
+        - Broken links and references
+        - Incomplete setup guides
+        - API documentation errors
+        - Incorrect admission or course information
+        - Missing technical explanations
+        - README and contributor guide improvements
+        - Documentation formatting and accessibility issues
 
-  # ----------------------------------------------------------
-  # DOCUMENTATION TYPE
-  # ----------------------------------------------------------
+        **Before submitting:**
+        - Search existing issues for duplicates.
+        - Identify the affected document or page.
+        - Provide supporting references where possible.
+        - Specify the applicable academic session for admission-related documentation.
+        - Never include passwords, API keys, private applicant records, or confidential documents.
 
+  # DOCUMENTATION CATEGORY
   - type: dropdown
-    id: documentation-type
+    id: category
     attributes:
-      label: Documentation Type
-      description: Select the documentation area.
+      label: Documentation Category
+      description: Select the type of documentation requiring attention.
       options:
-        - Main README
-        - Installation Guide
-        - Configuration Guide
+        - Website Content
+        - Homepage and General Information
+        - About MedOrbits
+        - Courses and Educational Guides
+        - MBBS Admission Documentation
+        - BDS Admission Documentation
+        - BAMS / BUMS / AYUSH Documentation
+        - Paramedical Course Documentation
+        - College and University Information
+        - Entrance Examination Guides
+        - Counselling and Admission Procedures
+        - Eligibility and Document Requirements
+        - Fee Structure and Financial Information
+        - Scholarship Documentation
+        - Career and Recruitment Documentation
         - API Documentation
-        - Backend Documentation
-        - Frontend Documentation
-        - Database Documentation
-        - Security Documentation
-        - Deployment Guide
-        - PWA Documentation
-        - Education and Admissions
-        - Jobs and Recruitment
-        - Contribution Guidelines
-        - GitHub Actions and CI/CD
-        - Architecture Documentation
+        - Developer Documentation
+        - Installation and Setup Instructions
+        - Deployment Documentation
+        - GitHub Repository Documentation
+        - README Files
+        - CONTRIBUTING Guidelines
+        - SECURITY Policy
+        - SUPPORT Policy
+        - Code Comments and Technical Explanations
         - Other
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # ISSUE TYPE
-  # ----------------------------------------------------------
-
   - type: dropdown
     id: issue-type
     attributes:
-      label: Documentation Issue
+      label: Documentation Issue Type
+      description: Select the problem you identified.
       options:
-        - Incorrect information
-        - Outdated information
-        - Missing documentation
-        - Broken link
-        - Typographical or grammatical error
-        - Unclear instructions
-        - Incorrect code example
-        - Missing screenshots or diagrams
-        - Accessibility improvement
-        - Suggested restructuring
+        - Incorrect Information
+        - Outdated Information
+        - Missing Documentation
+        - Incomplete Instructions
+        - Broken Link or Reference
+        - Ambiguous or Unclear Explanation
+        - Typographical or Grammar Error
+        - Incorrect Code Example
+        - Incorrect Technical Command
+        - Formatting or Layout Problem
+        - Accessibility Problem
+        - Duplicate Documentation
         - Other
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # AFFECTED DOCUMENT
-  # ----------------------------------------------------------
+  # AFFECTED RESOURCE
+  - type: input
+    id: document-title
+    attributes:
+      label: Document or Page Title
+      description: Identify the affected document, section, or webpage.
+      placeholder: "e.g. MBBS Admission Guide"
+    validations:
+      required: true
 
   - type: input
-    id: document-path
+    id: document-url
     attributes:
-      label: Affected File or URL
-      description: Provide the file path or public documentation URL.
-      placeholder: "README.md or docs/installation.md"
+      label: Documentation URL or Repository Path
+      description: Provide the public page URL or repository file path.
+      placeholder: "https://medorbits.in/... or .github/README.md"
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # PROBLEM DESCRIPTION
-  # ----------------------------------------------------------
+  - type: input
+    id: section
+    attributes:
+      label: Affected Section or Heading
+      description: Specify the heading, paragraph, table, code block, or line number.
+      placeholder: "e.g. Eligibility Requirements, Section 3"
+    validations:
+      required: false
 
+  # SUMMARY
   - type: textarea
-    id: problem
+    id: summary
     attributes:
-      label: Problem Description
-      description: Explain what is incorrect or missing.
-      placeholder: Describe the documentation problem.
+      label: Documentation Problem Summary
+      description: Briefly explain what is wrong or missing.
+      placeholder: |
+        Describe the documentation issue.
+        Explain why it needs correction.
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # CURRENT CONTENT
-  # ----------------------------------------------------------
-
   - type: textarea
     id: current-content
     attributes:
       label: Current Documentation
-      description: Quote the relevant existing content if applicable.
-      placeholder: Paste the relevant documentation excerpt.
+      description: Quote or describe the existing content, if applicable.
+      placeholder: |
+        Current statement:
+        Existing instructions:
+        Incorrect code example:
+      render: text
     validations:
       required: false
 
-  # ----------------------------------------------------------
-  # PROPOSED CORRECTION
-  # ----------------------------------------------------------
-
+  # EXPECTED CONTENT
   - type: textarea
-    id: proposed-content
+    id: expected-content
     attributes:
-      label: Proposed Correction
-      description: Suggest corrected or improved wording.
-      placeholder: Provide your suggested replacement.
-    validations:
-      required: false
-
-  # ----------------------------------------------------------
-  # REASON FOR CHANGE
-  # ----------------------------------------------------------
-
-  - type: textarea
-    id: reason
-    attributes:
-      label: Reason for Improvement
-      description: Explain why this change is necessary.
-      placeholder: Explain how this improves documentation quality.
+      label: Expected Documentation
+      description: Explain what the corrected or improved documentation should contain.
+      placeholder: |
+        Proposed correction:
+        Missing explanation:
+        Suggested replacement:
+      render: text
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # AFFECTED AUDIENCE
-  # ----------------------------------------------------------
+  # ACADEMIC SESSION
+  - type: dropdown
+    id: academic-session
+    attributes:
+      label: Applicable Academic Session
+      description: Complete this only when the documentation concerns admissions or academic information.
+      options:
+        - 2026-2027
+        - 2027-2028
+        - 2025-2026
+        - 2024-2025
+        - Multiple Academic Sessions
+        - Other
+        - Not Applicable
+    validations:
+      required: true
 
-  - type: checkboxes
+  # SOURCE VERIFICATION
+  - type: dropdown
+    id: source-type
+    attributes:
+      label: Supporting Source Type
+      description: Select the source supporting your suggested correction, if applicable.
+      options:
+        - Government Official Website
+        - Regulatory Authority
+        - Counselling Authority
+        - University Official Website
+        - College Official Website
+        - Official Prospectus
+        - Official Notification
+        - Technical Documentation
+        - GitHub Repository
+        - Other Published Source
+        - No External Source Required
+    validations:
+      required: true
+
+  - type: input
+    id: source-url
+    attributes:
+      label: Supporting Reference URL
+      description: Provide a public source link if available.
+      placeholder: "https://official-source.gov.in/..."
+    validations:
+      required: false
+
+  # DOCUMENTATION AUDIENCE
+  - type: dropdown
     id: audience
     attributes:
-      label: Affected Audience
-      description: Select all relevant audiences.
+      label: Intended Documentation Audience
+      description: Who will benefit from this documentation change?
       options:
-        - label: Students
-        - label: Parents and Guardians
-        - label: Educational Institutions
-        - label: Developers
-        - label: Contributors
-        - label: Administrators
-        - label: Job Seekers
-        - label: Employers and Recruiters
-        - label: General Users
-
-  # ----------------------------------------------------------
-  # PRIORITY
-  # ----------------------------------------------------------
-
-  - type: dropdown
-    id: priority
-    attributes:
-      label: Suggested Priority
-      options:
-        - Critical -- Documentation creates a serious security or operational risk
-        - High -- Important instructions are incorrect
-        - Medium -- Information needs improvement
-        - Low -- Minor editorial correction
+        - Students and Applicants
+        - Parents and Guardians
+        - Educational Institutions
+        - General Website Visitors
+        - Developers
+        - Contributors
+        - Administrators
+        - API Integrators
+        - Multiple Audiences
+        - Other
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # REFERENCES
-  # ----------------------------------------------------------
-
-  - type: textarea
-    id: references
+  # IMPACT
+  - type: dropdown
+    id: impact
     attributes:
-      label: References
-      description: Provide reliable sources or supporting links.
-      placeholder: Add relevant references.
+      label: Documentation Impact
+      description: Estimate the impact of the current documentation problem.
+      options:
+        - Critical - May seriously mislead users about eligibility, fees, deadlines, or important procedures
+        - High - Essential instructions or important information are incorrect or missing
+        - Medium - Documentation causes confusion or incomplete understanding
+        - Low - Minor wording, formatting, or presentation issue
+        - Not sure
+    validations:
+      required: true
+
+  # REPRODUCTION
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Locate the Problem
+      description: Provide the steps to find the incorrect or missing documentation.
+      placeholder: |
+        1. Open the affected page.
+        2. Navigate to the relevant section.
+        3. Locate the incorrect statement or missing instruction.
+      render: text
     validations:
       required: false
 
-  # ----------------------------------------------------------
-  # CONTRIBUTION
-  # ----------------------------------------------------------
+  # SUGGESTED ACTION
+  - type: dropdown
+    id: suggested-action
+    attributes:
+      label: Suggested Documentation Action
+      options:
+        - Correct Existing Content
+        - Update Outdated Information
+        - Add Missing Section
+        - Create New Documentation
+        - Repair Broken Links
+        - Improve Explanation or Readability
+        - Update Code Examples
+        - Improve Formatting
+        - Add Official References
+        - Review and Verify Content
+        - Other
+    validations:
+      required: true
 
+  # CONTRIBUTION
   - type: dropdown
     id: contribution
     attributes:
-      label: Would You Like to Submit a Documentation Fix?
+      label: Would You Like to Contribute a Documentation Fix?
       options:
-        - Yes, I can submit a pull request.
-        - I can help review the correction.
-        - No, I am only reporting the issue.
+        - Yes, I can submit a pull request
+        - Yes, I can provide corrected content
+        - I can provide references only
+        - No, I am reporting the issue
+        - Not sure
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # ADDITIONAL INFORMATION
-  # ----------------------------------------------------------
+  # EVIDENCE
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Supporting Evidence
+      description: Provide public references, screenshots, document page numbers, or technical examples. Remove private information before sharing.
+      placeholder: |
+        Reference:
+        Document page:
+        Screenshot description:
+        Additional evidence:
+    validations:
+      required: false
 
+  # ADDITIONAL INFORMATION
   - type: textarea
     id: additional
     attributes:
       label: Additional Information
-      description: Include any other relevant details.
+      description: Include any other details that may help improve the documentation.
+      placeholder: Additional suggestions or context.
     validations:
       required: false
 
-  # ----------------------------------------------------------
   # CONFIRMATION
-  # ----------------------------------------------------------
-
   - type: checkboxes
     id: confirmation
     attributes:
       label: Submission Checklist
+      description: Confirm the following before submitting.
       options:
-        - label: I checked for duplicate documentation issues.
+        - label: I checked for existing documentation issues.
           required: true
-        - label: I identified the affected document.
+        - label: I identified the affected page or repository file.
           required: true
-        - label: I provided accurate information.
+        - label: I provided a clear explanation of the problem.
           required: true
-        - label: I removed confidential information.
+        - label: I provided supporting references where applicable.
           required: true
+        - label: I have not included confidential or sensitive information.
+          required: true
+        - label: I understand that the suggested correction will be reviewed before publication.
+          required: true
+
+  # CLOSING
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        **What happens next?**
+
+        1. The documentation issue will be reviewed.
+        2. The affected content and supporting references will be checked.
+        3. Academic and regulatory information will be verified against applicable official sources.
+        4. Approved corrections may be incorporated into the documentation.
+        5. Changes submitted through pull requests will undergo normal review.
+
+        **Documentation quality policy**
+
+        - Admission information must be associated with the correct academic session.
+        - Historical information must not be presented as current.
+        - Technical instructions must be checked against the supported application version.
+        - Official references should be preferred over unverified third-party claims.
+        - A reported correction does not automatically change published content.

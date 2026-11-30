@@ -1,57 +1,448 @@
-name: Performance Issue
-description: Report slow loading, high resource usage, or performance regressions.
+
+# ============================================================
+# MEDORBITS -- PERFORMANCE REPORT FORM
+# File: .github/ISSUE_TEMPLATE/performance_report.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Report website, API, database, and application performance
+#   problems.
+# ============================================================
+
+name: Performance Report
+description: Report slow page loading, API latency, high resource usage, or other performance problems.
 title: "[PERFORMANCE]: "
 labels:
   - performance
   - needs-triage
 
 body:
-  - type: dropdown
-    id: component
+  # INTRODUCTION
+  - type: markdown
     attributes:
-      label: Affected component
+      value: |
+        ## MedOrbits - Performance Report
+
+        Thank you for helping improve MedOrbits performance.
+
+        Use this form to report:
+        - Slow page loading or navigation
+        - Poor mobile performance
+        - High CPU or memory consumption
+        - Slow API responses
+        - Database query delays
+        - Large assets or excessive network requests
+        - Layout shifts, rendering delays, or interaction lag
+        - PWA and offline performance problems
+
+        **Before submitting:**
+        - Search existing issues for duplicates.
+        - Provide reproducible steps and measurable observations where possible.
+        - Include browser, device, and network information.
+        - Remove passwords, tokens, cookies, personal information, and private logs.
+        - Never upload confidential applicant records or private database information.
+
+  # PERFORMANCE CATEGORY
+  - type: dropdown
+    id: category
+    attributes:
+      label: Performance Issue Category
+      description: Select the area experiencing performance problems.
       options:
-        - Website
-        - API
-        - Database
-        - Search
-        - Authentication
-        - Images / Assets
-        - PWA
+        - Initial Page Load
+        - Page Navigation
+        - Slow Rendering
+        - Layout Shifts
+        - Interaction Delays
+        - JavaScript Execution
+        - API Response Time
+        - Database Query Performance
+        - Server Response Time
+        - Image and Media Loading
+        - CSS and Asset Loading
+        - Large Bundle Size
+        - Memory Consumption
+        - CPU Utilization
+        - Mobile Performance
+        - PWA and Offline Performance
+        - Search Performance
+        - File Upload and Download
+        - Authentication Performance
+        - Third-party Integration
         - Other
     validations:
       required: true
 
-  - type: input
-    id: location
+  # AFFECTED MODULE
+  - type: dropdown
+    id: module
     attributes:
-      label: Page or endpoint
+      label: Affected Module
+      description: Select the relevant MedOrbits component.
+      options:
+        - Homepage
+        - Education and Courses
+        - MBBS Admissions
+        - BDS Admissions
+        - BAMS / BUMS / AYUSH
+        - Paramedical Courses
+        - Colleges and Universities
+        - Entrance Examinations
+        - Scholarships
+        - Jobs and Recruitment
+        - User Registration and Login
+        - User Dashboard
+        - Admin Dashboard
+        - Search and Filters
+        - API and Backend
+        - Database
+        - Payments
+        - Documents and File Uploads
+        - Notifications
+        - PWA and Offline Mode
+        - Mobile Interface
+        - Entire Website
+        - Other
     validations:
       required: true
 
+  # ISSUE SUMMARY
   - type: textarea
-    id: description
+    id: summary
     attributes:
-      label: Performance problem
+      label: Performance Problem Summary
+      description: Describe the performance problem and its visible impact.
+      placeholder: |
+        Example:
+        The homepage takes approximately 8 seconds to become usable
+        on a mobile connection.
     validations:
       required: true
 
+  # AFFECTED URL
   - type: input
-    id: timing
+    id: affected-url
     attributes:
-      label: Observed response or loading time
-      placeholder: "Example: 5 seconds"
+      label: Affected Page or API Endpoint
+      description: Provide a public URL or sanitized API route.
+      placeholder: "https://medorbits.in/ or /api/example"
+    validations:
+      required: true
 
+  # EXPECTED PERFORMANCE
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Performance
+      description: Describe the expected loading time or behaviour, if known.
+      placeholder: |
+        Example:
+        The page should become usable within a reasonable time
+        under the same test conditions.
+    validations:
+      required: false
+
+  # ACTUAL PERFORMANCE
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Performance
+      description: Describe the observed delay, slowdown, or resource usage.
+      placeholder: |
+        Example:
+        - Initial load: approximately 8 seconds
+        - Navigation delay: approximately 3 seconds
+        - API response: approximately 2 seconds
+    validations:
+      required: true
+
+  # REPRODUCTION STEPS
   - type: textarea
     id: reproduction
     attributes:
-      label: Steps to reproduce
+      label: Steps to Reproduce
+      description: Provide the steps and conditions needed to reproduce the problem.
+      placeholder: |
+        1. Open the affected page.
+        2. Use the specified device and network.
+        3. Perform the relevant action.
+        4. Measure or observe the delay.
+      render: text
     validations:
       required: true
 
+  # FREQUENCY
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Reproduction Frequency
+      options:
+        - Always
+        - Frequently
+        - Sometimes
+        - Rarely
+        - Only during peak traffic
+        - Only on specific devices
+        - Unable to determine
+    validations:
+      required: true
+
+  # IMPACT
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Performance Impact
+      description: Select the observed user impact.
+      options:
+        - Critical - Application or essential functionality becomes unusable
+        - High - Major delays significantly affect user experience
+        - Medium - Noticeable delays or degraded functionality
+        - Low - Minor performance degradation
+        - Not sure
+    validations:
+      required: true
+
+  # CORE WEB VITALS
+  - type: markdown
+    attributes:
+      value: |
+        ### Core Web Vitals (Optional)
+
+        If available, provide measurements from PageSpeed Insights, Lighthouse, or Chrome DevTools.
+
+        Current Core Web Vitals metrics:
+        - **LCP:** Largest Contentful Paint
+        - **INP:** Interaction to Next Paint
+        - **CLS:** Cumulative Layout Shift
+
+        Reference thresholds:
+        - LCP: Good at 2.5 seconds or less.
+        - INP: Good at 200 milliseconds or less.
+        - CLS: Good at 0.1 or less.
+
+        These are assessment thresholds, not guaranteed performance targets for every test environment.
+
+  - type: input
+    id: lcp
+    attributes:
+      label: LCP Measurement
+      placeholder: "e.g. 3.2 seconds"
+    validations:
+      required: false
+
+  - type: input
+    id: inp
+    attributes:
+      label: INP Measurement
+      placeholder: "e.g. 250 milliseconds"
+    validations:
+      required: false
+
+  - type: input
+    id: cls
+    attributes:
+      label: CLS Measurement
+      placeholder: "e.g. 0.15"
+    validations:
+      required: false
+
+  - type: input
+    id: ttfb
+    attributes:
+      label: TTFB Measurement
+      description: Time to First Byte, if available.
+      placeholder: "e.g. 800 milliseconds"
+    validations:
+      required: false
+
+  # NETWORK CONDITIONS
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network Connection
+      options:
+        - Wi-Fi
+        - 4G
+        - 5G
+        - 3G
+        - Ethernet
+        - Slow or Unstable Connection
+        - Offline
+        - Unknown
+    validations:
+      required: false
+
+  # DEVICE INFORMATION
+  - type: input
+    id: device
+    attributes:
+      label: Device and Model
+      placeholder: "e.g. iPhone, Samsung Galaxy, Desktop PC"
+    validations:
+      required: false
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and Version
+      placeholder: "Chrome, Safari, Firefox, Edge"
+    validations:
+      required: false
+
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating System
+      placeholder: "Windows, macOS, Android, iOS, Linux"
+    validations:
+      required: false
+
+  # ENVIRONMENT
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Production
+        - Staging
+        - Preview Deployment
+        - Local Development
+        - GitHub Actions / CI
+        - Other
+    validations:
+      required: true
+
+  # TECHNICAL AREA
+  - type: dropdown
+    id: technical-area
+    attributes:
+      label: Suspected Technical Area
+      description: Select the component you believe may be responsible. Choose Unknown if unsure.
+      options:
+        - Frontend Rendering
+        - JavaScript
+        - CSS and Styling
+        - Image Optimization
+        - API and Backend
+        - Node.js / Express
+        - Database Queries
+        - PostgreSQL / MySQL
+        - Caching
+        - CDN and Cloudflare
+        - Render / Hosting
+        - Network and DNS
+        - Third-party Services
+        - Build and Deployment
+        - Unknown
+        - Other
+    validations:
+      required: false
+
+  # TESTING TOOLS
+  - type: dropdown
+    id: testing-tool
+    attributes:
+      label: Testing Tool Used
+      description: Select the tool used to identify the performance problem.
+      multiple: true
+      options:
+        - Google PageSpeed Insights
+        - Lighthouse
+        - Chrome DevTools
+        - WebPageTest
+        - GTmetrix
+        - Browser Performance Profiler
+        - Network Inspector
+        - Server Logs
+        - API Testing Tool
+        - Database Query Analyzer
+        - Other
+        - No Tool Used
+    validations:
+      required: false
+
+  # EVIDENCE
   - type: textarea
     id: evidence
     attributes:
-      label: Performance measurements
-      description: Remove personal and confidential information.
+      label: Performance Evidence
+      description: |
+        Include relevant sanitized measurements, Lighthouse results,
+        screenshots, or performance traces.
+
+        Remove credentials, cookies, private URLs, and personal information.
+      placeholder: |
+        Test report URL:
+        Lighthouse score:
+        Network observations:
+        Additional measurements:
+    validations:
+      required: false
+
+  # LOGS
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Errors
+      description: Include sanitized browser console, API, or server logs if applicable.
       render: text
+      placeholder: Paste sanitized logs here.
+    validations:
+      required: false
+
+  # RECENT CHANGES
+  - type: textarea
+    id: recent-changes
+    attributes:
+      label: Recent Changes or Related Issues
+      description: Mention recent deployments, dependency updates, configuration changes, or related issues if known.
+      placeholder: |
+        Recent deployment:
+        Related issue:
+        Recent dependency update:
+    validations:
+      required: false
+
+  # ADDITIONAL INFORMATION
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Information
+      description: Add any other relevant technical details.
+      placeholder: Additional observations or recommendations.
+    validations:
+      required: false
+
+  # CONFIRMATION
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Submission Checklist
+      description: Confirm the following before submitting.
+      options:
+        - label: I searched existing issues for similar performance problems.
+          required: true
+        - label: I provided reproducible steps and accurate observations.
+          required: true
+        - label: I removed credentials, tokens, cookies, and sensitive information.
+          required: true
+        - label: I have not included private user records or confidential system information.
+          required: true
+        - label: I understand that this GitHub issue may be publicly visible.
+          required: true
+
+  # CLOSING
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        **What happens next?**
+
+        1. The performance report will be reviewed.
+        2. The affected module and severity will be assessed.
+        3. The team may request additional measurements.
+        4. Investigation may include frontend profiling, API monitoring, database analysis, and infrastructure checks.
+        5. A fix or optimization may be submitted through a pull request.
+
+        Performance measurements can vary with device, browser, network, geographic location, cache state, and server load. Reports will be evaluated in their testing context.

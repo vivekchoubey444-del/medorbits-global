@@ -2,49 +2,60 @@
 # ============================================================
 # MEDORBITS -- GITHUB ISSUE TEMPLATE CONFIGURATION
 # File: .github/ISSUE_TEMPLATE/config.yml
-# Purpose: Configure issue creation and contact options
+# Version: 3.0.0
+#
+# Purpose:
+#   Configure issue creation, contact links and blank issues.
 # ============================================================
 
 blank_issues_enabled: false
 
 contact_links:
-
   # ----------------------------------------------------------
   # GENERAL SUPPORT
   # ----------------------------------------------------------
-
   - name: MedOrbits Support
-    url: https://medorbits.in
-    about: Visit the official MedOrbits website for assistance and information.
+    url: https://medorbits.in/
+    about: Get general assistance with MedOrbits services, website access, and technical questions.
 
   # ----------------------------------------------------------
   # SECURITY REPORTING
   # ----------------------------------------------------------
-
   - name: Report a Security Vulnerability
     url: https://github.com/vivekchoubey444-del/MedOrbits/security/advisories/new
-    about: Report security vulnerabilities privately. Do not disclose sensitive details in public issues.
+    about: Privately report security vulnerabilities, exposed credentials, or potential security risks. Do not create public issues for security reports.
+
+  # ----------------------------------------------------------
+  # ACCESSIBILITY
+  # ----------------------------------------------------------
+  - name: Accessibility Assistance
+    url: https://github.com/vivekchoubey444-del/MedOrbits/issues/new?template=accessibility_issue.yml
+    about: Report accessibility barriers involving keyboard navigation, screen readers, contrast, forms, and assistive technologies.
 
   # ----------------------------------------------------------
   # DOCUMENTATION
   # ----------------------------------------------------------
-
-  - name: Documentation
-    url: https://github.com/vivekchoubey444-del/MedOrbits
-    about: Review repository documentation before opening an issue.
-
-  # ----------------------------------------------------------
-  # FEATURE DISCUSSION
-  # ----------------------------------------------------------
-
-  - name: Feature Discussions
-    url: https://github.com/vivekchoubey444-del/MedOrbits/discussions
-    about: Discuss ideas, improvements and future MedOrbits features.
+  - name: Documentation and Admission Information
+    url: https://medorbits.in/
+    about: Visit MedOrbits for educational resources, admission information, courses, and documentation.
 
   # ----------------------------------------------------------
   # CONTRIBUTION GUIDELINES
   # ----------------------------------------------------------
-
   - name: Contribution Guidelines
-    url: https://github.com/vivekchoubey444-del/MedOrbits/blob/main/CONTRIBUTING.md
-    about: Read contribution requirements before submitting changes.
+    url: https://github.com/vivekchoubey444-del/MedOrbits/blob/main/.github/CONTRIBUTING.md
+    about: Read the contribution guidelines before submitting code changes or pull requests.
+
+  # ----------------------------------------------------------
+  # SUPPORT POLICY
+  # ----------------------------------------------------------
+  - name: Support Policy
+    url: https://github.com/vivekchoubey444-del/MedOrbits/blob/main/.github/SUPPORT.md
+    about: Understand supported assistance channels, reporting expectations, and project support policies.
+
+  # ----------------------------------------------------------
+  # SECURITY POLICY
+  # ----------------------------------------------------------
+  - name: Security Policy
+    url: https://github.com/vivekchoubey444-del/MedOrbits/blob/main/.github/SECURITY.md
+    about: Review supported versions, responsible disclosure, and private vulnerability reporting.

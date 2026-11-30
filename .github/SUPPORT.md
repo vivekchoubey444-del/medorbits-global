@@ -1,129 +1,360 @@
 
-# MedOrbits — Support Guide
+# MedOrbits — Support and Assistance
 
-Welcome to **MedOrbits**, an education and career guidance platform for exploring courses, colleges, medical admissions, scholarships, study-abroad opportunities, and career pathways.
+Welcome to **MedOrbits**.
 
-This guide explains how to find help, report problems, and request improvements.
+We are committed to providing reliable assistance for users, contributors, students, and visitors using the MedOrbits platform.
 
-## 1. Choose the Right Support Channel
+This document explains how to obtain support, report technical problems, request guidance, and communicate with the project maintainers.
 
-| Support need | Recommended channel |
-| — | — |
-| Bug or unexpected website behavior | [Report a Bug](../../issues/new?template=bug_report.yml) |
-| New feature or improvement | [Request a Feature](../../issues/new?template=feature_request.yml) |
-| General questions or community discussion | [GitHub Discussions](../../discussions) |
-| Security vulnerability | Use the private reporting instructions in [SECURITY.md](SECURITY.md) |
-| Project documentation | [Repository README](../README.md) |
-| Website access | [MedOrbits Website](https://medorbits.in) |
+—
 
-Availability of GitHub Discussions and private security reporting depends on the repository’s settings and permissions.
+## 1. About MedOrbits
 
-## 2. Website and Technical Support
+MedOrbits is an education, admissions, and career guidance platform.
 
-When reporting a technical problem, include:
+Our platform aims to provide resources and assistance relating to:
 
+- Educational institutions and universities.
+- MBBS, BDS, BAMS, and other academic courses.
+- Admission processes and eligibility information.
+- Entrance examinations.
+- Scholarships and educational opportunities.
+- Career guidance and employment resources.
+- Recruitment and professional development.
+- Digital education and information services.
+
+**Official website:** https://medorbits.in
+
+**GitHub repository:** https://github.com/vivekchoubey444-del/MedOrbits
+
+—
+
+## 2. Choose the Right Support Channel
+
+Please select the appropriate channel before submitting your request.
+
+| Support category | Recommended channel |
+|—|—|
+| Website problems | GitHub Issues |
+| Technical bugs | GitHub Issues |
+| Feature requests | GitHub Issues |
+| Development questions | GitHub Discussions, if enabled |
+| Contribution assistance | `CONTRIBUTING.md` |
+| Security vulnerabilities | `SECURITY.md` |
+| Admission guidance | Official MedOrbits website contact channel |
+| General enquiries | Official website contact channel |
+
+Do not publish personal documents, passwords, payment information, or confidential application details in public GitHub issues.
+
+—
+
+## 3. Technical Support
+
+For technical problems involving the website or repository, provide:
+
+- A descriptive issue title.
 - The affected page or feature.
-- The steps needed to reproduce the problem.
-- What you expected to happen.
-- What actually happened.
-- Your browser and operating system, if relevant.
-- Screenshots or error messages with sensitive information removed.
+- Your browser and operating system.
+- Steps to reproduce the problem.
+- Expected behavior.
+- Actual behavior.
+- Relevant error messages.
+- Screenshots, if appropriate.
 
-Do not include passwords, authentication tokens, private documents, payment details, or other confidential information.
+### Example
 
-For website layout problems, mention whether the issue occurs on mobile, tablet, desktop, or an installed Progressive Web App (PWA).
+**Title:** Admission search page is not loading
 
-## 3. Education and Admissions Information
+**Problem:**  
+The admission search page displays a loading indicator indefinitely.
 
-MedOrbits provides education-related information and guidance. Admission rules, eligibility criteria, fees, counselling schedules, scholarship deadlines, and institutional requirements can change.
+**Steps to reproduce:**
+1. Open the MedOrbits website.
+2. Navigate to the admission search page.
+3. Enter a search term.
+4. Submit the search.
 
-Before making an important decision:
+**Expected behavior:**  
+Relevant admission results should appear.
 
-1. Check the relevant institution’s official website.
-2. Verify current eligibility and documentation requirements.
-3. Confirm application dates, fees, and counselling procedures with the responsible authority.
-4. Check whether published information applies to your course, category, location, and admission year.
+**Actual behavior:**  
+The page remains in a loading state.
 
-MedOrbits content should not be treated as a substitute for official admission notifications or professional legal, financial, or immigration advice.
+**Environment:**  
+Browser: Chrome  
+Device: Desktop  
+Operating system: Windows
 
-Never publish application numbers, identity documents, medical records, or other sensitive personal information in public GitHub issues.
+Please remove personal information and credentials from screenshots and logs before sharing them.
 
-## 4. Reporting a Bug
+—
 
-Use the repository’s Bug Report issue form when you encounter a reproducible defect.
+## 4. Website and Account Assistance
 
-Examples include:
+For website-related assistance, describe:
 
-- A page does not load correctly.
-- Search results are incorrect or missing.
-- A form fails to submit.
-- Internal links lead to missing pages.
-- Mobile layouts overflow or become unusable.
-- Offline functionality does not behave as expected.
-- An API returns an unexpected error.
+- The page or feature involved.
+- Whether you can reproduce the issue.
+- Whether the issue affects one device or multiple devices.
+- Any visible error message.
+- The approximate time the issue occurred.
 
-Search existing issues before creating a new report. If a related issue already exists, add relevant information there when appropriate.
+For account-related problems, do not share your password, one-time password, authentication token, or recovery codes.
 
-## 5. Suggesting a Feature
+MedOrbits representatives should never need your account password to investigate a support request.
 
-Use the Feature Request issue form for proposed improvements, such as:
+—
 
-- Better course and college filters.
-- Improved scholarship discovery.
-- Additional language support.
-- Accessibility enhancements.
-- Better mobile navigation.
-- Improvements to offline access.
-- New career guidance or recruitment capabilities.
+## 5. Admissions and Education Support
 
-Explain the problem, the intended users, the proposed solution, and the expected benefit.
+MedOrbits provides educational information and admission-related guidance.
 
-Feature requests are reviewed by maintainers; submission does not guarantee implementation.
+Support topics may include:
 
-## 6. Security and Privacy
+- Course selection.
+- College and university information.
+- Eligibility requirements.
+- NEET UG and other entrance examinations.
+- Counselling procedures.
+- Admission documentation.
+- Fee structure information.
+- Scholarships.
+- Career pathways.
 
-**Do not report exploitable vulnerabilities in public issues.**
+### Information to include in an admission enquiry
 
-Follow the private vulnerability-reporting instructions in the repository’s `SECURITY.md` file or use the repository’s Security tab if private reporting is available.
+For a general enquiry, provide only the information necessary to understand your question.
 
-For all support requests:
+Examples:
 
-- Do not share passwords or access tokens.
-- Do not upload private identity or educational documents.
-- Do not publish personal information belonging to students, applicants, employees, or other users.
-- Redact confidential information from screenshots, logs, and example data.
+- Course of interest.
+- Academic session.
+- Entrance examination.
+- General eligibility question.
+- Preferred state or institution.
+- The specific admission rule you need clarified.
 
-If a credential has been exposed, revoke or rotate it immediately.
+Do not publish or send sensitive personal documents through public channels.
 
-## 7. GitHub Repository Support
+### Important admission disclaimer
 
-For questions about contributing code, project structure, development setup, tests, and pull requests, consult:
+Admission rules, seat availability, eligibility criteria, counselling schedules, fees, and institutional policies may change.
 
-- [Contribution Guidelines](CONTRIBUTING.md)
-- [Repository README](../README.md)
-- [Open Issues](../../issues)
-- [Pull Requests](../../pulls)
+Always verify important admission decisions through the relevant official authorities, counselling bodies, universities, medical colleges, and regulatory institutions.
 
-Please provide a minimal, reproducible example when requesting help with code or configuration.
+MedOrbits does not guarantee:
 
-## 8. Response Expectations
+- Admission to any institution.
+- A particular seat or quota.
+- A particular examination result.
+- Relaxation of eligibility criteria.
+- Scholarships or financial assistance.
+- Employment or placement.
 
-Support requests are reviewed according to availability, severity, reproducibility, and project priorities.
+Any admission or career guidance is subject to applicable official rules and institutional decisions.
 
-- Critical outages and credible security concerns require appropriate prioritization.
-- Reproducible bugs with clear steps are easier to investigate.
-- Feature requests may require discussion before implementation.
-- Duplicate, incomplete, or out-of-scope requests may be redirected or closed.
+—
 
-No response time or resolution deadline is guaranteed unless the maintainers explicitly publish one.
+## 6. Report a Bug or Request a Feature
 
-## 9. Contact and Official Links
+Use the repository’s GitHub Issues section:
 
-- **Website:** https://medorbits.in
-- **Repository:** https://github.com/vivekchoubey366-dot/medorbits-global
-- **Issues:** [GitHub Issues](../../issues)
-- **Discussions:** [GitHub Discussions](../../discussions)
+https://github.com/vivekchoubey444-del/MedOrbits/issues
 
-Use the repository’s current issue and security settings to confirm which support channels are available.
+Before opening a new issue:
 
-Thank you for helping make MedOrbits more reliable, accessible, secure, and useful.
+1. Search existing issues.
+2. Check whether the issue has already been reported.
+3. Use a clear title.
+4. Provide sufficient reproduction details.
+5. Select the appropriate issue category, if available.
+
+Feature requests should explain:
+
+- The problem.
+- The proposed solution.
+- Who would benefit.
+- Expected functionality.
+- Relevant examples or references.
+
+Avoid submitting unrelated requests in the same issue.
+
+—
+
+## 7. Contributor Support
+
+Developers and community contributors should first review:
+
+- `CONTRIBUTING.md`
+- `CODE_OF_CONDUCT.md`
+- `README.md`
+- Relevant project documentation.
+
+Repository:
+
+https://github.com/vivekchoubey444-del/MedOrbits
+
+For contribution questions, use an existing discussion or create an issue where appropriate.
+
+Pull requests should follow the repository’s contribution and review procedures.
+
+—
+
+## 8. Security Support
+
+Security vulnerabilities must not be reported through public issues or discussions.
+
+For security-related concerns, follow:
+
+[`SECURITY.md`](SECURITY.md)
+
+Use GitHub private vulnerability reporting when enabled.
+
+Examples of security issues include:
+
+- Unauthorized account access.
+- Authentication bypass.
+- Data exposure.
+- Insecure API endpoints.
+- Privilege escalation.
+- Exposed credentials.
+- Unauthorized document access.
+
+Do not attempt unauthorized testing of production services.
+
+—
+
+## 9. Privacy and Personal Information
+
+Please protect your personal information when requesting assistance.
+
+Never publish:
+
+- Passwords or OTPs.
+- API keys or access tokens.
+- Bank account information.
+- Payment card details.
+- Government identification numbers.
+- Private admission documents.
+- Personal academic certificates.
+- Confidential application records.
+- Other people’s personal information.
+
+Use an approved private communication channel for sensitive matters.
+
+Only submit documents when they are genuinely necessary and through an officially designated, secure submission process.
+
+—
+
+## 10. Support Expectations
+
+We aim to handle support requests professionally and transparently.
+
+The following are service goals, not guaranteed response times.
+
+| Request type | Target acknowledgment |
+|—|—|
+| General enquiries | Within 3 business days |
+| Technical issues | Within 3 business days |
+| Bug reports | Within 3 business days |
+| Feature requests | Within 7 business days |
+| Contributor questions | Within 5 business days |
+| Security reports | As described in `SECURITY.md` |
+
+Actual response times may vary depending on request complexity, availability, and operational capacity.
+
+Submitting a request does not guarantee an immediate resolution.
+
+—
+
+## 11. Unacceptable Support Requests
+
+Support channels must not be used for:
+
+- Harassment or abusive communication.
+- Spam or unsolicited advertising.
+- Fraudulent admission claims.
+- Requests to bypass official eligibility requirements.
+- Unauthorized access requests.
+- Sharing malicious files or links.
+- Impersonating institutions or government authorities.
+- Submitting false information.
+- Publishing other people’s confidential information.
+
+Such requests may be moderated or closed in accordance with the Code of Conduct.
+
+—
+
+## 12. Official Resources
+
+| Resource | Link |
+|—|—|
+| MedOrbits website | https://medorbits.in |
+| GitHub repository | https://github.com/vivekchoubey444-del/MedOrbits |
+| GitHub Issues | https://github.com/vivekchoubey444-del/MedOrbits/issues |
+| GitHub Discussions | https://github.com/vivekchoubey444-del/MedOrbits/discussions |
+| Contribution guidelines | `CONTRIBUTING.md` |
+| Code of Conduct | `CODE_OF_CONDUCT.md` |
+| Security policy | `SECURITY.md` |
+
+GitHub Discussions must be enabled in repository settings before using that channel.
+
+—
+
+## 13. Frequently Asked Questions
+
+### Where can I report a website bug?
+
+Use the GitHub Issues section and provide steps to reproduce the problem.
+
+### Where can I ask an admission-related question?
+
+Use the official MedOrbits website contact channel. Verify admission rules with the relevant official authority.
+
+### Can MedOrbits guarantee an MBBS admission?
+
+No. Admission depends on applicable eligibility criteria, examination results, counselling procedures, seat availability, and official institutional decisions.
+
+### Where should I report a security vulnerability?
+
+Follow `SECURITY.md` and use private vulnerability reporting when enabled.
+
+### Can I contribute to MedOrbits?
+
+Yes. Review `CONTRIBUTING.md` before submitting a pull request.
+
+### How long will support take?
+
+We aim to acknowledge requests within the targets described above. Actual response times may vary.
+
+—
+
+## 14. Feedback and Continuous Improvement
+
+We welcome constructive feedback that helps improve:
+
+- Website usability.
+- Educational information quality.
+- Accessibility.
+- Platform performance.
+- Admission resources.
+- Documentation.
+- Developer experience.
+- Security and reliability.
+
+Please provide clear and respectful feedback through the appropriate support channel.
+
+—
+
+## 15. Final Message
+
+Thank you for using and supporting MedOrbits.
+
+Our objective is to make educational information, admission guidance, and career resources more accessible, accurate, and useful.
+
+**MedOrbits — Education, Admissions & Career Guidance.**
+
+Website: https://medorbits.in
+
+Repository: https://github.com/vivekchoubey444-del/MedOrbits

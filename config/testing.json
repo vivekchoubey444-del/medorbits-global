@@ -1,32 +1,75 @@
+
 {
   "server": {
     "host": "127.0.0.1",
     "port": 0,
-    "trustProxy": 0
+    "trustProxy": 0,
+    "requestTimeoutMs": 10000,
+    "headersTimeoutMs": 12000,
+    "keepAliveTimeoutMs": 1000
   },
   "cors": {
     "allowedOrigins": [],
-    "allowCredentials": false
+    "allowCredentials": false,
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS"
+    ]
   },
   "rateLimit": {
+    "enabled": false,
     "windowMs": 900000,
-    "max": 1000
+    "max": 1000,
+    "standardHeaders": false,
+    "legacyHeaders": false
   },
   "database": {
-    "connectionLimit": 10,
-    "connectTimeoutMs": 10000
+    "connectionLimit": 2,
+    "connectTimeoutMs": 5000,
+    "acquireTimeoutMs": 5000,
+    "idleTimeoutMs": 1000,
+    "synchronize": false,
+    "migrationsRun": false,
+    "dropSchema": false
   },
   "session": {
-    "ttlMs": 86400000
+    "ttlMs": 3600000,
+    "secure": false,
+    "httpOnly": true,
+    "sameSite": "lax",
+    "resave": false,
+    "saveUninitialized": false
   },
   "features": {
     "ai": false,
     "email": false,
-    "payments": false
+    "payments": false,
+    "externalStorage": false,
+    "analytics": false
+  },
+  "security": {
+    "forceHttps": false,
+    "helmet": true,
+    "disablePoweredBy": true,
+    "rejectInvalidHost": true
   },
   "logging": {
-    "level": "silent"
+    "level": "silent",
+    "format": "json",
+    "redactSensitiveFields": true
   },
-  "environment": "testing",
-  "_note": "Non-secret defaults only. Secrets come from environment variables or the deployment secrets manager."
+  "testing": {
+    "enabled": true,
+    "mockExternalServices": true,
+    "allowRealPayments": false,
+    "allowRealEmails": false,
+    "allowProductionDatabase": false,
+    "cleanupAfterTests": true
+  },
+  "environment": "test",
+  "_note": "Isolated non-secret test defaults. Use dedicated test databases and test credentials. Never connect automated tests to production services. Security and testing flags require explicit implementation."
 }

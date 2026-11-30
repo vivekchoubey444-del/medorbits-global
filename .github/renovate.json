@@ -1,3 +1,4 @@
+
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "MedOrbits dependency automation and software supply-chain maintenance",
@@ -6,8 +7,7 @@
     "config:recommended",
     ":dependencyDashboard",
     ":semanticCommits",
-    ":separateMajorReleases",
-    ":enablePreCommit"
+    ":separateMajorReleases"
   ],
 
   "timezone": "Asia/Kolkata",
@@ -28,6 +28,7 @@
     "dependencies",
     "automated"
   ],
+
   "assigneesFromCodeOwners": true,
 
   "semanticCommitType": "chore",
@@ -72,16 +73,19 @@
 
   "packageRules": [
     {
-      "description": "Group npm production dependencies",
-      "matchManagers": ["npm"],
-      "matchFileNames": ["**/package.json"],
-      "matchDepTypes": ["dependencies"],
+      "description": "Group npm production dependency minor and patch updates",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "**/package.json"
+      ],
+      "matchDepTypes": [
+        "dependencies"
+      ],
       "matchUpdateTypes": [
         "minor",
-        "patch",
-        "pin",
-        "pinDigest",
-        "digest"
+        "patch"
       ],
       "groupName": "MedOrbits production dependencies",
       "addLabels": [
@@ -91,16 +95,19 @@
       "automerge": false
     },
     {
-      "description": "Group npm development dependencies",
-      "matchManagers": ["npm"],
-      "matchFileNames": ["**/package.json"],
-      "matchDepTypes": ["devDependencies"],
+      "description": "Group npm development dependency minor and patch updates",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "**/package.json"
+      ],
+      "matchDepTypes": [
+        "devDependencies"
+      ],
       "matchUpdateTypes": [
         "minor",
-        "patch",
-        "pin",
-        "pinDigest",
-        "digest"
+        "patch"
       ],
       "groupName": "MedOrbits development dependencies",
       "addLabels": [
@@ -110,8 +117,10 @@
       "automerge": false
     },
     {
-      "description": "Group GitHub Actions updates",
-      "matchManagers": ["github-actions"],
+      "description": "Group GitHub Actions minor, patch and digest updates",
+      "matchManagers": [
+        "github-actions"
+      ],
       "matchUpdateTypes": [
         "minor",
         "patch",
@@ -126,96 +135,7 @@
       "automerge": false
     },
     {
-      "description": "Group Python dependencies",
-      "matchManagers": [
-        "pip_requirements",
-        "pep621",
-        "poetry",
-        "pipenv"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "MedOrbits Python dependencies",
-      "addLabels": [
-        "python",
-        "dependencies"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Group Java Maven dependencies",
-      "matchManagers": ["maven"],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "MedOrbits Java Maven dependencies",
-      "addLabels": [
-        "java",
-        "maven"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Group Gradle dependencies",
-      "matchManagers": ["gradle"],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "MedOrbits Gradle dependencies",
-      "addLabels": [
-        "java",
-        "gradle"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Group C and C++ Conan dependencies",
-      "matchManagers": ["conan"],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "MedOrbits C++ dependencies",
-      "addLabels": [
-        "cpp",
-        "conan"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Group Rust dependencies",
-      "matchManagers": ["cargo"],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "MedOrbits Rust dependencies",
-      "addLabels": [
-        "rust",
-        "dependencies"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Group Go dependencies",
-      "matchManagers": ["gomod"],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "MedOrbits Go dependencies",
-      "addLabels": [
-        "go",
-        "dependencies"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Group Docker image updates",
+      "description": "Group Docker image and digest updates",
       "matchManagers": [
         "dockerfile",
         "docker-compose"
@@ -234,8 +154,10 @@
       "automerge": false
     },
     {
-      "description": "Keep major upgrades separate for manual review",
-      "matchUpdateTypes": ["major"],
+      "description": "Keep major dependency upgrades separate for manual review",
+      "matchUpdateTypes": [
+        "major"
+      ],
       "addLabels": [
         "breaking-change",
         "review-required"
@@ -244,7 +166,9 @@
     },
     {
       "description": "Require manual review for lockfile maintenance",
-      "matchUpdateTypes": ["lockFileMaintenance"],
+      "matchUpdateTypes": [
+        "lockFileMaintenance"
+      ],
       "addLabels": [
         "dependencies",
         "lockfile",

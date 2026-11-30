@@ -2,8 +2,10 @@
 # ============================================================
 # MEDORBITS -- CONTINUOUS INTEGRATION
 # File: .github/workflows/ci.yml
+# Release: 1.1.0
 # Purpose: Repository validation, tests, security and reporting
-# Runtime: Node.js 20+ | Python 3.10+ | Bash
+# Runtime: Node.js 22+ | Python 3.12+ | Bash
+# Platform: GitHub Actions
 # ============================================================
 
 name: MedOrbits CI
@@ -37,6 +39,7 @@ env:
   CI: "true"
   NODE_ENV: test
   FORCE_COLOR: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
 
@@ -70,6 +73,12 @@ jobs:
             "package-lock.json"
             ".github/workflows"
             ".github/scripts"
+            "config"
+            "config/env.schema.js"
+            "config/env.schema.json"
+            "config/development.json"
+            "config/production.json"
+            "config/env.schema.js"
           )
 
           for path in "${required_paths[@]}"; do
@@ -97,6 +106,10 @@ jobs:
         run: |
           python .github/scripts/check-links.py
 
+      - name: Validate configuration environment schema
+        run: |
+          node config/env.schema.js
+
       - name: Test commit message validator
         shell: bash
         run: |
@@ -109,7 +122,14 @@ jobs:
   node-validation:
     name: Node.js Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - "22"
+          - "24"
 
     steps:
       - name: Checkout repository
@@ -120,7 +140,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Verify runtime
@@ -133,17 +153,30 @@ jobs:
         run: |
           set -euo pipefail
 
-          node -e "
-            const pkg = require('./package.json');
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
 
-            if (!pkg.name) {
-              throw new Error('package.json must define a package name');
-            }
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
 
-            console.log('Package:', pkg.name);
-            console.log('Version:', pkg.version || 'Not specified');
-            console.log('Node requirement:', pkg.engines?.node || 'Not specified');
-          "
+          if (!pkg.name) {
+            throw new Error("package.json must define a package name");
+          }
+
+          if (!pkg.engines?.node) {
+            throw new Error("Node.js engine requirement is missing");
+          }
+
+          if (!pkg.scripts?.test) {
+            throw new Error("A test script is required for CI");
+          }
+
+          console.log("Package:", pkg.name);
+          console.log("Version:", pkg.version || "Not specified");
+          console.log("Node requirement:", pkg.engines.node);
+          console.log("Test script: verified");
+          NODE
 
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
@@ -153,9 +186,12 @@ jobs:
         run: |
           set -euo pipefail
 
+          checked=0
+
           while IFS= read -r -d '' file; do
             echo "Checking: $file"
             node --check "$file"
+            checked=$((checked + 1))
           done < <(
             find . \
               -type d \( \
@@ -164,7 +200,8 @@ jobs:
                 -name .next -o \
                 -name dist -o \
                 -name build -o \
-                -name coverage \
+                -name coverage -o \
+                -name .turbo \
               \) -prune -o \
               -type f \( \
                 -name "*.js" -o \
@@ -172,6 +209,8 @@ jobs:
                 -name "*.mjs" \
               \) -print0
           )
+
+          echo "JavaScript files checked: $checked"
 
       - name: Validate CI JavaScript scripts
         run: |
@@ -181,8 +220,17 @@ jobs:
       - name: Run lint
         run: npm run lint --if-present
 
-      - name: Run tests
-        run: npm test --if-present
+      - name: Run configuration tests
+        run: |
+          if [[ -d config/tests ]]; then
+            node --test config/tests/*.test.js
+          else
+            echo "::error::Configuration tests directory is missing."
+            exit 1
+          fi
+
+      - name: Run application tests
+        run: npm test
 
       - name: Build application
         run: npm run build --if-present
@@ -207,6 +255,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Verify Python runtime
+        run: |
+          python --version
+
       - name: Compile Python scripts
         run: |
           python -m compileall -q .github/scripts
@@ -216,9 +268,12 @@ jobs:
         run: |
           set -euo pipefail
 
+          checked=0
+
           while IFS= read -r -d '' file; do
             echo "Checking: $file"
             python -m py_compile "$file"
+            checked=$((checked + 1))
           done < <(
             find . \
               -type d \( \
@@ -226,12 +281,14 @@ jobs:
                 -name node_modules -o \
                 -name .venv -o \
                 -name venv -o \
-                -name __pycache__ \
+                -name __pycache__ -o \
+                -name dist -o \
+                -name build \
               \) -prune -o \
               -type f -name "*.py" -print0
           )
 
-          echo "Python syntax validation completed."
+          echo "Python files checked: $checked"
 
   # ==========================================================
   # 4. SECURITY VALIDATION
@@ -240,13 +297,19 @@ jobs:
   security-validation:
     name: Security Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -257,17 +320,21 @@ jobs:
         run: |
           python .github/scripts/check-secrets.py
 
+      - name: Install dependencies for security audit
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Audit npm dependencies
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ -f package-lock.json ]]; then
-            npm audit --audit-level=high
-          else
-            echo "::error::package-lock.json is required for dependency auditing."
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::package-lock.json is required."
             exit 1
           fi
+
+          npm audit --audit-level=high
 
       - name: Check dependency report script
         run: |
@@ -299,7 +366,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Generate CI report
         env:
@@ -307,6 +374,9 @@ jobs:
           NODE_RESULT: ${{ needs.node-validation.result }}
           PYTHON_RESULT: ${{ needs.python-validation.result }}
           SECURITY_RESULT: ${{ needs.security-validation.result }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
         run: |
           node .github/scripts/ci-summary.js
 
@@ -316,6 +386,7 @@ jobs:
           needs.node-validation.result != 'success' ||
           needs.python-validation.result != 'success' ||
           needs.security-validation.result != 'success'
+        shell: bash
         run: |
           echo "::error::One or more MedOrbits CI jobs failed."
           exit 1

@@ -1,0 +1,1014 @@
+
+# ============================================================
+# MEDORBITS -- AUTOMATED REPOSITORY REPAIR
+# File: .github/workflows/repair-repository.yml
+#
+# Purpose:
+#   Detect, prepare, validate and propose safe repository fixes.
+#
+# Default mode: AUDIT ONLY
+# Apply mode: Explicit manual approval
+# Commit strategy: Pull request only
+#
+# Automatic repairs:
+#   - JSON formatting
+#   - JSON structure validation
+#   - Safe formatting normalization
+#
+# Validation:
+#   - JSON
+#   - YAML
+#   - JavaScript
+#   - Python
+#   - npm lockfile consistency
+#
+# Restrictions:
+#   - No direct push to main
+#   - No force push
+#   - No automatic npm audit fix
+#   - No major dependency upgrades
+#   - No secret modification
+# ============================================================
+
+name: MedOrbits Repository Repair
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_repairs:
+        description: "Approve safe repairs and create a pull request"
+        required: true
+        type: boolean
+        default: false
+
+  schedule:
+    - cron: "17 4 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-repository-repair-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  # ==========================================================
+  # 1. AUDIT AND PREPARE SAFE REPAIRS
+  # ==========================================================
+
+  audit:
+    name: Audit and Prepare Repository Repairs
+
+    if: github.ref_type == 'branch'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    permissions:
+      contents: read
+
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+      changed: ${{ steps.repair.outputs.changed }}
+      repair_count: ${{ steps.repair.outputs.repair_count }}
+
+    steps:
+
+      # ------------------------------------------------------
+      # CHECKOUT
+      # ------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      # ------------------------------------------------------
+      # RECORD SOURCE COMMIT
+      # ------------------------------------------------------
+
+      - name: Record source commit
+        id: source
+        run: |
+          set -Eeuo pipefail
+
+          SOURCE_SHA="$(git rev-parse HEAD)"
+
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+          echo "Source commit: $SOURCE_SHA"
+
+      # ------------------------------------------------------
+      # SET UP NODE.JS
+      # ------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+          cache: npm
+
+      # ------------------------------------------------------
+      # VERIFY REPOSITORY STRUCTURE
+      # ------------------------------------------------------
+
+      - name: Verify repository structure
+        run: |
+          set -Eeuo pipefail
+
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF_NAME"
+
+          required_directories=(
+            ".github"
+            ".github/workflows"
+          )
+
+          for directory in "${required_directories[@]}"; do
+            if [[ ! -d "$directory" ]]; then
+              echo "::error::Missing directory: $directory"
+              exit 1
+            fi
+          done
+
+          echo "Repository structure check passed."
+
+      # ------------------------------------------------------
+      # SAFE JSON REPAIR
+      # ------------------------------------------------------
+
+      - name: Normalize tracked JSON files
+        id: repair
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          class DuplicateKeyError(ValueError):
+              pass
+
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise DuplicateKeyError(
+                          f"Duplicate JSON key: {key}"
+                      )
+
+                  result[key] = value
+
+              return result
+
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-z",
+                  "--",
+                  "*.json",
+              ],
+              capture_output=True,
+              check=True,
+          )
+
+          paths = [
+              item.decode("utf-8")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          repaired = []
+          skipped = []
+
+          for name in paths:
+              path = Path(name)
+
+              # Never follow symbolic links.
+              if path.is_symlink() or not path.is_file():
+                  skipped.append((name, "Not a regular file"))
+                  continue
+
+              # Never rewrite dependency lockfiles automatically.
+              if path.name in {
+                  "package-lock.json",
+                  "npm-shrinkwrap.json",
+              }:
+                  skipped.append((name, "Lockfile protected"))
+                  continue
+
+              # Avoid unexpectedly large formatting changes.
+              if path.stat().st_size > 5 * 1024 * 1024:
+                  skipped.append((name, "File exceeds 5 MB"))
+                  continue
+
+              try:
+                  original = path.read_text(encoding="utf-8")
+
+                  data = json.loads(
+                      original,
+                      object_pairs_hook=reject_duplicates,
+                  )
+
+                  normalized = (
+                      json.dumps(
+                          data,
+                          ensure_ascii=False,
+                          indent=2,
+                          allow_nan=False,
+                      )
+                      + "\n"
+                  )
+
+                  if normalized != original:
+                      path.write_text(
+                          normalized,
+                          encoding="utf-8",
+                          newline="\n",
+                      )
+
+                      repaired.append(name)
+
+              except Exception as error:
+                  print(
+                      f"::error file={name}::{error}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+
+          print("JSON normalization completed.")
+
+          print(f"Files inspected: {len(paths)}")
+          print(f"Files repaired: {len(repaired)}")
+          print(f"Files skipped: {len(skipped)}")
+
+          for name in repaired:
+              print(f"[REPAIRED] {name}")
+
+          for name, reason in skipped:
+              print(f"[SKIPPED] {name}: {reason}")
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+
+              output.write(
+                  f"repair_count={len(repaired)}\n"
+              )
+
+              output.write(
+                  f"changed={'true' if repaired else 'false'}\n"
+              )
+          PY
+
+      # ------------------------------------------------------
+      # VALIDATE JSON
+      # ------------------------------------------------------
+
+      - name: Validate all tracked JSON files
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          class DuplicateKeyError(ValueError):
+              pass
+
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise DuplicateKeyError(
+                          f"Duplicate key: {key}"
+                      )
+
+                  result[key] = value
+
+              return result
+
+          output = subprocess.run(
+              ["git", "ls-files", "-z", "--", "*.json"],
+              capture_output=True,
+              check=True,
+          ).stdout
+
+          files = [
+              item.decode("utf-8")
+              for item in output.split(b"\0")
+              if item
+          ]
+
+          failed = []
+
+          for name in files:
+              path = Path(name)
+
+              if path.is_symlink() or not path.is_file():
+                  failed.append(name)
+                  continue
+
+              try:
+                  json.loads(
+                      path.read_text(encoding="utf-8"),
+                      object_pairs_hook=reject_duplicates,
+                  )
+
+                  print(f"[PASS] {name}")
+
+              except Exception as error:
+                  print(f"[FAIL] {name}: {error}")
+                  failed.append(name)
+
+          print(f"JSON files checked: {len(files)}")
+
+          if failed:
+              sys.exit(1)
+          PY
+
+      # ------------------------------------------------------
+      # VALIDATE YAML SYNTAX
+      # ------------------------------------------------------
+
+      - name: Validate YAML files
+        run: |
+          set -Eeuo pipefail
+
+          ruby <<'RUBY'
+          require "yaml"
+
+          files = Dir.glob(
+            "**/*.{yml,yaml}",
+            File::FNM_DOTMATCH
+          ).reject do |file|
+            file.start_with?(
+              ".git/",
+              "node_modules/",
+              "vendor/"
+            )
+          end
+
+          failed = []
+
+          files.each do |file|
+            begin
+              YAML.parse_file(file)
+              puts "[PASS] #{file}"
+            rescue StandardError => error
+              puts "[FAIL] #{file}: #{error.message}"
+              failed << file
+            end
+          end
+
+          puts "YAML files checked: #{files.length}"
+
+          exit 1 unless failed.empty?
+          RUBY
+
+      # ------------------------------------------------------
+      # VALIDATE JAVASCRIPT
+      # ------------------------------------------------------
+
+      - name: Validate JavaScript syntax
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { spawnSync } = require('node:child_process');
+
+          const excluded = new Set([
+            '.git',
+            'node_modules',
+            'vendor',
+            '.venv',
+            'venv',
+            '__pycache__',
+            'dist',
+            'build',
+            'coverage',
+            '.next'
+          ]);
+
+          const extensions = new Set([
+            '.js',
+            '.mjs',
+            '.cjs'
+          ]);
+
+          const files = [];
+
+          function walk(directory) {
+            for (const entry of fs.readdirSync(directory, {
+              withFileTypes: true
+            })) {
+              if (entry.isSymbolicLink()) continue;
+
+              if (
+                entry.isDirectory() &&
+                excluded.has(entry.name)
+              ) {
+                continue;
+              }
+
+              const file = path.join(
+                directory,
+                entry.name
+              );
+
+              if (entry.isDirectory()) {
+                walk(file);
+              } else if (
+                entry.isFile() &&
+                extensions.has(path.extname(file))
+              ) {
+                files.push(file);
+              }
+            }
+          }
+
+          walk('.');
+
+          let failed = false;
+
+          for (const file of files.sort()) {
+            const result = spawnSync(
+              process.execPath,
+              ['--check', file],
+              { encoding: 'utf8' }
+            );
+
+            if (result.status !== 0 || result.error) {
+              failed = true;
+              console.error(`[FAIL] ${file}`);
+
+              if (result.stderr) {
+                console.error(result.stderr.trim());
+              }
+
+              if (result.error) {
+                console.error(result.error.message);
+              }
+            } else {
+              console.log(`[PASS] ${file}`);
+            }
+          }
+
+          console.log(`JavaScript files checked: ${files.length}`);
+
+          if (failed) process.exit(1);
+          NODE
+
+      # ------------------------------------------------------
+      # VALIDATE PYTHON SYNTAX
+      # ------------------------------------------------------
+
+      - name: Validate Python syntax
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import ast
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          output = subprocess.run(
+              ["git", "ls-files", "-z", "--", "*.py"],
+              capture_output=True,
+              check=True,
+          ).stdout
+
+          files = [
+              item.decode("utf-8")
+              for item in output.split(b"\0")
+              if item
+          ]
+
+          failed = []
+
+          for name in files:
+              path = Path(name)
+
+              try:
+                  source = path.read_text(encoding="utf-8")
+                  ast.parse(source, filename=name)
+                  print(f"[PASS] {name}")
+
+              except Exception as error:
+                  print(f"[FAIL] {name}: {error}")
+                  failed.append(name)
+
+          print(f"Python files checked: {len(files)}")
+
+          if failed:
+              sys.exit(1)
+          PY
+
+      # ------------------------------------------------------
+      # VERIFY NPM LOCKFILE CONSISTENCY
+      # ------------------------------------------------------
+
+      - name: Validate npm lockfile consistency
+        if: ${{ hashFiles('package.json') != '' }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::package.json exists but package-lock.json is missing."
+            exit 1
+          fi
+
+          npm ci \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          echo "npm lockfile consistency check passed."
+
+      # ------------------------------------------------------
+      # REPORT DEPENDENCY VULNERABILITIES
+      # ------------------------------------------------------
+
+      - name: Audit dependencies without automatic fixes
+        if: ${{ hashFiles('package-lock.json') != '' }}
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p repair-report
+
+          set +e
+
+          npm audit --json \
+            > repair-report/npm-audit.json
+
+          AUDIT_STATUS=$?
+
+          set -e
+
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const file = 'repair-report/npm-audit.json';
+
+          if (!fs.existsSync(file)) {
+            console.log('No npm audit report generated.');
+            process.exit(0);
+          }
+
+          try {
+            const report = JSON.parse(
+              fs.readFileSync(file, 'utf8')
+            );
+
+            const counts =
+              report.metadata?.vulnerabilities || {};
+
+            console.log('Dependency security report:');
+
+            for (const level of [
+              'info',
+              'low',
+              'moderate',
+              'high',
+              'critical'
+            ]) {
+              console.log(
+                `${level}: ${counts[level] ?? 0}`
+              );
+            }
+          } catch {
+            console.log(
+              'npm audit returned a non-JSON response.'
+            );
+          }
+          NODE
+
+          echo "npm audit exit status: $AUDIT_STATUS"
+          echo "No automatic vulnerability upgrades were performed."
+
+      # ------------------------------------------------------
+      # VERIFY REPAIR SCOPE
+      # ------------------------------------------------------
+
+      - name: Verify repair scope
+        run: |
+          set -Eeuo pipefail
+
+          git diff --check
+
+          unexpected="$(
+            git diff --name-only |
+            grep -Ev '\.json$' || true
+          )"
+
+          if [[ -n "$unexpected" ]]; then
+            echo "::error::Unexpected files changed."
+
+            printf '%s\n' "$unexpected"
+
+            exit 1
+          fi
+
+          protected="$(
+            git diff --name-only |
+            grep -E '(^|/)(package-lock\.json|npm-shrinkwrap\.json)$' || true
+          )"
+
+          if [[ -n "$protected" ]]; then
+            echo "::error::Protected lockfiles were modified."
+
+            printf '%s\n' "$protected"
+
+            exit 1
+          fi
+
+          echo "Repair scope verification passed."
+
+      # ------------------------------------------------------
+      # CREATE PATCH
+      # ------------------------------------------------------
+
+      - name: Prepare repair patch
+        if: steps.repair.outputs.changed == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          git diff --binary > repair.patch
+
+          test -s repair.patch
+
+          echo "Repair patch prepared."
+
+      # ------------------------------------------------------
+      # UPLOAD REPAIR PATCH
+      # ------------------------------------------------------
+
+      - name: Upload repair patch
+        if: steps.repair.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-repository-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: repair.patch
+          if-no-files-found: error
+          retention-days: 2
+
+      # ------------------------------------------------------
+      # AUDIT SUMMARY
+      # ------------------------------------------------------
+
+      - name: Write audit summary
+        if: always()
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          CHANGED: ${{ steps.repair.outputs.changed }}
+          REPAIR_COUNT: ${{ steps.repair.outputs.repair_count }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# MedOrbits Repository Repair"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Audit | ${JOB_STATUS} |"
+            echo "| Source commit | ${SOURCE_SHA:-unknown} |"
+            echo "| Prepared changes | ${CHANGED:-unknown} |"
+            echo "| Files requiring formatting | ${REPAIR_COUNT:-unknown} |"
+            echo "| Automatic dependency upgrades | Disabled |"
+            echo "| Direct push | Disabled |"
+            echo "| Repair mode | Preview |"
+            echo
+            echo "Safe JSON formatting is prepared in the runner workspace."
+            echo "No repository changes are committed by this job."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==========================================================
+  # 2. CREATE REPAIR PULL REQUEST
+  # ==========================================================
+
+  create-repair-pr:
+    name: Create Repository Repair Pull Request
+
+    needs:
+      - audit
+
+    if: >-
+      needs.audit.result == 'success' &&
+      needs.audit.outputs.changed == 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.apply_repairs == true &&
+      github.ref_type == 'branch'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+
+      # ------------------------------------------------------
+      # CHECKOUT ORIGINAL SOURCE COMMIT
+      # ------------------------------------------------------
+
+      - name: Checkout audited source commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.audit.outputs.source_sha }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      # ------------------------------------------------------
+      # VERIFY BASE BRANCH HAS NOT CHANGED
+      # ------------------------------------------------------
+
+      - name: Verify base branch
+        env:
+          SOURCE_SHA: ${{ needs.audit.outputs.source_sha }}
+          BASE_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -Eeuo pipefail
+
+          git fetch origin "$BASE_BRANCH" --depth=1
+
+          CURRENT_SHA="$(
+            git rev-parse "origin/$BASE_BRANCH"
+          )"
+
+          if [[ "$CURRENT_SHA" != "$SOURCE_SHA" ]]; then
+            echo "::error::Base branch changed during repair."
+
+            echo "Audited commit: $SOURCE_SHA"
+            echo "Current commit: $CURRENT_SHA"
+
+            echo "Please rerun the repair workflow."
+
+            exit 1
+          fi
+
+          echo "Base branch verification passed."
+
+      # ------------------------------------------------------
+      # DOWNLOAD REPAIR PATCH
+      # ------------------------------------------------------
+
+      - name: Download repair patch
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-repository-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: repair-artifact
+
+      # ------------------------------------------------------
+      # VALIDATE PATCH
+      # ------------------------------------------------------
+
+      - name: Validate repair patch
+        run: |
+          set -Eeuo pipefail
+
+          test -s repair-artifact/repair.patch
+
+          git apply --check repair-artifact/repair.patch
+
+          echo "Repair patch is applicable."
+
+      # ------------------------------------------------------
+      # APPLY APPROVED REPAIRS
+      # ------------------------------------------------------
+
+      - name: Apply approved safe repairs
+        run: |
+          set -Eeuo pipefail
+
+          git apply repair-artifact/repair.patch
+
+          git diff --check
+
+          echo "Approved repairs applied to temporary checkout."
+
+      # ------------------------------------------------------
+      # REVALIDATE REPAIRED JSON
+      # ------------------------------------------------------
+
+      - name: Revalidate repaired JSON
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          files = subprocess.run(
+              ["git", "diff", "--name-only"],
+              capture_output=True,
+              text=True,
+              check=True,
+          ).stdout.splitlines()
+
+          failed = []
+
+          for name in files:
+              path = Path(name)
+
+              if path.suffix.lower() != ".json":
+                  failed.append(name)
+                  continue
+
+              try:
+                  json.loads(
+                      path.read_text(encoding="utf-8")
+                  )
+
+                  print(f"[PASS] {name}")
+
+              except Exception as error:
+                  print(f"[FAIL] {name}: {error}")
+                  failed.append(name)
+
+          if failed:
+              sys.exit(1)
+          PY
+
+      # ------------------------------------------------------
+      # CHECK FINAL REPAIR SCOPE
+      # ------------------------------------------------------
+
+      - name: Verify final repair scope
+        run: |
+          set -Eeuo pipefail
+
+          git diff --check
+
+          unexpected="$(
+            git diff --name-only |
+            grep -Ev '\.json$' || true
+          )"
+
+          if [[ -n "$unexpected" ]]; then
+            echo "::error::Unexpected repair files detected."
+
+            printf '%s\n' "$unexpected"
+
+            exit 1
+          fi
+
+          echo "Final repair scope passed."
+
+      # ------------------------------------------------------
+      # CREATE PULL REQUEST
+      # ------------------------------------------------------
+
+      - name: Create repair pull request
+        id: cpr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          base: ${{ github.ref_name }}
+          branch: automation/medorbits-repository-repair-${{ github.run_id }}
+          delete-branch: true
+          commit-message: "chore: apply safe repository formatting repairs"
+          title: "chore: automated repository repair"
+          body: |
+            ## MedOrbits Automated Repository Repair
+
+            This pull request contains automatically prepared,
+            non-destructive JSON formatting repairs.
+
+            ### Validation performed
+
+            - JSON syntax validation
+            - Duplicate JSON key detection during preparation
+            - YAML syntax validation during audit
+            - JavaScript syntax validation during audit
+            - Python syntax validation during audit
+            - npm lockfile consistency verification during audit
+            - Final JSON validation
+            - Git diff whitespace verification
+
+            ### Security restrictions
+
+            - No automatic dependency upgrades
+            - No npm audit fix
+            - No secret modifications
+            - No direct push to the base branch
+            - No force push
+
+            ### Review requirement
+
+            Review the changes before merging.
+
+            This pull request was generated by the
+            MedOrbits Repository Repair workflow.
+
+          draft: false
+
+      # ------------------------------------------------------
+      # PULL REQUEST SUMMARY
+      # ------------------------------------------------------
+
+      - name: Report pull request result
+        if: always()
+        env:
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+        run: |
+          {
+            echo "# MedOrbits Repair Pull Request"
+            echo
+            echo "- Pull request: ${PR_URL:-Not created}"
+            echo "- Pull request number: ${PR_NUMBER:-Not available}"
+            echo
+            echo "Review and merge the pull request manually."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==========================================================
+  # 3. FINAL WORKFLOW STATUS
+  # ==========================================================
+
+  summary:
+    name: Repository Repair Summary
+
+    if: always()
+
+    needs:
+      - audit
+      - create-repair-pr
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Evaluate repair workflow
+        env:
+          AUDIT_RESULT: ${{ needs.audit.result }}
+          PR_RESULT: ${{ needs.create-repair-pr.result }}
+          CHANGED: ${{ needs.audit.outputs.changed }}
+          APPLY_APPROVED: ${{ inputs.apply_repairs }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "======================================"
+          echo " MEDORBITS REPOSITORY REPAIR"
+          echo "======================================"
+
+          echo "Audit: $AUDIT_RESULT"
+          echo "Changes detected: ${CHANGED:-unknown}"
+          echo "Apply approved: ${APPLY_APPROVED:-false}"
+          echo "Pull request job: $PR_RESULT"
+
+          if [[ "$AUDIT_RESULT" != "success" ]]; then
+            echo "::error::Repository audit failed."
+            exit 1
+          fi
+
+          if [[ "$PR_RESULT" == "failure" ||
+                "$PR_RESULT" == "cancelled" ]]; then
+            echo "::error::Repair pull request operation failed."
+            exit 1
+          fi
+
+          if [[ "$CHANGED" == "true" &&
+                "$APPLY_APPROVED" == "true" &&
+                "$PR_RESULT" != "success" ]]; then
+            echo "::error::Approved repair did not produce a successful PR operation."
+            exit 1
+          fi
+
+          if [[ "$CHANGED" == "false" ]]; then
+            echo "No safe formatting repairs were necessary."
+          elif [[ "$APPLY_APPROVED" != "true" ]]; then
+            echo "Repairs were prepared in audit-only mode."
+            echo "No pull request was created."
+          else
+            echo "Repair pull request operation completed."
+          fi
+
+          echo "======================================"

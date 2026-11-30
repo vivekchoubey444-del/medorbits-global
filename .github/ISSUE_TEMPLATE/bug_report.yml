@@ -1,154 +1,138 @@
 
-# ============================================================
-# MEDORBITS -- BUG REPORT FORM
-# File: .github/ISSUE_TEMPLATE/bug_report.yml
-# Purpose: Structured software bug reporting
-# ============================================================
-
-name: "Bug Report"
-description: "Report a bug, unexpected behavior or application failure."
+name: Bug Report
+description: Report application bugs, unexpected behaviour, broken functionality, or system failures.
 title: "[BUG]: "
 labels:
   - bug
   - needs-triage
 
-assignees: []
-
 body:
-
-  # ----------------------------------------------------------
   # INTRODUCTION
-  # ----------------------------------------------------------
-
   - type: markdown
     attributes:
       value: |
         ## MedOrbits Bug Report
 
-        Thank you for helping improve MedOrbits.
+        Thank you for helping us improve MedOrbits.
 
         Before submitting:
         - Search existing issues for duplicates.
-        - Never include passwords, API keys or personal information.
-        - Provide clear reproduction steps.
-        - Remove sensitive information from screenshots and logs.
+        - Provide clear and reproducible steps.
+        - Include relevant technical details where possible.
+        - Remove passwords, API keys, access tokens and personal information.
+        - Never publish confidential user records, identity documents, or payment information.
 
-  # ----------------------------------------------------------
+        **Security warning:** Do not report exposed credentials or exploitable security vulnerabilities in a public issue. Follow the private reporting instructions in `.github/SECURITY.md`.
+
   # BUG SUMMARY
-  # ----------------------------------------------------------
-
   - type: textarea
     id: summary
     attributes:
       label: Bug Summary
-      description: Clearly explain the problem.
-      placeholder: Describe what is not working.
+      description: Provide a concise explanation of the problem.
+      placeholder: |
+        What is broken?
+        When did you first notice the issue?
+        What functionality is affected?
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # AFFECTED MODULE
-  # ----------------------------------------------------------
-
   - type: dropdown
     id: module
     attributes:
       label: Affected Module
-      description: Select the area where the issue occurs.
+      description: Select the primary area where the issue occurs.
       options:
         - Homepage
+        - About and Company Information
         - Education and Courses
         - MBBS and Medical Admissions
         - BDS and Dental Admissions
         - BAMS / BUMS / AYUSH
+        - Paramedical Courses
         - Colleges and Universities
         - Entrance Examinations
-        - Scholarships
+        - Scholarships and Financial Assistance
         - Jobs and Recruitment
         - Career Support
         - User Registration and Login
-        - User Dashboard
+        - Authentication and Authorization
+        - User Profile and Dashboard
+        - Admin Dashboard
+        - Search and Filters
         - API and Backend
-        - Database
-        - Search
-        - Payments
-        - Documents and Uploads
-        - PWA and Offline Mode
+        - Database and Data Management
+        - Payments and Transactions
+        - Documents and File Uploads
+        - Notifications and Communication
+        - PWA and Offline Functionality
         - Mobile Responsiveness
-        - Performance
+        - Performance and Loading
+        - Accessibility
         - Security
-        - GitHub Actions / CI
+        - Deployment and Hosting
+        - GitHub Actions and CI/CD
         - Other
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # SEVERITY
-  # ----------------------------------------------------------
-
   - type: dropdown
     id: severity
     attributes:
       label: Bug Severity
-      description: Select the impact of this bug.
+      description: Select the highest impact currently observed. The maintainers will confirm priority.
       options:
-        - Critical -- Application unavailable or major data/security impact
-        - High -- Important functionality is broken
-        - Medium -- Functionality is partially affected
-        - Low -- Minor issue or visual defect
+        - "Critical - Application unavailable, widespread failure, or major data integrity impact"
+        - "High - Essential functionality is broken for affected users"
+        - "Medium - Important functionality is impaired but a workaround exists"
+        - "Low - Minor issue, cosmetic defect, or limited inconvenience"
+        - "Not sure"
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # EXPECTED BEHAVIOR
-  # ----------------------------------------------------------
-
+  # EXPECTED BEHAVIOUR
   - type: textarea
     id: expected
     attributes:
-      label: Expected Behavior
-      description: What should happen?
-      placeholder: Explain the expected result.
+      label: Expected Behaviour
+      description: Explain what should happen when the functionality works correctly.
+      placeholder: Describe the expected result.
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # ACTUAL BEHAVIOR
-  # ----------------------------------------------------------
-
+  # ACTUAL BEHAVIOUR
   - type: textarea
     id: actual
     attributes:
-      label: Actual Behavior
-      description: What happens instead?
-      placeholder: Explain the actual result.
+      label: Actual Behaviour
+      description: Explain what happens instead, including any visible error.
+      placeholder: Describe the actual result and its impact.
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # REPRODUCTION STEPS
-  # ----------------------------------------------------------
-
   - type: textarea
     id: reproduction
     attributes:
       label: Steps to Reproduce
-      description: Provide exact steps to reproduce the issue.
+      description: Provide exact steps that allow the development team to reproduce the problem.
       placeholder: |
-        1. Open the affected page.
-        2. Perform the action.
-        3. Observe the error.
+        1. Open the affected page or application.
+        2. Navigate to the relevant module.
+        3. Perform the action that triggers the problem.
+        4. Observe the unexpected result.
+      render: text
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # FREQUENCY
-  # ----------------------------------------------------------
-
   - type: dropdown
     id: frequency
     attributes:
       label: Reproduction Frequency
+      description: How often does this issue occur?
       options:
         - Always
         - Frequently
@@ -159,14 +143,31 @@ body:
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # ENVIRONMENT
-  # ----------------------------------------------------------
+  # USER IMPACT
+  - type: dropdown
+    id: user-impact
+    attributes:
+      label: User Impact
+      description: Which users or functionality are affected?
+      options:
+        - All users
+        - Multiple users
+        - Authenticated users
+        - Unauthenticated visitors
+        - Administrators
+        - Mobile users
+        - Users of a specific feature
+        - Only my environment
+        - Unknown
+    validations:
+      required: true
 
+  # ENVIRONMENT
   - type: dropdown
     id: environment
     attributes:
       label: Environment
+      description: Where did the issue occur?
       options:
         - Production
         - Staging
@@ -181,31 +182,32 @@ body:
     id: url
     attributes:
       label: Affected Page or API Endpoint
-      description: Provide the URL or endpoint without credentials or private tokens.
-      placeholder: "https://example.com/page"
+      description: Provide the affected public URL or sanitized API route. Do not include credentials or private tokens.
+      placeholder: "https://medorbits.in/ or /api/example"
     validations:
       required: false
 
+  # CLIENT ENVIRONMENT
   - type: input
     id: browser
     attributes:
-      label: Browser
-      placeholder: "Chrome, Safari, Firefox, Edge"
+      label: Browser and Version
+      placeholder: "Chrome 130, Firefox 132, Safari 18, Edge"
     validations:
       required: false
 
   - type: input
     id: operating-system
     attributes:
-      label: Operating System
-      placeholder: "Windows, macOS, Linux, Android, iOS"
+      label: Operating System and Version
+      placeholder: "Windows 11, macOS, Ubuntu, Android, iOS"
     validations:
       required: false
 
   - type: input
     id: device
     attributes:
-      label: Device
+      label: Device and Model
       placeholder: "Desktop, iPhone, Android phone, tablet"
     validations:
       required: false
@@ -213,81 +215,139 @@ body:
   - type: input
     id: application-version
     attributes:
-      label: Application Version
-      placeholder: "e.g. 2.1.3"
+      label: Application Version or Release
+      description: Provide the release version, deployment identifier, or Git commit SHA if known.
+      placeholder: "e.g. 3.0.0 or abc1234"
     validations:
       required: false
 
-  # ----------------------------------------------------------
-  # ERROR DETAILS
-  # ----------------------------------------------------------
+  # TECHNICAL DETAILS
+  - type: dropdown
+    id: technical-area
+    attributes:
+      label: Technical Area
+      description: Select the component most closely associated with the failure.
+      options:
+        - Frontend / UI
+        - JavaScript
+        - Node.js / Express
+        - REST API
+        - PostgreSQL / MySQL
+        - Authentication / Sessions
+        - File Storage
+        - Payment Integration
+        - External API / Third-party Service
+        - GitHub Actions
+        - Render / Deployment
+        - Configuration / Environment Variables
+        - Unknown
+        - Other
+    validations:
+      required: false
+
+  - type: input
+    id: http-status
+    attributes:
+      label: HTTP Status Code
+      description: If applicable, provide the HTTP response status.
+      placeholder: "e.g. 400, 401, 403, 404, 500, 502"
+    validations:
+      required: false
 
   - type: textarea
     id: logs
     attributes:
       label: Error Messages and Logs
       description: |
-        Paste relevant error messages or sanitized logs.
-        Remove credentials, tokens, personal data and private URLs.
+        Include relevant browser console errors, sanitized server logs, API responses, or stack traces.
+
+        Remove:
+        - Passwords and authentication tokens
+        - API keys and private credentials
+        - Session cookies
+        - Personal information
+        - Private database connection strings
+      placeholder: |
+        Paste sanitized error messages or logs here.
       render: text
-      placeholder: Paste sanitized logs here.
     validations:
       required: false
 
-  # ----------------------------------------------------------
   # SCREENSHOTS
-  # ----------------------------------------------------------
-
   - type: textarea
-    id: screenshots
+    id: evidence
     attributes:
-      label: Screenshots or Recordings
+      label: Screenshots or Screen Recordings
       description: |
-        Attach screenshots or recordings directly after creating the issue.
-        Hide personal information and confidential data.
-      placeholder: Describe the attached evidence.
+        Describe any supporting screenshots, screen recordings, or other evidence.
+
+        Attach files after creating the issue. Remove personal, financial, educational, and confidential information before uploading.
+      placeholder: Describe the evidence and what it demonstrates.
     validations:
       required: false
 
-  # ----------------------------------------------------------
   # WORKAROUND
-  # ----------------------------------------------------------
-
   - type: textarea
     id: workaround
     attributes:
       label: Temporary Workaround
-      description: Is there another way to complete the affected task?
-      placeholder: Describe any workaround.
+      description: Can the affected task be completed another way?
+      placeholder: Describe any available workaround.
     validations:
       required: false
 
-  # ----------------------------------------------------------
-  # ADDITIONAL INFORMATION
-  # ----------------------------------------------------------
+  # RECENT CHANGES
+  - type: textarea
+    id: recent-changes
+    attributes:
+      label: Recent Changes or Related Issues
+      description: Mention recent deployments, configuration changes, dependency updates, or related issue numbers if known.
+      placeholder: |
+        Recent deployment:
+        Related issue:
+        Recent configuration change:
+    validations:
+      required: false
 
+  # ADDITIONAL INFORMATION
   - type: textarea
     id: additional
     attributes:
       label: Additional Information
-      description: Include any other information useful for investigation.
+      description: Provide any other information that may help investigation.
+      placeholder: Additional technical context.
     validations:
       required: false
 
-  # ----------------------------------------------------------
   # CONFIRMATION
-  # ----------------------------------------------------------
-
   - type: checkboxes
     id: confirmation
     attributes:
       label: Submission Checklist
+      description: Confirm the following before submitting.
       options:
         - label: I searched existing issues for duplicates.
           required: true
-        - label: I provided accurate reproduction steps.
+        - label: I provided accurate steps to reproduce the issue.
           required: true
-        - label: I removed passwords, API keys and sensitive information.
+        - label: I removed credentials and sensitive information.
           required: true
-        - label: I understand that this issue will be publicly visible unless handled through a private security advisory.
+        - label: I have not included confidential user records or private documents.
           required: true
+        - label: I understand that this issue may be publicly visible.
+          required: true
+
+  # CLOSING
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        **What happens next?**
+
+        1. The MedOrbits team reviews the report.
+        2. The issue is classified and assigned for investigation.
+        3. Additional technical information may be requested.
+        4. A fix may be submitted through a pull request.
+        5. The issue is closed after the resolution is verified.
+
+        Severity selections are preliminary and do not guarantee a particular response or resolution time.

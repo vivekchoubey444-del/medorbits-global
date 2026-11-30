@@ -4,7 +4,7 @@
 ===============================================================================
 MEDORBITS — JSON VALIDATOR
 File: .github/scripts/validate-json.py
-Version: 2.1.3
+Version: 3.0.0
 
 Purpose:
     Validate JSON files throughout the MedOrbits repository.
@@ -13,24 +13,40 @@ Features:
     - JSON syntax validation
     - Recursive directory scanning
     - Duplicate JSON key detection
+    - Non-standard JSON constant rejection
     - UTF-8 encoding validation
+    - UTF-8 BOM detection
     - Empty JSON file detection
-    - Optional strict validation
-    - Exclusion rules
+    - Optional strict top-level validation
+    - Configurable directory exclusions
+    - Configurable maximum file size
+    - Symlink protection
+    - Repository path safety checks
     - CI-compatible reporting
-    - Safe error messages with file and line information
+    - Detailed line and column error reporting
+
+Requirements:
+    Python 3.10 or later.
 
 Usage:
     python .github/scripts/validate-json.py
     python .github/scripts/validate-json.py —recursive
     python .github/scripts/validate-json.py —strict
     python .github/scripts/validate-json.py —directory assets/data
+    python .github/scripts/validate-json.py —recursive —strict
+    python .github/scripts/validate-json.py —version
     python .github/scripts/validate-json.py —help
 
 Exit codes:
-    0 = All JSON files valid
-    1 = JSON validation errors found
-    2 = Execution or configuration error
+    0 = All inspected JSON files are valid
+    1 = JSON validation errors detected
+    2 = Execution error or incomplete strict scan
+
+Safety:
+    - Read-only validation.
+    - No dependency installation.
+    - No source-file modification.
+    - No automatic JSON formatting.
 ===============================================================================
 “””
 
@@ -38,17 +54,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 
 # =============================================================================
 # CONFIGURATION
 # =============================================================================
 
-VERSION = “2.1.3”
+VERSION = “3.0.0”
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -58,6 +76,8 @@ MAX_FILE_SIZE = 10 * 1024 * 1024
 
 EXCLUDED_DIRECTORIES = {
     “.git”,
+    “.hg”,
+    “.svn”,
     “node_modules”,
     “.venv”,
     “venv”,
@@ -69,44 +89,85 @@ EXCLUDED_DIRECTORIES = {
     “coverage”,
     “.cache”,
     “.turbo”,
+    “.pytest_cache”,
+    “.mypy_cache”,
 }
 
 EXCLUDED_FILES = {
-    “package-lock.json”,
-    “pnpm-lock.yaml”,
-    “yarn.lock”,
+    “.DS_Store”,
+    “Thumbs.db”,
 }
+
+EXCLUDED_SUFFIXES = {
+    “.png”,
+    “.jpg”,
+    “.jpeg”,
+    “.gif”,
+    “.webp”,
+    “.pdf”,
+    “.zip”,
+    “.gz”,
+    “.woff”,
+    “.woff2”,
+    “.ttf”,
+    “.mp4”,
+    “.mp3”,
+}
+
+# Lockfiles are intentionally NOT excluded.
+# They are JSON documents and should also be validated.
+
+
+# =============================================================================
+# EXCEPTIONS
+# =============================================================================
+
+class DuplicateJSONKeyError(ValueError):
+    “””Raised when a JSON object contains duplicate keys.”””
+
+
+class NonStandardJSONConstantError(ValueError):
+    “””Raised when non-standard JSON constants are encountered.”””
 
 
 # =============================================================================
 # DATA MODEL
 # =============================================================================
 
+@dataclass
 class ValidationIssue:
     “””Represent a JSON validation issue.”””
 
-    def __init__(
-        self,
-        file: str,
-        message: str,
-        line: int | None = None,
-        column: int | None = None,
-    ) -> None:
-
-        self.file = file
-        self.message = message
-        self.line = line
-        self.column = column
+    file: str
+    message: str
+    line: int | None = None
+    column: int | None = None
 
 
+@dataclass
 class ValidationReport:
     “””Collect JSON validation results.”””
 
-    def __init__(self) -> None:
-        self.checked = 0
-        self.valid = 0
-        self.failed = 0
-        self.issues: list[ValidationIssue] = []
+    checked: int = 0
+    valid: int = 0
+    failed: int = 0
+    skipped: int = 0
+
+    issues: list[ValidationIssue] = field(
+        default_factory=list
+    )
+
+    warnings: list[str] = field(
+        default_factory=list
+    )
+
+    @property
+    def success(self) -> bool:
+        return self.failed == 0
+
+    @property
+    def incomplete(self) -> bool:
+        return self.skipped > 0 or bool(self.warnings)
 
     def add_issue(
         self,
@@ -115,6 +176,13 @@ class ValidationReport:
 
         self.failed += 1
         self.issues.append(issue)
+
+    def add_warning(
+        self,
+        message: str,
+    ) -> None:
+
+        self.warnings.append(message)
 
 
 # =============================================================================
@@ -125,19 +193,20 @@ def reject_duplicate_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
     “””
-    Reject duplicate object keys.
+    Reject duplicate keys during JSON decoding.
 
-    Standard Python JSON parsing silently accepts duplicate keys.
+    Python’s default JSON decoder silently accepts duplicate object keys.
     This hook makes duplicate-key detection explicit.
     “””
 
-    result = {}
+    result: dict[str, Any] = {}
 
     for key, value in pairs:
 
         if key in result:
-            raise ValueError(
-                f”Duplicate JSON object key: {key!r}”
+
+            raise DuplicateJSONKeyError(
+                “Duplicate JSON object key detected.”
             )
 
         result[key] = value
@@ -145,75 +214,197 @@ def reject_duplicate_keys(
     return result
 
 
-def reject_non_standard_constants(value: str) -> None:
+def reject_non_standard_constants(
+    value: str,
+) -> NoReturn:
     “””Reject NaN and Infinity, which are not standard JSON values.”””
 
-    raise ValueError(
-        f”Non-standard JSON constant is not allowed: {value}”
+    raise NonStandardJSONConstantError(
+        “Non-standard JSON constant detected.”
     )
+
+
+def parse_json(content: str) -> Any:
+    “””Parse JSON using strict object-key and constant validation.”””
+
+    return json.loads(
+        content,
+        object_pairs_hook=reject_duplicate_keys,
+        parse_constant=reject_non_standard_constants,
+    )
+
+
+# =============================================================================
+# PATH SAFETY
+# =============================================================================
+
+def safe_repository_path(
+    path: Path,
+) -> Path:
+    “””Resolve a path and ensure it remains inside ROOT.”””
+
+    root = ROOT.resolve()
+
+    resolved = path.resolve()
+
+    try:
+
+        resolved.relative_to(root)
+
+    except ValueError as exc:
+
+        raise ValueError(
+            “Scan path is outside the repository root.”
+        ) from exc
+
+    return resolved
+
+
+def relative_display_path(
+    path: Path,
+) -> str:
+    “””Return a repository-relative path for reporting.”””
+
+    try:
+
+        return str(
+            path.relative_to(ROOT)
+        )
+
+    except ValueError:
+
+        return str(path)
+
+
+# =============================================================================
+# EXCLUSION RULES
+# =============================================================================
+
+def is_excluded(
+    relative_path: Path,
+    excluded_directories: set[str],
+    excluded_files: set[str],
+) -> bool:
+    “””Determine whether a path should be excluded.”””
+
+    if any(
+        part in excluded_directories
+        for part in relative_path.parts
+    ):
+
+        return True
+
+    if relative_path.name in excluded_files:
+        return True
+
+    if relative_path.suffix.lower() in EXCLUDED_SUFFIXES:
+        return True
+
+    return False
 
 
 # =============================================================================
 # DIRECTORY DISCOVERY
 # =============================================================================
 
-def is_excluded(path: Path) -> bool:
-    “””Determine whether a path should be excluded.”””
-
-    if any(
-        part in EXCLUDED_DIRECTORIES
-        for part in path.parts
-    ):
-        return True
-
-    if path.name in EXCLUDED_FILES:
-        return True
-
-    return False
-
-
 def discover_json_files(
     directory: Path,
     recursive: bool,
+    excluded_directories: set[str] | None = None,
+    excluded_files: set[str] | None = None,
 ) -> list[Path]:
-    “””Discover eligible JSON files.”””
+    “””Discover eligible JSON files without following symlinks.”””
+
+    directory = safe_repository_path(directory)
 
     if not directory.exists():
+
         raise FileNotFoundError(
             f”Directory does not exist: {directory}”
         )
 
     if not directory.is_dir():
+
         raise NotADirectoryError(
             f”Path is not a directory: {directory}”
         )
 
-    iterator = (
-        directory.rglob(“*.json”)
-        if recursive
-        else directory.glob(“*.json”)
+    excluded_directories = (
+        EXCLUDED_DIRECTORIES
+        if excluded_directories is None
+        else excluded_directories
     )
 
-    files = []
+    excluded_files = (
+        EXCLUDED_FILES
+        if excluded_files is None
+        else excluded_files
+    )
 
-    for path in iterator:
+    files: list[Path] = []
 
-        if not path.is_file():
-            continue
+    def handle_walk_error(
+        error: OSError,
+    ) -> None:
 
-        try:
-            relative = path.relative_to(ROOT)
-        except ValueError:
-            raise ValueError(
-                f”JSON file is outside repository root: {path}”
-            )
+        raise error
 
-        if is_excluded(relative):
-            continue
+    for current_root, directories, filenames in os.walk(
+        directory,
+        topdown=True,
+        followlinks=False,
+        onerror=handle_walk_error,
+    ):
 
-        files.append(path)
+        current_path = Path(current_root)
 
-    return sorted(files)
+        # Exclude directories before descending into them.
+        if recursive:
+
+            directories[:] = [
+                name
+                for name in directories
+                if (
+                    name not in excluded_directories
+                    and not (
+                        current_path / name
+                    ).is_symlink()
+                )
+            ]
+
+        else:
+
+            directories.clear()
+
+        for filename in filenames:
+
+            path = current_path / filename
+
+            if path.is_symlink():
+                continue
+
+            if path.suffix.lower() != “.json”:
+                continue
+
+            relative_path = path.relative_to(ROOT)
+
+            if is_excluded(
+                relative_path,
+                excluded_directories,
+                excluded_files,
+            ):
+
+                continue
+
+            if not path.is_file():
+                continue
+
+            files.append(path)
+
+    return sorted(
+        files,
+        key=lambda item: str(item).lower(),
+    )
 
 
 # =============================================================================
@@ -223,125 +414,164 @@ def discover_json_files(
 def validate_json_file(
     path: Path,
     strict: bool = False,
+    max_file_size: int = MAX_FILE_SIZE,
 ) -> list[ValidationIssue]:
     “””Validate one JSON file.”””
 
-    issues = []
+    display_path = relative_display_path(path)
 
     try:
 
-        file_size = path.stat().st_size
-
-        if file_size > MAX_FILE_SIZE:
+        if path.is_symlink():
 
             return [
                 ValidationIssue(
-                    file=str(path.relative_to(ROOT)),
+                    file=display_path,
+                    message=“Symbolic links are not supported.”,
+                )
+            ]
+
+        safe_repository_path(path)
+
+        # Read bytes first so encoding and BOM checks are explicit.
+        with path.open(“rb”) as file:
+
+            content_bytes = file.read(
+                max_file_size + 1
+            )
+
+        if len(content_bytes) > max_file_size:
+
+            return [
+                ValidationIssue(
+                    file=display_path,
                     message=(
                         f”File exceeds maximum size of “
-                        f”{MAX_FILE_SIZE} bytes.”
+                        f”{max_file_size} bytes.”
                     ),
                 )
             ]
 
-        if file_size == 0:
+        if not content_bytes:
 
             return [
                 ValidationIssue(
-                    file=str(path.relative_to(ROOT)),
+                    file=display_path,
                     message=“JSON file is empty.”,
                 )
             ]
 
-        content = path.read_text(
-            encoding=“utf-8”
-        )
+        if content_bytes.startswith(b”\xef\xbb\xbf”):
+
+            return [
+                ValidationIssue(
+                    file=display_path,
+                    message=(
+                        “UTF-8 BOM detected. “
+                        “Save the JSON file as UTF-8 without BOM.”
+                    ),
+                )
+            ]
+
+        try:
+
+            content = content_bytes.decode(
+                “utf-8”
+            )
+
+        except UnicodeDecodeError as exc:
+
+            return [
+                ValidationIssue(
+                    file=display_path,
+                    message=(
+                        f”Invalid UTF-8 encoding at byte “
+                        f”position {exc.start}.”
+                    ),
+                )
+            ]
 
         if not content.strip():
 
             return [
                 ValidationIssue(
-                    file=str(path.relative_to(ROOT)),
-                    message=“JSON file contains only whitespace.”,
+                    file=display_path,
+                    message=(
+                        “JSON file contains only whitespace.”
+                    ),
                 )
             ]
 
-        json.loads(
-            content,
-            object_pairs_hook=reject_duplicate_keys,
-            parse_constant=reject_non_standard_constants,
-        )
+        # Parse only once.
+        parsed = parse_json(content)
 
-        if strict:
+        if strict and not isinstance(
+            parsed,
+            (dict, list),
+        ):
 
-            # Strict mode requires a top-level JSON object or array.
-            parsed = json.loads(
-                content,
-                object_pairs_hook=reject_duplicate_keys,
-                parse_constant=reject_non_standard_constants,
-            )
-
-            if not isinstance(parsed, (dict, list)):
-
-                issues.append(
-                    ValidationIssue(
-                        file=str(path.relative_to(ROOT)),
-                        message=(
-                            “Strict mode requires a top-level “
-                            “JSON object or array.”
-                        ),
-                    )
+            return [
+                ValidationIssue(
+                    file=display_path,
+                    message=(
+                        “Strict mode requires a top-level “
+                        “JSON object or array.”
+                    ),
                 )
+            ]
+
+        return []
 
     except json.JSONDecodeError as exc:
 
-        issues.append(
+        return [
             ValidationIssue(
-                file=str(path.relative_to(ROOT)),
+                file=display_path,
                 message=exc.msg,
                 line=exc.lineno,
                 column=exc.colno,
             )
-        )
+        ]
 
-    except UnicodeDecodeError:
+    except DuplicateJSONKeyError as exc:
 
-        issues.append(
+        return [
             ValidationIssue(
-                file=str(path.relative_to(ROOT)),
-                message=“File is not valid UTF-8.”,
-            )
-        )
-
-    except ValueError as exc:
-
-        issues.append(
-            ValidationIssue(
-                file=str(path.relative_to(ROOT)),
+                file=display_path,
                 message=str(exc),
             )
-        )
+        ]
 
-    except OSError as exc:
+    except NonStandardJSONConstantError as exc:
 
-        issues.append(
+        return [
             ValidationIssue(
-                file=str(path.relative_to(ROOT)),
-                message=f”Unable to read file: {exc}”,
+                file=display_path,
+                message=str(exc),
             )
-        )
+        ]
 
-    return issues
+    except (OSError, ValueError) as exc:
+
+        return [
+            ValidationIssue(
+                file=display_path,
+                message=f”Unable to validate file: {exc}”,
+            )
+        ]
 
 
 # =============================================================================
-# REPOSITORY VALIDATION
+# DIRECTORY VALIDATION
 # =============================================================================
 
 def validate_directory(
     directory: Path,
     recursive: bool,
     strict: bool,
+    max_file_size: int,
+    excluded_directories: set[str],
+    excluded_files: set[str],
 ) -> ValidationReport:
     “””Validate all eligible JSON files in a directory.”””
 
@@ -350,11 +580,19 @@ def validate_directory(
     files = discover_json_files(
         directory=directory,
         recursive=recursive,
+        excluded_directories=excluded_directories,
+        excluded_files=excluded_files,
     )
 
     print(
         f”[INFO] Found {len(files)} JSON file(s).”
     )
+
+    if not files:
+
+        report.add_warning(
+            “No eligible JSON files were found.”
+        )
 
     for path in files:
 
@@ -363,6 +601,7 @@ def validate_directory(
         issues = validate_json_file(
             path=path,
             strict=strict,
+            max_file_size=max_file_size,
         )
 
         if issues:
@@ -371,12 +610,8 @@ def validate_directory(
                 issues[0]
             )
 
-            # Preserve any additional issues.
-            for issue in issues[1:]:
-                report.add_issue(issue)
-
             print(
-                f”[FAIL] {path.relative_to(ROOT)}”
+                f”[FAIL] {relative_display_path(path)}”
             )
 
         else:
@@ -384,7 +619,7 @@ def validate_directory(
             report.valid += 1
 
             print(
-                f”[PASS] {path.relative_to(ROOT)}”
+                f”[PASS] {relative_display_path(path)}”
             )
 
     return report
@@ -397,21 +632,23 @@ def validate_directory(
 def print_report(
     report: ValidationReport,
 ) -> None:
-    “””Print validation summary.”””
+    “””Print a detailed JSON validation report.”””
 
     print()
-    print(“=“ * 72)
+    print(“=“ * 76)
     print(“MEDORBITS JSON VALIDATION REPORT”)
-    print(“=“ * 72)
+    print(“=“ * 76)
 
     for issue in report.issues:
 
         location = issue.file
 
         if issue.line is not None:
+
             location += f”:{issue.line}”
 
         if issue.column is not None:
+
             location += f”:{issue.column}”
 
         print(
@@ -422,17 +659,52 @@ def print_report(
             f”        {issue.message}”
         )
 
-    print()
-    print(f”Files checked : {report.checked}”)
-    print(f”Files valid   : {report.valid}”)
-    print(f”Files failed  : {report.failed}”)
+    for warning in report.warnings:
 
-    print(“=“ * 72)
+        print(
+            f”[WARNING] {warning}”
+        )
+
+    print()
+    print(
+        f”Files checked : {report.checked}”
+    )
+
+    print(
+        f”Files valid   : {report.valid}”
+    )
+
+    print(
+        f”Files failed  : {report.failed}”
+    )
+
+    print(
+        f”Files skipped : {report.skipped}”
+    )
+
+    print(
+        f”Warnings      : {len(report.warnings)}”
+    )
+
+    print(“=“ * 76)
 
     if report.failed:
-        print(“[FAILED] JSON validation completed with errors.”)
+
+        print(
+            “[FAILED] JSON validation completed with errors.”
+        )
+
+    elif report.incomplete:
+
+        print(
+            “[WARNING] JSON validation was incomplete.”
+        )
+
     else:
-        print(“[SUCCESS] All discovered JSON files are valid.”)
+
+        print(
+            “[SUCCESS] All discovered JSON files are valid.”
+        )
 
 
 # =============================================================================
@@ -440,28 +712,69 @@ def print_report(
 # =============================================================================
 
 def parse_args() -> argparse.Namespace:
+    “””Parse command-line arguments.”””
 
     parser = argparse.ArgumentParser(
-        description=“MedOrbits recursive JSON validator.”
+        description=(
+            “MedOrbits recursive JSON validator.”
+        ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
         “—directory”,
         type=Path,
         default=DEFAULT_DIRECTORY,
-        help=“Directory containing JSON files.”,
+        help=(
+            “Directory containing JSON files. “
+            “Relative paths are resolved from the repository root.”
+        ),
     )
 
     parser.add_argument(
         “—recursive”,
         action=“store_true”,
-        help=“Scan subdirectories recursively.”,
+        help=(
+            “Scan subdirectories recursively.”
+        ),
     )
 
     parser.add_argument(
         “—strict”,
         action=“store_true”,
-        help=“Require a top-level JSON object or array.”,
+        help=(
+            “Require a top-level JSON object or array. “
+            “Return exit code 2 if the scan is incomplete.”
+        ),
+    )
+
+    parser.add_argument(
+        “—max-file-size”,
+        type=int,
+        default=MAX_FILE_SIZE,
+        help=(
+            “Maximum permitted JSON file size in bytes.”
+        ),
+    )
+
+    parser.add_argument(
+        “—exclude-dir”,
+        action=“append”,
+        default=[],
+        help=(
+            “Additional directory name to exclude. “
+            “Can be specified multiple times.”
+        ),
+    )
+
+    parser.add_argument(
+        “—exclude-file”,
+        action=“append”,
+        default=[],
+        help=(
+            “Additional filename to exclude. “
+            “Can be specified multiple times.”
+        ),
     )
 
     parser.add_argument(
@@ -478,66 +791,97 @@ def parse_args() -> argparse.Namespace:
 # =============================================================================
 
 def main() -> int:
-
-    args = parse_args()
-
-    directory = args.directory
-
-    if not directory.is_absolute():
-        directory = ROOT / directory
-
-    directory = directory.resolve()
+    “””Execute JSON validation.”””
 
     try:
-        directory.relative_to(ROOT.resolve())
-    except ValueError:
-        print(
-            “[ERROR] Scan directory must be inside the repository.”,
-            file=sys.stderr,
+
+        args = parse_args()
+
+        if args.max_file_size <= 0:
+
+            print(
+                “[ERROR] Maximum file size must be greater than zero.”,
+                file=sys.stderr,
+            )
+
+            return 2
+
+        directory = args.directory.expanduser()
+
+        if not directory.is_absolute():
+
+            directory = ROOT / directory
+
+        directory = safe_repository_path(
+            directory
         )
-        return 2
 
-    print(
-        f”[INFO] MedOrbits JSON Validator {VERSION}”
-    )
+        excluded_directories = (
+            EXCLUDED_DIRECTORIES
+            | set(args.exclude_dir)
+        )
 
-    print(
-        f”[INFO] Directory: {directory}”
-    )
+        excluded_files = (
+            EXCLUDED_FILES
+            | set(args.exclude_file)
+        )
 
-    print(
-        f”[INFO] Recursive: {args.recursive}”
-    )
+        print(
+            f”[INFO] MedOrbits JSON Validator {VERSION}”
+        )
 
-    print(
-        f”[INFO] Strict: {args.strict}”
-    )
+        print(
+            f”[INFO] Repository root: {ROOT}”
+        )
 
-    try:
+        print(
+            f”[INFO] Directory: {directory}”
+        )
+
+        print(
+            f”[INFO] Recursive: {args.recursive}”
+        )
+
+        print(
+            f”[INFO] Strict: {args.strict}”
+        )
+
+        print(
+            f”[INFO] Maximum file size: {args.max_file_size} bytes”
+        )
 
         report = validate_directory(
             directory=directory,
             recursive=args.recursive,
             strict=args.strict,
+            max_file_size=args.max_file_size,
+            excluded_directories=excluded_directories,
+            excluded_files=excluded_files,
         )
 
         print_report(report)
 
-        return 1 if report.failed else 0
+        if report.failed:
+            return 1
 
-    except (OSError, ValueError) as exc:
+        if args.strict and report.incomplete:
+            return 2
+
+        return 0
+
+    except KeyboardInterrupt:
 
         print(
-            f”[ERROR] {exc}”,
+            “\n[ERROR] JSON validation interrupted.”,
             file=sys.stderr,
         )
 
         return 2
 
-    except KeyboardInterrupt:
+    except (OSError, ValueError) as exc:
 
         print(
-            “\n[ERROR] Validation interrupted.”,
+            f”[ERROR] JSON validation failed: {exc}”,
             file=sys.stderr,
         )
 
@@ -546,6 +890,7 @@ def main() -> int:
 
 if __name__ == “__main__”:
     raise SystemExit(main())
+
 
 # =============================================================================
 # END OF MEDORBITS JSON VALIDATOR

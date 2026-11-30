@@ -1,53 +1,498 @@
+
+# ============================================================
+# MEDORBITS -- DEPLOYMENT ISSUE FORM
+# File: .github/ISSUE_TEMPLATE/deployment_issue.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Report deployment failures, hosting problems, CI/CD errors,
+#   configuration issues, and production incidents.
+# ============================================================
+
 name: Deployment Issue
-description: Report build, hosting, CI/CD, or deployment failures.
+description: Report deployment failures, hosting errors, build problems, or CI/CD issues.
 title: "[DEPLOYMENT]: "
 labels:
   - deployment
+  - infrastructure
   - needs-triage
 
 body:
-  - type: dropdown
-    id: platform
+  # INTRODUCTION
+  - type: markdown
     attributes:
-      label: Deployment platform
+      value: |
+        ## MedOrbits - Deployment Issue Report
+
+        Use this form to report problems involving:
+        - Render deployment failures
+        - GitHub Actions workflow failures
+        - Node.js runtime errors
+        - Build and dependency installation failures
+        - Environment variable configuration
+        - Database connectivity and migrations
+        - Cloudflare, DNS, SSL, and domain configuration
+        - API and server availability
+        - Production deployment incidents
+        - Rollbacks and release failures
+
+        **Security warning:**
+        - Never publish API keys, passwords, access tokens, private keys, or database credentials.
+        - Never upload `.env` files or deployment secret files.
+        - Remove session cookies, authorization headers, and private URLs from logs.
+        - Do not publicly report exploitable security vulnerabilities. Follow `.github/SECURITY.md`.
+
+        GitHub issues may be publicly visible. Share only sanitized technical information.
+
+  # ISSUE CATEGORY
+  - type: dropdown
+    id: category
+    attributes:
+      label: Deployment Issue Category
+      description: Select the primary type of deployment problem.
       options:
-        - Render
-        - GoDaddy
-        - Cloudflare
-        - Vercel
-        - Netlify
-        - GitHub Actions
-        - Docker
+        - Deployment Failed
+        - Build Failed
+        - Dependency Installation Failed
+        - Application Startup Failed
+        - Application Crash
+        - Production Website Unavailable
+        - Staging Website Unavailable
+        - GitHub Actions Failure
+        - CI/CD Pipeline Failure
+        - Environment Variable Configuration
+        - Database Connection Failure
+        - Database Migration Failure
+        - API Deployment Failure
+        - Node.js Runtime Error
+        - Hosting Configuration
+        - Cloudflare Configuration
+        - DNS Resolution Failure
+        - SSL / HTTPS Certificate Failure
+        - Custom Domain Configuration
+        - Static Asset Delivery
+        - File Storage Configuration
+        - Deployment Timeout
+        - Release or Rollback Failure
         - Other
     validations:
       required: true
 
+  # SEVERITY
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Incident Severity
+      description: Select the current impact. Maintainers will confirm the final priority.
+      options:
+        - Critical - Production unavailable or major service failure
+        - High - Major functionality unavailable after deployment
+        - Medium - Deployment or service partially affected
+        - Low - Minor configuration or deployment issue
+        - Not sure
+    validations:
+      required: true
+
+  # ENVIRONMENT
   - type: dropdown
     id: environment
     attributes:
-      label: Environment
+      label: Affected Environment
       options:
-        - Local
-        - Development
-        - Staging
         - Production
+        - Staging
+        - Preview Deployment
+        - Local Development
+        - GitHub Actions
+        - Other
     validations:
       required: true
 
-  - type: textarea
-    id: failure
+  # HOSTING PROVIDER
+  - type: dropdown
+    id: hosting-provider
     attributes:
-      label: Deployment failure
+      label: Hosting Provider
+      description: Select the platform where the problem occurs.
+      options:
+        - Render
+        - Cloudflare
+        - GitHub Pages
+        - GitHub Actions
+        - Local Server
+        - Other
+        - Not Applicable
     validations:
       required: true
 
-  - type: textarea
-    id: logs
+  # APPLICATION COMPONENT
+  - type: dropdown
+    id: component
     attributes:
-      label: Sanitized build or deployment logs
-      render: shell
+      label: Affected Application Component
+      description: Identify the component involved in the deployment.
+      options:
+        - Frontend
+        - Backend
+        - Node.js / Express Server
+        - REST API
+        - PostgreSQL Database
+        - MySQL Database
+        - Static Website
+        - Authentication and Sessions
+        - File Upload and Storage
+        - Background Jobs
+        - GitHub Actions Workflow
+        - Build Process
+        - Package Manager
+        - DNS and Domain
+        - SSL / HTTPS
+        - CDN and Cloudflare
+        - Other
+        - Unknown
+    validations:
+      required: true
+
+  # DEPLOYMENT IDENTIFICATION
+  - type: input
+    id: deployment-url
+    attributes:
+      label: Deployment URL
+      description: Provide a public URL that does not contain private tokens or credentials.
+      placeholder: "https://medorbits.in or https://your-service.onrender.com"
+    validations:
+      required: false
+
+  - type: input
+    id: service-name
+    attributes:
+      label: Service or Application Name
+      description: Identify the affected service.
+      placeholder: "e.g. MedOrbits API"
+    validations:
+      required: false
+
+  - type: input
+    id: deployment-id
+    attributes:
+      label: Deployment or Build ID
+      description: Provide a non-sensitive deployment identifier if available.
+      placeholder: "Deployment ID or GitHub Actions run number"
+    validations:
+      required: false
+
+  - type: input
+    id: commit-sha
+    attributes:
+      label: Git Commit SHA
+      description: Provide the commit associated with the failed deployment, if known.
+      placeholder: "e.g. abc123456789"
+    validations:
+      required: false
+
+  - type: input
+    id: branch
+    attributes:
+      label: Git Branch
+      description: Identify the branch used for deployment.
+      placeholder: "main, staging, feature/example"
+    validations:
+      required: false
+
+  # DEPLOYMENT TIMING
+  - type: input
+    id: deployment-time
+    attributes:
+      label: Deployment Date and Time
+      description: Include the approximate time and timezone.
+      placeholder: "2026-11-30 18:30 IST"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Failure Frequency
+      options:
+        - Every deployment
+        - Frequently
+        - Sometimes
+        - Only after recent changes
+        - Only in production
+        - Only in staging or preview
+        - One-time failure
+        - Unable to determine
+    validations:
+      required: true
+
+  # SUMMARY
+  - type: textarea
+    id: summary
+    attributes:
+      label: Deployment Problem Summary
+      description: Explain what failed and what functionality is affected.
+      placeholder: |
+        Example:
+        The production deployment fails during the application startup phase.
+        The previous deployment works correctly.
+    validations:
+      required: true
+
+  # EXPECTED BEHAVIOUR
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Deployment Behaviour
+      description: Explain what should happen during a successful deployment.
+      placeholder: |
+        Example:
+        The build should complete, the server should start,
+        and the health endpoint should return a successful response.
+    validations:
+      required: true
+
+  # ACTUAL BEHAVIOUR
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Deployment Behaviour
+      description: Describe what happens instead.
+      placeholder: |
+        Example:
+        The build completes, but the application exits during startup.
+        The hosting platform reports a failed health check.
+    validations:
+      required: true
+
+  # REPRODUCTION
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Provide steps to reproduce the deployment failure.
+      placeholder: |
+        1. Push changes to the deployment branch.
+        2. Wait for the CI workflow to execute.
+        3. Observe the deployment build.
+        4. Inspect the sanitized deployment logs.
+      render: text
+    validations:
+      required: true
+
+  # BUILD CONFIGURATION
+  - type: dropdown
+    id: build-status
+    attributes:
+      label: Build Status
+      options:
+        - Build Successful
+        - Build Failed
+        - Build Timed Out
+        - Build Skipped
+        - Build Not Started
+        - Unknown
+    validations:
+      required: false
+
+  - type: input
+    id: build-command
+    attributes:
+      label: Build Command
+      description: Provide the non-sensitive build command if relevant.
+      placeholder: "e.g. npm run build"
+    validations:
+      required: false
+
+  - type: input
+    id: start-command
+    attributes:
+      label: Start Command
+      description: Provide the non-sensitive application start command if relevant.
+      placeholder: "e.g. npm start"
+    validations:
+      required: false
+
+  # RUNTIME
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js Version
+      placeholder: "e.g. v20.x, v22.x, v26.x"
+    validations:
+      required: false
+
+  - type: input
+    id: npm-version
+    attributes:
+      label: npm Version
+      placeholder: "e.g. 10.x"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: package-manager
+    attributes:
+      label: Package Manager
+      options:
+        - npm
+        - pnpm
+        - yarn
+        - bun
+        - Other
+        - Unknown
+    validations:
+      required: false
+
+  # DATABASE
+  - type: dropdown
+    id: database-status
+    attributes:
+      label: Database Status
+      description: Select the observed database state, if relevant.
+      options:
+        - Connected Successfully
+        - Connection Refused
+        - Authentication Failed
+        - Connection Timed Out
+        - Migration Failed
+        - Database Unavailable
+        - Not Applicable
+        - Unknown
+    validations:
+      required: false
+
+  # HTTP STATUS
+  - type: input
+    id: http-status
+    attributes:
+      label: HTTP Status or Error Code
+      description: Include the status code if applicable.
+      placeholder: "e.g. 500, 502, 503, 504, ECONNREFUSED"
+    validations:
+      required: false
+
+  # LOGS
+  - type: textarea
+    id: deployment-logs
+    attributes:
+      label: Sanitized Deployment Logs
+      description: |
+        Paste relevant build, startup, hosting, or GitHub Actions logs.
+
+        Before submitting, remove:
+        - API keys and passwords
+        - Database URLs and credentials
+        - Authentication tokens
+        - Private environment variables
+        - Cookies and authorization headers
+        - Personal information
+      render: text
+      placeholder: |
+        Paste sanitized deployment logs here.
+    validations:
+      required: false
+
+  # RECENT CHANGES
+  - type: textarea
+    id: recent-changes
+    attributes:
+      label: Recent Changes
+      description: Mention dependency updates, configuration changes, code modifications, migrations, or infrastructure changes that may be related.
+      placeholder: |
+        Recent code change:
+        Dependency update:
+        Configuration change:
+        Infrastructure change:
+    validations:
+      required: false
+
+  # ROLLBACK
+  - type: dropdown
+    id: rollback
+    attributes:
+      label: Rollback Status
+      description: Has a rollback been attempted?
+      options:
+        - Not Attempted
+        - Rollback Successful
+        - Rollback Failed
+        - Rollback Not Possible
+        - Not Applicable
+    validations:
+      required: false
 
   - type: textarea
-    id: attempted
+    id: workaround
     attributes:
-      label: Troubleshooting already attempted
+      label: Temporary Workaround
+      description: Describe any temporary solution currently in place.
+      placeholder: Explain the workaround, if available.
+    validations:
+      required: false
+
+  # EVIDENCE
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Supporting Evidence
+      description: |
+        Provide sanitized screenshots, public workflow links,
+        build reports, or relevant monitoring results.
+
+        Do not upload secret files or private deployment configuration.
+      placeholder: |
+        GitHub Actions run URL:
+        Hosting dashboard reference:
+        Monitoring report:
+        Additional evidence:
+    validations:
+      required: false
+
+  # ADDITIONAL INFORMATION
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Information
+      description: Include any other non-sensitive details relevant to investigation.
+      placeholder: Additional technical context.
+    validations:
+      required: false
+
+  # CONFIRMATION
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Submission Checklist
+      description: Confirm the following before submitting.
+      options:
+        - label: I searched existing issues for similar deployment problems.
+          required: true
+        - label: I provided the relevant environment and deployment details.
+          required: true
+        - label: I removed API keys, passwords, tokens, and private credentials.
+          required: true
+        - label: I sanitized deployment logs and configuration details.
+          required: true
+        - label: I have not uploaded private environment files or confidential records.
+          required: true
+        - label: I understand that this GitHub issue may be publicly visible.
+          required: true
+
+  # CLOSING
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        **What happens next?**
+
+        1. The deployment issue will be reviewed.
+        2. The affected environment and infrastructure component will be identified.
+        3. Relevant logs and configuration behaviour will be investigated.
+        4. A fix, configuration correction, or rollback recommendation may be provided.
+        5. The resolution will be verified before the issue is closed.
+
+        **Important:**
+        - Do not expose production secrets in public issues.
+        - Production incidents involving confidential information should be handled through restricted internal channels.
+        - Deployment issues do not automatically authorize changes to production infrastructure.

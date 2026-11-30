@@ -1,144 +1,129 @@
 
-# MedOrbits — GitHub Automation Scripts
+# MedOrbits - GitHub Automation Scripts
 
-**Version:** 2.1.3  
 **Directory:** `.github/scripts/`  
-**Maintainer:** MedOrbits Engineering  
-**Runtime:** Python 3.10+ and Node.js 20+
+**Project:** MedOrbits  
+**Purpose:** Repository validation, dependency analysis, security checks, documentation validation, and CI automation.
 
 —
 
 ## 1. Overview
 
-This directory contains repository maintenance, validation, security and reporting scripts used by the MedOrbits GitHub automation system.
+The `.github/scripts/` directory contains automation utilities used to maintain the quality, consistency, security, and reliability of the MedOrbits repository.
 
-The scripts support:
+These scripts are designed to support:
 
-- Repository structure validation.
-- Environment configuration validation.
-- Secret detection.
-- Broken-link detection.
-- JSON syntax validation.
-- Dependency reporting.
-- CI summary generation.
-- Automated commit-message validation.
+- Repository structure validation
+- Dependency inventory and lockfile consistency
+- JSON configuration validation
+- Environment configuration checks
+- Secret and credential detection
+- Markdown and HTML link validation
+- Conventional Commit message enforcement
+- Commit validator testing
+- Continuous Integration reporting
 
-These utilities are designed to work locally and within GitHub Actions.
+Scripts should be safe to execute locally and from GitHub Actions wherever their requirements permit.
 
 ## 2. Directory Structure
 
 ```text
 .github/
-├── scripts/
-│   ├── README.md
-│   ├── check-env-example.py
-│   ├── check-links.py
-│   ├── check-secrets.py
-│   ├── ci-summary.js
-│   ├── dependency-report.js
-│   ├── test-validate-commit-message.sh
-│   ├── validate-commit-message.sh
-│   ├── validate-json.py
-│   └── validate-repository.py
-│
-└── workflows/
-    ├── ci.yml
-    ├── codeql.yml
-    └── ...
+└── scripts/
+    ├── README.md
+    │
+    ├── validate-repository.py
+    ├── validate-json.py
+    ├── check-env-example.py
+    ├── check-secrets.py
+    ├── check-links.py
+    │
+    ├── dependency-report.js
+    ├── ci-summary.js
+    │
+    ├── validate-commit-message.sh
+    └── test-validate-commit-message.sh
 ```
 
-## 3. Requirements
+This is the documented script inventory, not a guarantee that every file is already present in the repository.
 
-### Python
+## 3. Script Reference
 
-Recommended Python version:
+### 3.1 Repository Validation
 
-```text
-Python >= 3.10
-```
+**File:** `validate-repository.py`
 
-Check installation:
+Purpose:
+- Verify required repository files and directories.
+- Validate package metadata.
+- Check package-lock consistency.
+- Inspect JSON configuration files.
+- Validate Python script syntax.
+- Identify missing repository components.
+- Generate CI-friendly validation results.
+
+Example:
 
 ```bash
-python —version
+python .github/scripts/validate-repository.py
 ```
 
-### Node.js
-
-Recommended Node.js version:
-
-```text
-Node.js >= 20
-```
-
-Check installation:
+Strict validation:
 
 ```bash
-node —version
-npm —version
+python .github/scripts/validate-repository.py —strict
 ```
 
-### Git
-
-Git must be installed for scripts that inspect tracked repository files.
+GitHub profile:
 
 ```bash
-git —version
+python .github/scripts/validate-repository.py —profile github
 ```
 
-## 4. Script Reference
+### 3.2 JSON Validation
 
-| Script | Purpose | Runtime |
-|—|—|—|
-| `check-secrets.py` | Detect potential exposed credentials | Python |
-| `check-env-example.py` | Validate environment example files | Python |
-| `check-links.py` | Detect broken local links | Python |
-| `validate-json.py` | Validate repository JSON files | Python |
-| `validate-repository.py` | Validate repository structure | Python |
-| `dependency-report.js` | Generate dependency reports | Node.js |
-| `ci-summary.js` | Generate CI summaries | Node.js |
-| `validate-commit-message.sh` | Validate commit headers | Bash |
-| `test-validate-commit-message.sh` | Test commit-message validation | Bash |
+**File:** `validate-json.py`
 
-## 5. Secret Scanner
+Purpose:
+- Validate JSON syntax.
+- Detect duplicate JSON keys.
+- Reject invalid JSON constants.
+- Detect empty files and UTF-8 BOMs.
+- Validate JSON files recursively.
+- Identify inaccessible or unsafe file paths.
+- Report validation errors for CI.
 
-File:
-
-```text
-.github/scripts/check-secrets.py
-```
-
-Run:
+Example:
 
 ```bash
-python .github/scripts/check-secrets.py
+python .github/scripts/validate-json.py
 ```
 
-Scan tracked and untracked eligible files:
+Strict validation:
 
 ```bash
-python .github/scripts/check-secrets.py —all-files
+python .github/scripts/validate-json.py —strict
 ```
 
-Enable strict mode:
+Validate a specific directory:
 
 ```bash
-python .github/scripts/check-secrets.py —strict
+python .github/scripts/validate-json.py —directory data
 ```
 
-The scanner reports file locations and secret categories without printing matched credential values.
+### 3.3 Environment Configuration Validation
 
-**Security note:** Pattern matching cannot guarantee detection of every credential. Use GitHub Secret Scanning and push protection as additional security controls.
+**File:** `check-env-example.py`
 
-## 6. Environment Example Validation
+Purpose:
+- Validate `.env.example`.
+- Detect duplicate environment variable names.
+- Identify potentially sensitive variable names.
+- Check placeholder values.
+- Validate environment variable syntax.
+- Identify missing required variables.
 
-File:
-
-```text
-.github/scripts/check-env-example.py
-```
-
-Default validation:
+Example:
 
 ```bash
 python .github/scripts/check-env-example.py
@@ -150,131 +135,112 @@ Strict validation:
 python .github/scripts/check-env-example.py —strict
 ```
 
-Validate a specific example file:
+Use custom required variables:
 
 ```bash
-python .github/scripts/check-env-example.py —file .env.example
+python .github/scripts/check-env-example.py \
+  —require DATABASE_URL \
+  —require SESSION_SECRET \
+  —require NODE_ENV
 ```
 
-Environment examples should contain placeholders rather than actual credentials.
+The required variable list must reflect the actual application configuration.
 
-Never commit production `.env` files.
+### 3.4 Secret Detection
 
-## 7. Link Validation
+**File:** `check-secrets.py`
 
-File:
+Purpose:
+- Search for potentially exposed credentials.
+- Detect common API token patterns.
+- Identify private key material.
+- Check for committed environment files.
+- Detect potentially exposed database credentials.
+- Avoid printing detected secret values.
+- Support Git-tracked and working-tree scans.
 
-```text
-.github/scripts/check-links.py
+Default scan:
+
+```bash
+python .github/scripts/check-secrets.py
 ```
 
-Validate tracked Markdown and HTML files:
+Scan working-tree files:
+
+```bash
+python .github/scripts/check-secrets.py —all-files
+```
+
+Strict scan:
+
+```bash
+python .github/scripts/check-secrets.py —strict
+```
+
+Security note:
+
+This is a pattern-based scanner. It does not replace GitHub Secret Scanning, push protection, or dedicated tools such as Gitleaks. It should not be treated as proof that a repository contains no secrets.
+
+### 3.5 Link Validation
+
+**File:** `check-links.py`
+
+Purpose:
+- Check Markdown and MDX links.
+- Inspect supported HTML link attributes.
+- Detect missing local files.
+- Validate local anchor references.
+- Identify malformed external URL syntax.
+- Check relative and repository-root paths.
+- Report incomplete scans.
+
+Default scan:
 
 ```bash
 python .github/scripts/check-links.py
 ```
 
-Include untracked files:
+Scan the working tree:
 
 ```bash
 python .github/scripts/check-links.py —all-files
 ```
 
-The validator checks common Markdown and HTML local references.
-
-External URL reachability is not guaranteed.
-
-## 8. JSON Validation
-
-File:
-
-```text
-.github/scripts/validate-json.py
-```
-
-Validate JSON files in the repository root:
+Strict scan:
 
 ```bash
-python .github/scripts/validate-json.py
+python .github/scripts/check-links.py —strict
 ```
 
-Recursive validation:
+This script performs local link and URL syntax checks. It does not guarantee that external websites are reachable.
 
-```bash
-python .github/scripts/validate-json.py —recursive
-```
+### 3.6 Dependency Report Generator
 
-Strict validation:
+**File:** `dependency-report.js`
 
-```bash
-python .github/scripts/validate-json.py —recursive —strict
-```
+Purpose:
+- List production dependencies.
+- List development dependencies.
+- Report optional and peer dependencies.
+- Report bundled dependencies.
+- Summarize dependency counts.
+- Inspect package metadata.
+- Check npm lockfile consistency.
+- Generate JSON and Markdown reports.
 
-Validate a specific data directory:
-
-```bash
-python .github/scripts/validate-json.py \
-  —directory assets/data \
-  —recursive
-```
-
-This script checks JSON syntax, duplicate keys and non-standard constants.
-
-Application-specific JSON schema validation must be configured separately.
-
-## 9. Repository Validation
-
-File:
-
-```text
-.github/scripts/validate-repository.py
-```
-
-Standard validation:
-
-```bash
-python .github/scripts/validate-repository.py
-```
-
-GitHub configuration validation:
-
-```bash
-python .github/scripts/validate-repository.py \
-  —profile github
-```
-
-Strict validation:
-
-```bash
-python .github/scripts/validate-repository.py \
-  —strict
-```
-
-The validator checks required files, directories, Git metadata and package configuration.
-
-Adjust its required paths to match the actual repository architecture.
-
-## 10. Dependency Report
-
-File:
-
-```text
-.github/scripts/dependency-report.js
-```
-
-Generate a console report:
+Human-readable summary:
 
 ```bash
 node .github/scripts/dependency-report.js
 ```
 
-Generate JSON:
+JSON report:
 
 ```bash
 node .github/scripts/dependency-report.js —json
 ```
 
-Generate Markdown:
+Markdown report:
 
 ```bash
 node .github/scripts/dependency-report.js —markdown
@@ -296,113 +262,84 @@ node .github/scripts/dependency-report.js \
   —output reports/dependencies.md
 ```
 
-The report summarizes declared dependencies and checks selected package and lockfile metadata.
-
-It does not replace vulnerability scanning.
-
-## 11. CI Summary
-
-File:
-
-```text
-.github/scripts/ci-summary.js
-```
-
-Generate a local summary:
+Strict validation:
 
 ```bash
-node .github/scripts/ci-summary.js \
-  —no-github-summary
+node .github/scripts/dependency-report.js —strict
 ```
 
-Generate JSON:
+The report describes declared dependencies and lockfile consistency. It is not a vulnerability audit.
+
+### 3.7 CI Summary Generator
+
+**File:** `ci-summary.js`
+
+Purpose:
+- Aggregate CI job results.
+- Normalize job status values.
+- Generate Markdown summaries.
+- Generate JSON summaries.
+- Write to the GitHub Actions Step Summary.
+- Support CI metadata and output paths.
+
+Check available options:
 
 ```bash
-node .github/scripts/ci-summary.js \
-  —json \
-  —no-github-summary
+node .github/scripts/ci-summary.js —help
 ```
 
-Simulate successful CI jobs:
+Example usage should be aligned with the actual workflow job IDs and output configuration.
+
+### 3.8 Commit Message Validation
+
+**File:** `validate-commit-message.sh`
+
+Purpose:
+- Enforce Conventional Commit formatting.
+- Validate commit types and optional scopes.
+- Check subject and header lengths.
+- Detect malformed commit messages.
+- Reject unsuitable generic subjects.
+- Support configurable length limits.
+
+Example:
 
 ```bash
-REPOSITORY_RESULT=success \
-NODE_RESULT=success \
-PYTHON_RESULT=success \
-SECURITY_RESULT=success \
-node .github/scripts/ci-summary.js \
-  —no-github-summary
+bash .github/scripts/validate-commit-message.sh .git/COMMIT_EDITMSG
 ```
 
-Inside GitHub Actions, the script can write to the file specified by:
+Example valid messages:
 
 ```text
-GITHUB_STEP_SUMMARY
+feat: add college search functionality
+fix(api): correct application validation
+docs: update admission guidelines
+refactor(database): improve query handling
+test: add authentication tests
+security: strengthen session validation
 ```
 
-## 12. Commit Message Validation
-
-File:
+Example invalid messages:
 
 ```text
-.github/scripts/validate-commit-message.sh
+update code
+fixed issue
+FEAT: add login
+feat:
 ```
 
-Validate a commit-message file:
+### 3.9 Commit Validator Test Suite
 
-```bash
-bash .github/scripts/validate-commit-message.sh \
-  .git/COMMIT_EDITMSG
-```
+**File:** `test-validate-commit-message.sh`
 
-Display help:
-
-```bash
-bash .github/scripts/validate-commit-message.sh —help
-```
-
-### Supported commit types
-
-| Type | Purpose |
-|—|—|
-| `feat` | New functionality |
-| `fix` | Bug fixes |
-| `docs` | Documentation |
-| `style` | Formatting and styling |
-| `refactor` | Code restructuring |
-| `perf` | Performance improvements |
-| `test` | Testing |
-| `build` | Build configuration |
-| `ci` | CI/CD changes |
-| `chore` | Maintenance |
-| `revert` | Reverting changes |
-| `security` | Security improvements |
-
-### Valid examples
-
-```text
-feat(auth): add login validation
-fix(api): handle missing response
-docs: update installation guide
-security(auth): strengthen token validation
-```
-
-### Invalid examples
-
-```text
-Add login page
-feat:add login page
-Feat: add login page
-feat: .add login page
-```
-
-## 13. Commit Message Tests
-
-File:
-
-```text
-.github/scripts/test-validate-commit-message.sh
-```
+Purpose:
+- Test valid commit messages.
+- Test invalid commit messages.
+- Test breaking-change syntax.
+- Test subject length limits.
+- Test configurable validation settings.
+- Test command-line error handling.
+- Verify that input files are not modified.
 
 Run:
 
@@ -410,85 +347,309 @@ Run:
 bash .github/scripts/test-validate-commit-message.sh
 ```
 
-The test suite validates accepted and rejected commit-message formats.
-
-## 14. Complete Local Validation
-
-Run these commands from the repository root:
-
-```bash
-# Python compilation
-python -m compileall -q .github/scripts
-
-# Python validators
-python .github/scripts/check-secrets.py
-python .github/scripts/check-env-example.py
-python .github/scripts/check-links.py
-python .github/scripts/validate-json.py —recursive
-python .github/scripts/validate-repository.py
-
-# JavaScript syntax
-node —check .github/scripts/dependency-report.js
-node —check .github/scripts/ci-summary.js
-
-# Shell syntax
-bash -n .github/scripts/validate-commit-message.sh
-bash -n .github/scripts/test-validate-commit-message.sh
-
-# Commit-message tests
-bash .github/scripts/test-validate-commit-message.sh
-```
-
-Some checks require Git metadata, repository files or configured environment examples.
-
-Run them from a complete Git checkout.
-
-## 15. Exit Code Reference
-
-| Exit code | Meaning |
-|—|—|
-| `0` | Validation successful |
-| `1` | Validation failure or detected issue |
-| `2` | Execution, configuration or usage error |
-
-## 16. Security Guidelines
-
-1. Never commit production environment files.
-2. Never hardcode API keys or passwords.
-3. Use GitHub Actions secrets for CI credentials.
-4. Keep dependency lockfiles committed.
-5. Review dependency updates before merging.
-6. Enable GitHub Secret Scanning.
-7. Enable push protection.
-8. Review CodeQL findings.
-9. Protect production deployment branches.
-10. Avoid printing credentials in CI logs.
-
-## 17. Maintenance Policy
-
-When modifying a script:
-
-- Preserve its documented command-line interface unless intentionally versioned.
-- Validate Python and JavaScript syntax.
-- Test expected success and failure conditions.
-- Update this README when commands change.
-- Keep CI execution deterministic.
-- Avoid destructive repository operations.
-- Do not introduce hardcoded credentials.
-
-## 18. Version History
-
-| Version | Description |
-|—|—|
-| 2.1.3 | Repository validation and automation improvements |
-| 2.1.2 | Security and dependency reporting improvements |
-| 2.1.1 | CI validation improvements |
-| 2.1.0 | Expanded GitHub automation tooling |
+Run this test suite whenever the commit validation script is changed.
 
 —
 
-**MedOrbits Engineering**
+## 4. Runtime Requirements
 
-Repository automation and validation infrastructure.
+| Component | Requirement |
+|—|—|
+| Node.js | 20 or newer |
+| Python | Python 3 |
+| Shell | Bash |
+| Package manager | npm |
+| Repository | Git working tree |
 
-Copyright © 2026 MedOrbits. All rights reserved.
+Check installed versions:
+
+```bash
+node —version
+npm —version
+python —version
+bash —version
+git —version
+```
+
+Use the Node.js version declared in `package.json` and the CI workflow as the source of truth if the project requirements change.
+
+## 5. Recommended Local Validation
+
+Run the following checks before creating a pull request:
+
+```bash
+# 1. Validate repository structure
+python .github/scripts/validate-repository.py
+
+# 2. Validate JSON files
+python .github/scripts/validate-json.py
+
+# 3. Validate environment example
+python .github/scripts/check-env-example.py
+
+# 4. Scan for potential secrets
+python .github/scripts/check-secrets.py
+
+# 5. Check documentation links
+python .github/scripts/check-links.py
+
+# 6. Generate dependency report
+node .github/scripts/dependency-report.js —markdown
+
+# 7. Validate commit message
+bash .github/scripts/validate-commit-message.sh .git/COMMIT_EDITMSG
+
+# 8. Test commit validator
+bash .github/scripts/test-validate-commit-message.sh
+```
+
+Run the CI summary generator from the workflow that supplies its expected job results and metadata.
+
+## 6. Recommended CI Integration
+
+A GitHub Actions workflow can run these scripts as separate validation jobs.
+
+Recommended job categories:
+
+| Job | Validation |
+|—|—|
+| `repository-validation` | Repository structure |
+| `json-validation` | JSON configuration |
+| `environment-validation` | Environment examples |
+| `secret-scan` | Potential exposed credentials |
+| `link-validation` | Markdown and HTML links |
+| `dependency-report` | Dependency inventory |
+| `commit-validation` | Commit message format |
+| `commit-tests` | Commit validator tests |
+| `ci-summary` | Aggregate workflow results |
+
+Example workflow structure:
+
+```yaml
+name: Repository Validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-validation:
+    name: Repository Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: “3.x”
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: “20”
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate repository
+        run: python .github/scripts/validate-repository.py
+
+      - name: Validate JSON
+        run: python .github/scripts/validate-json.py
+
+      - name: Validate environment example
+        run: python .github/scripts/check-env-example.py
+
+      - name: Check links
+        run: python .github/scripts/check-links.py
+
+      - name: Generate dependency report
+        run: node .github/scripts/dependency-report.js —markdown —output reports/dependencies.md
+
+      - name: Scan for potential secrets
+        run: python .github/scripts/check-secrets.py —strict
+
+      - name: Test commit validator
+        run: bash .github/scripts/test-validate-commit-message.sh
+
+      - name: Upload dependency report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-report
+          path: reports/dependencies.md
+          if-no-files-found: ignore
+```
+
+**Integration notes:**
+- The workflow above is an example and should be reconciled with the actual repository workflows.
+- Pin third-party GitHub Actions to reviewed full commit SHAs for stronger supply-chain security.
+- Add a separate commit-message workflow or local Git hook if commit validation must run on every pull request.
+- A pull request workflow must not expose secrets to untrusted fork code.
+- Configure branch protection or repository rulesets to require the intended CI checks.
+
+## 7. Exit Code Convention
+
+Scripts should use predictable exit codes so GitHub Actions can interpret their results.
+
+| Exit code | Meaning |
+|—:|—|
+| `0` | Successful execution |
+| `1` | Validation failure or detected issue |
+| `2` | Execution, configuration, or incomplete strict scan error |
+
+Individual scripts may have more specific behavior. Refer to each script’s header and `—help` output.
+
+## 8. Security Guidelines
+
+All scripts in this directory should follow these practices:
+
+1. Never print actual secret values.
+2. Never hardcode API keys, passwords, tokens, or private keys.
+3. Do not execute untrusted repository content.
+4. Validate paths before reading or writing files.
+5. Avoid following unexpected symbolic links.
+6. Keep generated reports free of credentials and personal data.
+7. Use read-only GitHub Actions permissions wherever possible.
+8. Do not expose deployment secrets to pull requests from forks.
+9. Review third-party dependencies and GitHub Actions.
+10. Keep security scanning separate from ordinary documentation checks.
+
+If a real credential is exposed, revoke or rotate it immediately. Removing it from the latest commit alone does not remove it from Git history.
+
+## 9. Reporting and Generated Files
+
+Generated reports should be stored in a dedicated directory when required:
+
+```text
+reports/
+├── dependencies.json
+├── dependencies.md
+└── ci-summary.md
+```
+
+Do not commit generated reports automatically unless the project explicitly requires version-controlled reports.
+
+Recommended `.gitignore` entries:
+
+```gitignore
+# Generated reports
+dependency-report.json
+dependency-report.md
+reports/
+
+# Temporary report files
+*.tmp
+```
+
+Only add these entries after confirming that the corresponding files are not intended to be tracked.
+
+## 10. Maintenance Policy
+
+When updating a script:
+
+- Preserve existing CLI behavior unless a breaking change is intentional.
+- Update the version in the script header.
+- Update this README if commands or functionality change.
+- Add or update tests where applicable.
+- Verify syntax before merging.
+- Review path handling and file permissions.
+- Avoid logging sensitive values.
+- Keep the script compatible with the supported runtime.
+- Review the GitHub Actions workflow that invokes it.
+
+## 11. Troubleshooting
+
+### Node.js version error
+
+Check:
+
+```bash
+node —version
+```
+
+Install or select the version supported by the project.
+
+### Missing package-lock.json
+
+Run:
+
+```bash
+npm install
+```
+
+Review the resulting changes and commit the lockfile if it belongs in the repository.
+
+### Permission denied
+
+Run shell scripts through Bash:
+
+```bash
+bash .github/scripts/validate-commit-message.sh
+```
+
+If direct execution is intended, ensure the executable bit is set:
+
+```bash
+chmod +x .github/scripts/*.sh
+```
+
+### JSON validation failure
+
+Use a JSON-aware editor and inspect the reported file and line.
+
+### Secret scan finding
+
+Verify whether the finding is a real credential. Revoke exposed credentials and replace them with secure environment or deployment configuration.
+
+### Link validation failure
+
+Check relative paths, filename casing, URL encoding, and anchor spelling.
+
+### Dependency lockfile mismatch
+
+Regenerate the lockfile using the project’s intended npm version and review the resulting changes:
+
+```bash
+npm install
+```
+
+Do not blindly overwrite a lockfile in a production project without reviewing the dependency changes.
+
+## 12. Contribution
+
+Contributions to these scripts should follow:
+
+- `.github/CONTRIBUTING.md`
+- `.github/CODEOWNERS`
+- `.github/PULL_REQUEST_TEMPLATE.md`
+
+Every change should include a clear purpose, appropriate validation, and documentation updates when required.
+
+## 13. Important Limitations
+
+These utilities provide repository-level validation and automation. They do not independently guarantee:
+
+- Absence of all security vulnerabilities.
+- Complete detection of every exposed secret.
+- Availability of every external website.
+- Correctness of all third-party packages.
+- Production readiness of application configuration.
+- Compliance with every applicable legal or regulatory requirement.
+
+Use dedicated security tools, official documentation, human review, and production monitoring alongside these scripts.
+
+—
+
+**Maintained by:** MedOrbits  
+**Directory:** `.github/scripts/`  
+**Documentation version:** 3.0.0

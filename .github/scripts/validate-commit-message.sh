@@ -1,65 +1,64 @@
 
 #!/usr/bin/env bash
 # ==============================================================================
-# MedOrbits -- Commit Message Validator
+# MEDORBITS -- COMMIT MESSAGE VALIDATOR
 # File: .github/scripts/validate-commit-message.sh
-# Release: 2.1.3
+# Version: 3.0.0
 # Bash: 4+
 #
-# Format:
+# Conventional Commit format:
 #   type(scope): subject
 #   type: subject
+#   type(scope)!: subject
+#   type!: subject
 #
 # Exit codes:
-#   0 = valid commit message
-#   1 = invalid commit message
-#   2 = usage or configuration error
+#   0 = Valid commit message
+#   1 = Invalid commit message
+#   2 = Usage or configuration error
 #
 # Safety:
-#   Read-only validation. Does not modify files or Git history.
+#   - Read-only validation.
+#   - Does not modify Git history or files.
+#   - Does not print the full commit body.
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
 
+# ==============================================================================
+# CONFIGURATION
+# ==============================================================================
+
 readonly SCRIPT_NAME="validate-commit-message.sh"
-readonly MAX_SUBJECT_LENGTH=100
+readonly VERSION="3.0.0"
 
-usage() {
-    cat <<'USAGE'
-MedOrbits Commit Message Validator
+readonly DEFAULT_MAX_SUBJECT_LENGTH=100
+readonly DEFAULT_MAX_HEADER_LENGTH=120
+readonly MAX_MESSAGE_FILE_SIZE=1048576
 
-Usage:
-  bash .github/scripts/validate-commit-message.sh MESSAGE_FILE
-  bash .github/scripts/validate-commit-message.sh --help
+readonly ALLOWED_TYPES=(
+    feat
+    fix
+    docs
+    style
+    refactor
+    perf
+    test
+    build
+    ci
+    chore
+    revert
+    security
+)
 
-Format:
-  type(scope): subject
-  type: subject
+# ==============================================================================
+# LOGGING
+# ==============================================================================
 
-Supported types:
-  feat fix docs style refactor perf test build ci chore revert security
-
-Rules:
-  - Type must be lowercase and supported.
-  - Scope is optional.
-  - Scope allows letters, digits, dots, underscores, hyphens and slashes.
-  - Exactly one space must follow the header colon.
-  - Subject must begin with a letter or digit.
-  - Subject must be non-empty.
-  - Subject must not contain leading or trailing whitespace.
-  - Subject maximum length is 100 characters.
-  - Merge, fixup, squash and amend headers are rejected.
-  - The first line is the header.
-  - Subsequent lines may contain a commit body or footer.
-  - Input must be a readable regular file.
-
-Exit codes:
-  0  Valid commit message
-  1  Invalid commit message
-  2  Usage or configuration error
-USAGE
+log() {
+    printf '[COMMIT-MSG] %s\n' "$*"
 }
 
 fail() {
@@ -72,14 +71,71 @@ usage_error() {
     exit 2
 }
 
-# ----------------------------------------------------------------
-# ARGUMENT VALIDATION
-# ----------------------------------------------------------------
+# ==============================================================================
+# USAGE
+# ==============================================================================
 
-if (($# == 1)) &&
-   [[ "$1" == "--help" || "$1" == "-h" ]]; then
-    usage
-    exit 0
+usage() {
+    cat <<'USAGE'
+MedOrbits Commit Message Validator
+
+Usage:
+  bash .github/scripts/validate-commit-message.sh MESSAGE_FILE
+  bash .github/scripts/validate-commit-message.sh --help
+  bash .github/scripts/validate-commit-message.sh --version
+
+Conventional Commit formats:
+  type(scope): subject
+  type: subject
+  type(scope)!: subject
+  type!: subject
+
+Supported types:
+  feat fix docs style refactor perf test build ci chore revert security
+
+Rules:
+  - Type must be lowercase and supported.
+  - Scope is optional.
+  - Scope allows letters, digits, dots, underscores, hyphens and slashes.
+  - Breaking-change marker ! is optional.
+  - Exactly one space must follow the header colon.
+  - Subject must begin with a letter or digit.
+  - Subject must not be empty.
+  - Subject must not have leading or trailing whitespace.
+  - Subject maximum length: 100 characters.
+  - Header maximum length: 120 characters.
+  - Merge, fixup, squash and amend headers are rejected.
+  - The first line is the commit header.
+  - Subsequent lines may contain a body or footer.
+  - Input must be a readable regular file.
+  - Empty files and oversized files are rejected.
+
+Environment configuration:
+  MAX_SUBJECT_LENGTH
+  MAX_HEADER_LENGTH
+
+Exit codes:
+  0  Valid commit message
+  1  Invalid commit message
+  2  Usage or configuration error
+USAGE
+}
+
+# ==============================================================================
+# ARGUMENT VALIDATION
+# ==============================================================================
+
+if (($# == 1)); then
+    case "$1" in
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        --version)
+            printf '%s %s\n' "$SCRIPT_NAME" "$VERSION"
+            exit 0
+            ;;
+    esac
 fi
 
 if (($# != 1)); then
@@ -88,21 +144,73 @@ fi
 
 readonly MESSAGE_FILE="$1"
 
+[[ -n "$MESSAGE_FILE" ]] ||
+    usage_error "Commit-message file path cannot be empty."
+
 [[ -f "$MESSAGE_FILE" ]] ||
     usage_error "Commit-message file does not exist or is not a regular file."
 
 [[ -r "$MESSAGE_FILE" ]] ||
     usage_error "Commit-message file is not readable."
 
-command -v awk >/dev/null 2>&1 ||
-    usage_error "Required command 'awk' is unavailable."
+# ==============================================================================
+# DEPENDENCY VALIDATION
+# ==============================================================================
 
-command -v sed >/dev/null 2>&1 ||
-    usage_error "Required command 'sed' is unavailable."
+for dependency in awk wc; do
+    command -v "$dependency" >/dev/null 2>&1 ||
+        usage_error "Required command '$dependency' is unavailable."
+done
 
-# ----------------------------------------------------------------
-# READ COMMIT HEADER
-# ----------------------------------------------------------------
+# ==============================================================================
+# CONFIGURATION VALIDATION
+# ==============================================================================
+
+validate_positive_integer() {
+    local name="$1"
+    local value="$2"
+
+    [[ "$value" =~ ^[1-9][0-9]*$ ]] ||
+        usage_error "$name must be a positive integer."
+
+    (( value <= 10000 )) ||
+        usage_error "$name exceeds the permitted configuration limit."
+}
+
+MAX_SUBJECT_LENGTH="${MAX_SUBJECT_LENGTH:-$DEFAULT_MAX_SUBJECT_LENGTH}"
+MAX_HEADER_LENGTH="${MAX_HEADER_LENGTH:-$DEFAULT_MAX_HEADER_LENGTH}"
+
+validate_positive_integer \
+    "MAX_SUBJECT_LENGTH" \
+    "$MAX_SUBJECT_LENGTH"
+
+validate_positive_integer \
+    "MAX_HEADER_LENGTH" \
+    "$MAX_HEADER_LENGTH"
+
+readonly MAX_SUBJECT_LENGTH
+readonly MAX_HEADER_LENGTH
+
+# ==============================================================================
+# FILE SIZE VALIDATION
+# ==============================================================================
+
+FILE_SIZE="$(wc -c < "$MESSAGE_FILE")"
+
+FILE_SIZE="${FILE_SIZE//[[:space:]]/}"
+
+[[ "$FILE_SIZE" =~ ^[0-9]+$ ]] ||
+    usage_error "Unable to determine commit-message file size."
+
+(( FILE_SIZE > 0 )) ||
+    fail "Commit-message file is empty."
+
+(( FILE_SIZE <= MAX_MESSAGE_FILE_SIZE )) ||
+    fail "Commit-message file exceeds the 1 MB size limit."
+
+# ==============================================================================
+# READ HEADER
+# ==============================================================================
 
 RAW_HEADER=""
 
@@ -113,14 +221,30 @@ else
     :
 fi
 
+[[ -n "$RAW_HEADER" ]] ||
+    fail "Commit header is empty."
+
+# ==============================================================================
+# ENCODING AND LINE ENDING VALIDATION
+# ==============================================================================
+
 if [[ "$RAW_HEADER" == *$'\r'* ]]; then
-    fail "Header contains a carriage return; normalize line endings."
+    fail "Header contains a carriage return. Normalize line endings."
+fi
+
+if [[ "$RAW_HEADER" == *$'\xEF\xBB\xBF'* ]]; then
+    fail "UTF-8 BOM is not permitted."
+fi
+
+if [[ "$RAW_HEADER" == *$'\x00'* ]]; then
+    fail "Header contains a null byte."
 fi
 
 HEADER="$RAW_HEADER"
 
-[[ -n "$HEADER" ]] ||
-    fail "Commit header is empty."
+# ==============================================================================
+# HEADER WHITESPACE VALIDATION
+# ==============================================================================
 
 if [[ "$HEADER" =~ ^[[:space:]] ]]; then
     fail "Header must not start with whitespace."
@@ -130,23 +254,35 @@ if [[ "$HEADER" =~ [[:space:]]$ ]]; then
     fail "Header must not end with whitespace."
 fi
 
-# ----------------------------------------------------------------
-# REJECT SPECIAL COMMIT HEADERS
-# ----------------------------------------------------------------
+if [[ "$HEADER" == *$'\t'* ]]; then
+    fail "Header must not contain tab characters."
+fi
+
+# ==============================================================================
+# SPECIAL COMMIT HEADER VALIDATION
+# ==============================================================================
 
 case "$HEADER" in
     "Merge "*)
         fail "Merge commit messages are not accepted."
         ;;
 
-    "fixup! "*|"squash! "*|"amend! "*)
-        fail "Fixup, squash and amend messages are not accepted."
+    "fixup! "*)
+        fail "Fixup commit messages are not accepted."
+        ;;
+
+    "squash! "*)
+        fail "Squash commit messages are not accepted."
+        ;;
+
+    "amend! "*)
+        fail "Amend commit messages are not accepted."
         ;;
 esac
 
-# ----------------------------------------------------------------
+# ==============================================================================
 # CONFLICT MARKER VALIDATION
-# ----------------------------------------------------------------
+# ==============================================================================
 
 if [[ "$HEADER" == *"<<<<<<<"* ||
       "$HEADER" == *">>>>>>>"* ||
@@ -155,31 +291,54 @@ if [[ "$HEADER" == *"<<<<<<<"* ||
     fail "Header contains a possible conflict marker."
 fi
 
-# ----------------------------------------------------------------
-# CONVENTIONAL COMMIT HEADER VALIDATION
-# ----------------------------------------------------------------
+# ==============================================================================
+# COMMIT HEADER REGEX
+# ==============================================================================
 
-HEADER_REGEX='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([A-Za-z0-9._/-]+\))?: [^[:space:]].*$'
+TYPE_PATTERN='(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)'
+
+SCOPE_PATTERN='[A-Za-z0-9._/-]+'
+
+HEADER_REGEX="^${TYPE_PATTERN}(\(${SCOPE_PATTERN}\))?!?: [^[:space:]].*$"
 
 if [[ ! "$HEADER" =~ $HEADER_REGEX ]]; then
-    fail "Expected 'type(scope): subject' or 'type: subject' with a supported lowercase type."
+    fail "Invalid header. Expected type(scope): subject or type: subject."
 fi
 
-# ----------------------------------------------------------------
-# EXTRACT SUBJECT
-# ----------------------------------------------------------------
+# ==============================================================================
+# EXTRACT HEADER COMPONENTS
+# ==============================================================================
 
-SUBJECT="$(
-    printf '%s\n' "$HEADER" |
-        sed -E 's/^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([A-Za-z0-9._/-]+\))?: //'
-)"
+TYPE=""
+
+SCOPE=""
+
+SUBJECT=""
+
+BREAKING_CHANGE=false
+
+if [[ "$HEADER" =~ ^${TYPE_PATTERN}(\(([A-Za-z0-9._/-]+)\))?(!)?:[[:space:]](.*)$ ]]; then
+
+    TYPE="${BASH_REMATCH[1]}"
+    SCOPE="${BASH_REMATCH[3]:-}"
+    BREAKING_MARKER="${BASH_REMATCH[4]:-}"
+    SUBJECT="${BASH_REMATCH[5]}"
+
+    [[ -n "$BREAKING_MARKER" ]] &&
+        BREAKING_CHANGE=true
+
+else
+
+    fail "Unable to extract commit header components."
+
+fi
+
+# ==============================================================================
+# SUBJECT VALIDATION
+# ==============================================================================
 
 [[ -n "$SUBJECT" ]] ||
-    fail "Subject must not be empty."
-
-# ----------------------------------------------------------------
-# SUBJECT VALIDATION
-# ----------------------------------------------------------------
+    fail "Commit subject must not be empty."
 
 if [[ "$SUBJECT" =~ ^[[:space:]] ]]; then
     fail "Subject must not start with whitespace."
@@ -189,36 +348,84 @@ if [[ "$SUBJECT" =~ [[:space:]]$ ]]; then
     fail "Subject must not end with whitespace."
 fi
 
-# Require the first character to be a letter or digit.
-if [[ ! "$SUBJECT" =~ ^[[:alnum:]] ]]; then
+if [[ "$SUBJECT" =~ ^[^[:alnum:]] ]]; then
     fail "Subject must begin with a letter or digit."
 fi
 
 if [[ ! "$SUBJECT" =~ [[:alnum:]] ]]; then
-    fail "Subject must contain at least one letter or digit."
+    fail "Subject must contain at least one alphanumeric character."
 fi
 
-# ----------------------------------------------------------------
-# SUBJECT LENGTH
-# ----------------------------------------------------------------
+# ==============================================================================
+# SUBJECT LENGTH VALIDATION
+# ==============================================================================
 
 SUBJECT_LENGTH="$(
     LC_ALL=C awk -v text="$SUBJECT" \
         'BEGIN { print length(text) }'
 )"
 
-if [[ ! "$SUBJECT_LENGTH" =~ ^[0-9]+$ ]]; then
-    usage_error "Could not determine subject length."
-fi
+[[ "$SUBJECT_LENGTH" =~ ^[0-9]+$ ]] ||
+    usage_error "Unable to determine subject length."
 
 if (( SUBJECT_LENGTH > MAX_SUBJECT_LENGTH )); then
     fail "Subject is ${SUBJECT_LENGTH} characters; maximum is ${MAX_SUBJECT_LENGTH}."
 fi
 
-# ----------------------------------------------------------------
-# SUCCESS
-# ----------------------------------------------------------------
+# ==============================================================================
+# HEADER LENGTH VALIDATION
+# ==============================================================================
 
-printf '[COMMIT-MSG] VALID: %s\n' "$HEADER"
+HEADER_LENGTH="$(
+    LC_ALL=C awk -v text="$HEADER" \
+        'BEGIN { print length(text) }'
+)"
+
+[[ "$HEADER_LENGTH" =~ ^[0-9]+$ ]] ||
+    usage_error "Unable to determine header length."
+
+if (( HEADER_LENGTH > MAX_HEADER_LENGTH )); then
+    fail "Header is ${HEADER_LENGTH} characters; maximum is ${MAX_HEADER_LENGTH}."
+fi
+
+# ==============================================================================
+# SUBJECT QUALITY CHECKS
+# ==============================================================================
+
+case "${SUBJECT,,}" in
+    "update"|"updates"|"changes"|"misc"|"stuff"|"fixes"|"work")
+        fail "Subject is too generic. Describe the actual change."
+        ;;
+esac
+
+# ==============================================================================
+# SUCCESS REPORT
+# ==============================================================================
+
+log "VALID"
+
+printf 'Type: %s\n' "$TYPE"
+
+if [[ -n "$SCOPE" ]]; then
+    printf 'Scope: %s\n' "$SCOPE"
+else
+    printf 'Scope: none\n'
+fi
+
+printf 'Breaking change: %s\n' "$BREAKING_CHANGE"
+
+printf 'Subject length: %s/%s\n' \
+    "$SUBJECT_LENGTH" \
+    "$MAX_SUBJECT_LENGTH"
+
+printf 'Header length: %s/%s\n' \
+    "$HEADER_LENGTH" \
+    "$MAX_HEADER_LENGTH"
+
+printf 'Header: %s\n' "$HEADER"
 
 exit 0
+
+# ==============================================================================
+# END OF MEDORBITS COMMIT MESSAGE VALIDATOR
+# ==============================================================================

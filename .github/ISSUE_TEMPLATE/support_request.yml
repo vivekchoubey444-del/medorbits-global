@@ -1,50 +1,306 @@
-name: General Support Request
-description: Ask a non-sensitive question about using or configuring MedOrbits.
+
+# ============================================================
+# MEDORBITS -- SUPPORT REQUEST FORM
+# File: .github/ISSUE_TEMPLATE/support_request.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Structured support requests for MedOrbits users.
+# ============================================================
+
+name: Support Request
+description: Request assistance with MedOrbits services, website functionality, accounts, or general technical questions.
 title: "[SUPPORT]: "
 labels:
   - support
   - needs-triage
 
 body:
+  # INTRODUCTION
   - type: markdown
     attributes:
       value: |
-        Do not use public issues to submit private student records,
-        identity documents, payment information, passwords, or credentials.
+        ## MedOrbits Support Request
 
+        Thank you for contacting MedOrbits.
+
+        Please provide enough information for the team to understand your request and identify the appropriate support channel.
+
+        **Important privacy and safety guidelines:**
+        - Do not share passwords, OTPs, API keys, access tokens, or session cookies.
+        - Do not upload Aadhaar cards, PAN cards, passports, academic certificates, medical records, or other private documents.
+        - Do not publish bank details, card numbers, UPI PINs, or payment credentials.
+        - Do not share confidential student or applicant information.
+        - Security vulnerabilities must be reported privately using the repository's Security Policy.
+
+        GitHub issues may be publicly visible. Do not include information that should remain confidential.
+
+  # REQUEST CATEGORY
   - type: dropdown
-    id: topic
+    id: category
     attributes:
-      label: Support topic
+      label: Support Category
+      description: Select the category that best describes your request.
       options:
-        - Website Usage
-        - Education
-        - Admissions
-        - Courses
-        - College Information
-        - Careers
-        - Consultancy
-        - Technical Configuration
+        - Website Navigation and General Assistance
+        - Account Registration
+        - Login and Authentication
+        - Profile and Account Settings
+        - User Dashboard
+        - Courses and Educational Information
+        - MBBS Admission Guidance
+        - BDS Admission Guidance
+        - BAMS / BUMS / AYUSH Guidance
+        - Paramedical and Allied Health Courses
+        - Colleges and Universities
+        - Entrance Examinations
+        - Scholarships and Financial Assistance
+        - Jobs and Recruitment
+        - Career Guidance and Support
+        - Search and Information Retrieval
+        - Documents and File Uploads
+        - Payment and Transaction Assistance
+        - Notifications and Communication
+        - Technical Assistance
+        - Website Performance
+        - Mobile and PWA Assistance
         - Other
     validations:
       required: true
 
+  # REQUEST SUMMARY
   - type: textarea
-    id: question
+    id: summary
     attributes:
-      label: How can we help?
+      label: Request Summary
+      description: Briefly explain what assistance you need.
+      placeholder: |
+        Describe your question or support requirement.
+        Include the main problem you are trying to resolve.
     validations:
       required: true
 
+  # DESCRIPTION
   - type: textarea
-    id: context
+    id: description
     attributes:
-      label: Additional non-sensitive context
+      label: Detailed Description
+      description: Provide relevant context and explain what you have already tried.
+      placeholder: |
+        1. What are you trying to accomplish?
+        2. What problem are you experiencing?
+        3. What steps have you already attempted?
+        4. What assistance do you need?
+    validations:
+      required: true
 
+  # SUPPORT TYPE
+  - type: dropdown
+    id: support-type
+    attributes:
+      label: Type of Assistance Required
+      options:
+        - General Information
+        - Technical Troubleshooting
+        - Account Assistance
+        - Guidance and Instructions
+        - Clarification of Website Information
+        - Payment Status Clarification
+        - Feature Usage Assistance
+        - Other
+    validations:
+      required: true
+
+  # AFFECTED MODULE
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Website Module
+      description: Select the relevant module if applicable.
+      options:
+        - Homepage
+        - Courses
+        - MBBS
+        - BDS
+        - BAMS / BUMS / AYUSH
+        - Paramedical
+        - Colleges and Universities
+        - Entrance Examinations
+        - Scholarships
+        - Careers and Recruitment
+        - Registration and Login
+        - User Dashboard
+        - Search
+        - Payments
+        - Documents
+        - Notifications
+        - Mobile Website
+        - PWA and Offline Mode
+        - Other
+        - Not Applicable
+    validations:
+      required: true
+
+  # AFFECTED URL
+  - type: input
+    id: page-url
+    attributes:
+      label: Affected Page or URL
+      description: Provide the relevant public page URL. Remove private tokens and query parameters containing personal information.
+      placeholder: "https://medorbits.in/..."
+    validations:
+      required: false
+
+  # ENVIRONMENT
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Production Website
+        - Preview Deployment
+        - Local Development
+        - Mobile Website
+        - PWA / Installed Application
+        - Other
+        - Not Applicable
+    validations:
+      required: true
+
+  # DEVICE
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Specify the device used, if relevant.
+      placeholder: "Desktop, iPhone, Android phone, tablet"
+    validations:
+      required: false
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and Version
+      placeholder: "Chrome, Safari, Firefox, Edge"
+    validations:
+      required: false
+
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating System
+      placeholder: "Windows, macOS, Linux, Android, iOS"
+    validations:
+      required: false
+
+  # PAYMENT SUPPORT
+  - type: markdown
+    attributes:
+      value: |
+        ### Payment-related requests
+
+        If your request concerns a payment, provide only a non-sensitive transaction reference or the last few characters of a reference where appropriate.
+
+        Never include card numbers, CVV, UPI PIN, OTP, banking passwords, or payment authentication details.
+
+  - type: input
+    id: transaction-reference
+    attributes:
+      label: Non-sensitive Transaction Reference
+      description: Optional. Provide a reference that is safe to disclose publicly. Do not include banking credentials or full payment details.
+      placeholder: "Optional sanitized transaction reference"
+    validations:
+      required: false
+
+  # EXPECTED OUTCOME
+  - type: textarea
+    id: expected-resolution
+    attributes:
+      label: Expected Resolution
+      description: Explain what outcome or assistance would resolve your request.
+      placeholder: Describe the assistance you expect.
+    validations:
+      required: true
+
+  # EVIDENCE
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Supporting Information
+      description: |
+        Add sanitized error messages, screenshots, or relevant technical details.
+
+        Remove all personal, financial, educational, and confidential information before sharing.
+      placeholder: Describe any supporting evidence.
+    validations:
+      required: false
+
+  # PREVIOUS CONTACT
+  - type: dropdown
+    id: previous-contact
+    attributes:
+      label: Have you contacted MedOrbits about this request before?
+      options:
+        - No, this is my first request
+        - Yes, this is a follow-up
+        - Yes, I have an existing support reference
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: previous-reference
+    attributes:
+      label: Previous Support Reference
+      description: If this is a follow-up, provide the existing public issue number or non-sensitive reference.
+      placeholder: "e.g. #123"
+    validations:
+      required: false
+
+  # ADDITIONAL INFORMATION
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Information
+      description: Provide any other non-sensitive information that may help resolve your request.
+      placeholder: Additional context.
+    validations:
+      required: false
+
+  # CONFIRMATION
   - type: checkboxes
     id: confirmation
     attributes:
-      label: Confirmation
+      label: Submission Checklist
+      description: Confirm the following before submitting.
       options:
-        - label: I have not included passwords, financial details, or private records.
+        - label: I have searched existing issues and support requests for duplicates.
           required: true
+        - label: I have provided accurate information about my request.
+          required: true
+        - label: I have removed passwords, OTPs, API keys, and authentication credentials.
+          required: true
+        - label: I have not included confidential personal, educational, medical, or financial documents.
+          required: true
+        - label: I understand that this GitHub issue may be publicly visible.
+          required: true
+
+  # CLOSING
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        **What happens next?**
+
+        1. Your request will be reviewed.
+        2. It may be categorized and assigned to the relevant team.
+        3. The team may request additional non-sensitive information.
+        4. Guidance or a resolution will be provided through the appropriate support channel.
+
+        **Please note:**
+
+        - GitHub issues are not a secure channel for private account support.
+        - Admission guidance does not guarantee admission, eligibility, a seat, or a particular counselling outcome.
+        - Payment issues must be verified through the authorized payment provider.
+        - Response times are subject to support availability.

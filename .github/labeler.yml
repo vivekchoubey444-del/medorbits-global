@@ -3,6 +3,7 @@
 # MEDORBITS -- PULL REQUEST LABEL RULES
 # File: .github/labeler.yml
 # Purpose: Automatically categorize changed repository areas
+# Compatible with: actions/labeler v6
 # ============================================================
 
 # ------------------------------------------------------------
@@ -19,6 +20,9 @@ frontend:
           - "pages/**/*.html"
           - "components/**"
           - "views/**"
+          - "frontend/**"
+          - "src/components/**"
+          - "src/pages/**"
           - "*.html"
           - "*.css"
           - "*.scss"
@@ -43,8 +47,27 @@ backend:
           - "middleware/**"
           - "models/**"
           - "config/**"
+          - "backend/**"
+          - "src/server/**"
+          - "src/api/**"
+          - "*.js"
           - "*.cjs"
           - "*.mjs"
+          - "*.ts"
+
+# ------------------------------------------------------------
+# API
+# ------------------------------------------------------------
+
+api:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "api/**"
+          - "routes/**"
+          - "controllers/**"
+          - "src/api/**"
+          - "**/*api*"
+          - "**/*endpoint*"
 
 # ------------------------------------------------------------
 # DATABASE
@@ -60,6 +83,8 @@ database:
           - "schema/**"
           - "**/*.sql"
           - "**/prisma/**"
+          - "**/drizzle/**"
+          - "**/knexfile.*"
 
 # ------------------------------------------------------------
 # DOCUMENTATION
@@ -90,12 +115,17 @@ security:
           - ".github/workflows/codeql.yml"
           - ".github/workflows/security.yml"
           - ".github/scripts/check-secrets.py"
+          - ".github/scripts/security/**"
           - "security/**"
           - "policies/**"
           - "middleware/security/**"
           - "**/*security*"
           - "**/*auth*"
           - "**/*permission*"
+          - "**/*session*"
+          - "**/*credential*"
+          - "**/*csrf*"
+          - "**/*rate-limit*"
 
 # ------------------------------------------------------------
 # DEPENDENCIES
@@ -112,9 +142,16 @@ dependencies:
           - "bun.lock"
           - "bun.lockb"
           - "requirements.txt"
+          - "requirements*.txt"
           - "pyproject.toml"
           - "Pipfile"
           - "Pipfile.lock"
+          - "poetry.lock"
+          - "uv.lock"
+          - "composer.json"
+          - "composer.lock"
+          - "Gemfile"
+          - "Gemfile.lock"
 
 # ------------------------------------------------------------
 # GITHUB ACTIONS AND CI/CD
@@ -132,6 +169,19 @@ github-actions:
           - ".github/ISSUE_TEMPLATE/**"
           - ".github/PULL_REQUEST_TEMPLATE*"
 
+ci-cd:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
+          - ".github/actions/**"
+          - "render.yaml"
+          - "Dockerfile"
+          - "docker-compose*"
+          - "infrastructure/**"
+          - "deployment/**"
+          - "deploy/**"
+          - "scripts/deploy/**"
+
 # ------------------------------------------------------------
 # TESTING
 # ------------------------------------------------------------
@@ -147,6 +197,8 @@ tests:
           - "**/*.spec.js"
           - "**/*.test.ts"
           - "**/*.spec.ts"
+          - "**/*.test.tsx"
+          - "**/*.spec.tsx"
           - "**/*.test.py"
           - "**/*.spec.py"
 
@@ -175,6 +227,9 @@ configuration:
           - "*.config.cjs"
           - "*.config.mjs"
           - "*.config.ts"
+          - "*.yaml"
+          - "*.yml"
+          - "*.toml"
 
 # ------------------------------------------------------------
 # ASSETS AND MEDIA
@@ -187,8 +242,8 @@ assets:
           - "public/images/**"
           - "public/fonts/**"
           - "uploads/**"
-          - "**/*.{png,jpg,jpeg,webp,avif,svg,ico}"
-          - "**/*.{woff,woff2,ttf,otf}"
+          - "**/*.{png,jpg,jpeg,webp,avif,svg,ico,gif}"
+          - "**/*.{woff,woff2,ttf,otf,eot}"
 
 # ------------------------------------------------------------
 # EDUCATION AND ADMISSIONS DATA
@@ -208,6 +263,9 @@ education:
           - "**/admission-process.json"
           - "**/entrance-exams.json"
           - "**/scholarships.json"
+          - "**/fees.json"
+          - "**/documents.json"
+          - "**/hostels.json"
 
 # ------------------------------------------------------------
 # JOBS AND CAREER SERVICES
@@ -237,3 +295,65 @@ performance:
           - "**/*performance*"
           - "**/*cache*"
           - "**/*optimization*"
+          - "**/*bundle*"
+          - "**/*lazy-load*"
+
+# ------------------------------------------------------------
+# ACCESSIBILITY
+# ------------------------------------------------------------
+
+accessibility:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "accessibility/**"
+          - "**/*accessibility*"
+          - "**/*a11y*"
+          - "**/*aria*"
+
+# ------------------------------------------------------------
+# INTERNATIONALIZATION
+# ------------------------------------------------------------
+
+i18n:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "locales/**"
+          - "languages/**"
+          - "translations/**"
+          - "assets/i18n/**"
+          - "assets/lang/**"
+          - "**/i18n.js"
+          - "**/*.po"
+          - "**/*.pot"
+
+# ------------------------------------------------------------
+# USER INTERFACE AND DESIGN
+# ------------------------------------------------------------
+
+design:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "design/**"
+          - "styles/**"
+          - "themes/**"
+          - "assets/css/**"
+          - "**/*theme*"
+          - "**/*design-system*"
+
+# ------------------------------------------------------------
+# INFRASTRUCTURE
+# ------------------------------------------------------------
+
+infrastructure:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "infrastructure/**"
+          - "infra/**"
+          - "terraform/**"
+          - "ansible/**"
+          - "kubernetes/**"
+          - "k8s/**"
+          - "helm/**"
+          - "Dockerfile"
+          - "docker-compose*"
+          - "render.yaml"

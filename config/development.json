@@ -1,25 +1,38 @@
+
 {
   "server": {
     "host": "127.0.0.1",
     "port": 3000,
-    "trustProxy": 0
+    "trustProxy": 0,
+    "requestTimeoutMs": 30000,
+    "headersTimeoutMs": 35000,
+    "keepAliveTimeoutMs": 5000
   },
   "cors": {
     "allowedOrigins": [
-      "http://localhost:3000"
+      "http://localhost:3000",
+      "http://127.0.0.1:3000"
     ],
-    "allowCredentials": false
+    "allowCredentials": false,
+    "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
   },
   "rateLimit": {
     "windowMs": 900000,
-    "max": 200
+    "max": 200,
+    "standardHeaders": true,
+    "legacyHeaders": false
   },
   "database": {
     "connectionLimit": 10,
-    "connectTimeoutMs": 10000
+    "connectTimeoutMs": 10000,
+    "acquireTimeoutMs": 10000,
+    "idleTimeoutMs": 60000
   },
   "session": {
-    "ttlMs": 86400000
+    "ttlMs": 86400000,
+    "secure": false,
+    "httpOnly": true,
+    "sameSite": "lax"
   },
   "features": {
     "ai": false,
@@ -27,8 +40,9 @@
     "payments": false
   },
   "logging": {
-    "level": "debug"
+    "level": "debug",
+    "prettyPrint": true
   },
   "environment": "development",
-  "_note": "Non-secret defaults only. Secrets come from environment variables or the deployment secrets manager."
+  "_note": "Non-secret defaults only. Secrets must come from environment variables or the deployment secrets manager."
 }

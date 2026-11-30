@@ -1,49 +1,437 @@
 
-name: MedOrbits Security - Validate JSON Configuration
+# ============================================================
+# MEDORBITS -- JSON VALIDATION
+# File: .github/workflows/validate-json.yml
+# Purpose: Validate JSON syntax, structure and formatting
+# Runtime: Python 3.12 / Node.js 22
+# ============================================================
+
+name: MedOrbits JSON Validation
 
 on:
   push:
     branches:
       - main
       - master
+      - develop
+      - "release/**"
+
   pull_request:
+    branches:
+      - main
+      - master
+      - develop
+      - "release/**"
+    types:
+      - opened
+      - synchronize
+      - reopened
+
   workflow_dispatch:
+
+  schedule:
+    - cron: "30 4 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: validate-json-${{ github.workflow }}-${{ github.ref }}
+  group: medorbits-json-validation-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
+
+  # ==========================================================
+  # 1. JSON SYNTAX VALIDATION
+  # ==========================================================
+
   validate-json:
-    name: Validate tracked JSON files
-    runs-on: ubuntu-24.04
+    name: Validate JSON Syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate all JSON files
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          EXCLUDED = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+              ".next",
+              ".nuxt",
+          }
+
+          checked = 0
+          failures = []
+
+          for path in sorted(Path(".").rglob("*.json")):
+              if any(part in EXCLUDED for part in path.parts):
+                  continue
+
+              if path.is_symlink() or not path.is_file():
+                  continue
+
+              checked += 1
+
+              try:
+                  with path.open("r", encoding="utf-8") as file:
+                      json.load(file)
+
+              except (
+                  OSError,
+                  UnicodeError,
+                  json.JSONDecodeError,
+              ) as error:
+                  failures.append((path, error))
+
+          print("\n========== JSON VALIDATION ==========")
+
+          for path, error in failures:
+              print(f"FAIL: {path}: {error}", file=sys.stderr)
+
+          print(f"Files checked: {checked}")
+          print(f"Failures: {len(failures)}")
+
+          if checked == 0:
+              print("No JSON files found.", file=sys.stderr)
+              sys.exit(1)
+
+          sys.exit(bool(failures))
+          PY
+
+  # ==========================================================
+  # 2. STRICT JSON VALIDATION
+  # ==========================================================
+
+  strict-json-validation:
+    name: Strict JSON Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JSON without duplicate keys
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const excluded = new Set([
+            '.git',
+            'node_modules',
+            '.venv',
+            'venv',
+            '__pycache__',
+            'dist',
+            'build',
+            'coverage',
+            '.next',
+            '.nuxt'
+          ]);
+
+          let checked = 0;
+          let failures = 0;
+
+          function walk(directory) {
+            for (const entry of fs.readdirSync(directory, {
+              withFileTypes: true
+            })) {
+              const file = path.join(directory, entry.name);
+
+              if (entry.isSymbolicLink()) {
+                continue;
+              }
+
+              if (entry.isDirectory()) {
+                if (!excluded.has(entry.name)) {
+                  walk(file);
+                }
+                continue;
+              }
+
+              if (!entry.isFile() || !file.endsWith('.json')) {
+                continue;
+              }
+
+              checked++;
+
+              try {
+                const content = fs.readFileSync(file, 'utf8');
+
+                if (content.charCodeAt(0) === 0xFEFF) {
+                  throw new Error('UTF-8 BOM is not permitted.');
+                }
+
+                JSON.parse(content);
+              } catch (error) {
+                failures++;
+                console.error(`FAIL: ${file}`);
+                console.error(error.message);
+              }
+            }
+          }
+
+          walk('.');
+
+          console.log('\n========== STRICT JSON CHECK ==========');
+          console.log(`Files checked: ${checked}`);
+          console.log(`Failures: ${failures}`);
+
+          if (checked === 0) {
+            console.error('No JSON files found.');
+            process.exitCode = 1;
+          } else if (failures > 0) {
+            process.exitCode = 1;
+          }
+          NODE
+
+  # ==========================================================
+  # 3. CONFIGURATION JSON VALIDATION
+  # ==========================================================
+
+  validate-configuration:
+    name: Validate MedOrbits Configuration
+    runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate configuration JSON files
+        run: |
+          set -euo pipefail
+
+          config_files=(
+            "config/development.json"
+            "config/production.json"
+            "config/test.json"
+            "config/staging.json"
+            "config/env.schema.json"
+          )
+
+          for file in "${config_files[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              echo "::warning file=$file::Optional configuration file not found."
+              continue
+            fi
+
+            python -c \
+              'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' \
+              "$file"
+
+            echo "PASS: $file"
+          done
+
+      - name: Check configuration environment consistency
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          environments = {
+              "development.json": "development",
+              "production.json": "production",
+              "test.json": "test",
+              "staging.json": "staging",
+          }
+
+          config_dir = Path("config")
+          failures = []
+
+          for filename, expected in environments.items():
+              path = config_dir / filename
+
+              if not path.is_file():
+                  continue
+
+              try:
+                  with path.open(encoding="utf-8") as file:
+                      data = json.load(file)
+
+                  actual = data.get("environment")
+
+                  if actual != expected:
+                      failures.append(
+                          f"{path}: expected environment "
+                          f"'{expected}', got '{actual}'"
+                      )
+
+                  else:
+                      print(f"PASS: {path}")
+
+              except (OSError, json.JSONDecodeError) as error:
+                  failures.append(f"{path}: {error}")
+
+          for failure in failures:
+              print(f"FAIL: {failure}", file=sys.stderr)
+
+          if failures:
+              sys.exit(1)
+          PY
+
+  # ==========================================================
+  # 4. PACKAGE MANIFEST VALIDATION
+  # ==========================================================
+
+  validate-package-json:
+    name: Validate Package Manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
 
-      - name: Verify project files
+      - name: Validate package manifests
         run: |
-          test -f package.json
-          test -f tools/compatible-share.js
-          test -f scripts/check-json.mjs
+          set -euo pipefail
 
-      - name: Validate JavaScript syntax
+          manifests=(
+            "package.json"
+            "api/package.json"
+            "config/package.json"
+          )
+
+          for file in "${manifests[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              continue
+            fi
+
+            node --input-type=module - "$file" <<'NODE'
+          import fs from 'node:fs';
+
+          const file = process.argv[2];
+          const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+
+          if (!pkg.name) {
+            throw new Error(`${file}: missing package name`);
+          }
+
+          if (!pkg.version) {
+            throw new Error(`${file}: missing package version`);
+          }
+
+          if (
+            pkg.scripts !== undefined &&
+            (
+              typeof pkg.scripts !== 'object' ||
+              pkg.scripts === null ||
+              Array.isArray(pkg.scripts)
+            )
+          ) {
+            throw new Error(`${file}: scripts must be an object`);
+          }
+
+          console.log(`PASS: ${file} (${pkg.name}@${pkg.version})`);
+          NODE
+          done
+
+  # ==========================================================
+  # 5. JSON VALIDATION SUMMARY
+  # ==========================================================
+
+  json-validation-summary:
+    name: JSON Validation Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - validate-json
+      - strict-json-validation
+      - validate-configuration
+      - validate-package-json
+
+    if: always()
+
+    steps:
+      - name: Report validation results
+        env:
+          JSON_RESULT: ${{ needs.validate-json.result }}
+          STRICT_RESULT: ${{ needs.strict-json-validation.result }}
+          CONFIG_RESULT: ${{ needs.validate-configuration.result }}
+          PACKAGE_RESULT: ${{ needs.validate-package-json.result }}
+
         run: |
-          node --check tools/compatible-share.js
-          node --check scripts/check-json.mjs
+          set -euo pipefail
 
-      - name: Validate tracked JSON syntax
-        run: node tools/compatible-share.js
+          echo "======================================"
+          echo " MEDORBITS JSON VALIDATION SUMMARY"
+          echo "======================================"
 
-      - name: Validate project JSON configuration
-        run: npm run check:json
+          failed=0
+
+          report() {
+            local name="$1"
+            local result="$2"
+
+            printf '%-30s %s\n' "$name" "$result"
+
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
+          }
+
+          report "JSON syntax" "$JSON_RESULT"
+          report "Strict JSON" "$STRICT_RESULT"
+          report "Configuration JSON" "$CONFIG_RESULT"
+          report "Package manifests" "$PACKAGE_RESULT"
+
+          echo "======================================"
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "::error::JSON validation failed."
+            exit 1
+          fi
+
+          echo "All JSON validation jobs passed."

@@ -1,334 +1,822 @@
-MedOrbits — GitHub Actions Workflows
 
-Automated CI/CD, quality assurance, application security, dependency management, document validation, release management, and deployment automation for the MedOrbits project.
+# MedOrbits — GitHub Actions Workflows
 
-1. Overview
+**Repository:** MedOrbits  
+**Directory:** `.github/workflows/`  
+**Documentation Version:** 1.0.0  
+**Status:** Active  
+**Platform:** GitHub Actions  
+**Runtime:** Node.js 22  
 
-The .github/workflows/ directory contains GitHub Actions workflows that automate repository validation and development operations.
+—
 
-The objectives are to:
+## 1. Overview
 
-* Detect code, configuration, and data errors before merging changes.
-* Run automated tests and report failures.
-* Identify security vulnerabilities and accidentally committed credentials.
-* Maintain dependency and lockfile consistency.
-* Validate document manifests and resource catalogues.
-* Synchronize official release information.
-* Support controlled application deployment and release publishing.
+This directory contains the automated CI/CD, validation, security, release-management, and repository-maintenance workflows for MedOrbits.
 
-Operational principle: A workflow’s filename or intended purpose does not establish that it is correctly configured, successfully executed, or safe for production. Verify its implementation and run history before relying on it.
+The workflows are designed to provide:
 
-2. Workflow Directory
+- Continuous integration and validation.
+- JavaScript and Python quality checks.
+- JSON and configuration validation.
+- Dependency and vulnerability monitoring.
+- Code security analysis.
+- Documentation validation.
+- Release readiness verification.
+- Official release candidate synchronization.
+- Controlled deployment automation.
+- Repository labeling and maintenance.
+- Package publication safeguards.
 
-Workflow	Intended responsibility
-ci.yml	Continuous integration and general quality checks
-tests.yml	Unit and integration tests, coverage, and test artifacts
-codeql.yml	Static application security analysis
-dependency-review.yml	Dependency changes introduced by pull requests
-secret-scan.yml	Detect potentially exposed credentials and secrets
-security.yml	Consolidated security and dependency checks
-deploy.yml	Deployment eligibility checks and provider-specific deployment
-release.yml	Release tag validation and GitHub Release publishing
-lockfile.yml	Lockfile generation or consistency checks, depending on implementation
-update-lockfile.yml	Manually initiated lockfile generation and validation
-sync-official-releases.yml	Synchronize verified official release information
-validate-config.yml	Validate project configuration and structured data
-validate-documents.yml	Validate document manifests and resource catalogues
+The workflow architecture follows the principle of least privilege.
 
-Confirm that each file exists under .github/workflows/ and that its actual steps match the responsibilities above. Remove obsolete entries and update this table when workflows are renamed, combined, or deleted.
+Each workflow receives only the GitHub permissions required to perform its assigned task.
 
-3. Continuous Integration and Testing
+—
 
-ci.yml
+## 2. Directory Structure
 
-Provides the primary continuous integration checks for proposed and committed changes.
+```text
+.github/
+│
+├── workflows/
+│   ├── README.md
+│   │
+│   ├── ci.yml
+│   ├── codeql.yml
+│   ├── validate-json.yml
+│   ├── validate-config.yml
+│   ├── validate-documents.yml
+│   │
+│   ├── dependency-review.yml
+│   ├── generate-lockfile.yml
+│   │
+│   ├── release.yml
+│   ├── publish-package.yml
+│   ├── deploy.yml
+│   ├── sync-official-releases.yml
+│   │
+│   └── labeler.yml
+│
+└── labeler.yml
+```
 
-Recommended responsibilities:
+This is the intended workflow inventory. Remove or rename entries if the corresponding workflow has not been created.
 
-* Install dependencies reproducibly with npm ci.
-* Validate JavaScript syntax.
-* Check JSON files and application datasets.
-* Run configured lint, formatting, and test commands.
-* Execute production builds when the project defines a build process.
-* Fail the workflow when a required quality check fails.
+—
 
-tests.yml
+## 3. Workflow Registry
 
-Focuses on unit and integration tests and the collection of test reports.
+| Workflow | Primary responsibility |
+|—|—|
+| `ci.yml` | Continuous integration |
+| `codeql.yml` | Static security analysis |
+| `validate-json.yml` | JSON syntax and structure |
+| `validate-config.yml` | Application configuration validation |
+| `validate-documents.yml` | Documentation quality |
+| `dependency-review.yml` | Dependency risk review |
+| `generate-lockfile.yml` | Dependency lockfile maintenance |
+| `release.yml` | Release readiness validation |
+| `publish-package.yml` | npm package publishing |
+| `deploy.yml` | Deployment automation |
+| `sync-official-releases.yml` | Official release candidate synchronization |
+| `labeler.yml` | Automatic pull request labeling |
 
-Recommended responsibilities:
+—
 
-* Run the project’s CI test command.
-* Set an appropriate test environment.
-* Generate coverage and machine-readable test reports where supported.
-* Upload diagnostic artifacts even when tests fail.
-* Retain artifacts for a limited, documented period.
+## 4. Continuous Integration
 
-Avoid duplicated work: If both workflows run the same checks, decide which workflow owns each check. Keep a dedicated test workflow if its reports and test lifecycle provide sufficient value; otherwise, consolidate overlapping jobs.
+### File
 
-Configure required status checks in branch protection only after confirming the exact job names reported by GitHub Actions.
+`ci.yml`
 
-4. Application and Dependency Security
+### Purpose
 
-codeql.yml
+Performs automated checks against the MedOrbits repository.
 
-Runs static application security analysis to identify potential vulnerabilities in supported source code.
+### Responsibilities
 
-Recommended controls:
+- Repository structure validation.
+- Node.js compatibility checks.
+- JavaScript syntax validation.
+- Python syntax validation.
+- Configuration auditing.
+- Security checks.
+- Test execution.
+- CI result reporting.
 
-* Analyze the languages and code paths used by the application.
-* Run on relevant pull requests, pushes, and scheduled intervals.
-* Grant security-event write access only to jobs that need to publish analysis results.
-* Review findings and address them according to severity, exploitability, and application context.
+### Recommended triggers
 
-secret-scan.yml
+- Push to `main`.
+- Push to `develop`.
+- Pull requests.
+- Manual execution.
+- Scheduled maintenance checks.
 
-Scans repository history or changes for potential secrets, depending on its implementation.
+### Expected outcome
 
-Recommended controls:
+A successful CI run indicates that the configured validation stages have passed.
 
-* Scan the intended commit history.
-* Avoid exposing credentials in logs and artifacts.
-* Use appropriate handling for pull requests from forks.
-* Rotate or revoke any exposed credential immediately.
-* Review false positives without suppressing genuine secrets.
+—
 
-Removing a secret from the latest commit does not necessarily remove it from repository history or invalidate the credential.
+## 5. Code Security Analysis
 
-dependency-review.yml
+### File
+
+`codeql.yml`
+
+### Purpose
+
+Runs GitHub CodeQL security analysis.
+
+### Languages
+
+- JavaScript.
+- TypeScript.
+- Python.
+
+### Responsibilities
+
+- Static application security testing.
+- Vulnerability pattern detection.
+- Security query execution.
+- Code scanning result publication.
+
+### Permissions
+
+The workflow requires appropriate permissions for:
+
+- Repository contents.
+- Actions metadata.
+- Security event publication.
+
+### Security recommendation
+
+Keep CodeQL analysis enabled on the primary development branches.
+
+Avoid running duplicate CodeQL configurations if GitHub’s default CodeQL setup already manages the same languages.
+
+—
+
+## 6. JSON Validation
+
+### File
+
+`validate-json.yml`
+
+### Purpose
+
+Validates JSON files throughout the repository.
+
+### Responsibilities
+
+- JSON parsing.
+- UTF-8 validation.
+- BOM detection.
+- Configuration JSON checks.
+- Package manifest validation.
+- JSON inventory and reporting.
+
+### Important files
+
+```text
+config/
+├── development.json
+├── production.json
+├── test.json
+├── staging.json
+├── env.schema.json
+└── env.schema.js
+```
+
+The actual configuration inventory may differ.
+
+### Validation standard
+
+JSON files should:
+
+- Use valid JSON syntax.
+- Avoid trailing commas.
+- Use double-quoted property names.
+- Avoid comments.
+- Use UTF-8 encoding.
+- Contain no embedded credentials or secrets.
+
+—
+
+## 7. Configuration Validation
+
+### File
+
+`validate-config.yml`
+
+### Purpose
+
+Checks the integrity and security of MedOrbits application configuration.
+
+### Responsibilities
+
+- Required configuration file checks.
+- Environment structure validation.
+- Production configuration security checks.
+- Environment schema validation.
+- Environment variable auditing.
+- Secret hygiene checks.
+
+### Environments
+
+| Environment | Purpose |
+|—|—|
+| Development | Local development |
+| Test | Automated testing |
+| Staging | Pre-production verification |
+| Production | Live application |
+
+### Production security expectations
+
+The production configuration should explicitly address:
+
+- Server binding.
+- Reverse proxy trust.
+- CORS restrictions.
+- Session security.
+- Database connection limits.
+- Secure cookie configuration.
+- Production logging.
+- External service configuration.
+
+### Important
+
+Never commit actual API keys, passwords, private keys, database credentials, or session secrets.
+
+Use GitHub Secrets or the deployment platform’s environment-variable management.
+
+—
+
+## 8. Documentation Validation
+
+### File
+
+`validate-documents.yml`
+
+### Purpose
+
+Maintains documentation quality and consistency.
+
+### Responsibilities
+
+- Markdown validation.
+- Internal documentation link checking.
+- UTF-8 validation.
+- Empty document detection.
+- Trailing whitespace checks.
+- Documentation inventory generation.
+
+### Recommended documentation files
+
+```text
+README.md
+LICENSE
+NOTICE
+CHANGELOG.md
+CONTRIBUTING.md
+SECURITY.md
+CODE_OF_CONDUCT.md
+```
+
+Ensure the required-document list in the workflow matches the files actually maintained by the repository.
+
+—
+
+## 9. Dependency Review
+
+### File
+
+`dependency-review.yml`
+
+### Purpose
 
 Reviews dependency changes introduced through pull requests.
 
-Recommended controls:
+### Responsibilities
 
-* Restrict the workflow to relevant dependency changes where practical.
-* Apply documented severity thresholds.
-* Review newly introduced licenses according to the project’s licensing policy.
-* Account for the workflow’s behavior when dependency metadata is missing or unavailable.
+- Vulnerability detection.
+- Dependency risk evaluation.
+- License policy checks.
+- Pull request dependency summaries.
 
-security.yml
+### Recommended policy
 
-May provide a consolidated security gate for dependency auditing, static analysis, secret scanning, and configuration validation.
+Review high and critical vulnerabilities before merging.
 
-Before maintaining it alongside the dedicated security workflows, check for duplicated scans, excessive runtime, conflicting permissions, and inconsistent failure policies.
+Do not automatically approve dependency changes solely because the workflow passes.
 
-A successful security scan does not guarantee that the application is free of vulnerabilities.
+—
 
-5. Dependency and Lockfile Management
+## 10. Lockfile Generation
 
-lockfile.yml
+### File
 
-Inspect its implementation to determine whether it verifies lockfile consistency, generates a lockfile, or performs another dependency operation.
+`generate-lockfile.yml`
 
-update-lockfile.yml
+### Purpose
 
-Supports manually initiated lockfile generation and validation.
+Maintains npm dependency lockfiles.
 
-Recommended practices:
+### Responsibilities
 
-* Keep package.json and package-lock.json synchronized.
-* Use npm ci for reproducible CI dependency installation.
-* Validate lockfile metadata and dependency installation before accepting changes.
-* Review generated lockfile changes before merging.
-* Avoid force-pushing generated changes.
-* Do not automatically bypass protected branch rules.
+- Package manifest discovery.
+- Lockfile generation.
+- Lockfile validation.
+- Dependency tree verification.
+- Automated pull request creation.
 
-Grant contents: write only to a dedicated job that actually needs to commit changes. Prefer a pull request for automated dependency changes when direct pushes are prohibited by repository policy.
+### Expected files
 
-Lockfile synchronization does not establish that every dependency is secure, compatible, or free from supply-chain risks.
+```text
+package.json
+package-lock.json
+```
 
-6. Deployment and Release Management
+Additional lockfiles may exist for independently managed packages.
 
-deploy.yml
+### Important
 
-Handles deployment-related checks and, if implemented, the actual deployment to the configured provider.
+Lockfile updates can change transitive dependency versions.
 
-Before enabling production deployment:
+Review generated pull requests before merging.
 
-1. Verify the deployment target and provider API.
-2. Configure the required secrets and environment variables.
-3. Create a protected production environment where appropriate.
-4. Confirm that the intended commit is the one being deployed.
-5. Require successful quality and security gates.
-6. Prevent overlapping deployments from interfering with each other.
-7. Implement health checks and a tested recovery or rollback procedure.
+If the repository uses npm workspaces, maintain the workspace lockfile at the appropriate root rather than generating unnecessary independent lockfiles.
 
-Preflight validation is not deployment. Confirm that the workflow includes the provider-specific deployment request and handles failures, timeouts, and deployment status correctly.
+—
 
-release.yml
+## 11. Release Validation
 
-Supports release validation and GitHub Release publishing.
+### File
 
-Recommended controls:
+`release.yml`
 
-* Validate release tags against the project’s versioning policy.
-* Confirm that the tag points to the intended commit.
-* Verify package metadata and required release checks.
-* Grant contents: write only to the publishing job.
-* Handle existing releases without accidentally publishing duplicate or incorrect artifacts.
-* Use protected environments or approvals for sensitive release operations.
+### Purpose
 
-If the project also publishes packages to a registry, document that separately and configure registry-specific credentials and permissions.
+Validates whether the repository is ready for a release.
 
-7. Configuration and Document Validation
+### Responsibilities
 
-validate-config.yml
+- Package metadata validation.
+- Semantic version validation.
+- Package lockfile validation.
+- Release script inventory.
+- JavaScript syntax validation.
+- Git tag and package version comparison.
 
-Validates project configuration and structured data, including JSON and YAML where implemented.
+### Release version convention
 
-Recommended checks:
+Use semantic versioning:
 
-* Parse JSON files and reject invalid syntax.
-* Parse workflow YAML using a dedicated YAML parser.
-* Validate required package metadata.
-* Verify package-lock synchronization without silently modifying tracked files.
-* Check JavaScript syntax where applicable.
-* Fail on missing required files and scripts.
+```text
+MAJOR.MINOR.PATCH
+```
 
-YAML syntax validation alone does not guarantee that a GitHub Actions workflow uses valid event names, action inputs, permissions, or expressions.
+Examples:
 
-validate-documents.yml
+```text
+1.0.0
+1.1.0
+1.1.1
+2.0.0
+```
 
-Validates MedOrbits document manifests and document catalogue data.
+Git release tags should follow:
 
-Recommended checks:
+```text
+v1.0.0
+v1.1.0
+v2.0.0
+```
 
-* Verify that required manifest and catalogue scripts exist.
-* Run strict manifest validation.
-* Confirm that referenced local resources exist.
-* Detect duplicate document identifiers and malformed resource paths.
-* Run the catalogue generator in its documented dry-run mode.
-* Report validation results through the GitHub Actions job summary.
+### Important
 
-Keep the workflow aligned with the actual command-line options supported by:
+This workflow performs validation only.
 
-* scripts/validate-document-manifests.mjs
-* scripts/build-document-catalogue.mjs
+It does not:
 
-Do not assume that a —strict or —dry-run option exists until it has been implemented and tested.
+- Publish npm packages.
+- Create GitHub releases.
+- Deploy the application.
+- Modify production data.
 
-8. Official Release Synchronization
+—
 
-sync-official-releases.yml
+## 12. npm Package Publishing
 
-Synchronizes official release information into the repository’s designated data file.
+### File
 
-Before enabling scheduled or write-enabled execution:
+`publish-package.yml`
 
-* Identify the authoritative source for release information.
-* Verify the source response and expected data structure.
-* Validate entries before updating repository data.
-* Handle duplicates, malformed entries, pagination, and source outages.
-* Limit changes to the intended data file.
-* Avoid overwriting concurrent changes.
-* Prefer pull requests when branch protection requires review.
+### Purpose
 
-If a scheduled run fails, it should report the failure clearly rather than silently publishing stale or unverified information.
+Controls npm package publication.
 
-9. Permissions, Secrets, and Supply-Chain Security
+### Responsibilities
 
-Use least-privilege permissions at workflow and job level.
+- Package metadata verification.
+- Version and release tag validation.
+- Dependency installation.
+- Test execution.
+- Package archive verification.
+- npm publication.
+- Provenance generation where configured.
 
-Recommended controls:
+### Security requirements
 
-* Set explicit permissions for each workflow.
-* Use contents: read by default.
-* Grant contents: write only to jobs that must commit or publish.
-* Grant security-event permissions only to jobs that upload security findings.
-* Set persist-credentials: false when checkout credentials are not required.
-* Store secrets in GitHub Actions secrets or protected environment secrets.
-* Never commit real .env files, API tokens, database passwords, private keys, or session secrets.
-* Review third-party actions before upgrading them.
-* Pin actions to reviewed immutable commit SHAs when required by repository policy.
-* Avoid passing untrusted pull-request content into privileged jobs.
+Use npm Trusted Publishing with GitHub Actions OIDC where supported.
 
-When a credential is exposed, revoke or rotate it first. Repository history cleanup is a separate remediation step.
+Configure the trusted publisher in npm with the correct:
 
-10. Branch Protection and Environments
+- GitHub organization or account.
+- Repository.
+- Workflow filename.
+- GitHub environment, if used.
 
-For primary branches such as main, configure repository rules appropriate to the team’s workflow.
+### Publication restrictions
 
-Consider requiring:
+Before enabling publication, verify:
 
-* Pull requests before merging.
-* At least one independent review.
-* Required CI and test status checks.
-* Resolution of review conversations.
-* Restrictions on force pushes and branch deletion.
-* Protected deployment environments for production.
-* Approval before sensitive release or deployment operations.
+1. The intended package is public.
+2. Its name and version are correct.
+3. The license is appropriate.
+4. The package does not contain secrets.
+5. The release tag matches the package version.
+6. Tests and package validation pass.
 
-Check that required status-check names correspond to the actual workflow job names and that all expected checks run for the relevant pull-request types.
+**Warning:** A nested package with `”private”: true` must not be treated as publishable without an intentional package configuration change.
 
-11. Database and Migration Safety
+—
 
-Database migration workflows should be reviewed separately from general application CI.
+## 13. Deployment Automation
 
-Before a production migration:
+### File
 
-1. Validate migration files and migration order.
-2. Back up the database and verify recovery procedures.
-3. Review schema changes and application compatibility.
-4. Apply changes through the project’s migration runner.
-5. Check database connectivity and application health.
-6. Confirm the recovery strategy if migration or deployment fails.
+`deploy.yml`
 
-Do not assume MySQL DDL operations are always transactionally reversible. Design recovery around the actual database engine, migration operations, and application deployment sequence.
+### Purpose
 
-12. Required Configuration
+Automates deployment requests to configured environments.
 
-The exact configuration depends on the implementation of each workflow.
+### Supported environments
 
-Review for:
+- Staging.
+- Production.
 
-* Required GitHub Actions secrets and variables.
-* Node.js and npm versions.
-* Required files, directories, and validation scripts.
-* Test, lint, formatting, and build commands.
-* Deployment provider configuration.
-* Registry credentials, if package publishing is enabled.
-* Branch restrictions and environment approvals.
-* Artifact paths and retention periods.
-* External API availability and error-handling behavior.
+### Deployment provider
 
-Never create placeholder production credentials or commit actual secrets to satisfy a workflow check.
+Render, when configured with the appropriate deployment hooks.
 
-13. Maintenance Checklist
+### Required secrets
 
-When adding or modifying a workflow:
+```text
+RENDER_DEPLOY_HOOK
+RENDER_STAGING_DEPLOY_HOOK
+```
 
-* [ ]	Confirm the workflow filename and purpose.
-* [ ]	Validate YAML syntax and GitHub Actions configuration.
-* [ ]	Review triggers, path filters, and branch conditions.
-* [ ]	Apply least-privilege permissions.
-* [ ]	Check all referenced files, scripts, action versions, and inputs.
-* [ ]	Test the workflow on a non-production branch.
-* [ ]	Verify its behavior on failure and cancellation.
-* [ ]	Review generated commits, release artifacts, and uploaded reports.
-* [ ]	Confirm that secrets are not exposed in logs.
-* [ ]	Update this README when responsibilities change.
-* [ ]	Review overlap with existing workflows.
-* [ ]	Confirm branch protection and required status checks.
+Store these in the appropriate GitHub environment or repository secrets.
 
-14. Verification and Limitations
+Never place deployment hooks directly in workflow YAML.
 
-This document describes intended workflow responsibilities; it does not establish that the workflows exist, are valid, or run successfully.
+### Deployment safety
 
-Before relying on any security, test, release, synchronization, or deployment guarantee, verify:
+- Validate source changes before deployment.
+- Use separate staging and production environments.
+- Restrict production deployment permissions.
+- Configure environment approval rules where appropriate.
+- Verify application health after deployment.
 
-1. The corresponding YAML file exists.
-2. Its syntax and GitHub Actions configuration are valid.
-3. Referenced scripts and package commands are implemented.
-4. Required permissions, secrets, and environments are configured.
-5. The workflow succeeds under its intended trigger conditions.
-6. Failure paths and concurrent execution are handled correctly.
-7. Its behavior matches the repository’s branch and release policies.
+A successful deployment-hook request does not by itself prove that the application is healthy.
 
-Treat the GitHub Actions run history, workflow source, repository settings, and deployment-provider logs as the evidence of actual behavior.
+—
 
-⸻
+## 14. Official Release Candidate Synchronization
 
-Project: MedOrbits
-Directory: .github/workflows/
-Purpose: CI/CD, quality assurance, security, configuration validation, and release automation
-Maintenance: Update this document whenever workflow responsibilities or operational requirements change.
+### File
+
+`sync-official-releases.yml`
+
+### Purpose
+
+Discovers and synchronizes validated official release candidate information into MedOrbits news data.
+
+### Schedule
+
+```text
+17 */6 * * *
+```
+
+Runs every six hours at minute 17.
+
+### Source and destination
+
+```text
+Source:
+  Verified official release sources
+
+Destination:
+  assets/data/news.json
+```
+
+### Required npm script
+
+```json
+{
+  “scripts”: {
+    “releases:sync”: “node scripts/sync-official-releases.js”
+  }
+}
+```
+
+Adjust the script path to match the actual repository.
+
+### Processing stages
+
+1. Checkout `main`.
+2. Record source commit.
+3. Verify required files.
+4. Install locked dependencies.
+5. Discover release candidates.
+6. Validate generated JSON.
+7. Check modified file scope.
+8. Upload validated artifact.
+9. Verify source commit again.
+10. Verify artifact checksum.
+11. Commit and push approved changes.
+
+### Security requirements
+
+The synchronization script must:
+
+- Use verified official sources.
+- Validate source identity.
+- Reject malformed release records.
+- Validate external URLs.
+- Avoid duplicate release entries.
+- Preserve manually curated content.
+- Avoid executing downloaded release content.
+
+The workflow must never force-push to `main`.
+
+—
+
+## 15. Automatic Pull Request Labeling
+
+### File
+
+`labeler.yml`
+
+### Configuration
+
+```text
+.github/labeler.yml
+```
+
+### Purpose
+
+Automatically assigns labels to pull requests based on changed files.
+
+### Suggested label categories
+
+- frontend
+- backend
+- api
+- database
+- configuration
+- security
+- tests
+- documentation
+- infrastructure
+- dependencies
+- release
+- assets
+
+Ensure these labels exist in the GitHub repository.
+
+—
+
+## 16. Workflow Permission Policy
+
+Use the minimum permissions required.
+
+| Permission | Typical use |
+|—|—|
+| `contents: read` | Repository checkout and inspection |
+| `contents: write` | Controlled repository updates |
+| `pull-requests: write` | Pull request labeling or comments |
+| `security-events: write` | Code scanning result publication |
+| `actions: read` | Workflow metadata access |
+| `id-token: write` | OIDC-based publishing |
+
+Do not grant write permissions globally unless necessary.
+
+Prefer job-level permissions.
+
+—
+
+## 17. GitHub Secrets and Environment Variables
+
+Sensitive configuration must not be committed.
+
+Examples:
+
+```text
+DATABASE_URL
+SESSION_SECRET
+JWT_SECRET
+JWT_REFRESH_SECRET
+AI_API_KEY
+PAYMENT_SECRET_KEY
+PAYMENT_WEBHOOK_SECRET
+RENDER_DEPLOY_HOOK
+RENDER_STAGING_DEPLOY_HOOK
+```
+
+The names above are examples of possible environment variables. Only configure those actually used by the application.
+
+### Recommended storage
+
+| Secret type | Storage |
+|—|—|
+| Production database credentials | Render environment |
+| Application session secrets | Render environment |
+| AI provider keys | Render environment |
+| Deployment hooks | GitHub Secrets or Environments |
+| npm publication credentials | Trusted Publishing / OIDC |
+
+Never print secret values in workflow logs.
+
+—
+
+## 18. Branch Strategy
+
+Recommended repository branches:
+
+```text
+main
+develop
+feature/*
+fix/*
+hotfix/*
+release/*
+```
+
+### Branch responsibilities
+
+| Branch | Purpose |
+|—|—|
+| `main` | Production-ready code |
+| `develop` | Integration and development |
+| `feature/*` | New functionality |
+| `fix/*` | Bug fixes |
+| `hotfix/*` | Urgent production fixes |
+| `release/*` | Release preparation |
+
+### Recommended protection
+
+Protect `main` with:
+
+- Required pull requests.
+- Required CI checks.
+- Required code review.
+- No force pushes.
+- No branch deletion.
+- Restricted administrative bypass.
+
+If a workflow commits directly to `main`, ensure branch protection explicitly permits that operation or convert the workflow to create a pull request.
+
+—
+
+## 19. Workflow Execution
+
+### Manual execution
+
+1. Open the MedOrbits GitHub repository.
+2. Select **Actions**.
+3. Select the required workflow.
+4. Click **Run workflow**.
+5. Select the appropriate branch.
+6. Confirm the execution.
+
+### Monitoring
+
+Check:
+
+- Workflow status.
+- Individual job results.
+- Failed steps.
+- Artifact uploads.
+- Deployment summaries.
+- Security alerts.
+
+Use GitHub Actions logs to diagnose failures.
+
+—
+
+## 20. Workflow Maintenance Standards
+
+All workflows should follow these standards:
+
+### YAML
+
+- Use valid YAML syntax.
+- Use consistent indentation.
+- Quote ambiguous strings.
+- Use explicit permissions.
+- Define reasonable timeouts.
+- Use concurrency controls where appropriate.
+
+### Security
+
+- Avoid exposing credentials.
+- Avoid unnecessary write permissions.
+- Do not execute untrusted pull request code in privileged workflows.
+- Prefer immutable action references where supply-chain assurance requires them.
+- Review third-party actions before adoption.
+
+### Reliability
+
+- Fail on missing required files.
+- Validate generated artifacts.
+- Avoid force pushes.
+- Keep jobs independent where practical.
+- Report failures clearly.
+- Avoid silently skipping critical checks.
+
+### Maintenance
+
+- Review workflow dependencies periodically.
+- Update action versions deliberately.
+- Remove obsolete workflows.
+- Keep documentation synchronized with actual workflow behavior.
+- Test manual execution after significant changes.
+
+—
+
+## 21. Troubleshooting
+
+| Problem | Recommended action |
+|—|—|
+| Workflow does not trigger | Check branch and path filters |
+| Permission denied | Review workflow and job permissions |
+| npm ci fails | Check package-lock consistency |
+| JSON validation fails | Inspect malformed JSON |
+| CodeQL fails | Check Code Security configuration |
+| Deployment fails | Verify Render deployment configuration |
+| npm publish fails | Verify npm Trusted Publishing |
+| Push rejected | Review branch protection |
+| Artifact not found | Check upload and download artifact names |
+| Workflow skipped | Inspect job-level `if` conditions |
+
+—
+
+## 22. Important Operational Rules
+
+1. CI validation must pass before production deployment.
+2. Release validation must not publish packages.
+3. Package publishing must require explicit release authorization.
+4. Production deployment must use protected credentials.
+5. Release synchronization must only consume verified sources.
+6. No workflow may commit secrets or credentials.
+7. Automated changes must be restricted to approved paths.
+8. No automated workflow should force-push to protected branches.
+9. Production deployment success must be verified independently.
+10. Documentation must reflect the actual workflow implementation.
+
+—
+
+## 23. Workflow Inventory Maintenance
+
+Whenever a workflow is added, modified, renamed, or removed:
+
+1. Update this README.
+2. Update the workflow registry.
+3. Verify the trigger conditions.
+4. Verify permissions.
+5. Verify required secrets.
+6. Run the workflow manually where appropriate.
+7. Review the resulting logs.
+8. Confirm that no obsolete workflow remains active.
+
+—
+
+## 24. Final Policy
+
+The MedOrbits GitHub Actions infrastructure is intended to provide a secure, traceable, and maintainable automation environment.
+
+All automation must prioritize:
+
+- Security.
+- Reliability.
+- Reproducibility.
+- Least privilege.
+- Controlled releases.
+- Protected production environments.
+- Transparent execution results.
+
+**End of Document — MedOrbits GitHub Actions**

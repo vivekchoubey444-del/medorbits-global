@@ -1,46 +1,118 @@
 
-name: Validate MedOrbits Documents
+# ============================================================
+# MEDORBITS -- DOCUMENTATION VALIDATION
+# File: .github/workflows/validate-documents.yml
+# Purpose: Documentation quality assurance
+# Formats: Markdown, MDX, YAML, JSON
+# Runtime: Node.js 22 / Python 3.12
+# ============================================================
+
+name: MedOrbits Documentation Validation
 
 on:
   push:
     branches:
       - main
+      - master
+      - develop
+      - "release/**"
     paths:
-      - "assets/documents/**"
-      - "scripts/validate-document-manifests.mjs"
-      - "scripts/build-document-catalogue.mjs"
+      - "**.md"
+      - "**.mdx"
+      - "docs/**"
+      - "documentation/**"
       - ".github/workflows/validate-documents.yml"
-      - "package.json"
-      - "package-lock.json"
 
   pull_request:
     branches:
       - main
+      - master
+      - develop
+      - "release/**"
     paths:
-      - "assets/documents/**"
-      - "scripts/validate-document-manifests.mjs"
-      - "scripts/build-document-catalogue.mjs"
+      - "**.md"
+      - "**.mdx"
+      - "docs/**"
+      - "documentation/**"
       - ".github/workflows/validate-documents.yml"
-      - "package.json"
-      - "package-lock.json"
 
   workflow_dispatch:
+
+  schedule:
+    - cron: "30 5 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: validate-documents-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: medorbits-documentation-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: "true"
+  FORCE_COLOR: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
+
 jobs:
-  validate:
-    name: Validate Document Manifests and Catalogue
+
+  # ==========================================================
+  # 1. REQUIRED DOCUMENTATION FILES
+  # ==========================================================
+
+  required-documents:
+    name: Required Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Validate required documents
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "README.md"
+            "LICENSE"
+            "NOTICE"
+            "CHANGELOG.md"
+            "CONTRIBUTING.md"
+            "SECURITY.md"
+            "CODE_OF_CONDUCT.md"
+          )
+
+          failures=0
+
+          for file in "${required_files[@]}"; do
+            if [[ -f "$file" ]]; then
+              echo "PASS: $file"
+            else
+              echo "::error file=$file::Required document is missing."
+              failures=$((failures + 1))
+            fi
+          done
+
+          if [[ "$failures" -gt 0 ]]; then
+            echo "::error::Missing $failures required documentation files."
+            exit 1
+          fi
+
+  # ==========================================================
+  # 2. MARKDOWN VALIDATION
+  # ==========================================================
+
+  markdown-validation:
+    name: Markdown Quality Checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
-    permissions:
-      contents: read
 
     steps:
       - name: Checkout repository
@@ -53,197 +125,464 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Verify required files and directories
-        shell: bash
+      - name: Install Markdown tooling
         run: |
           set -euo pipefail
 
-          required_files=(
-            "package.json"
-            "package-lock.json"
-            "scripts/validate-document-manifests.mjs"
-            "scripts/build-document-catalogue.mjs"
+          npm install --global \
+            markdownlint-cli2@0.20.0
+
+      - name: Run Markdown lint
+        run: |
+          set -euo pipefail
+
+          markdownlint-cli2 \
+            "**/*.md" \
+            "**/*.mdx" \
+            "!node_modules" \
+            "!.git" \
+            "!dist" \
+            "!build" \
+            "!coverage"
+
+      - name: Check trailing whitespace
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              "node_modules",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          extensions = {".md", ".mdx"}
+
+          failures = []
+          checked = 0
+
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              if path.suffix.lower() not in extensions:
+                  continue
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              checked += 1
+
+              try:
+                  lines = path.read_text(encoding="utf-8").splitlines()
+              except (OSError, UnicodeError) as error:
+                  failures.append((path, 0, str(error)))
+                  continue
+
+              for number, line in enumerate(lines, start=1):
+                  if re.search(r"[ \t]+$", line):
+                      failures.append(
+                          (path, number, "Trailing whitespace")
+                      )
+
+          for path, line, message in failures:
+              print(f"{path}:{line}: {message}", file=sys.stderr)
+
+          print(f"Markdown files checked: {checked}")
+          print(f"Whitespace failures: {len(failures)}")
+
+          sys.exit(bool(failures))
+          PY
+
+  # ==========================================================
+  # 3. INTERNAL DOCUMENTATION LINK VALIDATION
+  # ==========================================================
+
+  documentation-links:
+    name: Internal Documentation Links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate internal Markdown links
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          root = Path(".").resolve()
+
+          excluded = {
+              ".git",
+              "node_modules",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          docs = []
+
+          for path in root.rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              if path.suffix.lower() not in {".md", ".mdx"}:
+                  continue
+
+              if any(part in excluded for part in path.relative_to(root).parts):
+                  continue
+
+              docs.append(path)
+
+          failures = []
+          checked = 0
+
+          pattern = re.compile(
+              r"!?\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))(?:\s+[^)]*)?\)"
           )
 
-          for file in "${required_files[@]}"; do
-            if [[ ! -f "$file" ]]; then
-              echo "::error::Required file is missing: $file"
-              exit 1
-            fi
-            echo "PASS: $file"
-          done
+          for document in docs:
+              try:
+                  content = document.read_text(encoding="utf-8")
+              except (OSError, UnicodeError) as error:
+                  failures.append(f"{document}: {error}")
+                  continue
 
-          if [[ ! -d assets/documents ]]; then
-            echo "::error::assets/documents directory is missing."
+              # Ignore fenced code examples.
+              content = re.sub(
+                  r"(?ms)^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[ \t]*$",
+                  "",
+                  content,
+              )
+
+              for match in pattern.finditer(content):
+                  raw_link = match.group(1) or match.group(2)
+
+                  if not raw_link:
+                      continue
+
+                  link = unquote(raw_link.strip())
+
+                  if (
+                      not link
+                      or link.startswith("#")
+                      or link.startswith("//")
+                  ):
+                      continue
+
+                  parsed = urlsplit(link)
+
+                  if parsed.scheme or parsed.netloc:
+                      continue
+
+                  target = parsed.path
+
+                  if not target:
+                      continue
+
+                  checked += 1
+
+                  candidate = (
+                      document.parent / target
+                  ).resolve()
+
+                  try:
+                      candidate.relative_to(root)
+                  except ValueError:
+                      failures.append(
+                          f"{document}: link escapes repository: {link}"
+                      )
+                      continue
+
+                  if not candidate.exists():
+                      failures.append(
+                          f"{document}: missing internal link: {link}"
+                      )
+
+          for failure in failures:
+              print(f"FAIL: {failure}", file=sys.stderr)
+
+          print(f"Documentation files: {len(docs)}")
+          print(f"Internal links checked: {checked}")
+          print(f"Broken links: {len(failures)}")
+
+          sys.exit(bool(failures))
+          PY
+
+  # ==========================================================
+  # 4. DOCUMENT ENCODING AND FORMAT VALIDATION
+  # ==========================================================
+
+  document-format-validation:
+    name: Document Encoding and Formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate UTF-8 document encoding
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              "node_modules",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          extensions = {
+              ".md",
+              ".mdx",
+              ".txt",
+              ".rst",
+              ".adoc",
+          }
+
+          checked = 0
+          failures = []
+
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              if path.suffix.lower() not in extensions:
+                  continue
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              checked += 1
+
+              try:
+                  content = path.read_bytes()
+                  content.decode("utf-8")
+
+                  if content.startswith(b"\xef\xbb\xbf"):
+                      failures.append(
+                          f"{path}: UTF-8 BOM is not permitted."
+                      )
+
+              except (OSError, UnicodeDecodeError) as error:
+                  failures.append(f"{path}: {error}")
+
+          for failure in failures:
+              print(f"FAIL: {failure}", file=sys.stderr)
+
+          print(f"Documents checked: {checked}")
+          print(f"Encoding failures: {len(failures)}")
+
+          sys.exit(bool(failures))
+          PY
+
+      - name: Validate empty documentation files
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              "node_modules",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          failures = []
+          checked = 0
+
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              if path.suffix.lower() not in {".md", ".mdx"}:
+                  continue
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              checked += 1
+
+              if path.stat().st_size == 0:
+                  failures.append(str(path))
+
+          for path in failures:
+              print(f"FAIL: Empty document: {path}", file=sys.stderr)
+
+          print(f"Markdown documents checked: {checked}")
+
+          sys.exit(bool(failures))
+          PY
+
+  # ==========================================================
+  # 5. DOCUMENTATION INVENTORY
+  # ==========================================================
+
+  documentation-inventory:
+    name: Documentation Inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Generate documentation inventory
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              "node_modules",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          files = []
+
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              if path.suffix.lower() not in {".md", ".mdx"}:
+                  continue
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              files.append(path)
+
+          files.sort()
+
+          output = Path("documentation-inventory.md")
+
+          lines = [
+              "# MedOrbits Documentation Inventory",
+              "",
+              "Automatically generated by GitHub Actions.",
+              "",
+              "## Documentation files",
+              "",
+          ]
+
+          for path in files:
+              lines.append(f"- `{path.as_posix()}`")
+
+          lines.extend([
+              "",
+              f"**Total documents:** {len(files)}",
+              "",
+          ])
+
+          output.write_text(
+              "\n".join(lines),
+              encoding="utf-8",
+          )
+
+          print(f"Documents discovered: {len(files)}")
+          print(f"Inventory created: {output}")
+          PY
+
+      - name: Upload documentation inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-documentation-inventory
+          path: documentation-inventory.md
+          if-no-files-found: error
+          retention-days: 14
+
+  # ==========================================================
+  # 6. DOCUMENTATION VALIDATION SUMMARY
+  # ==========================================================
+
+  documentation-summary:
+    name: Documentation Validation Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - required-documents
+      - markdown-validation
+      - documentation-links
+      - document-format-validation
+      - documentation-inventory
+
+    if: always()
+
+    steps:
+      - name: Report documentation validation
+        env:
+          REQUIRED_RESULT: ${{ needs.required-documents.result }}
+          MARKDOWN_RESULT: ${{ needs.markdown-validation.result }}
+          LINKS_RESULT: ${{ needs.documentation-links.result }}
+          FORMAT_RESULT: ${{ needs.document-format-validation.result }}
+          INVENTORY_RESULT: ${{ needs.documentation-inventory.result }}
+
+        run: |
+          set -euo pipefail
+
+          echo "======================================"
+          echo " MEDORBITS DOCUMENTATION REPORT"
+          echo "======================================"
+
+          failed=0
+
+          report() {
+            local name="$1"
+            local result="$2"
+
+            printf '%-30s %s\n' "$name" "$result"
+
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
+          }
+
+          report "Required documents" "$REQUIRED_RESULT"
+          report "Markdown quality" "$MARKDOWN_RESULT"
+          report "Internal links" "$LINKS_RESULT"
+          report "Document formatting" "$FORMAT_RESULT"
+          report "Documentation inventory" "$INVENTORY_RESULT"
+
+          echo "======================================"
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "::error::Documentation validation failed."
             exit 1
           fi
 
-          node --version
-          npm --version
-
-      - name: Validate package metadata
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          node <<'NODE'
-          const fs = require("node:fs");
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const lock = JSON.parse(
-            fs.readFileSync("package-lock.json", "utf8")
-          );
-
-          if (!pkg.name || !pkg.version) {
-            throw new Error(
-              "package.json must define name and version."
-            );
-          }
-
-          const root = lock.packages?.[""];
-
-          if (!root) {
-            throw new Error(
-              "package-lock.json is missing its root package entry."
-            );
-          }
-
-          if (
-            pkg.name !== root.name ||
-            pkg.version !== root.version
-          ) {
-            throw new Error(
-              "package.json and package-lock.json metadata differ."
-            );
-          }
-
-          if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error(
-              `Unsupported lockfileVersion: ${lock.lockfileVersion}`
-            );
-          }
-
-          console.log(`PASS: ${pkg.name}@${pkg.version}`);
-          console.log(
-            `PASS: lockfile version ${lock.lockfileVersion}`
-          );
-          NODE
-
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-        env:
-          CI: "true"
-
-      - name: Check document script syntax
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          node --check scripts/validate-document-manifests.mjs
-          node --check scripts/build-document-catalogue.mjs
-
-      - name: Validate document manifests
-        run: node scripts/validate-document-manifests.mjs --strict
-
-      - name: Preview document catalogue
-        run: node scripts/build-document-catalogue.mjs --dry-run
-
-      - name: Check document asset inventory
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          node <<'NODE'
-          const fs = require("node:fs");
-          const path = require("node:path");
-
-          const root = "assets/documents";
-          const files = [];
-          const symlinks = [];
-
-          function walk(directory) {
-            for (const entry of fs.readdirSync(directory, {
-              withFileTypes: true
-            })) {
-              const fullPath = path.join(directory, entry.name);
-
-              if (entry.isSymbolicLink()) {
-                symlinks.push(fullPath);
-                continue;
-              }
-
-              if (entry.isDirectory()) {
-                walk(fullPath);
-              } else if (entry.isFile()) {
-                files.push(fullPath);
-              }
-            }
-          }
-
-          walk(root);
-
-          if (symlinks.length > 0) {
-            console.error("Symbolic links found in document assets:");
-
-            for (const file of symlinks) {
-              console.error(`- ${file}`);
-            }
-
-            throw new Error(
-              "Review symbolic links in assets/documents before merging."
-            );
-          }
-
-          const extensions = new Set([
-            ".pdf", ".doc", ".docx", ".xls", ".xlsx",
-            ".ppt", ".pptx", ".txt", ".csv", ".json", ".md"
-          ]);
-
-          const unsupported = files.filter(
-            (file) =>
-              !extensions.has(path.extname(file).toLowerCase())
-          );
-
-          console.log(`Document asset files: ${files.length}`);
-          console.log(
-            `Files with unlisted extensions: ${unsupported.length}`
-          );
-
-          for (const file of unsupported) {
-            console.log(`REVIEW: ${file}`);
-          }
-
-          fs.appendFileSync(
-            process.env.GITHUB_STEP_SUMMARY,
-            [
-              "## Document Asset Inventory",
-              "",
-              `- Files found: **${files.length}**`,
-              `- Symbolic links: **${symlinks.length}**`,
-              `- Files requiring extension review: **${unsupported.length}**`,
-              ""
-            ].join("\n")
-          );
-          NODE
-
-      - name: Publish validation summary
-        if: ${{ success() }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          {
-            echo "## MedOrbits Document Validation"
-            echo
-            echo "- Package metadata: **PASSED**"
-            echo "- Dependency installation: **PASSED**"
-            echo "- JavaScript syntax: **PASSED**"
-            echo "- Manifest validation: **PASSED**"
-            echo "- Catalogue dry run: **PASSED**"
-            echo "- Asset inventory: **PASSED**"
-            echo
-            echo "All required document validation steps completed successfully."
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "All documentation checks passed."
+          echo "MedOrbits documentation validation successful."

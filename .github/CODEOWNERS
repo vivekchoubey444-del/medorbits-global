@@ -1,154 +1,376 @@
+
 # ============================================================
 # MEDORBITS -- CODE OWNERSHIP POLICY
 # File: .github/CODEOWNERS
-# Purpose: Assign mandatory code reviewers and ownership
-# Repository Owner: @vivekchoubey444-del
+#
+# Purpose:
+#   Define repository ownership and reviewer assignments.
+#
+# Repository:
+#   MedOrbits
+#
+# Primary Owner:
+#   @vivekchoubey444-del
+#
+# Policy:
+#   Explicit ownership for application code, infrastructure,
+#   security, database, AI, automation and documentation.
+#
+# IMPORTANT:
+#   CODEOWNERS assigns review responsibility.
+#   Required approval must be enabled in GitHub branch rules.
 # ============================================================
 
-# ------------------------------------------------------------
-# DEFAULT REPOSITORY OWNERSHIP
-# ------------------------------------------------------------
+
+# ============================================================
+# 01. DEFAULT REPOSITORY OWNERSHIP
+# ============================================================
 
 * @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# GITHUB CONFIGURATION AND AUTOMATION
-# ------------------------------------------------------------
+
+# ============================================================
+# 02. GITHUB CONFIGURATION AND GOVERNANCE
+# ============================================================
 
 .github/ @vivekchoubey444-del
+
 .github/workflows/ @vivekchoubey444-del
-.github/scripts/ @vivekchoubey444-del
 .github/actions/ @vivekchoubey444-del
+.github/scripts/ @vivekchoubey444-del
+
+.github/CODEOWNERS @vivekchoubey444-del
+.github/README.md @vivekchoubey444-del
 .github/dependabot.yml @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# FRONTEND AND USER INTERFACE
-# ------------------------------------------------------------
+CODEOWNERS @vivekchoubey444-del
+
+
+# ============================================================
+# 03. FRONTEND AND USER INTERFACE
+# ============================================================
 
 *.html @vivekchoubey444-del
+*.htm @vivekchoubey444-del
+
 *.css @vivekchoubey444-del
 *.scss @vivekchoubey444-del
+*.sass @vivekchoubey444-del
+*.less @vivekchoubey444-del
+
 *.js @vivekchoubey444-del
+*.mjs @vivekchoubey444-del
+*.cjs @vivekchoubey444-del
+
 *.ts @vivekchoubey444-del
 *.tsx @vivekchoubey444-del
 *.jsx @vivekchoubey444-del
+
+*.vue @vivekchoubey444-del
+*.svelte @vivekchoubey444-del
 
 assets/ @vivekchoubey444-del
 components/ @vivekchoubey444-del
 pages/ @vivekchoubey444-del
 public/ @vivekchoubey444-del
+styles/ @vivekchoubey444-del
+src/ @vivekchoubey444-del
+frontend/ @vivekchoubey444-del
+web/ @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# BACKEND AND API
-# ------------------------------------------------------------
+
+# ============================================================
+# 04. BACKEND AND API
+# ============================================================
 
 server.js @vivekchoubey444-del
+
 server/ @vivekchoubey444-del
 node/ @vivekchoubey444-del
 api/ @vivekchoubey444-del
+
 controllers/ @vivekchoubey444-del
 routes/ @vivekchoubey444-del
 middleware/ @vivekchoubey444-del
 services/ @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# LOCAL AGENT AND AI INFRASTRUCTURE
-# ------------------------------------------------------------
+backend/ @vivekchoubey444-del
+functions/ @vivekchoubey444-del
+handlers/ @vivekchoubey444-del
+lib/ @vivekchoubey444-del
+
+
+# ============================================================
+# 05. LOCAL AGENT AND AI INFRASTRUCTURE
+# ============================================================
 
 local-agent/ @vivekchoubey444-del
 local_agent/ @vivekchoubey444-del
+
 agent/ @vivekchoubey444-del
 agents/ @vivekchoubey444-del
+
 models/ @vivekchoubey444-del
 prompts/ @vivekchoubey444-del
-ollama/ @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# PROGRAMMING LANGUAGE MODULES
-# ------------------------------------------------------------
+ollama/ @vivekchoubey444-del
+ai/ @vivekchoubey444-del
+llm/ @vivekchoubey444-del
+
+embeddings/ @vivekchoubey444-del
+vector-db/ @vivekchoubey444-del
+vectorstore/ @vivekchoubey444-del
+
+rag/ @vivekchoubey444-del
+inference/ @vivekchoubey444-del
+training/ @vivekchoubey444-del
+
+
+# ============================================================
+# 06. PROGRAMMING LANGUAGE MODULES
+# ============================================================
 
 *.py @vivekchoubey444-del
+*.pyi @vivekchoubey444-del
+
 *.cpp @vivekchoubey444-del
 *.cc @vivekchoubey444-del
+*.c @vivekchoubey444-del
+
 *.h @vivekchoubey444-del
 *.hpp @vivekchoubey444-del
+
 *.java @vivekchoubey444-del
+*.kt @vivekchoubey444-del
+
+*.go @vivekchoubey444-del
+*.rs @vivekchoubey444-del
+
 *.class @vivekchoubey444-del
 
 python/ @vivekchoubey444-del
 cpp/ @vivekchoubey444-del
 java/ @vivekchoubey444-del
+go/ @vivekchoubey444-del
+rust/ @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# DATABASE AND DATA MANAGEMENT
-# ------------------------------------------------------------
+
+# ============================================================
+# 07. DATABASE AND DATA MANAGEMENT
+# ============================================================
 
 database/ @vivekchoubey444-del
+db/ @vivekchoubey444-del
+
 migrations/ @vivekchoubey444-del
 migrations/main/ @vivekchoubey444-del
+
 seeds/ @vivekchoubey444-del
 schemas/ @vivekchoubey444-del
 
 *.sql @vivekchoubey444-del
+
+*.prisma @vivekchoubey444-del
+*.graphql @vivekchoubey444-del
+
 *.json @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# SECURITY-SENSITIVE FILES
-# ------------------------------------------------------------
+# Database configuration and migration policy.
+knexfile.js @vivekchoubey444-del
+sequelize.config.js @vivekchoubey444-del
+typeorm.config.js @vivekchoubey444-del
+
+
+# ============================================================
+# 08. SECURITY-SENSITIVE FILES
+# ============================================================
 
 SECURITY.md @vivekchoubey444-del
+SECURITY @vivekchoubey444-del
+
 .env.example @vivekchoubey444-del
+.env.template @vivekchoubey444-del
+
 Dockerfile @vivekchoubey444-del
 docker-compose.yml @vivekchoubey444-del
+docker-compose.yaml @vivekchoubey444-del
+
 render.yaml @vivekchoubey444-del
 nginx.conf @vivekchoubey444-del
 
 security/ @vivekchoubey444-del
 auth/ @vivekchoubey444-del
 authorization/ @vivekchoubey444-del
-certificates/ @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# DEPENDENCY AND PACKAGE MANAGEMENT
-# ------------------------------------------------------------
+certificates/ @vivekchoubey444-del
+certs/ @vivekchoubey444-del
+
+policies/ @vivekchoubey444-del
+secrets/ @vivekchoubey444-del
+
+# Authentication and cryptographic modules.
+jwt/ @vivekchoubey444-del
+encryption/ @vivekchoubey444-del
+cryptography/ @vivekchoubey444-del
+
+
+# ============================================================
+# 09. DEPENDENCY AND PACKAGE MANAGEMENT
+# ============================================================
 
 package.json @vivekchoubey444-del
 package-lock.json @vivekchoubey444-del
+
+npm-shrinkwrap.json @vivekchoubey444-del
+
 requirements.txt @vivekchoubey444-del
+requirements-dev.txt @vivekchoubey444-del
+
 pyproject.toml @vivekchoubey444-del
 Pipfile @vivekchoubey444-del
-Cargo.toml @vivekchoubey444-del
-pom.xml @vivekchoubey444-del
+Pipfile.lock @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# TESTING AND QUALITY ASSURANCE
-# ------------------------------------------------------------
+Cargo.toml @vivekchoubey444-del
+Cargo.lock @vivekchoubey444-del
+
+pom.xml @vivekchoubey444-del
+build.gradle @vivekchoubey444-del
+build.gradle.kts @vivekchoubey444-del
+
+go.mod @vivekchoubey444-del
+go.sum @vivekchoubey444-del
+
+pnpm-lock.yaml @vivekchoubey444-del
+yarn.lock @vivekchoubey444-del
+
+
+# ============================================================
+# 10. TESTING AND QUALITY ASSURANCE
+# ============================================================
 
 tests/ @vivekchoubey444-del
 test/ @vivekchoubey444-del
+
 __tests__/ @vivekchoubey444-del
+fixtures/ @vivekchoubey444-del
+
 *.test.js @vivekchoubey444-del
 *.spec.js @vivekchoubey444-del
-pytest.ini @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# INFRASTRUCTURE AND DEPLOYMENT
-# ------------------------------------------------------------
+*.test.ts @vivekchoubey444-del
+*.spec.ts @vivekchoubey444-del
+
+*.test.py @vivekchoubey444-del
+
+pytest.ini @vivekchoubey444-del
+tox.ini @vivekchoubey444-del
+
+jest.config.js @vivekchoubey444-del
+vitest.config.js @vivekchoubey444-del
+
+
+# ============================================================
+# 11. INFRASTRUCTURE AND DEPLOYMENT
+# ============================================================
 
 infrastructure/ @vivekchoubey444-del
 deployment/ @vivekchoubey444-del
+
 scripts/ @vivekchoubey444-del
 config/ @vivekchoubey444-del
-terraform/ @vivekchoubey444-del
 
-# ------------------------------------------------------------
-# DOCUMENTATION AND PROJECT POLICIES
-# ------------------------------------------------------------
+terraform/ @vivekchoubey444-del
+ansible/ @vivekchoubey444-del
+
+helm/ @vivekchoubey444-del
+kubernetes/ @vivekchoubey444-del
+k8s/ @vivekchoubey444-del
+
+.dockerignore @vivekchoubey444-del
+Dockerfile.* @vivekchoubey444-del
+
+Makefile @vivekchoubey444-del
+Procfile @vivekchoubey444-del
+
+
+# ============================================================
+# 12. CI/CD AND RELEASE MANAGEMENT
+# ============================================================
+
+.github/workflows/ @vivekchoubey444-del
+
+release/ @vivekchoubey444-del
+releases/ @vivekchoubey444-del
+
+CHANGELOG.md @vivekchoubey444-del
+VERSION @vivekchoubey444-del
+
+.npmrc @vivekchoubey444-del
+.nvmrc @vivekchoubey444-del
+.node-version @vivekchoubey444-del
+
+
+# ============================================================
+# 13. DOCUMENTATION AND PROJECT POLICIES
+# ============================================================
 
 README.md @vivekchoubey444-del
+
 LICENSE @vivekchoubey444-del
+NOTICE @vivekchoubey444-del
+
 CONTRIBUTING.md @vivekchoubey444-del
 CODE_OF_CONDUCT.md @vivekchoubey444-del
 
+SUPPORT.md @vivekchoubey444-del
+FUNDING.yml @vivekchoubey444-del
+
 docs/ @vivekchoubey444-del
 documentation/ @vivekchoubey444-del
+wiki/ @vivekchoubey444-del
+
+
+# ============================================================
+# 14. STATIC DATA AND CONTENT
+# ============================================================
+
+data/ @vivekchoubey444-del
+content/ @vivekchoubey444-del
+
+locales/ @vivekchoubey444-del
+translations/ @vivekchoubey444-del
+
+*.csv @vivekchoubey444-del
+*.xml @vivekchoubey444-del
+*.yaml @vivekchoubey444-del
+*.yml @vivekchoubey444-del
+
+
+# ============================================================
+# 15. ENVIRONMENT AND RUNTIME CONFIGURATION
+# ============================================================
+
+config/ @vivekchoubey444-del
+
+.env.example @vivekchoubey444-del
+.env.template @vivekchoubey444-del
+
+.babelrc @vivekchoubey444-del
+.eslintrc @vivekchoubey444-del
+
+.prettierrc @vivekchoubey444-del
+.prettierignore @vivekchoubey444-del
+
+tsconfig.json @vivekchoubey444-del
+jsconfig.json @vivekchoubey444-del
+
+
+# ============================================================
+# 16. PROJECT-WIDE OWNERSHIP FALLBACK
+# ============================================================
+
+# Keep this rule last.
+# The primary repository owner remains responsible for
+# all files without a more specific ownership assignment.
+
+* @vivekchoubey444-del

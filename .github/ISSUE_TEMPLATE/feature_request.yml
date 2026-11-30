@@ -2,288 +2,429 @@
 # ============================================================
 # MEDORBITS -- FEATURE REQUEST FORM
 # File: .github/ISSUE_TEMPLATE/feature_request.yml
-# Purpose: Collect and evaluate new feature proposals
+# Version: 3.0.0
+#
+# Purpose:
+#   Collect structured product, functionality, UX, and
+#   technical enhancement proposals.
 # ============================================================
 
-name: "Feature Request"
-description: "Propose a new feature or improvement for MedOrbits."
+name: Feature Request
+description: Suggest a new feature, product improvement, or enhancement for MedOrbits.
 title: "[FEATURE]: "
 labels:
   - enhancement
   - needs-triage
 
-assignees: []
-
 body:
-
-  # ----------------------------------------------------------
   # INTRODUCTION
-  # ----------------------------------------------------------
-
   - type: markdown
     attributes:
       value: |
-        ## MedOrbits Feature Proposal
+        ## MedOrbits - Feature Request
 
-        We welcome ideas that improve education, admissions,
-        career services, recruitment and technology.
+        Thank you for suggesting an improvement to MedOrbits.
 
-        Before submitting:
-        - Search existing issues for similar proposals.
-        - Describe the problem your idea solves.
-        - Do not include confidential or personal information.
+        We welcome proposals that improve:
+        - Student and applicant experience
+        - Educational resources and admission guidance
+        - College and university discovery
+        - Search and information retrieval
+        - User dashboards and account functionality
+        - Accessibility and mobile usability
+        - Performance, reliability, and security
+        - Developer experience and platform infrastructure
 
-  # ----------------------------------------------------------
-  # FEATURE TITLE
-  # ----------------------------------------------------------
+        **Before submitting:**
+        - Search existing issues and discussions for similar requests.
+        - Explain the problem before describing the solution.
+        - Focus on the value the feature provides to users.
+        - Include examples or references where possible.
+        - Do not include personal information, credentials, or confidential documents.
 
-  - type: textarea
-    id: summary
-    attributes:
-      label: Feature Summary
-      description: Describe your proposed feature.
-      placeholder: Explain your idea in a few sentences.
-    validations:
-      required: true
+        Feature requests are proposals and are subject to product review, feasibility assessment, and prioritization.
 
-  # ----------------------------------------------------------
-  # CATEGORY
-  # ----------------------------------------------------------
-
+  # FEATURE CATEGORY
   - type: dropdown
     id: category
     attributes:
       label: Feature Category
-      description: Select the primary area affected.
+      description: Select the area where the proposed feature belongs.
       options:
-        - Education and Learning
-        - MBBS Admissions
-        - BDS and Dental Admissions
+        - Homepage and User Experience
+        - Website Navigation
+        - Education and Courses
+        - MBBS Admission Guidance
+        - BDS Admission Guidance
         - BAMS / BUMS / AYUSH
+        - Paramedical and Allied Health Courses
         - Colleges and Universities
+        - College Comparison
         - Entrance Examinations
-        - Scholarships and Financial Aid
-        - International Education
+        - Counselling and Admission Tracking
+        - Scholarships and Financial Assistance
+        - Eligibility and Document Guidance
         - Jobs and Recruitment
-        - Career Guidance
-        - Student Services
-        - User Accounts and Dashboard
-        - Search and Discovery
-        - AI and Automation
-        - Payments and Subscriptions
-        - Documents and Verification
-        - API and Integrations
-        - PWA and Offline Experience
-        - Mobile Application
-        - UI and Accessibility
-        - Performance and Scalability
+        - Career Support
+        - User Registration and Authentication
+        - User Profiles and Dashboards
+        - Admin Dashboard
+        - Search and Advanced Filters
+        - Notifications and Communication
+        - Documents and File Management
+        - Payments and Transactions
+        - AI and Intelligent Assistance
+        - API and Backend
+        - Database and Data Management
+        - Mobile Experience and PWA
+        - Accessibility
+        - Performance and Optimization
         - Security and Privacy
-        - Administration and Analytics
-        - Infrastructure and DevOps
+        - Developer Tools and Integrations
+        - GitHub Actions and Automation
         - Other
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # PROBLEM STATEMENT
-  # ----------------------------------------------------------
+  # FEATURE SUMMARY
+  - type: input
+    id: feature-title
+    attributes:
+      label: Feature Title
+      description: Provide a short and descriptive name for the proposed feature.
+      placeholder: "e.g. Advanced Medical College Comparison"
+    validations:
+      required: true
 
+  # PROBLEM STATEMENT
   - type: textarea
     id: problem
     attributes:
       label: Problem Statement
-      description: What problem or limitation does this feature address?
+      description: Explain the problem, limitation, or unmet user need.
       placeholder: |
-        Explain the current problem and who is affected.
+        What problem are users currently experiencing?
+
+        Why is the existing functionality insufficient?
+
+        Who is affected by this problem?
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # PROPOSED SOLUTION
-  # ----------------------------------------------------------
-
   - type: textarea
     id: solution
     attributes:
-      label: Proposed Solution
-      description: Explain how you think the feature should work.
-      placeholder: Describe the proposed functionality.
+      label: Proposed Feature or Solution
+      description: Describe the functionality you would like MedOrbits to provide.
+      placeholder: |
+        Explain how the feature should work.
+
+        Include:
+        - Main functionality
+        - User interaction
+        - Expected output
+        - Important conditions or restrictions
     validations:
       required: true
 
-  # ----------------------------------------------------------
   # USER BENEFIT
-  # ----------------------------------------------------------
-
   - type: textarea
-    id: benefits
+    id: user-benefit
     attributes:
-      label: Expected Benefits
-      description: Who benefits and how?
-      placeholder: Explain the expected user or business value.
+      label: Expected User Benefit
+      description: Explain how the proposed feature will improve the experience.
+      placeholder: |
+        How will this feature help students, applicants,
+        parents, institutions, administrators, or developers?
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # TARGET USERS
-  # ----------------------------------------------------------
-
-  - type: checkboxes
-    id: users
+  # TARGET AUDIENCE
+  - type: dropdown
+    id: audience
     attributes:
-      label: Target Users
-      description: Select all relevant user groups.
+      label: Primary Target Audience
+      description: Who will primarily use this feature?
       options:
-        - label: Students
-        - label: Parents and Guardians
-        - label: Educational Institutions
-        - label: Colleges and Universities
-        - label: Job Seekers
-        - label: Employers and Recruiters
-        - label: Consultants and Counsellors
-        - label: Administrators
-        - label: General Visitors
+        - Students
+        - NEET UG Aspirants
+        - Medical Admission Applicants
+        - Parents and Guardians
+        - Educational Institutions
+        - Colleges and Universities
+        - Job Seekers
+        - Employers and Recruiters
+        - General Website Visitors
+        - Registered Users
+        - Administrators
+        - Developers and Contributors
+        - Multiple User Groups
+        - Other
+    validations:
+      required: true
 
-  # ----------------------------------------------------------
+  # USER JOURNEY
+  - type: textarea
+    id: user-journey
+    attributes:
+      label: Expected User Journey
+      description: Describe how a user would access and use the feature.
+      placeholder: |
+        1. User opens the relevant page.
+        2. User selects the required option.
+        3. User enters or selects information.
+        4. The system processes the request.
+        5. The expected result is displayed.
+      render: text
+    validations:
+      required: false
+
+  # FEATURE REQUIREMENTS
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Functional Requirements
+      description: List the specific capabilities the feature should support.
+      placeholder: |
+        - Requirement 1:
+        - Requirement 2:
+        - Requirement 3:
+        - Requirement 4:
+      render: text
+    validations:
+      required: false
+
+  # ACCEPTANCE CRITERIA
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Describe the conditions that must be satisfied for the feature to be considered complete.
+      placeholder: |
+        - [ ] Users can access the feature.
+        - [ ] Required inputs are validated.
+        - [ ] Expected results are displayed.
+        - [ ] Mobile layout works correctly.
+        - [ ] Errors are handled appropriately.
+        - [ ] Accessibility requirements are met.
+      render: text
+    validations:
+      required: true
+
   # PRIORITY
-  # ----------------------------------------------------------
-
   - type: dropdown
     id: priority
     attributes:
       label: Suggested Priority
-      description: How important is this feature?
+      description: Select the importance of the feature from your perspective. Final priority is determined by maintainers.
       options:
-        - Critical -- Required for essential platform operations
-        - High -- Significant user or business value
-        - Medium -- Useful improvement
-        - Low -- Optional enhancement
+        - Critical - Essential functionality or major user need
+        - High - Significant improvement to user experience
+        - Medium - Useful enhancement
+        - Low - Optional improvement
+        - Not sure
     validations:
       required: true
 
-  # ----------------------------------------------------------
-  # IMPLEMENTATION SCOPE
-  # ----------------------------------------------------------
-
-  - type: checkboxes
-    id: scope
+  # FREQUENCY
+  - type: dropdown
+    id: usage-frequency
     attributes:
-      label: Expected Implementation Areas
-      description: Select all areas that may require changes.
+      label: Expected Usage Frequency
+      description: How often do you expect users to use this feature?
       options:
-        - label: Frontend
-        - label: Backend
-        - label: API
-        - label: Database
-        - label: Authentication
-        - label: Payment Gateway
-        - label: AI Integration
-        - label: External Integrations
-        - label: Mobile Application
-        - label: PWA
-        - label: Offline Functionality
-        - label: Infrastructure
-        - label: Documentation
-
-  # ----------------------------------------------------------
-  # USER EXPERIENCE
-  # ----------------------------------------------------------
-
-  - type: textarea
-    id: user-flow
-    attributes:
-      label: Proposed User Flow
-      description: Explain how users would interact with this feature.
-      placeholder: |
-        1. User opens the relevant section.
-        2. User selects the feature.
-        3. System processes the request.
-        4. User receives the result.
+        - Multiple times daily
+        - Daily
+        - Weekly
+        - Monthly
+        - Occasionally
+        - Only during admission or examination periods
+        - Unknown
     validations:
       required: false
 
-  # ----------------------------------------------------------
-  # DESIGN REFERENCES
-  # ----------------------------------------------------------
+  # PLATFORM
+  - type: checkboxes
+    id: platform
+    attributes:
+      label: Target Platform
+      description: Select all platforms where the feature should be available.
+      options:
+        - label: Desktop Website
+        - label: Mobile Website
+        - label: Progressive Web App (PWA)
+        - label: Tablet
+        - label: Backend / API
+        - label: Administration Interface
+        - label: All Supported Platforms
+
+  # TECHNICAL AREA
+  - type: dropdown
+    id: technical-area
+    attributes:
+      label: Suggested Technical Area
+      description: Select the likely implementation area, if known.
+      options:
+        - Frontend / UI
+        - Backend / Node.js
+        - REST API
+        - Database
+        - Authentication and Authorization
+        - Search and Indexing
+        - AI Integration
+        - Payment Integration
+        - File Storage
+        - Notifications
+        - Third-party Integration
+        - Performance and Caching
+        - Security and Privacy
+        - Infrastructure and Deployment
+        - Unknown
+        - Other
+    validations:
+      required: false
+
+  # INTEGRATIONS
+  - type: textarea
+    id: integrations
+    attributes:
+      label: Required Integrations or Dependencies
+      description: Mention any external services, APIs, datasets, or integrations that may be required.
+      placeholder: |
+        Required API:
+        External service:
+        Data source:
+        Existing application dependency:
+    validations:
+      required: false
+
+  # DATA AND PRIVACY
+  - type: dropdown
+    id: data-sensitivity
+    attributes:
+      label: Data Sensitivity
+      description: Does the proposed feature process sensitive or personal information?
+      options:
+        - No personal data required
+        - Basic user account information
+        - Educational or admission-related information
+        - Financial or payment-related information
+        - Sensitive personal information may be involved
+        - Not sure
+    validations:
+      required: true
 
   - type: textarea
-    id: references
+    id: privacy-requirements
+    attributes:
+      label: Privacy and Security Considerations
+      description: Explain any known privacy, security, access control, or data retention requirements.
+      placeholder: |
+        Authentication requirements:
+        Authorization requirements:
+        Data protection requirements:
+        Retention or deletion requirements:
+    validations:
+      required: false
+
+  # DESIGN REFERENCES
+  - type: textarea
+    id: design-reference
     attributes:
       label: Design References and Examples
-      description: Add relevant links, screenshots or examples.
-      placeholder: Provide reference links or design descriptions.
+      description: Provide public examples, screenshots, mockups, or design references. Do not upload confidential information.
+      placeholder: |
+        Reference URL:
+        Design inspiration:
+        Screenshot description:
     validations:
       required: false
 
-  # ----------------------------------------------------------
   # ALTERNATIVES
-  # ----------------------------------------------------------
-
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives Considered
-      description: Are there other ways to solve this problem?
-      placeholder: Describe alternative solutions.
+      label: Alternative Solutions Considered
+      description: Have you considered another approach to solving the problem?
+      placeholder: Explain possible alternatives and their advantages or limitations.
     validations:
       required: false
 
-  # ----------------------------------------------------------
-  # TECHNICAL CONSIDERATIONS
-  # ----------------------------------------------------------
-
-  - type: textarea
-    id: technical
+  # EXISTING RELATED FEATURES
+  - type: input
+    id: related-issues
     attributes:
-      label: Technical Considerations
-      description: Mention relevant APIs, integrations, dependencies or constraints.
-      placeholder: |
-        Describe any known technical requirements.
+      label: Related Issues or Discussions
+      description: Link existing GitHub issues or discussions relevant to this request.
+      placeholder: "e.g. #123"
     validations:
       required: false
 
-  # ----------------------------------------------------------
-  # SUCCESS CRITERIA
-  # ----------------------------------------------------------
-
-  - type: textarea
-    id: acceptance
+  # CONTRIBUTION
+  - type: dropdown
+    id: contribution
     attributes:
-      label: Acceptance Criteria
-      description: How will we know the feature is complete?
-      placeholder: |
-        - [ ] Expected functionality works.
-        - [ ] Relevant tests pass.
-        - [ ] Documentation is updated.
+      label: Would You Like to Contribute?
+      options:
+        - Yes, I can implement the feature
+        - Yes, I can help with testing
+        - Yes, I can contribute documentation
+        - I can help with design or research
+        - I am suggesting the feature only
+        - Not sure
     validations:
-      required: false
+      required: true
 
-  # ----------------------------------------------------------
   # ADDITIONAL INFORMATION
-  # ----------------------------------------------------------
-
   - type: textarea
     id: additional
     attributes:
       label: Additional Information
-      description: Include any other relevant details.
+      description: Include any other details that may help evaluate the proposal.
+      placeholder: Additional requirements, constraints, or suggestions.
     validations:
       required: false
 
-  # ----------------------------------------------------------
   # CONFIRMATION
-  # ----------------------------------------------------------
-
   - type: checkboxes
     id: confirmation
     attributes:
       label: Submission Checklist
+      description: Confirm the following before submitting.
       options:
-        - label: I searched for similar existing feature requests.
+        - label: I searched existing issues and discussions for similar feature requests.
           required: true
-        - label: I explained the problem and proposed solution.
+        - label: I clearly explained the problem and proposed solution.
           required: true
-        - label: I have not included passwords, API keys or private information.
+        - label: I described the expected user benefit.
           required: true
-        - label: I understand that this proposal requires review and is not a commitment to implementation.
+        - label: I provided acceptance criteria.
           required: true
+        - label: I have not included passwords, credentials, or confidential information.
+          required: true
+        - label: I understand that this proposal requires review and does not guarantee implementation.
+          required: true
+
+  # CLOSING
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        **What happens next?**
+
+        1. The feature request will be reviewed.
+        2. The user problem and expected benefits will be evaluated.
+        3. Technical feasibility, security, privacy, and maintenance impact may be assessed.
+        4. The request may be discussed, refined, prioritized, or declined.
+        5. Approved work may be organized into development tasks and pull requests.
+
+        **Product development principles**
+
+        - Features should solve identifiable user problems.
+        - Admission and educational information must remain accurate and verifiable.
+        - User data must be handled securely.
+        - Features should support responsive layouts and accessibility.
+        - Changes should remain compatible with the supported MedOrbits architecture.
+        - Submission of a proposal does not guarantee acceptance or a delivery date.

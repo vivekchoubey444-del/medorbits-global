@@ -1,3 +1,43 @@
+
 {
-  "type": "module"
+  "name": "@medorbits/config",
+  "version": "1.1.0",
+  "private": true,
+  "description": "MedOrbits centralized environment configuration, schema validation and security auditing module.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./loader": "./loader.js",
+    "./validator": "./validator.js",
+    "./env-schema": "./env.schema.js",
+    "./env-schema.json": "./env.schema.json"
+  },
+  "files": [
+    "*.js",
+    "*.json",
+    "README.md"
+  ],
+  "scripts": {
+    "audit": "node ./env.schema.js ..",
+    "audit:strict": "node ./env.schema.js .. --strict",
+    "validate": "node ./validator.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {},
+  "license": "UNLICENSED",
+  "privateConfig": {
+    "secretsInPackage": false,
+    "loadEnvFiles": false,
+    "allowProductionDefaults": false,
+    "requireSchemaValidation": true,
+    "requireStartupValidation": true
+  }
 }

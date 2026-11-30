@@ -2,70 +2,100 @@
 # ============================================================
 # MEDORBITS -- FUNDING CONFIGURATION
 # File: .github/FUNDING.yml
-# Purpose: Configure sponsorship and funding channels
+# Purpose: Official sponsorship and funding channels
+# Maintainer: MedOrbits
 # ============================================================
 
 # ------------------------------------------------------------
 # GITHUB SPONSORS
 # ------------------------------------------------------------
+# GitHub username of the project maintainer.
+# Ensure GitHub Sponsors is enabled for this account.
 
-# Replace with your actual GitHub Sponsors username.
 github:
   - vivekchoubey444-del
 
 # ------------------------------------------------------------
 # OPEN COLLECTIVE
 # ------------------------------------------------------------
+# Enable only after creating and verifying the official project.
 
-# Uncomment only after creating an official Open Collective.
 # open_collective: medorbits
 
 # ------------------------------------------------------------
 # KO-FI
 # ------------------------------------------------------------
+# Enable only after registering the official account.
 
-# Uncomment only after registering an official Ko-fi account.
 # ko_fi: medorbits
 
 # ------------------------------------------------------------
 # TIDELIFT
 # ------------------------------------------------------------
+# Requires an active Tidelift subscription.
 
-# Uncomment only if MedOrbits has an active Tidelift subscription.
 # tidelift: npm/medorbits
 
 # ------------------------------------------------------------
 # COMMUNITY BRIDGE
 # ------------------------------------------------------------
+# Enable only if an official project is registered.
 
-# Uncomment only after creating an official Community Bridge project.
 # community_bridge: medorbits
 
 # ------------------------------------------------------------
 # LIBERAPAY
 # ------------------------------------------------------------
+# Enable only after verifying the official account.
 
-# Uncomment only after registering an official Liberapay account.
 # liberapay: medorbits
 
 # ------------------------------------------------------------
 # ISSUEHUNT
 # ------------------------------------------------------------
+# Enable only after creating an official project.
 
-# Uncomment only after creating an official IssueHunt project.
 # issuehunt: medorbits
 
 # ------------------------------------------------------------
 # LFX CROWDFUNDING
 # ------------------------------------------------------------
+# Enable only after establishing an official project.
 
-# Uncomment only after creating an official LFX Crowdfunding project.
 # lfx_crowdfunding: medorbits
+
+# ------------------------------------------------------------
+# PATREON
+# ------------------------------------------------------------
+# Enable only after registering the official creator account.
+
+# patreon: medorbits
+
+# ------------------------------------------------------------
+# OPEN SOURCE COLLECTIVE / OTHER PLATFORMS
+# ------------------------------------------------------------
+# Add supported funding providers only after account verification.
 
 # ------------------------------------------------------------
 # CUSTOM FUNDING URLS
 # ------------------------------------------------------------
+# Add official HTTPS funding pages only.
+# Do not add personal payment links, unverified URLs,
+# temporary payment links, or links requesting credentials.
 
-# Add only verified official funding pages.
 # custom:
-#   - https://example.com/medorbits-sponsor
+#   - https://your-verified-funding-page.example
+
+# ------------------------------------------------------------
+# FUNDING POLICY
+# ------------------------------------------------------------
+# 1. All active funding channels must be officially controlled
+#    or authorized by the MedOrbits project.
+# 2. Funding is voluntary and does not guarantee any service,
+#    admission, employment, scholarship, or preferential access.
+# 3. Never publish private payment credentials or account details.
+# 4. Review active funding links periodically.
+# 5. Remove inactive, compromised, or misleading funding channels.
+# 6. Sponsorship does not influence educational information,
+#    admission guidance, editorial decisions, or security reviews.
+# ============================================================

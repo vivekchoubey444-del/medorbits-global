@@ -3,26 +3,30 @@
  * =============================================================================
  * MedOrbits -- Environment Configuration Schema and Audit
  * File: config/env.schema.js
- * Release: 1.0.0
- * Runtime: Node.js >=20, ES modules
+ * Release: 1.1.0
+ * Runtime: Node.js >=20, ES Modules
  *
  * PURPOSE
- *   1. Audit environment-variable references in application source.
- *   2. Classify schema entries as verified, unverified, or unused.
- *   3. Validate explicitly configured environment-variable rules.
- *   4. Avoid assuming that documented variables are implemented.
+ *   1. Maintain a centralized environment-variable schema.
+ *   2. Audit static environment-variable references in application source.
+ *   3. Classify variables as verified, unverified, planned, or unused.
+ *   4. Validate explicitly verified environment-variable rules.
+ *   5. Support production-specific validation requirements.
+ *   6. Provide safe audit reporting without exposing environment values.
  *
  * SECURITY
  *   - Never prints environment-variable values.
- *   - Does not load .env files or modify process.env.
+ *   - Does not load .env files.
+ *   - Does not modify process.env.
  *   - Does not connect to databases or external services.
  *   - Does not generate secrets or perform migrations.
- *   - Does not treat the presence of a variable as proof that its
- *     associated security control is implemented.
+ *   - Does not treat variable presence as proof of security implementation.
  *
- * IMPORTANT
- *   This file is an audit framework, not evidence that a variable
- *   has been verified against the current MedOrbits source.
+ * LIMITATIONS
+ *   - Source discovery uses static regular expressions, not an AST parser.
+ *   - Comments and string literals may produce false-positive references.
+ *   - Dynamic property access cannot always be detected.
+ *   - A reference does not prove that a feature is implemented.
  * =============================================================================
  */
 
@@ -65,20 +69,33 @@ const EXCLUDED_DIRECTORIES = new Set([
 const MAX_SOURCE_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_SOURCE_FILES = 20_000;
 
+const CLASSIFICATIONS = new Set([
+  "verified",
+  "unverified",
+  "planned",
+]);
+
+const SCHEMA_TYPES = new Set([
+  "string",
+  "secret",
+  "boolean",
+  "integer",
+  "enum",
+  "url",
+  "path",
+  "origin-list",
+]);
+
+const BOOLEAN_VALUES = new Set(["true", "false"]);
+
 /**
- * Classification meanings:
+ * Environment variable registry.
  *
- * verified:
- *   A developer has confirmed the source reference and intended behavior.
+ * IMPORTANT:
+ * No entry is verified by default.
  *
- * unverified:
- *   A candidate variable that must be checked against application source.
- *
- * planned:
- *   A documented future capability, not assumed to be implemented.
- *
- * The default registry deliberately contains no verified entries.
- * Promote entries only after inspecting the relevant implementation.
+ * A variable must be reviewed against actual application source
+ * before changing its classification to "verified".
  */
 export const ENV_SCHEMA = Object.freeze({
   NODE_ENV: Object.freeze({
@@ -117,7 +134,7 @@ export const ENV_SCHEMA = Object.freeze({
     classification: "unverified",
     type: "path",
     required: false,
-    description: "Configured API route prefix.",
+    description: "Application API route prefix.",
   }),
 
   ALLOWED_ORIGINS: Object.freeze({
@@ -130,7 +147,12 @@ export const ENV_SCHEMA = Object.freeze({
   DATABASE_URL: Object.freeze({
     classification: "unverified",
     type: "url",
-    protocols: ["mysql:", "mysql2:", "postgres:", "postgresql:"],
+    protocols: [
+      "mysql:",
+      "mysql2:",
+      "postgres:",
+      "postgresql:",
+    ],
     required: false,
     secret: true,
     description: "Potential database connection URL.",
@@ -139,7 +161,12 @@ export const ENV_SCHEMA = Object.freeze({
   DB_CLIENT: Object.freeze({
     classification: "unverified",
     type: "enum",
-    allowed: ["mysql", "mysql2", "postgres", "postgresql"],
+    allowed: [
+      "mysql",
+      "mysql2",
+      "postgres",
+      "postgresql",
+    ],
     required: false,
     description: "Potential database adapter selector.",
   }),
@@ -171,13 +198,12 @@ export const ENV_SCHEMA = Object.freeze({
     classification: "unverified",
     type: "string",
     required: false,
-    secret: false,
     description: "Potential database username.",
   }),
 
   DB_PASSWORD: Object.freeze({
     classification: "unverified",
-    type: "string",
+    type: "secret",
     required: false,
     secret: true,
     description: "Potential database password.",
@@ -229,13 +255,21 @@ export const ENV_SCHEMA = Object.freeze({
   LOG_LEVEL: Object.freeze({
     classification: "unverified",
     type: "enum",
-    allowed: ["fatal", "error", "warn", "info", "debug", "trace", "silent"],
+    allowed: [
+      "fatal",
+      "error",
+      "warn",
+      "info",
+      "debug",
+      "trace",
+      "silent",
+    ],
     required: false,
     description: "Potential application logging level.",
   }),
 
   AI_API_KEY: Object.freeze({
-    classification: "unverified",
+    classification: "planned",
     type: "secret",
     required: false,
     secret: true,
@@ -243,7 +277,7 @@ export const ENV_SCHEMA = Object.freeze({
   }),
 
   SMTP_PASSWORD: Object.freeze({
-    classification: "unverified",
+    classification: "planned",
     type: "secret",
     required: false,
     secret: true,
@@ -251,7 +285,7 @@ export const ENV_SCHEMA = Object.freeze({
   }),
 
   PAYMENT_SECRET_KEY: Object.freeze({
-    classification: "unverified",
+    classification: "planned",
     type: "secret",
     required: false,
     secret: true,
@@ -259,7 +293,7 @@ export const ENV_SCHEMA = Object.freeze({
   }),
 
   PAYMENT_WEBHOOK_SECRET: Object.freeze({
-    classification: "unverified",
+    classification: "planned",
     type: "secret",
     required: false,
     secret: true,
@@ -267,17 +301,40 @@ export const ENV_SCHEMA = Object.freeze({
   }),
 });
 
-const BOOLEAN_VALUES = new Set(["true", "false"]);
-
 /**
- * Escape text before using it to construct a regular expression.
+ * Escape a string for use in a regular expression.
  */
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**
- * Determine whether a source file is inside an excluded directory.
+ * Validate the repository root.
+ */
+function resolveRoot(rootDir) {
+  const resolved = path.resolve(rootDir);
+
+  let stat;
+
+  try {
+    stat = fs.statSync(resolved);
+  } catch {
+    throw new TypeError(
+      "rootDir must identify an existing directory.",
+    );
+  }
+
+  if (!stat.isDirectory()) {
+    throw new TypeError(
+      "rootDir must identify an existing directory.",
+    );
+  }
+
+  return resolved;
+}
+
+/**
+ * Check whether a directory is excluded.
  */
 function isExcludedDirectory(relativePath) {
   return relativePath
@@ -286,14 +343,12 @@ function isExcludedDirectory(relativePath) {
 }
 
 /**
- * Recursively discover source files.
+ * Discover application source files.
  *
- * This function intentionally ignores:
- *   - Dependencies and generated output.
- *   - Hidden files and directories.
- *   - Environment files and their contents.
- *
- * Symlinks are not followed.
+ * - Hidden files are ignored.
+ * - Symlinks are not followed.
+ * - Generated directories are excluded.
+ * - File count is bounded.
  */
 function discoverSourceFiles(rootDir) {
   const files = [];
@@ -358,28 +413,31 @@ function discoverSourceFiles(rootDir) {
 }
 
 /**
- * Identify common static environment-variable references.
+ * Extract static references to process.env and import.meta.env.
  *
- * Recognized patterns include:
+ * Recognizes:
  *   process.env.PORT
  *   process.env["PORT"]
  *   process.env['PORT']
- *   process.env.PORT || fallback
  *   import.meta.env.VITE_API_URL
- *   destructuring from process.env
+ *   import.meta.env["VITE_API_URL"]
  *
- * Static analysis cannot reliably discover dynamic expressions such as:
- *   process.env[prefix + "_SECRET"]
+ * Also recognizes basic object destructuring:
+ *   const { PORT } = process.env;
+ *   const { PORT: APP_PORT } = process.env;
  *
- * Results must be reviewed manually.
+ * Dynamic access remains outside the scope of regex scanning.
  */
 function findEnvironmentReferences(source) {
   const references = new Set();
 
   const directPatterns = [
     /\bprocess\s*\.\s*env\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g,
+
     /\bprocess\s*\.\s*env\s*\[\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*\]/g,
+
     /\bimport\s*\.\s*meta\s*\.\s*env\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g,
+
     /\bimport\s*\.\s*meta\s*\.\s*env\s*\[\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*\]/g,
   ];
 
@@ -391,6 +449,7 @@ function findEnvironmentReferences(source) {
 
   const destructuringPatterns = [
     /\b(?:const|let|var)\s*\{([^}]+)\}\s*=\s*process\s*\.\s*env\b/g,
+
     /\b(?:const|let|var)\s*\{([^}]+)\}\s*=\s*import\s*\.\s*meta\s*\.\s*env\b/g,
   ];
 
@@ -401,11 +460,6 @@ function findEnvironmentReferences(source) {
       for (const member of members) {
         const normalized = member.trim();
 
-        // Handles:
-        // PORT
-        // PORT: APP_PORT
-        // PORT = "3000"
-        // PORT: APP_PORT = "3000"
         const keyMatch = normalized.match(
           /^([A-Za-z_][A-Za-z0-9_]*)(?:\s*:\s*[A-Za-z_$][A-Za-z0-9_$]*)?(?:\s*=.*)?$/,
         );
@@ -421,18 +475,19 @@ function findEnvironmentReferences(source) {
 }
 
 /**
- * Read source files and gather static environment references.
+ * Audit source references.
  *
- * Only source files are read. No .env file is opened.
+ * Does not read .env files.
+ * Does not read process.env.
+ * Does not print environment values.
  */
 export function auditEnvironmentUsage(options = {}) {
-  const rootDir = path.resolve(options.rootDir ?? DEFAULT_ROOT);
-
-  if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory()) {
-    throw new TypeError("rootDir must identify an existing directory.");
-  }
+  const rootDir = resolveRoot(
+    options.rootDir ?? DEFAULT_ROOT,
+  );
 
   const sourceFiles = discoverSourceFiles(rootDir);
+
   const usage = new Map();
   const unreadableFiles = [];
   const oversizedFiles = [];
@@ -443,12 +498,16 @@ export function auditEnvironmentUsage(options = {}) {
     try {
       stat = fs.statSync(fullPath);
     } catch {
-      unreadableFiles.push(path.relative(rootDir, fullPath));
+      unreadableFiles.push(
+        path.relative(rootDir, fullPath),
+      );
       continue;
     }
 
     if (stat.size > MAX_SOURCE_FILE_BYTES) {
-      oversizedFiles.push(path.relative(rootDir, fullPath));
+      oversizedFiles.push(
+        path.relative(rootDir, fullPath),
+      );
       continue;
     }
 
@@ -457,11 +516,17 @@ export function auditEnvironmentUsage(options = {}) {
     try {
       source = fs.readFileSync(fullPath, "utf8");
     } catch {
-      unreadableFiles.push(path.relative(rootDir, fullPath));
+      unreadableFiles.push(
+        path.relative(rootDir, fullPath),
+      );
       continue;
     }
 
-    const relativePath = path.relative(rootDir, fullPath);
+    const relativePath = path.relative(
+      rootDir,
+      fullPath,
+    );
+
     const variables = findEnvironmentReferences(source);
 
     for (const variable of variables) {
@@ -476,6 +541,7 @@ export function auditEnvironmentUsage(options = {}) {
   const sourceReferenced = [...usage.keys()].sort();
 
   const schemaKeys = Object.keys(ENV_SCHEMA);
+
   const schemaReferenced = schemaKeys
     .filter((key) => usage.has(key))
     .sort();
@@ -489,50 +555,229 @@ export function auditEnvironmentUsage(options = {}) {
     .sort();
 
   const schemaStatus = Object.fromEntries(
-    schemaKeys.map((key) => [
-      key,
-      usage.has(key)
-        ? "referenced-unverified"
-        : "not-found-in-static-scan",
-    ]),
+    schemaKeys.map((key) => {
+      const rule = ENV_SCHEMA[key];
+
+      return [
+        key,
+        {
+          classification: rule.classification,
+          auditStatus: usage.has(key)
+            ? "referenced-unverified"
+            : "not-found-in-static-scan",
+          sourceFiles: usage.get(key) ?? [],
+        },
+      ];
+    }),
   );
+
+  const incomplete =
+    unreadableFiles.length > 0 ||
+    oversizedFiles.length > 0;
 
   return {
     rootDir,
     scannedSourceFiles: sourceFiles.length,
     referencedVariableCount: sourceReferenced.length,
+
+    complete: !incomplete,
+
     sourceReferenced,
     sourceUndocumented,
     schemaReferenced,
     schemaUnreferenced,
     schemaStatus,
+
     usageByVariable: Object.fromEntries(
       [...usage.entries()].map(([key, value]) => [
         key,
         [...value].sort(),
       ]),
     ),
+
     unreadableFiles,
     oversizedFiles,
+
     limitations: [
       "A static reference does not prove that a variable is required or correctly implemented.",
       "Dynamic property access may not be discovered.",
-      "Aliases, wrappers, configuration loaders, and external packages may require manual inspection.",
       "Comments and unreachable code can produce false-positive references.",
+      "Aliases, wrappers, and external packages may require manual inspection.",
       "This audit does not read .env files or report variable values.",
-      "Schema entries remain unverified until a developer reviews their implementation.",
+      "Schema entries remain unverified until manually reviewed.",
     ],
   };
 }
 
 /**
- * Validate a single value against a schema definition.
+ * Validate the structure of a schema before using it.
  *
- * Undefined optional values are accepted.
- * Empty strings are treated as unset for optional configuration.
+ * Invalid custom schemas are rejected instead of silently ignored.
+ */
+export function validateSchemaDefinition(schema = ENV_SCHEMA) {
+  const errors = [];
+
+  if (
+    schema === null ||
+    typeof schema !== "object" ||
+    Array.isArray(schema)
+  ) {
+    return {
+      valid: false,
+      errors: ["Schema must be a plain object."],
+    };
+  }
+
+  for (const [name, rule] of Object.entries(schema)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+      errors.push(`${name}: invalid environment variable name.`);
+      continue;
+    }
+
+    if (
+      rule === null ||
+      typeof rule !== "object" ||
+      Array.isArray(rule)
+    ) {
+      errors.push(`${name}: rule must be an object.`);
+      continue;
+    }
+
+    if (!CLASSIFICATIONS.has(rule.classification)) {
+      errors.push(`${name}: invalid classification.`);
+    }
+
+    if (!SCHEMA_TYPES.has(rule.type)) {
+      errors.push(`${name}: unsupported schema type.`);
+    }
+
+    if (
+      rule.required !== undefined &&
+      typeof rule.required !== "boolean"
+    ) {
+      errors.push(`${name}: required must be a boolean.`);
+    }
+
+    if (
+      rule.productionRequired !== undefined &&
+      typeof rule.productionRequired !== "boolean"
+    ) {
+      errors.push(
+        `${name}: productionRequired must be a boolean.`,
+      );
+    }
+
+    if (
+      rule.productionRequired === true &&
+      rule.classification !== "verified"
+    ) {
+      errors.push(
+        `${name}: productionRequired requires verified classification.`,
+      );
+    }
+
+    if (
+      rule.type === "enum" &&
+      (
+        !Array.isArray(rule.allowed) ||
+        rule.allowed.length === 0 ||
+        rule.allowed.some(
+          (value) => typeof value !== "string",
+        )
+      )
+    ) {
+      errors.push(
+        `${name}: enum requires a non-empty string allowed array.`,
+      );
+    }
+
+    if (
+      rule.protocols !== undefined &&
+      (
+        !Array.isArray(rule.protocols) ||
+        rule.protocols.some(
+          (protocol) => typeof protocol !== "string",
+        )
+      )
+    ) {
+      errors.push(`${name}: protocols must be a string array.`);
+    }
+
+    for (const property of ["min", "max", "minLength"]) {
+      if (
+        rule[property] !== undefined &&
+        (
+          !Number.isSafeInteger(rule[property]) ||
+          rule[property] < 0
+        )
+      ) {
+        errors.push(
+          `${name}: ${property} must be a non-negative safe integer.`,
+        );
+      }
+    }
+
+    if (
+      rule.min !== undefined &&
+      rule.max !== undefined &&
+      rule.min > rule.max
+    ) {
+      errors.push(`${name}: min cannot exceed max.`);
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+  };
+}
+
+/**
+ * Validate an origin without accepting paths, credentials,
+ * query strings, fragments, or non-HTTP protocols.
+ */
+function validateOrigin(value) {
+  let parsed;
+
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    return false;
+  }
+
+  if (
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== "/" ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    return false;
+  }
+
+  // URL serialization normalizes host casing and default ports.
+  // Reject values that are not already canonical origins.
+  return value === parsed.origin;
+}
+
+/**
+ * Validate one environment-variable value.
+ *
+ * Values are never included in returned error messages.
  */
 function validateValue(name, value, rule) {
-  if (value === undefined || value === null || value === "") {
+  if (
+    value === undefined ||
+    value === null ||
+    (
+      typeof value === "string" &&
+      value.trim() === ""
+    )
+  ) {
     if (rule.required) {
       return `${name} is required.`;
     }
@@ -545,7 +790,10 @@ function validateValue(name, value, rule) {
   }
 
   if (rule.type === "string") {
-    if (rule.minLength && value.length < rule.minLength) {
+    if (
+      rule.minLength !== undefined &&
+      value.length < rule.minLength
+    ) {
       return `${name} must contain at least ${rule.minLength} characters.`;
     }
 
@@ -581,11 +829,17 @@ function validateValue(name, value, rule) {
       return `${name} must be a safe integer.`;
     }
 
-    if (rule.min !== undefined && number < rule.min) {
+    if (
+      rule.min !== undefined &&
+      number < rule.min
+    ) {
       return `${name} must be at least ${rule.min}.`;
     }
 
-    if (rule.max !== undefined && number > rule.max) {
+    if (
+      rule.max !== undefined &&
+      number > rule.max
+    ) {
       return `${name} must be no greater than ${rule.max}.`;
     }
 
@@ -622,45 +876,43 @@ function validateValue(name, value, rule) {
   }
 
   if (rule.type === "path") {
-    if (!value.startsWith("/") || value.startsWith("//")) {
-      return `${name} must be an absolute URL path beginning with one slash.`;
+    if (
+      !value.startsWith("/") ||
+      value.startsWith("//")
+    ) {
+      return `${name} must begin with exactly one slash.`;
     }
 
-    if (value.includes("?") || value.includes("#")) {
-      return `${name} must not include a query string or fragment.`;
+    if (
+      value.includes("?") ||
+      value.includes("#") ||
+      value.includes("\\") ||
+      value.split("/").some(
+        (segment) => segment === "." || segment === "..",
+      )
+    ) {
+      return `${name} must be a normalized absolute URL path without traversal, query strings, or fragments.`;
     }
 
     return null;
   }
 
   if (rule.type === "origin-list") {
-    const origins = value.split(",").map((origin) => origin.trim());
+    const origins = value.split(",").map(
+      (origin) => origin.trim(),
+    );
 
     if (origins.some((origin) => origin.length === 0)) {
       return `${name} contains an empty origin entry.`;
     }
 
+    if (new Set(origins).size !== origins.length) {
+      return `${name} contains duplicate origins.`;
+    }
+
     for (const origin of origins) {
-      let parsed;
-
-      try {
-        parsed = new URL(origin);
-      } catch {
-        return `${name} contains an invalid origin URL.`;
-      }
-
-      if (!["http:", "https:"].includes(parsed.protocol)) {
-        return `${name} contains an unsupported origin protocol.`;
-      }
-
-      if (
-        parsed.username ||
-        parsed.password ||
-        parsed.pathname !== "/" ||
-        parsed.search ||
-        parsed.hash
-      ) {
-        return `${name} entries must be origins without paths or credentials.`;
+      if (!validateOrigin(origin)) {
+        return `${name} contains an invalid or non-canonical origin.`;
       }
     }
 
@@ -671,70 +923,99 @@ function validateValue(name, value, rule) {
 }
 
 /**
- * Validate only schema entries explicitly marked "verified".
+ * Validate environment variables.
  *
- * No entry is verified by default. This prevents the framework from
- * enforcing assumptions before the corresponding code is audited.
+ * Only verified entries are enforced.
+ *
+ * Production requirements are checked through the same validation
+ * function, avoiding duplicate validation paths.
  *
  * @param {object} options
- * @param {object} [options.env=process.env] Environment to validate.
- * @param {object} [options.schema=ENV_SCHEMA] Schema definitions.
- * @param {boolean} [options.production] Override production detection.
- * @returns {{valid: boolean, errors: string[], checked: string[]}}
+ * @param {object} [options.env=process.env]
+ * @param {object} [options.schema=ENV_SCHEMA]
+ * @param {boolean} [options.production]
+ * @param {boolean} [options.strict=false]
  */
 export function validateEnvironment(options = {}) {
   const env = options.env ?? process.env;
   const schema = options.schema ?? ENV_SCHEMA;
 
+  if (
+    env === null ||
+    typeof env !== "object" ||
+    Array.isArray(env)
+  ) {
+    throw new TypeError(
+      "env must be an environment object.",
+    );
+  }
+
+  const schemaValidation = validateSchemaDefinition(schema);
+
+  if (!schemaValidation.valid) {
+    throw new TypeError(
+      `Invalid environment schema: ${schemaValidation.errors.join(" ")}`,
+    );
+  }
+
   const production =
-    options.production ?? env.NODE_ENV === "production";
+    options.production ??
+    env.NODE_ENV === "production";
+
+  const strict = options.strict === true;
 
   const errors = [];
   const checked = [];
+  const skipped = [];
 
   for (const [name, rule] of Object.entries(schema)) {
     if (rule.classification !== "verified") {
+      skipped.push(name);
       continue;
     }
 
     checked.push(name);
 
-    const errorMessage = validateValue(name, env[name], rule);
+    const effectiveRule = {
+      ...rule,
+      required:
+        rule.required === true ||
+        (production && rule.productionRequired === true),
+    };
+
+    const errorMessage = validateValue(
+      name,
+      env[name],
+      effectiveRule,
+    );
 
     if (errorMessage) {
       errors.push(errorMessage);
     }
   }
 
-  // Do not silently treat empty production credentials as valid.
-  // These requirements activate only after the application team
-  // explicitly verifies that the corresponding feature is required.
-  if (production) {
-    for (const [name, rule] of Object.entries(schema)) {
-      if (
-        rule.classification === "verified" &&
-        rule.productionRequired === true &&
-        !env[name]
-      ) {
-        const message = `${name} is required in production.`;
-
-        if (!errors.includes(message)) {
-          errors.push(message);
-        }
-      }
-    }
+  if (strict && skipped.length > 0) {
+    // Strict mode does not promote unverified rules.
+    // It reports that validation coverage is incomplete.
+    errors.push(
+      `Strict mode: ${skipped.length} schema entries are not verified.`,
+    );
   }
 
   return {
     valid: errors.length === 0,
+    production,
+    strict,
     errors,
     checked,
+    skipped,
   };
 }
 
 /**
- * Produce a safe audit summary.
- * Never includes environment-variable values.
+ * Format a safe audit report.
+ *
+ * Environment values are never included.
  */
 export function formatEnvironmentAudit(audit) {
   const lines = [
@@ -744,78 +1025,135 @@ export function formatEnvironmentAudit(audit) {
     `Distinct source references: ${audit.referencedVariableCount}`,
     `Schema variables referenced: ${audit.schemaReferenced.length}`,
     `Schema variables not found: ${audit.schemaUnreferenced.length}`,
-    `Source variables missing from schema: ${audit.sourceUndocumented.length}`,
+    `Undocumented source variables: ${audit.sourceUndocumented.length}`,
+    `Audit complete: ${audit.complete ? "YES" : "NO"}`,
     "",
     "Referenced schema variables:",
   ];
 
   for (const name of audit.schemaReferenced) {
-    lines.push(`  [UNVERIFIED] ${name}`);
+    const classification =
+      audit.schemaStatus[name].classification.toUpperCase();
+
+    lines.push(`  [${classification}] ${name}`);
   }
 
-  lines.push("", "Schema variables not found in static source scan:");
+  lines.push(
+    "",
+    "Schema variables not found in static source scan:",
+  );
 
   for (const name of audit.schemaUnreferenced) {
-    lines.push(`  [NOT FOUND] ${name}`);
+    const classification =
+      audit.schemaStatus[name].classification.toUpperCase();
+
+    lines.push(`  [${classification}] ${name}`);
   }
 
-  lines.push("", "Source references missing from schema:");
+  lines.push(
+    "",
+    "Source references missing from schema:",
+  );
 
   for (const name of audit.sourceUndocumented) {
     lines.push(`  [UNDOCUMENTED] ${name}`);
   }
 
   if (audit.unreadableFiles.length > 0) {
-    lines.push("", `Unreadable files: ${audit.unreadableFiles.length}`);
+    lines.push(
+      "",
+      `Unreadable files: ${audit.unreadableFiles.length}`,
+    );
   }
 
   if (audit.oversizedFiles.length > 0) {
-    lines.push("", `Files skipped due to size: ${audit.oversizedFiles.length}`);
+    lines.push(
+      `Files skipped due to size: ${audit.oversizedFiles.length}`,
+    );
   }
 
   lines.push(
     "",
-    "Important: Static references are not proof of implementation.",
-    "Review the referenced source before marking schema entries verified.",
+    "Important:",
+    "- Static references do not prove implementation.",
+    "- Source scanning may produce false positives.",
+    "- Review source before promoting entries to verified.",
+    "- Environment values are never displayed.",
   );
 
   return lines.join("\n");
 }
 
 /**
- * CLI usage:
+ * CLI execution.
+ *
+ * Usage:
  *
  *   node config/env.schema.js
  *   node config/env.schema.js /path/to/repository
+ *   node config/env.schema.js --strict
+ *   node config/env.schema.js /path/to/repository --strict
  *
- * The CLI prints names and file counts only, never environment values.
+ * Exit codes:
+ *   0 = audit completed without strict-mode violations
+ *   1 = audit failed or strict-mode violations found
+ *   2 = audit incomplete
  */
 const isDirectExecution =
   process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  path.resolve(process.argv[1]) ===
+    fileURLToPath(import.meta.url);
 
 if (isDirectExecution) {
   try {
-    const rootDir = process.argv[2]
-      ? path.resolve(process.argv[2])
+    const args = process.argv.slice(2);
+
+    const strict = args.includes("--strict");
+
+    const positionalArgs = args.filter(
+      (argument) => argument !== "--strict",
+    );
+
+    if (positionalArgs.length > 1) {
+      throw new Error(
+        "Usage: node config/env.schema.js [repository-root] [--strict]",
+      );
+    }
+
+    const rootDir = positionalArgs[0]
+      ? path.resolve(positionalArgs[0])
       : DEFAULT_ROOT;
 
     const audit = auditEnvironmentUsage({ rootDir });
 
-    process.stdout.write(`${formatEnvironmentAudit(audit)}\n`);
+    process.stdout.write(
+      `${formatEnvironmentAudit(audit)}\n`,
+    );
 
-    if (
-      audit.unreadableFiles.length > 0 ||
-      audit.oversizedFiles.length > 0
-    ) {
+    let failed = false;
+
+    if (audit.sourceUndocumented.length > 0 && strict) {
+      process.stderr.write(
+        "[MedOrbits] Strict audit found undocumented environment variables.\n",
+      );
+
+      failed = true;
+    }
+
+    if (!audit.complete) {
       process.stderr.write(
         "[MedOrbits] WARNING: Some source files could not be fully audited.\n",
       );
+
+      process.exitCode = 2;
+    } else if (failed) {
+      process.exitCode = 1;
     }
   } catch (error) {
     process.stderr.write(
       `[MedOrbits] Environment audit failed: ${error.message}\n`,
     );
+
     process.exitCode = 1;
   }
 }

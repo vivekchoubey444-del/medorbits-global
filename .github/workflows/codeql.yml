@@ -2,8 +2,9 @@
 # ============================================================
 # MEDORBITS -- CODEQL SECURITY ANALYSIS
 # File: .github/workflows/codeql.yml
-# Purpose: Static application security testing (SAST)
+# Purpose: Static Application Security Testing (SAST)
 # Languages: JavaScript, TypeScript, Python
+# Query suite: security-extended
 # ============================================================
 
 name: MedOrbits CodeQL
@@ -14,12 +15,18 @@ on:
       - main
       - master
       - develop
+      - "release/**"
 
   pull_request:
     branches:
       - main
       - master
       - develop
+      - "release/**"
+    types:
+      - opened
+      - synchronize
+      - reopened
 
   schedule:
     - cron: "30 2 * * 1"
@@ -35,10 +42,14 @@ concurrency:
   group: medorbits-codeql-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
 
   # ==========================================================
-  # JAVASCRIPT AND TYPESCRIPT ANALYSIS
+  # 1. JAVASCRIPT AND TYPESCRIPT ANALYSIS
   # ==========================================================
 
   analyze-javascript:
@@ -47,14 +58,15 @@ jobs:
     timeout-minutes: 30
 
     permissions:
-      actions: read
       contents: read
+      actions: read
       security-events: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           persist-credentials: false
 
       - name: Initialize CodeQL
@@ -71,7 +83,7 @@ jobs:
           upload: true
 
   # ==========================================================
-  # PYTHON ANALYSIS
+  # 2. PYTHON ANALYSIS
   # ==========================================================
 
   analyze-python:
@@ -80,14 +92,15 @@ jobs:
     timeout-minutes: 30
 
     permissions:
-      actions: read
       contents: read
+      actions: read
       security-events: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           persist-credentials: false
 
       - name: Initialize CodeQL

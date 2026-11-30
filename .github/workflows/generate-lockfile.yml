@@ -1,0 +1,327 @@
+
+# ============================================================
+# MEDORBITS -- AUTOMATIC NPM LOCKFILE GENERATION
+# File: .github/workflows/generate-lockfile.yml
+# Purpose: Generate and synchronize npm package lockfiles
+# Runtime: Node.js 22
+# Package manager: npm
+# ============================================================
+
+name: MedOrbits Lockfile Generator
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "30 3 * * 2"
+
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - "package.json"
+      - "api/package.json"
+      - "config/package.json"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: medorbits-lockfile-generator-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  # ==========================================================
+  # 1. GENERATE AND VALIDATE LOCKFILES
+  # ==========================================================
+
+  generate-lockfiles:
+    name: Generate npm Lockfiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+
+      # ------------------------------------------------------
+      # CHECKOUT
+      # ------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # ------------------------------------------------------
+      # NODE.JS SETUP
+      # ------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Display runtime versions
+        run: |
+          set -euo pipefail
+
+          node --version
+          npm --version
+
+      # ------------------------------------------------------
+      # ROOT PACKAGE LOCKFILE
+      # ------------------------------------------------------
+
+      - name: Generate root package lockfile
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f package.json ]]; then
+            echo "::error::Root package.json is missing."
+            exit 1
+          fi
+
+          npm install \
+            --package-lock-only \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::Root package-lock.json was not generated."
+            exit 1
+          fi
+
+          echo "Root lockfile generated successfully."
+
+      # ------------------------------------------------------
+      # API PACKAGE LOCKFILE
+      # ------------------------------------------------------
+
+      - name: Generate API package lockfile
+        run: |
+          set -euo pipefail
+
+          if [[ -f api/package.json ]]; then
+            cd api
+
+            npm install \
+              --package-lock-only \
+              --ignore-scripts \
+              --no-audit \
+              --no-fund
+
+            if [[ ! -f package-lock.json ]]; then
+              echo "::error::API package-lock.json was not generated."
+              exit 1
+            fi
+
+            echo "API lockfile generated successfully."
+          else
+            echo "API package.json not found; API lockfile generation skipped."
+          fi
+
+      # ------------------------------------------------------
+      # CONFIG PACKAGE LOCKFILE
+      # ------------------------------------------------------
+
+      - name: Generate config package lockfile
+        run: |
+          set -euo pipefail
+
+          if [[ -f config/package.json ]]; then
+            cd config
+
+            npm install \
+              --package-lock-only \
+              --ignore-scripts \
+              --no-audit \
+              --no-fund
+
+            if [[ ! -f package-lock.json ]]; then
+              echo "::error::Config package-lock.json was not generated."
+              exit 1
+            fi
+
+            echo "Config lockfile generated successfully."
+          else
+            echo "Config package.json not found; config lockfile generation skipped."
+          fi
+
+      # ------------------------------------------------------
+      # VALIDATE ROOT LOCKFILE
+      # ------------------------------------------------------
+
+      - name: Validate root dependency lockfile
+        run: |
+          set -euo pipefail
+
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --depth=0
+
+          echo "Root dependency tree validated."
+
+      # ------------------------------------------------------
+      # VALIDATE API LOCKFILE
+      # ------------------------------------------------------
+
+      - name: Validate API dependency lockfile
+        run: |
+          set -euo pipefail
+
+          if [[ -f api/package.json ]]; then
+            cd api
+
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm ls --depth=0
+
+            echo "API dependency tree validated."
+          fi
+
+      # ------------------------------------------------------
+      # VALIDATE CONFIG LOCKFILE
+      # ------------------------------------------------------
+
+      - name: Validate config dependency lockfile
+        run: |
+          set -euo pipefail
+
+          if [[ -f config/package.json ]]; then
+            cd config
+
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm ls --depth=0
+
+            echo "Config dependency tree validated."
+          fi
+
+      # ------------------------------------------------------
+      # CHECK GENERATED FILES
+      # ------------------------------------------------------
+
+      - name: Validate generated lockfiles
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          lockfiles = [
+              Path("package-lock.json"),
+              Path("api/package-lock.json"),
+              Path("config/package-lock.json"),
+          ]
+
+          checked = 0
+          failures = []
+
+          for path in lockfiles:
+              if not path.is_file():
+                  continue
+
+              try:
+                  with path.open(encoding="utf-8") as file:
+                      data = json.load(file)
+
+                  if not isinstance(data, dict):
+                      raise ValueError("Lockfile root must be an object.")
+
+                  if data.get("lockfileVersion") not in (1, 2, 3):
+                      raise ValueError("Unsupported or missing lockfileVersion.")
+
+                  if not isinstance(data.get("packages", {}), dict):
+                      raise ValueError("Invalid packages section.")
+
+                  checked += 1
+                  print(f"PASS: {path}")
+
+              except (OSError, json.JSONDecodeError, ValueError) as error:
+                  failures.append((path, error))
+
+          for path, error in failures:
+              print(f"FAIL: {path}: {error}", file=sys.stderr)
+
+          print(f"Lockfiles validated: {checked}")
+
+          if checked == 0 or failures:
+              sys.exit(1)
+          PY
+
+      # ------------------------------------------------------
+      # CREATE PULL REQUEST
+      # ------------------------------------------------------
+
+      - name: Create lockfile update pull request
+        id: create-pr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          commit-message: "chore(deps): synchronize npm lockfiles"
+          branch: automation/update-npm-lockfiles
+          delete-branch: true
+          add-paths: |
+            package-lock.json
+            api/package-lock.json
+            config/package-lock.json
+          title: "chore(deps): synchronize npm lockfiles"
+          body: |
+            ## MedOrbits npm Lockfile Update
+
+            This automated pull request synchronizes npm lockfiles
+            with their corresponding package manifests.
+
+            ### Included checks
+
+            - Generated npm lockfiles.
+            - Validated lockfile JSON structure.
+            - Verified dependency installation using npm ci.
+            - Checked installed dependency trees.
+
+            ### Review requirements
+
+            - Review dependency version changes.
+            - Review package-lock.json changes.
+            - Run the full CI workflow.
+            - Review security advisories before merging.
+
+            Generated automatically by GitHub Actions.
+          labels: |
+            dependencies
+            automation
+
+      # ------------------------------------------------------
+      # SUMMARY
+      # ------------------------------------------------------
+
+      - name: Lockfile generation summary
+        if: success()
+        env:
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
+          PR_URL: ${{ steps.create-pr.outputs.pull-request-url }}
+          PR_OPERATION: ${{ steps.create-pr.outputs.pull-request-operation }}
+        run: |
+          set -euo pipefail
+
+          echo "======================================"
+          echo " MEDORBITS LOCKFILE GENERATOR"
+          echo "======================================"
+
+          echo "Operation: ${PR_OPERATION:-none}"
+
+          if [[ -n "$PR_URL" ]]; then
+            echo "Pull request: $PR_URL"
+            echo "PR number: $PR_NUMBER"
+          else
+            echo "No lockfile changes detected."
+          fi
+
+          echo "======================================"

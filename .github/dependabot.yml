@@ -2,13 +2,39 @@
 # ============================================================
 # MEDORBITS -- DEPENDABOT CONFIGURATION
 # File: .github/dependabot.yml
+#
+# Purpose:
+#   Automated dependency updates and security maintenance.
+#
+# Repository:
+#   MedOrbits
+#
+# Timezone:
+#   Asia/Kolkata
+#
+# Policy:
+#   Weekly updates
+#   Grouped minor and patch updates
+#   Individual major updates
+#   Security updates enabled
+#   Pull-request-based dependency management
+#
+# IMPORTANT:
+#   Dependabot proposes updates through pull requests.
+#   It does not automatically merge or deploy changes.
 # ============================================================
 
 version: 2
 
 updates:
+
+  # ==========================================================
+  # 01. ROOT NPM DEPENDENCIES
+  # ==========================================================
+
   - package-ecosystem: npm
     directory: "/"
+
     schedule:
       interval: weekly
       day: monday
@@ -17,7 +43,13 @@ updates:
 
     open-pull-requests-limit: 10
 
+    versioning-strategy: increase
+
+    allow:
+      - dependency-type: all
+
     groups:
+
       production-dependencies:
         dependency-type: production
         update-types:
@@ -30,28 +62,258 @@ updates:
           - minor
           - patch
 
+      optional-dependencies:
+        dependency-type: production
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "@types/*"
+        update-types:
+          - minor
+          - patch
+
     labels:
       - dependencies
       - automated
+      - npm
 
     commit-message:
       prefix: "chore"
+      prefix-development: "chore(dev)"
       include: "scope"
+
+    rebase-strategy: auto
+
+    target-branch: main
+
+    reviewers:
+      - vivekchoubey444-del
+
+    assignees:
+      - vivekchoubey444-del
+
+
+  # ==========================================================
+  # 02. NESTED API NPM DEPENDENCIES
+  # Enable only if api/package.json exists as an independent
+  # npm project with its own lockfile.
+  # ==========================================================
+
+  # - package-ecosystem: npm
+  #   directory: "/api"
+  #
+  #   schedule:
+  #     interval: weekly
+  #     day: monday
+  #     time: "03:15"
+  #     timezone: "Asia/Kolkata"
+  #
+  #   open-pull-requests-limit: 5
+  #
+  #   groups:
+  #     api-production:
+  #       dependency-type: production
+  #       update-types:
+  #         - minor
+  #         - patch
+  #
+  #     api-development:
+  #       dependency-type: development
+  #       update-types:
+  #         - minor
+  #         - patch
+  #
+  #   labels:
+  #     - dependencies
+  #     - api
+  #
+  #   commit-message:
+  #     prefix: "chore(api)"
+  #     include: "scope"
+  #
+  #   target-branch: main
+  #
+  #   reviewers:
+  #     - vivekchoubey444-del
+
+
+  # ==========================================================
+  # 03. CONFIG PACKAGE DEPENDENCIES
+  # Enable only if config/package.json is an independent
+  # npm package with its own dependency lockfile.
+  # ==========================================================
+
+  # - package-ecosystem: npm
+  #   directory: "/config"
+  #
+  #   schedule:
+  #     interval: weekly
+  #     day: monday
+  #     time: "03:30"
+  #     timezone: "Asia/Kolkata"
+  #
+  #   open-pull-requests-limit: 5
+  #
+  #   groups:
+  #     config-production:
+  #       dependency-type: production
+  #       update-types:
+  #         - minor
+  #         - patch
+  #
+  #     config-development:
+  #       dependency-type: development
+  #       update-types:
+  #         - minor
+  #         - patch
+  #
+  #   labels:
+  #     - dependencies
+  #     - configuration
+  #
+  #   commit-message:
+  #     prefix: "chore(config)"
+  #     include: "scope"
+  #
+  #   target-branch: main
+  #
+  #   reviewers:
+  #     - vivekchoubey444-del
+
+
+  # ==========================================================
+  # 04. GITHUB ACTIONS DEPENDENCIES
+  # ==========================================================
 
   - package-ecosystem: github-actions
     directory: "/"
+
     schedule:
       interval: weekly
       day: monday
-      time: "03:30"
+      time: "03:45"
       timezone: "Asia/Kolkata"
 
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
 
     labels:
       - github-actions
       - dependencies
+      - automated
 
     commit-message:
       prefix: "ci"
       include: "scope"
+
+    rebase-strategy: auto
+
+    target-branch: main
+
+    reviewers:
+      - vivekchoubey444-del
+
+    assignees:
+      - vivekchoubey444-del
+
+
+  # ==========================================================
+  # 05. PYTHON DEPENDENCIES
+  # Enable if requirements.txt is maintained at repository root.
+  # ==========================================================
+
+  # - package-ecosystem: pip
+  #   directory: "/"
+  #
+  #   schedule:
+  #     interval: weekly
+  #     day: monday
+  #     time: "04:00"
+  #     timezone: "Asia/Kolkata"
+  #
+  #   open-pull-requests-limit: 5
+  #
+  #   groups:
+  #     python-production:
+  #       patterns:
+  #         - "*"
+  #       update-types:
+  #         - minor
+  #         - patch
+  #
+  #   labels:
+  #     - dependencies
+  #     - python
+  #
+  #   commit-message:
+  #     prefix: "chore(python)"
+  #     include: "scope"
+  #
+  #   target-branch: main
+  #
+  #   reviewers:
+  #     - vivekchoubey444-del
+
+
+  # ==========================================================
+  # 06. DOCKER DEPENDENCIES
+  # Enable if Dockerfiles are used in the repository.
+  # ==========================================================
+
+  # - package-ecosystem: docker
+  #   directory: "/"
+  #
+  #   schedule:
+  #     interval: weekly
+  #     day: monday
+  #     time: "04:15"
+  #     timezone: "Asia/Kolkata"
+  #
+  #   open-pull-requests-limit: 5
+  #
+  #   labels:
+  #     - dependencies
+  #     - docker
+  #
+  #   commit-message:
+  #     prefix: "build(docker)"
+  #     include: "scope"
+  #
+  #   target-branch: main
+  #
+  #   reviewers:
+  #     - vivekchoubey444-del
+
+
+  # ==========================================================
+  # 07. GITHUB ACTIONS SECURITY POLICY
+  # ==========================================================
+
+  # Keep GitHub Actions updates reviewed.
+  # Major action upgrades must pass the repository CI checks.
+  #
+  # For higher supply-chain assurance, pin third-party
+  # actions to verified full commit SHAs in workflow files.
+  #
+  # Dependabot should continue tracking the corresponding
+  # action version updates.
+
+
+  # ==========================================================
+  # 08. DEPENDENCY UPDATE POLICY
+  # ==========================================================
+
+  # Minor and patch updates:
+  #   Grouped into reviewable pull requests.
+  #
+  # Major updates:
+  #   Separate pull requests for compatibility review.
+  #
+  # Security updates:
+  #   Managed through GitHub Dependabot security alerts
+  #   and security update pull requests.
+  #
+  # Automatic merging:
+  #   Not configured.
+  #
+  # Production deployment:
+  #   Not triggered by this configuration alone.

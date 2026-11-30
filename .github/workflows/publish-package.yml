@@ -1,206 +1,287 @@
 
-name: MedOrbits Node.js Package
+# ============================================================
+# MEDORBITS -- NPM PACKAGE PUBLISHING
+# File: .github/workflows/publish-package.yml
+# Registry: https://registry.npmjs.org/
+# Runtime: Node.js 22
+# Publishing: npm Trusted Publishing (OIDC)
+# Trigger: Published GitHub Release
+# ============================================================
+
+name: MedOrbits Package Publishing
 
 on:
   release:
     types:
       - published
 
+  workflow_dispatch:
+    inputs:
+      confirm_publish:
+        description: "Confirm that this package is ready for npm publication"
+        required: true
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
 concurrency:
-  group: medorbits-npm-publish-${{ github.event.release.tag_name }}
+  group: medorbits-package-publishing
   cancel-in-progress: false
 
-jobs:
-  validate:
-    name: Validate and Test Package
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+defaults:
+  run:
+    shell: bash
 
-    permissions:
-      contents: read
+jobs:
+
+  # ==========================================================
+  # 1. PACKAGE VALIDATION
+  # ==========================================================
+
+  validate-package:
+    name: Validate npm Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    outputs:
+      package_name: ${{ steps.metadata.outputs.package_name }}
+      package_version: ${{ steps.metadata.outputs.package_version }}
 
     steps:
-      - name: Checkout release tag
+
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          registry-url: "https://registry.npmjs.org/"
 
-      - name: Verify release metadata
-        shell: bash
+      - name: Validate publishing request
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CONFIRM_PUBLISH: ${{ inputs.confirm_publish }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" &&
+                "$CONFIRM_PUBLISH" != "true" ]]; then
+            echo "::error::Manual publishing requires explicit confirmation."
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "release" &&
+                "${{ github.event.release.draft }}" == "true" ]]; then
+            echo "::error::Draft releases cannot be published."
+            exit 1
+          fi
+
+      - name: Validate package files
+        run: |
+          set -euo pipefail
+
+          test -f package.json || {
+            echo "::error::Root package.json is missing."
+            exit 1
+          }
+
+          test -f package-lock.json || {
+            echo "::error::Root package-lock.json is missing."
+            exit 1
+          }
+
+      - name: Read package metadata
+        id: metadata
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error('Package name and version are required.');
+          }
+
+          if (pkg.private === true) {
+            throw new Error(
+              'This package is marked private and cannot be published.'
+            );
+          }
+
+          if (!pkg.description) {
+            throw new Error('Package description is required.');
+          }
+
+          if (!pkg.license) {
+            throw new Error('Package license is required.');
+          }
+
+          if (!pkg.files && !pkg.npmignore) {
+            console.log(
+              'Notice: npm will determine included files using its defaults.'
+            );
+          }
+
+          const output = process.env.GITHUB_OUTPUT;
+
+          fs.appendFileSync(
+            output,
+            `package_name=${pkg.name}\npackage_version=${pkg.version}\n`
+          );
+
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`License: ${pkg.license}`);
+          NODE
+
+      - name: Validate release tag
+        if: github.event_name == 'release'
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
 
-          test -s package.json || {
-            echo "::error::package.json is missing or empty."
-            exit 1
-          }
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          EXPECTED_TAG="v${PACKAGE_VERSION}"
 
-          test -s package-lock.json || {
-            echo "::error::package-lock.json is missing or empty."
-            exit 1
-          }
-
-          node <<'NODE'
-          const fs = require("node:fs");
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const lock = JSON.parse(
-            fs.readFileSync("package-lock.json", "utf8")
-          );
-
-          const tag = process.env.RELEASE_TAG;
-
-          if (
-            typeof pkg.name !== "string" ||
-            !pkg.name.trim() ||
-            typeof pkg.version !== "string" ||
-            !pkg.version.trim()
-          ) {
-            throw new Error(
-              "package.json must declare a non-empty name and version."
-            );
-          }
-
-          if (
-            tag !== `v${pkg.version}` &&
-            tag !== pkg.version
-          ) {
-            throw new Error(
-              `Release tag "${tag}" does not match package version "${pkg.version}".`
-            );
-          }
-
-          if (pkg.private === true) {
-            throw new Error(
-              "Cannot publish a package marked private."
-            );
-          }
-
-          if (
-            !Number.isInteger(lock.lockfileVersion) ||
-            (
-              lock.name &&
-              lock.name !== pkg.name
-            ) ||
-            (
-              lock.version &&
-              lock.version !== pkg.version
-            )
-          ) {
-            throw new Error(
-              "package.json and package-lock.json metadata are inconsistent."
-            );
-          }
-
-          console.log(`Package: ${pkg.name}`);
-          console.log(`Version: ${pkg.version}`);
-          console.log(`Release tag: ${tag}`);
-          NODE
-
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-        env:
-          CI: "true"
-
-      - name: Run tests
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
-            npm test
-          else
-            echo "::error::No test script is configured."
-            echo "Configure and commit a test script before publishing."
+          if [[ "$RELEASE_TAG" != "$EXPECTED_TAG" ]]; then
+            echo "::error::Release tag does not match package version."
+            echo "Expected: $EXPECTED_TAG"
+            echo "Received: $RELEASE_TAG"
             exit 1
           fi
 
-      - name: Validate package contents
+          echo "Release tag matches package version."
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run package tests
+        run: |
+          set -euo pipefail
+
+          node -e "
+            const pkg = require('./package.json');
+            if (!pkg.scripts?.test) {
+              throw new Error('A package test script is required.');
+            }
+          "
+
+          npm test
+
+      - name: Run package checks
+        run: |
+          set -euo pipefail
+
+          if node -e "
+            const pkg = require('./package.json');
+            process.exit(pkg.scripts?.check ? 0 : 1);
+          "; then
+            npm run check
+          else
+            echo "::warning::No check script configured."
+          fi
+
+      - name: Validate npm package contents
         run: npm pack --dry-run
 
-  publish:
-    name: Publish to npm Registry
-    needs:
-      - validate
+  # ==========================================================
+  # 2. PUBLISH PACKAGE
+  # ==========================================================
 
+  publish-package:
+    name: Publish to npm
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    needs:
+      - validate-package
+
+    if: >-
+      github.event_name == 'release' ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        inputs.confirm_publish == true
+      )
+
+    permissions:
+      contents: read
+      id-token: write
 
     environment:
       name: npm-production
 
-    permissions:
-      contents: read
-
     steps:
-      - name: Checkout verified release tag
+
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
 
-      - name: Set up Node.js and npm registry
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org/"
 
-      - name: Verify package metadata
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+      - name: Upgrade npm for Trusted Publishing
         run: |
           set -euo pipefail
 
-          node <<'NODE'
-          const fs = require("node:fs");
+          npm install --global npm@latest
+
+          node --version
+          npm --version
+
+      - name: Verify package metadata
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
 
           const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
+            fs.readFileSync('package.json', 'utf8')
           );
-
-          const tag = process.env.RELEASE_TAG;
-
-          if (
-            tag !== `v${pkg.version}` &&
-            tag !== pkg.version
-          ) {
-            throw new Error(
-              "Release tag and package version do not match."
-            );
-          }
 
           if (pkg.private === true) {
-            throw new Error(
-              "Private packages cannot be published."
-            );
+            throw new Error('Private packages cannot be published.');
           }
 
-          console.log(
-            `Publishing ${pkg.name}@${pkg.version}`
-          );
+          console.log(`Publishing ${pkg.name}@${pkg.version}`);
           NODE
 
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-        env:
-          CI: "true"
+      - name: Publish package with provenance
+        run: |
+          set -euo pipefail
 
-      - name: Publish package
-        run: npm publish --access public
+          npm publish --provenance --access public
+
+      - name: Publication summary
+        if: success()
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PACKAGE_NAME: ${{ needs.validate-package.outputs.package_name }}
+          PACKAGE_VERSION: ${{ needs.validate-package.outputs.package_version }}
+        run: |
+          set -euo pipefail
+
+          echo "======================================"
+          echo " MEDORBITS NPM PUBLICATION"
+          echo "======================================"
+
+          echo "Package: $PACKAGE_NAME"
+          echo "Version: $PACKAGE_VERSION"
+          echo "Registry: https://registry.npmjs.org/"
+          echo "Status: Publication command successful"
+
+          echo "======================================"
