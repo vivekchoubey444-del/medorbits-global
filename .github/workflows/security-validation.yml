@@ -1,0 +1,134 @@
+
+name: MedOrbits CI / Security Validation
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-validation:
+    name: Security Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Verify runtime versions
+        run: |
+          python --version
+          node --version
+          npm --version
+
+      - name: Verify required project files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for file in \
+            package.json \
+            package-lock.json \
+            .github/scripts/check-secrets.py \
+            .github/scripts/dependency-report.js
+          do
+            if [[ ! -f "$file" ]]; then
+              echo "::error::Required file missing: $file"
+              exit 1
+            fi
+          done
+
+      - name: Scan repository for potential secrets
+        run: |
+          python .github/scripts/check-secrets.py --strict
+
+      - name: Audit npm dependencies
+        run: |
+          npm audit --audit-level=high
+
+      - name: Check dependency report script syntax
+        run: |
+          node --check .github/scripts/dependency-report.js
+
+      - name: Check dependency report script
+        run: |
+          node .github/scripts/dependency-report.js --strict
+
+      - name: Validate JSON files
+        run: |
+          python .github/scripts/validate-json.py --recursive
+
+      - name: Validate environment example
+        run: |
+          if [[ -f .env.example ]]; then
+            python .github/scripts/check-env-example.py --strict
+          else
+            echo "::notice::.env.example not found; environment example validation skipped."
+          fi
+
+      - name: Validate Python scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+          import ast
+          import sys
+
+          root = Path(".github/scripts")
+          files = sorted(root.glob("*.py"))
+
+          if not files:
+              print("No Python scripts found.")
+              sys.exit(0)
+
+          failed = False
+
+          for file in files:
+              try:
+                  source = file.read_text(encoding="utf-8")
+                  ast.parse(source, filename=str(file))
+                  print(f"PASS: {file}")
+              except (SyntaxError, UnicodeError) as error:
+                  print(f"FAIL: {file}: {error}")
+                  failed = True
+
+          if failed:
+              sys.exit(1)
+
+          print("Python syntax validation passed.")
+          PY
+
+      - name: Complete security validation
+        if: success()
+        run: |
+          echo "MedOrbits security validation completed successfully."
