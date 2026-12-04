@@ -1,35 +1,51 @@
 
 #!/usr/bin/env python3
 “””
-COLLEGEYATRA AUTOMATED REPOSITORY BUILDER
-——————————————
-Creates missing repository directories and files.
+MEDORBITS AUTOMATED REPOSITORY BUILDER
+=====================================
+
+Creates missing MedOrbits repository directories and safe
+placeholder files.
 
 Safety:
 - Never overwrites existing files.
 - Never deletes existing files.
-- Never writes real credentials.
-- Creates a generation report.
+- Never generates real credentials.
+- Rejects paths outside the repository root.
+- Detects unsafe symlink destinations.
+- Uses exclusive file creation.
+- Preserves existing generation reports.
 - Supports custom repository paths.
+- Supports dry-run mode.
 
 Runtime: Python 3.10+
 “””
 
-from pathlib import Path
+from __future__ import annotations
+
 import argparse
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
 
-PROJECT_NAME = “COLLEGEYATRA”
+
+PROJECT_NAME = “MedOrbits”
+GENERATOR_VERSION = “1.0.0”
+REPORT_NAME = “repository-generation-report.json”
+
 
 # ============================================================
-# REPOSITORY STRUCTURE
+# REPOSITORY DIRECTORIES
 # ============================================================
 
 DIRECTORIES = [
+    # Application configuration
     “config”,
+
+    # Backend architecture
     “controllers”,
     “models”,
     “routes”,
@@ -38,325 +54,554 @@ DIRECTORIES = [
     “validators”,
     “database”,
     “integrations”,
-    “templates/email”,
-    “templates/sms”,
-    “templates/in-app”,
-    “tests”,
-    “tests/admin”,
-    “tests/auth”,
-    “tests/admissions”,
-    “tests/colleges”,
-    “tests/applications”,
-    “docs”,
-    “docs/api”,
-    “docs/architecture”,
-    “storage/backups”,
-    “storage/documents”,
-    “storage/exports”,
-    “storage/quarantine”,
-    “storage/temp”,
+
+    # Authentication and authorization
+    “auth”,
+    “permissions”,
+    “policies”,
+
+    # Background processing
     “events”,
     “jobs”,
     “workers”,
+    “queues”,
+
+    # Communication
+    “templates/email”,
+    “templates/sms”,
+    “templates/notifications”,
+
+    # API documentation
+    “docs”,
+    “docs/api”,
+    “docs/architecture”,
+    “docs/deployment”,
+    “docs/security”,
+
+    # Tests
+    “tests”,
+    “tests/unit”,
+    “tests/integration”,
+    “tests/e2e”,
+    “tests/auth”,
+    “tests/api”,
+    “tests/database”,
+    “tests/security”,
+
+    # Website assets
+    “assets”,
     “assets/css”,
     “assets/js”,
     “assets/images”,
     “assets/fonts”,
+    “assets/icons”,
+
+    # Website pages
     “pages”,
+    “pages/mbbs”,
+    “pages/bds”,
+    “pages/bams”,
+    “pages/paramedical”,
+    “pages/colleges”,
+    “pages/universities”,
+    “pages/admissions”,
+    “pages/scholarships”,
+    “pages/careers”,
+
+    # Public resources
     “public”,
     “public/uploads”,
+
+    # Data resources
+    “data”,
+    “data/colleges”,
+    “data/universities”,
+    “data/courses”,
+    “data/scholarships”,
+    “data/fees”,
+    “data/admissions”,
+    “data/faqs”,
+    “data/news”,
+    “data/i18n”,
+
+    # Private storage
+    “storage”,
+    “storage/private”,
+    “storage/documents”,
+    “storage/backups”,
+    “storage/exports”,
+    “storage/quarantine”,
+    “storage/temp”,
+    “storage/logs”,
+
+    # Operational scripts
     “scripts”,
+    “scripts/validation”,
+    “scripts/deployment”,
+    “scripts/maintenance”,
+
+    # Infrastructure
+    “infrastructure”,
     “infrastructure/backup”,
     “infrastructure/deployment”,
+    “infrastructure/docker”,
+    “infrastructure/monitoring”,
+    “infrastructure/security”,
+
+    # GitHub
+    “.github”,
     “.github/workflows”,
+    “.github/ISSUE_TEMPLATE”,
+    “.github/scripts”,
+    “.github/dependabot”,
 ]
 
+
 # ============================================================
-# FILE MANIFEST
+# SAFE PLACEHOLDER FILES
 # ============================================================
 
-FILES = {
-
-    “package.json”: {
-        “name”: “collegeyatra”,
-        “version”: “1.0.0”,
-        “private”: True,
-        “description”: “CollegeYatra Education Consultancy Platform”,
-        “main”: “server.js”,
-        “engines”: {“node”: “>=22.0.0”},
-        “scripts”: {
-            “start”: “node server.js”,
-            “dev”: “node —watch server.js”,
-            “test”: “node —test”,
-            “check”: “node —check server.js”
-        },
-        “dependencies”: {
-            “cors”: “^2.8.5”,
-            “dotenv”: “^16.4.7”,
-            “express”: “^5.1.0”,
-            “helmet”: “^8.1.0”,
-            “pg”: “^8.16.3”
-        },
-        “devDependencies”: {}
-    },
+FILES: dict[str, Any] = {
 
     “.env.example”: “””\
 NODE_ENV=development
+HOST=127.0.0.1
 PORT=3000
+
+APP_URL=http://localhost:3000
+APP_VERSION=1.0.0
+
 DATABASE_URL=
 SESSION_SECRET=
-CORS_ORIGIN=http://localhost:3000
+JWT_SECRET=
+JWT_REFRESH_SECRET=
+
+CORS_ORIGINS=http://localhost:3000
+
+LOG_LEVEL=info
+
+AI_API_KEY=
+AI_API_URL=
+AI_MODEL=
+
+SMTP_HOST=
+SMTP_PORT=
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+
+S3_BUCKET=
+S3_REGION=
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+
+PAYMENT_PROVIDER=
+PAYMENT_PUBLIC_KEY=
+PAYMENT_SECRET_KEY=
+PAYMENT_WEBHOOK_SECRET=
 “””,
 
-    “.gitignore”: “””\
-node_modules/
-.env
-.env.*
-!.env.example
-coverage/
-logs/
-*.log
-.DS_Store
+    “docs/README.md”: “””\
+# MedOrbits Documentation
 
-# Private student information
-storage/documents/*
-!storage/documents/.gitkeep
+Central documentation for the MedOrbits platform.
 
-storage/backups/*
-!storage/backups/.gitkeep
+## Documentation Areas
 
-storage/exports/*
-!storage/exports/.gitkeep
+- API documentation
+- Application architecture
+- Database design
+- Deployment procedures
+- Security policies
+- Configuration standards
+- Maintenance procedures
 
-storage/quarantine/*
-!storage/quarantine/.gitkeep
-
-storage/temp/*
-!storage/temp/.gitkeep
-
-public/uploads/*
-!public/uploads/.gitkeep
-“””,
-
-    “server.js”: “””\
-‘use strict’;
-
-require(‘dotenv’).config();
-
-const app = require(‘./app’);
-const PORT = Number(process.env.PORT || 3000);
-
-const server = app.listen(PORT, () => {
-    console.log(`[COLLEGEYATRA] Server running on port ${PORT}`);
-});
-
-function shutdown(signal) {
-    console.log(`${signal} received. Shutting down...`);
-
-    server.close(() => {
-        console.log(‘Server closed.’);
-        process.exit(0);
-    });
-
-    setTimeout(() => process.exit(1), 10000).unref();
-}
-
-process.on(‘SIGTERM’, () => shutdown(‘SIGTERM’));
-process.on(‘SIGINT’, () => shutdown(‘SIGINT’));
-“””,
-
-    “app.js”: “””\
-‘use strict’;
-
-const express = require(‘express’);
-const helmet = require(‘helmet’);
-const cors = require(‘cors’);
-
-const healthRoutes = require(‘./routes/health.routes’);
-const errorHandler = require(‘./middleware/error-handler’);
-
-const app = express();
-
-app.disable(‘x-powered-by’);
-app.use(helmet());
-app.use(cors({
-    origin: process.env.CORS_ORIGIN || ‘http://localhost:3000’
-}));
-app.use(express.json({ limit: ‘1mb’ }));
-app.use(express.urlencoded({ extended: true }));
-
-app.get(‘/‘, (req, res) => {
-    res.json({
-        name: ‘COLLEGEYATRA’,
-        status: ‘operational’
-    });
-});
-
-app.use(‘/api/health’, healthRoutes);
-
-app.use((req, res) => {
-    res.status(404).json({
-        success: false,
-        message: ‘Route not found’
-    });
-});
-
-app.use(errorHandler);
-
-module.exports = app;
-“””,
-
-    “config/database.js”: “””\
-‘use strict’;
-
-const { Pool } = require(‘pg’);
-
-const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: process.env.NODE_ENV === ‘production’
-        ? { rejectUnauthorized: true }
-        : false
-});
-
-pool.on(‘error’, (error) => {
-    console.error(‘Unexpected PostgreSQL error:’, error.message);
-});
-
-module.exports = pool;
-“””,
-
-    “routes/health.routes.js”: “””\
-‘use strict’;
-
-const router = require(‘express’).Router();
-
-router.get(‘/‘, (req, res) => {
-    res.status(200).json({
-        success: true,
-        service: ‘COLLEGEYATRA API’,
-        status: ‘healthy’,
-        timestamp: new Date().toISOString()
-    });
-});
-
-module.exports = router;
-“””,
-
-    “middleware/error-handler.js”: “””\
-‘use strict’;
-
-module.exports = (error, req, res, next) => {
-    console.error(error);
-
-    if (res.headersSent) {
-        return next(error);
-    }
-
-    const status = Number(error.status || error.statusCode) || 500;
-
-    res.status(status).json({
-        success: false,
-        message: status >= 500
-            ? ‘Internal server error’
-            : error.message
-    });
-};
-“””,
-
-    “README.md”: “””\
-# COLLEGEYATRA
-
-Education consultancy and admission management platform.
-
-## Technology
-
-- Node.js 22+
-- Express 5
-- PostgreSQL
-- HTML, CSS and JavaScript
-
-## Installation
-
-```bash
-npm install
-```
-
-Copy `.env.example` to `.env` and configure your local settings.
-
-## Start
-
-```bash
-npm run dev
-```
-
-## API Health
-
-GET /api/health
-
-## Testing
-
-```bash
-npm test
-```
-
-Never commit credentials, private student documents,
-database backups or production exports.
-“””,
-
-    “tests/health.test.js”: “””\
-‘use strict’;
-
-const test = require(‘node:test’);
-const assert = require(‘node:assert/strict’);
-
-test(‘COLLEGEYATRA test environment is available’, () => {
-    assert.equal(typeof process.version, ‘string’);
-});
+Update the relevant documentation whenever application behavior changes.
 “””,
 
     “docs/architecture/README.md”: “””\
-# Architecture
+# MedOrbits Application Architecture
 
-COLLEGEYATRA uses a modular architecture.
+MedOrbits follows a modular application architecture.
+
+## Core Components
 
 - Controllers: HTTP request handling
-- Models: Data access
-- Routes: API endpoints
-- Services: Business logic
-- Middleware: Request processing
+- Models: Data access and persistence
+- Routes: API endpoint definitions
+- Services: Application business logic
+- Middleware: Request processing and security
 - Validators: Input validation
-- Database: PostgreSQL integration
-- Integrations: External services
-- Tests: Automated verification
-“””
+- Database: Database connectivity and migrations
+- Integrations: External provider integrations
+- Jobs: Scheduled and asynchronous tasks
+- Workers: Background processing
+
+## Architecture Principles
+
+- Separation of concerns
+- Centralized error handling
+- Environment-based configuration
+- Least-privilege access
+- Secure document handling
+- Auditable administrative operations
+- Automated testing
+“””,
+
+    “docs/security/README.md”: “””\
+# MedOrbits Security Standards
+
+## Credential Management
+
+- Never commit real credentials.
+- Keep production and testing secrets separate.
+- Use environment variables or a secrets manager.
+- Rotate compromised credentials immediately.
+
+## Applicant Data
+
+- Protect personal and admission documents.
+- Store private documents outside public directories.
+- Apply authorization checks before document access.
+- Avoid exposing sensitive information in logs.
+
+## Application Security
+
+- Validate all external input.
+- Enforce authentication and authorization.
+- Apply rate limits to sensitive endpoints.
+- Use secure cookies in production.
+- Verify payment webhook signatures.
+- Restrict CORS to approved origins.
+
+## Vulnerability Reporting
+
+Report security vulnerabilities through the private
+security reporting channel configured for the repository.
+Do not publish credentials or private applicant data in issues.
+“””,
+
+    “docs/deployment/README.md”: “””\
+# MedOrbits Deployment
+
+## Deployment Requirements
+
+- Supported Node.js runtime
+- Configured application environment
+- Database connection
+- Application secrets
+- Approved CORS origins
+- Persistent private storage where required
+
+## Docker
+
+Validate Compose configuration:
+
+```bash
+docker compose config -q
+```
+
+Build:
+
+```bash
+docker compose build
+```
+
+Start:
+
+```bash
+docker compose up -d
+```
+
+Inspect:
+
+```bash
+docker compose ps
+docker compose logs —tail=100 app
+```
+
+## Deployment Safety
+
+- Back up persistent data before maintenance.
+- Do not run destructive database operations automatically.
+- Do not expose private storage publicly.
+- Verify health checks after deployment.
+“””,
+
+    “storage/README.md”: “””\
+# MedOrbits Storage
+
+This directory contains application-managed storage.
+
+## Directories
+
+- private: Internal application files
+- documents: Applicant and supporting documents
+- backups: Database and application backups
+- exports: Generated exports
+- quarantine: Suspicious or rejected files
+- temp: Temporary processing files
+- logs: Application-managed logs
+
+## Security
+
+Do not expose private storage through static web hosting.
+
+Do not commit real applicant documents, database backups,
+exports, credentials, or production logs.
+“””,
+
+    “data/README.md”: “””\
+# MedOrbits Data Resources
+
+This directory contains structured application data.
+
+Potential data collections include:
+
+- Colleges
+- Universities
+- Courses
+- Scholarships
+- Fee structures
+- Admission processes
+- FAQs
+- News
+- Language translations
+
+Validate JSON resources before publishing them.
+
+Do not store personal applicant records in public data files.
+“””,
+
+    “tests/README.md”: “””\
+# MedOrbits Tests
+
+Organize automated tests by application responsibility.
+
+## Test Categories
+
+- Unit tests
+- Integration tests
+- End-to-end tests
+- Authentication tests
+- API tests
+- Database tests
+- Security tests
+
+Tests must use isolated test resources.
+
+Never execute destructive test operations against production.
+“””,
+
+    “infrastructure/README.md”: “””\
+# MedOrbits Infrastructure
+
+Infrastructure configuration and operational resources.
+
+## Areas
+
+- Docker deployment
+- Backup procedures
+- Monitoring
+- Security configuration
+- Deployment automation
+
+Review infrastructure changes before production deployment.
+“””,
+
+    “scripts/README.md”: “””\
+# MedOrbits Operational Scripts
+
+Repository scripts for validation, deployment, and maintenance.
+
+## Guidelines
+
+- Validate inputs.
+- Use explicit exit codes.
+- Never print secret values.
+- Avoid destructive defaults.
+- Support safe preview modes where applicable.
+- Document required environment variables.
+“””,
+
+    “.github/scripts/README.md”: “””\
+# GitHub Repository Scripts
+
+This directory contains repository automation utilities.
+
+Examples:
+
+- Repository validation
+- JSON validation
+- Environment validation
+- Secret scanning
+- Link checking
+- Dependency reporting
+- Commit message validation
+
+Scripts should fail clearly and return non-zero exit codes
+when validation fails.
+
+Never disable security checks simply to obtain a passing workflow.
+“””,
 }
 
 
 # ============================================================
-# UTILITIES
+# PLACEHOLDER FILES
 # ============================================================
 
-def find_root(path=None):
+PLACEHOLDERS = [
+    “storage/private/.gitkeep”,
+    “storage/documents/.gitkeep”,
+    “storage/backups/.gitkeep”,
+    “storage/exports/.gitkeep”,
+    “storage/quarantine/.gitkeep”,
+    “storage/temp/.gitkeep”,
+    “storage/logs/.gitkeep”,
+    “public/uploads/.gitkeep”,
+]
+
+
+# ============================================================
+# PATH VALIDATION
+# ============================================================
+
+def validate_relative_path(relative_path: str) -> Path:
+    if not isinstance(relative_path, str) or not relative_path.strip():
+        raise ValueError(“Invalid or empty repository path.”)
+
+    path = Path(relative_path)
+
+    if path.is_absolute():
+        raise ValueError(
+            f”Absolute paths are not allowed: {relative_path}”
+        )
+
+    if “..” in path.parts:
+        raise ValueError(
+            f”Parent-directory traversal is not allowed: {relative_path}”
+        )
+
+    if path == Path(“.”):
+        raise ValueError(“Repository root cannot be a target.”)
+
+    return path
+
+
+def safe_target(root: Path, relative_path: str) -> Path:
+    relative = validate_relative_path(relative_path)
+    target = root / relative
+
+    resolved = target.resolve(strict=False)
+
+    try:
+        resolved.relative_to(root)
+    except ValueError as error:
+        raise ValueError(
+            f”Path escapes repository root: {relative_path}”
+        ) from error
+
+    return target
+
+
+# ============================================================
+# ROOT DISCOVERY
+# ============================================================
+
+def find_root(path: str | None = None) -> Path:
+
     if path:
         root = Path(path).expanduser().resolve()
+
         if not root.exists():
             raise FileNotFoundError(root)
+
+        if not root.is_dir():
+            raise NotADirectoryError(root)
+
         return root
 
     current = Path(__file__).resolve().parent
 
     for directory in [current, *current.parents]:
+
         if (directory / “.git”).exists():
             return directory
 
-        if (directory / “package.json”).exists():
-            return directory
+        package_file = directory / “package.json”
+
+        if package_file.is_file():
+            try:
+                package = json.loads(
+                    package_file.read_text(encoding=“utf-8”)
+                )
+
+                if “medorbits” in str(package.get(“name”, “”)).lower():
+                    return directory
+
+            except (OSError, json.JSONDecodeError):
+                pass
 
     return current
 
 
-def create_file(root, relative_path, content, dry_run=False):
-    target = root / relative_path
+# ============================================================
+# DIRECTORY GENERATION
+# ============================================================
+
+def create_directory(
+    root: Path,
+    relative_path: str,
+    dry_run: bool = False
+) -> str:
+
+    target = safe_target(root, relative_path)
+
+    if target.is_symlink():
+
+        if not target.exists():
+            raise ValueError(
+                f”Broken symlink detected: {relative_path}”
+            )
+
+        if not target.is_dir():
+            raise NotADirectoryError(relative_path)
+
+        return “EXISTS”
+
+    if target.exists():
+
+        if not target.is_dir():
+            raise NotADirectoryError(
+                f”Directory path exists as a file: {relative_path}”
+            )
+
+        return “EXISTS”
+
+    if dry_run:
+        return “PLANNED”
+
+    target.mkdir(parents=True, exist_ok=True)
+
+    return “CREATED”
+
+
+# ============================================================
+# FILE GENERATION
+# ============================================================
+
+def create_file(
+    root: Path,
+    relative_path: str,
+    content: Any,
+    dry_run: bool = False
+) -> str:
+
+    target = safe_target(root, relative_path)
+
+    if target.is_symlink():
+        return “SKIPPED”
 
     if target.exists():
         return “SKIPPED”
@@ -366,14 +611,17 @@ def create_file(root, relative_path, content, dry_run=False):
 
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    if isinstance(content, dict):
-        data = json.dumps(content, indent=2) + “\n”
+    if isinstance(content, (dict, list)):
+        data = json.dumps(
+            content,
+            indent=2,
+            ensure_ascii=False
+        ) + “\n”
     else:
-        data = content
+        data = str(content)
 
-    # Exclusive creation prevents accidental overwriting.
     try:
-        with target.open(“x”, encoding=“utf-8”) as file:
+        with target.open(“x”, encoding=“utf-8”, newline=“\n”) as file:
             file.write(data)
 
         return “CREATED”
@@ -382,117 +630,167 @@ def create_file(root, relative_path, content, dry_run=False):
         return “SKIPPED”
 
 
-def create_directory(root, relative_path, dry_run=False):
-    target = root / relative_path
+# ============================================================
+# REPORT GENERATION
+# ============================================================
 
-    if target.exists():
-        return “EXISTS”
+def write_report(
+    root: Path,
+    report: dict[str, Any]
+) -> str:
 
-    if dry_run:
-        return “PLANNED”
+    target = safe_target(root, REPORT_NAME)
 
-    target.mkdir(parents=True, exist_ok=True)
-    return “CREATED”
+    if target.is_symlink() or target.exists():
+        return “SKIPPED”
+
+    try:
+        with target.open(“x”, encoding=“utf-8”) as file:
+            json.dump(report, file, indent=2)
+            file.write(“\n”)
+
+        return “CREATED”
+
+    except FileExistsError:
+        return “SKIPPED”
 
 
 # ============================================================
 # MAIN GENERATOR
 # ============================================================
 
-def generate(root, dry_run=False):
+def generate(
+    root: Path,
+    dry_run: bool = False
+) -> dict[str, Any]:
 
-    print(“\n======================================“)
-    print(“ COLLEGEYATRA REPOSITORY BUILDER”)
-    print(“======================================\n”)
+    print(“\n========================================“)
+    print(“       MEDORBITS REPOSITORY BUILDER”)
+    print(“========================================\n”)
 
     created = []
     skipped = []
     planned = []
+    failures = []
 
     print(“[1/3] Creating directories...”)
 
     for directory in DIRECTORIES:
-        result = create_directory(root, directory, dry_run)
 
-        if result == “CREATED”:
-            created.append(directory)
-        elif result == “PLANNED”:
-            planned.append(directory)
+        try:
+            result = create_directory(
+                root,
+                directory,
+                dry_run
+            )
 
-    # Add placeholders for protected storage directories.
-    placeholders = [
-        “storage/backups/.gitkeep”,
-        “storage/documents/.gitkeep”,
-        “storage/exports/.gitkeep”,
-        “storage/quarantine/.gitkeep”,
-        “storage/temp/.gitkeep”,
-        “public/uploads/.gitkeep”,
-    ]
+            if result == “CREATED”:
+                created.append(directory)
+                print(f”  [+] {directory}”)
 
-    print(“[2/3] Creating files...”)
+            elif result == “PLANNED”:
+                planned.append(directory)
+                print(f”  [?] {directory}”)
+
+            else:
+                skipped.append(directory)
+
+        except (OSError, ValueError) as error:
+            failures.append({
+                “path”: directory,
+                “operation”: “directory”,
+                “error”: str(error)
+            })
+
+            print(f”  [!] {directory}: {error}”)
+
+    print(“\n[2/3] Creating safe files...”)
 
     all_files = dict(FILES)
 
-    for placeholder in placeholders:
+    for placeholder in PLACEHOLDERS:
         all_files[placeholder] = “”
 
     for relative_path, content in all_files.items():
-        result = create_file(
-            root,
-            relative_path,
-            content,
-            dry_run
-        )
 
-        if result == “CREATED”:
-            created.append(relative_path)
-            print(f”  [+] {relative_path}”)
+        try:
+            result = create_file(
+                root,
+                relative_path,
+                content,
+                dry_run
+            )
 
-        elif result == “SKIPPED”:
-            skipped.append(relative_path)
-            print(f”  [=] Preserved: {relative_path}”)
+            if result == “CREATED”:
+                created.append(relative_path)
+                print(f”  [+] {relative_path}”)
 
-        else:
-            planned.append(relative_path)
-            print(f”  [?] Planned: {relative_path}”)
+            elif result == “PLANNED”:
+                planned.append(relative_path)
+                print(f”  [?] {relative_path}”)
 
-    print(“[3/3] Generating report...”)
+            else:
+                skipped.append(relative_path)
+                print(f”  [=] Preserved: {relative_path}”)
+
+        except (OSError, ValueError) as error:
+            failures.append({
+                “path”: relative_path,
+                “operation”: “file”,
+                “error”: str(error)
+            })
+
+            print(f”  [!] {relative_path}: {error}”)
 
     report = {
         “project”: PROJECT_NAME,
-        “generated_at”: datetime.now().astimezone().isoformat(),
+        “generator_version”: GENERATOR_VERSION,
+        “generated_at”: datetime.now(timezone.utc).isoformat(),
         “root”: str(root),
         “dry_run”: dry_run,
+        “summary”: {
+            “created”: len(created),
+            “skipped”: len(skipped),
+            “planned”: len(planned),
+            “failed”: len(failures)
+        },
         “created”: created,
         “skipped”: skipped,
         “planned”: planned,
+        “failures”: failures
     }
 
-    if not dry_run:
-        report_path = root / “repository-generation-report.json”
+    print(“\n[3/3] Generation report...”)
 
-        if not report_path.exists():
-            report_path.write_text(
-                json.dumps(report, indent=2),
-                encoding=“utf-8”
-            )
-            print(“  [+] repository-generation-report.json”)
+    if dry_run:
+        print(“  [?] Report not written during dry run.”)
+
+    else:
+        report_status = write_report(root, report)
+
+        if report_status == “CREATED”:
+            print(f”  [+] {REPORT_NAME}”)
         else:
-            print(“  [=] Existing report preserved”)
+            print(f”  [=] Existing report preserved: {REPORT_NAME}”)
 
-    print(“\n======================================“)
-    print(“ GENERATION SUMMARY”)
-    print(“======================================“)
+    print(“\n========================================“)
+    print(“             SUMMARY”)
+    print(“========================================“)
     print(f”Created : {len(created)}”)
     print(f”Skipped : {len(skipped)}”)
     print(f”Planned : {len(planned)}”)
+    print(f”Failed  : {len(failures)}”)
     print(f”Root    : {root}”)
-    print(“======================================“)
+    print(“========================================“)
 
     if dry_run:
-        print(“\nDRY RUN: No files were modified.”)
+        print(“\nDRY RUN: No files were created.”)
+
+    elif failures:
+        print(“\nGeneration completed with errors.”)
+
     else:
-        print(“\nRepository structure generation completed.”)
+        print(“\nMedOrbits repository generation completed.”)
 
     return report
 
@@ -501,15 +799,15 @@ def generate(root, dry_run=False):
 # COMMAND LINE
 # ============================================================
 
-def main():
+def main() -> int:
 
     parser = argparse.ArgumentParser(
-        description=“COLLEGEYATRA automatic repository generator”
+        description=“MedOrbits automated repository builder”
     )
 
     parser.add_argument(
         “—root”,
-        help=“Repository directory (optional)”
+        help=“Existing repository directory”
     )
 
     parser.add_argument(
@@ -525,12 +823,17 @@ def main():
 
         print(f”\nRepository: {root}”)
 
-        generate(root, dry_run=args.dry_run)
+        report = generate(
+            root,
+            dry_run=args.dry_run
+        )
 
-    except Exception as error:
+        return 1 if report[“failures”] else 0
+
+    except (OSError, ValueError) as error:
         print(f”\n[FATAL] {error}”, file=sys.stderr)
-        sys.exit(1)
+        return 1
 
 
 if __name__ == “__main__”:
-    main()
+    sys.exit(main())

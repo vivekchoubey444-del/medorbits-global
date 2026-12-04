@@ -1,13 +1,27 @@
 
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "manifestVersion": "3.0.0",
+  "$id": "https://medorbits.in/schemas/project-manifest.schema.json",
+  "manifestVersion": "3.1.0",
   "project": "MedOrbits",
-  "description": "Repository architecture, runtime, validation, security and release manifest.",
+  "description": "Authoritative repository architecture, runtime, configuration, validation, security and release policy manifest.",
   "manifestType": "project-manifest",
   "manifestFormat": "json",
   "manifestPath": "/project.manifest.json",
-  "lastUpdated": "2026-11-29",
+  "created": "2026-11-29",
+  "lastUpdated": "2026-12-01",
+  "maintainerReviewRequired": true,
+
+  "metadata": {
+    "projectVersion": "3.0.0",
+    "configurationRevision": "3.1.0",
+    "manifestStatus": "active",
+    "projectLifecycle": "starter-scaffold",
+    "sourceOfTruth": "project.manifest.json",
+    "versioningPolicy": "semver",
+    "unknownImplementationStatusMustRemainUnverified": true,
+    "manifestDoesNotCertifyProductionReadiness": true
+  },
 
   "package": {
     "name": "medorbits",
@@ -16,7 +30,11 @@
     "status": "starter-scaffold",
     "license": "BSD-3-Clause",
     "licenseFile": "LICENSE",
-    "supplementaryNotice": "NOTICE"
+    "supplementaryNotice": "NOTICE",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "website": "https://medorbits.in",
+    "private": true,
+    "packagePublication": false
   },
 
   "release": {
@@ -33,7 +51,19 @@
     "existingTagsMustNotBeOverwritten": true,
     "productionReadinessMustBeVerifiedSeparately": true,
     "releaseUtility": "RELEASE.sh",
-    "pushUtility": "PUSH.sh"
+    "pushUtility": "PUSH.sh",
+    "releaseNotesRequired": true,
+    "releaseArtifactReviewRequired": true,
+    "explicitApprovalRequired": {
+      "tagCreation": true,
+      "remotePush": true,
+      "deployment": true,
+      "databaseMigration": true
+    },
+    "releaseValidationRequired": true,
+    "forcePushForbiddenByDefault": true,
+    "destructiveGitOperationsForbiddenByDefault": true,
+    "rollbackPlanRequiredForProduction": true
   },
 
   "runtime": {
@@ -44,6 +74,7 @@
       ".nvmrc"
     ],
     "packageManager": "npm",
+    "minimumNpmVersion": "10.8.2",
     "packageManagerVersion": "10.8.2",
     "packageManifest": "package.json",
     "lockfile": "package-lock.json",
@@ -57,7 +88,8 @@
       "esmAndCommonjsInteroperabilityMustBeDocumented": true,
       "serverEntryPointMustMatchModuleSystem": true,
       "noImplicitModuleSystemConversion": true,
-      "commonjsFilesMustUseCjsExtension": true
+      "commonjsFilesMustUseCjsExtension": true,
+      "moduleResolutionMustBeConsistent": true
     },
 
     "python": {
@@ -69,7 +101,11 @@
       "developmentRequirements": "requirements-dev.txt",
       "testRunner": "pytest",
       "lintTool": "ruff",
-      "typeChecker": "mypy"
+      "typeChecker": "mypy",
+      "formatTool": "ruff",
+      "virtualEnvironmentRequired": true,
+      "lockFileRequiredForReproducibleCI": true,
+      "productionAndDevelopmentDependenciesMustBeSeparated": true
     },
 
     "entryPoints": {
@@ -117,7 +153,8 @@
       "startupMustFailOnInvalidConfiguration": true,
       "databaseConnectionMustBeVerifiedWhenRequired": true,
       "gracefulShutdownMustBeImplemented": true,
-      "healthChecksMustReflectApplicationReadiness": true
+      "healthChecksMustReflectApplicationReadiness": true,
+      "productionStartupMustNotDependOnDevelopmentDependencies": true
     },
 
     "verification": {
@@ -128,7 +165,8 @@
       "validate": "make validate",
       "runTests": "make test",
       "checkDependencies": "make check-dependencies",
-      "productionStart": "npm start"
+      "productionStart": "npm start",
+      "commandsMustExistBeforeBeingDeclaredOperational": true
     }
   },
 
@@ -149,9 +187,9 @@
       "pythonProjectConfig": "pyproject.toml",
       "pythonRequirements": "requirements.txt",
       "pythonDevelopmentRequirements": "requirements-dev.txt",
-      "pythonQualityConfig": "pyproject.toml",
+      "pythonQualityConfig": "ruff.toml",
       "pytestConfig": "pyproject.toml",
-      "pythonLintConfig": "pyproject.toml",
+      "pythonLintConfig": "ruff.toml",
       "pythonTypeConfig": "pyproject.toml",
       "vitestConfig": "vitest.config.js",
       "makefile": "Makefile",
@@ -160,15 +198,18 @@
 
       "legacyPythonConfigurations": [
         "pytest.ini",
-        "ruff.toml",
         "mypy.ini"
       ],
 
       "configurationPolicy": {
-        "pyprojectTomlIsIntendedPythonConfigurationSource": true,
+        "pyprojectTomlIsIntendedPythonProjectConfigurationSource": true,
+        "ruffTomlIsActiveRuffConfigurationSource": true,
         "duplicateConfigurationMustBeReviewed": true,
+        "configurationPrecedenceMustBeDocumented": true,
         "legacyConfigurationsMustNotSilentlyOverrideCentralConfiguration": true,
-        "legacyFilesMustBeRetiredOnlyAfterSuccessfulMigration": true
+        "legacyFilesMustBeRetiredOnlyAfterSuccessfulMigration": true,
+        "configurationMigrationMustPreserveExistingBehaviour": true,
+        "onlyOneActiveConfigurationSourcePerTool": true
       }
     },
 
@@ -225,7 +266,10 @@
       "plannedFilesMustNotBeReportedAsImplemented": true,
       "implementedFilesMustNotAutomaticallyBeReportedAsVerified": true,
       "verificationEvidenceMustIncludeDate": true,
-      "verificationEvidenceMustIdentifyTheCheck": true
+      "verificationEvidenceMustIdentifyTheCheck": true,
+      "verificationEvidenceMustIdentifyTheResult": true,
+      "expiredVerificationMustBeReviewed": true,
+      "failedVerificationMustInvalidateVerifiedStatus": true
     }
   },
 
@@ -256,7 +300,19 @@
       "networkChecksMustBeExplicit": true,
       "productionServicesMustNotBeUsedForDestructiveTests": true,
       "skippedChecksMustNotBeReportedAsPassed": true,
-      "validationEvidenceMustBeRecordedForVerifiedStatus": true
+      "validationEvidenceMustBeRecordedForVerifiedStatus": true,
+      "validationMustUseDocumentedConfiguration": true,
+      "validationMustNotSilentlyModifySourceFiles": true,
+      "environmentDependentChecksMustReportTheirPrerequisites": true
+    },
+
+    "jsonPolicy": {
+      "jsonFilesMustUseValidJsonSyntax": true,
+      "jsonCommentsForbidden": true,
+      "duplicateObjectKeysForbidden": true,
+      "schemaValidationRequiredWhereSchemaExists": true,
+      "manifestMustBeValidatedAgainstItsSchema": true,
+      "unknownPropertiesMustBeReviewed": true
     }
   },
 
@@ -314,7 +370,10 @@
       "destructiveTestsRequireExplicitSafetyChecks": true,
       "productionCredentialsForbidden": true,
       "productionDatabaseMustNeverBeUsedForDestructiveTests": true,
-      "testArtifactsMustBeSeparatedFromProductionData": true
+      "testArtifactsMustBeSeparatedFromProductionData": true,
+      "integrationTestsMustDeclareExternalDependencies": true,
+      "networkTestsMustBeExplicitlyEnabled": true,
+      "testCleanupMustNotDeleteUnrelatedUserData": true
     }
   },
 
@@ -331,6 +390,9 @@
     "connectionPoolingMustBeReviewed": true,
     "databaseCredentialsMustComeFromEnvironment": true,
     "connectionHealthCheckRequired": true,
+    "transactionHandlingMustBeReviewed": true,
+    "migrationRollbackStrategyRequired": true,
+    "databaseSchemaVersionMustBeTracked": true,
     "status": "must-be-verified"
   },
 
@@ -344,6 +406,10 @@
     "rateLimitingRequirements": "must-be-verified",
     "errorResponseContract": "must-be-verified",
     "paginationContract": "must-be-verified",
+    "versioningStrategy": "must-be-verified",
+    "inputValidationRequired": true,
+    "outputSerializationMustBeConsistent": true,
+    "sensitiveResponseDataMustBeRestricted": true,
     "status": "starter-contract"
   },
 
@@ -361,6 +427,11 @@
     "secureCookieConfigurationRequiredInProduction": true,
     "inputValidationRequired": true,
     "securityHeadersMustBeReviewed": true,
+    "rateLimitingMustBeReviewed": true,
+    "uploadValidationRequiredWhenUploadsAreImplemented": true,
+    "fileAccessControlsRequiredForPrivateDocuments": true,
+    "sensitiveDataMustNotAppearInLogs": true,
+    "securityIncidentResponseRequired": true,
     "incidentResponseDocumentation": "infrastructure/incident-response/README.md",
     "status": "not-certified"
   },
@@ -375,6 +446,9 @@
     "backupAndRestoreProcedureRequired": true,
     "deploymentMustBeExplicit": true,
     "automaticDeploymentByReleaseUtilities": false,
+    "productionEnvironmentMustBeSeparatedFromTesting": true,
+    "deploymentConfigurationMustBeDocumented": true,
+    "deploymentMustNotExposePrivateStorage": true,
     "status": "must-be-verified"
   },
 
@@ -390,6 +464,9 @@
     "installationMetadataMustBeValidated": true,
     "iconFilesMustExistBeforeRelease": true,
     "serviceWorkerMustNotCachePrivateResponses": true,
+    "cacheVersioningRequired": true,
+    "oldCacheCleanupMustBeControlled": true,
+    "offlineFallbackMustBeVerified": true,
     "status": "must-be-verified"
   },
 
@@ -403,7 +480,12 @@
     "releaseArtifactMustBeReviewed": true,
     "releaseNotesRequired": true,
     "migrationInstructionsRequiredWhenApplicable": true,
-    "rollbackPlanRequiredForProduction": true
+    "rollbackPlanRequiredForProduction": true,
+    "workingTreeMustBeClean": true,
+    "packageAndLockfileMustBeConsistent": true,
+    "versionDeclarationsMustBeConsistent": true,
+    "releaseChecksMustPassBeforeTagCreation": true,
+    "existingReleaseTagsMustNeverBeOverwritten": true
   },
 
   "publicDocuments": {
@@ -417,7 +499,41 @@
     "publicationRequiresPathVerification": true,
     "privateApplicantDocumentsMustNotBePublic": true,
     "personalInformationMustBeReviewedBeforePublication": true,
+    "documentVersioningRequired": true,
+    "outdatedAdmissionInformationMustBeReviewed": true,
     "status": "draft-metadata"
+  },
+
+  "dependencyManagement": {
+    "node": {
+      "manifest": "package.json",
+      "lockfile": "package-lock.json",
+      "installationCommand": "npm ci",
+      "lockfileRepairUtility": "repair-lockfile.sh",
+      "lockfileMustBeCommitted": true,
+      "automaticDependencyUpdatesForbidden": true,
+      "dependencyChangesRequireReview": true,
+      "lifecycleScriptsMustBeReviewed": true,
+      "productionAndDevelopmentDependenciesMustBeSeparated": true
+    },
+
+    "python": {
+      "productionManifest": "requirements.txt",
+      "developmentManifest": "requirements-dev.txt",
+      "projectConfiguration": "pyproject.toml",
+      "lockfileRequiredForReproducibleCI": true,
+      "virtualEnvironmentRequired": true,
+      "dependencyAuditingRequired": true,
+      "unreviewedAutomaticUpgradesForbidden": true
+    },
+
+    "policy": {
+      "versionRangesAreNotLockfiles": true,
+      "transitiveDependenciesMustBeReviewed": true,
+      "vulnerabilityFindingsMustBeTriaged": true,
+      "unnecessaryDependenciesShouldBeRemoved": true,
+      "productionImagesMustExcludeDevelopmentDependencies": true
+    }
   },
 
   "limitations": {
@@ -429,6 +545,9 @@
     "backupRestorationVerified": false,
     "admissionsDataAccuracyGuaranteed": false,
     "thirdPartyLicenseAuditCompleted": false,
-    "apiContractFullyVerified": false
+    "apiContractFullyVerified": false,
+    "databaseMigrationStrategyVerified": false,
+    "pwaOfflineBehaviourVerified": false,
+    "dependencyLockReproducibilityVerified": false
   }
 }

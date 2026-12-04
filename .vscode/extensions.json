@@ -1,32 +1,38 @@
+
 {
   "recommendations": [
     "ms-python.python",
     "ms-python.vscode-pylance",
     "ms-python.debugpy",
     "charliermarsh.ruff",
-    "ms-vscode.live-server",
+
     "esbenp.prettier-vscode",
     "dbaeumer.vscode-eslint",
-    "davidanson.vscode-markdownlint",
     "redhat.vscode-yaml",
+    "redhat.vscode-json",
     "tamasfe.even-better-toml",
+
+    "davidanson.vscode-markdownlint",
+    "yzhang.markdown-all-in-one",
+    "streetsidesoftware.code-spell-checker",
+
+    "ms-vscode.live-server",
+    "bradlc.vscode-tailwindcss",
+    "formulahendry.auto-rename-tag",
+    "christian-kohler.path-intellisense",
+
     "ms-azuretools.vscode-docker",
     "GitHub.vscode-pull-request-github",
-    "streetsidesoftware.code-spell-checker",
-    "editorconfig.editorconfig",
     "GitHub.copilot",
     "GitHub.copilot-chat",
+
+    "eamodio.gitlens",
+    "editorconfig.editorconfig",
     "usernamehw.errorlens",
-    "christian-kohler.path-intellisense",
-    "formulahendry.auto-rename-tag",
-    "bradlc.vscode-tailwindcss",
-    "ritwickdey.LiveServer",
-    "Gruntfuggly.todo-tree",
-    "redhat.vscode-json",
-    "yzhang.markdown-all-in-one",
-    "eamodio.gitlens"
+    "Gruntfuggly.todo-tree"
   ],
   "unwantedRecommendations": [
-    "hookyqr.beautify"
+    "hookyqr.beautify",
+    "ritwickdey.LiveServer"
   ]
 }

@@ -1,8 +1,9 @@
+
 {
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "MedOrbits: Debug repository manager",
+      "name": "MedOrbits: Validate repository",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/tools/repository_manager.py",
@@ -12,12 +13,15 @@
         "reports/repository-report.json"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "envFile": "${workspaceFolder}/.env",
       "console": "integratedTerminal",
       "justMyCode": true,
-      "stopOnEntry": false
+      "stopOnEntry": false,
+      "redirectOutput": true
     },
     {
-      "name": "MedOrbits: Debug repository inspection",
+      "name": "MedOrbits: Inspect repository",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/tools/repository_manager.py",
@@ -25,12 +29,13 @@
         "inspect"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
     },
     {
-      "name": "MedOrbits: Debug page discovery",
+      "name": "MedOrbits: Discover HTML pages",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/tools/repository_manager.py",
@@ -39,6 +44,7 @@
         "--discover"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
@@ -52,12 +58,13 @@
         "pages"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
     },
     {
-      "name": "MedOrbits: Generate missing pages",
+      "name": "MedOrbits: Generate missing pages (APPLY)",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/tools/repository_manager.py",
@@ -66,12 +73,13 @@
         "--apply"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
     },
     {
-      "name": "MedOrbits: Debug page audit",
+      "name": "MedOrbits: Audit pages",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/tools/repository_manager.py",
@@ -79,6 +87,7 @@
         "audit-pages"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
@@ -92,21 +101,23 @@
         "organize"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
     },
     {
-      "name": "MedOrbits: Run Python tests",
+      "name": "MedOrbits: Debug Python tests",
       "type": "debugpy",
       "request": "launch",
       "module": "pytest",
       "args": [
         "-q",
-        "tests",
-        "python/scr/tests"
+        "python/tests",
+        "tests"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": false,
       "stopOnEntry": false
@@ -117,6 +128,7 @@
       "request": "launch",
       "program": "${file}",
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
@@ -128,6 +140,7 @@
       "program": "${file}",
       "args": [],
       "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
       "stopOnEntry": false
@@ -135,10 +148,10 @@
   ],
   "compounds": [
     {
-      "name": "MedOrbits: Repository quality checks",
+      "name": "MedOrbits: Repository inspection",
       "configurations": [
-        "MedOrbits: Debug repository manager",
-        "MedOrbits: Debug page audit"
+        "MedOrbits: Inspect repository",
+        "MedOrbits: Audit pages"
       ],
       "stopAll": true
     }

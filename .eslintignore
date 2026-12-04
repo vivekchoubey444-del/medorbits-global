@@ -1,218 +1,192 @@
 
-# ============================================================
-# MedOrbits -- ESLint Ignore Rules
+# ==============================================================================
+# MedOrbits | ESLint Ignore Configuration
+# ==============================================================================
 # File: /.eslintignore
-# Document Version: 2.2.0
-# Project Version: 3.0.0
+# Project: MedOrbits
+# Version: 3.0.2
+# Configuration Revision: 1.0.0
 #
 # Purpose:
-# Exclude dependencies, generated output, local runtime data,
-# and non-source artifacts from legacy ESLint file scans.
+#   Exclude generated, external, temporary and non-source files
+#   from JavaScript linting.
 #
-# Compatibility:
-#   - ESLint 8 and legacy configuration: .eslintignore
-#   - ESLint 9+ flat configuration: eslint.config.js
-#
-# IMPORTANT:
-# ESLint 9+ flat configuration does not automatically read
-# .eslintignore. Migrate these rules to eslint.config.js.
-# ============================================================
+# Policy:
+#   - Keep application source files lintable.
+#   - Do not lint installed dependencies.
+#   - Do not lint generated or minified output.
+#   - Do not expose private environment files to tooling.
+#   - Keep tests and configuration files included.
+# ==============================================================================
 
 
-# ------------------------------------------------------------
-# 01. DEPENDENCIES AND PACKAGE MANAGERS
-# ------------------------------------------------------------
+# ==============================================================================
+# 01. DEPENDENCIES
+# ==============================================================================
 
 node_modules/
 **/node_modules/
 
-.npm/
-.pnpm-store/
-.yarn/
 vendor/
+**/vendor/
 
 
-# ------------------------------------------------------------
-# 02. VERSION CONTROL AND EDITOR METADATA
-# ------------------------------------------------------------
-
-.git/
-.vscode/
-.idea/
-
-.DS_Store
-Thumbs.db
-
-
-# ------------------------------------------------------------
-# 03. BUILD OUTPUTS AND GENERATED DIRECTORIES
-# ------------------------------------------------------------
+# ==============================================================================
+# 02. BUILD OUTPUT AND DISTRIBUTION
+# ==============================================================================
 
 dist/
 build/
-out/
-release/
-
 coverage/
-.nyc_output/
+htmlcov/
+release/
+releases/
 
 .next/
 .nuxt/
-.svelte-kit/
-.angular/
-
+.output/
 .turbo/
 .cache/
 .parcel-cache/
-.webpack/
 .vite/
 
 
-# ------------------------------------------------------------
-# 04. LOGS AND TEMPORARY FILES
-# ------------------------------------------------------------
+# ==============================================================================
+# 03. GENERATED AND MINIFIED FILES
+# ==============================================================================
 
-logs/
-log/
+generated/
+**/generated/
+
+*.min.js
+*.min.cjs
+*.min.mjs
+
+*.bundle.js
+*.bundle.cjs
+*.bundle.mjs
+
+*.chunk.js
+*.chunk.cjs
+*.chunk.mjs
+
+*.map
+
+
+# ==============================================================================
+# 04. PUBLIC THIRD-PARTY ASSETS
+# ==============================================================================
+
+public/vendor/
+public/libs/
+public/third-party/
+
+assets/vendor/
+assets/libs/
+assets/third-party/
+
+# Keep first-party JavaScript in public/assets lintable.
+
+
+# ==============================================================================
+# 05. TEMPORARY AND RUNTIME FILES
+# ==============================================================================
+
 tmp/
 temp/
+temporary/
 
+storage/tmp/
+storage/temp/
+storage/uploads/
+storage/backups/
+
+logs/
 *.log
-
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
-lerna-debug.log*
+*.pid
+*.seed
 
 
-# ------------------------------------------------------------
-# 05. ENVIRONMENT AND PRIVATE CONFIGURATION
-# ------------------------------------------------------------
+# ==============================================================================
+# 06. ENVIRONMENT AND PRIVATE CONFIGURATION
+# ==============================================================================
 
 .env
 .env.*
-
-# Retain safe example templates in legacy ignore implementations.
 !.env.example
 !.env.test.example
 
-# Private runtime directories.
-.local/
+secrets/
+private/
+certificates/
 
-# Credential and private-key material.
 *.pem
 *.key
 *.p12
 *.pfx
 
-# Do not exclude all files under secrets/ or private/.
-# Review and exclude individual sensitive files when necessary.
 
+# ==============================================================================
+# 07. TEST AND REPORT OUTPUT
+# ==============================================================================
 
-# ------------------------------------------------------------
-# 06. GENERATED API AND DOCUMENTATION OUTPUT
-# ------------------------------------------------------------
-
-# Uncomment only if these directories are generated artifacts.
-#
-# generated/
-# swagger-output/
-# openapi-generated/
-
-# Maintained API schemas and documentation remain lintable.
-
-
-# ------------------------------------------------------------
-# 07. TEST OUTPUTS AND REPORTS
-# ------------------------------------------------------------
-
+reports/
 test-results/
 playwright-report/
-blob-report/
-junit/
-reports/
+storybook-static/
+
+.nyc_output/
+.junit/
+*.lcov
 
 
-# ------------------------------------------------------------
-# 08. PYTHON GENERATED ARTIFACTS
-# ------------------------------------------------------------
+# ==============================================================================
+# 08. PYTHON GENERATED FILES
+# ==============================================================================
 
 __pycache__/
 **/__pycache__/
-
-*.py[cod]
 
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
+*.pyc
+*.pyo
+*.pyd
+
 .venv/
 venv/
+ENV/
 
 
-# ------------------------------------------------------------
-# 09. DATABASE, UPLOAD, AND LOCAL DATA
-# ------------------------------------------------------------
+# ==============================================================================
+# 09. EDITOR AND OPERATING SYSTEM FILES
+# ==============================================================================
 
-storage/uploads/
-storage/tmp/
+.idea/
+.vscode/
 
-data/local/
+.DS_Store
+Thumbs.db
+desktop.ini
 
-*.sqlite
-*.sqlite3
-*.db
-
-
-# ------------------------------------------------------------
-# 10. ARCHIVES AND BINARY ARTIFACTS
-# ------------------------------------------------------------
-
-*.zip
-*.tar
-*.tar.gz
-*.tgz
-*.7z
-*.rar
-
-*.exe
-*.dll
-*.so
-*.dylib
+*.swp
+*.swo
+*.bak
+*.tmp
 
 
-# ------------------------------------------------------------
-# 11. GENERATED FRONTEND ASSETS
-# ------------------------------------------------------------
+# ==============================================================================
+# 10. GENERATED DOCUMENTATION
+# ==============================================================================
 
-# Keep maintained source assets such as assets/js and assets/css.
-#
-# Uncomment only when the following path contains generated bundles:
-#
-# public/assets/generated/
+docs/generated/
+documentation/generated/
 
-
-# ------------------------------------------------------------
-# 12. PROJECT-SPECIFIC SOURCE PROTECTION
-# ------------------------------------------------------------
-
-# Keep application source directories lintable.
-#
-# api/
-# controllers/
-# middleware/
-# routes/
-# services/
-# models/
-# schemas/
-# scripts/
-# tools/
-#
-# Never exclude an entire source directory merely because it
-# contains configuration, credentials references, or generated
-# files. Exclude specific non-source files instead.
+# Keep manually maintained documentation and source files included.
 
 
-# ============================================================
-# END OF ESLint ignore rules
-# ============================================================
+# ==============================================================================
+# 11. END OF MEDORBITS ESLINT IGNORE CONFIGURATION
+# ==============================================================================

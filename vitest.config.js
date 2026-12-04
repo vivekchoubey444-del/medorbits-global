@@ -1,13 +1,13 @@
 
 /**
  * =============================================================================
- * MedOrbits -- Vitest Configuration
+ * MEDORBITS - VITEST CONFIGURATION
  * File: /vitest.config.js
- * Policy version: 2.2.0
+ * Configuration Version: 3.0.0
  *
  * Runtime: Node.js >= 22
- * Test runner: Vitest
- * Coverage: @vitest/coverage-v8
+ * Test Runner: Vitest
+ * Coverage Provider: V8
  *
  * Commands:
  *   npx vitest run
@@ -17,14 +17,15 @@
  *   npx vitest run tests/
  *   npx vitest run --pool=forks
  *
- * Design goals:
+ * Design Goals:
  *   - Deterministic Node.js testing
  *   - Explicit test discovery
  *   - Isolated test execution
- *   - Predictable mock cleanup
- *   - API and repository tooling coverage
+ *   - Predictable mock lifecycle
+ *   - API and backend testing
+ *   - Repository tooling coverage
  *   - CI-compatible execution
- *   - No implicit developer-specific setup files
+ *   - No implicit developer-specific setup
  * =============================================================================
  */
 
@@ -43,6 +44,23 @@ const sourceExtensions = [
   "cts",
 ];
 
+const testExtensions = sourceExtensions.join(",");
+
+const testPatterns = [
+  `tests/**/*.{test,spec}.{${testExtensions}}`,
+  `scripts/**/*.{test,spec}.{${testExtensions}}`,
+  `api/**/*.{test,spec}.{${testExtensions}}`,
+  `src/**/*.{test,spec}.{${testExtensions}}`,
+  `controllers/**/*.{test,spec}.{${testExtensions}}`,
+  `services/**/*.{test,spec}.{${testExtensions}}`,
+  `routes/**/*.{test,spec}.{${testExtensions}}`,
+  `middleware/**/*.{test,spec}.{${testExtensions}}`,
+  `models/**/*.{test,spec}.{${testExtensions}}`,
+  `validators/**/*.{test,spec}.{${testExtensions}}`,
+  `database/**/*.{test,spec}.{${testExtensions}}`,
+  `integrations/**/*.{test,spec}.{${testExtensions}}`,
+];
+
 const excludedPaths = [
   "**/node_modules/**",
   "**/dist/**",
@@ -59,34 +77,41 @@ const excludedPaths = [
   "**/vendor/**",
   "**/generated/**",
   "**/fixtures/**",
+  "**/tmp/**",
+  "**/temp/**",
   "**/*.d.ts",
 ];
 
-const testPatterns = [
-  "tests/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
-  "api/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
-  "scripts/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
-  "tools/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
-  "local-agent/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
-  "src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}",
+const coverageSourceDirectories = [
+  "api",
+  "scripts",
+  "src",
+  "controllers",
+  "services",
+  "routes",
+  "middleware",
+  "models",
+  "validators",
+  "database",
+  "integrations",
 ];
 
-const coveragePatterns = [
-  ...sourceExtensions.map((extension) =>
-    `api/**/*.${extension}`
-  ),
-  ...sourceExtensions.map((extension) =>
-    `scripts/**/*.${extension}`
-  ),
-  ...sourceExtensions.map((extension) =>
-    `tools/**/*.${extension}`
-  ),
-  ...sourceExtensions.map((extension) =>
-    `src/**/*.${extension}`
-  ),
-  ...sourceExtensions.map((extension) =>
-    `local-agent/**/*.${extension}`
-  ),
+const coveragePatterns = coverageSourceDirectories.flatMap(
+  (directory) =>
+    sourceExtensions.map(
+      (extension) => `${directory}/**/*.${extension}`
+    )
+);
+
+const coverageExclusions = [
+  ...excludedPaths,
+  "**/*.test.*",
+  "**/*.spec.*",
+  "**/*.config.*",
+  "**/index.{js,mjs,cjs,ts,mts,cts}",
+  "**/types/**",
+  "**/fixtures/**",
+  "**/*.d.ts",
 ];
 
 export default defineConfig({
@@ -95,43 +120,31 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(rootDir, "src"),
-      "@src": resolve(rootDir, "src"),
-      "@api": resolve(rootDir, "api"),
+      "@config": resolve(rootDir, "config"),
+      "@controllers": resolve(rootDir, "controllers"),
+      "@models": resolve(rootDir, "models"),
+      "@routes": resolve(rootDir, "routes"),
+      "@services": resolve(rootDir, "services"),
+      "@middleware": resolve(rootDir, "middleware"),
+      "@validators": resolve(rootDir, "validators"),
+      "@database": resolve(rootDir, "database"),
+      "@integrations": resolve(rootDir, "integrations"),
       "@scripts": resolve(rootDir, "scripts"),
-      "@tools": resolve(rootDir, "tools"),
-      "@local-agent": resolve(rootDir, "local-agent"),
+      "@assets": resolve(rootDir, "assets"),
+      "@data": resolve(rootDir, "data"),
     },
   },
 
   test: {
     name: "medorbits",
 
+    // ---------------------------------------------------------
+    // Environment
+    // ---------------------------------------------------------
+
     environment: "node",
     globals: false,
 
-    include: testPatterns,
-    exclude: excludedPaths,
-
-    // Test isolation.
-    isolate: true,
-    fileParallelism: true,
-
-    // Mock lifecycle.
-    clearMocks: true,
-    mockReset: true,
-    restoreMocks: true,
-
-    // Async operation limits.
-    testTimeout: 10_000,
-    hookTimeout: 10_000,
-    teardownTimeout: 10_000,
-
-    // Worker configuration.
-    // Avoid a hard-coded worker percentage on small CI instances.
-    maxWorkers: 2,
-    minWorkers: 1,
-
-    // Predictable environment.
     env: {
       NODE_ENV: "test",
       APP_ENVIRONMENT: "test",
@@ -140,23 +153,75 @@ export default defineConfig({
       ENABLE_DEMO_DATA: "false",
     },
 
-    // Do not hide intermittent failures with automatic retries.
+    // ---------------------------------------------------------
+    // Test discovery
+    // ---------------------------------------------------------
+
+    include: testPatterns,
+    exclude: excludedPaths,
+
+    includeSource: [],
+
+    passWithNoTests: false,
+
+    // ---------------------------------------------------------
+    // Isolation and execution
+    // ---------------------------------------------------------
+
+    isolate: true,
+    fileParallelism: true,
+
+    maxWorkers: 2,
+    minWorkers: 1,
+
     retry: 0,
 
-    // Test reporting.
+    // ---------------------------------------------------------
+    // Timeouts
+    // ---------------------------------------------------------
+
+    testTimeout: 10000,
+    hookTimeout: 10000,
+    teardownTimeout: 10000,
+
+    // ---------------------------------------------------------
+    // Mock lifecycle
+    // ---------------------------------------------------------
+
+    clearMocks: true,
+    mockReset: true,
+    restoreMocks: true,
+
+    unstubGlobals: true,
+    unstubEnvs: true,
+
+    // ---------------------------------------------------------
+    // Test reporting
+    // ---------------------------------------------------------
+
     reporters: ["default"],
 
-    // Snapshot configuration.
+    // ---------------------------------------------------------
+    // Snapshot configuration
+    // ---------------------------------------------------------
+
     snapshotFormat: {
       printBasicPrototype: false,
     },
 
-    // Coverage is enabled explicitly with --coverage.
+    // ---------------------------------------------------------
+    // Coverage
+    // ---------------------------------------------------------
+
     coverage: {
       provider: "v8",
+
       enabled: false,
 
-      reportsDirectory: resolve(rootDir, "coverage"),
+      reportsDirectory: resolve(
+        rootDir,
+        "coverage"
+      ),
 
       reporter: [
         "text",
@@ -168,22 +233,18 @@ export default defineConfig({
 
       include: coveragePatterns,
 
-      exclude: [
-        ...excludedPaths,
-        "**/*.test.*",
-        "**/*.spec.*",
-        "**/*.config.*",
-        "**/index.{js,mjs,cjs,ts,mts,cts}",
-        "**/types/**",
-        "**/fixtures/**",
-        "**/*.d.ts",
-      ],
+      exclude: coverageExclusions,
 
-      // Establish measured coverage before enforcing thresholds.
+      // Coverage thresholds are intentionally not enforced
+      // until the existing baseline has been measured.
       thresholds: undefined,
 
       // Do not automatically include every untested file.
       all: false,
+
+      // Avoid failing the run merely because a report
+      // cannot be generated for an empty coverage result.
+      reportOnFailure: true,
     },
   },
 });

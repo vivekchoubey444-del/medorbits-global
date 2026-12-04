@@ -1,3 +1,4 @@
+
 {
   "version": "2.0.0",
   "tasks": [
@@ -12,7 +13,8 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
       "label": "MedOrbits: Validate repository",
@@ -27,7 +29,8 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "build"
     },
     {
       "label": "MedOrbits: Discover HTML pages",
@@ -41,7 +44,8 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
       "label": "MedOrbits: Preview page generation",
@@ -54,10 +58,11 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
-      "label": "MedOrbits: Generate missing pages",
+      "label": "MedOrbits: Generate missing pages (APPLY)",
       "type": "process",
       "command": "python",
       "args": [
@@ -68,7 +73,8 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
       "label": "MedOrbits: Audit pages",
@@ -81,7 +87,8 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
       "label": "MedOrbits: Preview asset organization",
@@ -94,23 +101,36 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
-      "label": "MedOrbits: Python compile check",
+      "label": "MedOrbits: Python version check",
       "type": "process",
       "command": "python",
       "args": [
-        "-m",
-        "compileall",
-        "-q",
-        "tools",
-        "python"
+        "-c",
+        "import sys; print('Python:', sys.version); sys.exit(0 if sys.version_info >= (3, 12) else 'Python 3.12 or newer is required')"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
+    },
+    {
+      "label": "MedOrbits: Python syntax check",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-c",
+        "import ast,pathlib,sys; roots=[pathlib.Path('tools'),pathlib.Path('python')]; excluded={'.git','.venv','venv','node_modules','__pycache__','build','dist'}; files=[]; errors=[]; exec('for root in roots:\\n if not root.exists(): continue\\n for path in root.rglob(\"*.py\"):\\n  if excluded.intersection(path.parts): continue\\n  files.append(path)\\n  try:\\n   ast.parse(path.read_text(encoding=\"utf-8-sig\"), filename=str(path))\\n  except (OSError,UnicodeError,SyntaxError) as error:\\n   errors.append(f\"{path}: {error}\")'); [print(error,file=sys.stderr) for error in errors]; print(f'Checked {len(files)} Python file(s).'); sys.exit(1 if errors else 0)"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": "none"
     },
     {
       "label": "MedOrbits: Run pytest",
@@ -144,10 +164,11 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
-      "label": "MedOrbits: Format Python",
+      "label": "MedOrbits: Check Python formatting",
       "type": "process",
       "command": "python",
       "args": [
@@ -161,7 +182,8 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
       "label": "MedOrbits: Validate JSON files",
@@ -169,25 +191,28 @@
       "command": "python",
       "args": [
         "-c",
-        "import json,pathlib,sys; files=[p for p in pathlib.Path('.').rglob('*.json') if not any(x in {'.git','node_modules','.venv','venv','dist','build'} for x in p.parts)]; errors=[]; [(errors.append(f'{p}: {e}') if (lambda p: (json.loads(p.read_text(encoding='utf-8-sig')) is None))(p) is False else None) for p in []]; exec('for p in files:\\n try:\\n  json.loads(p.read_text(encoding=\"utf-8-sig\"))\\n except (OSError,UnicodeError,json.JSONDecodeError) as e:\\n  errors.append(f\"{p}: {e}\")'); [print(e,file=sys.stderr) for e in errors]; print(f'Checked {len(files)} JSON file(s).'); sys.exit(bool(errors))"
+        "import json,pathlib,sys; excluded={'.git','.venv','venv','node_modules','dist','build','__pycache__','.pytest_cache','.ruff_cache','coverage','htmlcov','generated'}; files=[]; errors=[]; exec('for path in pathlib.Path(\".\").rglob(\"*.json\"):\\n if excluded.intersection(path.parts): continue\\n files.append(path)\\n try:\\n  json.loads(path.read_text(encoding=\"utf-8-sig\"))\\n except (OSError,UnicodeError,json.JSONDecodeError) as error:\\n  errors.append(f\"{path}: {error}\")'); [print(error,file=sys.stderr) for error in errors]; print(f'Checked {len(files)} JSON file(s).'); sys.exit(1 if errors else 0)"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "none"
     },
     {
       "label": "MedOrbits: Full local checks",
       "dependsOrder": "sequence",
       "dependsOn": [
-        "MedOrbits: Python compile check",
+        "MedOrbits: Python version check",
+        "MedOrbits: Python syntax check",
         "MedOrbits: Validate JSON files",
         "MedOrbits: Run Ruff",
-        "MedOrbits: Format Python",
+        "MedOrbits: Check Python formatting",
         "MedOrbits: Run pytest",
         "MedOrbits: Validate repository"
       ],
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": "build"
     }
   ]
 }

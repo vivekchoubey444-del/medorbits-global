@@ -2,22 +2,22 @@
 # =============================================================================
 # MedOrbits -- Ruff Configuration
 # File: /ruff.toml
-# Configuration revision: 2.1.0
+# Configuration revision: 2.2.0
 # Project version: 3.0.0
 # Python: 3.12+
 #
 # Purpose:
 #   Python linting, import sorting, security checks,
-#   modernization and code formatting.
+#   modernization, code quality and formatting.
 #
 # Policy:
-#   Lint and format checks must not modify files unless
-#   an explicit formatting or autofix command is executed.
+#   Check commands must not modify files.
+#   Formatting and autofixes require explicit commands.
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# PROJECT SETTINGS
+# 01. PROJECT SETTINGS
 # -----------------------------------------------------------------------------
 
 target-version = "py312"
@@ -31,7 +31,7 @@ respect-gitignore = true
 # Apply exclusions even to explicitly supplied file paths.
 force-exclude = true
 
-# Project source directories.
+# Python source and tooling directories.
 src = [
     "src",
     "scripts",
@@ -41,7 +41,7 @@ src = [
     "python",
 ]
 
-# Generated, external and environment directories.
+# Generated, external, temporary and environment directories.
 extend-exclude = [
     ".git",
     ".agent-backup",
@@ -54,25 +54,32 @@ extend-exclude = [
     ".ruff_cache",
     ".tox",
     ".nox",
-    "node_modules",
+    ".hypothesis",
+    ".coverage",
     "coverage",
     "htmlcov",
+    "node_modules",
     "dist",
     "build",
     ".next",
     ".nuxt",
     ".wrangler",
     ".cache",
+    ".parcel-cache",
+    ".turbo",
     "vendor",
     "site-packages",
     "third_party",
     "generated",
     "storage/uploads",
+    "storage/tmp",
+    "uploads",
+    "artifacts",
 ]
 
 
 # -----------------------------------------------------------------------------
-# LINTER
+# 02. LINTER
 # -----------------------------------------------------------------------------
 
 [lint]
@@ -82,7 +89,7 @@ extend-exclude = [
 # I: import sorting
 # UP: Python modernization
 # B: bug-prone patterns
-# SIM: simplification
+# SIM: code simplification
 # S: Bandit-derived security checks
 # RUF: Ruff-specific checks
 # PTH: pathlib best practices
@@ -103,24 +110,30 @@ select = [
     "PERF",
 ]
 
-# Line length is enforced by formatting and code review.
+# Formatting handles line wrapping.
+# Keep linting focused on actionable diagnostics.
 ignore = [
     "E501",
 ]
 
+# Do not automatically remove unused imports.
+# Do not automatically rewrite code during lint checks.
+fix = false
+unsafe-fixes = false
+
 
 # -----------------------------------------------------------------------------
-# PER-FILE RULE EXCEPTIONS
+# 03. PER-FILE RULE EXCEPTIONS
 # -----------------------------------------------------------------------------
 
 [lint.per-file-ignores]
 
-# Public package exports and initialization side effects.
+# Public package exports and intentional initialization imports.
 "__init__.py" = [
     "F401",
 ]
 
-# Assertions are permitted in tests.
+# Assertions are permitted in test code.
 "tests/**/*.py" = [
     "S101",
 ]
@@ -133,16 +146,20 @@ ignore = [
     "S101",
 ]
 
+"**/test/**/*.py" = [
+    "S101",
+]
+
 "**/test_*.py" = [
     "S101",
 ]
 
-# Security checks remain enabled for test code.
-# Add further exceptions only when justified.
+# Security checks remain enabled for tests.
+# Add exceptions only when a specific false positive is documented.
 
 
 # -----------------------------------------------------------------------------
-# IMPORT SORTING
+# 04. IMPORT SORTING
 # -----------------------------------------------------------------------------
 
 [lint.isort]
@@ -156,9 +173,12 @@ force-sort-within-sections = true
 force-single-line = false
 split-on-trailing-comma = true
 
+# Keep import sections predictable.
+force-wrap-aliases = true
+
 
 # -----------------------------------------------------------------------------
-# FORMATTER
+# 05. FORMATTER
 # -----------------------------------------------------------------------------
 
 [format]
@@ -170,9 +190,55 @@ line-ending = "lf"
 docstring-code-format = true
 skip-magic-trailing-comma = false
 
-# Formatter checks remain non-destructive when invoked with --check.
+# Preserve existing string quote styles where changing them would
+# create unnecessary diffs.
+quote-style = "double"
+
+# Do not format code blocks inside docstrings unless explicitly enabled.
+docstring-code-format = true
 
 
+# =============================================================================
+# 06. RECOMMENDED COMMANDS
+# =============================================================================
+
+# Non-destructive lint check:
+# python -m ruff check .
+
+# Non-destructive formatting check:
+# python -m ruff format --check .
+
+# Explicit lint autofix:
+# python -m ruff check . --fix
+
+# Explicit formatting:
+# python -m ruff format .
+
+# Inspect available Ruff configuration:
+# python -m ruff check --show-settings .
+
+# Check a specific file:
+# python -m ruff check path/to/file.py
+
+# Check Python 3.12 compatibility:
+# python -m ruff check . --target-version py312
+
+
+# =============================================================================
+# 07. QUALITY POLICY
+# =============================================================================
+
+# 1. Keep Python source compatible with Python 3.12+.
+# 2. Keep line length at 100 characters.
+# 3. Run lint and formatting checks before committing.
+# 4. Do not run autofix commands implicitly in CI.
+# 5. Review security warnings rather than suppressing them globally.
+# 6. Keep per-file exceptions narrow and documented.
+# 7. Keep generated files and third-party code excluded.
+# 8. Review import sorting changes before merging.
+# 9. Run tests after applying formatting or autofixes.
+# 10. Keep Ruff version constraints consistent with requirements-dev.txt.
+#
 # =============================================================================
 # END OF MEDORBITS RUFF CONFIGURATION
 # =============================================================================

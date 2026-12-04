@@ -1,4 +1,3 @@
-
 "use strict";
 
 /**
@@ -11,12 +10,12 @@
  * Module system: ES Modules
  *
  * Features:
- * - Environment configuration
+ * - Environment configuration and validation
  * - Security headers and CORS
  * - Compression and request parsing
- * - Request identification
+ * - Request and correlation identification
  * - API rate limiting
- * - MedOrbits API route registration
+ * - Optional API route registration
  * - Static website and PWA delivery
  * - Health, liveness and readiness endpoints
  * - Centralized error handling
@@ -34,7 +33,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import http from "node:http";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import express from "express";
 import helmet from "helmet";
@@ -54,22 +53,24 @@ const ROUTES_DIR = path.join(ROOT_DIR, "routes");
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const ASSETS_DIR = path.join(ROOT_DIR, "assets");
 
-const NODE_ENV = process.env.NODE_ENV || "development";
-
-const IS_PRODUCTION = NODE_ENV === "production";
-const IS_DEVELOPMENT = NODE_ENV === "development";
-const IS_TEST = NODE_ENV === "test";
-
 // =============================================================================
 // 02. ENVIRONMENT INITIALIZATION
 // =============================================================================
 
-if (!IS_PRODUCTION) {
+const INITIAL_NODE_ENV = process.env.NODE_ENV || "development";
+
+if (INITIAL_NODE_ENV !== "production") {
   dotenv.config({
     path: path.join(ROOT_DIR, ".env"),
     override: false
   });
 }
+
+const NODE_ENV = process.env.NODE_ENV || INITIAL_NODE_ENV;
+
+const IS_PRODUCTION = NODE_ENV === "production";
+const IS_DEVELOPMENT = NODE_ENV === "development";
+const IS_TEST = NODE_ENV === "test";
 
 const PORT = Number.parseInt(process.env.PORT || "3000", 10);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -117,12 +118,15 @@ const TRUST_PROXY_HOPS = Number.parseInt(
   10
 );
 
+const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || "10mb";
+const FORM_BODY_LIMIT = process.env.FORM_BODY_LIMIT || "10mb";
+
 const CORS_ORIGINS = (
   process.env.CORS_ORIGINS ||
   "http://localhost:3000,http://127.0.0.1:3000"
 )
   .split(",")
-  .map(value => value.trim().replace(/\/$/, ""))
+  .map(value => value.trim())
   .filter(Boolean);
 
 const CORS_METHODS = (
@@ -158,6 +162,12 @@ function validateNumber(name, value, minimum, maximum) {
   }
 }
 
+function validateNonEmpty(name, value) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`Invalid configuration: ${name}`);
+  }
+}
+
 validateNumber("PORT", PORT, 1, 65535);
 validateNumber("REQUEST_TIMEOUT_MS", REQUEST_TIMEOUT_MS, 1000, 300000);
 validateNumber("HEADERS_TIMEOUT_MS", HEADERS_TIMEOUT_MS, 1000, 300000);
@@ -167,8 +177,29 @@ validateNumber("RATE_LIMIT_WINDOW_MS", RATE_LIMIT_WINDOW_MS, 1000, 86400000);
 validateNumber("RATE_LIMIT_MAX", RATE_LIMIT_MAX, 1, 1000000);
 validateNumber("TRUST_PROXY_HOPS", TRUST_PROXY_HOPS, 0, 20);
 
-if (!API_PREFIX.startsWith("/") || API_PREFIX.endsWith("/")) {
-  throw new Error("API_PREFIX must start with / and must not end with /.");
+validateNonEmpty("APP_NAME", APP_NAME);
+validateNonEmpty("APP_VERSION", APP_VERSION);
+validateNonEmpty("JSON_BODY_LIMIT", JSON_BODY_LIMIT);
+validateNonEmpty("FORM_BODY_LIMIT", FORM_BODY_LIMIT);
+
+if (!["development", "production", "test"].includes(NODE_ENV)) {
+  throw new Error("NODE_ENV must be development, production or test.");
+}
+
+if (
+  !API_PREFIX.startsWith("/") ||
+  API_PREFIX.endsWith("/") ||
+  API_PREFIX.includes("?") ||
+  API_PREFIX.includes("#") ||
+  API_PREFIX.includes(" ")
+) {
+  throw new Error(
+    "API_PREFIX must be a valid absolute path without a trailing slash."
+  );
+}
+
+if (!CORS_METHODS.length || !CORS_HEADERS.length) {
+  throw new Error("CORS methods and headers cannot be empty.");
 }
 
 if (CORS_CREDENTIALS && CORS_ORIGINS.includes("*")) {
@@ -181,6 +212,31 @@ if (HEADERS_TIMEOUT_MS <= KEEP_ALIVE_TIMEOUT_MS) {
   throw new Error(
     "HEADERS_TIMEOUT_MS must be greater than KEEP_ALIVE_TIMEOUT_MS."
   );
+}
+
+const allowedOrigins = new Set();
+
+for (const configuredOrigin of CORS_ORIGINS) {
+  if (configuredOrigin === "*") {
+    continue;
+  }
+
+  let parsedOrigin;
+
+  try {
+    parsedOrigin = new URL(configuredOrigin);
+  } catch {
+    throw new Error("Invalid CORS origin configuration.");
+  }
+
+  if (
+    !["http:", "https:"].includes(parsedOrigin.protocol) ||
+    parsedOrigin.origin !== configuredOrigin.replace(/\/$/, "")
+  ) {
+    throw new Error("CORS entries must be valid origins without paths.");
+  }
+
+  allowedOrigins.add(parsedOrigin.origin);
 }
 
 // =============================================================================
@@ -197,14 +253,15 @@ function warn(message) {
 
 function logError(message, error) {
   console.error(`[MedOrbits ERROR] ${message}`, {
-    message: error instanceof Error ? error.message : "Unknown error"
+    message: error instanceof Error
+      ? error.message
+      : "Unknown error"
   });
 }
 
 log("Initializing application server.");
 log(`Environment: ${NODE_ENV}`);
 log(`Node.js: ${process.version}`);
-log(`Port: ${PORT}`);
 
 // =============================================================================
 // 05. EXPRESS APPLICATION
@@ -248,8 +305,6 @@ app.use(
 // 07. CORS
 // =============================================================================
 
-const allowedOrigins = new Set(CORS_ORIGINS);
-
 const corsOptions = {
   credentials: CORS_CREDENTIALS,
   methods: CORS_METHODS,
@@ -261,7 +316,23 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    if (allowedOrigins.has(origin.replace(/\/$/, ""))) {
+    if (CORS_ORIGINS.includes("*")) {
+      return callback(null, true);
+    }
+
+    let requestOrigin;
+
+    try {
+      requestOrigin = new URL(origin).origin;
+    } catch {
+      return callback(
+        Object.assign(new Error("Invalid request origin."), {
+          status: 403
+        })
+      );
+    }
+
+    if (allowedOrigins.has(requestOrigin)) {
       return callback(null, true);
     }
 
@@ -292,33 +363,31 @@ app.use(
 // 09. REQUEST IDENTIFICATION
 // =============================================================================
 
+function isValidRequestId(value) {
+  return (
+    typeof value === "string" &&
+    value.length <= 128 &&
+    /^[a-zA-Z0-9._:-]+$/.test(value)
+  );
+}
+
 app.use((req, res, next) => {
   const incomingId = req.get("X-Request-ID");
+  const incomingCorrelationId = req.get("X-Correlation-ID");
 
-  const validId =
-    typeof incomingId === "string" &&
-    incomingId.length <= 128 &&
-    /^[a-zA-Z0-9._:-]+$/.test(incomingId);
-
-  const requestId = validId
+  const requestId = isValidRequestId(incomingId)
     ? incomingId
     : crypto.randomUUID();
 
-  const incomingCorrelationId = req.get("X-Correlation-ID");
-
-  const validCorrelationId =
-    typeof incomingCorrelationId === "string" &&
-    incomingCorrelationId.length <= 128 &&
-    /^[a-zA-Z0-9._:-]+$/.test(incomingCorrelationId);
-
-  req.id = requestId;
-
-  req.correlationId = validCorrelationId
+  const correlationId = isValidRequestId(incomingCorrelationId)
     ? incomingCorrelationId
     : requestId;
 
+  req.id = requestId;
+  req.correlationId = correlationId;
+
   res.setHeader("X-Request-ID", requestId);
-  res.setHeader("X-Correlation-ID", req.correlationId);
+  res.setHeader("X-Correlation-ID", correlationId);
 
   next();
 });
@@ -328,11 +397,15 @@ app.use((req, res, next) => {
 // =============================================================================
 
 app.use((req, res, next) => {
-  if (
-    req.path === "/health" ||
-    req.path === "/health/live" ||
-    req.path === "/live"
-  ) {
+  const healthPaths = new Set([
+    "/health",
+    "/health/live",
+    "/health/ready",
+    "/live",
+    "/ready"
+  ]);
+
+  if (healthPaths.has(req.path)) {
     return next();
   }
 
@@ -340,7 +413,8 @@ app.use((req, res, next) => {
 
   res.on("finish", () => {
     log(
-      `${req.method} ${req.path} ${res.statusCode} ${Date.now() - startedAt}ms ${req.id}`
+      `${req.method} ${req.path} ${res.statusCode} ` +
+      `${Date.now() - startedAt}ms ${req.id}`
     );
   });
 
@@ -353,7 +427,7 @@ app.use((req, res, next) => {
 
 app.use(
   express.json({
-    limit: process.env.JSON_BODY_LIMIT || "10mb",
+    limit: JSON_BODY_LIMIT,
     strict: true
   })
 );
@@ -361,31 +435,13 @@ app.use(
 app.use(
   express.urlencoded({
     extended: true,
-    limit: process.env.FORM_BODY_LIMIT || "10mb",
+    limit: FORM_BODY_LIMIT,
     parameterLimit: 1000
   })
 );
 
 // =============================================================================
-// 12. REQUEST TIMEOUT
-// =============================================================================
-
-app.use((req, res, next) => {
-  req.setTimeout(REQUEST_TIMEOUT_MS, () => {
-    if (!res.headersSent && !res.writableEnded) {
-      res.status(408).json({
-        success: false,
-        error: "Request timeout.",
-        requestId: req.id
-      });
-    }
-  });
-
-  next();
-});
-
-// =============================================================================
-// 13. RATE LIMITING
+// 12. RATE LIMITING
 // =============================================================================
 
 const apiLimiter = rateLimit({
@@ -414,7 +470,7 @@ if (RATE_LIMIT_ENABLED) {
 }
 
 // =============================================================================
-// 14. APPLICATION INFORMATION
+// 13. APPLICATION INFORMATION
 // =============================================================================
 
 app.locals.application = Object.freeze({
@@ -425,7 +481,7 @@ app.locals.application = Object.freeze({
 });
 
 // =============================================================================
-// 15. STATIC FILE DELIVERY
+// 14. STATIC FILE DELIVERY
 // =============================================================================
 
 const staticDirectories = [
@@ -458,7 +514,7 @@ for (const item of staticDirectories) {
 }
 
 // =============================================================================
-// 16. ROOT-LEVEL PUBLIC FILES
+// 15. ROOT-LEVEL PUBLIC FILES
 // =============================================================================
 
 const publicRootFiles = [
@@ -493,7 +549,7 @@ for (const filename of publicRootFiles) {
 }
 
 // =============================================================================
-// 17. ROOT WEBSITE
+// 16. ROOT WEBSITE
 // =============================================================================
 
 app.get("/", (req, res, next) => {
@@ -516,10 +572,10 @@ app.get("/", (req, res, next) => {
 });
 
 // =============================================================================
-// 18. PUBLIC PAGE ROUTES
+// 17. PUBLIC PAGE ROUTES
 // =============================================================================
 
-const allowedPages = [
+const allowedPages = new Set([
   "about.html",
   "courses.html",
   "colleges.html",
@@ -531,12 +587,12 @@ const allowedPages = [
   "sitemap.html",
   "offline.html",
   "request-guidance.html"
-];
+]);
 
 app.get("/:page", (req, res, next) => {
   const page = req.params.page;
 
-  if (!allowedPages.includes(page)) {
+  if (!allowedPages.has(page)) {
     return next();
   }
 
@@ -554,7 +610,7 @@ app.get("/:page", (req, res, next) => {
 });
 
 // =============================================================================
-// 19. API ROOT
+// 18. API ROOT
 // =============================================================================
 
 app.get(API_PREFIX, (req, res) => {
@@ -562,13 +618,12 @@ app.get(API_PREFIX, (req, res) => {
     success: true,
     application: APP_NAME,
     version: APP_VERSION,
-    environment: NODE_ENV,
     message: "MedOrbits API is operational."
   });
 });
 
 // =============================================================================
-// 20. MEDORBITS API ROUTE DEFINITIONS
+// 19. MEDORBITS API ROUTE DEFINITIONS
 // =============================================================================
 
 const routeDefinitions = [
@@ -589,13 +644,14 @@ const routeDefinitions = [
 ];
 
 // =============================================================================
-// 21. ROUTER LOADER
+// 20. ROUTER LOADER
 // =============================================================================
 
 async function loadRouter(filename) {
   const absolutePath = path.resolve(ROUTES_DIR, filename);
+  const expectedPrefix = `${ROUTES_DIR}${path.sep}`;
 
-  if (!absolutePath.startsWith(ROUTES_DIR + path.sep)) {
+  if (!absolutePath.startsWith(expectedPrefix)) {
     throw new Error("Invalid route module path.");
   }
 
@@ -603,13 +659,9 @@ async function loadRouter(filename) {
     return null;
   }
 
-  const imported = await import(
-    new URL(`file://${absolutePath}`).href
-  );
+  const imported = await import(pathToFileURL(absolutePath).href);
 
-  const router =
-    imported.default ||
-    imported.router;
+  const router = imported.default || imported.router;
 
   if (typeof router !== "function") {
     throw new TypeError(
@@ -621,14 +673,18 @@ async function loadRouter(filename) {
 }
 
 // =============================================================================
-// 22. ROUTE REGISTRATION
+// 21. ROUTE REGISTRATION
 // =============================================================================
 
 const mountedRoutes = [];
-
 const skippedRoutes = [];
 
 async function registerRoutes() {
+  if (!fs.existsSync(ROUTES_DIR)) {
+    warn("Routes directory not found. No API route modules will be mounted.");
+    return;
+  }
+
   for (const definition of routeDefinitions) {
     const selectedFile = definition.files.find(filename =>
       fs.existsSync(path.join(ROUTES_DIR, filename))
@@ -640,6 +696,11 @@ async function registerRoutes() {
     }
 
     const router = await loadRouter(selectedFile);
+
+    if (!router) {
+      skippedRoutes.push(definition.prefix);
+      continue;
+    }
 
     app.use(`${API_PREFIX}${definition.prefix}`, router);
 
@@ -663,7 +724,7 @@ async function registerRoutes() {
 }
 
 // =============================================================================
-// 23. HEALTH AND LIVENESS
+// 22. HEALTH AND LIVENESS
 // =============================================================================
 
 function healthResponse(req, res) {
@@ -683,13 +744,10 @@ app.get("/health/live", healthResponse);
 app.get("/live", healthResponse);
 
 // =============================================================================
-// 24. READINESS
+// 23. READINESS
 // =============================================================================
 
-// Database readiness is deliberately not assumed.
-// Implement a real database adapter probe before returning ready.
-
-app.get("/health/ready", (req, res) => {
+function readinessResponse(req, res) {
   res.status(503).json({
     success: false,
     status: "not_ready",
@@ -700,23 +758,17 @@ app.get("/health/ready", (req, res) => {
     requestId: req.id,
     timestamp: new Date().toISOString()
   });
-});
+}
 
-app.get("/ready", (req, res) => {
-  res.status(503).json({
-    success: false,
-    status: "not_ready",
-    message: "Database readiness adapter is not configured.",
-    requestId: req.id
-  });
-});
+app.get("/health/ready", readinessResponse);
+app.get("/ready", readinessResponse);
 
 // =============================================================================
-// 25. API STATUS
+// 24. API STATUS
 // =============================================================================
 
 app.get(`${API_PREFIX}/status`, (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
     application: APP_NAME,
     version: APP_VERSION,
@@ -728,7 +780,7 @@ app.get(`${API_PREFIX}/status`, (req, res) => {
 });
 
 // =============================================================================
-// 26. 404 HANDLER
+// 25. NOT FOUND HANDLER
 // =============================================================================
 
 app.use((req, res) => {
@@ -741,7 +793,7 @@ app.use((req, res) => {
 });
 
 // =============================================================================
-// 27. GLOBAL ERROR HANDLER
+// 26. GLOBAL ERROR HANDLER
 // =============================================================================
 
 app.use((error, req, res, next) => {
@@ -749,7 +801,9 @@ app.use((error, req, res, next) => {
     return next(error);
   }
 
-  const requestedStatus = Number(error.status || error.statusCode);
+  const requestedStatus = Number(
+    error.status || error.statusCode
+  );
 
   const statusCode =
     Number.isInteger(requestedStatus) &&
@@ -758,10 +812,9 @@ app.use((error, req, res, next) => {
       ? requestedStatus
       : 500;
 
-  const safeMessage =
-    statusCode >= 500
-      ? "Internal server error."
-      : error.message || "Request failed.";
+  const safeMessage = statusCode >= 500
+    ? "Internal server error."
+    : error.message || "Request failed.";
 
   console.error("[MedOrbits ERROR]", {
     requestId: req.id,
@@ -779,7 +832,10 @@ app.use((error, req, res, next) => {
     requestId: req.id
   };
 
-  if (IS_DEVELOPMENT && process.env.EXPOSE_ERROR_STACK === "true") {
+  if (
+    IS_DEVELOPMENT &&
+    process.env.EXPOSE_ERROR_STACK === "true"
+  ) {
     response.stack = error.stack;
   }
 
@@ -787,7 +843,7 @@ app.use((error, req, res, next) => {
 });
 
 // =============================================================================
-// 28. HTTP SERVER
+// 27. HTTP SERVER
 // =============================================================================
 
 const server = http.createServer(app);
@@ -797,22 +853,31 @@ server.headersTimeout = HEADERS_TIMEOUT_MS;
 server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
 
 // =============================================================================
-// 29. GRACEFUL SHUTDOWN
+// 28. GRACEFUL SHUTDOWN
 // =============================================================================
 
 let shuttingDown = false;
 
-function shutdown(signal = "SHUTDOWN") {
+function shutdown(signal = "SHUTDOWN", exitCode = 0) {
   if (shuttingDown) {
     return;
   }
 
   shuttingDown = true;
 
+  if (exitCode !== 0) {
+    process.exitCode = exitCode;
+  }
+
   warn(`Received ${signal}. Starting graceful shutdown.`);
 
   const forceExitTimer = setTimeout(() => {
     warn("Graceful shutdown timeout exceeded.");
+
+    if (typeof server.closeAllConnections === "function") {
+      server.closeAllConnections();
+    }
+
     process.exit(1);
   }, SHUTDOWN_TIMEOUT_MS);
 
@@ -833,7 +898,6 @@ function shutdown(signal = "SHUTDOWN") {
     }
 
     log("HTTP server closed successfully.");
-    process.exitCode = 0;
   });
 
   if (typeof server.closeIdleConnections === "function") {
@@ -841,44 +905,47 @@ function shutdown(signal = "SHUTDOWN") {
   }
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+// =============================================================================
+// 29. PROCESS ERROR HANDLING
+// =============================================================================
 
-// =============================================================================
-// 30. PROCESS ERROR HANDLING
-// =============================================================================
+process.on("SIGINT", () => shutdown("SIGINT", 0));
+process.on("SIGTERM", () => shutdown("SIGTERM", 0));
 
 process.on("unhandledRejection", reason => {
   logError(
     "Unhandled promise rejection.",
-    reason instanceof Error ? reason : new Error("Unknown rejection")
+    reason instanceof Error
+      ? reason
+      : new Error("Unknown rejection")
   );
 
-  if (IS_PRODUCTION) {
-    shutdown("UNHANDLED_REJECTION");
-    process.exitCode = 1;
-  }
+  shutdown("UNHANDLED_REJECTION", 1);
 });
 
 process.on("uncaughtException", error => {
   logError("Uncaught exception.", error);
-  process.exitCode = 1;
-  shutdown("UNCAUGHT_EXCEPTION");
+  shutdown("UNCAUGHT_EXCEPTION", 1);
 });
 
 // =============================================================================
-// 31. SERVER STARTUP
+// 30. SERVER STARTUP
 // =============================================================================
 
 async function startServer() {
+  if (server.listening) {
+    return server;
+  }
+
   await registerRoutes();
 
   return new Promise((resolve, reject) => {
-    const onError = error => reject(error);
+    const onError = error => {
+      server.removeListener("listening", onListening);
+      reject(error);
+    };
 
-    server.once("error", onError);
-
-    server.listen(PORT, HOST, () => {
+    const onListening = () => {
       server.removeListener("error", onError);
 
       log("==============================================");
@@ -894,12 +961,17 @@ async function startServer() {
       log("==============================================");
 
       resolve(server);
-    });
+    };
+
+    server.once("error", onError);
+    server.once("listening", onListening);
+
+    server.listen(PORT, HOST);
   });
 }
 
 // =============================================================================
-// 32. BOOTSTRAP
+// 31. BOOTSTRAP
 // =============================================================================
 
 const isMainModule =
@@ -914,7 +986,7 @@ if (isMainModule && !IS_TEST) {
 }
 
 // =============================================================================
-// 33. EXPORTS
+// 32. EXPORTS
 // =============================================================================
 
 export {

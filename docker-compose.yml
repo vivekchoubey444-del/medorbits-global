@@ -1,22 +1,14 @@
+
 # ============================================================
-# MEDORBITS -- HARDENED DOCKER COMPOSE
+# MEDORBITS - HARDENED DOCKER COMPOSE
 # Production-oriented application deployment
 #
-# File: /docker-compose.yml
-#
-# Features:
-#   - Non-root application container
-#   - Read-only root filesystem
-#   - Least-privilege security configuration
-#   - Persistent private, temporary, and log storage
-#   - Health checks and graceful shutdown
-#   - Resource and process limits
-#   - Rotating container logs
-#   - Explicit environment configuration
-#   - Localhost-only published port by default
-#   - No automatic database migrations
-#   - No automatic image publishing
-#   - No destructive volume cleanup
+# Requirements:
+#   - Docker Engine with Docker Compose v2
+#   - Root Dockerfile
+#   - Non-root application user in Dockerfile
+#   - Application health endpoint: GET /health
+#   - External PostgreSQL database, if required by the app
 #
 # Commands:
 #   docker compose config -q
@@ -27,19 +19,24 @@
 #   docker compose stop
 #   docker compose down
 #
-# IMPORTANT:
-#   Save the supplied production Dockerfile as /Dockerfile.
-#   Configure SESSION_SECRET before starting Compose.
+# NOTE:
+#   Ordinary "docker compose down" preserves named volumes.
+#   Never use "down -v" unless permanent data deletion is intended.
 # ============================================================
+
 name: medorbits
+
 services:
   app:
     image: medorbits:local
+
     build:
       context: .
       dockerfile: Dockerfile
+
     init: true
     restart: unless-stopped
+
     # --------------------------------------------------------
     # Runtime environment
     # --------------------------------------------------------
@@ -48,36 +45,45 @@ services:
       HOST: "0.0.0.0"
       PORT: "3000"
       API_PREFIX: "/api/v1"
-      # Required application secret.
-      # Supply it through the deployment environment or .env.
-      SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET before starting}"
-      # PostgreSQL configuration.
-      # Leave DATABASE_URL unset only if your application
-      # does not require it or uses another configuration.
+
+      APP_URL: "${APP_URL:-https://medorbits.in}"
+      APP_VERSION: "${APP_VERSION:-1.0.0}"
+
+      # Required session secret.
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be configured}"
+
+      # Database connection.
+      # Set DATABASE_URL in the deployment environment.
       DATABASE_URL: "${DATABASE_URL:-}"
-      # Match these settings to the actual application code.
-      DATABASE_SSL: "${DATABASE_SSL:-false}"
-      # Logging
+      DATABASE_SSL: "${DATABASE_SSL:-true}"
+
+      # Independent authentication secrets.
+      JWT_SECRET: "${JWT_SECRET:-}"
+      JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET:-}"
+
+      # CORS configuration.
+      CORS_ORIGINS: "${CORS_ORIGINS:-https://medorbits.in}"
+
+      # Logging.
       LOG_LEVEL: "${LOG_LEVEL:-info}"
-      # Optional integration credentials.
-      # Set these only when required by your application.
+
+      # AI integration.
       AI_API_KEY: "${AI_API_KEY:-}"
       AI_API_URL: "${AI_API_URL:-}"
       AI_MODEL: "${AI_MODEL:-}"
+
     # --------------------------------------------------------
     # Network exposure
     # --------------------------------------------------------
     ports:
-      # Safe default for a reverse proxy on the same host.
-      # For a different containerized proxy, use a shared
-      # Docker network and avoid publishing the app port.
-      - name: medorbits-http
-        target: 3000
+      - target: 3000
         published: "${APP_PORT:-3000}"
         host_ip: "${APP_BIND_ADDRESS:-127.0.0.1}"
         protocol: tcp
+
     expose:
       - "3000"
+
     # --------------------------------------------------------
     # Persistent application storage
     # --------------------------------------------------------
@@ -85,50 +91,54 @@ services:
       - type: volume
         source: app_private
         target: /app/storage/private
-        volume:
-          nocopy: false
+
       - type: volume
         source: app_temporary
         target: /app/storage/temporary
-        volume:
-          nocopy: false
+
       - type: volume
         source: app_logs
         target: /app/storage/logs
-        volume:
-          nocopy: false
+
     # --------------------------------------------------------
     # Container hardening
     # --------------------------------------------------------
     read_only: true
+
     security_opt:
       - no-new-privileges:true
+
     cap_drop:
       - ALL
-    # Temporary writable space for Node.js and dependencies
-    # that need /tmp. UID/GID 1000 matches the standard node
-    # user in the supplied official Node Alpine image.
+
+    # Writable temporary filesystem.
+    # mode 1777 allows standard temporary-directory behavior.
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m,uid=1000,gid=1000,mode=1770
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+
     # --------------------------------------------------------
     # Resource limits
-    # Tune after measuring actual application usage.
     # --------------------------------------------------------
     mem_limit: 512m
+    mem_reservation: 128m
     cpus: 1.0
     pids_limit: 200
+
     ulimits:
       nofile:
         soft: 4096
         hard: 8192
+
     # --------------------------------------------------------
     # Graceful shutdown
     # --------------------------------------------------------
     stop_signal: SIGTERM
     stop_grace_period: 30s
+
     # --------------------------------------------------------
     # Health monitoring
     # Requires GET /health to return HTTP 2xx.
+    # Node.js 20+ provides fetch and AbortSignal.timeout.
     # --------------------------------------------------------
     healthcheck:
       test:
@@ -137,46 +147,50 @@ services:
         - -e
         - >-
           fetch('http://127.0.0.1:3000/health',
-          { signal: AbortSignal.timeout(4000) })
-          .then(response => process.exit(response.ok ? 0 : 1))
+          {signal: AbortSignal.timeout(4000)})
+          .then(r => process.exit(r.ok ? 0 : 1))
           .catch(() => process.exit(1))
+
       interval: 30s
       timeout: 5s
-      start_period: 30s
+      start_period: 40s
       retries: 3
+
     # --------------------------------------------------------
-    # Bounded container logs
-    # Application logs written to /app/storage/logs are
-    # separate and need their own rotation policy.
+    # Container log rotation
     # --------------------------------------------------------
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "5"
+
     # --------------------------------------------------------
-    # Networking
-    # User-defined bridge permits normal outbound connections.
-    # Avoid internal: true unless outbound access is unnecessary.
+    # Network
     # --------------------------------------------------------
     networks:
       - medorbits_network
-    # Avoid container_name so future replicas can be created.
+
 # ============================================================
 # Named volumes
-# Persistent data survives ordinary container recreation.
-# Back up important data before any volume-management action.
+# Persistent across ordinary container recreation.
+# Back up important data regularly.
 # ============================================================
+
 volumes:
   app_private:
     name: medorbits_private_data
+
   app_temporary:
     name: medorbits_temporary_data
+
   app_logs:
     name: medorbits_application_logs
+
 # ============================================================
 # Application network
 # ============================================================
+
 networks:
   medorbits_network:
     name: medorbits_network

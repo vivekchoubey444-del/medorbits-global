@@ -1,18 +1,21 @@
+
 {
-  "MedOrbits premium section": {
+  "MedOrbits Premium Section": {
     "prefix": "mo-section",
+    "scope": "css,scss",
     "body": [
       ".${1:content-section} {",
       "  position: relative;",
       "  isolation: isolate;",
       "  overflow: hidden;",
+      "  box-sizing: border-box;",
+      "  padding: clamp(20px, 4vw, 40px);",
+      "  color: var(--text-color, #f2eee6);",
       "  background: linear-gradient(135deg, #101f38 0%, #192d4a 52%, #302844 100%);",
       "  border: 1px solid var(--border-color, rgba(201, 166, 107, 0.32));",
       "  border-radius: 24px;",
-      "  padding: clamp(20px, 4vw, 40px);",
-      "  color: var(--text-color, #f2eee6);",
       "  box-shadow: 0 18px 48px rgba(3, 12, 27, 0.22);",
-      "  transition: border-color 250ms ease, box-shadow 250ms ease, transform 250ms ease;",
+      "  transition: border-color 250ms ease, box-shadow 250ms ease;",
       "}",
       "",
       ".${1:content-section}::before {",
@@ -24,9 +27,11 @@
       "  background: radial-gradient(circle at 85% 15%, rgba(201, 166, 107, 0.16), transparent 38%);",
       "}",
       "",
-      ".${1:content-section}:hover {",
-      "  border-color: var(--accent-color, #c9a66b);",
-      "  box-shadow: 0 24px 56px rgba(3, 12, 27, 0.3);",
+      "@media (hover: hover) and (pointer: fine) {",
+      "  .${1:content-section}:hover {",
+      "    border-color: var(--accent-color, #c9a66b);",
+      "    box-shadow: 0 24px 56px rgba(3, 12, 27, 0.3);",
+      "  }",
       "}",
       "",
       ".${1:content-section}:focus-within {",
@@ -44,12 +49,22 @@
       "    to { opacity: 1; transform: translateY(0); }",
       "  }",
       "}",
+      "",
+      "@media (prefers-reduced-motion: reduce) {",
+      "  .${1:content-section} {",
+      "    animation: none;",
+      "    transition: none;",
+      "    scroll-behavior: auto;",
+      "  }",
+      "}",
       "$0"
     ],
-    "description": "Premium MedOrbits sapphire section with champagne accents, subtle motion, hover and focus states"
+    "description": "Premium MedOrbits sapphire section with champagne accents, focus styling and reduced-motion support"
   },
-  "MedOrbits responsive grid": {
+
+  "MedOrbits Responsive Grid": {
     "prefix": "mo-grid",
+    "scope": "css,scss",
     "body": [
       ".${1:content-grid} {",
       "  display: grid;",
@@ -69,10 +84,12 @@
       "}",
       "$0"
     ],
-    "description": "Responsive MedOrbits grid with flexible columns and mobile spacing"
+    "description": "Responsive MedOrbits grid with flexible columns, equal-height alignment and mobile spacing"
   },
-  "MedOrbits animated hero": {
+
+  "MedOrbits Animated Hero": {
     "prefix": "mo-hero",
+    "scope": "css,scss",
     "body": [
       ".${1:premium-hero} {",
       "  position: relative;",
@@ -80,12 +97,13 @@
       "  overflow: hidden;",
       "  display: grid;",
       "  align-items: center;",
+      "  box-sizing: border-box;",
       "  min-height: clamp(320px, 52vw, 620px);",
       "  padding: clamp(28px, 6vw, 76px);",
-      "  border: 1px solid rgba(201, 166, 107, 0.28);",
-      "  border-radius: clamp(20px, 3vw, 32px);",
       "  color: #f5f0e7;",
       "  background: linear-gradient(120deg, #071426, #12365b 55%, #29243f);",
+      "  border: 1px solid rgba(201, 166, 107, 0.28);",
+      "  border-radius: clamp(20px, 3vw, 32px);",
       "}",
       "",
       ".${1:premium-hero}::before {",
@@ -113,14 +131,24 @@
       "    to { transform: translate3d(8%, 3%, 0) scale(1.12); }",
       "  }",
       "}",
+      "",
+      "@media (prefers-reduced-motion: reduce) {",
+      "  .${1:premium-hero}::before {",
+      "    animation: none;",
+      "    transform: none;",
+      "  }",
+      "}",
       "$0"
     ],
     "description": "Responsive sapphire-blue hero with animated ambient glow and reduced-motion support"
   },
-  "MedOrbits premium card": {
+
+  "MedOrbits Premium Card": {
     "prefix": "mo-card",
+    "scope": "css,scss",
     "body": [
       ".${1:premium-card} {",
+      "  box-sizing: border-box;",
       "  min-width: 0;",
       "  height: 100%;",
       "  padding: clamp(18px, 3vw, 28px);",
@@ -132,10 +160,12 @@
       "  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;",
       "}",
       "",
-      ".${1:premium-card}:hover {",
-      "  transform: translateY(-4px);",
-      "  border-color: rgba(201, 166, 107, 0.65);",
-      "  box-shadow: 0 18px 38px rgba(2, 12, 27, 0.25);",
+      "@media (hover: hover) and (pointer: fine) {",
+      "  .${1:premium-card}:hover {",
+      "    transform: translateY(-4px);",
+      "    border-color: rgba(201, 166, 107, 0.65);",
+      "    box-shadow: 0 18px 38px rgba(2, 12, 27, 0.25);",
+      "  }",
       "}",
       "",
       "@media (prefers-reduced-motion: reduce) {",
@@ -149,6 +179,6 @@
       "}",
       "$0"
     ],
-    "description": "Premium dark card with champagne borders, responsive sizing and accessible motion handling"
+    "description": "Premium sapphire card with champagne borders, responsive sizing and accessible hover behavior"
   }
 }

@@ -11,6 +11,7 @@
 #
 # Policy:
 #   Use a virtual environment.
+#   Keep direct dependencies here.
 #   Pin tested versions in a separate lock file for reproducible builds.
 # =============================================================================
 
@@ -128,7 +129,7 @@ requests>=2.32,<3.0
 # Dependency vulnerability audit:
 # python -m pip_audit
 
-# Validate package metadata:
+# Validate installed dependency consistency:
 # python -m pip check
 
 
@@ -146,7 +147,10 @@ requests>=2.32,<3.0
 # 8. Keep optional integrations optional.
 # 9. Review pip-audit findings before deployment.
 # 10. Keep production and development dependencies separate.
-#
+# 11. Keep this file limited to direct repository-tooling dependencies.
+# 12. Record the Python version used to generate the dependency lock file.
+
+
 # =============================================================================
 # END OF MEDORBITS PYTHON DEPENDENCIES
 # =============================================================================

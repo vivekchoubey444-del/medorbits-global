@@ -1,42 +1,75 @@
-BSD 3-Clause License
+
+BSD 3-CLAUSE LICENSE
+====================
 
 Copyright (c) 2026, MedOrbits
 All rights reserved.
 
+
+PERMITTED USES
+--------------
+
 Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
+modification, are permitted provided that the following conditions
+are met:
 
-1. Redistributions of source code must retain the above copyright notice,
-    this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright notice,
-    this list of conditions and the following disclaimer in the documentation
-    and/or other materials provided with the distribution.
-3. Neither the name of MedOrbits nor the names of its contributors may be used
-    to endorse or promote products derived from this software without specific
-    prior written permission.
+1. Source Code Redistributions
 
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-POSSIBILITY OF SUCH DAMAGE.
+   Redistributions of source code must retain the above copyright
+   notice, this list of conditions, and the following disclaimer.
 
-THIRD-PARTY COMPONENTS
+2. Binary Redistributions
 
-This license applies only to the portions of the project owned by MedOrbits.
-Third-party software, libraries, frameworks, fonts, images, icons, datasets,
-documentation, and other externally sourced materials remain subject to their
-respective copyright notices, licenses, and terms of use.
+   Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions, and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
 
-Redistributions must preserve and include all applicable third-party license
-texts, copyright notices, attribution requirements, and other notices.
+3. No Unauthorized Endorsement
 
-Nothing in this license grants ownership of, or additional rights to,
-third-party materials beyond the permissions granted by their respective
-licenses.
+   Neither the name "MedOrbits" nor the names of its contributors may
+   be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+
+DISCLAIMER OF WARRANTY AND LIABILITY
+------------------------------------
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+FOR A PARTICULAR PURPOSE, ARE DISCLAIMED.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+OR BUSINESS INTERRUPTION), HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE), ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+
+THIRD-PARTY COMPONENTS AND MATERIALS
+------------------------------------
+
+This license applies exclusively to the portions of the project
+owned by MedOrbits.
+
+Third-party software, libraries, frameworks, fonts, images, icons,
+datasets, documentation, and other externally sourced materials
+remain subject to their respective copyright notices, licenses,
+and terms of use.
+
+Redistributions must preserve and include all applicable third-party
+license texts, copyright notices, attribution requirements, and
+other legally required notices.
+
+Nothing in this license grants ownership of, or additional rights
+to, third-party materials beyond the permissions granted under
+their respective licenses.
+
+
+END OF LICENSE
+==============

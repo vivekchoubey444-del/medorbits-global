@@ -1,337 +1,314 @@
 
 # ==============================================================================
-# MedOrbits -- Docker Build Context Exclusions
+# MedOrbits | Docker Build Context Exclusions
+# ==============================================================================
 # File: /.dockerignore
-# Release: 3.1.0
+# Project: MedOrbits
+# Version: 3.0.2
+# Configuration Revision: 1.0.0
+# Runtime: Node.js >= 22.0.0
+# Deployment: Render
 #
-# Purpose:
-#   Reduce Docker build-context size, prevent accidental inclusion of local
-#   secrets and development artifacts, and preserve production build inputs.
+# PURPOSE
+#   Reduce Docker build context size, prevent accidental secret exposure,
+#   and exclude unnecessary development and runtime artifacts.
 #
-# Security:
-#   - Never pass production secrets through the Docker build context.
-#   - Use BuildKit secret mounts for build-time credentials.
-#   - Use runtime secret management for production credentials.
-#   - Review Dockerfile COPY/ADD instructions and final image contents.
-#   - This file does not replace .gitignore, secret scanning, dependency
-#     auditing, or container image scanning.
-#
-# IMPORTANT:
-#   Patterns are evaluated relative to the build-context root.
-#   Negation rules cannot re-include files beneath excluded parent directories
-#   unless those parent directories are also made available.
+# SECURITY POLICY
+#   - Never send environment secrets into Docker build context.
+#   - Never include private applicant documents.
+#   - Never include local database files or credentials.
+#   - Never copy host node_modules into the container.
+#   - Preserve production application source and required configuration.
 # ==============================================================================
 
-# ------------------------------------------------------------------------------
-# 1. Version control metadata
-# ------------------------------------------------------------------------------
+
+# ==============================================================================
+# 01. GIT AND VERSION CONTROL
+# ==============================================================================
 
 .git
 .git/**
 .gitignore
 .gitattributes
 .gitmodules
-.gitkeep
-
-# ------------------------------------------------------------------------------
-# 2. Repository governance and development tooling
-# ------------------------------------------------------------------------------
 
 .github
 .github/**
-.vscode
-.vscode/**
-.idea
-.idea/**
-.history
-.history/**
 
-tools/repository-reports
-tools/repository-reports/**
+.gitlab
+.gitlab/**
 
-# ------------------------------------------------------------------------------
-# 3. Environment files and local configuration
-# ------------------------------------------------------------------------------
+.svn
+.hg
+
+
+# ==============================================================================
+# 02. ENVIRONMENT FILES AND SECRETS
+# ==============================================================================
 
 .env
 .env.*
-**/.env
-**/.env.*
-
-# Retain explicitly approved non-secret templates.
 !.env.example
-!.env.sample
-!.env.template
-!**/.env.example
-!**/.env.sample
-!**/.env.template
+!.env.test.example
 
-# Local package-manager credentials and overrides.
-.npmrc.local
-.npmrc.dev
-.npmrc.secret
-.npmrc.auth
-**/.npmrc.local
-**/.npmrc.dev
-**/.npmrc.secret
-**/.npmrc.auth
+secrets/
+private/
+certificates/
 
-# ------------------------------------------------------------------------------
-# 4. Private keys, certificates, and secret files
-# ------------------------------------------------------------------------------
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
 
-**/*.pem
-**/*.key
-**/*.p12
-**/*.pfx
-**/*.crt
-**/*.cer
-**/*.der
-**/*.jks
-**/*.keystore
+*.secret
+*.credentials
+credentials.json
+service-account.json
 
-**/id_rsa
-**/id_rsa.*
-**/id_ed25519
-**/id_ed25519.*
-**/id_ecdsa
-**/id_ecdsa.*
+# Never include real environment files or credentials in an image.
 
-**/*_private_key*
-**/*-private-key*
 
-**/credentials.json
-**/service-account*.json
-**/*service-account*.json
-**/secrets.json
-**/secrets.yaml
-**/secrets.yml
-**/secret.env
-**/credentials.env
-
-# Review application configuration files for embedded credentials.
-# Do not broadly exclude source files containing words such as "token",
-# "secret", "password", or "credential".
-
-# ------------------------------------------------------------------------------
-# 5. Dependencies and package-manager caches
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 03. NODE.JS DEPENDENCIES AND PACKAGE CACHE
+# ==============================================================================
 
 node_modules
 **/node_modules
 
-.npm
-.npm/**
-.pnpm-store
-.pnpm-store/**
-.yarn/cache
-.yarn/unplugged
-.yarn/install-state.gz
-.yarn/build-state.yml
+.npm/
+npm-cache/
+.npmrc.local
 
-.pnp.*
-**/.pnp.*
+# Keep package.json and package-lock.json.
+# Do not exclude the lockfile needed for reproducible installation.
 
-# ------------------------------------------------------------------------------
-# 6. Logs, temporary files, and process artifacts
-# ------------------------------------------------------------------------------
 
+# ==============================================================================
+# 04. PYTHON VIRTUAL ENVIRONMENTS AND CACHE
+# ==============================================================================
+
+.venv/
+venv/
+ENV/
+env/
+
+__pycache__/
+**/__pycache__/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+*.pyc
+*.pyo
+*.pyd
+
+.python-version.local
+
+
+# ==============================================================================
+# 05. BUILD OUTPUT AND DISTRIBUTION
+# ==============================================================================
+
+dist/
+build/
+coverage/
+htmlcov/
+
+.next/
+.nuxt/
+.output/
+.turbo/
+.cache/
+.parcel-cache/
+.vite/
+
+release/
+releases/
+
+*.map
+
+
+# ==============================================================================
+# 06. TEST OUTPUT AND REPORTS
+# ==============================================================================
+
+reports/
+test-results/
+playwright-report/
+storybook-static/
+
+.nyc_output/
+.junit/
+
+*.lcov
+coverage.xml
+junit.xml
+
+# Preserve test source only if required by the production image.
+# Normally, production images should not contain test suites.
+
+
+# ==============================================================================
+# 07. PRIVATE STORAGE AND USER UPLOADS
+# ==============================================================================
+
+storage/uploads/
+storage/tmp/
+storage/temp/
+storage/backups/
+
+uploads/
+private-uploads/
+user-uploads/
+
+*.upload
+*.part
+
+# Never bake applicant documents or user uploads into an image.
+# Use persistent or external private storage.
+
+
+# ==============================================================================
+# 08. LOGS AND RUNTIME ARTIFACTS
+# ==============================================================================
+
+logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-logs
-**/logs
-tmp
-**/tmp
-temp
-**/temp
-
-*.tmp
-*.temp
-*.swp
-*.swo
 *.pid
 *.seed
-*~
 
-# ------------------------------------------------------------------------------
-# 7. Operating-system and editor artifacts
-# ------------------------------------------------------------------------------
+tmp/
+temp/
+temporary/
 
-.DS_Store
-**/.DS_Store
-Thumbs.db
-**/Thumbs.db
-desktop.ini
-**/desktop.ini
-
-# ------------------------------------------------------------------------------
-# 8. Test reports and coverage
-# ------------------------------------------------------------------------------
-
-coverage
-**/coverage
-.nyc_output
-**/.nyc_output
-
-playwright-report
-**/playwright-report
-test-results
-**/test-results
-__screenshots__
-**/__screenshots__
-
-.vitest
-**/.vitest
-.jest
-**/.jest
-
-# ------------------------------------------------------------------------------
-# 9. Tool caches and generated local state
-# ------------------------------------------------------------------------------
-
-.cache
-**/.cache
-.parcel-cache
-**/.parcel-cache
-.eslintcache
-**/.eslintcache
-.stylelintcache
-**/.stylelintcache
-.turbo
-**/.turbo
-
-.webpack
-**/.webpack
-.sass-cache
-**/.sass-cache
-
-# ------------------------------------------------------------------------------
-# 10. Build output
-#
-# Keep prebuilt assets available by default.
-# Enable these exclusions only if the Dockerfile builds from source.
-# ------------------------------------------------------------------------------
-
-# dist
-# **/dist
-# build
-# **/build
-# .next
-# **/.next
-# out
-# **/out
-# .output
-# **/.output
-
-# ------------------------------------------------------------------------------
-# 11. Python environments and generated artifacts
-# ------------------------------------------------------------------------------
-
-.venv
-**/.venv
-venv
-**/venv
-env
-**/env
-
-__pycache__
-**/__pycache__
-*.py[cod]
-*$py.class
-
-.pytest_cache
-**/.pytest_cache
-.mypy_cache
-**/.mypy_cache
-.ruff_cache
-**/.ruff_cache
-.tox
-**/.tox
-.nox
-**/.nox
-htmlcov
-**/htmlcov
-
-# ------------------------------------------------------------------------------
-# 12. Local databases, dumps, and runtime data
-# ------------------------------------------------------------------------------
-
+dump.rdb
+*.dump
+*.sql.gz
 *.sqlite
 *.sqlite3
 *.db
-*.db-journal
-*.dump
-*.sql.gz
-*.backup.sql
-*.dump.sql
 
-# Exclude only if these are runtime-generated and not build inputs.
-storage
-**/storage
-uploads
-**/uploads
+# Do not include local database dumps or runtime state.
 
-# ------------------------------------------------------------------------------
-# 13. Backups and recovery files
-# ------------------------------------------------------------------------------
 
-*.bak
-*.backup
-*.old
-*.orig
-*.rej
+# ==============================================================================
+# 09. EDITOR AND OPERATING SYSTEM FILES
+# ==============================================================================
+
+.idea/
+.vscode/
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
 *.swp
 *.swo
-*~
+*.bak
+*.tmp
 
-# ------------------------------------------------------------------------------
-# 14. Optional documentation exclusions
-#
-# Uncomment only when documentation is not needed by the Docker build.
-# ------------------------------------------------------------------------------
 
-# CONTRIBUTING.md
-# CODE_OF_CONDUCT.md
-# SECURITY.md
-# SUPPORT.md
-# CHANGELOG.md
-# docs
-# **/docs
+# ==============================================================================
+# 10. DOCUMENTATION AND DEVELOPMENT NOTES
+# ==============================================================================
 
-# ------------------------------------------------------------------------------
-# 15. Local Docker overrides
-# ------------------------------------------------------------------------------
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+CHANGELOG.md
+SECURITY.md
+
+docs/development/
+docs/internal/
+documentation/development/
+
+*.drawio
+*.psd
+*.ai
+
+# Keep production documentation if the application serves it.
+
+
+# ==============================================================================
+# 11. LOCAL TOOLING AND CONFIGURATION
+# ==============================================================================
+
+.editorconfig
+.eslintignore
+.prettierignore
+
+mypy.ini
+ruff.toml
+pytest.ini
+
+vitest.config.*
+jest.config.*
+
+*.local
+*.development.local
+
+
+# ==============================================================================
+# 12. GENERATED AND THIRD-PARTY ASSETS
+# ==============================================================================
+
+generated/
+**/generated/
+
+vendor/
+**/vendor/
+
+public/vendor/
+public/libs/
+public/third-party/
+
+assets/vendor/
+assets/libs/
+assets/third-party/
+
+*.min.js
+*.min.css
+
+# Include third-party runtime assets only when the application
+# actually requires them in production.
+
+
+# ==============================================================================
+# 13. DOCKER DEVELOPMENT FILES
+# ==============================================================================
 
 docker-compose.override.yml
-docker-compose.override.yaml
-compose.override.yml
-compose.override.yaml
+docker-compose.dev.yml
 
-# ------------------------------------------------------------------------------
-# 16. Archives and unrelated binary artifacts
-# ------------------------------------------------------------------------------
+Dockerfile.dev
+Dockerfile.test
+
+.docker/
+.dockerignore.local
+
+
+# ==============================================================================
+# 14. BACKUP AND ARCHIVE FILES
+# ==============================================================================
+
+backup/
+backups/
+
+*.bak
+*.old
+*.orig
 
 *.zip
 *.tar
 *.tar.gz
 *.tgz
 *.7z
-*.rar
 
-# ------------------------------------------------------------------------------
-# 17. Preserve required production build inputs
-#
-# Do not add broad exclusions for:
-#   - Dockerfile and Dockerfile.*
-#   - package.json and active lockfiles
-#   - required application source files
-#   - required public assets, fonts, and images
-#   - build configuration and schemas
-#   - required Python dependency manifests
-#
-# Verify the actual build context against every Dockerfile.
+# Do not package local backups or archives into production images.
+
+
+# ==============================================================================
+# 15. END OF MEDORBITS DOCKERIGNORE
 # ==============================================================================

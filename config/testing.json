@@ -1,75 +1,180 @@
 
 {
+  "$schema": "./env.schema.json",
+  "environment": "test",
+
+  "app": {
+    "name": "MedOrbits",
+    "description": "MedOrbits automated testing environment",
+    "url": "http://localhost",
+    "version": "test",
+    "trustProxy": false
+  },
+
   "server": {
     "host": "127.0.0.1",
     "port": 0,
-    "trustProxy": 0,
     "requestTimeoutMs": 10000,
     "headersTimeoutMs": 12000,
-    "keepAliveTimeoutMs": 1000
+    "keepAliveTimeoutMs": 1000,
+    "shutdownTimeoutMs": 3000
   },
-  "cors": {
-    "allowedOrigins": [],
-    "allowCredentials": false,
-    "methods": [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS"
+
+  "database": {
+    "client": "postgresql",
+    "connectionEnv": "TEST_DATABASE_URL",
+    "ssl": {
+      "enabled": false,
+      "rejectUnauthorized": true
+    },
+    "pool": {
+      "min": 0,
+      "max": 2,
+      "idleTimeoutMillis": 1000,
+      "connectionTimeoutMillis": 5000
+    },
+    "migrations": {
+      "runOnStartup": false
+    },
+    "resetBeforeTests": false,
+    "allowDestructiveOperations": false
+  },
+
+  "security": {
+    "trustProxy": false,
+    "helmet": {
+      "enabled": true,
+      "contentSecurityPolicy": true,
+      "crossOriginEmbedderPolicy": false
+    },
+    "cors": {
+      "enabled": true,
+      "credentials": true,
+      "origins": [
+        "http://localhost",
+        "http://127.0.0.1"
+      ]
+    },
+    "rateLimit": {
+      "enabled": false,
+      "windowMs": 60000,
+      "maxRequests": 1000
+    },
+    "session": {
+      "secretEnv": "TEST_SESSION_SECRET",
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "lax",
+      "resave": false,
+      "saveUninitialized": false
+    },
+    "jwt": {
+      "accessSecretEnv": "TEST_JWT_SECRET",
+      "refreshSecretEnv": "TEST_JWT_REFRESH_SECRET",
+      "expiresIn": "5m",
+      "refreshExpiresIn": "15m"
+    },
+    "password": {
+      "minLength": 8,
+      "requireStrongPassword": false
+    },
+    "exposeStackTraces": true,
+    "hideServerDetails": false
+  },
+
+  "logging": {
+    "level": "error",
+    "format": "json",
+    "includeTimestamp": true,
+    "includeRequestId": true,
+    "redactSensitiveFields": true,
+    "sensitiveFields": [
+      "password",
+      "token",
+      "accessToken",
+      "refreshToken",
+      "secret",
+      "authorization",
+      "cookie",
+      "apiKey",
+      "paymentDetails"
     ]
   },
-  "rateLimit": {
+
+  "uploads": {
+    "enabled": true,
+    "maxFileSizeMb": 2,
+    "maxFiles": 5,
+    "allowedExtensions": [
+      ".pdf",
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp"
+    ],
+    "scanUploads": false,
+    "storeOutsidePublicDirectory": true,
+    "temporaryDirectory": "tmp/test-uploads"
+  },
+
+  "storage": {
+    "provider": "local",
+    "directory": "tmp/test-storage",
+    "privateByDefault": true
+  },
+
+  "email": {
+    "enabled": true,
+    "provider": "test",
+    "deliveryMode": "capture",
+    "captureDirectory": "tmp/test-emails",
+    "sendRealEmails": false
+  },
+
+  "payments": {
     "enabled": false,
-    "windowMs": 900000,
-    "max": 1000,
-    "standardHeaders": false,
-    "legacyHeaders": false
+    "provider": "mock",
+    "currency": "INR",
+    "simulateSuccess": true,
+    "verifyWebhookSignatures": true
   },
-  "database": {
-    "connectionLimit": 2,
-    "connectTimeoutMs": 5000,
-    "acquireTimeoutMs": 5000,
-    "idleTimeoutMs": 1000,
-    "synchronize": false,
-    "migrationsRun": false,
-    "dropSchema": false
+
+  "ai": {
+    "enabled": false,
+    "timeoutMs": 3000,
+    "maxRetries": 0,
+    "useMockResponses": true
   },
-  "session": {
-    "ttlMs": 3600000,
-    "secure": false,
-    "httpOnly": true,
-    "sameSite": "lax",
-    "resave": false,
-    "saveUninitialized": false
+
+  "cache": {
+    "enabled": false,
+    "provider": "memory",
+    "defaultTtlSeconds": 10
   },
+
   "features": {
-    "ai": false,
-    "email": false,
-    "payments": false,
-    "externalStorage": false,
-    "analytics": false
+    "maintenanceMode": false,
+    "debugMode": true,
+    "publicRegistration": true,
+    "emailVerification": false,
+    "documentUploads": true,
+    "paymentProcessing": false,
+    "aiAssistance": false
   },
-  "security": {
-    "forceHttps": false,
-    "helmet": true,
-    "disablePoweredBy": true,
-    "rejectInvalidHost": true
-  },
-  "logging": {
-    "level": "silent",
-    "format": "json",
-    "redactSensitiveFields": true
-  },
+
   "testing": {
     "enabled": true,
+    "failOnConsoleError": true,
+    "failOnUnhandledRejection": true,
+    "cleanupTemporaryFiles": true,
     "mockExternalServices": true,
-    "allowRealPayments": false,
-    "allowRealEmails": false,
     "allowProductionDatabase": false,
-    "cleanupAfterTests": true
+    "allowProductionPayments": false
   },
-  "environment": "test",
-  "_note": "Isolated non-secret test defaults. Use dedicated test databases and test credentials. Never connect automated tests to production services. Security and testing flags require explicit implementation."
+
+  "monitoring": {
+    "healthCheck": true,
+    "readinessCheck": true,
+    "metrics": false
+  }
 }

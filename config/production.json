@@ -1,62 +1,173 @@
 
 {
+  "$schema": "./env.schema.json",
+  "environment": "production",
+
+  "app": {
+    "name": "MedOrbits",
+    "description": "MedOrbits Education and Admission Consultancy Platform",
+    "url": "${APP_URL}",
+    "version": "${APP_VERSION}",
+    "trustProxy": true
+  },
+
   "server": {
     "host": "0.0.0.0",
-    "port": 3000,
-    "trustProxy": 1,
+    "port": "${PORT}",
     "requestTimeoutMs": 30000,
     "headersTimeoutMs": 35000,
-    "keepAliveTimeoutMs": 5000
+    "keepAliveTimeoutMs": 5000,
+    "shutdownTimeoutMs": 10000
   },
-  "cors": {
-    "allowedOrigins": [
-      "https://medorbits.in",
-      "https://www.medorbits.in"
-    ],
-    "allowCredentials": false,
-    "methods": [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS"
-    ]
-  },
-  "rateLimit": {
-    "windowMs": 900000,
-    "max": 200,
-    "standardHeaders": true,
-    "legacyHeaders": false
-  },
+
   "database": {
-    "connectionLimit": 10,
-    "connectTimeoutMs": 10000,
-    "acquireTimeoutMs": 10000,
-    "idleTimeoutMs": 60000
+    "client": "postgresql",
+    "connectionEnv": "DATABASE_URL",
+    "ssl": {
+      "enabled": true,
+      "rejectUnauthorized": true
+    },
+    "pool": {
+      "min": 2,
+      "max": 10,
+      "idleTimeoutMillis": 30000,
+      "connectionTimeoutMillis": 10000
+    },
+    "migrations": {
+      "runOnStartup": false
+    }
   },
-  "session": {
-    "ttlMs": 86400000,
-    "secure": true,
-    "httpOnly": true,
-    "sameSite": "lax"
-  },
-  "features": {
-    "ai": false,
-    "email": false,
-    "payments": false
-  },
+
   "security": {
-    "forceHttps": true,
-    "helmet": true,
-    "disablePoweredBy": true,
-    "rejectInvalidHost": true
+    "trustProxy": true,
+    "helmet": {
+      "enabled": true,
+      "contentSecurityPolicy": true,
+      "crossOriginEmbedderPolicy": false
+    },
+    "cors": {
+      "enabled": true,
+      "credentials": true,
+      "originsEnv": "CORS_ORIGINS"
+    },
+    "rateLimit": {
+      "enabled": true,
+      "windowMs": 900000,
+      "maxRequests": 100
+    },
+    "session": {
+      "secretEnv": "SESSION_SECRET",
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "lax",
+      "resave": false,
+      "saveUninitialized": false
+    },
+    "jwt": {
+      "accessSecretEnv": "JWT_SECRET",
+      "refreshSecretEnv": "JWT_REFRESH_SECRET",
+      "expiresIn": "15m",
+      "refreshExpiresIn": "7d"
+    },
+    "password": {
+      "minLength": 12,
+      "requireStrongPassword": true
+    },
+    "exposeStackTraces": false,
+    "hideServerDetails": true
   },
+
   "logging": {
     "level": "info",
     "format": "json",
-    "redactSensitiveFields": true
+    "includeTimestamp": true,
+    "includeRequestId": true,
+    "redactSensitiveFields": true,
+    "sensitiveFields": [
+      "password",
+      "token",
+      "accessToken",
+      "refreshToken",
+      "secret",
+      "authorization",
+      "cookie",
+      "apiKey",
+      "paymentDetails"
+    ]
   },
-  "environment": "production",
-  "_note": "Non-secret production defaults only. Secrets and credentials must come from Render environment variables or an approved deployment secrets manager. Security settings require explicit implementation in application middleware."
+
+  "uploads": {
+    "enabled": true,
+    "maxFileSizeMb": 10,
+    "maxFiles": 10,
+    "allowedExtensions": [
+      ".pdf",
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp"
+    ],
+    "scanUploads": true,
+    "storeOutsidePublicDirectory": true
+  },
+
+  "storage": {
+    "provider": "${STORAGE_PROVIDER}",
+    "bucketEnv": "S3_BUCKET",
+    "regionEnv": "S3_REGION",
+    "accessKeyEnv": "S3_ACCESS_KEY_ID",
+    "secretKeyEnv": "S3_SECRET_ACCESS_KEY",
+    "privateByDefault": true
+  },
+
+  "email": {
+    "enabled": true,
+    "hostEnv": "SMTP_HOST",
+    "portEnv": "SMTP_PORT",
+    "userEnv": "SMTP_USER",
+    "passwordEnv": "SMTP_PASSWORD",
+    "fromEnv": "SMTP_FROM",
+    "secure": true
+  },
+
+  "payments": {
+    "enabled": true,
+    "providerEnv": "PAYMENT_PROVIDER",
+    "publicKeyEnv": "PAYMENT_PUBLIC_KEY",
+    "secretKeyEnv": "PAYMENT_SECRET_KEY",
+    "webhookSecretEnv": "PAYMENT_WEBHOOK_SECRET",
+    "verifyWebhookSignatures": true,
+    "currency": "INR"
+  },
+
+  "ai": {
+    "enabled": true,
+    "apiKeyEnv": "AI_API_KEY",
+    "apiUrlEnv": "AI_API_URL",
+    "modelEnv": "AI_MODEL",
+    "timeoutMs": 30000,
+    "maxRetries": 2
+  },
+
+  "cache": {
+    "enabled": true,
+    "provider": "memory",
+    "defaultTtlSeconds": 300
+  },
+
+  "features": {
+    "maintenanceMode": false,
+    "debugMode": false,
+    "publicRegistration": true,
+    "emailVerification": true,
+    "documentUploads": true,
+    "paymentProcessing": true,
+    "aiAssistance": true
+  },
+
+  "monitoring": {
+    "healthCheck": true,
+    "readinessCheck": true,
+    "metrics": false
+  }
 }

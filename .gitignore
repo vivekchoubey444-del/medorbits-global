@@ -1,11 +1,10 @@
-
 # ============================================================
 # MedOrbits -- Root Git Ignore Policy
-# File: .gitignore
+# File: /.gitignore
 # Policy version: 3.2.0
 # Project version: 3.0.0
 # Runtime baseline: Node.js >=22, Python >=3.12
-# Last updated: 2026-11-29
+# Last updated: 2026-11-30
 # ============================================================
 #
 # SECURITY POLICY
@@ -37,6 +36,12 @@
 .env.production.local
 .env.staging.local
 
+.envrc
+.env.override
+.env.*.override
+.envrc.local
+.direnv/
+
 *.local.env
 local.env
 development.env
@@ -52,9 +57,6 @@ secrets.local.*
 config.local.*
 settings.local.*
 nodemon.local.json
-.envrc.local
-
-# Never unignore the real root .env.
 
 
 # ------------------------------------------------------------
@@ -125,6 +127,12 @@ tls.key
 signing-key.*
 signing_key.*
 
+*.asc
+*.gpg
+*.pgp
+*.pem.key
+*.key.pem
+
 .local-certs/
 .dev-certs/
 certs/private/
@@ -143,6 +151,12 @@ certificates/private/
 *.db-journal
 *.sqlite-journal
 *.sqlite3-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm
 
 /.local-db/
 /.local-database/
@@ -267,6 +281,7 @@ application-debug.log
 request-debug.log
 access.log
 error-report.log
+nodemon-debug.log
 
 
 # ------------------------------------------------------------
@@ -328,7 +343,6 @@ $RECYCLE.BIN/
 !.vscode/README.md
 
 # Only sanitized shared examples are permitted.
-# Local settings, launch configurations and tasks stay ignored.
 !.vscode/settings.example.json
 !.vscode/launch.example.json
 !.vscode/tasks.example.json
@@ -370,7 +384,11 @@ pip-wheel-metadata/
 .dmypy.json
 dmypy.json
 .pyre/
+.pyright/
+.pyrightcache/
+.pyre_configuration.local
 .pytype/
+.pybuilder/
 .ruff_cache/
 .hypothesis/
 .tox/
@@ -479,6 +497,9 @@ test-reports/
 
 .vercel/
 .netlify/
+.render/
+.wrangler/
+.cloudflare/
 
 .firebase/
 firebase-debug.log
@@ -490,6 +511,8 @@ ui-debug.log
 .docker/
 
 .terraform/
+.terragrunt-cache/
+.opentofu/
 *.tfstate
 .tfstate.*
 crash.log
@@ -523,8 +546,6 @@ docker-compose.override.yml
 .metadata-local/
 .project-cache/
 .application-cache/
-
-nodemon-debug.log
 
 
 # ------------------------------------------------------------

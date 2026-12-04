@@ -3,7 +3,7 @@
   "name": "medorbits",
   "version": "3.0.0",
   "private": true,
-  "description": "MedOrbits -- Education, Admissions, Career Guidance, Recruitment, and Application Services",
+  "description": "MedOrbits - Education, Admissions, Career Guidance, Recruitment, and Application Services",
   "type": "module",
   "license": "UNLICENSED",
   "engines": {
@@ -17,8 +17,8 @@
     "prestart": "npm run check:syntax",
 
     "check": "npm run check:syntax && npm run check:json && npm run check:python",
-    "check:all": "npm run check && npm run check:quality",
-    "check:strict": "npm run check:syntax && npm run check:json:strict && npm run check:python && npm run check:quality && npm run typecheck:python",
+    "check:all": "npm run check && npm run check:data && npm run check:quality",
+    "check:strict": "npm run check:syntax && npm run check:json:strict && npm run check:python && npm run check:data && npm run check:quality && npm run typecheck:python",
     "validate": "npm run check:all",
     "validate:strict": "npm run check:strict",
     "prepare:check": "npm run validate:strict",
@@ -52,22 +52,29 @@
     "lint:python": "python -m ruff check .",
     "lint:python:fix": "python -m ruff check --fix .",
     "lint:python:diff": "python -m ruff check --diff .",
+
     "format:python": "python -m ruff format .",
     "format:python:check": "python -m ruff format --check .",
     "format:check": "npm run format:python:check",
+
     "typecheck:python": "python -m mypy .",
 
-    "check:environment": "node --version && npm --version && python --version",
+    "check:node": "node --version",
+    "check:npm": "npm --version",
+    "check:python:version": "python --version",
+    "check:environment": "npm run check:node && npm run check:npm && npm run check:python:version",
+
     "check:dependencies": "npm ls --depth=0",
     "check:dependencies:python": "python -m pip check",
 
     "check:security": "npm audit --omit=dev && npm run check:security:python",
+    "check:security:full": "npm audit && npm run check:security:python",
     "check:security:python": "python -m pip_audit",
 
-    "check:quality": "python -m ruff check . && python -m ruff format --check .",
+    "check:quality": "npm run lint:python && npm run format:python:check",
 
     "ci": "npm run check:strict && npm run check:dependencies && npm run check:dependencies:python",
-    "ci:security": "npm audit && npm run check:security:python"
+    "ci:security": "npm run check:security:full"
   },
   "dependencies": {
     "compression": "^1.8.1",
