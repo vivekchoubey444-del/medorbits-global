@@ -1,0 +1,130 @@
+
+# ============================================================
+# MEDORBITS -- Docker Compose
+# Application + MySQL + Persistent Storage
+# ============================================================
+
+name: medorbits
+
+services:
+
+  # ----------------------------------------------------------
+  # MEDORBITS APPLICATION
+  # ----------------------------------------------------------
+  medorbits:
+    container_name: medorbits-app
+
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+
+    image: medorbits:latest
+
+    restart: unless-stopped
+
+    init: true
+
+    ports:
+      - "${APP_PORT:-10000}:10000"
+
+    environment:
+      NODE_ENV: production
+      PORT: 10000
+
+      # Database connection
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-medorbits}
+      DB_USER: ${DB_USER:-medorbits}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your root .env file}
+
+      # Application security
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in your root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your root .env file}
+
+      # External service configuration
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_API_URL: ${AI_API_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+
+      # Public application URL
+      APP_URL: ${APP_URL:-http://localhost:10000}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - medorbits-network
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:10000/health',r=>{r.resume();process.exit(r.statusCode>=200&&r.statusCode<400?0:1)}).on('error',()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+    security_opt:
+      - no-new-privileges:true
+
+    stop_grace_period: 30s
+
+
+  # ----------------------------------------------------------
+  # MYSQL DATABASE
+  # ----------------------------------------------------------
+  mysql:
+    container_name: medorbits-mysql
+
+    image: mysql:8.4
+
+    restart: unless-stopped
+
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-medorbits}
+      MYSQL_USER: ${DB_USER:-medorbits}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your root .env file}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in your root .env file}
+
+    volumes:
+      - medorbits-mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+
+    networks:
+      - medorbits-network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+    security_opt:
+      - no-new-privileges:true
+
+    stop_grace_period: 60s
+
+
+# ------------------------------------------------------------
+# PERSISTENT DATABASE STORAGE
+# ------------------------------------------------------------
+volumes:
+  medorbits-mysql-data:
+    name: medorbits-mysql-data
+
+
+# ------------------------------------------------------------
+# INTERNAL NETWORK
+# ------------------------------------------------------------
+networks:
+  medorbits-network:
+    name: medorbits-network
+    driver: bridge
+    internal: false

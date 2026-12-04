@@ -1,0 +1,187 @@
+
+# ============================================================
+# MEDORBITS -- RENDER BLUEPRINT
+# Production Deployment Configuration
+# ============================================================
+
+services:
+
+  # ----------------------------------------------------------
+  # MEDORBITS WEB APPLICATION
+  # ----------------------------------------------------------
+
+  - type: web
+    name: medorbits-production
+    runtime: node
+
+    plan: starter
+
+    region: singapore
+
+    rootDir: .
+
+    buildCommand: npm ci && npm run build --if-present
+
+    startCommand: npm start
+
+    healthCheckPath: /health
+
+    autoDeploy: false
+
+    buildFilter:
+      paths:
+        - src/**
+        - public/**
+        - pages/**
+        - assets/**
+        - config/**
+        - controllers/**
+        - models/**
+        - routes/**
+        - services/**
+        - middleware/**
+        - server.js
+        - package.json
+        - package-lock.json
+
+    envVars:
+
+      # ------------------------------------------------------
+      # APPLICATION
+      # ------------------------------------------------------
+
+      - key: NODE_ENV
+        value: production
+
+      - key: PORT
+        value: "10000"
+
+      - key: APP_NAME
+        value: MEDORBITS
+
+      - key: APP_URL
+        value: https://medorbits.in
+
+      # ------------------------------------------------------
+      # SECURITY
+      # ------------------------------------------------------
+
+      - key: SESSION_SECRET
+        generateValue: true
+
+      - key: JWT_SECRET
+        generateValue: true
+
+      - key: COOKIE_SECURE
+        value: "true"
+
+      # ------------------------------------------------------
+      # POSTGRESQL DATABASE
+      # ------------------------------------------------------
+
+      - key: DB_HOST
+        fromDatabase:
+          name: medorbits-database
+          property: host
+
+      - key: DB_PORT
+        fromDatabase:
+          name: medorbits-database
+          property: port
+
+      - key: DB_NAME
+        fromDatabase:
+          name: medorbits-database
+          property: database
+
+      - key: DB_USER
+        fromDatabase:
+          name: medorbits-database
+          property: user
+
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: medorbits-database
+          property: password
+
+      - key: DATABASE_URL
+        fromDatabase:
+          name: medorbits-database
+          property: connectionString
+
+      # ------------------------------------------------------
+      # AI INTEGRATION
+      # ------------------------------------------------------
+
+      - key: AI_API_KEY
+        sync: false
+
+      - key: AI_API_URL
+        sync: false
+
+      - key: AI_MODEL
+        sync: false
+
+      # ------------------------------------------------------
+      # EMAIL CONFIGURATION
+      # ------------------------------------------------------
+
+      - key: SMTP_HOST
+        sync: false
+
+      - key: SMTP_PORT
+        value: "587"
+
+      - key: SMTP_USER
+        sync: false
+
+      - key: SMTP_PASSWORD
+        sync: false
+
+      - key: EMAIL_FROM
+        sync: false
+
+      # ------------------------------------------------------
+      # PAYMENT GATEWAY
+      # ------------------------------------------------------
+
+      - key: PAYMENT_PROVIDER
+        value: razorpay
+
+      - key: RAZORPAY_KEY_ID
+        sync: false
+
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+
+      # ------------------------------------------------------
+      # EXTERNAL SERVICES
+      # ------------------------------------------------------
+
+      - key: STORAGE_PROVIDER
+        value: local
+
+      - key: CORS_ORIGINS
+        value: https://medorbits.in,https://www.medorbits.in
+
+      - key: LOG_LEVEL
+        value: info
+
+
+# ============================================================
+# DATABASE
+# ============================================================
+
+databases:
+
+  - name: medorbits-database
+
+    plan: basic
+
+    region: singapore
+
+    databaseName: medorbits
+
+    user: medorbits
+
+    ipAllowList: []
