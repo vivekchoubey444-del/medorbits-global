@@ -1,0 +1,78 @@
+
+name: MedOrbits PR Auto Corrector
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-corrector-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-correct:
+    name: Validate PR changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install Python validation tools
+        run: python -m pip install PyYAML
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f package.json ]; then
+            npm install
+          fi
+
+      - name: Determine base branch
+        id: base
+        run: |
+          echo "sha=${{ github.event.pull_request.base.sha || github.event.before }}" >> "$GITHUB_OUTPUT"
+
+      - name: Run PR corrector
+        run: |
+          python PULL_REQUEST_AUTO_CORRECTOR.py \
+            --root . \
+            --base "${{ steps.base.outputs.sha }}" \
+            --check
+
+      - name: Run project tests
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo "No npm test script configured"
+          fi
+
+      - name: Upload correction report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-pr-correction-report
+          path: PR_CORRECTION_REPORT.json
+          if-no-files-found: ignore
