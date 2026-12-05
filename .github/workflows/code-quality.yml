@@ -1,0 +1,860 @@
+
+# ==============================================================================
+# MEDORBITS GLOBAL -- CODE QUALITY PIPELINE
+# File: .github/workflows/code-quality.yml
+# Version: 3.0.0
+#
+# Platform: GitHub Actions
+#
+# Runtime:
+#   Node.js >=22
+#   npm >=10.8
+#   Python >=3.12
+#
+# Quality controls:
+#   1. Repository structure validation
+#   2. Package metadata validation
+#   3. Node.js compatibility matrix (22 / 24)
+#   4. JavaScript syntax validation
+#   5. JavaScript ESLint validation (when configured)
+#   6. JavaScript formatting validation (when configured)
+#   7. Python Ruff linting
+#   8. Python formatting validation
+#   9. Python type checking (when configured)
+#  10. Strict JSON validation
+#  11. YAML configuration validation
+#  12. Dependency consistency
+#  13. Application test execution
+#  14. Quality summary
+#
+# This workflow does not deploy applications.
+# ==============================================================================
+
+name: MEDORBITS Code Quality
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+      - staging
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+      - staging
+
+  workflow_dispatch:
+
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  NODE_ENV: test
+  FORCE_COLOR: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  npm_config_audit: "false"
+  npm_config_fund: "false"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  # ============================================================================
+  # 1. REPOSITORY AND PACKAGE VALIDATION
+  # ============================================================================
+
+  repository-quality:
+
+    name: Repository Quality Validation
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Required Files
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "package.json"
+            "package-lock.json"
+            "server.js"
+          )
+
+          for file in "${required_files[@]}"; do
+
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error::Required file missing or invalid: $file"
+              exit 1
+            fi
+
+            echo "Verified: $file"
+
+          done
+
+      - name: Validate Package Metadata
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')
+          );
+
+          if (pkg.name !== 'medorbits') {
+            throw new Error('Invalid package name.');
+          }
+
+          if (pkg.private !== true) {
+            throw new Error('Package must remain private.');
+          }
+
+          if (pkg.type !== 'module') {
+            throw new Error('ES module configuration is required.');
+          }
+
+          if (!pkg.engines?.node) {
+            throw new Error('Node.js engine requirement missing.');
+          }
+
+          if (!pkg.engines?.npm) {
+            throw new Error('npm engine requirement missing.');
+          }
+
+          if (!pkg.scripts?.start) {
+            throw new Error('Missing application start script.');
+          }
+
+          if (pkg.name !== lock.name) {
+            throw new Error('Package and lockfile names differ.');
+          }
+
+          if (pkg.version !== lock.version) {
+            throw new Error('Package and lockfile versions differ.');
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error('Unsupported lockfile version.');
+          }
+
+          console.log('Package metadata validated.');
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Node: ${pkg.engines.node}`);
+          console.log(`npm: ${pkg.engines.npm}`);
+          console.log(`Module type: ${pkg.type}`);
+          NODE
+
+      - name: Verify Python Runtime
+        run: |
+          python --version
+          python -m pip --version
+
+  # ============================================================================
+  # 2. NODE.JS QUALITY MATRIX
+  # ============================================================================
+
+  javascript-quality:
+
+    name: JavaScript Quality (Node ${{ matrix.node-version }})
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        node-version:
+          - "22"
+          - "24"
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Verify Runtime
+        run: |
+          set -euo pipefail
+
+          node --version
+          npm --version
+
+          node -e "
+            const major = Number(process.versions.node.split('.')[0]);
+
+            if (major < 22) {
+              throw new Error('Node.js 22 or newer is required.');
+            }
+          "
+
+      - name: Install Locked Dependencies
+        run: |
+          npm ci --no-audit --no-fund
+
+      - name: Verify Dependency Tree
+        run: |
+          npm ls --depth=0
+
+      - name: Validate JavaScript Syntax
+        run: |
+          set -euo pipefail
+
+          count=0
+
+          while IFS= read -r -d '' file; do
+
+            echo "Checking: $file"
+
+            node --check "$file"
+
+            count=$((count + 1))
+
+          done < <(
+            find . \
+              -path './node_modules' -prune -o \
+              -path './.git' -prune -o \
+              -path './.venv' -prune -o \
+              -path './venv' -prune -o \
+              -path './coverage' -prune -o \
+              -path './dist' -prune -o \
+              -path './build' -prune -o \
+              -type f \( \
+                -name '*.js' -o \
+                -name '*.mjs' -o \
+                -name '*.cjs' \
+              \) \
+              -print0
+          )
+
+          echo "Validated $count JavaScript files."
+
+      - name: Run JavaScript Lint
+        run: |
+          set -euo pipefail
+
+          if npm run | grep -Eq '^[[:space:]]+lint([[:space:]]|$)'; then
+            npm run lint
+          elif [[ -x node_modules/.bin/eslint ]]; then
+            node_modules/.bin/eslint .
+          else
+            echo "::notice::ESLint is not configured; JavaScript syntax validation remains enabled."
+          fi
+
+      - name: Run JavaScript Formatting Check
+        run: |
+          set -euo pipefail
+
+          if npm run | grep -Eq '^[[:space:]]+check:format([[:space:]]|$)'; then
+            npm run check:format
+          elif [[ -x node_modules/.bin/prettier ]]; then
+            node_modules/.bin/prettier \
+              --check \
+              "**/*.{js,mjs,cjs,json,yml,yaml,md}" \
+              --ignore-path .gitignore
+          else
+            echo "::notice::Prettier is not configured; formatting check skipped."
+          fi
+
+      - name: Run Repository Syntax Script
+        run: |
+          if npm run | grep -Eq '^[[:space:]]+check:syntax([[:space:]]|$)'; then
+            npm run check:syntax
+          else
+            echo "::notice::No check:syntax npm script configured."
+          fi
+
+      - name: Validate Shared Repository Data
+        run: |
+          if npm run | grep -Eq '^[[:space:]]+check:data([[:space:]]|$)'; then
+            npm run check:data
+          elif [[ -f tools/compatible-share.js ]]; then
+            node tools/compatible-share.js
+          else
+            echo "::notice::Shared data validation script not found."
+          fi
+
+      - name: Run JavaScript Type Check
+        run: |
+          set -euo pipefail
+
+          if npm run | grep -Eq '^[[:space:]]+typecheck([[:space:]]|$)'; then
+            npm run typecheck
+          elif npm run | grep -Eq '^[[:space:]]+check:types([[:space:]]|$)'; then
+            npm run check:types
+          else
+            echo "::notice::No JavaScript type-check script configured."
+          fi
+
+      - name: Run Application Tests
+        env:
+          NODE_ENV: test
+        run: |
+          npm test
+
+      - name: Verify Server Syntax
+        run: |
+          node --check server.js
+
+  # ============================================================================
+  # 3. PYTHON QUALITY VALIDATION
+  # ============================================================================
+
+  python-quality:
+
+    name: Python Quality Validation
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 25
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python Quality Tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff mypy pytest
+
+      - name: Install Project Requirements
+        run: |
+          set -euo pipefail
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+          fi
+
+          if [[ -f requirements-dev.txt ]]; then
+            python -m pip install -r requirements-dev.txt
+          fi
+
+      - name: Verify Python Dependencies
+        run: |
+          python -m pip check
+
+      - name: Discover Python Source Directories
+        id: python-paths
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          files = [
+              path
+              for path in Path(".").rglob("*.py")
+              if not any(part in excluded for part in path.parts)
+              and not path.is_symlink()
+          ]
+
+          print(f"Discovered {len(files)} Python files.")
+
+          for path in files:
+              print(path)
+          PY
+
+      - name: Validate Python Syntax
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          errors = []
+          checked = 0
+
+          for path in Path(".").rglob("*.py"):
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              if path.is_symlink():
+                  errors.append(f"{path}: symbolic link rejected")
+                  continue
+
+              try:
+                  source = path.read_text(encoding="utf-8")
+                  compile(source, str(path), "exec")
+                  checked += 1
+
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+
+          print(f"Validated {checked} Python files.")
+          PY
+
+      - name: Run Ruff Lint
+        run: |
+          set -euo pipefail
+
+          directories=()
+
+          for directory in .github/scripts scripts tools deployment tests; do
+            if [[ -d "$directory" ]]; then
+              directories+=("$directory")
+            fi
+          done
+
+          if [[ ${#directories[@]} -gt 0 ]]; then
+            python -m ruff check "${directories[@]}"
+          else
+            echo "::notice::No configured Python source directories found."
+          fi
+
+      - name: Check Python Formatting
+        run: |
+          set -euo pipefail
+
+          directories=()
+
+          for directory in .github/scripts scripts tools deployment tests; do
+            if [[ -d "$directory" ]]; then
+              directories+=("$directory")
+            fi
+          done
+
+          if [[ ${#directories[@]} -gt 0 ]]; then
+            python -m ruff format --check "${directories[@]}"
+          else
+            echo "::notice::No Python source directories found."
+          fi
+
+      - name: Run Python Type Checking
+        run: |
+          set -euo pipefail
+
+          if [[ -f mypy.ini || -f .mypy.ini ]]; then
+            python -m mypy \
+              --config-file mypy.ini \
+              .github/scripts scripts tools deployment
+          elif [[ -f pyproject.toml ]] && grep -q '\[tool.mypy\]' pyproject.toml; then
+            python -m mypy \
+              .github/scripts scripts tools deployment
+          else
+            echo "::notice::No mypy configuration found; type checking skipped."
+          fi
+
+      - name: Run Python Tests
+        run: |
+          set -euo pipefail
+
+          if [[ -d tests ]]; then
+            python -m pytest tests -v
+          elif [[ -d test ]]; then
+            python -m pytest test -v
+          else
+            echo "::notice::No Python test directory found."
+          fi
+
+  # ============================================================================
+  # 4. JSON AND YAML QUALITY
+  # ============================================================================
+
+  configuration-quality:
+
+    name: Configuration Quality Validation
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install YAML Validator
+        run: |
+          python -m pip install PyYAML
+
+      - name: Validate JSON Files
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          errors = []
+          checked = 0
+
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(f"Duplicate key: {key}")
+
+                  result[key] = value
+
+              return result
+
+          def reject_constant(value):
+              raise ValueError(f"Invalid JSON constant: {value}")
+
+          for path in Path(".").rglob("*.json"):
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              try:
+
+                  if path.is_symlink():
+                      raise ValueError("Symbolic link rejected")
+
+                  content = path.read_text(encoding="utf-8")
+
+                  if content.startswith("\ufeff"):
+                      raise ValueError("UTF-8 BOM rejected")
+
+                  json.loads(
+                      content,
+                      object_pairs_hook=reject_duplicates,
+                      parse_constant=reject_constant,
+                  )
+
+                  checked += 1
+
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              print("\n".join(errors))
+              raise SystemExit(1)
+
+          print(f"Validated {checked} JSON files.")
+          PY
+
+      - name: Validate YAML Files
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          errors = []
+          checked = 0
+
+          for suffix in ("*.yml", "*.yaml"):
+
+              for path in Path(".").rglob(suffix):
+
+                  if any(part in excluded for part in path.parts):
+                      continue
+
+                  try:
+
+                      if path.is_symlink():
+                          raise ValueError("Symbolic link rejected")
+
+                      content = path.read_text(encoding="utf-8")
+
+                      list(yaml.safe_load_all(content))
+
+                      checked += 1
+
+                  except Exception as exc:
+                      errors.append(f"{path}: {exc}")
+
+          if errors:
+              print("\n".join(errors))
+              raise SystemExit(1)
+
+          print(f"Validated {checked} YAML files.")
+          PY
+
+  # ============================================================================
+  # 5. DEPENDENCY QUALITY
+  # ============================================================================
+
+  dependency-quality:
+
+    name: Dependency Quality Validation
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate npm Lockfile
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')
+          );
+
+          if (pkg.name !== lock.name) {
+            throw new Error('Lockfile package name mismatch.');
+          }
+
+          if (pkg.version !== lock.version) {
+            throw new Error('Lockfile version mismatch.');
+          }
+
+          if (!lock.packages?.['']) {
+            throw new Error('Root lockfile package metadata missing.');
+          }
+
+          console.log('npm lockfile consistency verified.');
+          NODE
+
+      - name: Install Locked Dependencies
+        run: |
+          npm ci --no-audit --no-fund
+
+      - name: Verify Dependency Tree
+        run: |
+          npm ls --depth=0
+
+      - name: Generate Dependency Report
+        run: |
+          if [[ -f .github/scripts/dependency-report.js ]]; then
+            node .github/scripts/dependency-report.js
+          else
+            echo "::notice::Dependency report script not found."
+          fi
+
+      - name: Verify Python Requirements
+        run: |
+          set -euo pipefail
+
+          python -m pip install --upgrade pip
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+          fi
+
+          if [[ -f requirements-dev.txt ]]; then
+            python -m pip install -r requirements-dev.txt
+          fi
+
+          python -m pip check
+
+  # ============================================================================
+  # 6. QUALITY SUMMARY
+  # ============================================================================
+
+  quality-summary:
+
+    name: MEDORBITS Quality Report
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    needs:
+      - repository-quality
+      - javascript-quality
+      - python-quality
+      - configuration-quality
+      - dependency-quality
+
+    if: always()
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Generate Quality Summary
+        env:
+          REPOSITORY: ${{ needs.repository-quality.result }}
+          JAVASCRIPT: ${{ needs.javascript-quality.result }}
+          PYTHON: ${{ needs.python-quality.result }}
+          CONFIGURATION: ${{ needs.configuration-quality.result }}
+          DEPENDENCIES: ${{ needs.dependency-quality.result }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "# MEDORBITS Code Quality Report"
+            echo ""
+            echo "**Version:** 3.0.0"
+            echo "**Commit:** $GITHUB_SHA"
+            echo "**Branch:** $GITHUB_REF_NAME"
+            echo ""
+            echo "| Quality Control | Result |"
+            echo "|---|---|"
+            echo "| Repository validation | $REPOSITORY |"
+            echo "| JavaScript quality | $JAVASCRIPT |"
+            echo "| Python quality | $PYTHON |"
+            echo "| JSON and YAML validation | $CONFIGURATION |"
+            echo "| Dependency quality | $DEPENDENCIES |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+
+          for result in \
+            "$REPOSITORY" \
+            "$JAVASCRIPT" \
+            "$PYTHON" \
+            "$CONFIGURATION" \
+            "$DEPENDENCIES"
+          do
+
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
+
+          done
+
+          if [[ "$failed" -ne 0 ]]; then
+
+            echo "**Final result: FAILED**" >> "$GITHUB_STEP_SUMMARY"
+
+            echo "::error::One or more code quality checks failed."
+
+            exit 1
+
+          fi
+
+          echo "**Final result: PASSED**" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "All MEDORBITS code quality checks passed."
+
+# ==============================================================================
+# END OF MEDORBITS CODE QUALITY PIPELINE
+# ==============================================================================

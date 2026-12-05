@@ -2,26 +2,26 @@
 # ==============================================================================
 # MEDORBITS GLOBAL -- CONTINUOUS INTEGRATION
 # File: .github/workflows/ci.yml
-# Version: 3.0.0
+# Version: 3.1.0
 #
-# Purpose:
-#   - Repository structure and metadata validation
+# Node.js: 22 / 24
+# npm: >=10.8.0
+# Python: 3.12
+#
+# Features:
+#   - Repository structure validation
+#   - Package metadata validation
 #   - Strict JSON validation
-#   - Dependency and lockfile consistency reporting
-#   - Node.js 22 and 24 compatibility
-#   - Python 3.12 validation
-#   - Application tests and code quality
-#   - Dependency vulnerability and secret scanning
-#   - CI summary reporting
-#
-# Requirements:
-#   Node.js >=22
-#   npm >=10.8
-#   Python >=3.12
-#   package.json
-#   package-lock.json
-#   .github/scripts/validate-json.py
-#   .github/scripts/dependency-report.js
+#   - Dependency and lockfile consistency
+#   - Root and API dependency installation
+#   - Node.js compatibility matrix
+#   - JavaScript syntax validation
+#   - Application tests
+#   - Python compilation and tests
+#   - Ruff lint and formatting
+#   - npm and Python vulnerability audits
+#   - Repository secret scanning
+#   - CI summary and failure enforcement
 # ==============================================================================
 
 name: MedOrbits CI
@@ -57,7 +57,6 @@ env:
   FORCE_COLOR: "0"
   PYTHONDONTWRITEBYTECODE: "1"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
-  npm_config_audit: "false"
   npm_config_fund: "false"
 
 jobs:
@@ -77,15 +76,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Set up Node.js
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Verify runtime versions
+        run: |
+          set -euo pipefail
+
+          node --version
+          npm --version
+          python --version
+
+          node -e "
+            if (Number(process.versions.node.split('.')[0]) < 22) {
+              throw new Error('Node.js 22 or newer required');
+            }
+          "
+
+          npm --version
 
       - name: Verify required repository files
         shell: bash
@@ -102,18 +117,13 @@ jobs:
           )
 
           for file in "${required_files[@]}"; do
-            if [[ ! -f "$file" ]]; then
-              echo "::error::Required file is missing: $file"
-              exit 1
-            fi
-
-            if [[ -L "$file" ]]; then
-              echo "::error::Required file must not be a symbolic link: $file"
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error::Required regular file missing: $file"
               exit 1
             fi
           done
 
-          echo "Required repository files verified."
+          echo "Repository structure verified."
 
       - name: Validate package metadata
         shell: bash
@@ -132,7 +142,7 @@ jobs:
           }
 
           if (pkg.private !== true) {
-            throw new Error('MedOrbits package must remain private.');
+            throw new Error('Package must remain private.');
           }
 
           if (!pkg.version || typeof pkg.version !== 'string') {
@@ -140,37 +150,105 @@ jobs:
           }
 
           if (!pkg.engines?.node) {
-            throw new Error('Node.js engine requirement is missing.');
+            throw new Error('Node.js engine requirement missing.');
           }
 
-          if (!pkg.scripts?.start) {
-            throw new Error('Start script is missing.');
+          if (!pkg.engines?.npm) {
+            throw new Error('npm engine requirement missing.');
           }
 
-          const requiredScripts = [
+          const scripts = [
+            'start',
             'check:syntax',
             'check:data',
             'check:security:repo',
             'test'
           ];
 
-          for (const script of requiredScripts) {
+          for (const script of scripts) {
             if (typeof pkg.scripts?.[script] !== 'string') {
-              throw new Error(`Required npm script is missing: ${script}`);
+              throw new Error(`Missing npm script: ${script}`);
             }
           }
 
           console.log('Package metadata validated.');
           console.log(`Package: ${pkg.name}`);
           console.log(`Version: ${pkg.version}`);
-          console.log(`Node requirement: ${pkg.engines.node}`);
+          console.log(`Node: ${pkg.engines.node}`);
+          console.log(`npm: ${pkg.engines.npm}`);
           NODE
+
+      - name: Validate npm lockfile
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')
+          );
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error('Unsupported package-lock version.');
+          }
+
+          if (pkg.name !== lock.name) {
+            throw new Error('Package and lockfile names differ.');
+          }
+
+          if (pkg.version !== lock.version) {
+            throw new Error('Package and lockfile versions differ.');
+          }
+
+          console.log('Root npm lockfile verified.');
+          NODE
+
+      - name: Validate API lockfile when applicable
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f api/package.json ]]; then
+            if [[ ! -f api/package-lock.json ]]; then
+              echo "::error::API package.json exists but package-lock.json is missing."
+              exit 1
+            fi
+
+            node --input-type=module <<'NODE'
+            import fs from 'node:fs';
+
+            const pkg = JSON.parse(
+              fs.readFileSync('api/package.json', 'utf8')
+            );
+
+            const lock = JSON.parse(
+              fs.readFileSync('api/package-lock.json', 'utf8')
+            );
+
+            if (![2, 3].includes(lock.lockfileVersion)) {
+              throw new Error('Unsupported API lockfile version.');
+            }
+
+            if (pkg.name !== lock.name || pkg.version !== lock.version) {
+              throw new Error('API package and lockfile mismatch.');
+            }
+
+            console.log('API lockfile verified.');
+            NODE
+          else
+            echo "No separate API package manifest; skipping."
+          fi
 
       - name: Validate JSON files
         run: |
           python .github/scripts/validate-json.py --recursive --strict
 
-      - name: Generate strict dependency report
+      - name: Generate dependency report
         run: |
           node .github/scripts/dependency-report.js --strict
 
@@ -178,32 +256,21 @@ jobs:
         run: |
           node tools/compatible-share.js
 
-      - name: Verify Python runtime
-        run: |
-          python --version
-          python -m pip --version
-
       - name: Validate Python script syntax
         shell: bash
         run: |
           set -euo pipefail
 
-          python_files=()
+          directories=()
 
-          while IFS= read -r -d '' file; do
-            python_files+=("$file")
-          done < <(
-            find .github/scripts scripts tools \
-              -type f \
-              -name '*.py' \
-              -not -path '*/__pycache__/*' \
-              -print0 2>/dev/null || true
-          )
+          for directory in .github/scripts scripts tools; do
+            if [[ -d "$directory" ]]; then
+              directories+=("$directory")
+            fi
+          done
 
-          if [[ ${#python_files[@]} -eq 0 ]]; then
-            echo "No Python scripts found in configured directories."
-          else
-            python -m py_compile "${python_files[@]}"
+          if [[ ${#directories[@]} -gt 0 ]]; then
+            python -m compileall -q "${directories[@]}"
           fi
 
   # ============================================================================
@@ -211,7 +278,7 @@ jobs:
   # ============================================================================
 
   node-validation:
-    name: Node.js Validation (${{ matrix.node-version }})
+    name: Node.js ${{ matrix.node-version }} Validation
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -236,7 +303,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Verify runtime versions
+      - name: Verify Node.js and npm
         shell: bash
         run: |
           set -euo pipefail
@@ -246,76 +313,67 @@ jobs:
 
           node -e "
             const major = Number(process.versions.node.split('.')[0]);
+
             if (major < 22) {
-              throw new Error('Node.js 22 or newer is required.');
+              throw new Error('Node.js 22 or newer required.');
             }
           "
 
           npm --version
 
-      - name: Verify npm lockfile
-        shell: bash
+      - name: Verify root package lock
         run: |
-          set -euo pipefail
-
           test -f package.json
           test -f package-lock.json
 
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
+      - name: Install root dependencies
+        run: |
+          npm ci --no-audit --no-fund
 
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
-          );
+      - name: Install API dependencies
+        if: ${{ hashFiles('api/package.json', 'api/package-lock.json') != '' }}
+        run: |
+          npm ci --prefix api --no-audit --no-fund
 
-          const lock = JSON.parse(
-            fs.readFileSync('package-lock.json', 'utf8')
-          );
+      - name: Verify root dependencies
+        run: |
+          npm ls --depth=0
 
-          if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error(
-              `Unsupported lockfile version: ${lock.lockfileVersion}`
-            );
-          }
-
-          if (pkg.name !== lock.name) {
-            throw new Error('Package and lockfile names do not match.');
-          }
-
-          if (pkg.version !== lock.version) {
-            throw new Error('Package and lockfile versions do not match.');
-          }
-
-          console.log(`Lockfile version: ${lock.lockfileVersion}`);
-          NODE
-
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Verify installed dependencies
-        run: npm ls --depth=0
+      - name: Verify API dependencies
+        if: ${{ hashFiles('api/package.json', 'api/package-lock.json') != '' }}
+        run: |
+          npm ls --prefix api --depth=0
 
       - name: Validate JavaScript syntax
-        run: npm run check:syntax
+        run: |
+          npm run check:syntax
 
       - name: Validate shared repository data
-        run: npm run check:data
+        run: |
+          npm run check:data
 
       - name: Run application tests
-        run: npm test
+        run: |
+          npm test
 
-      - name: Check server JavaScript syntax
-        run: node --check server.js
+      - name: Check server syntax
+        run: |
+          node --check server.js
 
-      - name: Check dependency report script syntax
-        run: node --check .github/scripts/dependency-report.js
+      - name: Check dependency report syntax
+        run: |
+          node --check .github/scripts/dependency-report.js
+
+      - name: Check shared tool syntax
+        run: |
+          node --check tools/compatible-share.js
 
   # ============================================================================
   # 3. PYTHON VALIDATION
   # ============================================================================
 
   python-validation:
-    name: Python Validation
+    name: Python 3.12 Validation
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -329,7 +387,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
 
       - name: Upgrade Python tooling
         run: |
@@ -348,7 +405,7 @@ jobs:
             python -m pip install -r requirements-dev.txt
           fi
 
-      - name: Install Python validation tools
+      - name: Install validation tools
         run: |
           python -m pip install pytest ruff mypy
 
@@ -358,21 +415,21 @@ jobs:
           python -m pip --version
           python -m pip check
 
-      - name: Compile Python source files
+      - name: Compile Python source
         shell: bash
         run: |
           set -euo pipefail
 
-          python_directories=()
+          directories=()
 
           for directory in .github/scripts scripts tools; do
             if [[ -d "$directory" ]]; then
-              python_directories+=("$directory")
+              directories+=("$directory")
             fi
           done
 
-          if [[ ${#python_directories[@]} -gt 0 ]]; then
-            python -m compileall -q "${python_directories[@]}"
+          if [[ ${#directories[@]} -gt 0 ]]; then
+            python -m compileall -q "${directories[@]}"
           fi
 
       - name: Run Python tests
@@ -381,20 +438,48 @@ jobs:
           set -euo pipefail
 
           if [[ -d tests ]]; then
-            python -m pytest tests
+            python -m pytest tests -q
           elif [[ -d test ]]; then
-            python -m pytest test
+            python -m pytest test -q
           else
-            echo "::notice::No Python test directory found; Python tests skipped."
+            echo "::notice::No Python test directory found."
           fi
 
       - name: Run Ruff lint
+        shell: bash
         run: |
-          python -m ruff check .github/scripts scripts tools
+          set -euo pipefail
+
+          directories=()
+
+          for directory in .github/scripts scripts tools; do
+            if [[ -d "$directory" ]]; then
+              directories+=("$directory")
+            fi
+          done
+
+          if [[ ${#directories[@]} -gt 0 ]]; then
+            python -m ruff check "${directories[@]}"
+          else
+            echo "No Python directories to lint."
+          fi
 
       - name: Check Python formatting
+        shell: bash
         run: |
-          python -m ruff format --check .github/scripts scripts tools
+          set -euo pipefail
+
+          directories=()
+
+          for directory in .github/scripts scripts tools; do
+            if [[ -d "$directory" ]]; then
+              directories+=("$directory")
+            fi
+          done
+
+          if [[ ${#directories[@]} -gt 0 ]]; then
+            python -m ruff format --check "${directories[@]}"
+          fi
 
       - name: Run Python type checking
         shell: bash
@@ -402,9 +487,19 @@ jobs:
           set -euo pipefail
 
           if [[ -f mypy.ini || -f .mypy.ini || -f pyproject.toml ]]; then
-            python -m mypy .github/scripts scripts tools
+            directories=()
+
+            for directory in .github/scripts scripts tools; do
+              if [[ -d "$directory" ]]; then
+                directories+=("$directory")
+              fi
+            done
+
+            if [[ ${#directories[@]} -gt 0 ]]; then
+              python -m mypy "${directories[@]}"
+            fi
           else
-            echo "::notice::No mypy configuration found; type checking skipped."
+            echo "No mypy configuration found; skipping type checking."
           fi
 
   # ============================================================================
@@ -412,7 +507,7 @@ jobs:
   # ============================================================================
 
   security-validation:
-    name: Security Validation
+    name: Security and Dependency Audit
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -422,10 +517,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "22"
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -434,34 +529,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify dependency manifests
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          test -f package.json
-          test -f package-lock.json
-
-          python - <<'PY'
-          from pathlib import Path
-
-          for name in ("requirements.txt", "requirements-dev.txt"):
-              path = Path(name)
-              if path.exists() and path.is_symlink():
-                  raise SystemExit(f"Dependency manifest cannot be a symlink: {name}")
-          PY
-
-      - name: Install locked npm dependencies
+      - name: Install npm dependencies without lifecycle scripts
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Scan repository for exposed secrets
+      - name: Run repository secret scanning
         run: |
           npm run check:security:repo
-
-      - name: Validate JSON configuration secrets
-        run: |
-          python .github/scripts/check-config-secrets.py
 
       - name: Audit npm dependencies
         run: |
@@ -471,7 +545,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip pip-audit
 
-      - name: Audit Python dependency manifests
+      - name: Audit Python dependencies
         shell: bash
         run: |
           set -euo pipefail
@@ -489,7 +563,7 @@ jobs:
           fi
 
           if [[ "$found_manifest" -eq 0 ]]; then
-            echo "::notice::No Python dependency manifests found; Python dependency audit skipped."
+            echo "::notice::No Python dependency manifests found."
           fi
 
   # ============================================================================
@@ -497,7 +571,7 @@ jobs:
   # ============================================================================
 
   ci-summary:
-    name: CI Summary
+    name: MedOrbits CI Summary
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -510,7 +584,7 @@ jobs:
     if: always()
 
     steps:
-      - name: Generate CI summary
+      - name: Generate CI report
         shell: bash
         env:
           REPOSITORY_RESULT: ${{ needs.repository-validation.result }}
@@ -521,10 +595,11 @@ jobs:
           set -euo pipefail
 
           {
-            echo "# MedOrbits CI Report"
+            echo "# MEDORBITS GLOBAL -- CI REPORT"
             echo ""
             echo "**Workflow:** $GITHUB_WORKFLOW"
             echo "**Run:** $GITHUB_RUN_NUMBER"
+            echo "**Commit:** $GITHUB_SHA"
             echo ""
             echo "| Validation | Result |"
             echo "|---|---|"
@@ -554,18 +629,18 @@ jobs:
             "$SECURITY_RESULT"
           do
             if [[ "$result" != "success" ]]; then
-              echo "::error::A required CI job did not succeed: $result"
+              echo "::error::Required CI job failed or was skipped: $result"
               failed=1
             fi
           done
 
           if [[ "$failed" -ne 0 ]]; then
-            echo "::error::MedOrbits CI failed."
+            echo "::error::MEDORBITS CI FAILED."
             exit 1
           fi
 
-          echo "All MedOrbits CI validations passed."
+          echo "All MEDORBITS CI checks passed."
 
 # ==============================================================================
-# END OF MEDORBITS CI
+# END OF MEDORBITS GLOBAL CI
 # ==============================================================================

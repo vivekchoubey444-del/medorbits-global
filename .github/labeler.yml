@@ -1,14 +1,15 @@
 
-# ============================================================
-# MEDORBITS -- PULL REQUEST LABEL RULES
+# ==============================================================================
+# MEDORBITS GLOBAL -- AUTOMATED PULL REQUEST LABEL RULES
 # File: .github/labeler.yml
-# Purpose: Automatically categorize changed repository areas
-# Compatible with: actions/labeler v6
-# ============================================================
+# GitHub Action: actions/labeler@v6
+# Purpose: Automatically categorize PRs by changed repository areas
+# Architecture: Monorepo | Root Application | API | Deployment
+# ==============================================================================
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # FRONTEND
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 frontend:
   - changed-files:
@@ -17,22 +18,24 @@ frontend:
           - "assets/css/**"
           - "assets/js/**"
           - "assets/images/**"
-          - "pages/**/*.html"
+          - "pages/**"
           - "components/**"
           - "views/**"
           - "frontend/**"
           - "src/components/**"
           - "src/pages/**"
-          - "*.html"
-          - "*.css"
-          - "*.scss"
-          - "*.sass"
-          - "*.tsx"
-          - "*.jsx"
+          - "**/*.html"
+          - "**/*.css"
+          - "**/*.scss"
+          - "**/*.sass"
+          - "**/*.tsx"
+          - "**/*.jsx"
+          - "**/*.vue"
+          - "**/*.svelte"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # BACKEND
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 backend:
   - changed-files:
@@ -50,14 +53,19 @@ backend:
           - "backend/**"
           - "src/server/**"
           - "src/api/**"
-          - "*.js"
-          - "*.cjs"
-          - "*.mjs"
-          - "*.ts"
+          - "src/controllers/**"
+          - "src/routes/**"
+          - "src/services/**"
+          - "src/middleware/**"
+          - "src/models/**"
+          - "**/*.js"
+          - "**/*.cjs"
+          - "**/*.mjs"
+          - "**/*.ts"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # API
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 api:
   - changed-files:
@@ -66,12 +74,16 @@ api:
           - "routes/**"
           - "controllers/**"
           - "src/api/**"
+          - "src/routes/**"
+          - "src/controllers/**"
           - "**/*api*"
           - "**/*endpoint*"
+          - "**/*controller*"
+          - "**/*route*"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # DATABASE
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 database:
   - changed-files:
@@ -81,14 +93,23 @@ database:
           - "migrations/**"
           - "seeds/**"
           - "schema/**"
+          - "prisma/**"
+          - "drizzle/**"
+          - "knex/**"
+          - "typeorm/**"
+          - "sequelize/**"
           - "**/*.sql"
+          - "**/*.prisma"
           - "**/prisma/**"
           - "**/drizzle/**"
           - "**/knexfile.*"
+          - "**/*migration*"
+          - "**/*database*"
+          - "**/*schema*"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # DOCUMENTATION
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 documentation:
   - changed-files:
@@ -101,24 +122,28 @@ documentation:
           - "LICENSE*"
           - "docs/**"
           - "documentation/**"
+          - "guides/**"
           - "**/*.md"
           - "**/*.mdx"
           - "**/*.rst"
+          - "**/*.txt"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # SECURITY
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 security:
   - changed-files:
       - any-glob-to-any-file:
           - ".github/workflows/codeql.yml"
           - ".github/workflows/security.yml"
+          - ".github/workflows/security-audit.yml"
           - ".github/scripts/check-secrets.py"
           - ".github/scripts/security/**"
           - "security/**"
           - "policies/**"
           - "middleware/security/**"
+          - "src/middleware/security/**"
           - "**/*security*"
           - "**/*auth*"
           - "**/*permission*"
@@ -126,36 +151,47 @@ security:
           - "**/*credential*"
           - "**/*csrf*"
           - "**/*rate-limit*"
+          - "**/*encryption*"
+          - "**/*sanitiz*"
+          - "**/*secret*"
+          - "**/*token*"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # DEPENDENCIES
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 dependencies:
   - changed-files:
       - any-glob-to-any-file:
-          - "package.json"
-          - "package-lock.json"
-          - "npm-shrinkwrap.json"
-          - "pnpm-lock.yaml"
-          - "yarn.lock"
-          - "bun.lock"
-          - "bun.lockb"
-          - "requirements.txt"
-          - "requirements*.txt"
-          - "pyproject.toml"
-          - "Pipfile"
-          - "Pipfile.lock"
-          - "poetry.lock"
-          - "uv.lock"
-          - "composer.json"
-          - "composer.lock"
-          - "Gemfile"
-          - "Gemfile.lock"
+          - "**/package.json"
+          - "**/package-lock.json"
+          - "**/npm-shrinkwrap.json"
+          - "**/pnpm-lock.yaml"
+          - "**/yarn.lock"
+          - "**/bun.lock"
+          - "**/bun.lockb"
+          - "**/requirements.txt"
+          - "**/requirements*.txt"
+          - "**/pyproject.toml"
+          - "**/Pipfile"
+          - "**/Pipfile.lock"
+          - "**/poetry.lock"
+          - "**/uv.lock"
+          - "**/composer.json"
+          - "**/composer.lock"
+          - "**/Gemfile"
+          - "**/Gemfile.lock"
+          - "**/go.mod"
+          - "**/go.sum"
+          - "**/Cargo.toml"
+          - "**/Cargo.lock"
+          - "**/*.csproj"
+          - "**/*.fsproj"
+          - "**/Directory.Packages.props"
 
-# ------------------------------------------------------------
-# GITHUB ACTIONS AND CI/CD
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# GITHUB ACTIONS
+# ------------------------------------------------------------------------------
 
 github-actions:
   - changed-files:
@@ -168,6 +204,11 @@ github-actions:
           - ".github/CODEOWNERS"
           - ".github/ISSUE_TEMPLATE/**"
           - ".github/PULL_REQUEST_TEMPLATE*"
+          - ".github/FUNDING.yml"
+
+# ------------------------------------------------------------------------------
+# CI/CD
+# ------------------------------------------------------------------------------
 
 ci-cd:
   - changed-files:
@@ -176,15 +217,21 @@ ci-cd:
           - ".github/actions/**"
           - "render.yaml"
           - "Dockerfile"
-          - "docker-compose*"
-          - "infrastructure/**"
           - "deployment/**"
           - "deploy/**"
+          - "infrastructure/**"
           - "scripts/deploy/**"
+          - "docker-compose*"
+          - "compose.yaml"
+          - "compose.yml"
+          - "Procfile"
+          - "vercel.json"
+          - "netlify.toml"
+          - "fly.toml"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # TESTING
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 tests:
   - changed-files:
@@ -193,8 +240,15 @@ tests:
           - "tests/**"
           - "__tests__/**"
           - "spec/**"
+          - "e2e/**"
+          - "integration-tests/**"
+          - "unit-tests/**"
           - "**/*.test.js"
           - "**/*.spec.js"
+          - "**/*.test.cjs"
+          - "**/*.spec.cjs"
+          - "**/*.test.mjs"
+          - "**/*.spec.mjs"
           - "**/*.test.ts"
           - "**/*.spec.ts"
           - "**/*.test.tsx"
@@ -202,15 +256,17 @@ tests:
           - "**/*.test.py"
           - "**/*.spec.py"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # CONFIGURATION
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 configuration:
   - changed-files:
       - any-glob-to-any-file:
           - ".env.example"
+          - ".env.*.example"
           - ".gitignore"
+          - ".dockerignore"
           - ".npmrc"
           - ".nvmrc"
           - ".editorconfig"
@@ -223,17 +279,21 @@ configuration:
           - "render.yaml"
           - "Dockerfile"
           - "docker-compose*"
-          - "*.config.js"
-          - "*.config.cjs"
-          - "*.config.mjs"
-          - "*.config.ts"
-          - "*.yaml"
-          - "*.yml"
-          - "*.toml"
+          - "compose.yaml"
+          - "compose.yml"
+          - "**/*.config.js"
+          - "**/*.config.cjs"
+          - "**/*.config.mjs"
+          - "**/*.config.ts"
+          - "**/*.config.json"
+          - "**/*.yaml"
+          - "**/*.yml"
+          - "**/*.toml"
+          - "**/*.ini"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # ASSETS AND MEDIA
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 assets:
   - changed-files:
@@ -244,10 +304,11 @@ assets:
           - "uploads/**"
           - "**/*.{png,jpg,jpeg,webp,avif,svg,ico,gif}"
           - "**/*.{woff,woff2,ttf,otf,eot}"
+          - "**/*.{mp3,mp4,webm,ogg,wav}"
 
-# ------------------------------------------------------------
-# EDUCATION AND ADMISSIONS DATA
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# EDUCATION AND ADMISSIONS
+# ------------------------------------------------------------------------------
 
 education:
   - changed-files:
@@ -257,6 +318,9 @@ education:
           - "datasets/**"
           - "colleges/**"
           - "universities/**"
+          - "admissions/**"
+          - "courses/**"
+          - "scholarships/**"
           - "**/colleges.json"
           - "**/universities.json"
           - "**/courses.json"
@@ -267,9 +331,9 @@ education:
           - "**/documents.json"
           - "**/hostels.json"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # JOBS AND CAREER SERVICES
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 careers:
   - changed-files:
@@ -278,13 +342,14 @@ careers:
           - "careers/**"
           - "recruitment/**"
           - "employment/**"
+          - "career-services/**"
           - "**/jobs.json"
           - "**/career-options.json"
           - "**/services.json"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # PERFORMANCE
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 performance:
   - changed-files:
@@ -292,15 +357,17 @@ performance:
           - "performance/**"
           - "benchmarks/**"
           - "lighthouse/**"
+          - "monitoring/performance/**"
           - "**/*performance*"
           - "**/*cache*"
           - "**/*optimization*"
           - "**/*bundle*"
           - "**/*lazy-load*"
+          - "**/*benchmark*"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # ACCESSIBILITY
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 accessibility:
   - changed-files:
@@ -310,9 +377,9 @@ accessibility:
           - "**/*a11y*"
           - "**/*aria*"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # INTERNATIONALIZATION
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 i18n:
   - changed-files:
@@ -322,13 +389,15 @@ i18n:
           - "translations/**"
           - "assets/i18n/**"
           - "assets/lang/**"
+          - "i18n/**"
           - "**/i18n.js"
           - "**/*.po"
           - "**/*.pot"
+          - "**/*.arb"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # USER INTERFACE AND DESIGN
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 design:
   - changed-files:
@@ -337,12 +406,14 @@ design:
           - "styles/**"
           - "themes/**"
           - "assets/css/**"
+          - "design-system/**"
           - "**/*theme*"
           - "**/*design-system*"
+          - "**/*tokens*"
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # INFRASTRUCTURE
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 infrastructure:
   - changed-files:
@@ -354,6 +425,82 @@ infrastructure:
           - "kubernetes/**"
           - "k8s/**"
           - "helm/**"
+          - "deployment/**"
           - "Dockerfile"
           - "docker-compose*"
+          - "compose.yaml"
+          - "compose.yml"
           - "render.yaml"
+          - "**/*.tf"
+          - "**/*.tfvars"
+          - "**/Chart.yaml"
+
+# ------------------------------------------------------------------------------
+# PAYMENTS AND BILLING
+# ------------------------------------------------------------------------------
+
+payments:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "payments/**"
+          - "billing/**"
+          - "subscriptions/**"
+          - "transactions/**"
+          - "webhooks/payments/**"
+          - "**/*payment*"
+          - "**/*billing*"
+          - "**/*subscription*"
+          - "**/*invoice*"
+
+# ------------------------------------------------------------------------------
+# AUTHENTICATION AND USER MANAGEMENT
+# ------------------------------------------------------------------------------
+
+authentication:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "auth/**"
+          - "authentication/**"
+          - "users/**"
+          - "accounts/**"
+          - "identity/**"
+          - "**/*login*"
+          - "**/*register*"
+          - "**/*authentication*"
+          - "**/*authorization*"
+          - "**/*identity*"
+
+# ------------------------------------------------------------------------------
+# NOTIFICATIONS AND COMMUNICATION
+# ------------------------------------------------------------------------------
+
+notifications:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "notifications/**"
+          - "emails/**"
+          - "mail/**"
+          - "messaging/**"
+          - "communication/**"
+          - "templates/email/**"
+          - "**/*notification*"
+          - "**/*mailer*"
+          - "**/*messaging*"
+
+# ------------------------------------------------------------------------------
+# SEARCH AND DISCOVERY
+# ------------------------------------------------------------------------------
+
+search:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "search/**"
+          - "discovery/**"
+          - "src/search/**"
+          - "**/*search*"
+          - "**/*filter*"
+          - "**/*discovery*"
+
+# ------------------------------------------------------------------------------
+# END OF MEDORBITS GLOBAL LABEL CONFIGURATION
+# ==============================================================================

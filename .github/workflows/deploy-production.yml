@@ -1,20 +1,42 @@
 
-# ============================================================
+# ==============================================================================
 # MEDORBITS GLOBAL -- PRODUCTION DEPLOYMENT PIPELINE
 # File: .github/workflows/deploy-production.yml
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # Platform: GitHub Actions + Render
 #
 # Pipeline:
-#   1. Preflight authorization
-#   2. Production validation
-#   3. Docker build validation
-#   4. Protected production deployment
-#   5. Render deployment status verification
-#   6. Production health verification
-#   7. Deployment summary
-# ============================================================
+#   1. Production preflight and authorization
+#   2. Node.js 22 / npm compatibility validation
+#   3. Python 3.12 validation
+#   4. Repository and package validation
+#   5. JSON and JavaScript validation
+#   6. Application tests
+#   7. Production dependency security audit
+#   8. Docker build validation
+#   9. Protected Render deployment
+#  10. Render deployment status verification
+#  11. Production health verification
+#  12. Deployment summary
+#
+# Requirements:
+#   Node.js >=22.0.0
+#   npm >=10.8.0
+#   Python >=3.12
+#   GitHub Secrets:
+#     RENDER_API_KEY
+#     RENDER_SERVICE_ID
+#   GitHub Variables:
+#     PRODUCTION_APP_URL
+#   Repository:
+#     package.json
+#     package-lock.json
+#     server.js
+#     deployment/Dockerfile
+#     deployment/render.yaml
+#     deployment/health-check.py
+# ==============================================================================
 
 name: MEDORBITS Production Deployment
 
@@ -31,7 +53,7 @@ on:
         type: string
 
       run_full_validation:
-        description: "Confirm that full validation must run"
+        description: "Full production validation is mandatory"
         required: true
         default: true
         type: boolean
@@ -46,7 +68,11 @@ concurrency:
 env:
   NODE_ENV: production
   APP_NAME: MEDORBITS
+  CI: "true"
+  FORCE_COLOR: "0"
   PYTHONDONTWRITEBYTECODE: "1"
+  npm_config_audit: "false"
+  npm_config_fund: "false"
 
 defaults:
   run:
@@ -54,92 +80,215 @@ defaults:
 
 jobs:
 
-  # ==========================================================
-  # 1. PREFLIGHT AND AUTHORIZATION
-  # ==========================================================
+  # ============================================================================
+  # 1. PRODUCTION PREFLIGHT
+  # ============================================================================
 
   preflight:
-
     name: Production Preflight
-
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
 
     steps:
-
       - name: Validate deployment authorization
         env:
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
           CONFIRMATION: ${{ inputs.confirm_deployment }}
           FULL_VALIDATION: ${{ inputs.run_full_validation }}
         run: |
           set -euo pipefail
 
+          if [[ "$EVENT_REF" != "refs/heads/main" ]]; then
+            echo "::error::Production deployment is only permitted from main."
+            exit 1
+          fi
+
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
 
             if [[ "$CONFIRMATION" != "DEPLOY" ]]; then
-              echo "::error::Production deployment requires exact confirmation: DEPLOY"
+              echo "::error::Type DEPLOY to authorize production deployment."
               exit 1
             fi
 
             if [[ "$FULL_VALIDATION" != "true" ]]; then
-              echo "::error::Full validation cannot be disabled for production."
+              echo "::error::Full validation cannot be disabled."
               exit 1
             fi
 
           fi
 
-          echo "Production preflight passed."
+          echo "Production authorization passed."
 
-  # ==========================================================
+      - name: Verify deployment configuration
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          PRODUCTION_APP_URL: ${{ vars.PRODUCTION_APP_URL }}
+        run: |
+          set -euo pipefail
+
+          for name in RENDER_API_KEY RENDER_SERVICE_ID PRODUCTION_APP_URL; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing GitHub secret or variable: $name"
+              exit 1
+            fi
+          done
+
+          case "$PRODUCTION_APP_URL" in
+            https://*) ;;
+            *)
+              echo "::error::Production URL must use HTTPS."
+              exit 1
+              ;;
+          esac
+
+          echo "Deployment configuration verified."
+
+  # ============================================================================
   # 2. PRODUCTION VALIDATION
-  # ==========================================================
+  # ============================================================================
 
   validate:
-
     name: Validate Production Release
-
     runs-on: ubuntu-latest
     needs: preflight
-    timeout-minutes: 25
+    timeout-minutes: 35
 
     steps:
-
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      # ------------------------------------------------------------------------
+      # NODE.JS 22
+      # ------------------------------------------------------------------------
+
+      - name: Install Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Setup Python
+      - name: Verify Node.js and npm requirements
+        run: |
+          set -euo pipefail
+
+          node --version
+          npm --version
+
+          node --input-type=module <<'NODE'
+          const nodeMajor = Number(process.versions.node.split('.')[0]);
+
+          if (nodeMajor < 22) {
+            throw new Error('Node.js >=22 is required.');
+          }
+
+          const npmVersion = process.env.npm_config_user_agent
+            ?.match(/npm\/(\d+\.\d+\.\d+)/)?.[1];
+
+          if (!npmVersion) {
+            throw new Error('Unable to identify npm version.');
+          }
+
+          const [major, minor] = npmVersion.split('.').map(Number);
+
+          if (major < 10 || (major === 10 && minor < 8)) {
+            throw new Error('npm >=10.8.0 is required.');
+          }
+
+          console.log('Node.js and npm compatibility verified.');
+          NODE
+
+      # ------------------------------------------------------------------------
+      # PYTHON 3.12
+      # ------------------------------------------------------------------------
+
+      - name: Install Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # ------------------------------------------------------
-      # DEPENDENCIES
-      # ------------------------------------------------------
+      - name: Verify Python runtime
+        run: |
+          python --version
+          python -m pip --version
 
-      - name: Verify npm lockfile
+      # ------------------------------------------------------------------------
+      # PACKAGE AND LOCKFILE
+      # ------------------------------------------------------------------------
+
+      - name: Verify package manifests
         run: |
           set -euo pipefail
 
           test -f package.json
           test -f package-lock.json
+          test -f server.js
 
-      - name: Install Node Dependencies
-        run: npm ci
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
 
-      # ------------------------------------------------------
-      # PACKAGE METADATA
-      # ------------------------------------------------------
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
 
-      - name: Validate Package Metadata
+          const lock = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')
+          );
+
+          if (pkg.name !== 'medorbits') {
+            throw new Error('Unexpected package name.');
+          }
+
+          if (pkg.private !== true) {
+            throw new Error('Production package must remain private.');
+          }
+
+          if (!pkg.engines?.node) {
+            throw new Error('Node.js engine requirement missing.');
+          }
+
+          if (!pkg.engines?.npm) {
+            throw new Error('npm engine requirement missing.');
+          }
+
+          if (pkg.engines.node !== '>=22.0.0') {
+            throw new Error('Unexpected Node.js engine requirement.');
+          }
+
+          if (pkg.engines.npm !== '>=10.8.0') {
+            throw new Error('Unexpected npm engine requirement.');
+          }
+
+          if (pkg.name !== lock.name || pkg.version !== lock.version) {
+            throw new Error('Package and lockfile metadata mismatch.');
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error('Unsupported npm lockfile version.');
+          }
+
+          if (!pkg.scripts?.start || !pkg.scripts?.test) {
+            throw new Error('Required start or test script missing.');
+          }
+
+          console.log('Package metadata validated.');
+          NODE
+
+      - name: Install locked Node dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify installed dependencies
+        run: npm ls --depth=0
+
+      # ------------------------------------------------------------------------
+      # REQUIRED APPLICATION SCRIPTS
+      # ------------------------------------------------------------------------
+
+      - name: Verify application scripts
         run: |
           set -euo pipefail
 
@@ -150,53 +299,45 @@ jobs:
             fs.readFileSync('package.json', 'utf8')
           );
 
-          if (!pkg.name) {
-            throw new Error('Missing package name');
+          const required = [
+            'check:syntax',
+            'check:data',
+            'check:security:repo',
+            'test'
+          ];
+
+          for (const name of required) {
+            if (typeof pkg.scripts?.[name] !== 'string') {
+              throw new Error(`Missing npm script: ${name}`);
+            }
           }
 
-          if (!pkg.scripts?.start) {
-            throw new Error('Missing npm start script');
-          }
-
-          if (!pkg.scripts?.test) {
-            throw new Error('Missing npm test script');
-          }
-
-          console.log('Package metadata validated.');
+          console.log('Application scripts verified.');
           NODE
 
-      # ------------------------------------------------------
-      # JAVASCRIPT SYNTAX
-      # ------------------------------------------------------
+      # ------------------------------------------------------------------------
+      # JAVASCRIPT VALIDATION
+      # ------------------------------------------------------------------------
 
-      - name: Validate JavaScript Syntax
+      - name: Validate JavaScript syntax
         run: |
           set -euo pipefail
 
-          find . \
-            -path './node_modules' -prune -o \
-            -path './.git' -prune -o \
-            -path './.venv' -prune -o \
-            -path './venv' -prune -o \
-            -path './coverage' -prune -o \
-            -path './dist' -prune -o \
-            -path './build' -prune -o \
-            -type f \( \
-              -name '*.js' -o \
-              -name '*.mjs' -o \
-              -name '*.cjs' \
-            \) \
-            -print0 |
-          while IFS= read -r -d '' file; do
-            echo "Checking: $file"
-            node --check "$file"
-          done
+          npm run check:syntax
 
-      # ------------------------------------------------------
-      # PYTHON SYNTAX
-      # ------------------------------------------------------
+          node --check server.js
 
-      - name: Validate Python Files
+      - name: Validate dependency report script
+        run: |
+          if [[ -f .github/scripts/dependency-report.js ]]; then
+            node --check .github/scripts/dependency-report.js
+          fi
+
+      # ------------------------------------------------------------------------
+      # PYTHON VALIDATION
+      # ------------------------------------------------------------------------
+
+      - name: Validate Python source files
         run: |
           set -euo pipefail
 
@@ -215,8 +356,8 @@ jobs:
               "coverage",
           }
 
-          failures = []
           checked = 0
+          failures = []
 
           for path in Path(".").rglob("*.py"):
 
@@ -224,6 +365,9 @@ jobs:
                   continue
 
               try:
+                  if path.is_symlink():
+                      raise ValueError("Symbolic link rejected")
+
                   source = path.read_text(encoding="utf-8")
                   compile(source, str(path), "exec")
                   checked += 1
@@ -238,11 +382,11 @@ jobs:
           print(f"Validated {checked} Python files.")
           PY
 
-      # ------------------------------------------------------
+      # ------------------------------------------------------------------------
       # JSON VALIDATION
-      # ------------------------------------------------------
+      # ------------------------------------------------------------------------
 
-      - name: Validate JSON Files
+      - name: Validate JSON files
         run: |
           set -euo pipefail
 
@@ -269,17 +413,14 @@ jobs:
 
               for key, value in pairs:
                   if key in result:
-                      raise ValueError(
-                          f"Duplicate JSON key: {key}"
-                      )
+                      raise ValueError(f"Duplicate JSON key: {key}")
+
                   result[key] = value
 
               return result
 
           def reject_constant(value):
-              raise ValueError(
-                  f"Invalid JSON constant: {value}"
-              )
+              raise ValueError(f"Invalid JSON constant: {value}")
 
           for path in Path(".").rglob("*.json"):
 
@@ -288,17 +429,17 @@ jobs:
 
               try:
                   if path.is_symlink():
-                      raise ValueError("Symbolic link JSON file rejected")
+                      raise ValueError("Symbolic link JSON rejected")
 
-                  text = path.read_text(encoding="utf-8")
+                  content = path.read_text(encoding="utf-8")
 
-                  if text.startswith("\ufeff"):
-                      raise ValueError("UTF-8 BOM is not allowed")
+                  if content.startswith("\ufeff"):
+                      raise ValueError("UTF-8 BOM rejected")
 
                   json.loads(
-                      text,
+                      content,
                       object_pairs_hook=reject_duplicates,
-                      parse_constant=reject_constant,
+                      parse_constant=reject_constant
                   )
 
                   checked += 1
@@ -313,27 +454,33 @@ jobs:
           print(f"Validated {checked} JSON files.")
           PY
 
-      # ------------------------------------------------------
-      # APPLICATION TESTS
-      # ------------------------------------------------------
+      - name: Run shared repository data validation
+        run: npm run check:data
 
-      - name: Run Application Tests
-        run: npm test
+      # ------------------------------------------------------------------------
+      # APPLICATION TESTS
+      # ------------------------------------------------------------------------
+
+      - name: Run application tests
         env:
           NODE_ENV: test
+        run: npm test
 
-      # ------------------------------------------------------
-      # PRODUCTION DEPENDENCY AUDIT
-      # ------------------------------------------------------
+      # ------------------------------------------------------------------------
+      # REPOSITORY SECURITY
+      # ------------------------------------------------------------------------
 
-      - name: Run Production Security Audit
+      - name: Scan repository secrets
+        run: npm run check:security:repo
+
+      - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
-      # ------------------------------------------------------
-      # DEPLOYMENT FILES
-      # ------------------------------------------------------
+      # ------------------------------------------------------------------------
+      # DEPLOYMENT FILE VALIDATION
+      # ------------------------------------------------------------------------
 
-      - name: Validate Deployment Files
+      - name: Verify deployment files
         run: |
           set -euo pipefail
 
@@ -347,13 +494,8 @@ jobs:
 
           for file in "${required_files[@]}"; do
 
-            if [[ ! -f "$file" ]]; then
-              echo "::error::Missing required file: $file"
-              exit 1
-            fi
-
-            if [[ -L "$file" ]]; then
-              echo "::error::Deployment file cannot be a symlink: $file"
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error::Missing or invalid deployment file: $file"
               exit 1
             fi
 
@@ -361,20 +503,16 @@ jobs:
 
           done
 
-      # ------------------------------------------------------
-      # RENDER CONFIGURATION
-      # ------------------------------------------------------
-
-      - name: Validate Render Configuration
+      - name: Validate Render configuration
         run: |
           set -euo pipefail
 
           python - <<'PY'
           from pathlib import Path
 
-          path = Path("deployment/render.yaml")
-
-          content = path.read_text(encoding="utf-8")
+          content = Path("deployment/render.yaml").read_text(
+              encoding="utf-8"
+          )
 
           required = [
               "services:",
@@ -382,40 +520,33 @@ jobs:
               "startCommand:",
           ]
 
-          missing = [
-              item for item in required
-              if item not in content
-          ]
+          missing = [item for item in required if item not in content]
 
           if missing:
               raise SystemExit(
-                  "Missing Render configuration: "
-                  + ", ".join(missing)
+                  "Missing Render configuration: " + ", ".join(missing)
               )
 
-          print("Render configuration checks passed.")
+          print("Render configuration validated.")
           PY
 
-  # ==========================================================
+  # ============================================================================
   # 3. DOCKER BUILD VALIDATION
-  # ==========================================================
+  # ============================================================================
 
   docker-validation:
-
     name: Validate Docker Build
-
     runs-on: ubuntu-latest
     needs: validate
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
-
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Build MEDORBITS Docker Image
+      - name: Build MEDORBITS Docker image
         run: |
           set -euo pipefail
 
@@ -425,29 +556,27 @@ jobs:
             --tag medorbits:production-test \
             .
 
-      - name: Verify Docker Image
+      - name: Verify Docker image
         run: |
           set -euo pipefail
 
           docker image inspect medorbits:production-test
 
-          echo "Docker image built successfully."
+          echo "Docker build validation passed."
 
-  # ==========================================================
+  # ============================================================================
   # 4. PRODUCTION DEPLOYMENT
-  # ==========================================================
+  # ============================================================================
 
   deploy:
-
     name: Deploy MEDORBITS to Render
-
     runs-on: ubuntu-latest
 
     needs:
       - validate
       - docker-validation
 
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     environment:
       name: production
@@ -457,11 +586,7 @@ jobs:
 
     steps:
 
-      # ------------------------------------------------------
-      # TRIGGER RENDER
-      # ------------------------------------------------------
-
-      - name: Trigger Render Deployment
+      - name: Trigger Render deployment
         id: trigger
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
@@ -469,13 +594,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ -z "$RENDER_API_KEY" ]]; then
-            echo "::error::Missing RENDER_API_KEY."
-            exit 1
-          fi
-
-          if [[ -z "$RENDER_SERVICE_ID" ]]; then
-            echo "::error::Missing RENDER_SERVICE_ID."
+          if [[ -z "$RENDER_API_KEY" || -z "$RENDER_SERVICE_ID" ]]; then
+            echo "::error::Render credentials are missing."
             exit 1
           fi
 
@@ -492,30 +612,21 @@ jobs:
           deploy_id=$(printf '%s' "$response" | jq -er '.id')
 
           if [[ -z "$deploy_id" ]]; then
-            echo "::error::Render did not return a deployment ID."
+            echo "::error::Render deployment ID unavailable."
             exit 1
           fi
 
           echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
 
-          echo "Render deployment triggered: $deploy_id"
+          echo "Render deployment triggered successfully."
 
-      # ------------------------------------------------------
-      # WAIT FOR RENDER
-      # ------------------------------------------------------
-
-      - name: Wait for Render Deployment
+      - name: Monitor Render deployment
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
           DEPLOY_ID: ${{ steps.trigger.outputs.deploy_id }}
         run: |
           set -euo pipefail
-
-          if [[ -z "$DEPLOY_ID" ]]; then
-            echo "::error::Deployment ID is unavailable."
-            exit 1
-          fi
 
           for attempt in $(seq 1 80); do
 
@@ -528,7 +639,7 @@ jobs:
 
             status=$(printf '%s' "$response" | jq -er '.status')
 
-            echo "Attempt $attempt/80 -- Render status: $status"
+            echo "Attempt $attempt/80: $status"
 
             case "$status" in
 
@@ -538,16 +649,16 @@ jobs:
                 ;;
 
               build_failed|update_failed|canceled|deactivated)
-                echo "::error::Render deployment ended with status: $status"
+                echo "::error::Render deployment failed: $status"
                 exit 1
                 ;;
 
-              build_in_progress|update_in_progress|created|pre_deploy_in_progress)
+              created|build_in_progress|pre_deploy_in_progress|update_in_progress)
                 sleep 15
                 ;;
 
               *)
-                echo "::error::Unexpected Render deployment status: $status"
+                echo "::error::Unexpected Render status: $status"
                 exit 1
                 ;;
 
@@ -555,17 +666,15 @@ jobs:
 
           done
 
-          echo "::error::Render deployment verification timed out."
+          echo "::error::Render deployment timed out."
           exit 1
 
-  # ==========================================================
+  # ============================================================================
   # 5. PRODUCTION HEALTH VERIFICATION
-  # ==========================================================
+  # ============================================================================
 
   verify-deployment:
-
     name: Verify Production Health
-
     runs-on: ubuntu-latest
 
     needs:
@@ -575,42 +684,37 @@ jobs:
 
     steps:
 
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Verify Production URL
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify production health
         env:
           APP_URL: ${{ vars.PRODUCTION_APP_URL }}
         run: |
           set -euo pipefail
 
           if [[ -z "$APP_URL" ]]; then
-            echo "::error::Missing PRODUCTION_APP_URL variable."
+            echo "::error::PRODUCTION_APP_URL is missing."
             exit 1
           fi
-
-          case "$APP_URL" in
-            https://*) ;;
-            *)
-              echo "::error::Production URL must use HTTPS."
-              exit 1
-              ;;
-          esac
 
           python deployment/health-check.py \
             --url "$APP_URL" \
             --strict
 
-  # ==========================================================
+  # ============================================================================
   # 6. DEPLOYMENT SUMMARY
-  # ==========================================================
+  # ============================================================================
 
   deployment-summary:
-
     name: Production Deployment Summary
-
     runs-on: ubuntu-latest
 
     needs:
@@ -627,7 +731,7 @@ jobs:
 
     steps:
 
-      - name: Generate Deployment Summary
+      - name: Generate deployment report
         env:
           PREFLIGHT_RESULT: ${{ needs.preflight.result }}
           VALIDATION_RESULT: ${{ needs.validate.result }}
@@ -639,17 +743,17 @@ jobs:
           set -euo pipefail
 
           {
-            echo "# MEDORBITS Production Deployment"
+            echo "# MEDORBITS Production Deployment Report"
             echo ""
             echo "| Stage | Result |"
             echo "|---|---|"
             echo "| Preflight | $PREFLIGHT_RESULT |"
-            echo "| Validation | $VALIDATION_RESULT |"
+            echo "| Production Validation | $VALIDATION_RESULT |"
             echo "| Docker Build | $DOCKER_RESULT |"
             echo "| Render Deployment | $DEPLOY_RESULT |"
             echo "| Production Health | $VERIFY_RESULT |"
             echo ""
-            echo "### Deployment Details"
+            echo "## Deployment Details"
             echo ""
             echo "- Application: MEDORBITS"
             echo "- Commit: $GITHUB_SHA"
@@ -666,10 +770,16 @@ jobs:
                 "$VERIFY_RESULT" != "success" ]]; then
 
             echo "**Final result: FAILED**" >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Production deployment pipeline did not complete successfully."
+
+            echo "::error::Production deployment unsuccessful."
+
             exit 1
           fi
 
           echo "**Final result: SUCCESS**" >> "$GITHUB_STEP_SUMMARY"
 
           echo "MEDORBITS production deployment completed successfully."
+
+# ==============================================================================
+# END OF MEDORBITS PRODUCTION DEPLOYMENT
+# ==============================================================================

@@ -1,68 +1,128 @@
 
 # ==============================================================================
 # MEDORBITS GLOBAL -- DEPENDABOT CONFIGURATION
+# Monorepo | Root Application | API | GitHub Actions | Docker
 # ==============================================================================
 
 version: 2
 
 updates:
 
-  # Root application
+  # ---------------------------------------------------------------------------
+  # ROOT APPLICATION
+  # ---------------------------------------------------------------------------
   - package-ecosystem: npm
     directory: "/"
+
     schedule:
       interval: weekly
       day: monday
       time: "04:00"
       timezone: Asia/Kolkata
+
     open-pull-requests-limit: 10
     versioning-strategy: increase
+
     labels:
       - dependencies
       - npm
+      - automated
+
     commit-message:
-      prefix: "deps"
+      prefix: "deps(root)"
       include: scope
 
-  # Separate API application
+    groups:
+      root-production:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+
+      root-development:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+
+  # ---------------------------------------------------------------------------
+  # API APPLICATION
+  # ---------------------------------------------------------------------------
   - package-ecosystem: npm
     directory: "/api"
+
     schedule:
       interval: weekly
       day: monday
       time: "04:30"
       timezone: Asia/Kolkata
+
     open-pull-requests-limit: 10
     versioning-strategy: increase
+
     labels:
       - dependencies
       - api
       - npm
+      - automated
+
     commit-message:
-      prefix: "deps"
+      prefix: "deps(api)"
       include: scope
 
-  # GitHub Actions
+    groups:
+      api-production:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+
+      api-development:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+
+  # ---------------------------------------------------------------------------
+  # GITHUB ACTIONS
+  # ---------------------------------------------------------------------------
   - package-ecosystem: github-actions
     directory: "/"
+
     schedule:
       interval: weekly
       day: monday
       time: "05:00"
       timezone: Asia/Kolkata
+
     open-pull-requests-limit: 5
+
     labels:
       - dependencies
       - github-actions
+      - automated
+
     commit-message:
       prefix: "ci"
 
-  # Docker
+  # ---------------------------------------------------------------------------
+  # DOCKER
+  # ---------------------------------------------------------------------------
   - package-ecosystem: docker
     directory: "/deployment"
+
     schedule:
       interval: weekly
+      day: monday
+      time: "05:30"
+      timezone: Asia/Kolkata
+
     open-pull-requests-limit: 5
+
     labels:
       - dependencies
       - docker
+      - automated
+
+    commit-message:
+      prefix: "docker"

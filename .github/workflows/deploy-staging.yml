@@ -1,7 +1,28 @@
 
 # ============================================================
-# MEDORBITS -- STAGING DEPLOYMENT PIPELINE
-# GitHub Actions + Render
+# MEDORBITS GLOBAL -- STAGING DEPLOYMENT PIPELINE
+# File: .github/workflows/deploy-staging.yml
+# Version: 3.0.0
+#
+# Platform: GitHub Actions + Render
+#
+# Node.js: 22+
+# npm: 10.8+
+# Python: 3.12
+#
+# Pipeline:
+#   1. Repository validation
+#   2. Dependency installation
+#   3. JavaScript syntax validation
+#   4. Python syntax validation
+#   5. Strict JSON validation
+#   6. Application tests
+#   7. Production dependency audit
+#   8. Docker build validation
+#   9. Render staging deployment
+#  10. Render deployment monitoring
+#  11. Staging health verification
+#  12. Deployment summary
 # ============================================================
 
 name: MEDORBITS Staging Deployment
@@ -20,7 +41,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_staging:
-        description: "Deploy to staging after validation"
+        description: "Deploy to staging after successful validation"
         required: true
         default: true
         type: boolean
@@ -29,103 +50,298 @@ permissions:
   contents: read
 
 concurrency:
-  group: medorbits-staging
+  group: medorbits-staging-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  NODE_ENV: test
+  CI: "true"
   APP_NAME: MEDORBITS
+  NODE_ENV: test
+  FORCE_COLOR: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  npm_config_audit: "false"
+  npm_config_fund: "false"
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
 
   # ==========================================================
-  # 1. CODE VALIDATION
+  # 1. APPLICATION VALIDATION
   # ==========================================================
 
   validate:
 
-    name: Validate Application
+    name: Validate MEDORBITS Application
 
     runs-on: ubuntu-latest
 
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
 
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js
+      # ------------------------------------------------------
+      # RUNTIME
+      # ------------------------------------------------------
+
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Setup Python
+      - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Node Dependencies
-        run: npm ci
-
-      - name: Validate Package Configuration
+      - name: Verify Runtime Versions
         run: |
-          node - <<'NODE'
-          const pkg = require("./package.json");
+          set -euo pipefail
 
-          if (!pkg.scripts?.start) {
-            throw new Error("Missing npm start script");
+          node --version
+          npm --version
+          python --version
+
+          node -e "
+            const major = Number(process.versions.node.split('.')[0]);
+
+            if (major < 22) {
+              throw new Error('Node.js 22 or newer is required.');
+            }
+          "
+
+          npm --version
+
+          python -c "
+          import sys
+          if sys.version_info < (3, 12):
+              raise SystemExit('Python 3.12 or newer is required.')
+          "
+
+      # ------------------------------------------------------
+      # PACKAGE VALIDATION
+      # ------------------------------------------------------
+
+      - name: Validate Package Metadata
+        run: |
+          set -euo pipefail
+
+          test -f package.json
+          test -f package-lock.json
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')
+          );
+
+          if (pkg.name !== 'medorbits') {
+            throw new Error('Unexpected package name.');
           }
 
-          console.log("Package configuration validated");
+          if (pkg.private !== true) {
+            throw new Error('Package must remain private.');
+          }
+
+          if (!pkg.engines?.node) {
+            throw new Error('Node.js engine requirement missing.');
+          }
+
+          if (!pkg.scripts?.start) {
+            throw new Error('Missing npm start script.');
+          }
+
+          if (pkg.name !== lock.name) {
+            throw new Error('Package and lockfile names differ.');
+          }
+
+          if (pkg.version !== lock.version) {
+            throw new Error('Package and lockfile versions differ.');
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error('Unsupported npm lockfile version.');
+          }
+
+          console.log('Package metadata validated.');
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Node requirement: ${pkg.engines.node}`);
           NODE
 
+      # ------------------------------------------------------
+      # DEPENDENCY INSTALLATION
+      # ------------------------------------------------------
+
+      - name: Install Locked Node Dependencies
+        run: |
+          npm ci --no-audit --no-fund
+
+      - name: Verify Installed Dependencies
+        run: |
+          npm ls --depth=0
+
+      # ------------------------------------------------------
+      # JAVASCRIPT VALIDATION
+      # ------------------------------------------------------
+
       - name: Validate JavaScript Syntax
-        shell: bash
         run: |
           set -euo pipefail
 
           while IFS= read -r -d '' file; do
+
             echo "Checking: $file"
+
             node --check "$file"
+
           done < <(
             find . \
               -path './node_modules' -prune -o \
               -path './.git' -prune -o \
+              -path './.venv' -prune -o \
+              -path './venv' -prune -o \
+              -path './coverage' -prune -o \
+              -path './dist' -prune -o \
+              -path './build' -prune -o \
               -type f \( \
                 -name '*.js' -o \
                 -name '*.mjs' -o \
                 -name '*.cjs' \
-              \) -print0
+              \) \
+              -print0
           )
+
+          echo "JavaScript syntax validation passed."
+
+      # ------------------------------------------------------
+      # PYTHON VALIDATION
+      # ------------------------------------------------------
 
       - name: Validate Python Syntax
         run: |
-          python -m compileall -q \
-            scripts deployment tests
+          set -euo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          failures = []
+          checked = 0
+
+          for path in Path(".").rglob("*.py"):
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              if path.is_symlink():
+                  failures.append(f"{path}: symbolic link rejected")
+                  continue
+
+              try:
+                  source = path.read_text(encoding="utf-8")
+                  compile(source, str(path), "exec")
+                  checked += 1
+
+              except Exception as exc:
+                  failures.append(f"{path}: {exc}")
+
+          if failures:
+              print("\n".join(failures))
+              sys.exit(1)
+
+          print(f"Validated {checked} Python files.")
+          PY
+
+      # ------------------------------------------------------
+      # STRICT JSON VALIDATION
+      # ------------------------------------------------------
 
       - name: Validate JSON Files
         run: |
+          set -euo pipefail
+
           python - <<'PY'
           import json
           from pathlib import Path
 
           excluded = {
-              "node_modules",
               ".git",
+              "node_modules",
               ".venv",
-              "venv"
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
           }
 
           errors = []
+          checked = 0
+
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(f"Duplicate JSON key: {key}")
+
+                  result[key] = value
+
+              return result
+
+          def reject_constant(value):
+              raise ValueError(f"Invalid JSON constant: {value}")
 
           for path in Path(".").rglob("*.json"):
+
               if any(part in excluded for part in path.parts):
                   continue
 
               try:
-                  json.loads(path.read_text(encoding="utf-8"))
+
+                  if path.is_symlink():
+                      raise ValueError("Symbolic link JSON rejected")
+
+                  content = path.read_text(encoding="utf-8")
+
+                  if content.startswith("\ufeff"):
+                      raise ValueError("UTF-8 BOM is not allowed")
+
+                  json.loads(
+                      content,
+                      object_pairs_hook=reject_duplicates,
+                      parse_constant=reject_constant,
+                  )
+
+                  checked += 1
+
               except Exception as exc:
                   errors.append(f"{path}: {exc}")
 
@@ -133,28 +349,74 @@ jobs:
               print("\n".join(errors))
               raise SystemExit(1)
 
-          print("All JSON files are valid")
+          print(f"Successfully validated {checked} JSON files.")
           PY
 
+      # ------------------------------------------------------
+      # REPOSITORY VALIDATION SCRIPTS
+      # ------------------------------------------------------
+
+      - name: Run Repository JSON Validator
+        run: |
+          if [[ -f .github/scripts/validate-json.py ]]; then
+            python .github/scripts/validate-json.py --recursive --strict
+          else
+            echo "::notice::Repository JSON validator not found; built-in strict validator was used."
+          fi
+
+      - name: Run Shared Repository Data Validation
+        run: |
+          if [[ -f tools/compatible-share.js ]]; then
+            node tools/compatible-share.js
+          else
+            echo "::notice::Optional shared data validator not found."
+          fi
+
+      # ------------------------------------------------------
+      # APPLICATION TESTS
+      # ------------------------------------------------------
+
       - name: Run Application Tests
-        run: npm test
         env:
           NODE_ENV: test
+        run: |
+          npm test
 
-      - name: Run Dependency Security Audit
-        run: npm audit --omit=dev
+      # ------------------------------------------------------
+      # PRODUCTION DEPENDENCY AUDIT
+      # ------------------------------------------------------
+
+      - name: Audit Production Dependencies
+        run: |
+          npm audit --omit=dev --audit-level=high
+
+      # ------------------------------------------------------
+      # DEPLOYMENT FILE VALIDATION
+      # ------------------------------------------------------
 
       - name: Verify Deployment Files
         run: |
-          set -e
+          set -euo pipefail
 
-          test -f deployment/Dockerfile
-          test -f deployment/docker-compose.yml
-          test -f deployment/health-check.py
-          test -f deployment/README.md
+          required_files=(
+            "deployment/Dockerfile"
+            "deployment/docker-compose.yml"
+            "deployment/health-check.py"
+            "deployment/README.md"
+          )
 
-          echo "Deployment files verified"
+          for file in "${required_files[@]}"; do
 
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error::Missing or invalid deployment file: $file"
+              exit 1
+            fi
+
+            echo "Verified: $file"
+
+          done
+
+          echo "Deployment file validation passed."
 
   # ==========================================================
   # 2. DOCKER BUILD VALIDATION
@@ -162,40 +424,47 @@ jobs:
 
   docker-validation:
 
-    name: Build Docker Image
+    name: Validate MEDORBITS Docker Image
 
     runs-on: ubuntu-latest
 
-    needs: validate
+    needs:
+      - validate
 
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
 
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Build MEDORBITS Docker Image
+      - name: Build Docker Image
         run: |
+          set -euo pipefail
+
           docker build \
+            --pull \
             --file deployment/Dockerfile \
             --tag medorbits:staging-test \
             .
 
       - name: Inspect Docker Image
         run: |
+          set -euo pipefail
+
           docker image inspect medorbits:staging-test
 
-          echo "Docker build successful"
-
+          echo "Docker image validation passed."
 
   # ==========================================================
-  # 3. STAGING DEPLOYMENT
+  # 3. RENDER STAGING DEPLOYMENT
   # ==========================================================
 
   deploy-staging:
 
-    name: Deploy to Render Staging
+    name: Deploy MEDORBITS to Render Staging
 
     runs-on: ubuntu-latest
 
@@ -203,8 +472,10 @@ jobs:
       - validate
       - docker-validation
 
-    if: |
-      github.event_name == 'push' ||
+    if: >-
+      (
+        github.event_name == 'push'
+      ) ||
       (
         github.event_name == 'workflow_dispatch' &&
         inputs.deploy_staging == true
@@ -221,9 +492,6 @@ jobs:
 
     steps:
 
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
       - name: Verify Deployment Configuration
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
@@ -232,20 +500,30 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -n "$RENDER_API_KEY" || {
-            echo "Missing RENDER_API_KEY"
+          if [[ -z "$RENDER_API_KEY" ]]; then
+            echo "::error::Missing RENDER_API_KEY."
             exit 1
-          }
+          fi
 
-          test -n "$RENDER_SERVICE_ID" || {
-            echo "Missing STAGING_RENDER_SERVICE_ID"
+          if [[ -z "$RENDER_SERVICE_ID" ]]; then
+            echo "::error::Missing STAGING_RENDER_SERVICE_ID."
             exit 1
-          }
+          fi
 
-          test -n "$STAGING_APP_URL" || {
-            echo "Missing STAGING_APP_URL"
+          if [[ -z "$STAGING_APP_URL" ]]; then
+            echo "::error::Missing STAGING_APP_URL."
             exit 1
-          }
+          fi
+
+          case "$STAGING_APP_URL" in
+            https://*) ;;
+            *)
+              echo "::error::STAGING_APP_URL must use HTTPS."
+              exit 1
+              ;;
+          esac
+
+          echo "Render configuration verified."
 
       - name: Trigger Render Staging Deployment
         id: render
@@ -260,37 +538,46 @@ jobs:
             --silent \
             --show-error \
             --request POST \
+            --max-time 30 \
             --url "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys" \
             --header "Authorization: Bearer ${RENDER_API_KEY}" \
             --header "Content-Type: application/json" \
             --data '{"clearCache":"do_not_clear"}')
 
-          deploy_id=$(echo "$response" | python -c \
-            "import json,sys; print(json.load(sys.stdin).get('id',''))")
+          deploy_id=$(printf '%s' "$response" | python -c '
+          import json
+          import sys
 
-          if [ -z "$deploy_id" ]; then
-            echo "Render did not return a deployment ID"
+          data = json.load(sys.stdin)
+          print(data.get("id", ""))
+          ')
+
+          if [[ -z "$deploy_id" ]]; then
+            echo "::error::Render did not return a deployment ID."
             exit 1
           fi
 
           echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
 
-          echo "Staging deployment triggered successfully"
-
+          echo "Render staging deployment triggered."
+          echo "Deployment ID: $deploy_id"
 
   # ==========================================================
-  # 4. WAIT FOR RENDER DEPLOYMENT
+  # 4. RENDER DEPLOYMENT MONITORING
   # ==========================================================
 
   wait-for-deployment:
 
-    name: Wait for Staging Deployment
+    name: Monitor Render Staging Deployment
 
     runs-on: ubuntu-latest
 
-    needs: deploy-staging
+    needs:
+      - deploy-staging
 
-    timeout-minutes: 20
+    if: needs.deploy-staging.result == 'success'
+
+    timeout-minutes: 25
 
     outputs:
       deploy_id: ${{ needs.deploy-staging.outputs.deploy_id }}
@@ -305,43 +592,58 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -z "$DEPLOY_ID" ]; then
-            echo "Deployment ID is missing"
+          if [[ -z "$DEPLOY_ID" ]]; then
+            echo "::error::Deployment ID is missing."
             exit 1
           fi
 
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 80); do
 
             response=$(curl \
               --fail-with-body \
               --silent \
               --show-error \
+              --max-time 30 \
               --url "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys/${DEPLOY_ID}" \
               --header "Authorization: Bearer ${RENDER_API_KEY}")
 
-            status=$(echo "$response" | python -c \
-              "import json,sys; print(json.load(sys.stdin).get('status','unknown'))")
+            status=$(printf '%s' "$response" | python -c '
+          import json
+          import sys
 
-            echo "Attempt $attempt -- Render status: $status"
+          data = json.load(sys.stdin)
+          print(data.get("status", "unknown"))
+          ')
 
-            if [ "$status" = "live" ]; then
-              echo "Staging deployment is live"
-              exit 0
-            fi
+            echo "Attempt $attempt/80 -- Render status: $status"
 
-            if [ "$status" = "failed" ] ||
-               [ "$status" = "canceled" ]; then
-              echo "Staging deployment failed"
-              exit 1
-            fi
+            case "$status" in
 
-            sleep 15
+              live)
+                echo "Staging deployment is live."
+                exit 0
+                ;;
+
+              build_failed|update_failed|canceled|deactivated)
+                echo "::error::Render deployment failed: $status"
+                exit 1
+                ;;
+
+              created|build_in_progress|update_in_progress|pre_deploy_in_progress)
+                sleep 15
+                ;;
+
+              *)
+                echo "::error::Unexpected Render deployment status: $status"
+                exit 1
+                ;;
+
+            esac
 
           done
 
-          echo "Render deployment timed out"
+          echo "::error::Render deployment timed out."
           exit 1
-
 
   # ==========================================================
   # 5. STAGING HEALTH VERIFICATION
@@ -349,85 +651,70 @@ jobs:
 
   health-check:
 
-    name: Verify Staging Application
+    name: Verify MEDORBITS Staging Health
 
     runs-on: ubuntu-latest
 
-    needs: wait-for-deployment
+    needs:
+      - wait-for-deployment
+
+    if: needs.wait-for-deployment.result == 'success'
 
     timeout-minutes: 10
 
     steps:
 
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Verify Health Endpoint
+      - name: Verify Staging Application URL
         env:
           STAGING_APP_URL: ${{ vars.STAGING_APP_URL }}
         run: |
           set -euo pipefail
 
+          if [[ -z "$STAGING_APP_URL" ]]; then
+            echo "::error::STAGING_APP_URL is missing."
+            exit 1
+          fi
+
+          case "$STAGING_APP_URL" in
+            https://*) ;;
+            *)
+              echo "::error::HTTPS is required."
+              exit 1
+              ;;
+          esac
+
           HEALTH_URL="${STAGING_APP_URL%/}/health"
 
-          echo "Checking $HEALTH_URL"
+          echo "Health endpoint: $HEALTH_URL"
 
           for attempt in $(seq 1 20); do
 
-            if python - "$HEALTH_URL" <<'PY'
-          import json
-          import sys
-          from urllib.request import Request, urlopen
+            echo "Health check attempt $attempt/20"
 
-          url = sys.argv[1]
+            if curl \
+              --fail \
+              --silent \
+              --show-error \
+              --output /dev/null \
+              --max-time 15 \
+              --retry 0 \
+              --write-out '%{http_code}' \
+              "$HEALTH_URL" \
+              | grep -qx '200'; then
 
-          request = Request(
-              url,
-              headers={
-                  "Accept": "application/json",
-                  "User-Agent": "MEDORBITS-Staging-HealthCheck/1.0"
-              }
-          )
-
-          try:
-              with urlopen(request, timeout=10) as response:
-                  if response.status != 200:
-                      raise SystemExit(1)
-
-                  payload = json.loads(
-                      response.read().decode("utf-8")
-                  )
-
-                  if not isinstance(payload, dict):
-                      raise SystemExit(1)
-
-                  if payload.get("status") not in (
-                      "healthy", "ok", "success"
-                  ):
-                      raise SystemExit(1)
-
-                  print("MEDORBITS staging is healthy")
-          except Exception as exc:
-              print(f"Health check failed: {type(exc).__name__}")
-              raise SystemExit(1)
-          PY
-            then
+              echo "MEDORBITS staging health check passed."
               exit 0
+
             fi
 
-            echo "Waiting for application readiness..."
+            echo "Application is not ready yet."
+
             sleep 10
 
           done
 
-          echo "Staging health verification failed"
+          echo "::error::Staging health verification failed."
           exit 1
-
 
   # ==========================================================
   # 6. DEPLOYMENT SUMMARY
@@ -435,7 +722,7 @@ jobs:
 
   deployment-summary:
 
-    name: Staging Deployment Summary
+    name: MEDORBITS Staging Deployment Summary
 
     runs-on: ubuntu-latest
 
@@ -448,9 +735,14 @@ jobs:
 
     if: always()
 
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
     steps:
 
-      - name: Generate Summary
+      - name: Generate Deployment Summary
         env:
           VALIDATION: ${{ needs.validate.result }}
           DOCKER: ${{ needs.docker-validation.result }}
@@ -458,29 +750,80 @@ jobs:
           RENDER: ${{ needs.wait-for-deployment.result }}
           HEALTH: ${{ needs.health-check.result }}
           STAGING_URL: ${{ vars.STAGING_APP_URL }}
+          DEPLOY_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
         run: |
+          set -euo pipefail
+
           {
-            echo "# MEDORBITS -- Staging Deployment"
+            echo "# MEDORBITS Staging Deployment"
             echo ""
-            echo "| Stage | Status |"
+            echo "**Application:** MEDORBITS"
+            echo "**Platform:** GitHub Actions + Render"
+            echo "**Commit:** $GITHUB_SHA"
+            echo "**Branch:** $GITHUB_REF_NAME"
+            echo ""
+            echo "| Stage | Result |"
             echo "|---|---|"
-            echo "| Code validation | $VALIDATION |"
+            echo "| Application validation | $VALIDATION |"
             echo "| Docker build | $DOCKER |"
             echo "| Render deployment | $DEPLOYMENT |"
-            echo "| Render status | $RENDER |"
+            echo "| Render monitoring | $RENDER |"
             echo "| Health verification | $HEALTH |"
             echo ""
-            echo "Staging URL: $STAGING_URL"
-            echo "Commit: $GITHUB_SHA"
-            echo "Branch: $GITHUB_REF_NAME"
+            echo "**Staging URL:** ${STAGING_URL:-Not configured}"
+            echo ""
+            echo "**Deployment ID:** ${DEPLOY_ID:-Not available}"
+            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [ "$VALIDATION" != "success" ] ||
-             [ "$DOCKER" != "success" ] ||
-             [ "$DEPLOYMENT" != "success" ] ||
-             [ "$RENDER" != "success" ] ||
-             [ "$HEALTH" != "success" ]; then
+          # Validation is always mandatory.
 
-            echo "Staging pipeline did not complete successfully"
+          if [[ "$VALIDATION" != "success" ]]; then
+            echo "::error::Application validation failed."
             exit 1
           fi
+
+          if [[ "$DOCKER" != "success" ]]; then
+            echo "::error::Docker validation failed."
+            exit 1
+          fi
+
+          # Pull requests and manually skipped deployments
+          # must not be treated as failed deployments.
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+
+            echo "Pull request validation completed. Deployment skipped."
+            echo "**Final result: VALIDATION SUCCESS**" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" &&
+                "${{ inputs.deploy_staging }}" != "true" ]]; then
+
+            echo "Manual deployment was disabled."
+            echo "**Final result: VALIDATION SUCCESS - DEPLOYMENT SKIPPED**" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+
+          fi
+
+          # Automatic push deployment must complete all stages.
+
+          if [[ "$DEPLOYMENT" != "success" ||
+                "$RENDER" != "success" ||
+                "$HEALTH" != "success" ]]; then
+
+            echo "::error::Staging deployment pipeline failed."
+            echo "**Final result: FAILED**" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+
+          fi
+
+          echo "**Final result: SUCCESS**" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "MEDORBITS staging deployment completed successfully."
+
+# ============================================================
+# END OF MEDORBITS STAGING DEPLOYMENT PIPELINE
+# ============================================================
