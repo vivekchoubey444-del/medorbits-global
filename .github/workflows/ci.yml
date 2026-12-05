@@ -461,7 +461,7 @@ jobs:
 
       - name: Validate JSON configuration secrets
         run: |
-          python .github/scripts/validate-json-secrets.py
+          python .github/scripts/check-config-secrets.py
 
       - name: Audit npm dependencies
         run: |
