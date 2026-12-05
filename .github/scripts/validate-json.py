@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 ===============================================================================
 MEDORBITS - JSON VALIDATOR
 File: .github/scripts/validate-json.py
@@ -31,7 +31,7 @@ Exit codes:
     1 = One or more JSON validation failures
     2 = Execution error or incomplete strict scan
 ===============================================================================
-“””
+"""
 
 from __future__ import annotations
 
@@ -50,34 +50,34 @@ from typing import Any
 # CONFIGURATION
 # =============================================================================
 
-VERSION = “3.3.0”
+VERSION = "3.3.0"
 
 ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_MAX_FILE_SIZE = 5 * 1024 * 1024
 
 EXCLUDED_DIRECTORIES = {
-    “.git”,
-    “.hg”,
-    “.svn”,
-    “node_modules”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “.next”,
-    “.nuxt”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “.cache”,
-    “.turbo”,
-    “.pytest_cache”,
-    “.mypy_cache”,
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".next",
+    ".nuxt",
+    "dist",
+    "build",
+    "coverage",
+    ".cache",
+    ".turbo",
+    ".pytest_cache",
+    ".mypy_cache",
 }
 
 EXCLUDED_FILES = {
-    “.DS_Store”,
-    “Thumbs.db”,
+    ".DS_Store",
+    "Thumbs.db",
 }
 
 
@@ -87,7 +87,7 @@ EXCLUDED_FILES = {
 
 @dataclass
 class ValidationIssue:
-    “””Represent a JSON validation issue.”””
+    """Represent a JSON validation issue."""
 
     file: str
     message: str
@@ -97,7 +97,7 @@ class ValidationIssue:
 
 @dataclass
 class ValidationReport:
-    “””Collect JSON validation results.”””
+    """Collect JSON validation results."""
 
     files_discovered: int = 0
     files_scanned: int = 0
@@ -122,15 +122,15 @@ class ValidationReport:
 # =============================================================================
 
 class DuplicateKeyError(ValueError):
-    “””Raised when a JSON object contains duplicate keys.”””
+    """Raised when a JSON object contains duplicate keys."""
 
     def __init__(self, key: str):
-        super().__init__(f”Duplicate JSON object key: {key}”)
+        super().__init__(f"Duplicate JSON object key: {key}")
         self.key = key
 
 
 class InvalidJSONConstantError(ValueError):
-    “””Raised when JSON contains a non-standard numeric constant.”””
+    """Raised when JSON contains a non-standard numeric constant."""
 
 
 # =============================================================================
@@ -138,7 +138,7 @@ class InvalidJSONConstantError(ValueError):
 # =============================================================================
 
 def ensure_inside_repository(path: Path) -> Path:
-    “””Resolve a path and ensure it remains inside the repository.”””
+    """Resolve a path and ensure it remains inside the repository."""
 
     root = ROOT.resolve(strict=True)
     resolved = path.resolve(strict=False)
@@ -147,18 +147,18 @@ def ensure_inside_repository(path: Path) -> Path:
         resolved.relative_to(root)
     except ValueError as exc:
         raise ValueError(
-            “Path resolves outside the repository root.”
+            "Path resolves outside the repository root."
         ) from exc
 
     return resolved
 
 
 def reject_symlink_components(path: Path) -> None:
-    “””
+    """
     Reject symlinks in the path from repository root to target.
 
     This checks parent directories as well as the final path component.
-    “””
+    """
 
     root = ROOT.resolve(strict=True)
     absolute = path if path.is_absolute() else ROOT / path
@@ -167,7 +167,7 @@ def reject_symlink_components(path: Path) -> None:
         absolute.relative_to(root)
     except ValueError as exc:
         raise ValueError(
-            “Path is outside the repository root.”
+            "Path is outside the repository root."
         ) from exc
 
     relative = absolute.relative_to(root)
@@ -183,12 +183,12 @@ def reject_symlink_components(path: Path) -> None:
 
         if metadata.is_symlink():
             raise ValueError(
-                f”Symbolic link is not permitted: {relative_path(current)}”
+                f"Symbolic link is not permitted: {relative_path(current)}"
             )
 
 
 def relative_path(path: Path) -> str:
-    “””Return a repository-relative display path.”””
+    """Return a repository-relative display path."""
 
     try:
         return str(path.relative_to(ROOT))
@@ -197,7 +197,7 @@ def relative_path(path: Path) -> str:
 
 
 def is_excluded(path: Path) -> bool:
-    “””Check whether a path belongs to an excluded directory or file.”””
+    """Check whether a path belongs to an excluded directory or file."""
 
     if any(part in EXCLUDED_DIRECTORIES for part in path.parts):
         return True
@@ -208,7 +208,7 @@ def is_excluded(path: Path) -> bool:
 def validate_regular_file(
     path: Path,
 ) -> tuple[bool, str | None]:
-    “””Validate a JSON file without following symlinks.”””
+    """Validate a JSON file without following symlinks."""
 
     try:
         reject_symlink_components(path)
@@ -218,24 +218,24 @@ def validate_regular_file(
         metadata = absolute.lstat()
 
         if metadata.is_symlink():
-            return False, “Symbolic link skipped”
+            return False, "Symbolic link skipped"
 
         if not metadata.is_file():
-            return False, “Not a regular file”
+            return False, "Not a regular file"
 
-        if absolute.suffix.lower() != “.json”:
-            return False, “Not a JSON file”
+        if absolute.suffix.lower() != ".json":
+            return False, "Not a JSON file"
 
         return True, None
 
     except FileNotFoundError:
-        return False, “File does not exist”
+        return False, "File does not exist"
 
     except ValueError as exc:
         return False, str(exc)
 
     except OSError:
-        return False, “Unable to inspect file”
+        return False, "Unable to inspect file"
 
 
 # =============================================================================
@@ -243,11 +243,11 @@ def validate_regular_file(
 # =============================================================================
 
 def run_git(*arguments: str) -> bytes:
-    “””Execute Git safely without invoking a shell.”””
+    """Execute Git safely without invoking a shell."""
 
     try:
         result = subprocess.run(
-            [“git”, “-C”, str(ROOT), *arguments],
+            ["git", "-C", str(ROOT), *arguments],
             capture_output=True,
             check=True,
             timeout=30,
@@ -256,44 +256,44 @@ def run_git(*arguments: str) -> bytes:
         return result.stdout
 
     except FileNotFoundError as exc:
-        raise RuntimeError(“Git executable not found.”) from exc
+        raise RuntimeError("Git executable not found.") from exc
 
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(“Git command timed out.”) from exc
+        raise RuntimeError("Git command timed out.") from exc
 
     except subprocess.CalledProcessError as exc:
         raise RuntimeError(
-            “Git command failed. Ensure this directory is a Git repository.”
+            "Git command failed. Ensure this directory is a Git repository."
         ) from exc
 
 
 def get_tracked_json_files(
     directory: Path,
 ) -> tuple[list[Path], list[str]]:
-    “””
+    """
     Return Git-tracked JSON files under the selected directory.
 
     Missing tracked files and unsafe paths are reported as warnings.
-    “””
+    """
 
-    output = run_git(“ls-files”, “-z”)
+    output = run_git("ls-files", "-z")
 
     files: list[Path] = []
     warnings: list[str] = []
 
-    for item in output.split(b”\x00”):
+    for item in output.split(b"\x00"):
         if not item:
             continue
 
         relative = Path(os.fsdecode(item))
 
-        if relative.is_absolute() or “..” in relative.parts:
+        if relative.is_absolute() or ".." in relative.parts:
             warnings.append(
-                f”Unsafe Git-tracked path skipped: {relative}”
+                f"Unsafe Git-tracked path skipped: {relative}"
             )
             continue
 
-        if relative.suffix.lower() != “.json”:
+        if relative.suffix.lower() != ".json":
             continue
 
         if is_excluded(relative):
@@ -312,7 +312,7 @@ def get_tracked_json_files(
             files.append(absolute)
         else:
             warnings.append(
-                f”{relative_path(absolute)}: {message or ‘Unable to validate’}”
+                f"{relative_path(absolute)}: {message or 'Unable to validate'}"
             )
 
     return (
@@ -329,24 +329,24 @@ def get_working_tree_files(
     directory: Path,
     recursive: bool,
 ) -> tuple[list[Path], list[str]]:
-    “””Discover JSON files without following symbolic links.”””
+    """Discover JSON files without following symbolic links."""
 
     directory = ensure_inside_repository(directory)
     reject_symlink_components(directory)
 
     if not directory.exists():
         raise FileNotFoundError(
-            f”Directory does not exist: {directory}”
+            f"Directory does not exist: {directory}"
         )
 
     if directory.is_symlink():
         raise ValueError(
-            “Scan directory cannot be a symbolic link.”
+            "Scan directory cannot be a symbolic link."
         )
 
     if not directory.is_dir():
         raise NotADirectoryError(
-            f”Not a directory: {directory}”
+            f"Not a directory: {directory}"
         )
 
     files: list[Path] = []
@@ -356,7 +356,7 @@ def get_working_tree_files(
 
         def on_walk_error(error: OSError) -> None:
             warnings.append(
-                f”Directory traversal failed: {error}”
+                f"Directory traversal failed: {error}"
             )
 
         for current_root, directories, filenames in os.walk(
@@ -377,7 +377,7 @@ def get_working_tree_files(
 
                 if child.is_symlink():
                     warnings.append(
-                        f”Symbolic directory skipped: {relative_path(child)}”
+                        f"Symbolic directory skipped: {relative_path(child)}"
                     )
                     continue
 
@@ -388,7 +388,7 @@ def get_working_tree_files(
             for filename in filenames:
                 path = current / filename
 
-                if path.suffix.lower() != “.json”:
+                if path.suffix.lower() != ".json":
                     continue
 
                 if is_excluded(path.relative_to(ROOT)):
@@ -400,7 +400,7 @@ def get_working_tree_files(
                     files.append(path)
                 else:
                     warnings.append(
-                        f”{relative_path(path)}: {message or ‘Skipped’}”
+                        f"{relative_path(path)}: {message or 'Skipped'}"
                     )
 
     else:
@@ -411,11 +411,11 @@ def get_working_tree_files(
             )
         except OSError as exc:
             raise RuntimeError(
-                “Unable to list scan directory.”
+                "Unable to list scan directory."
             ) from exc
 
         for path in entries:
-            if path.suffix.lower() != “.json”:
+            if path.suffix.lower() != ".json":
                 continue
 
             if is_excluded(path.relative_to(ROOT)):
@@ -427,7 +427,7 @@ def get_working_tree_files(
                 files.append(path)
             else:
                 warnings.append(
-                    f”{relative_path(path)}: {message or ‘Skipped’}”
+                    f"{relative_path(path)}: {message or 'Skipped'}"
                 )
 
     return (
@@ -443,7 +443,7 @@ def get_working_tree_files(
 def reject_duplicate_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
-    “””Reject duplicate keys in JSON objects.”””
+    """Reject duplicate keys in JSON objects."""
 
     result: dict[str, Any] = {}
 
@@ -457,15 +457,15 @@ def reject_duplicate_keys(
 
 
 def reject_nonstandard_constant(value: str) -> None:
-    “””Reject NaN, Infinity and -Infinity.”””
+    """Reject NaN, Infinity and -Infinity."""
 
     raise InvalidJSONConstantError(
-        f”Non-standard JSON numeric constant: {value}”
+        f"Non-standard JSON numeric constant: {value}"
     )
 
 
 def parse_json(content: str) -> Any:
-    “””Parse JSON with strict duplicate-key and constant handling.”””
+    """Parse JSON with strict duplicate-key and constant handling."""
 
     return json.loads(
         content,
@@ -482,12 +482,12 @@ def validate_json_file(
     path: Path,
     max_file_size: int,
 ) -> tuple[bool, str | None, int | None, int | None]:
-    “””
+    """
     Validate one JSON file.
 
     Returns:
         (is_valid, error_message, line, column)
-    “””
+    """
 
     valid, message = validate_regular_file(path)
 
@@ -500,7 +500,7 @@ def validate_json_file(
         if metadata.st_size > max_file_size:
             return (
                 False,
-                f”File exceeds size limit ({max_file_size} bytes).”,
+                f"File exceeds size limit ({max_file_size} bytes).",
                 None,
                 None,
             )
@@ -510,20 +510,20 @@ def validate_json_file(
         if len(data) > max_file_size:
             return (
                 False,
-                f”File exceeds size limit ({max_file_size} bytes).”,
+                f"File exceeds size limit ({max_file_size} bytes).",
                 None,
                 None,
             )
 
-        if data.startswith(b”\xef\xbb\xbf”):
+        if data.startswith(b"\xef\xbb\xbf"):
             return (
                 False,
-                “UTF-8 BOM detected. Save JSON as UTF-8 without BOM.”,
+                "UTF-8 BOM detected. Save JSON as UTF-8 without BOM.",
                 1,
                 1,
             )
 
-        content = data.decode(“utf-8”)
+        content = data.decode("utf-8")
 
         parse_json(content)
 
@@ -532,7 +532,7 @@ def validate_json_file(
     except UnicodeDecodeError:
         return (
             False,
-            “Invalid UTF-8 encoding.”,
+            "Invalid UTF-8 encoding.",
             None,
             None,
         )
@@ -540,7 +540,7 @@ def validate_json_file(
     except DuplicateKeyError as exc:
         return (
             False,
-            f”Duplicate object key detected: {exc.key}”,
+            f"Duplicate object key detected: {exc.key}",
             None,
             None,
         )
@@ -564,7 +564,7 @@ def validate_json_file(
     except OSError:
         return (
             False,
-            “Unable to read file.”,
+            "Unable to read file.",
             None,
             None,
         )
@@ -572,7 +572,7 @@ def validate_json_file(
     except RecursionError:
         return (
             False,
-            “JSON nesting exceeds the parser recursion limit.”,
+            "JSON nesting exceeds the parser recursion limit.",
             None,
             None,
         )
@@ -580,7 +580,7 @@ def validate_json_file(
     except ValueError:
         return (
             False,
-            “JSON validation failed.”,
+            "JSON validation failed.",
             None,
             None,
         )
@@ -597,7 +597,7 @@ def add_issue(
     line: int | None = None,
     column: int | None = None,
 ) -> None:
-    “””Add a validation issue.”””
+    """Add a validation issue."""
 
     report.issues.append(
         ValidationIssue(
@@ -610,54 +610,54 @@ def add_issue(
 
 
 def print_report(report: ValidationReport) -> None:
-    “””Display a complete JSON validation report.”””
+    """Display a complete JSON validation report."""
 
     print()
-    print(“=“ * 76)
-    print(“MEDORBITS JSON VALIDATION REPORT”)
-    print(“=“ * 76)
+    print("=" * 76)
+    print("MEDORBITS JSON VALIDATION REPORT")
+    print("=" * 76)
 
     if report.issues:
         for issue in report.issues:
             location = issue.file
 
             if issue.line is not None:
-                location += f”:{issue.line}”
+                location += f":{issue.line}"
 
                 if issue.column is not None:
-                    location += f”:{issue.column}”
+                    location += f":{issue.column}"
 
-            print(f”[INVALID] {location}”)
-            print(f”  Reason: {issue.message}”)
+            print(f"[INVALID] {location}")
+            print(f"  Reason: {issue.message}")
 
     elif report.files_valid:
-        print(“[PASS] All scanned JSON files are valid.”)
+        print("[PASS] All scanned JSON files are valid.")
 
     else:
-        print(“[INFO] No JSON files found.”)
+        print("[INFO] No JSON files found.")
 
     if report.warnings:
         print()
-        print(“SCAN WARNINGS:”)
+        print("SCAN WARNINGS:")
 
         for warning in report.warnings:
-            print(f”[WARNING] {warning}”)
+            print(f"[WARNING] {warning}")
 
     print()
-    print(f”Files discovered : {report.files_discovered}”)
-    print(f”Files scanned    : {report.files_scanned}”)
-    print(f”Files valid      : {report.files_valid}”)
-    print(f”Files invalid    : {report.files_invalid}”)
-    print(f”Files skipped    : {report.files_skipped}”)
-    print(f”Warnings         : {len(report.warnings)}”)
-    print(“=“ * 76)
+    print(f"Files discovered : {report.files_discovered}")
+    print(f"Files scanned    : {report.files_scanned}")
+    print(f"Files valid      : {report.files_valid}")
+    print(f"Files invalid    : {report.files_invalid}")
+    print(f"Files skipped    : {report.files_skipped}")
+    print(f"Warnings         : {len(report.warnings)}")
+    print("=" * 76)
 
     if report.failed:
-        print(“[FAILED] JSON validation errors detected.”)
+        print("[FAILED] JSON validation errors detected.")
     elif report.incomplete:
-        print(“[WARNING] JSON validation was incomplete.”)
+        print("[WARNING] JSON validation was incomplete.")
     else:
-        print(“[SUCCESS] JSON validation completed.”)
+        print("[SUCCESS] JSON validation completed.")
 
 
 # =============================================================================
@@ -669,7 +669,7 @@ def scan_json_files(
     initial_warnings: list[str],
     max_file_size: int,
 ) -> ValidationReport:
-    “””Validate discovered JSON files.”””
+    """Validate discovered JSON files."""
 
     report = ValidationReport(
         files_discovered=len(files),
@@ -694,7 +694,7 @@ def scan_json_files(
         add_issue(
             report,
             path,
-            message or “Unknown JSON validation error.”,
+            message or "Unknown JSON validation error.",
             line,
             column,
         )
@@ -708,46 +708,46 @@ def scan_json_files(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=“MedOrbits repository JSON validator.”,
+        description="MedOrbits repository JSON validator.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
-        “—recursive”,
-        action=“store_true”,
-        help=“Scan JSON files in all eligible subdirectories.”,
+        "--recursive",
+        action="store_true",
+        help="Scan JSON files in all eligible subdirectories.",
     )
 
     parser.add_argument(
-        “—tracked-only”,
-        action=“store_true”,
-        help=“Scan only Git-tracked JSON files under the selected directory.”,
+        "--tracked-only",
+        action="store_true",
+        help="Scan only Git-tracked JSON files under the selected directory.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Return exit code 2 when the scan is incomplete.”,
+        "--strict",
+        action="store_true",
+        help="Return exit code 2 when the scan is incomplete.",
     )
 
     parser.add_argument(
-        “—directory”,
+        "--directory",
         type=Path,
         default=ROOT,
-        help=“Directory to scan, relative to the repository root or absolute.”,
+        help="Directory to scan, relative to the repository root or absolute.",
     )
 
     parser.add_argument(
-        “—max-file-size”,
+        "--max-file-size",
         type=int,
         default=DEFAULT_MAX_FILE_SIZE,
-        help=“Maximum JSON file size in bytes.”,
+        help="Maximum JSON file size in bytes.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”MedOrbits JSON Validator {VERSION}”,
+        "--version",
+        action="version",
+        version=f"MedOrbits JSON Validator {VERSION}",
     )
 
     return parser.parse_args()
@@ -763,7 +763,7 @@ def main() -> int:
 
         if args.max_file_size <= 0:
             print(
-                “[ERROR] Maximum file size must be positive.”,
+                "[ERROR] Maximum file size must be positive.",
                 file=sys.stderr,
             )
             return 2
@@ -778,19 +778,19 @@ def main() -> int:
 
         if not directory.exists() or not directory.is_dir():
             print(
-                “[ERROR] Scan directory does not exist or is not a directory.”,
+                "[ERROR] Scan directory does not exist or is not a directory.",
                 file=sys.stderr,
             )
             return 2
 
-        print(f”[INFO] MedOrbits JSON Validator {VERSION}”)
-        print(f”[INFO] Repository: {ROOT}”)
-        print(f”[INFO] Scan directory: {directory}”)
-        print(f”[INFO] Recursive: {args.recursive}”)
-        print(f”[INFO] Tracked only: {args.tracked_only}”)
-        print(f”[INFO] Strict mode: {args.strict}”)
+        print(f"[INFO] MedOrbits JSON Validator {VERSION}")
+        print(f"[INFO] Repository: {ROOT}")
+        print(f"[INFO] Scan directory: {directory}")
+        print(f"[INFO] Recursive: {args.recursive}")
+        print(f"[INFO] Tracked only: {args.tracked_only}")
+        print(f"[INFO] Strict mode: {args.strict}")
         print(
-            f”[INFO] Maximum file size: {args.max_file_size} bytes”
+            f"[INFO] Maximum file size: {args.max_file_size} bytes"
         )
 
         if args.tracked_only:
@@ -801,7 +801,7 @@ def main() -> int:
                 args.recursive,
             )
 
-        print(f”[INFO] Discovered {len(files)} JSON file(s).”)
+        print(f"[INFO] Discovered {len(files)} JSON file(s).")
 
         report = scan_json_files(
             files=files,
@@ -816,7 +816,7 @@ def main() -> int:
 
         if args.strict and report.incomplete:
             print(
-                “[ERROR] Strict mode rejected an incomplete scan.”,
+                "[ERROR] Strict mode rejected an incomplete scan.",
                 file=sys.stderr,
             )
             return 2
@@ -825,20 +825,20 @@ def main() -> int:
 
     except KeyboardInterrupt:
         print(
-            “\n[ERROR] JSON validation interrupted.”,
+            "\n[ERROR] JSON validation interrupted.",
             file=sys.stderr,
         )
         return 2
 
     except (OSError, RuntimeError, ValueError) as exc:
         print(
-            f”[ERROR] JSON validation failed: {exc}”,
+            f"[ERROR] JSON validation failed: {exc}",
             file=sys.stderr,
         )
         return 2
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())
 
 

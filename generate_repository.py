@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 MEDORBITS AUTOMATED REPOSITORY BUILDER
 =====================================
 
@@ -19,7 +19,7 @@ Safety:
 - Supports dry-run mode.
 
 Runtime: Python 3.10+
-“””
+"""
 
 from __future__ import annotations
 
@@ -32,9 +32,9 @@ from pathlib import Path
 from typing import Any
 
 
-PROJECT_NAME = “MedOrbits”
-GENERATOR_VERSION = “1.0.0”
-REPORT_NAME = “repository-generation-report.json”
+PROJECT_NAME = "MedOrbits"
+GENERATOR_VERSION = "1.0.0"
+REPORT_NAME = "repository-generation-report.json"
 
 
 # ============================================================
@@ -43,117 +43,117 @@ REPORT_NAME = “repository-generation-report.json”
 
 DIRECTORIES = [
     # Application configuration
-    “config”,
+    "config",
 
     # Backend architecture
-    “controllers”,
-    “models”,
-    “routes”,
-    “services”,
-    “middleware”,
-    “validators”,
-    “database”,
-    “integrations”,
+    "controllers",
+    "models",
+    "routes",
+    "services",
+    "middleware",
+    "validators",
+    "database",
+    "integrations",
 
     # Authentication and authorization
-    “auth”,
-    “permissions”,
-    “policies”,
+    "auth",
+    "permissions",
+    "policies",
 
     # Background processing
-    “events”,
-    “jobs”,
-    “workers”,
-    “queues”,
+    "events",
+    "jobs",
+    "workers",
+    "queues",
 
     # Communication
-    “templates/email”,
-    “templates/sms”,
-    “templates/notifications”,
+    "templates/email",
+    "templates/sms",
+    "templates/notifications",
 
     # API documentation
-    “docs”,
-    “docs/api”,
-    “docs/architecture”,
-    “docs/deployment”,
-    “docs/security”,
+    "docs",
+    "docs/api",
+    "docs/architecture",
+    "docs/deployment",
+    "docs/security",
 
     # Tests
-    “tests”,
-    “tests/unit”,
-    “tests/integration”,
-    “tests/e2e”,
-    “tests/auth”,
-    “tests/api”,
-    “tests/database”,
-    “tests/security”,
+    "tests",
+    "tests/unit",
+    "tests/integration",
+    "tests/e2e",
+    "tests/auth",
+    "tests/api",
+    "tests/database",
+    "tests/security",
 
     # Website assets
-    “assets”,
-    “assets/css”,
-    “assets/js”,
-    “assets/images”,
-    “assets/fonts”,
-    “assets/icons”,
+    "assets",
+    "assets/css",
+    "assets/js",
+    "assets/images",
+    "assets/fonts",
+    "assets/icons",
 
     # Website pages
-    “pages”,
-    “pages/mbbs”,
-    “pages/bds”,
-    “pages/bams”,
-    “pages/paramedical”,
-    “pages/colleges”,
-    “pages/universities”,
-    “pages/admissions”,
-    “pages/scholarships”,
-    “pages/careers”,
+    "pages",
+    "pages/mbbs",
+    "pages/bds",
+    "pages/bams",
+    "pages/paramedical",
+    "pages/colleges",
+    "pages/universities",
+    "pages/admissions",
+    "pages/scholarships",
+    "pages/careers",
 
     # Public resources
-    “public”,
-    “public/uploads”,
+    "public",
+    "public/uploads",
 
     # Data resources
-    “data”,
-    “data/colleges”,
-    “data/universities”,
-    “data/courses”,
-    “data/scholarships”,
-    “data/fees”,
-    “data/admissions”,
-    “data/faqs”,
-    “data/news”,
-    “data/i18n”,
+    "data",
+    "data/colleges",
+    "data/universities",
+    "data/courses",
+    "data/scholarships",
+    "data/fees",
+    "data/admissions",
+    "data/faqs",
+    "data/news",
+    "data/i18n",
 
     # Private storage
-    “storage”,
-    “storage/private”,
-    “storage/documents”,
-    “storage/backups”,
-    “storage/exports”,
-    “storage/quarantine”,
-    “storage/temp”,
-    “storage/logs”,
+    "storage",
+    "storage/private",
+    "storage/documents",
+    "storage/backups",
+    "storage/exports",
+    "storage/quarantine",
+    "storage/temp",
+    "storage/logs",
 
     # Operational scripts
-    “scripts”,
-    “scripts/validation”,
-    “scripts/deployment”,
-    “scripts/maintenance”,
+    "scripts",
+    "scripts/validation",
+    "scripts/deployment",
+    "scripts/maintenance",
 
     # Infrastructure
-    “infrastructure”,
-    “infrastructure/backup”,
-    “infrastructure/deployment”,
-    “infrastructure/docker”,
-    “infrastructure/monitoring”,
-    “infrastructure/security”,
+    "infrastructure",
+    "infrastructure/backup",
+    "infrastructure/deployment",
+    "infrastructure/docker",
+    "infrastructure/monitoring",
+    "infrastructure/security",
 
     # GitHub
-    “.github”,
-    “.github/workflows”,
-    “.github/ISSUE_TEMPLATE”,
-    “.github/scripts”,
-    “.github/dependabot”,
+    ".github",
+    ".github/workflows",
+    ".github/ISSUE_TEMPLATE",
+    ".github/scripts",
+    ".github/dependabot",
 ]
 
 
@@ -163,7 +163,7 @@ DIRECTORIES = [
 
 FILES: dict[str, Any] = {
 
-    “.env.example”: “””\
+    ".env.example": """\
 NODE_ENV=development
 HOST=127.0.0.1
 PORT=3000
@@ -199,9 +199,9 @@ PAYMENT_PROVIDER=
 PAYMENT_PUBLIC_KEY=
 PAYMENT_SECRET_KEY=
 PAYMENT_WEBHOOK_SECRET=
-“””,
+""",
 
-    “docs/README.md”: “””\
+    "docs/README.md": """\
 # MedOrbits Documentation
 
 Central documentation for the MedOrbits platform.
@@ -217,9 +217,9 @@ Central documentation for the MedOrbits platform.
 - Maintenance procedures
 
 Update the relevant documentation whenever application behavior changes.
-“””,
+""",
 
-    “docs/architecture/README.md”: “””\
+    "docs/architecture/README.md": """\
 # MedOrbits Application Architecture
 
 MedOrbits follows a modular application architecture.
@@ -246,9 +246,9 @@ MedOrbits follows a modular application architecture.
 - Secure document handling
 - Auditable administrative operations
 - Automated testing
-“””,
+""",
 
-    “docs/security/README.md”: “””\
+    "docs/security/README.md": """\
 # MedOrbits Security Standards
 
 ## Credential Management
@@ -279,9 +279,9 @@ MedOrbits follows a modular application architecture.
 Report security vulnerabilities through the private
 security reporting channel configured for the repository.
 Do not publish credentials or private applicant data in issues.
-“””,
+""",
 
-    “docs/deployment/README.md”: “””\
+    "docs/deployment/README.md": """\
 # MedOrbits Deployment
 
 ## Deployment Requirements
@@ -317,7 +317,7 @@ Inspect:
 
 ```bash
 docker compose ps
-docker compose logs —tail=100 app
+docker compose logs --tail=100 app
 ```
 
 ## Deployment Safety
@@ -326,9 +326,9 @@ docker compose logs —tail=100 app
 - Do not run destructive database operations automatically.
 - Do not expose private storage publicly.
 - Verify health checks after deployment.
-“””,
+""",
 
-    “storage/README.md”: “””\
+    "storage/README.md": """\
 # MedOrbits Storage
 
 This directory contains application-managed storage.
@@ -349,9 +349,9 @@ Do not expose private storage through static web hosting.
 
 Do not commit real applicant documents, database backups,
 exports, credentials, or production logs.
-“””,
+""",
 
-    “data/README.md”: “””\
+    "data/README.md": """\
 # MedOrbits Data Resources
 
 This directory contains structured application data.
@@ -371,9 +371,9 @@ Potential data collections include:
 Validate JSON resources before publishing them.
 
 Do not store personal applicant records in public data files.
-“””,
+""",
 
-    “tests/README.md”: “””\
+    "tests/README.md": """\
 # MedOrbits Tests
 
 Organize automated tests by application responsibility.
@@ -391,9 +391,9 @@ Organize automated tests by application responsibility.
 Tests must use isolated test resources.
 
 Never execute destructive test operations against production.
-“””,
+""",
 
-    “infrastructure/README.md”: “””\
+    "infrastructure/README.md": """\
 # MedOrbits Infrastructure
 
 Infrastructure configuration and operational resources.
@@ -407,9 +407,9 @@ Infrastructure configuration and operational resources.
 - Deployment automation
 
 Review infrastructure changes before production deployment.
-“””,
+""",
 
-    “scripts/README.md”: “””\
+    "scripts/README.md": """\
 # MedOrbits Operational Scripts
 
 Repository scripts for validation, deployment, and maintenance.
@@ -422,9 +422,9 @@ Repository scripts for validation, deployment, and maintenance.
 - Avoid destructive defaults.
 - Support safe preview modes where applicable.
 - Document required environment variables.
-“””,
+""",
 
-    “.github/scripts/README.md”: “””\
+    ".github/scripts/README.md": """\
 # GitHub Repository Scripts
 
 This directory contains repository automation utilities.
@@ -443,7 +443,7 @@ Scripts should fail clearly and return non-zero exit codes
 when validation fails.
 
 Never disable security checks simply to obtain a passing workflow.
-“””,
+""",
 }
 
 
@@ -452,14 +452,14 @@ Never disable security checks simply to obtain a passing workflow.
 # ============================================================
 
 PLACEHOLDERS = [
-    “storage/private/.gitkeep”,
-    “storage/documents/.gitkeep”,
-    “storage/backups/.gitkeep”,
-    “storage/exports/.gitkeep”,
-    “storage/quarantine/.gitkeep”,
-    “storage/temp/.gitkeep”,
-    “storage/logs/.gitkeep”,
-    “public/uploads/.gitkeep”,
+    "storage/private/.gitkeep",
+    "storage/documents/.gitkeep",
+    "storage/backups/.gitkeep",
+    "storage/exports/.gitkeep",
+    "storage/quarantine/.gitkeep",
+    "storage/temp/.gitkeep",
+    "storage/logs/.gitkeep",
+    "public/uploads/.gitkeep",
 ]
 
 
@@ -469,22 +469,22 @@ PLACEHOLDERS = [
 
 def validate_relative_path(relative_path: str) -> Path:
     if not isinstance(relative_path, str) or not relative_path.strip():
-        raise ValueError(“Invalid or empty repository path.”)
+        raise ValueError("Invalid or empty repository path.")
 
     path = Path(relative_path)
 
     if path.is_absolute():
         raise ValueError(
-            f”Absolute paths are not allowed: {relative_path}”
+            f"Absolute paths are not allowed: {relative_path}"
         )
 
-    if “..” in path.parts:
+    if ".." in path.parts:
         raise ValueError(
-            f”Parent-directory traversal is not allowed: {relative_path}”
+            f"Parent-directory traversal is not allowed: {relative_path}"
         )
 
-    if path == Path(“.”):
-        raise ValueError(“Repository root cannot be a target.”)
+    if path == Path("."):
+        raise ValueError("Repository root cannot be a target.")
 
     return path
 
@@ -499,7 +499,7 @@ def safe_target(root: Path, relative_path: str) -> Path:
         resolved.relative_to(root)
     except ValueError as error:
         raise ValueError(
-            f”Path escapes repository root: {relative_path}”
+            f"Path escapes repository root: {relative_path}"
         ) from error
 
     return target
@@ -526,18 +526,18 @@ def find_root(path: str | None = None) -> Path:
 
     for directory in [current, *current.parents]:
 
-        if (directory / “.git”).exists():
+        if (directory / ".git").exists():
             return directory
 
-        package_file = directory / “package.json”
+        package_file = directory / "package.json"
 
         if package_file.is_file():
             try:
                 package = json.loads(
-                    package_file.read_text(encoding=“utf-8”)
+                    package_file.read_text(encoding="utf-8")
                 )
 
-                if “medorbits” in str(package.get(“name”, “”)).lower():
+                if "medorbits" in str(package.get("name", "")).lower():
                     return directory
 
             except (OSError, json.JSONDecodeError):
@@ -562,29 +562,29 @@ def create_directory(
 
         if not target.exists():
             raise ValueError(
-                f”Broken symlink detected: {relative_path}”
+                f"Broken symlink detected: {relative_path}"
             )
 
         if not target.is_dir():
             raise NotADirectoryError(relative_path)
 
-        return “EXISTS”
+        return "EXISTS"
 
     if target.exists():
 
         if not target.is_dir():
             raise NotADirectoryError(
-                f”Directory path exists as a file: {relative_path}”
+                f"Directory path exists as a file: {relative_path}"
             )
 
-        return “EXISTS”
+        return "EXISTS"
 
     if dry_run:
-        return “PLANNED”
+        return "PLANNED"
 
     target.mkdir(parents=True, exist_ok=True)
 
-    return “CREATED”
+    return "CREATED"
 
 
 # ============================================================
@@ -601,13 +601,13 @@ def create_file(
     target = safe_target(root, relative_path)
 
     if target.is_symlink():
-        return “SKIPPED”
+        return "SKIPPED"
 
     if target.exists():
-        return “SKIPPED”
+        return "SKIPPED"
 
     if dry_run:
-        return “PLANNED”
+        return "PLANNED"
 
     target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -616,18 +616,18 @@ def create_file(
             content,
             indent=2,
             ensure_ascii=False
-        ) + “\n”
+        ) + "\n"
     else:
         data = str(content)
 
     try:
-        with target.open(“x”, encoding=“utf-8”, newline=“\n”) as file:
+        with target.open("x", encoding="utf-8", newline="\n") as file:
             file.write(data)
 
-        return “CREATED”
+        return "CREATED"
 
     except FileExistsError:
-        return “SKIPPED”
+        return "SKIPPED"
 
 
 # ============================================================
@@ -642,17 +642,17 @@ def write_report(
     target = safe_target(root, REPORT_NAME)
 
     if target.is_symlink() or target.exists():
-        return “SKIPPED”
+        return "SKIPPED"
 
     try:
-        with target.open(“x”, encoding=“utf-8”) as file:
+        with target.open("x", encoding="utf-8") as file:
             json.dump(report, file, indent=2)
-            file.write(“\n”)
+            file.write("\n")
 
-        return “CREATED”
+        return "CREATED"
 
     except FileExistsError:
-        return “SKIPPED”
+        return "SKIPPED"
 
 
 # ============================================================
@@ -664,16 +664,16 @@ def generate(
     dry_run: bool = False
 ) -> dict[str, Any]:
 
-    print(“\n========================================“)
-    print(“       MEDORBITS REPOSITORY BUILDER”)
-    print(“========================================\n”)
+    print("\n========================================")
+    print("       MEDORBITS REPOSITORY BUILDER")
+    print("========================================\n")
 
     created = []
     skipped = []
     planned = []
     failures = []
 
-    print(“[1/3] Creating directories...”)
+    print("[1/3] Creating directories...")
 
     for directory in DIRECTORIES:
 
@@ -684,32 +684,32 @@ def generate(
                 dry_run
             )
 
-            if result == “CREATED”:
+            if result == "CREATED":
                 created.append(directory)
-                print(f”  [+] {directory}”)
+                print(f"  [+] {directory}")
 
-            elif result == “PLANNED”:
+            elif result == "PLANNED":
                 planned.append(directory)
-                print(f”  [?] {directory}”)
+                print(f"  [?] {directory}")
 
             else:
                 skipped.append(directory)
 
         except (OSError, ValueError) as error:
             failures.append({
-                “path”: directory,
-                “operation”: “directory”,
-                “error”: str(error)
+                "path": directory,
+                "operation": "directory",
+                "error": str(error)
             })
 
-            print(f”  [!] {directory}: {error}”)
+            print(f"  [!] {directory}: {error}")
 
-    print(“\n[2/3] Creating safe files...”)
+    print("\n[2/3] Creating safe files...")
 
     all_files = dict(FILES)
 
     for placeholder in PLACEHOLDERS:
-        all_files[placeholder] = “”
+        all_files[placeholder] = ""
 
     for relative_path, content in all_files.items():
 
@@ -721,76 +721,76 @@ def generate(
                 dry_run
             )
 
-            if result == “CREATED”:
+            if result == "CREATED":
                 created.append(relative_path)
-                print(f”  [+] {relative_path}”)
+                print(f"  [+] {relative_path}")
 
-            elif result == “PLANNED”:
+            elif result == "PLANNED":
                 planned.append(relative_path)
-                print(f”  [?] {relative_path}”)
+                print(f"  [?] {relative_path}")
 
             else:
                 skipped.append(relative_path)
-                print(f”  [=] Preserved: {relative_path}”)
+                print(f"  [=] Preserved: {relative_path}")
 
         except (OSError, ValueError) as error:
             failures.append({
-                “path”: relative_path,
-                “operation”: “file”,
-                “error”: str(error)
+                "path": relative_path,
+                "operation": "file",
+                "error": str(error)
             })
 
-            print(f”  [!] {relative_path}: {error}”)
+            print(f"  [!] {relative_path}: {error}")
 
     report = {
-        “project”: PROJECT_NAME,
-        “generator_version”: GENERATOR_VERSION,
-        “generated_at”: datetime.now(timezone.utc).isoformat(),
-        “root”: str(root),
-        “dry_run”: dry_run,
-        “summary”: {
-            “created”: len(created),
-            “skipped”: len(skipped),
-            “planned”: len(planned),
-            “failed”: len(failures)
+        "project": PROJECT_NAME,
+        "generator_version": GENERATOR_VERSION,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "root": str(root),
+        "dry_run": dry_run,
+        "summary": {
+            "created": len(created),
+            "skipped": len(skipped),
+            "planned": len(planned),
+            "failed": len(failures)
         },
-        “created”: created,
-        “skipped”: skipped,
-        “planned”: planned,
-        “failures”: failures
+        "created": created,
+        "skipped": skipped,
+        "planned": planned,
+        "failures": failures
     }
 
-    print(“\n[3/3] Generation report...”)
+    print("\n[3/3] Generation report...")
 
     if dry_run:
-        print(“  [?] Report not written during dry run.”)
+        print("  [?] Report not written during dry run.")
 
     else:
         report_status = write_report(root, report)
 
-        if report_status == “CREATED”:
-            print(f”  [+] {REPORT_NAME}”)
+        if report_status == "CREATED":
+            print(f"  [+] {REPORT_NAME}")
         else:
-            print(f”  [=] Existing report preserved: {REPORT_NAME}”)
+            print(f"  [=] Existing report preserved: {REPORT_NAME}")
 
-    print(“\n========================================“)
-    print(“             SUMMARY”)
-    print(“========================================“)
-    print(f”Created : {len(created)}”)
-    print(f”Skipped : {len(skipped)}”)
-    print(f”Planned : {len(planned)}”)
-    print(f”Failed  : {len(failures)}”)
-    print(f”Root    : {root}”)
-    print(“========================================“)
+    print("\n========================================")
+    print("             SUMMARY")
+    print("========================================")
+    print(f"Created : {len(created)}")
+    print(f"Skipped : {len(skipped)}")
+    print(f"Planned : {len(planned)}")
+    print(f"Failed  : {len(failures)}")
+    print(f"Root    : {root}")
+    print("========================================")
 
     if dry_run:
-        print(“\nDRY RUN: No files were created.”)
+        print("\nDRY RUN: No files were created.")
 
     elif failures:
-        print(“\nGeneration completed with errors.”)
+        print("\nGeneration completed with errors.")
 
     else:
-        print(“\nMedOrbits repository generation completed.”)
+        print("\nMedOrbits repository generation completed.")
 
     return report
 
@@ -802,18 +802,18 @@ def generate(
 def main() -> int:
 
     parser = argparse.ArgumentParser(
-        description=“MedOrbits automated repository builder”
+        description="MedOrbits automated repository builder"
     )
 
     parser.add_argument(
-        “—root”,
-        help=“Existing repository directory”
+        "--root",
+        help="Existing repository directory"
     )
 
     parser.add_argument(
-        “—dry-run”,
-        action=“store_true”,
-        help=“Preview changes without creating files”
+        "--dry-run",
+        action="store_true",
+        help="Preview changes without creating files"
     )
 
     args = parser.parse_args()
@@ -821,19 +821,19 @@ def main() -> int:
     try:
         root = find_root(args.root)
 
-        print(f”\nRepository: {root}”)
+        print(f"\nRepository: {root}")
 
         report = generate(
             root,
             dry_run=args.dry_run
         )
 
-        return 1 if report[“failures”] else 0
+        return 1 if report["failures"] else 0
 
     except (OSError, ValueError) as error:
-        print(f”\n[FATAL] {error}”, file=sys.stderr)
+        print(f"\n[FATAL] {error}", file=sys.stderr)
         return 1
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     sys.exit(main())

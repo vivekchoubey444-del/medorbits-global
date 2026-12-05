@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 ===============================================================================
 MedOrbits Safe Repository Repair Utility
 File: tools/repair_repository.py
@@ -12,11 +12,11 @@ Purpose:
 
 Usage:
     python tools/repair_repository.py
-    python tools/repair_repository.py —fix
-    python tools/repair_repository.py —fix —create-missing
-    python tools/repair_repository.py —root /path/to/MedOrbits
-    python tools/repair_repository.py —strict
-    python tools/repair_repository.py —fix —create-missing —strict
+    python tools/repair_repository.py --fix
+    python tools/repair_repository.py --fix --create-missing
+    python tools/repair_repository.py --root /path/to/MedOrbits
+    python tools/repair_repository.py --strict
+    python tools/repair_repository.py --fix --create-missing --strict
 
 Safety:
     - Never deletes files.
@@ -33,7 +33,7 @@ Exit codes:
     1 = Validation or repair errors found
     2 = Invalid arguments or repository configuration error
 ===============================================================================
-“””
+"""
 
 from __future__ import annotations
 
@@ -48,60 +48,60 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “2.0.0”
+VERSION = "2.0.0"
 
 SCRIPT_PATH = Path(__file__).resolve()
 DEFAULT_ROOT = SCRIPT_PATH.parent.parent
 
 IGNORED_DIRS = {
-    “.git”,
-    “node_modules”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “dist”,
-    “build”,
-    “.next”,
-    “coverage”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “.tox”,
-    “.repair-backups”,
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    ".next",
+    "coverage",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".tox",
+    ".repair-backups",
 }
 
 REQUIRED_DIRECTORIES = (
-    “.github/workflows”,
-    “tools”,
+    ".github/workflows",
+    "tools",
 )
 
 OPTIONAL_FILES = {
-    “.github/FUNDING.yml”: (
-        “# MedOrbits funding configuration\n”
-        “# No sponsorship platforms are configured.\n”
-        “# Add supported platforms only after verifying destination URLs.\n”
+    ".github/FUNDING.yml": (
+        "# MedOrbits funding configuration\n"
+        "# No sponsorship platforms are configured.\n"
+        "# Add supported platforms only after verifying destination URLs.\n"
     ),
-    “.github/SECURITY.md”: (
-        “# MedOrbits Security Policy\n”
-        “\n”
-        “> Configuration required: this starter policy is not a complete “
-        “security-reporting procedure.\n”
-        “\n”
-        “## Reporting a Vulnerability\n”
-        “\n”
-        “Do not publish exploitable vulnerability details, credentials, “
-        “access tokens, or private user data in public issues.\n”
-        “\n”
-        “Before publishing this policy, configure and verify an appropriate “
-        “private vulnerability-reporting channel. If no verified private “
-        “channel is available, do not request sensitive technical details “
-        “through public issues.\n”
-        “\n”
-        “## Scope and Handling\n”
-        “\n”
-        “Document supported versions, reporting procedures, response “
-        “expectations, coordinated disclosure, and remediation policies “
-        “before treating this document as the complete security policy.\n”
+    ".github/SECURITY.md": (
+        "# MedOrbits Security Policy\n"
+        "\n"
+        "> Configuration required: this starter policy is not a complete "
+        "security-reporting procedure.\n"
+        "\n"
+        "## Reporting a Vulnerability\n"
+        "\n"
+        "Do not publish exploitable vulnerability details, credentials, "
+        "access tokens, or private user data in public issues.\n"
+        "\n"
+        "Before publishing this policy, configure and verify an appropriate "
+        "private vulnerability-reporting channel. If no verified private "
+        "channel is available, do not request sensitive technical details "
+        "through public issues.\n"
+        "\n"
+        "## Scope and Handling\n"
+        "\n"
+        "Document supported versions, reporting procedures, response "
+        "expectations, coordinated disclosure, and remediation policies "
+        "before treating this document as the complete security policy.\n"
     ),
 }
 
@@ -119,42 +119,42 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
-        “—root”,
+        "--root",
         type=Path,
         default=DEFAULT_ROOT,
-        help=“Repository root directory.”,
+        help="Repository root directory.",
     )
 
     parser.add_argument(
-        “—fix”,
-        action=“store_true”,
-        help=“Allow explicitly supported repairs.”,
+        "--fix",
+        action="store_true",
+        help="Allow explicitly supported repairs.",
     )
 
     parser.add_argument(
-        “—create-missing”,
-        action=“store_true”,
+        "--create-missing",
+        action="store_true",
         help=(
-            “Create missing baseline directories and optional “
-            “placeholder files. Requires —fix.”
+            "Create missing baseline directories and optional "
+            "placeholder files. Requires --fix."
         ),
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
+        "--strict",
+        action="store_true",
         help=(
-            “Treat missing required directories and validation warnings “
-            “as errors.”
+            "Treat missing required directories and validation warnings "
+            "as errors."
         ),
     )
 
     parser.add_argument(
-        “—backup”,
-        action=“store_true”,
+        "--backup",
+        action="store_true",
         help=(
-            “Reserved for future repairs that modify existing files. “
-            “No existing-file modifications are currently supported.”
+            "Reserved for future repairs that modify existing files. "
+            "No existing-file modifications are currently supported."
         ),
     )
 
@@ -194,15 +194,15 @@ class Report:
 # =============================================================================
 
 def is_repository_root(root: Path) -> bool:
-    “””
+    """
     Verify basic repository indicators.
 
     Git worktrees may use a regular .git file instead of a directory.
     A .github directory is also accepted for repositories without Git metadata.
-    “””
+    """
 
-    git_entry = root / “.git”
-    github_directory = root / “.github”
+    git_entry = root / ".git"
+    github_directory = root / ".github"
 
     git_exists = (
         git_entry.is_file() or git_entry.is_dir()
@@ -221,18 +221,18 @@ def validate_root(value: Path) -> Path:
         root = value.expanduser().resolve(strict=True)
     except (OSError, RuntimeError, ValueError) as exc:
         raise ValueError(
-            f”Could not resolve repository path: {exc}”
+            f"Could not resolve repository path: {exc}"
         ) from exc
 
     if not root.is_dir():
         raise ValueError(
-            f”Repository path is not a directory: {root}”
+            f"Repository path is not a directory: {root}"
         )
 
     if not is_repository_root(root):
         raise ValueError(
-            “Repository root not detected. Expected a .git entry “
-            “or a .github directory.”
+            "Repository root not detected. Expected a .git entry "
+            "or a .github directory."
         )
 
     return root
@@ -254,23 +254,23 @@ def is_ignored(relative: Path) -> bool:
 # =============================================================================
 
 def validate_relative_path(relative: str) -> Path:
-    “””
+    """
     Reject absolute paths, traversal, and empty path components.
-    “””
+    """
 
     candidate = Path(relative)
 
     if candidate.is_absolute():
         raise ValueError(
-            f”Absolute paths are not permitted: {relative}”
+            f"Absolute paths are not permitted: {relative}"
         )
 
     if not candidate.parts:
-        raise ValueError(“Empty relative path is not permitted.”)
+        raise ValueError("Empty relative path is not permitted.")
 
-    if any(part in {“”, “.”, “..”} for part in candidate.parts):
+    if any(part in {"", ".", ".."} for part in candidate.parts):
         raise ValueError(
-            f”Unsafe relative path: {relative}”
+            f"Unsafe relative path: {relative}"
         )
 
     return candidate
@@ -282,12 +282,12 @@ def inspect_path_components(
     *,
     include_leaf: bool = True,
 ) -> None:
-    “””
+    """
     Reject symbolic-link components and filesystem type conflicts.
 
     This is a defensive check, not a guarantee against concurrent filesystem
     changes by another process.
-    “””
+    """
 
     components = relative.parts
 
@@ -305,19 +305,19 @@ def inspect_path_components(
             continue
         except OSError as exc:
             raise OSError(
-                f”Cannot inspect path component {current}: {exc}”
+                f"Cannot inspect path component {current}: {exc}"
             ) from exc
 
         if stat.S_ISLNK(info.st_mode):
             raise ValueError(
-                f”Symbolic-link path component is not permitted: “
-                f”{current.relative_to(root).as_posix()}”
+                f"Symbolic-link path component is not permitted: "
+                f"{current.relative_to(root).as_posix()}"
             )
 
         if not stat.S_ISDIR(info.st_mode):
             raise ValueError(
-                f”Expected a directory but found another filesystem entry: “
-                f”{current.relative_to(root).as_posix()}”
+                f"Expected a directory but found another filesystem entry: "
+                f"{current.relative_to(root).as_posix()}"
             )
 
 
@@ -342,7 +342,7 @@ def create_directory(
     relative: str,
     report: Report,
 ) -> None:
-    “””Create missing directory components without replacing existing entries.”””
+    """Create missing directory components without replacing existing entries."""
 
     try:
         candidate = validate_relative_path(relative)
@@ -356,21 +356,21 @@ def create_directory(
 
                 if stat.S_ISLNK(info.st_mode):
                     raise ValueError(
-                        f”Refusing symbolic-link directory: {current}”
+                        f"Refusing symbolic-link directory: {current}"
                     )
 
                 if not stat.S_ISDIR(info.st_mode):
                     raise ValueError(
-                        f”Directory path conflicts with an existing file: “
-                        f”{current}”
+                        f"Directory path conflicts with an existing file: "
+                        f"{current}"
                     )
 
             except FileNotFoundError:
                 try:
                     current.mkdir()
                     report.repaired(
-                        f”Created directory: “
-                        f”{relative_path(root, current)}”
+                        f"Created directory: "
+                        f"{relative_path(root, current)}"
                     )
                 except FileExistsError:
                     # Another process may have created the directory.
@@ -381,12 +381,12 @@ def create_directory(
                         or not stat.S_ISDIR(info.st_mode)
                     ):
                         raise ValueError(
-                            f”Unsafe directory creation conflict: {current}”
+                            f"Unsafe directory creation conflict: {current}"
                         )
 
     except (OSError, ValueError) as exc:
         report.error(
-            f”Could not create directory {relative}: {exc}”
+            f"Could not create directory {relative}: {exc}"
         )
 
 
@@ -400,12 +400,12 @@ def create_optional_file(
     content: str,
     report: Report,
 ) -> None:
-    “””
+    """
     Create a new placeholder file exclusively.
 
     Existing files are preserved.
     Symbolic-link parent directories are rejected.
-    “””
+    """
 
     try:
         candidate = validate_relative_path(relative)
@@ -423,17 +423,17 @@ def create_optional_file(
 
             if stat.S_ISLNK(info.st_mode):
                 raise ValueError(
-                    “Destination is a symbolic link.”
+                    "Destination is a symbolic link."
                 )
 
             if stat.S_ISREG(info.st_mode):
                 report.warning(
-                    f”Existing file preserved: {relative}”
+                    f"Existing file preserved: {relative}"
                 )
                 return
 
             raise ValueError(
-                “Destination exists but is not a regular file.”
+                "Destination exists but is not a regular file."
             )
 
         except FileNotFoundError:
@@ -441,7 +441,7 @@ def create_optional_file(
 
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
 
-        if hasattr(os, “O_NOFOLLOW”):
+        if hasattr(os, "O_NOFOLLOW"):
             flags |= os.O_NOFOLLOW
 
         descriptor = os.open(
@@ -452,24 +452,24 @@ def create_optional_file(
 
         with os.fdopen(
             descriptor,
-            “w”,
-            encoding=“utf-8”,
-            newline=“\n”,
+            "w",
+            encoding="utf-8",
+            newline="\n",
         ) as handle:
             handle.write(content)
 
         report.repaired(
-            f”Created placeholder file: {relative}”
+            f"Created placeholder file: {relative}"
         )
 
     except FileExistsError:
         report.warning(
-            f”File appeared during creation and was preserved: {relative}”
+            f"File appeared during creation and was preserved: {relative}"
         )
 
     except (OSError, ValueError) as exc:
         report.error(
-            f”Could not create placeholder {relative}: {exc}”
+            f"Could not create placeholder {relative}: {exc}"
         )
 
 
@@ -480,17 +480,17 @@ def create_optional_file(
 def check_json(path: Path) -> str | None:
     try:
         if path.stat().st_size > MAX_SOURCE_FILE_SIZE:
-            return “File exceeds the 10 MiB validation limit.”
+            return "File exceeds the 10 MiB validation limit."
 
         with path.open(
-            “r”,
-            encoding=“utf-8-sig”,
+            "r",
+            encoding="utf-8-sig",
         ) as handle:
             json.load(handle)
 
     except json.JSONDecodeError as exc:
         return (
-            f”line {exc.lineno}, column {exc.colno}: {exc.msg}”
+            f"line {exc.lineno}, column {exc.colno}: {exc.msg}"
         )
 
     except (OSError, UnicodeError, ValueError, RecursionError) as exc:
@@ -506,9 +506,9 @@ def check_json(path: Path) -> str | None:
 def check_python(path: Path, root: Path) -> str | None:
     try:
         if path.stat().st_size > MAX_SOURCE_FILE_SIZE:
-            return “File exceeds the 10 MiB validation limit.”
+            return "File exceeds the 10 MiB validation limit."
 
-        source = path.read_text(encoding=“utf-8-sig”)
+        source = path.read_text(encoding="utf-8-sig")
 
         ast.parse(
             source,
@@ -517,16 +517,16 @@ def check_python(path: Path, root: Path) -> str | None:
 
     except SyntaxError as exc:
         location = (
-            f”line {exc.lineno}”
+            f"line {exc.lineno}"
             if exc.lineno is not None
-            else “unknown line”
+            else "unknown line"
         )
 
         if exc.offset is not None:
-            location += f”, column {exc.offset}”
+            location += f", column {exc.offset}"
 
         return (
-            f”{location}: {exc.msg or ‘invalid Python syntax’}”
+            f"{location}: {exc.msg or 'invalid Python syntax'}"
         )
 
     except (OSError, UnicodeError, ValueError, RecursionError) as exc:
@@ -540,11 +540,11 @@ def check_python(path: Path, root: Path) -> str | None:
 # =============================================================================
 
 def discover_source_files(root: Path):
-    “””
+    """
     Yield JSON and Python files.
 
     Symlinked directories and files are not followed.
-    “””
+    """
 
     for current, directories, filenames in os.walk(
         root,
@@ -582,7 +582,7 @@ def discover_source_files(root: Path):
             if is_ignored(relative):
                 continue
 
-            if path.suffix.lower() not in {“.json”, “.py”}:
+            if path.suffix.lower() not in {".json", ".py"}:
                 continue
 
             try:
@@ -613,35 +613,35 @@ def scan_sources(
             scanned += 1
             relative = relative_path(root, path)
 
-            if path.suffix.lower() == “.json”:
+            if path.suffix.lower() == ".json":
                 checked_json += 1
                 issue = check_json(path)
 
                 if issue:
                     report.error(
-                        f”Invalid JSON: {relative}: {issue}”
+                        f"Invalid JSON: {relative}: {issue}"
                     )
                 else:
                     report.pass_check(
-                        f”Valid JSON: {relative}”
+                        f"Valid JSON: {relative}"
                     )
 
-            elif path.suffix.lower() == “.py”:
+            elif path.suffix.lower() == ".py":
                 checked_python += 1
                 issue = check_python(path, root)
 
                 if issue:
                     report.error(
-                        f”Invalid Python: {relative}: {issue}”
+                        f"Invalid Python: {relative}: {issue}"
                     )
                 else:
                     report.pass_check(
-                        f”Valid Python: {relative}”
+                        f"Valid Python: {relative}"
                     )
 
     except OSError as exc:
         report.error(
-            f”Repository scan failed: {exc}”
+            f"Repository scan failed: {exc}"
         )
 
     return scanned, checked_json, checked_python
@@ -666,7 +666,7 @@ def check_required_directories(
 
             if target.is_dir():
                 report.pass_check(
-                    f”Required directory exists: {relative}”
+                    f"Required directory exists: {relative}"
                 )
                 continue
 
@@ -674,7 +674,7 @@ def check_required_directories(
                 create_directory(root, relative, report)
                 continue
 
-            message = f”Missing required directory: {relative}”
+            message = f"Missing required directory: {relative}"
 
             if args.strict:
                 report.error(message)
@@ -683,7 +683,7 @@ def check_required_directories(
 
         except (OSError, ValueError) as exc:
             report.error(
-                f”Unsafe required directory {relative}: {exc}”
+                f"Unsafe required directory {relative}: {exc}"
             )
 
 
@@ -701,74 +701,74 @@ def print_report(
 ) -> int:
 
     print()
-    print(“MedOrbits Repository Repair Report”)
-    print(“=“ * 44)
+    print("MedOrbits Repository Repair Report")
+    print("=" * 44)
 
-    print(f”Version:              {VERSION}”)
-    print(f”Repository root:      {root}”)
-    print(f”Source files scanned: {scanned}”)
-    print(f”JSON files checked:   {checked_json}”)
-    print(f”Python files checked: {checked_python}”)
+    print(f"Version:              {VERSION}")
+    print(f"Repository root:      {root}")
+    print(f"Source files scanned: {scanned}")
+    print(f"JSON files checked:   {checked_json}")
+    print(f"Python files checked: {checked_python}")
 
-    print(f”\nPassed:   {len(report.passed)}”)
-    print(f”Repairs:  {len(report.repairs)}”)
-    print(f”Warnings: {len(report.warnings)}”)
-    print(f”Errors:   {len(report.errors)}”)
+    print(f"\nPassed:   {len(report.passed)}")
+    print(f"Repairs:  {len(report.repairs)}")
+    print(f"Warnings: {len(report.warnings)}")
+    print(f"Errors:   {len(report.errors)}")
 
     if args.backup:
         print(
-            “\nBackup option: requested, but no existing-file “
-            “modifications are supported by this version.”
+            "\nBackup option: requested, but no existing-file "
+            "modifications are supported by this version."
         )
 
     if report.repairs:
-        print(“\nREPAIRS”)
+        print("\nREPAIRS")
 
         for item in report.repairs:
-            print(f”  [CREATED] {item}”)
+            print(f"  [CREATED] {item}")
 
     if report.warnings:
-        print(“\nWARNINGS”)
+        print("\nWARNINGS")
 
         for item in report.warnings:
-            print(f”  [WARN] {item}”)
+            print(f"  [WARN] {item}")
 
     if report.errors:
-        print(“\nERRORS”)
+        print("\nERRORS")
 
         for item in report.errors:
-            print(f”  [FAIL] {item}”)
+            print(f"  [FAIL] {item}")
 
     if report.skipped:
-        print(“\nSKIPPED”)
+        print("\nSKIPPED")
 
         for item in report.skipped:
-            print(f”  [SKIP] {item}”)
+            print(f"  [SKIP] {item}")
 
     effective_errors = (
         len(report.errors)
         + (len(report.warnings) if args.strict else 0)
     )
 
-    print(“\n” + “=“ * 44)
+    print("\n" + "=" * 44)
 
     if effective_errors:
-        print(“RESULT: FAILED”)
-        print(“Review the reported issues before proceeding.”)
+        print("RESULT: FAILED")
+        print("Review the reported issues before proceeding.")
         return 1
 
-    print(“RESULT: PASSED”)
-    print(“No validation errors were detected.”)
+    print("RESULT: PASSED")
+    print("No validation errors were detected.")
 
     if report.repairs:
         print(
-            “Missing baseline items were created without “
-            “overwriting existing files.”
+            "Missing baseline items were created without "
+            "overwriting existing files."
         )
 
     print(
-        “This utility does not validate application behavior, “
-        “dependency security, YAML semantics, or deployment readiness.”
+        "This utility does not validate application behavior, "
+        "dependency security, YAML semantics, or deployment readiness."
     )
 
     return 0
@@ -783,7 +783,7 @@ def main() -> int:
 
     if args.create_missing and not args.fix:
         print(
-            “ERROR: —create-missing requires —fix.”,
+            "ERROR: --create-missing requires --fix.",
             file=sys.stderr,
         )
         return 2
@@ -791,14 +791,14 @@ def main() -> int:
     try:
         root = validate_root(args.root)
     except ValueError as exc:
-        print(f”ERROR: {exc}”, file=sys.stderr)
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
     report = Report()
 
-    print(“MedOrbits Safe Repository Repair Utility”)
-    print(f”Version: {VERSION}”)
-    print(f”Repository: {root}”)
+    print("MedOrbits Safe Repository Repair Utility")
+    print(f"Version: {VERSION}")
+    print(f"Repository: {root}")
 
     check_required_directories(
         root,
@@ -830,5 +830,5 @@ def main() -> int:
     )
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())

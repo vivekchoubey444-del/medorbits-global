@@ -1,8 +1,8 @@
 
 #!/usr/bin/env python3
-“””
+"""
 ===============================================================================
-MedOrbits — PWA Integration Utility
+MedOrbits -- PWA Integration Utility
 File: /install_pwa.py
 Project version: 3.0.0
 Python: 3.12+
@@ -31,7 +31,7 @@ Safety:
     - Does not generate a missing registration script.
     - Does not modify files in dry-run or check mode.
 ===============================================================================
-“””
+"""
 
 from __future__ import annotations
 
@@ -52,43 +52,43 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parent
 
-MANIFEST_PATH = “/manifest.json”
-THEME_COLOR = “#041321”
-APPLE_ICON_PATH = “/assets/pwa/icon-192.png”
-REGISTER_SCRIPT_PATH = “/pwa-register.js”
+MANIFEST_PATH = "/manifest.json"
+THEME_COLOR = "#041321"
+APPLE_ICON_PATH = "/assets/pwa/icon-192.png"
+REGISTER_SCRIPT_PATH = "/pwa-register.js"
 
 EXCLUDED_DIRECTORIES = {
-    “.git”,
-    “.github”,
-    “.venv”,
-    “venv”,
-    “env”,
-    “node_modules”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “htmlcov”,
-    “.next”,
-    “.nuxt”,
-    “.cache”,
-    “__pycache__”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “vendor”,
-    “generated”,
-    “storage”,
-    “duplicate-quarantine”,
-    “repository-reports”,
+    ".git",
+    ".github",
+    ".venv",
+    "venv",
+    "env",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    "htmlcov",
+    ".next",
+    ".nuxt",
+    ".cache",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "vendor",
+    "generated",
+    "storage",
+    "duplicate-quarantine",
+    "repository-reports",
 }
 
 EXCLUDED_FILES = {
-    “404.html”,
+    "404.html",
 }
 
 HTML_EXTENSIONS = {
-    “.html”,
-    “.htm”,
+    ".html",
+    ".htm",
 }
 
 
@@ -108,7 +108,7 @@ class HTMLMetadata:
 
 
 class MetadataParser(HTMLParser):
-    “””Inspect HTML metadata without changing the original document.”””
+    """Inspect HTML metadata without changing the original document."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=False)
@@ -130,40 +130,40 @@ class MetadataParser(HTMLParser):
         attrs: list[tuple[str, str | None]],
     ) -> None:
         attributes = {
-            key.lower(): (value or “”)
+            key.lower(): (value or "")
             for key, value in attrs
         }
 
         tag = tag.lower()
 
-        if tag == “link”:
-            rel = attributes.get(“rel”, “”).lower().split()
+        if tag == "link":
+            rel = attributes.get("rel", "").lower().split()
 
-            if “manifest” in rel:
+            if "manifest" in rel:
                 self.metadata.manifest = True
 
-            if “apple-touch-icon” in rel:
+            if "apple-touch-icon" in rel:
                 self.metadata.apple_touch_icon = True
 
-        elif tag == “meta”:
-            name = attributes.get(“name”, “”).lower()
+        elif tag == "meta":
+            name = attributes.get("name", "").lower()
 
-            if name == “theme-color”:
+            if name == "theme-color":
                 self.metadata.theme_color = True
 
-            elif name == “mobile-web-app-capable”:
+            elif name == "mobile-web-app-capable":
                 self.metadata.mobile_web_app = True
 
-            elif name == “apple-mobile-web-app-capable”:
+            elif name == "apple-mobile-web-app-capable":
                 self.metadata.apple_web_app = True
 
-            elif name == “apple-mobile-web-app-status-bar-style”:
+            elif name == "apple-mobile-web-app-status-bar-style":
                 self.metadata.apple_status_bar = True
 
-        elif tag == “script”:
-            src = attributes.get(“src”, “”).split(“?”)[0].split(“#”)[0]
+        elif tag == "script":
+            src = attributes.get("src", "").split("?")[0].split("#")[0]
 
-            if src.endswith(“pwa-register.js”):
+            if src.endswith("pwa-register.js"):
                 self.metadata.registration_script = True
 
 
@@ -193,7 +193,7 @@ def is_excluded(path: Path) -> bool:
 def discover_html_files() -> list[Path]:
     results: list[Path] = []
 
-    for path in ROOT.rglob(“*”):
+    for path in ROOT.rglob("*"):
         if not path.is_file():
             continue
 
@@ -216,26 +216,26 @@ def discover_html_files() -> list[Path]:
 # =============================================================================
 
 def insert_into_head(source: str, content: str) -> str:
-    pattern = re.compile(r”</head\s*>”, re.IGNORECASE)
+    pattern = re.compile(r"</head\s*>", re.IGNORECASE)
 
     if not pattern.search(source):
-        raise ValueError(“Missing closing </head> element.”)
+        raise ValueError("Missing closing </head> element.")
 
     return pattern.sub(
-        lambda match: content + “\n” + match.group(0),
+        lambda match: content + "\n" + match.group(0),
         source,
         count=1,
     )
 
 
 def insert_before_body(source: str, content: str) -> str:
-    pattern = re.compile(r”</body\s*>”, re.IGNORECASE)
+    pattern = re.compile(r"</body\s*>", re.IGNORECASE)
 
     if not pattern.search(source):
-        raise ValueError(“Missing closing </body> element.”)
+        raise ValueError("Missing closing </body> element.")
 
     return pattern.sub(
-        lambda match: content + “\n” + match.group(0),
+        lambda match: content + "\n" + match.group(0),
         source,
         count=1,
     )
@@ -248,81 +248,81 @@ def update_html(source: str, registration_available: bool) -> tuple[str, list[st
     body_additions: list[str] = []
     changes: list[str] = []
 
-    # -————————————————————————
+    # -------------------------------------------------
     # Manifest
-    # -————————————————————————
+    # -------------------------------------------------
 
     if not metadata.manifest:
         head_additions.append(
-            f’<link rel=“manifest” href=“{MANIFEST_PATH}”>’
+            f'<link rel="manifest" href="{MANIFEST_PATH}">'
         )
-        changes.append(“manifest”)
+        changes.append("manifest")
 
-    # -————————————————————————
+    # -------------------------------------------------
     # Theme color
-    # -————————————————————————
+    # -------------------------------------------------
 
     if not metadata.theme_color:
         head_additions.append(
-            f’<meta name=“theme-color” content=“{THEME_COLOR}”>’
+            f'<meta name="theme-color" content="{THEME_COLOR}">'
         )
-        changes.append(“theme-color”)
+        changes.append("theme-color")
 
-    # -————————————————————————
+    # -------------------------------------------------
     # Android metadata
-    # -————————————————————————
+    # -------------------------------------------------
 
     if not metadata.mobile_web_app:
         head_additions.append(
-            ‘<meta name=“mobile-web-app-capable” content=“yes”>’
+            '<meta name="mobile-web-app-capable" content="yes">'
         )
-        changes.append(“mobile-web-app”)
+        changes.append("mobile-web-app")
 
-    # -————————————————————————
+    # -------------------------------------------------
     # Apple metadata
-    # -————————————————————————
+    # -------------------------------------------------
 
     if not metadata.apple_web_app:
         head_additions.append(
-            ‘<meta name=“apple-mobile-web-app-capable” content=“yes”>’
+            '<meta name="apple-mobile-web-app-capable" content="yes">'
         )
-        changes.append(“apple-web-app”)
+        changes.append("apple-web-app")
 
     if not metadata.apple_status_bar:
         head_additions.append(
-            ‘<meta name=“apple-mobile-web-app-status-bar-style” ‘
-            ‘content=“black-translucent”>’
+            '<meta name="apple-mobile-web-app-status-bar-style" '
+            'content="black-translucent">'
         )
-        changes.append(“apple-status-bar”)
+        changes.append("apple-status-bar")
 
     if not metadata.apple_touch_icon:
         head_additions.append(
-            f’<link rel=“apple-touch-icon” href=“{APPLE_ICON_PATH}”>’
+            f'<link rel="apple-touch-icon" href="{APPLE_ICON_PATH}">'
         )
-        changes.append(“apple-touch-icon”)
+        changes.append("apple-touch-icon")
 
-    # -————————————————————————
+    # -------------------------------------------------
     # PWA registration
-    # -————————————————————————
+    # -------------------------------------------------
 
     if registration_available and not metadata.registration_script:
         body_additions.append(
-            f’<script src=“{REGISTER_SCRIPT_PATH}” defer></script>’
+            f'<script src="{REGISTER_SCRIPT_PATH}" defer></script>'
         )
-        changes.append(“service-worker-registration”)
+        changes.append("service-worker-registration")
 
-    # -————————————————————————
+    # -------------------------------------------------
     # Apply changes
-    # -————————————————————————
+    # -------------------------------------------------
 
     updated = source
 
     if head_additions:
-        block = “\n  “ + “\n  “.join(head_additions)
+        block = "\n  " + "\n  ".join(head_additions)
         updated = insert_into_head(updated, block)
 
     if body_additions:
-        block = “\n  “ + “\n  “.join(body_additions)
+        block = "\n  " + "\n  ".join(body_additions)
         updated = insert_before_body(updated, block)
 
     return updated, changes
@@ -339,12 +339,12 @@ def atomic_write(path: Path, content: str) -> None:
 
     try:
         with NamedTemporaryFile(
-            mode=“w”,
-            encoding=“utf-8”,
-            newline=“”,
+            mode="w",
+            encoding="utf-8",
+            newline="",
             dir=path.parent,
-            prefix=f”.{path.name}.”,
-            suffix=“.tmp”,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
             delete=False,
         ) as temporary:
             temporary.write(content)
@@ -377,7 +377,7 @@ def process_file(
     relative = path.relative_to(ROOT)
 
     try:
-        original = path.read_text(encoding=“utf-8”)
+        original = path.read_text(encoding="utf-8")
 
         updated, changes = update_html(
             original,
@@ -385,23 +385,23 @@ def process_file(
         )
 
         if not changes:
-            return False, f”UNCHANGED: {relative}”
+            return False, f"UNCHANGED: {relative}"
 
         if dry_run:
             return True, (
-                f”WOULD UPDATE: {relative} “
-                f”[{‘, ‘.join(changes)}]”
+                f"WOULD UPDATE: {relative} "
+                f"[{', '.join(changes)}]"
             )
 
         atomic_write(path, updated)
 
         return True, (
-            f”UPDATED: {relative} “
-            f”[{‘, ‘.join(changes)}]”
+            f"UPDATED: {relative} "
+            f"[{', '.join(changes)}]"
         )
 
     except (UnicodeDecodeError, OSError, ValueError) as error:
-        return False, f”SKIPPED: {relative} ({error})”
+        return False, f"SKIPPED: {relative} ({error})"
 
 
 # =============================================================================
@@ -410,27 +410,27 @@ def process_file(
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=“Integrate missing MedOrbits PWA metadata into HTML pages.”
+        description="Integrate missing MedOrbits PWA metadata into HTML pages."
     )
 
     mode = parser.add_mutually_exclusive_group()
 
     mode.add_argument(
-        “—dry-run”,
-        action=“store_true”,
-        help=“Show proposed changes without modifying files.”,
+        "--dry-run",
+        action="store_true",
+        help="Show proposed changes without modifying files.",
     )
 
     mode.add_argument(
-        “—check”,
-        action=“store_true”,
-        help=“Check for missing PWA metadata and return a failure if found.”,
+        "--check",
+        action="store_true",
+        help="Check for missing PWA metadata and return a failure if found.",
     )
 
     mode.add_argument(
-        “—write”,
-        action=“store_true”,
-        help=“Explicitly write changes to HTML files.”,
+        "--write",
+        action="store_true",
+        help="Explicitly write changes to HTML files.",
     )
 
     return parser.parse_args()
@@ -445,35 +445,35 @@ def main() -> int:
 
     dry_run = args.dry_run or args.check
 
-    print(“=“ * 65)
-    print(“MedOrbits PWA Integration”)
-    print(“=“ * 65)
+    print("=" * 65)
+    print("MedOrbits PWA Integration")
+    print("=" * 65)
 
-    manifest_file = ROOT / “manifest.json”
-    icon_file = ROOT / “assets” / “pwa” / “icon-192.png”
-    registration_file = ROOT / “pwa-register.js”
+    manifest_file = ROOT / "manifest.json"
+    icon_file = ROOT / "assets" / "pwa" / "icon-192.png"
+    registration_file = ROOT / "pwa-register.js"
 
     if not manifest_file.is_file():
-        print(“WARNING: manifest.json was not found.”)
+        print("WARNING: manifest.json was not found.")
 
     if not icon_file.is_file():
-        print(“WARNING: PWA icon was not found.”)
+        print("WARNING: PWA icon was not found.")
 
     registration_available = registration_file.is_file()
 
     if not registration_available:
         print(
-            “WARNING: pwa-register.js was not found. “
-            “Registration script tags will not be inserted.”
+            "WARNING: pwa-register.js was not found. "
+            "Registration script tags will not be inserted."
         )
 
     files = discover_html_files()
 
     if not files:
-        print(“No eligible HTML files found.”)
+        print("No eligible HTML files found.")
         return 0
 
-    print(f”HTML files discovered: {len(files)}”)
+    print(f"HTML files discovered: {len(files)}")
 
     changed = 0
     skipped = 0
@@ -488,39 +488,39 @@ def main() -> int:
 
         print(message)
 
-        if message.startswith((“UPDATED:”, “WOULD UPDATE:”)):
+        if message.startswith(("UPDATED:", "WOULD UPDATE:")):
             changed += 1
 
-        elif message.startswith(“SKIPPED:”):
+        elif message.startswith("SKIPPED:"):
             skipped += 1
 
         else:
             unchanged += 1
 
-    print(“\n” + “=“ * 65)
-    print(“PWA INTEGRATION SUMMARY”)
-    print(“=“ * 65)
+    print("\n" + "=" * 65)
+    print("PWA INTEGRATION SUMMARY")
+    print("=" * 65)
 
-    print(f”Files discovered: {len(files)}”)
-    print(f”Files requiring changes: {changed}”)
-    print(f”Files unchanged: {unchanged}”)
-    print(f”Files skipped: {skipped}”)
+    print(f"Files discovered: {len(files)}")
+    print(f"Files requiring changes: {changed}")
+    print(f"Files unchanged: {unchanged}")
+    print(f"Files skipped: {skipped}")
 
     if args.check:
         if changed or skipped:
-            print(“\nCHECK FAILED: Review the proposed changes and skipped files.”)
+            print("\nCHECK FAILED: Review the proposed changes and skipped files.")
             return 1
 
-        print(“\nCHECK PASSED: All eligible HTML files contain required metadata.”)
+        print("\nCHECK PASSED: All eligible HTML files contain required metadata.")
         return 0
 
     if dry_run:
-        print(“\nDRY RUN COMPLETE: No files were modified.”)
-        print(“Run with —write to apply changes.”)
+        print("\nDRY RUN COMPLETE: No files were modified.")
+        print("Run with --write to apply changes.")
         return 0
 
-    print(“\nPWA integration completed.”)
-    print(“Review changes using: git diff —check && git diff”)
+    print("\nPWA integration completed.")
+    print("Review changes using: git diff --check && git diff")
 
     return 1 if skipped else 0
 
@@ -529,17 +529,17 @@ def main() -> int:
 # 09. ENTRY POINT
 # =============================================================================
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     try:
         sys.exit(main())
 
     except KeyboardInterrupt:
-        print(“\nOperation cancelled.”, file=sys.stderr)
+        print("\nOperation cancelled.", file=sys.stderr)
         sys.exit(130)
 
     except Exception as error:
         print(
-            f”\nFATAL ERROR: {error}”,
+            f"\nFATAL ERROR: {error}",
             file=sys.stderr,
         )
         sys.exit(1)

@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 MEDORBITS PULL REQUEST AUTO CORRECTOR
 Version: 1.0.0
 
@@ -16,10 +16,10 @@ Requirements:
   PyYAML (optional but recommended)
 
 Usage:
-  python PULL_REQUEST_AUTO_CORRECTOR.py —check
-  python PULL_REQUEST_AUTO_CORRECTOR.py —fix
-  python PULL_REQUEST_AUTO_CORRECTOR.py —full
-“””
+  python PULL_REQUEST_AUTO_CORRECTOR.py --check
+  python PULL_REQUEST_AUTO_CORRECTOR.py --fix
+  python PULL_REQUEST_AUTO_CORRECTOR.py --full
+"""
 
 from pathlib import Path
 from datetime import datetime
@@ -34,19 +34,19 @@ import sys
 import hashlib
 import xml.etree.ElementTree as ET
 
-VERSION = “1.0.0”
+VERSION = "1.0.0"
 
 EXCLUDED = {
-    “.git”, “node_modules”, “.venv”, “venv”,
-    “__pycache__”, “dist”, “build”, “coverage”,
-    “ROOT_BACKUPS”
+    ".git", "node_modules", ".venv", "venv",
+    "__pycache__", "dist", "build", "coverage",
+    "ROOT_BACKUPS"
 }
 
 TEXT_EXTENSIONS = {
-    “.py”, “.js”, “.mjs”, “.cjs”, “.ts”, “.tsx”,
-    “.jsx”, “.html”, “.css”, “.scss”, “.json”,
-    “.yaml”, “.yml”, “.md”, “.txt”, “.xml”,
-    “.java”, “.sql”, “.sh”, “.toml”
+    ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx",
+    ".jsx", ".html", ".css", ".scss", ".json",
+    ".yaml", ".yml", ".md", ".txt", ".xml",
+    ".java", ".sql", ".sh", ".toml"
 }
 
 def run(command, cwd, timeout=120):
@@ -60,15 +60,15 @@ def run(command, cwd, timeout=120):
             check=False
         )
         return {
-            “returncode”: result.returncode,
-            “stdout”: result.stdout[-12000:],
-            “stderr”: result.stderr[-12000:]
+            "returncode": result.returncode,
+            "stdout": result.stdout[-12000:],
+            "stderr": result.stderr[-12000:]
         }
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {
-            “returncode”: 127,
-            “stdout”: “”,
-            “stderr”: str(exc)
+            "returncode": 127,
+            "stdout": "",
+            "stderr": str(exc)
         }
 
 
@@ -77,13 +77,13 @@ def inside_excluded(path):
 
 
 def git(root, *args):
-    return run([“git”, *args], root)
+    return run(["git", *args], root)
 
 
 def discover_files(root):
     result = []
 
-    for path in root.rglob(“*”):
+    for path in root.rglob("*"):
         if not path.is_file() or inside_excluded(path):
             continue
 
@@ -94,14 +94,14 @@ def discover_files(root):
 
 
 def changed_files(root, base):
-    result = git(root, “diff”, “—name-only”, “—diff-filter=ACMR”, base, “HEAD”)
+    result = git(root, "diff", "--name-only", "--diff-filter=ACMR", base, "HEAD")
 
-    if result[“returncode”] != 0:
+    if result["returncode"] != 0:
         return []
 
     return [
         root / name.strip()
-        for name in result[“stdout”].splitlines()
+        for name in result["stdout"].splitlines()
         if name.strip() and (root / name.strip()).is_file()
     ]
 
@@ -114,13 +114,13 @@ def backup(root, path, backup_root):
 
 def validate_json(path):
     try:
-        data = json.loads(path.read_text(encoding=“utf-8”))
-        if path.name.endswith(“.schema.json”):
-            if not isinstance(data, dict) or data.get(“type”) not in {
-                “object”, “array”, “string”, “number”, “integer”,
-                “boolean”, “null”
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if path.name.endswith(".schema.json"):
+            if not isinstance(data, dict) or data.get("type") not in {
+                "object", "array", "string", "number", "integer",
+                "boolean", "null"
             }:
-                raise ValueError(“Invalid JSON Schema root type”)
+                raise ValueError("Invalid JSON Schema root type")
         return None
     except Exception as exc:
         return str(exc)
@@ -128,7 +128,7 @@ def validate_json(path):
 
 def validate_python(path):
     try:
-        ast.parse(path.read_text(encoding=“utf-8”), filename=str(path))
+        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         return None
     except Exception as exc:
         return str(exc)
@@ -145,20 +145,20 @@ def validate_xml(path):
 def validate_yaml(path):
     try:
         import yaml
-        with path.open(encoding=“utf-8”) as stream:
+        with path.open(encoding="utf-8") as stream:
             list(yaml.safe_load_all(stream))
         return None
     except ImportError:
-        return “PyYAML not installed; YAML validation skipped”
+        return "PyYAML not installed; YAML validation skipped"
     except Exception as exc:
         return str(exc)
 
 
 def scan_conflicts(path, content):
     markers = [
-        “<<<<<<< “,
-        “=======“,
-        “>>>>>>> “
+        "<<<<<<< ",
+        "=======",
+        ">>>>>>> "
     ]
 
     findings = []
@@ -166,8 +166,8 @@ def scan_conflicts(path, content):
     for number, line in enumerate(content.splitlines(), 1):
         if any(line.startswith(marker) for marker in markers):
             findings.append({
-                “line”: number,
-                “issue”: “Possible merge conflict marker”
+                "line": number,
+                "issue": "Possible merge conflict marker"
             })
 
     return findings
@@ -175,10 +175,10 @@ def scan_conflicts(path, content):
 
 def scan_secrets(path, content):
     patterns = {
-        “Private key”: r”——BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY——“,
-        “AWS access key”: r”\bAKIA[0-9A-Z]{16}\b”,
-        “Generic API key”: r”(?i)\b(?:api_key|apikey|secret_key)\s*[:=]\s*[‘\”][A-Za-z0-9_\-]{20,}[‘\”]”,
-        “Password assignment”: r”(?i)\b(?:password|passwd)\s*[:=]\s*[‘\”][^’\”]{8,}[‘\”]”
+        "Private key": r"----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY----",
+        "AWS access key": r"\bAKIA[0-9A-Z]{16}\b",
+        "Generic API key": r"(?i)\b(?:api_key|apikey|secret_key)\s*[:=]\s*['\"][A-Za-z0-9_\-]{20,}['\"]",
+        "Password assignment": r"(?i)\b(?:password|passwd)\s*[:=]\s*['\"][^'\"]{8,}['\"]"
     }
 
     findings = []
@@ -186,8 +186,8 @@ def scan_secrets(path, content):
     for label, pattern in patterns.items():
         if re.search(pattern, content):
             findings.append({
-                “issue”: “Possible secret: “ + label,
-                “severity”: “high”
+                "issue": "Possible secret: " + label,
+                "severity": "high"
             })
 
     return findings
@@ -198,29 +198,29 @@ def inspect_file(path):
     extension = path.suffix.lower()
 
     try:
-        content = path.read_text(encoding=“utf-8”)
+        content = path.read_text(encoding="utf-8")
     except (UnicodeError, OSError):
-        return [{“issue”: “Unable to read as UTF-8”}]
+        return [{"issue": "Unable to read as UTF-8"}]
 
-    if extension == “.json”:
+    if extension == ".json":
         error = validate_json(path)
         if error:
-            findings.append({“issue”: “Invalid JSON”, “detail”: error})
+            findings.append({"issue": "Invalid JSON", "detail": error})
 
-    elif extension == “.py”:
+    elif extension == ".py":
         error = validate_python(path)
         if error:
-            findings.append({“issue”: “Python syntax error”, “detail”: error})
+            findings.append({"issue": "Python syntax error", "detail": error})
 
-    elif extension in {“.yaml”, “.yml”}:
+    elif extension in {".yaml", ".yml"}:
         error = validate_yaml(path)
-        if error and “skipped” not in error:
-            findings.append({“issue”: “Invalid YAML”, “detail”: error})
+        if error and "skipped" not in error:
+            findings.append({"issue": "Invalid YAML", "detail": error})
 
-    elif extension == “.xml”:
+    elif extension == ".xml":
         error = validate_xml(path)
         if error:
-            findings.append({“issue”: “Invalid XML”, “detail”: error})
+            findings.append({"issue": "Invalid XML", "detail": error})
 
     findings.extend(scan_conflicts(path, content))
     findings.extend(scan_secrets(path, content))
@@ -231,35 +231,35 @@ def inspect_file(path):
 def validate_javascript(root, files):
     js_files = [
         path for path in files
-        if path.suffix.lower() in {“.js”, “.mjs”, “.cjs”}
+        if path.suffix.lower() in {".js", ".mjs", ".cjs"}
     ]
 
     results = []
 
-    if not shutil.which(“node”):
+    if not shutil.which("node"):
         return [{
-            “issue”: “Node.js unavailable; JS validation skipped”
+            "issue": "Node.js unavailable; JS validation skipped"
         }]
 
     for path in js_files:
         result = run(
-            [“node”, “—check”, str(path)],
+            ["node", "--check", str(path)],
             root,
             timeout=30
         )
 
-        if result[“returncode”] != 0:
+        if result["returncode"] != 0:
             results.append({
-                “file”: str(path.relative_to(root)),
-                “issue”: “JavaScript syntax error”,
-                “detail”: result[“stderr”]
+                "file": str(path.relative_to(root)),
+                "issue": "JavaScript syntax error",
+                "detail": result["stderr"]
             })
 
     return results
 
 
 def validate_package(root):
-    package = root / “package.json”
+    package = root / "package.json"
 
     if not package.exists():
         return []
@@ -267,65 +267,65 @@ def validate_package(root):
     findings = []
 
     try:
-        data = json.loads(package.read_text(encoding=“utf-8”))
+        data = json.loads(package.read_text(encoding="utf-8"))
 
-        if not isinstance(data.get(“scripts”, {}), dict):
-            findings.append({“issue”: “package scripts must be an object”})
+        if not isinstance(data.get("scripts", {}), dict):
+            findings.append({"issue": "package scripts must be an object"})
 
-        lock = root / “package-lock.json”
+        lock = root / "package-lock.json"
 
         if lock.exists():
-            lock_data = json.loads(lock.read_text(encoding=“utf-8”))
+            lock_data = json.loads(lock.read_text(encoding="utf-8"))
 
-            if lock_data.get(“name”) and data.get(“name”):
-                if lock_data[“name”] != data[“name”]:
+            if lock_data.get("name") and data.get("name"):
+                if lock_data["name"] != data["name"]:
                     findings.append({
-                        “issue”: “package.json and lockfile names differ”
+                        "issue": "package.json and lockfile names differ"
                     })
 
     except Exception as exc:
         findings.append({
-            “issue”: “Package configuration error”,
-            “detail”: str(exc)
+            "issue": "Package configuration error",
+            "detail": str(exc)
         })
 
     return findings
 
 
 def validate_java(root):
-    if not shutil.which(“mvn”):
-        return [{“issue”: “Maven unavailable; Java validation skipped”}]
+    if not shutil.which("mvn"):
+        return [{"issue": "Maven unavailable; Java validation skipped"}]
 
-    if not (root / “java/pom.xml”).exists():
+    if not (root / "java/pom.xml").exists():
         return []
 
     result = run(
-        [“mvn”, “-B”, “-f”, “java/pom.xml”, “test”],
+        ["mvn", "-B", "-f", "java/pom.xml", "test"],
         root,
         timeout=300
     )
 
-    if result[“returncode”] != 0:
+    if result["returncode"] != 0:
         return [{
-            “issue”: “Java/Maven build failed”,
-            “detail”: result[“stderr”] + result[“stdout”]
+            "issue": "Java/Maven build failed",
+            "detail": result["stderr"] + result["stdout"]
         }]
 
     return []
 
 
 def validate_html_basic(path):
-    content = path.read_text(encoding=“utf-8”)
+    content = path.read_text(encoding="utf-8")
     findings = []
 
-    if “<!doctype html>” not in content.lower():
-        findings.append({“issue”: “Missing HTML doctype”})
+    if "<!doctype html>" not in content.lower():
+        findings.append({"issue": "Missing HTML doctype"})
 
-    if “<html” not in content.lower():
-        findings.append({“issue”: “Missing HTML root element”})
+    if "<html" not in content.lower():
+        findings.append({"issue": "Missing HTML root element"})
 
-    if “<title>” not in content.lower():
-        findings.append({“issue”: “Missing page title”})
+    if "<title>" not in content.lower():
+        findings.append({"issue": "Missing page title"})
 
     return findings
 
@@ -337,39 +337,39 @@ def format_files(root, files, fix, backup_root):
         extension = path.suffix.lower()
 
         if extension not in {
-            “.py”, “.js”, “.mjs”, “.cjs”, “.json”,
-            “.css”, “.html”, “.md”, “.yml”, “.yaml”,
-            “.xml”, “.sql”, “.java”
+            ".py", ".js", ".mjs", ".cjs", ".json",
+            ".css", ".html", ".md", ".yml", ".yaml",
+            ".xml", ".sql", ".java"
         }:
             continue
 
         try:
-            original = path.read_text(encoding=“utf-8”)
-            updated = original.replace(“\r\n”, “\n”).replace(“\r”, “\n”)
+            original = path.read_text(encoding="utf-8")
+            updated = original.replace("\r\n", "\n").replace("\r", "\n")
 
-            if not updated.endswith(“\n”):
-                updated += “\n”
+            if not updated.endswith("\n"):
+                updated += "\n"
 
-            if extension == “.json”:
+            if extension == ".json":
                 parsed = json.loads(updated)
                 updated = json.dumps(
                     parsed, indent=2, ensure_ascii=False
-                ) + “\n”
+                ) + "\n"
 
             if updated != original:
                 results.append({
-                    “file”: str(path.relative_to(root)),
-                    “change”: “Normalized line endings or formatting”
+                    "file": str(path.relative_to(root)),
+                    "change": "Normalized line endings or formatting"
                 })
 
                 if fix:
                     backup(root, path, backup_root)
-                    path.write_text(updated, encoding=“utf-8”)
+                    path.write_text(updated, encoding="utf-8")
 
         except Exception as exc:
             results.append({
-                “file”: str(path.relative_to(root)),
-                “error”: str(exc)
+                "file": str(path.relative_to(root)),
+                "error": str(exc)
             })
 
     return results
@@ -378,24 +378,24 @@ def format_files(root, files, fix, backup_root):
 def main():
     parser = argparse.ArgumentParser()
 
-    parser.add_argument(“—root”, default=“.”)
-    parser.add_argument(“—base”, default=“origin/main”)
-    parser.add_argument(“—check”, action=“store_true”)
-    parser.add_argument(“—fix”, action=“store_true”)
-    parser.add_argument(“—full”, action=“store_true”)
-    parser.add_argument(“—all-files”, action=“store_true”)
-    parser.add_argument(“—dry-run”, action=“store_true”)
+    parser.add_argument("--root", default=".")
+    parser.add_argument("--base", default="origin/main")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--fix", action="store_true")
+    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--all-files", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
 
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
 
-    if not (root / “.git”).exists():
-        print(“ERROR: Run inside a Git repository.”)
+    if not (root / ".git").exists():
+        print("ERROR: Run inside a Git repository.")
         return 2
 
-    timestamp = datetime.now().strftime(“%Y%m%d_%H%M%S”)
-    backup_root = root / “ROOT_BACKUPS” / f”pr-fix-{timestamp}”
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup_root = root / "ROOT_BACKUPS" / f"pr-fix-{timestamp}"
 
     all_files = discover_files(root)
 
@@ -410,16 +410,16 @@ def main():
     findings = []
     formatting = []
 
-    print(“\nMEDORBITS PULL REQUEST CORRECTOR”)
-    print(“Version:”, VERSION)
-    print(“Root:”, root)
-    print(“Files:”, len(selected))
-    print(“-“ * 55)
+    print("\nMEDORBITS PULL REQUEST CORRECTOR")
+    print("Version:", VERSION)
+    print("Root:", root)
+    print("Files:", len(selected))
+    print("-" * 55)
 
     for path in selected:
         for issue in inspect_file(path):
             findings.append({
-                “file”: str(path.relative_to(root)),
+                "file": str(path.relative_to(root)),
                 **issue
             })
 
@@ -430,10 +430,10 @@ def main():
         findings.extend(validate_java(root))
 
     for path in selected:
-        if path.suffix.lower() == “.html”:
+        if path.suffix.lower() == ".html":
             for issue in validate_html_basic(path):
                 findings.append({
-                    “file”: str(path.relative_to(root)),
+                    "file": str(path.relative_to(root)),
                     **issue
                 })
 
@@ -448,45 +448,45 @@ def main():
             )
 
     report = {
-        “version”: VERSION,
-        “generated_at”: datetime.now().isoformat(),
-        “root”: str(root),
-        “files_scanned”: len(selected),
-        “findings”: findings,
-        “formatting_changes”: formatting,
-        “status”: “REVIEW_REQUIRED” if findings else “CHECKS_PASSED”
+        "version": VERSION,
+        "generated_at": datetime.now().isoformat(),
+        "root": str(root),
+        "files_scanned": len(selected),
+        "findings": findings,
+        "formatting_changes": formatting,
+        "status": "REVIEW_REQUIRED" if findings else "CHECKS_PASSED"
     }
 
     if not args.dry_run:
-        report_path = root / “PR_CORRECTION_REPORT.json”
+        report_path = root / "PR_CORRECTION_REPORT.json"
         report_path.write_text(
             json.dumps(report, indent=2),
-            encoding=“utf-8”
+            encoding="utf-8"
         )
 
-    print(“\nFINDINGS:”, len(findings))
-    print(“FORMATTING:”, len(formatting))
+    print("\nFINDINGS:", len(findings))
+    print("FORMATTING:", len(formatting))
 
     for finding in findings:
         print(
-            “\n”,
-            finding.get(“file”, “PROJECT”),
-            “=>”,
-            finding.get(“issue”),
-            finding.get(“detail”, “”)
+            "\n",
+            finding.get("file", "PROJECT"),
+            "=>",
+            finding.get("issue"),
+            finding.get("detail", "")
         )
 
-    print(“\nSTATUS:”, report[“status”])
+    print("\nSTATUS:", report["status"])
 
     if args.fix or args.full:
-        print(“Backup:”, backup_root)
+        print("Backup:", backup_root)
 
     if findings:
-        print(“\nManual review is required for reported defects.”)
+        print("\nManual review is required for reported defects.")
         return 1
 
     return 0
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     sys.exit(main())

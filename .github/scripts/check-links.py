@@ -1,8 +1,8 @@
 
 #!/usr/bin/env python3
-“””
+"""
 ===============================================================================
-MEDORBITS — REPOSITORY LINK VALIDATOR
+MEDORBITS -- REPOSITORY LINK VALIDATOR
 File: .github/scripts/check-links.py
 Version: 3.1.0
 
@@ -41,7 +41,7 @@ Limitations:
     - JavaScript-generated links are not evaluated.
     - Markdown parsing supports common syntax, not every extension.
 ===============================================================================
-“””
+"""
 
 from __future__ import annotations
 
@@ -57,53 +57,53 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-VERSION = “3.1.0”
+VERSION = "3.1.0"
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DIRECTORY = ROOT
 DEFAULT_MAX_FILE_SIZE = 2 * 1024 * 1024
 
 SUPPORTED_EXTENSIONS = {
-    “.md”,
-    “.mdx”,
-    “.html”,
-    “.htm”,
+    ".md",
+    ".mdx",
+    ".html",
+    ".htm",
 }
 
 EXCLUDED_DIRECTORIES = {
-    “.git”,
-    “.hg”,
-    “.svn”,
-    “node_modules”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “.next”,
-    “.nuxt”,
-    “.cache”,
-    “.turbo”,
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    "coverage",
+    ".next",
+    ".nuxt",
+    ".cache",
+    ".turbo",
 }
 
 EXCLUDED_FILES = {
-    “.DS_Store”,
-    “Thumbs.db”,
+    ".DS_Store",
+    "Thumbs.db",
 }
 
 IGNORED_SCHEMES = {
-    “mailto”,
-    “tel”,
-    “sms”,
-    “javascript”,
-    “data”,
-    “blob”,
+    "mailto",
+    "tel",
+    "sms",
+    "javascript",
+    "data",
+    "blob",
 }
 
 SUPPORTED_EXTERNAL_SCHEMES = {
-    “http”,
-    “https”,
-    “ftp”,
+    "http",
+    "https",
+    "ftp",
 }
 
 
@@ -112,21 +112,21 @@ SUPPORTED_EXTERNAL_SCHEMES = {
 # =============================================================================
 
 FENCED_CODE_PATTERN = re.compile(
-    r”(?ms)^[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n”
-    r”.*?^[ \t]{0,3}\1[ \t]*$”
+    r"(?ms)^[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n"
+    r".*?^[ \t]{0,3}\1[ \t]*$"
 )
 
 HTML_COMMENT_PATTERN = re.compile(
-    r”<!—.*?—>”,
+    r"<!--.*?-->",
     re.DOTALL,
 )
 
 INLINE_CODE_PATTERN = re.compile(
-    r”(?<!`)`+[^`\n]*`+(?!`)”
+    r"(?<!`)`+[^`\n]*`+(?!`)"
 )
 
 MARKDOWN_INLINE_LINK_PATTERN = re.compile(
-    r”””
+    r"""
     !?
     \[
         (?:\\.|[^\]])*
@@ -146,15 +146,15 @@ MARKDOWN_INLINE_LINK_PATTERN = re.compile(
                 )+
             )
         )
-        (?:\s+(?:”[^”]*”|’[^’]*’|\([^)]*\)))?
+        (?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?
         \s*
     \)
-    “””,
+    """,
     re.VERBOSE,
 )
 
 MARKDOWN_REFERENCE_DEFINITION_PATTERN = re.compile(
-    r”””
+    r"""
     ^[ \t]{0,3}
     \[([^\]]+)\]:
     [ \t]*
@@ -163,12 +163,12 @@ MARKDOWN_REFERENCE_DEFINITION_PATTERN = re.compile(
         |
         (\S+)
     )
-    “””,
+    """,
     re.MULTILINE | re.VERBOSE,
 )
 
 MARKDOWN_REFERENCE_USE_PATTERN = re.compile(
-    r”””
+    r"""
     !?
     \[
         ((?:\\.|[^\]])*)
@@ -180,17 +180,17 @@ MARKDOWN_REFERENCE_USE_PATTERN = re.compile(
         |
         (?!\s*\()
     )
-    “””,
+    """,
     re.VERBOSE,
 )
 
 ATX_HEADING_PATTERN = re.compile(
-    r”^[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$”,
+    r"^[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$",
     re.MULTILINE,
 )
 
 SETEXT_HEADING_PATTERN = re.compile(
-    r”(?m)^(.+)\n[ \t]*(?:={3,}|-{3,})[ \t]*$”
+    r"(?m)^(.+)\n[ \t]*(?:={3,}|-{3,})[ \t]*$"
 )
 
 
@@ -235,14 +235,14 @@ class ScanReport:
 # =============================================================================
 
 class RepositoryHTMLParser(HTMLParser):
-    “””Extract HTML links and anchor identifiers.”””
+    """Extract HTML links and anchor identifiers."""
 
     LINK_ATTRIBUTES = {
-        “href”,
-        “src”,
-        “poster”,
-        “action”,
-        “formaction”,
+        "href",
+        "src",
+        "poster",
+        "action",
+        "formaction",
     }
 
     def __init__(self) -> None:
@@ -266,7 +266,7 @@ class RepositoryHTMLParser(HTMLParser):
             name = name.lower()
             value = value.strip()
 
-            if name in {“id”, “name”} and value:
+            if name in {"id", "name"} and value:
                 self.anchors.add(value)
 
             if name in self.LINK_ATTRIBUTES and value:
@@ -283,7 +283,7 @@ class RepositoryHTMLParser(HTMLParser):
 # =============================================================================
 
 def ensure_inside_repository(path: Path) -> Path:
-    “””Resolve a path and reject paths outside the repository.”””
+    """Resolve a path and reject paths outside the repository."""
 
     root = ROOT.resolve(strict=True)
     resolved = path.resolve(strict=False)
@@ -292,7 +292,7 @@ def ensure_inside_repository(path: Path) -> Path:
         resolved.relative_to(root)
     except ValueError as exc:
         raise ValueError(
-            “Path resolves outside the repository root.”
+            "Path resolves outside the repository root."
         ) from exc
 
     return resolved
@@ -313,28 +313,28 @@ def is_excluded(path: Path) -> bool:
 
 
 def validate_regular_file(path: Path) -> tuple[bool, str | None]:
-    “””Reject symlinks and paths escaping the repository.”””
+    """Reject symlinks and paths escaping the repository."""
 
     try:
         if path.is_symlink():
-            return False, “Symbolic link skipped”
+            return False, "Symbolic link skipped"
 
         resolved = path.resolve(strict=True)
         resolved.relative_to(ROOT.resolve(strict=True))
 
         if not resolved.is_file():
-            return False, “Not a regular file”
+            return False, "Not a regular file"
 
         return True, None
 
     except FileNotFoundError:
-        return False, “File does not exist”
+        return False, "File does not exist"
 
     except ValueError:
-        return False, “Path escapes repository root”
+        return False, "Path escapes repository root"
 
     except OSError:
-        return False, “Unable to inspect file”
+        return False, "Unable to inspect file"
 
 
 # =============================================================================
@@ -344,7 +344,7 @@ def validate_regular_file(path: Path) -> tuple[bool, str | None]:
 def run_git(*arguments: str) -> bytes:
     try:
         result = subprocess.run(
-            [“git”, “-C”, str(ROOT), *arguments],
+            ["git", "-C", str(ROOT), *arguments],
             capture_output=True,
             check=True,
             timeout=30,
@@ -352,28 +352,28 @@ def run_git(*arguments: str) -> bytes:
         return result.stdout
 
     except FileNotFoundError as exc:
-        raise RuntimeError(“Git executable not found.”) from exc
+        raise RuntimeError("Git executable not found.") from exc
 
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(“Git command timed out.”) from exc
+        raise RuntimeError("Git command timed out.") from exc
 
     except subprocess.CalledProcessError as exc:
-        raise RuntimeError(“Git command failed.”) from exc
+        raise RuntimeError("Git command failed.") from exc
 
 
 def get_tracked_files() -> list[Path]:
-    “””Return eligible Git-tracked Markdown and HTML files.”””
+    """Return eligible Git-tracked Markdown and HTML files."""
 
-    output = run_git(“ls-files”, “-z”)
+    output = run_git("ls-files", "-z")
     files: list[Path] = []
 
-    for item in output.split(b”\x00”):
+    for item in output.split(b"\x00"):
         if not item:
             continue
 
         relative = Path(os.fsdecode(item))
 
-        if relative.is_absolute() or “..” in relative.parts:
+        if relative.is_absolute() or ".." in relative.parts:
             continue
 
         if relative.suffix.lower() not in SUPPORTED_EXTENSIONS:
@@ -393,21 +393,21 @@ def get_tracked_files() -> list[Path]:
 
 
 def get_all_files(directory: Path) -> list[Path]:
-    “””Discover working-tree files without following symbolic links.”””
+    """Discover working-tree files without following symbolic links."""
 
     directory = ensure_inside_repository(directory)
 
     if not directory.exists():
         raise FileNotFoundError(
-            f”Directory does not exist: {directory}”
+            f"Directory does not exist: {directory}"
         )
 
     if directory.is_symlink():
-        raise ValueError(“Scan directory cannot be a symbolic link.”)
+        raise ValueError("Scan directory cannot be a symbolic link.")
 
     if not directory.is_dir():
         raise NotADirectoryError(
-            f”Not a directory: {directory}”
+            f"Not a directory: {directory}"
         )
 
     files: list[Path] = []
@@ -457,20 +457,20 @@ def get_all_files(directory: Path) -> list[Path]:
 # =============================================================================
 
 def mask_matches(content: str, pattern: re.Pattern) -> str:
-    “””Replace matched content while preserving newlines.”””
+    """Replace matched content while preserving newlines."""
 
     def replace(match: re.Match) -> str:
-        return re.sub(r”[^\n]”, “ “, match.group(0))
+        return re.sub(r"[^\n]", " ", match.group(0))
 
     return pattern.sub(replace, content)
 
 
 def clean_document(content: str) -> str:
-    “””
+    """
     Remove comments and code examples before link extraction.
 
     Newlines are preserved for accurate line reporting.
-    “””
+    """
 
     content = mask_matches(content, HTML_COMMENT_PATTERN)
     content = mask_matches(content, FENCED_CODE_PATTERN)
@@ -484,32 +484,32 @@ def clean_document(content: str) -> str:
 # =============================================================================
 
 def normalize_reference_label(label: str) -> str:
-    return “ “.join(label.strip().split()).casefold()
+    return " ".join(label.strip().split()).casefold()
 
 
 def extract_reference_definitions(
     content: str,
 ) -> tuple[dict[str, str], set[int]]:
-    “””Extract reference definitions and their line numbers.”””
+    """Extract reference definitions and their line numbers."""
 
     definitions: dict[str, str] = {}
     definition_lines: set[int] = set()
 
     for match in MARKDOWN_REFERENCE_DEFINITION_PATTERN.finditer(content):
         label = normalize_reference_label(match.group(1))
-        target = (match.group(2) or match.group(3) or “”).strip()
+        target = (match.group(2) or match.group(3) or "").strip()
 
         if label and target:
             definitions.setdefault(label, target)
             definition_lines.add(
-                content.count(“\n”, 0, match.start()) + 1
+                content.count("\n", 0, match.start()) + 1
             )
 
     return definitions, definition_lines
 
 
 def extract_markdown_links(content: str) -> list[ExtractedLink]:
-    “””Extract inline, image and reference-style Markdown links.”””
+    """Extract inline, image and reference-style Markdown links."""
 
     links: list[ExtractedLink] = []
 
@@ -519,31 +519,31 @@ def extract_markdown_links(content: str) -> list[ExtractedLink]:
 
     # Inline links and images.
     for match in MARKDOWN_INLINE_LINK_PATTERN.finditer(content):
-        target = (match.group(1) or match.group(2) or “”).strip()
+        target = (match.group(1) or match.group(2) or "").strip()
 
         if target:
             links.append(
                 ExtractedLink(
-                    line=content.count(“\n”, 0, match.start()) + 1,
+                    line=content.count("\n", 0, match.start()) + 1,
                     target=target,
                 )
             )
 
     # Reference definitions themselves are link destinations.
     for match in MARKDOWN_REFERENCE_DEFINITION_PATTERN.finditer(content):
-        target = (match.group(2) or match.group(3) or “”).strip()
+        target = (match.group(2) or match.group(3) or "").strip()
 
         if target:
             links.append(
                 ExtractedLink(
-                    line=content.count(“\n”, 0, match.start()) + 1,
+                    line=content.count("\n", 0, match.start()) + 1,
                     target=target,
                 )
             )
 
     # Reference-style usages: [label][id], [label][] and [label].
     for match in MARKDOWN_REFERENCE_USE_PATTERN.finditer(content):
-        line = content.count(“\n”, 0, match.start()) + 1
+        line = content.count("\n", 0, match.start()) + 1
 
         if line in definition_lines:
             continue
@@ -551,7 +551,7 @@ def extract_markdown_links(content: str) -> list[ExtractedLink]:
         visible_label = match.group(1)
         reference_label = match.group(2)
 
-        if reference_label is None or reference_label == “”:
+        if reference_label is None or reference_label == "":
             reference_label = visible_label
 
         normalized = normalize_reference_label(reference_label)
@@ -575,7 +575,7 @@ def extract_markdown_links(content: str) -> list[ExtractedLink]:
 def extract_html_data(
     content: str,
 ) -> tuple[list[ExtractedLink], set[str]]:
-    “””Extract HTML links and explicit anchor IDs.”””
+    """Extract HTML links and explicit anchor IDs."""
 
     parser = RepositoryHTMLParser()
 
@@ -584,7 +584,7 @@ def extract_html_data(
         parser.close()
 
     except Exception as exc:
-        raise ValueError(“Unable to parse HTML document.”) from exc
+        raise ValueError("Unable to parse HTML document.") from exc
 
     return parser.links, parser.anchors
 
@@ -594,26 +594,26 @@ def extract_html_data(
 # =============================================================================
 
 def slugify_heading(heading: str) -> str:
-    “””Generate a GitHub-style heading slug.”””
+    """Generate a GitHub-style heading slug."""
 
-    heading = re.sub(r”`([^`]*)`”, r”\1”, heading)
+    heading = re.sub(r"`([^`]*)`", r"\1", heading)
 
     heading = re.sub(
-        r”\[([^\]]+)\]\([^)]+\)”,
-        r”\1”,
+        r"\[([^\]]+)\]\([^)]+\)",
+        r"\1",
         heading,
     )
 
     heading = heading.strip().lower()
 
     heading = re.sub(
-        r”[^\w\- ]”,
-        “”,
+        r"[^\w\- ]",
+        "",
         heading,
         flags=re.UNICODE,
     )
 
-    heading = re.sub(r”\s+”, “-“, heading)
+    heading = re.sub(r"\s+", "-", heading)
 
     return heading
 
@@ -622,7 +622,7 @@ def extract_anchors(
     content: str,
     explicit_anchors: set[str] | None = None,
 ) -> set[str]:
-    “””Extract HTML anchors and Markdown heading slugs.”””
+    """Extract HTML anchors and Markdown heading slugs."""
 
     anchors = set(explicit_anchors or set())
     counts: dict[str, int] = {}
@@ -645,7 +645,7 @@ def extract_anchors(
 
         count = counts.get(slug, 0)
 
-        final_slug = slug if count == 0 else f”{slug}-{count}”
+        final_slug = slug if count == 0 else f"{slug}-{count}"
 
         counts[slug] = count + 1
         anchors.add(final_slug)
@@ -668,7 +668,7 @@ def read_document(
     cache: dict[Path, DocumentData],
     max_file_size: int,
 ) -> DocumentData:
-    “””Read a supported document and cache its anchors.”””
+    """Read a supported document and cache its anchors."""
 
     resolved = ensure_inside_repository(path)
 
@@ -678,12 +678,12 @@ def read_document(
     valid, error = validate_regular_file(resolved)
 
     if not valid:
-        raise OSError(error or “Invalid document path.”)
+        raise OSError(error or "Invalid document path.")
 
     if resolved.stat().st_size > max_file_size:
-        raise OSError(“Document exceeds configured file-size limit.”)
+        raise OSError("Document exceeds configured file-size limit.")
 
-    content = resolved.read_text(encoding=“utf-8”)
+    content = resolved.read_text(encoding="utf-8")
     cleaned = clean_document(content)
 
     _, html_anchors = extract_html_data(cleaned)
@@ -709,29 +709,29 @@ def validate_external_url(
     scheme: str,
     parsed,
 ) -> str | None:
-    “””Validate external URL syntax without making a network request.”””
+    """Validate external URL syntax without making a network request."""
 
     if any(character.isspace() for character in target):
-        return “External URL contains whitespace.”
+        return "External URL contains whitespace."
 
     if not parsed.netloc:
-        return “External URL has no hostname.”
+        return "External URL has no hostname."
 
-    if scheme in {“http”, “https”}:
+    if scheme in {"http", "https"}:
         if not parsed.hostname:
-            return “External URL has an invalid hostname.”
+            return "External URL has an invalid hostname."
 
     try:
         if parsed.port is not None and not (
             1 <= parsed.port <= 65535
         ):
-            return “External URL has an invalid port.”
+            return "External URL has an invalid port."
 
     except ValueError:
-        return “External URL has an invalid port.”
+        return "External URL has an invalid port."
 
     if parsed.username is not None or parsed.password is not None:
-        return “External URL contains embedded credentials.”
+        return "External URL contains embedded credentials."
 
     return None
 
@@ -740,12 +740,12 @@ def resolve_local_target(
     source_file: Path,
     target: str,
 ) -> tuple[Path | None, str]:
-    “””Resolve a local link and return its decoded fragment.”””
+    """Resolve a local link and return its decoded fragment."""
 
     try:
         parsed = urlsplit(target)
     except ValueError:
-        return None, “”
+        return None, ""
 
     path_part = unquote(parsed.path)
     fragment = unquote(parsed.fragment)
@@ -753,8 +753,8 @@ def resolve_local_target(
     if not path_part:
         return source_file, fragment
 
-    if path_part.startswith(“/“):
-        resolved = ROOT / path_part.lstrip(“/“)
+    if path_part.startswith("/"):
+        resolved = ROOT / path_part.lstrip("/")
     else:
         resolved = source_file.parent / path_part
 
@@ -776,18 +776,18 @@ def validate_target(
     document_cache: dict[Path, DocumentData],
     max_file_size: int,
 ) -> str | None:
-    “””Return an error reason when a link target is invalid.”””
+    """Return an error reason when a link target is invalid."""
 
     if not target:
-        return “Empty link target.”
+        return "Empty link target."
 
-    if any(character in target for character in (“\n”, “\r”, “\x00”)):
-        return “Link target contains invalid control characters.”
+    if any(character in target for character in ("\n", "\r", "\x00")):
+        return "Link target contains invalid control characters."
 
     try:
         parsed = urlsplit(target)
     except ValueError:
-        return “Malformed URL.”
+        return "Malformed URL."
 
     scheme = parsed.scheme.lower()
 
@@ -798,40 +798,40 @@ def validate_target(
         return validate_external_url(target, scheme, parsed)
 
     if scheme:
-        return f”Unsupported URL scheme: {scheme}”
+        return f"Unsupported URL scheme: {scheme}"
 
     resolved, anchor = resolve_local_target(source_file, target)
 
     if resolved is None:
-        return “Target resolves outside the repository.”
+        return "Target resolves outside the repository."
 
     if not resolved.exists():
-        return “Local target does not exist.”
+        return "Local target does not exist."
 
     if resolved.is_symlink():
-        return “Symbolic link targets are not supported.”
+        return "Symbolic link targets are not supported."
 
     try:
         resolved = resolved.resolve(strict=True)
         resolved.relative_to(ROOT.resolve(strict=True))
     except (OSError, ValueError):
-        return “Target resolves outside the repository.”
+        return "Target resolves outside the repository."
 
     if resolved.is_dir():
         if anchor:
-            return “Anchor target is a directory.”
+            return "Anchor target is a directory."
 
         # Directory links are accepted when the directory exists.
         return None
 
     if not resolved.is_file():
-        return “Target is not a regular file.”
+        return "Target is not a regular file."
 
     if anchor:
         if resolved.suffix.lower() not in SUPPORTED_EXTENSIONS:
             return (
-                “Anchor validation is supported only for “
-                “Markdown and HTML files.”
+                "Anchor validation is supported only for "
+                "Markdown and HTML files."
             )
 
         try:
@@ -841,10 +841,10 @@ def validate_target(
                 max_file_size,
             )
         except (OSError, UnicodeDecodeError, ValueError):
-            return “Unable to read anchor target.”
+            return "Unable to read anchor target."
 
         if anchor not in document.anchors:
-            return f”Anchor not found: #{anchor}”
+            return f"Anchor not found: #{anchor}"
 
     return None
 
@@ -859,14 +859,14 @@ def scan_file(
     report: ScanReport,
     max_file_size: int,
 ) -> None:
-    “””Scan one Markdown, MDX or HTML document.”””
+    """Scan one Markdown, MDX or HTML document."""
 
     valid, error = validate_regular_file(path)
 
     if not valid:
         report.files_skipped += 1
         report.warnings.append(
-            f”{relative_path(path)}: {error or ‘Invalid file.’}”
+            f"{relative_path(path)}: {error or 'Invalid file.'}"
         )
         return
 
@@ -874,24 +874,24 @@ def scan_file(
         if path.stat().st_size > max_file_size:
             report.files_skipped += 1
             report.warnings.append(
-                f”{relative_path(path)}: exceeds “
-                f”the {max_file_size}-byte file-size limit.”
+                f"{relative_path(path)}: exceeds "
+                f"the {max_file_size}-byte file-size limit."
             )
             return
 
-        content = path.read_text(encoding=“utf-8”)
+        content = path.read_text(encoding="utf-8")
 
     except UnicodeDecodeError:
         report.files_skipped += 1
         report.warnings.append(
-            f”{relative_path(path)}: invalid UTF-8 encoding.”
+            f"{relative_path(path)}: invalid UTF-8 encoding."
         )
         return
 
     except OSError:
         report.files_skipped += 1
         report.warnings.append(
-            f”{relative_path(path)}: unable to read file.”
+            f"{relative_path(path)}: unable to read file."
         )
         return
 
@@ -906,7 +906,7 @@ def scan_file(
     except ValueError as exc:
         report.files_skipped += 1
         report.warnings.append(
-            f”{relative_path(path)}: {exc}”
+            f"{relative_path(path)}: {exc}"
         )
         return
 
@@ -953,7 +953,7 @@ def scan_repository(
     directory: Path = DEFAULT_DIRECTORY,
     max_file_size: int = DEFAULT_MAX_FILE_SIZE,
 ) -> ScanReport:
-    “””Scan repository documents and return a structured report.”””
+    """Scan repository documents and return a structured report."""
 
     report = ScanReport()
 
@@ -965,7 +965,7 @@ def scan_repository(
 
     report.files_discovered = len(files)
 
-    print(f”[INFO] Discovered {len(files)} document(s).”)
+    print(f"[INFO] Discovered {len(files)} document(s).")
 
     document_cache: dict[Path, DocumentData] = {}
 
@@ -985,42 +985,42 @@ def scan_repository(
 # =============================================================================
 
 def print_report(report: ScanReport) -> None:
-    “””Display repository link validation results.”””
+    """Display repository link validation results."""
 
     print()
-    print(“=“ * 76)
-    print(“MEDORBITS REPOSITORY LINK VALIDATION”)
-    print(“=“ * 76)
+    print("=" * 76)
+    print("MEDORBITS REPOSITORY LINK VALIDATION")
+    print("=" * 76)
 
     if report.findings:
         for finding in report.findings:
-            print(f”[BROKEN] {finding.file}:{finding.line}”)
-            print(f”  Target: {finding.target}”)
-            print(f”  Reason: {finding.reason}”)
+            print(f"[BROKEN] {finding.file}:{finding.line}")
+            print(f"  Target: {finding.target}")
+            print(f"  Reason: {finding.reason}")
     else:
-        print(“[PASS] No broken links detected.”)
+        print("[PASS] No broken links detected.")
 
     if report.warnings:
         print()
-        print(“SCAN WARNINGS:”)
+        print("SCAN WARNINGS:")
 
         for warning in report.warnings:
-            print(f”[WARNING] {warning}”)
+            print(f"[WARNING] {warning}")
 
     print()
-    print(f”Files discovered : {report.files_discovered}”)
-    print(f”Files scanned    : {report.files_scanned}”)
-    print(f”Files skipped    : {report.files_skipped}”)
-    print(f”Broken links     : {report.broken_links}”)
-    print(f”Warnings         : {len(report.warnings)}”)
-    print(“=“ * 76)
+    print(f"Files discovered : {report.files_discovered}")
+    print(f"Files scanned    : {report.files_scanned}")
+    print(f"Files skipped    : {report.files_skipped}")
+    print(f"Broken links     : {report.broken_links}")
+    print(f"Warnings         : {len(report.warnings)}")
+    print("=" * 76)
 
     if report.findings:
-        print(“[FAILED] Broken repository links detected.”)
+        print("[FAILED] Broken repository links detected.")
     elif report.incomplete:
-        print(“[WARNING] Repository link scan was incomplete.”)
+        print("[WARNING] Repository link scan was incomplete.")
     else:
-        print(“[SUCCESS] Repository link validation passed.”)
+        print("[SUCCESS] Repository link validation passed.")
 
 
 # =============================================================================
@@ -1029,40 +1029,40 @@ def print_report(report: ScanReport) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=“MedOrbits repository link validator.”,
+        description="MedOrbits repository link validator.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
-        “—all-files”,
-        action=“store_true”,
-        help=“Scan eligible tracked and untracked working-tree files.”,
+        "--all-files",
+        action="store_true",
+        help="Scan eligible tracked and untracked working-tree files.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Return exit code 2 when files cannot be fully scanned.”,
+        "--strict",
+        action="store_true",
+        help="Return exit code 2 when files cannot be fully scanned.",
     )
 
     parser.add_argument(
-        “—directory”,
+        "--directory",
         type=Path,
         default=DEFAULT_DIRECTORY,
-        help=“Working-tree directory to scan with —all-files.”,
+        help="Working-tree directory to scan with --all-files.",
     )
 
     parser.add_argument(
-        “—max-file-size”,
+        "--max-file-size",
         type=int,
         default=DEFAULT_MAX_FILE_SIZE,
-        help=“Maximum document size in bytes.”,
+        help="Maximum document size in bytes.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”MedOrbits Link Validator {VERSION}”,
+        "--version",
+        action="version",
+        version=f"MedOrbits Link Validator {VERSION}",
     )
 
     return parser.parse_args()
@@ -1078,7 +1078,7 @@ def main() -> int:
 
         if args.max_file_size <= 0:
             print(
-                “[ERROR] Maximum file size must be positive.”,
+                "[ERROR] Maximum file size must be positive.",
                 file=sys.stderr,
             )
             return 2
@@ -1090,14 +1090,14 @@ def main() -> int:
 
         directory = ensure_inside_repository(directory)
 
-        print(f”[INFO] MedOrbits Link Validator {VERSION}”)
-        print(f”[INFO] Repository: {ROOT}”)
-        print(f”[INFO] All files: {args.all_files}”)
-        print(f”[INFO] Strict mode: {args.strict}”)
-        print(f”[INFO] Maximum file size: {args.max_file_size} bytes”)
+        print(f"[INFO] MedOrbits Link Validator {VERSION}")
+        print(f"[INFO] Repository: {ROOT}")
+        print(f"[INFO] All files: {args.all_files}")
+        print(f"[INFO] Strict mode: {args.strict}")
+        print(f"[INFO] Maximum file size: {args.max_file_size} bytes")
 
         if args.all_files:
-            print(f”[INFO] Scan directory: {directory}”)
+            print(f"[INFO] Scan directory: {directory}")
 
         report = scan_repository(
             all_files=args.all_files,
@@ -1117,20 +1117,20 @@ def main() -> int:
 
     except KeyboardInterrupt:
         print(
-            “\n[ERROR] Link validation interrupted.”,
+            "\n[ERROR] Link validation interrupted.",
             file=sys.stderr,
         )
         return 2
 
     except (OSError, RuntimeError, ValueError) as exc:
         print(
-            f”[ERROR] Link validation failed: {exc}”,
+            f"[ERROR] Link validation failed: {exc}",
             file=sys.stderr,
         )
         return 2
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())
 
 

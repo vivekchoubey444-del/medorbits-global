@@ -54,8 +54,8 @@ TEXT_EXTS = {
     ".xml", ".svg", ".md", ".txt", ".sh", ".sql", ".conf", ".ini",
 }
 SMART_QUOTES = str.maketrans({
-    "“": '"', "”": '"', "„": '"', "‟": '"',
-    "‘": "'", "’": "'", "‚": "'", "‛": "'",
+    """: '"', """: '"', "„": '"', "‟": '"',
+    "'": "'", "'": "'", "‚": "'", "‛": "'",
 })
 
 
@@ -390,7 +390,7 @@ def main() -> int:
     for name, result in report["checks"].items():
         md.append(f"- **{name}:** {result.get('status', 'unknown')}")
     md.extend(["", "## Repairs", ""])
-    md.extend([f"- `{x['file']}` — {x['repair']} (backup: `{x['backup']}`)" for x in repairs] or ["- None"])
+    md.extend([f"- `{x['file']}` -- {x['repair']} (backup: `{x['backup']}`)" for x in repairs] or ["- None"])
     md.extend(["", "## Findings", ""])
     md.extend([f"- **{x['severity'].upper()}** `{x.get('file','')}`: {x['message']}" for x in findings] or ["- No findings"])
     report_md.write_text("\n".join(md) + "\n", encoding="utf-8")

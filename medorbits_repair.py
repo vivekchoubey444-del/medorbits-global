@@ -1,7 +1,7 @@
 
 #!/usr/bin/env python3
-“””
-MEDORBITS GLOBAL — ROOT AUTO REPAIR SYSTEM
+"""
+MEDORBITS GLOBAL -- ROOT AUTO REPAIR SYSTEM
 Version: 1.0.0
 
 Features:
@@ -18,8 +18,8 @@ Features:
 
 Usage:
     python medorbits_repair.py
-    python medorbits_repair.py —apply
-“””
+    python medorbits_repair.py --apply
+"""
 
 from __future__ import annotations
 
@@ -41,61 +41,61 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-VERSION = “1.0.0”
+VERSION = "1.0.0"
 
-BACKUP_DIR = ROOT / “.medorbits-repair-backups”
+BACKUP_DIR = ROOT / ".medorbits-repair-backups"
 
-REPORT_DIR = ROOT / “repair-reports”
+REPORT_DIR = ROOT / "repair-reports"
 
 SKIP_DIRS = {
-    “.git”,
-    “node_modules”,
-    “.next”,
-    “.nuxt”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “.cache”,
-    “.medorbits-repair-backups”,
-    “repair-reports”,
+    ".git",
+    "node_modules",
+    ".next",
+    ".nuxt",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    "coverage",
+    ".cache",
+    ".medorbits-repair-backups",
+    "repair-reports",
 }
 
 TEXT_EXTENSIONS = {
-    “.js”, “.mjs”, “.cjs”,
-    “.json”, “.jsonc”,
-    “.py”,
-    “.html”, “.htm”,
-    “.css”, “.scss”, “.sass”,
-    “.yaml”, “.yml”,
-    “.md”, “.txt”,
-    “.xml”, “.svg”,
-    “.sh”, “.bash”,
-    “.ts”, “.tsx”,
-    “.jsx”, “.vue”,
-    “.env.example”,
-    “.toml”,
-    “.ini”,
-    “.gitignore”,
+    ".js", ".mjs", ".cjs",
+    ".json", ".jsonc",
+    ".py",
+    ".html", ".htm",
+    ".css", ".scss", ".sass",
+    ".yaml", ".yml",
+    ".md", ".txt",
+    ".xml", ".svg",
+    ".sh", ".bash",
+    ".ts", ".tsx",
+    ".jsx", ".vue",
+    ".env.example",
+    ".toml",
+    ".ini",
+    ".gitignore",
 }
 
-JS_EXTENSIONS = {“.js”, “.mjs”, “.cjs”}
+JS_EXTENSIONS = {".js", ".mjs", ".cjs"}
 
-TIMESTAMP = datetime.now().strftime(“%Y%m%d_%H%M%S”)
+TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 REPORT = {
-    “project”: “MedOrbits Global”,
-    “version”: VERSION,
-    “root”: str(ROOT),
-    “started_at”: datetime.now(timezone.utc).isoformat(),
-    “mode”: “DRY RUN”,
-    “scanned”: 0,
-    “fixed”: 0,
-    “warnings”: 0,
-    “errors”: 0,
-    “findings”: [],
+    "project": "MedOrbits Global",
+    "version": VERSION,
+    "root": str(ROOT),
+    "started_at": datetime.now(timezone.utc).isoformat(),
+    "mode": "DRY RUN",
+    "scanned": 0,
+    "fixed": 0,
+    "warnings": 0,
+    "errors": 0,
+    "findings": [],
 }
 
 
@@ -104,27 +104,27 @@ REPORT = {
 # ============================================================
 
 def log(level: str, message: str) -> None:
-    print(f”[{level}] {message}”)
+    print(f"[{level}] {message}")
 
 
 def finding(level: str, file: Path, message: str) -> None:
 
-    REPORT[“findings”].append({
-        “level”: level,
-        “file”: str(file.relative_to(ROOT)),
-        “message”: message,
+    REPORT["findings"].append({
+        "level": level,
+        "file": str(file.relative_to(ROOT)),
+        "message": message,
     })
 
-    if level == “ERROR”:
-        REPORT[“errors”] += 1
+    if level == "ERROR":
+        REPORT["errors"] += 1
 
-    elif level == “WARNING”:
-        REPORT[“warnings”] += 1
+    elif level == "WARNING":
+        REPORT["warnings"] += 1
 
-    elif level == “FIXED”:
-        REPORT[“fixed”] += 1
+    elif level == "FIXED":
+        REPORT["fixed"] += 1
 
-    log(level, f”{file.relative_to(ROOT)}: {message}”)
+    log(level, f"{file.relative_to(ROOT)}: {message}")
 
 
 # ============================================================
@@ -201,11 +201,11 @@ def repair_file(path: Path, apply: bool) -> bool:
 
     except OSError as error:
 
-        finding(“ERROR”, path, str(error))
+        finding("ERROR", path, str(error))
         return False
 
     try:
-        content = raw.decode(“utf-8”)
+        content = raw.decode("utf-8")
 
     except UnicodeDecodeError:
         return False
@@ -213,19 +213,19 @@ def repair_file(path: Path, apply: bool) -> bool:
     original = content
     changes = []
 
-    # ———————————————————
+    # --------------------------------------
     # FIX 1: UTF-8 BOM
-    # ———————————————————
+    # --------------------------------------
 
-    if content.startswith(“\ufeff”):
+    if content.startswith("\ufeff"):
 
-        content = content.lstrip(“\ufeff”)
+        content = content.lstrip("\ufeff")
 
-        changes.append(“Removed UTF-8 BOM”)
+        changes.append("Removed UTF-8 BOM")
 
-    # ———————————————————
+    # --------------------------------------
     # FIX 2: JavaScript shebang
-    # ———————————————————
+    # --------------------------------------
 
     if path.suffix.lower() in JS_EXTENSIONS:
 
@@ -233,7 +233,7 @@ def repair_file(path: Path, apply: bool) -> bool:
 
         shebang_positions = [
             i for i, line in enumerate(lines)
-            if line.strip() == “#!/usr/bin/env node”
+            if line.strip() == "#!/usr/bin/env node"
         ]
 
         if shebang_positions:
@@ -251,23 +251,23 @@ def repair_file(path: Path, apply: bool) -> bool:
 
                 if shebang_positions != [0]:
 
-                    content = shebang + “”.join(remaining)
+                    content = shebang + "".join(remaining)
 
                     changes.append(
-                        “Moved Node.js shebang to first line”
+                        "Moved Node.js shebang to first line"
                     )
 
                 elif len(shebang_positions) > 1:
 
-                    content = shebang + “”.join(remaining)
+                    content = shebang + "".join(remaining)
 
                     changes.append(
-                        “Removed duplicate Node.js shebang”
+                        "Removed duplicate Node.js shebang"
                     )
 
-    # ———————————————————
+    # --------------------------------------
     # FIX 3: Git merge conflict markers
-    # ———————————————————
+    # --------------------------------------
 
     for line_number, line in enumerate(
         content.splitlines(),
@@ -275,22 +275,22 @@ def repair_file(path: Path, apply: bool) -> bool:
     ):
 
         if (
-            line.startswith(“<<<<<<< “)
-            or line.startswith(“=======“)
-            or line.startswith(“>>>>>>> “)
+            line.startswith("<<<<<<< ")
+            or line.startswith("=======")
+            or line.startswith(">>>>>>> ")
         ):
 
             finding(
-                “WARNING”,
+                "WARNING",
                 path,
-                f”Possible Git conflict marker at line {line_number}”
+                f"Possible Git conflict marker at line {line_number}"
             )
 
             break
 
-    # ———————————————————
+    # --------------------------------------
     # APPLY OR REPORT
-    # ———————————————————
+    # --------------------------------------
 
     if content == original:
         return False
@@ -298,9 +298,9 @@ def repair_file(path: Path, apply: bool) -> bool:
     if not apply:
 
         finding(
-            “WARNING”,
+            "WARNING",
             path,
-            “Safe repair available: “ + “; “.join(changes)
+            "Safe repair available: " + "; ".join(changes)
         )
 
         return False
@@ -311,14 +311,14 @@ def repair_file(path: Path, apply: bool) -> bool:
 
         path.write_text(
             content,
-            encoding=“utf-8”,
-            newline=“”
+            encoding="utf-8",
+            newline=""
         )
 
         finding(
-            “FIXED”,
+            "FIXED",
             path,
-            “; “.join(changes)
+            "; ".join(changes)
         )
 
         return True
@@ -326,9 +326,9 @@ def repair_file(path: Path, apply: bool) -> bool:
     except OSError as error:
 
         finding(
-            “ERROR”,
+            "ERROR",
             path,
-            f”Repair failed: {error}”
+            f"Repair failed: {error}"
         )
 
         return False
@@ -340,14 +340,14 @@ def repair_file(path: Path, apply: bool) -> bool:
 
 def validate_javascript(path: Path):
 
-    node = shutil.which(“node”)
+    node = shutil.which("node")
 
     if not node:
 
         finding(
-            “WARNING”,
+            "WARNING",
             path,
-            “Node.js unavailable; JavaScript syntax not checked”
+            "Node.js unavailable; JavaScript syntax not checked"
         )
 
         return
@@ -355,7 +355,7 @@ def validate_javascript(path: Path):
     try:
 
         result = subprocess.run(
-            [node, “—check”, str(path)],
+            [node, "--check", str(path)],
             capture_output=True,
             text=True,
             timeout=20,
@@ -369,11 +369,11 @@ def validate_javascript(path: Path):
         message = (
             result.stderr.strip()
             or result.stdout.strip()
-            or “Unknown JavaScript syntax error”
+            or "Unknown JavaScript syntax error"
         )
 
         finding(
-            “ERROR”,
+            "ERROR",
             path,
             message[:1500]
         )
@@ -381,9 +381,9 @@ def validate_javascript(path: Path):
     except subprocess.TimeoutExpired:
 
         finding(
-            “ERROR”,
+            "ERROR",
             path,
-            “JavaScript validation timed out”
+            "JavaScript validation timed out"
         )
 
 
@@ -393,14 +393,14 @@ def validate_javascript(path: Path):
 
 def validate_json(path: Path):
 
-    if path.suffix.lower() != “.json”:
+    if path.suffix.lower() != ".json":
         return
 
     try:
 
         with path.open(
-            “r”,
-            encoding=“utf-8”
+            "r",
+            encoding="utf-8"
         ) as file:
 
             json.load(file)
@@ -408,9 +408,9 @@ def validate_json(path: Path):
     except (json.JSONDecodeError, UnicodeError, OSError) as error:
 
         finding(
-            “ERROR”,
+            "ERROR",
             path,
-            f”JSON validation failed: {error}”
+            f"JSON validation failed: {error}"
         )
 
 
@@ -420,12 +420,12 @@ def validate_json(path: Path):
 
 def validate_python(path: Path):
 
-    if path.suffix.lower() != “.py”:
+    if path.suffix.lower() != ".py":
         return
 
     try:
 
-        source = path.read_text(encoding=“utf-8”)
+        source = path.read_text(encoding="utf-8")
 
         ast.parse(
             source,
@@ -435,9 +435,9 @@ def validate_python(path: Path):
     except (SyntaxError, UnicodeError, OSError) as error:
 
         finding(
-            “ERROR”,
+            "ERROR",
             path,
-            f”Python validation failed: {error}”
+            f"Python validation failed: {error}"
         )
 
 
@@ -447,13 +447,13 @@ def validate_python(path: Path):
 
 def validate_project():
 
-    log(“INFO”, “Starting project inspection”)
+    log("INFO", "Starting project inspection")
 
     files = list(discover_files())
 
-    REPORT[“scanned”] = len(files)
+    REPORT["scanned"] = len(files)
 
-    log(“INFO”, f”Files discovered: {len(files)}”)
+    log("INFO", f"Files discovered: {len(files)}")
 
     for path in files:
 
@@ -479,13 +479,13 @@ def save_reports():
         exist_ok=True
     )
 
-    REPORT[“completed_at”] = (
+    REPORT["completed_at"] = (
         datetime.now(timezone.utc).isoformat()
     )
 
-    json_path = REPORT_DIR / “repair-report.json”
+    json_path = REPORT_DIR / "repair-report.json"
 
-    markdown_path = REPORT_DIR / “repair-report.md”
+    markdown_path = REPORT_DIR / "repair-report.md"
 
     json_path.write_text(
         json.dumps(
@@ -493,42 +493,42 @@ def save_reports():
             indent=2,
             ensure_ascii=False
         ),
-        encoding=“utf-8”
+        encoding="utf-8"
     )
 
     lines = [
-        “# MedOrbits Global — Repair Report”,
-        “”,
-        f”Version: {VERSION}”,
-        f”Mode: {REPORT[‘mode’]}”,
-        f”Files scanned: {REPORT[‘scanned’]}”,
-        f”Repairs applied: {REPORT[‘fixed’]}”,
-        f”Warnings: {REPORT[‘warnings’]}”,
-        f”Errors: {REPORT[‘errors’]}”,
-        “”,
-        “## Findings”,
-        “”,
+        "# MedOrbits Global -- Repair Report",
+        "",
+        f"Version: {VERSION}",
+        f"Mode: {REPORT['mode']}",
+        f"Files scanned: {REPORT['scanned']}",
+        f"Repairs applied: {REPORT['fixed']}",
+        f"Warnings: {REPORT['warnings']}",
+        f"Errors: {REPORT['errors']}",
+        "",
+        "## Findings",
+        "",
     ]
 
-    if not REPORT[“findings”]:
+    if not REPORT["findings"]:
 
-        lines.append(“No issues detected.”)
+        lines.append("No issues detected.")
 
-    for item in REPORT[“findings”]:
+    for item in REPORT["findings"]:
 
         lines.append(
-            f”- **{item[‘level’]}** “
-            f”`{item[‘file’]}` — {item[‘message’]}”
+            f"- **{item['level']}** "
+            f"`{item['file']}` -- {item['message']}"
         )
 
     markdown_path.write_text(
-        “\n”.join(lines) + “\n”,
-        encoding=“utf-8”
+        "\n".join(lines) + "\n",
+        encoding="utf-8"
     )
 
-    log(“INFO”, f”JSON report: {json_path.relative_to(ROOT)}”)
+    log("INFO", f"JSON report: {json_path.relative_to(ROOT)}")
 
-    log(“INFO”, f”Markdown report: {markdown_path.relative_to(ROOT)}”)
+    log("INFO", f"Markdown report: {markdown_path.relative_to(ROOT)}")
 
 
 # ============================================================
@@ -538,31 +538,31 @@ def save_reports():
 def main():
 
     parser = argparse.ArgumentParser(
-        description=“MedOrbits Global Root Auto Repair System”
+        description="MedOrbits Global Root Auto Repair System"
     )
 
     parser.add_argument(
-        “—apply”,
-        action=“store_true”,
-        help=“Apply safe repairs with automatic backups”
+        "--apply",
+        action="store_true",
+        help="Apply safe repairs with automatic backups"
     )
 
     args = parser.parse_args()
 
-    REPORT[“mode”] = (
-        “APPLY REPAIRS”
+    REPORT["mode"] = (
+        "APPLY REPAIRS"
         if args.apply
-        else “DRY RUN”
+        else "DRY RUN"
     )
 
-    print(“\n” + “=“ * 60)
-    print(“       MEDORBITS GLOBAL AUTO REPAIR SYSTEM”)
-    print(“=“ * 60)
+    print("\n" + "=" * 60)
+    print("       MEDORBITS GLOBAL AUTO REPAIR SYSTEM")
+    print("=" * 60)
 
-    print(f”Project: {ROOT}”)
-    print(f”Version: {VERSION}”)
-    print(f”Mode: {REPORT[‘mode’]}”)
-    print(“=“ * 60 + “\n”)
+    print(f"Project: {ROOT}")
+    print(f"Version: {VERSION}")
+    print(f"Mode: {REPORT['mode']}")
+    print("=" * 60 + "\n")
 
     try:
 
@@ -579,7 +579,7 @@ def main():
 
     except KeyboardInterrupt:
 
-        log(“WARNING”, “Repair interrupted by user”)
+        log("WARNING", "Repair interrupted by user")
 
         save_reports()
 
@@ -587,36 +587,36 @@ def main():
 
     except Exception as error:
 
-        log(“ERROR”, f”Unexpected failure: {error}”)
+        log("ERROR", f"Unexpected failure: {error}")
 
         save_reports()
 
         return 1
 
-    print(“\n” + “=“ * 60)
-    print(“             REPAIR SUMMARY”)
-    print(“=“ * 60)
+    print("\n" + "=" * 60)
+    print("             REPAIR SUMMARY")
+    print("=" * 60)
 
-    print(f”Files scanned : {REPORT[‘scanned’]}”)
-    print(f”Repairs       : {REPORT[‘fixed’]}”)
-    print(f”Warnings      : {REPORT[‘warnings’]}”)
-    print(f”Errors        : {REPORT[‘errors’]}”)
+    print(f"Files scanned : {REPORT['scanned']}")
+    print(f"Repairs       : {REPORT['fixed']}")
+    print(f"Warnings      : {REPORT['warnings']}")
+    print(f"Errors        : {REPORT['errors']}")
 
-    print(“=“ * 60)
+    print("=" * 60)
 
-    if REPORT[“errors”]:
+    if REPORT["errors"]:
 
         log(
-            “WARNING”,
-            “Some errors need manual correction.”
+            "WARNING",
+            "Some errors need manual correction."
         )
 
         return 1
 
-    log(“SUCCESS”, “All performed validations passed.”)
+    log("SUCCESS", "All performed validations passed.")
 
     return 0
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     sys.exit(main())

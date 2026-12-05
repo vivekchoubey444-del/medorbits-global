@@ -1,8 +1,8 @@
 
 #!/usr/bin/env python3
-“””
-MEDORBITS — Rollback Readiness Checker
-—————————————
+"""
+MEDORBITS -- Rollback Readiness Checker
+--------------------------
 Pre-rollback safety verification.
 
 Checks:
@@ -19,10 +19,10 @@ Checks:
 
 Usage:
   python scripts/rollback-check.py
-  python scripts/rollback-check.py —url https://medorbits.in
-  python scripts/rollback-check.py —previous-commit <git-sha>
-  python scripts/rollback-check.py —strict
-  python scripts/rollback-check.py —report rollback-report.json
+  python scripts/rollback-check.py --url https://medorbits.in
+  python scripts/rollback-check.py --previous-commit <git-sha>
+  python scripts/rollback-check.py --strict
+  python scripts/rollback-check.py --report rollback-report.json
 
 Environment variables:
   APP_URL
@@ -39,7 +39,7 @@ Exit codes:
   0 = Rollback readiness checks passed
   1 = Rollback blocked or warnings in strict mode
   2 = Execution or configuration error
-“””
+"""
 
 from __future__ import annotations
 
@@ -60,56 +60,56 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 
-APP_NAME = “MEDORBITS”
+APP_NAME = "MEDORBITS"
 ROOT = Path(__file__).resolve().parent.parent
 
 DEFAULT_TIMEOUT = 15
 
 ROLLBACK_METADATA_FILES = [
-    “deployment/rollback.json”,
-    “deployment/rollback-manifest.json”,
+    "deployment/rollback.json",
+    "deployment/rollback-manifest.json",
 ]
 
 MIGRATION_DIRECTORIES = [
-    “migrations”,
-    “database/migrations”,
-    “db/migrations”,
+    "migrations",
+    "database/migrations",
+    "db/migrations",
 ]
 
 BACKUP_DIRECTORIES = [
-    “backups”,
-    “backup”,
-    “database/backups”,
+    "backups",
+    "backup",
+    "database/backups",
 ]
 
 IGNORED_DIRS = {
-    “.git”,
-    “node_modules”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “dist”,
-    “build”,
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
 }
 
 
 class RollbackChecker:
     def __init__(
         self,
-        app_url: str = “”,
-        previous_commit: str = “”,
-        backup_path: str = “”,
+        app_url: str = "",
+        previous_commit: str = "",
+        backup_path: str = "",
         timeout: int = DEFAULT_TIMEOUT,
         strict: bool = False,
     ) -> None:
-        self.app_url = app_url.rstrip(“/“)
+        self.app_url = app_url.rstrip("/")
         self.previous_commit = (
             previous_commit
-            or os.getenv(“PREVIOUS_GIT_COMMIT”, “”)
+            or os.getenv("PREVIOUS_GIT_COMMIT", "")
         )
         self.backup_path = (
             backup_path
-            or os.getenv(“BACKUP_PATH”, “”)
+            or os.getenv("BACKUP_PATH", "")
         )
         self.timeout = timeout
         self.strict = strict
@@ -125,25 +125,25 @@ class RollbackChecker:
         details: dict[str, Any] | None = None,
     ) -> None:
         result: dict[str, Any] = {
-            “name”: name,
-            “status”: status,
-            “message”: message,
-            “timestamp”: datetime.now(timezone.utc).isoformat(),
+            "name": name,
+            "status": status,
+            "message": message,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
         if details:
-            result[“details”] = details
+            result["details"] = details
 
         self.results.append(result)
 
         symbol = {
-            “PASS”: “[PASS]”,
-            “FAIL”: “[FAIL]”,
-            “WARN”: “[WARN]”,
-            “SKIP”: “[SKIP]”,
-        }.get(status, “[INFO]”)
+            "PASS": "[PASS]",
+            "FAIL": "[FAIL]",
+            "WARN": "[WARN]",
+            "SKIP": "[SKIP]",
+        }.get(status, "[INFO]")
 
-        print(f”{symbol} {name}: {message}”)
+        print(f"{symbol} {name}: {message}")
 
     def run_command(
         self,
@@ -162,68 +162,68 @@ class RollbackChecker:
 
             output = (
                 result.stdout.strip()
-                + “\n”
+                + "\n"
                 + result.stderr.strip()
             ).strip()
 
             return result.returncode == 0, output[-4000:]
 
         except FileNotFoundError:
-            return False, f”Command not found: {command[0]}”
+            return False, f"Command not found: {command[0]}"
 
         except subprocess.TimeoutExpired:
-            return False, f”Command timed out after {timeout} seconds.”
+            return False, f"Command timed out after {timeout} seconds."
 
         except OSError as error:
             return False, str(error)
 
     def check_project(self) -> None:
-        if not (ROOT / “package.json”).is_file():
+        if not (ROOT / "package.json").is_file():
             self.add(
-                “Project structure”,
-                “FAIL”,
-                “package.json is missing.”,
+                "Project structure",
+                "FAIL",
+                "package.json is missing.",
             )
             return
 
         self.add(
-            “Project structure”,
-            “PASS”,
-            f”MEDORBITS project detected at {ROOT}.”,
+            "Project structure",
+            "PASS",
+            f"MEDORBITS project detected at {ROOT}.",
         )
 
     def check_application(self) -> None:
         if not self.app_url:
             self.add(
-                “Application URL”,
-                “WARN”,
-                “APP_URL is not configured; remote health check skipped.”,
+                "Application URL",
+                "WARN",
+                "APP_URL is not configured; remote health check skipped.",
             )
             return
 
         parsed = urlparse(self.app_url)
 
-        if parsed.scheme not in (“http”, “https”) or not parsed.netloc:
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
             self.add(
-                “Application URL”,
-                “FAIL”,
-                “APP_URL is not a valid HTTP or HTTPS URL.”,
+                "Application URL",
+                "FAIL",
+                "APP_URL is not a valid HTTP or HTTPS URL.",
             )
             return
 
         self.add(
-            “Application URL”,
-            “PASS”,
-            f”Application URL configured: {self.app_url}”,
+            "Application URL",
+            "PASS",
+            f"Application URL configured: {self.app_url}",
         )
 
-        url = f”{self.app_url}/health”
+        url = f"{self.app_url}/health"
 
         request = Request(
             url,
             headers={
-                “User-Agent”: “MEDORBITS-Rollback-Checker/1.0”,
-                “Accept”: “application/json”,
+                "User-Agent": "MEDORBITS-Rollback-Checker/1.0",
+                "Accept": "application/json",
             },
         )
 
@@ -233,16 +233,16 @@ class RollbackChecker:
             with urlopen(request, timeout=self.timeout) as response:
                 elapsed = time.perf_counter() - start
                 body = response.read(4096).decode(
-                    “utf-8”,
-                    errors=“replace”,
+                    "utf-8",
+                    errors="replace",
                 )
 
                 if response.status != 200:
                     self.add(
-                        “Current application health”,
-                        “FAIL”,
-                        f”Health endpoint returned HTTP {response.status}.”,
-                        {“response”: body[:500]},
+                        "Current application health",
+                        "FAIL",
+                        f"Health endpoint returned HTTP {response.status}.",
+                        {"response": body[:500]},
                     )
                     return
 
@@ -251,20 +251,20 @@ class RollbackChecker:
 
                     if isinstance(payload, dict):
                         status = str(
-                            payload.get(“status”, “”)
+                            payload.get("status", "")
                         ).lower()
 
                         if status in (
-                            “unhealthy”,
-                            “failed”,
-                            “error”,
-                            “fail”,
+                            "unhealthy",
+                            "failed",
+                            "error",
+                            "fail",
                         ):
                             self.add(
-                                “Current application health”,
-                                “FAIL”,
-                                f”Application reports status: {status}.”,
-                                {“response”: payload},
+                                "Current application health",
+                                "FAIL",
+                                f"Application reports status: {status}.",
+                                {"response": payload},
                             )
                             return
 
@@ -272,127 +272,127 @@ class RollbackChecker:
                     pass
 
                 self.add(
-                    “Current application health”,
-                    “PASS”,
-                    f”HTTP 200; response time {elapsed:.3f}s.”,
+                    "Current application health",
+                    "PASS",
+                    f"HTTP 200; response time {elapsed:.3f}s.",
                 )
 
         except (HTTPError, URLError, TimeoutError, OSError) as error:
             self.add(
-                “Current application health”,
-                “FAIL”,
-                f”Health check failed: {error}”,
+                "Current application health",
+                "FAIL",
+                f"Health check failed: {error}",
             )
 
     def check_deployment_metadata(self) -> None:
         current_id = os.getenv(
-            “DEPLOYMENT_ID”,
-            “”,
+            "DEPLOYMENT_ID",
+            "",
         )
 
         previous_id = os.getenv(
-            “PREVIOUS_DEPLOYMENT_ID”,
-            “”,
+            "PREVIOUS_DEPLOYMENT_ID",
+            "",
         )
 
         if current_id and previous_id:
             if current_id == previous_id:
                 self.add(
-                    “Deployment metadata”,
-                    “FAIL”,
-                    “Current and previous deployment IDs are identical.”,
+                    "Deployment metadata",
+                    "FAIL",
+                    "Current and previous deployment IDs are identical.",
                 )
             else:
                 self.add(
-                    “Deployment metadata”,
-                    “PASS”,
-                    “Current and previous deployment IDs are distinct.”,
+                    "Deployment metadata",
+                    "PASS",
+                    "Current and previous deployment IDs are distinct.",
                     {
-                        “current_deployment_id”: current_id,
-                        “previous_deployment_id”: previous_id,
+                        "current_deployment_id": current_id,
+                        "previous_deployment_id": previous_id,
                     },
                 )
         elif previous_id:
             self.add(
-                “Deployment metadata”,
-                “PASS”,
-                “Previous deployment ID is configured.”,
-                {“previous_deployment_id”: previous_id},
+                "Deployment metadata",
+                "PASS",
+                "Previous deployment ID is configured.",
+                {"previous_deployment_id": previous_id},
             )
         else:
             self.add(
-                “Deployment metadata”,
-                “WARN”,
-                “PREVIOUS_DEPLOYMENT_ID is not configured.”,
+                "Deployment metadata",
+                "WARN",
+                "PREVIOUS_DEPLOYMENT_ID is not configured.",
             )
 
     def check_git(self) -> None:
-        if not shutil.which(“git”):
+        if not shutil.which("git"):
             self.add(
-                “Git rollback reference”,
-                “SKIP”,
-                “Git is not installed.”,
+                "Git rollback reference",
+                "SKIP",
+                "Git is not installed.",
             )
             return
 
         success, current = self.run_command(
-            [“git”, “rev-parse”, “HEAD”]
+            ["git", "rev-parse", "HEAD"]
         )
 
         if not success:
             self.add(
-                “Current Git commit”,
-                “WARN”,
-                “Could not identify the current commit.”,
+                "Current Git commit",
+                "WARN",
+                "Could not identify the current commit.",
             )
             return
 
         self.add(
-            “Current Git commit”,
-            “PASS”,
+            "Current Git commit",
+            "PASS",
             current[:12],
         )
 
         if not self.previous_commit:
             self.add(
-                “Previous Git commit”,
-                “WARN”,
-                “PREVIOUS_GIT_COMMIT is not configured.”,
+                "Previous Git commit",
+                "WARN",
+                "PREVIOUS_GIT_COMMIT is not configured.",
             )
             return
 
         if not re.fullmatch(
-            r”(?:[0-9a-fA-F]{7,40})”,
+            r"(?:[0-9a-fA-F]{7,40})",
             self.previous_commit,
         ):
             self.add(
-                “Previous Git commit”,
-                “FAIL”,
-                “Previous commit must be a valid hexadecimal Git SHA.”,
+                "Previous Git commit",
+                "FAIL",
+                "Previous commit must be a valid hexadecimal Git SHA.",
             )
             return
 
         success, output = self.run_command(
             [
-                “git”,
-                “cat-file”,
-                “-e”,
-                f”{self.previous_commit}^{{commit}}”,
+                "git",
+                "cat-file",
+                "-e",
+                f"{self.previous_commit}^{{commit}}",
             ]
         )
 
         if success:
             self.add(
-                “Previous Git commit”,
-                “PASS”,
-                f”Rollback commit exists: {self.previous_commit[:12]}”,
+                "Previous Git commit",
+                "PASS",
+                f"Rollback commit exists: {self.previous_commit[:12]}",
             )
         else:
             self.add(
-                “Previous Git commit”,
-                “FAIL”,
-                “Previous commit was not found in the local Git repository.”,
-                {“output”: output},
+                "Previous Git commit",
+                "FAIL",
+                "Previous commit was not found in the local Git repository.",
+                {"output": output},
             )
 
     def check_rollback_metadata(self) -> None:
@@ -408,17 +408,17 @@ class RollbackChecker:
 
             try:
                 metadata = json.loads(
-                    path.read_text(encoding=“utf-8”)
+                    path.read_text(encoding="utf-8")
                 )
 
                 if not isinstance(metadata, dict):
                     raise ValueError(
-                        “Rollback metadata must be a JSON object.”
+                        "Rollback metadata must be a JSON object."
                     )
 
                 required = [
-                    “previous_release”,
-                    “database_compatibility”,
+                    "previous_release",
+                    "database_compatibility",
                 ]
 
                 missing = [
@@ -429,30 +429,30 @@ class RollbackChecker:
 
                 if missing:
                     self.add(
-                        “Rollback metadata”,
-                        “WARN”,
-                        f”{relative_path} is missing recommended fields.”,
-                        {“missing”: missing},
+                        "Rollback metadata",
+                        "WARN",
+                        f"{relative_path} is missing recommended fields.",
+                        {"missing": missing},
                     )
                 else:
                     self.add(
-                        “Rollback metadata”,
-                        “PASS”,
-                        f”Valid rollback metadata found in {relative_path}.”,
+                        "Rollback metadata",
+                        "PASS",
+                        f"Valid rollback metadata found in {relative_path}.",
                     )
 
             except (json.JSONDecodeError, OSError, ValueError) as error:
                 self.add(
-                    “Rollback metadata”,
-                    “FAIL”,
-                    f”Invalid rollback metadata: {error}”,
+                    "Rollback metadata",
+                    "FAIL",
+                    f"Invalid rollback metadata: {error}",
                 )
 
         if not found:
             self.add(
-                “Rollback metadata”,
-                “WARN”,
-                “No rollback manifest found.”,
+                "Rollback metadata",
+                "WARN",
+                "No rollback manifest found.",
             )
 
     def check_database_backup(self) -> None:
@@ -464,30 +464,30 @@ class RollbackChecker:
 
             if not path.exists():
                 self.add(
-                    “Database backup”,
-                    “FAIL”,
-                    “Configured backup path does not exist.”,
-                    {“path”: str(path)},
+                    "Database backup",
+                    "FAIL",
+                    "Configured backup path does not exist.",
+                    {"path": str(path)},
                 )
                 return
 
             if not path.is_file() or path.stat().st_size == 0:
                 self.add(
-                    “Database backup”,
-                    “FAIL”,
-                    “Backup path is not a non-empty regular file.”,
-                    {“path”: str(path)},
+                    "Database backup",
+                    "FAIL",
+                    "Backup path is not a non-empty regular file.",
+                    {"path": str(path)},
                 )
                 return
 
             self.add(
-                “Database backup”,
-                “PASS”,
-                “Configured backup file exists and is non-empty.”,
+                "Database backup",
+                "PASS",
+                "Configured backup file exists and is non-empty.",
                 {
-                    “path”: str(path),
-                    “size_bytes”: path.stat().st_size,
-                    “modified_at”: datetime.fromtimestamp(
+                    "path": str(path),
+                    "size_bytes": path.stat().st_size,
+                    "modified_at": datetime.fromtimestamp(
                         path.stat().st_mtime,
                         timezone.utc,
                     ).isoformat(),
@@ -503,15 +503,15 @@ class RollbackChecker:
             if not directory.is_dir():
                 continue
 
-            for path in directory.rglob(“*”):
+            for path in directory.rglob("*"):
                 if (
                     path.is_file()
                     and path.suffix.lower() in {
-                        “.sql”,
-                        “.dump”,
-                        “.backup”,
-                        “.gz”,
-                        “.zip”,
+                        ".sql",
+                        ".dump",
+                        ".backup",
+                        ".gz",
+                        ".zip",
                     }
                     and path.stat().st_size > 0
                 ):
@@ -524,19 +524,19 @@ class RollbackChecker:
             )
 
             self.add(
-                “Database backup”,
-                “WARN”,
-                “A backup file was found, but its integrity and restorability were not verified.”,
+                "Database backup",
+                "WARN",
+                "A backup file was found, but its integrity and restorability were not verified.",
                 {
-                    “file”: str(newest.relative_to(ROOT)),
-                    “size_bytes”: newest.stat().st_size,
+                    "file": str(newest.relative_to(ROOT)),
+                    "size_bytes": newest.stat().st_size,
                 },
             )
         else:
             self.add(
-                “Database backup”,
-                “FAIL”,
-                “No database backup file was found or configured.”,
+                "Database backup",
+                "FAIL",
+                "No database backup file was found or configured.",
             )
 
     def check_migrations(self) -> None:
@@ -548,36 +548,36 @@ class RollbackChecker:
 
         if not directories:
             self.add(
-                “Database migrations”,
-                “WARN”,
-                “No recognized migration directory found.”,
+                "Database migrations",
+                "WARN",
+                "No recognized migration directory found.",
             )
             return
 
         migration_files = []
 
         for directory in directories:
-            for path in directory.rglob(“*”):
+            for path in directory.rglob("*"):
                 if (
                     path.is_file()
                     and path.suffix.lower() in {
-                        “.sql”,
-                        “.js”,
-                        “.cjs”,
-                        “.mjs”,
-                        “.py”,
+                        ".sql",
+                        ".js",
+                        ".cjs",
+                        ".mjs",
+                        ".py",
                     }
                 ):
                     migration_files.append(path)
 
         if migration_files:
             self.add(
-                “Database migrations”,
-                “WARN”,
-                f”Found {len(migration_files)} migration file(s). “
-                “Their rollback compatibility requires manual verification.”,
+                "Database migrations",
+                "WARN",
+                f"Found {len(migration_files)} migration file(s). "
+                "Their rollback compatibility requires manual verification.",
                 {
-                    “directories”: [
+                    "directories": [
                         str(path.relative_to(ROOT))
                         for path in directories
                     ],
@@ -585,71 +585,71 @@ class RollbackChecker:
             )
         else:
             self.add(
-                “Database migrations”,
-                “WARN”,
-                “Migration directory exists but contains no recognized migration files.”,
+                "Database migrations",
+                "WARN",
+                "Migration directory exists but contains no recognized migration files.",
             )
 
     def check_rollback_command(self) -> None:
-        command = os.getenv(“ROLLBACK_COMMAND”, “”).strip()
+        command = os.getenv("ROLLBACK_COMMAND", "").strip()
 
         if not command:
             self.add(
-                “Rollback procedure”,
-                “WARN”,
-                “ROLLBACK_COMMAND is not configured. No rollback command will be executed.”,
+                "Rollback procedure",
+                "WARN",
+                "ROLLBACK_COMMAND is not configured. No rollback command will be executed.",
             )
             return
 
         self.add(
-            “Rollback procedure”,
-            “WARN”,
-            “A rollback command is configured but has not been executed or tested.”,
+            "Rollback procedure",
+            "WARN",
+            "A rollback command is configured but has not been executed or tested.",
         )
 
     def check_database_type(self) -> None:
         database_type = os.getenv(
-            “DATABASE_TYPE”,
-            “”,
+            "DATABASE_TYPE",
+            "",
         ).strip().lower()
 
-        if database_type in (“mysql”, “postgresql”, “postgres”):
+        if database_type in ("mysql", "postgresql", "postgres"):
             self.add(
-                “Database configuration”,
-                “PASS”,
-                f”Database type configured: {database_type}.”,
+                "Database configuration",
+                "PASS",
+                f"Database type configured: {database_type}.",
             )
         elif database_type:
             self.add(
-                “Database configuration”,
-                “WARN”,
-                f”Unrecognized DATABASE_TYPE: {database_type}.”,
+                "Database configuration",
+                "WARN",
+                f"Unrecognized DATABASE_TYPE: {database_type}.",
             )
         else:
             self.add(
-                “Database configuration”,
-                “WARN”,
-                “DATABASE_TYPE is not set; database engine is not assumed.”,
+                "Database configuration",
+                "WARN",
+                "DATABASE_TYPE is not set; database engine is not assumed.",
             )
 
     def build_report(self) -> dict[str, Any]:
         passed = sum(
-            item[“status”] == “PASS”
+            item["status"] == "PASS"
             for item in self.results
         )
 
         failed = sum(
-            item[“status”] == “FAIL”
+            item["status"] == "FAIL"
             for item in self.results
         )
 
         warnings = sum(
-            item[“status”] == “WARN”
+            item["status"] == "WARN"
             for item in self.results
         )
 
         skipped = sum(
-            item[“status”] == “SKIP”
+            item["status"] == "SKIP"
             for item in self.results
         )
 
@@ -658,42 +658,42 @@ class RollbackChecker:
         )
 
         return {
-            “application”: APP_NAME,
-            “verification”: “rollback-readiness”,
-            “project_root”: str(ROOT),
-            “started_at”: datetime.fromtimestamp(
+            "application": APP_NAME,
+            "verification": "rollback-readiness",
+            "project_root": str(ROOT),
+            "started_at": datetime.fromtimestamp(
                 self.started_at,
                 timezone.utc,
             ).isoformat(),
-            “completed_at”: datetime.now(timezone.utc).isoformat(),
-            “duration_seconds”: round(
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "duration_seconds": round(
                 time.time() - self.started_at,
                 3,
             ),
-            “summary”: {
-                “total”: len(self.results),
-                “passed”: passed,
-                “failed”: failed,
-                “warnings”: warnings,
-                “skipped”: skipped,
+            "summary": {
+                "total": len(self.results),
+                "passed": passed,
+                "failed": failed,
+                "warnings": warnings,
+                "skipped": skipped,
             },
-            “rollback_ready”: not blocked,
-            “overall_status”: (
-                “BLOCKED” if blocked else
-                “READY_WITH_WARNINGS” if warnings else
-                “READY”
+            "rollback_ready": not blocked,
+            "overall_status": (
+                "BLOCKED" if blocked else
+                "READY_WITH_WARNINGS" if warnings else
+                "READY"
             ),
-            “strict_mode”: self.strict,
-            “execution_performed”: False,
-            “results”: self.results,
+            "strict_mode": self.strict,
+            "execution_performed": False,
+            "results": self.results,
         }
 
     def run(self) -> dict[str, Any]:
-        print(“\n” + “=“ * 65)
-        print(f”{APP_NAME} — ROLLBACK READINESS CHECK”)
-        print(“=“ * 65)
-        print(f”Project: {ROOT}”)
-        print(“Mode: READ-ONLY — no rollback will be executed.\n”)
+        print("\n" + "=" * 65)
+        print(f"{APP_NAME} -- ROLLBACK READINESS CHECK")
+        print("=" * 65)
+        print(f"Project: {ROOT}")
+        print("Mode: READ-ONLY -- no rollback will be executed.\n")
 
         self.check_project()
         self.check_application()
@@ -710,44 +710,44 @@ class RollbackChecker:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=“MEDORBITS rollback-readiness verification.”
+        description="MEDORBITS rollback-readiness verification."
     )
 
     parser.add_argument(
-        “—url”,
-        default=os.getenv(“APP_URL”, “”),
-        help=“Current application URL.”,
+        "--url",
+        default=os.getenv("APP_URL", ""),
+        help="Current application URL.",
     )
 
     parser.add_argument(
-        “—previous-commit”,
-        default=“”,
-        help=“Previous known-good Git commit SHA.”,
+        "--previous-commit",
+        default="",
+        help="Previous known-good Git commit SHA.",
     )
 
     parser.add_argument(
-        “—backup”,
-        default=“”,
-        help=“Path to the database backup file.”,
+        "--backup",
+        default="",
+        help="Path to the database backup file.",
     )
 
     parser.add_argument(
-        “—timeout”,
+        "--timeout",
         type=int,
         default=DEFAULT_TIMEOUT,
-        help=“Health-check timeout in seconds.”,
+        help="Health-check timeout in seconds.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Treat warnings as rollback-blocking issues.”,
+        "--strict",
+        action="store_true",
+        help="Treat warnings as rollback-blocking issues.",
     )
 
     parser.add_argument(
-        “—report”,
-        default=“rollback-check-report.json”,
-        help=“Output report file.”,
+        "--report",
+        default="rollback-check-report.json",
+        help="Output report file.",
     )
 
     return parser.parse_args()
@@ -758,7 +758,7 @@ def main() -> int:
 
     if args.timeout <= 0:
         print(
-            “[ERROR] Timeout must be greater than zero.”,
+            "[ERROR] Timeout must be greater than zero.",
             file=sys.stderr,
         )
         return 2
@@ -786,44 +786,44 @@ def main() -> int:
 
         report_path.write_text(
             json.dumps(report, indent=2),
-            encoding=“utf-8”,
+            encoding="utf-8",
         )
 
-        print(f”\nReport saved: {report_path}”)
+        print(f"\nReport saved: {report_path}")
 
-        summary = report[“summary”]
+        summary = report["summary"]
 
-        print(“\n” + “=“ * 65)
-        print(“ROLLBACK READINESS SUMMARY”)
-        print(“=“ * 65)
-        print(f”Passed:       {summary[‘passed’]}”)
-        print(f”Failed:       {summary[‘failed’]}”)
-        print(f”Warnings:     {summary[‘warnings’]}”)
-        print(f”Skipped:      {summary[‘skipped’]}”)
-        print(f”Rollback:     {report[‘overall_status’]}”)
-        print(“=“ * 65)
+        print("\n" + "=" * 65)
+        print("ROLLBACK READINESS SUMMARY")
+        print("=" * 65)
+        print(f"Passed:       {summary['passed']}")
+        print(f"Failed:       {summary['failed']}")
+        print(f"Warnings:     {summary['warnings']}")
+        print(f"Skipped:      {summary['skipped']}")
+        print(f"Rollback:     {report['overall_status']}")
+        print("=" * 65)
 
-        if not report[“rollback_ready”]:
-            print(“\nRollback readiness blocked. Resolve reported issues.”)
+        if not report["rollback_ready"]:
+            print("\nRollback readiness blocked. Resolve reported issues.")
             return 1
 
         print(
-            “\nReadiness checks passed. “
-            “This does not prove that a rollback or database restore will succeed.”
+            "\nReadiness checks passed. "
+            "This does not prove that a rollback or database restore will succeed."
         )
         return 0
 
     except KeyboardInterrupt:
-        print(“\n[ERROR] Check interrupted.”, file=sys.stderr)
+        print("\n[ERROR] Check interrupted.", file=sys.stderr)
         return 2
 
     except Exception as error:
         print(
-            f”\n[ERROR] Unexpected error: {error}”,
+            f"\n[ERROR] Unexpected error: {error}",
             file=sys.stderr,
         )
         return 2
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())

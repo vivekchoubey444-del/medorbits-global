@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 ===============================================================================
 MEDORBITS - REPOSITORY STRUCTURE VALIDATOR
 File: .github/scripts/validate-repository.py
@@ -39,7 +39,7 @@ Exit codes:
 Safety:
     This utility is read-only.
 ===============================================================================
-“””
+"""
 
 from __future__ import annotations
 
@@ -58,56 +58,56 @@ from typing import Any
 # CONFIGURATION
 # =============================================================================
 
-VERSION = “3.1.0”
+VERSION = "3.1.0"
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED_FILES = {
-    “package.json”,
-    “package-lock.json”,
-    “.gitignore”,
-    “README.md”,
+    "package.json",
+    "package-lock.json",
+    ".gitignore",
+    "README.md",
 }
 
 REQUIRED_DIRECTORIES = {
-    “.github”,
-    “.github/workflows”,
-    “.github/scripts”,
+    ".github",
+    ".github/workflows",
+    ".github/scripts",
 }
 
 GITHUB_REQUIRED_FILES = {
-    “.github/README.md”,
-    “.github/CODEOWNERS”,
-    “.github/CONTRIBUTING.md”,
-    “.github/SECURITY.md”,
-    “.github/SUPPORT.md”,
+    ".github/README.md",
+    ".github/CODEOWNERS",
+    ".github/CONTRIBUTING.md",
+    ".github/SECURITY.md",
+    ".github/SUPPORT.md",
 }
 
 OPTIONAL_FILES = {
-    “.env.example”,
-    “LICENSE”,
-    “CHANGELOG.md”,
-    “.github/FUNDING.yml”,
-    “.github/dependabot.yml”,
-    “.github/renovate.json”,
-    “.github/labeler.yml”,
+    ".env.example",
+    "LICENSE",
+    "CHANGELOG.md",
+    ".github/FUNDING.yml",
+    ".github/dependabot.yml",
+    ".github/renovate.json",
+    ".github/labeler.yml",
 }
 
 IGNORED_DIRECTORIES = {
-    “.git”,
-    “.hg”,
-    “.svn”,
-    “node_modules”,
-    “vendor”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “.next”,
-    “.nuxt”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “.turbo”,
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    "vendor",
+    "dist",
+    "build",
+    "coverage",
+    ".next",
+    ".nuxt",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".turbo",
 }
 
 MAX_JSON_SIZE = 5 * 1024 * 1024
@@ -119,11 +119,11 @@ MAX_PYTHON_SIZE = 2 * 1024 * 1024
 # =============================================================================
 
 class DuplicateKeyError(ValueError):
-    “””Raised when a JSON object contains duplicate keys.”””
+    """Raised when a JSON object contains duplicate keys."""
 
 
 class RepositoryReport:
-    “””Collect repository validation results.”””
+    """Collect repository validation results."""
 
     def __init__(self) -> None:
         self.errors: list[str] = []
@@ -149,7 +149,7 @@ class RepositoryReport:
 # =============================================================================
 
 def safe_path(root: Path, relative_path: str) -> Path:
-    “””Resolve a repository-relative path without traversal.”””
+    """Resolve a repository-relative path without traversal."""
 
     root = root.resolve()
 
@@ -159,7 +159,7 @@ def safe_path(root: Path, relative_path: str) -> Path:
         candidate.relative_to(root)
     except ValueError as exc:
         raise ValueError(
-            f”Path escapes repository root: {relative_path}”
+            f"Path escapes repository root: {relative_path}"
         ) from exc
 
     return candidate
@@ -169,18 +169,18 @@ def validate_regular_file(
     path: Path,
     max_size: int,
 ) -> None:
-    “””Validate a regular file without accepting symbolic links.”””
+    """Validate a regular file without accepting symbolic links."""
 
     if path.is_symlink():
-        raise ValueError(“Symbolic links are not permitted”)
+        raise ValueError("Symbolic links are not permitted")
 
     resolved = path.resolve(strict=True)
 
     if not resolved.is_file():
-        raise ValueError(“Path is not a regular file”)
+        raise ValueError("Path is not a regular file")
 
     if resolved.stat().st_size > max_size:
-        raise ValueError(“File exceeds configured size limit”)
+        raise ValueError("File exceeds configured size limit")
 
 
 # =============================================================================
@@ -190,7 +190,7 @@ def validate_regular_file(
 def reject_duplicate_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
-    “””Reject duplicate JSON object keys.”””
+    """Reject duplicate JSON object keys."""
 
     result: dict[str, Any] = {}
 
@@ -198,7 +198,7 @@ def reject_duplicate_keys(
 
         if key in result:
             raise DuplicateKeyError(
-                f”Duplicate JSON object key: {key}”
+                f"Duplicate JSON object key: {key}"
             )
 
         result[key] = value
@@ -210,16 +210,16 @@ def load_json_file(
     path: Path,
     max_size: int = MAX_JSON_SIZE,
 ) -> Any:
-    “””Load JSON with UTF-8, BOM, size and duplicate-key validation.”””
+    """Load JSON with UTF-8, BOM, size and duplicate-key validation."""
 
     validate_regular_file(path, max_size)
 
     raw = path.read_bytes()
 
-    if raw.startswith(b”\xef\xbb\xbf”):
-        raise ValueError(“UTF-8 BOM is not permitted”)
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("UTF-8 BOM is not permitted")
 
-    content = raw.decode(“utf-8”)
+    content = raw.decode("utf-8")
 
     return json.loads(
         content,
@@ -237,7 +237,7 @@ def validate_required_paths(
     strict: bool,
     github_profile: bool,
 ) -> None:
-    “””Validate essential and optional repository paths.”””
+    """Validate essential and optional repository paths."""
 
     for relative_path in sorted(REQUIRED_DIRECTORIES):
 
@@ -246,13 +246,13 @@ def validate_required_paths(
         if path.is_dir():
 
             report.add_pass(
-                f”Directory exists: {relative_path}”
+                f"Directory exists: {relative_path}"
             )
 
         else:
 
             report.add_error(
-                f”Required directory missing: {relative_path}”
+                f"Required directory missing: {relative_path}"
             )
 
     for relative_path in sorted(REQUIRED_FILES):
@@ -262,13 +262,13 @@ def validate_required_paths(
         if path.is_file() and not path.is_symlink():
 
             report.add_pass(
-                f”Required file exists: {relative_path}”
+                f"Required file exists: {relative_path}"
             )
 
         else:
 
             report.add_error(
-                f”Required file missing or invalid: {relative_path}”
+                f"Required file missing or invalid: {relative_path}"
             )
 
     if github_profile:
@@ -280,13 +280,13 @@ def validate_required_paths(
             if path.is_file() and not path.is_symlink():
 
                 report.add_pass(
-                    f”GitHub configuration exists: {relative_path}”
+                    f"GitHub configuration exists: {relative_path}"
                 )
 
             else:
 
                 report.add_error(
-                    f”GitHub configuration missing or invalid: {relative_path}”
+                    f"GitHub configuration missing or invalid: {relative_path}"
                 )
 
     for relative_path in sorted(OPTIONAL_FILES):
@@ -296,19 +296,19 @@ def validate_required_paths(
         if path.is_file() and not path.is_symlink():
 
             report.add_pass(
-                f”Optional file exists: {relative_path}”
+                f"Optional file exists: {relative_path}"
             )
 
         elif strict:
 
             report.add_error(
-                f”Strict mode: recommended file missing: {relative_path}”
+                f"Strict mode: recommended file missing: {relative_path}"
             )
 
         else:
 
             report.add_warning(
-                f”Recommended file missing: {relative_path}”
+                f"Recommended file missing: {relative_path}"
             )
 
 
@@ -320,17 +320,17 @@ def validate_git_repository(
     root: Path,
     report: RepositoryReport,
 ) -> None:
-    “””Verify the Git repository root.”””
+    """Verify the Git repository root."""
 
     try:
 
         result = subprocess.run(
             [
-                “git”,
-                “-C”,
+                "git",
+                "-C",
                 str(root),
-                “rev-parse”,
-                “—show-toplevel”,
+                "rev-parse",
+                "--show-toplevel",
             ],
             check=True,
             capture_output=True,
@@ -345,37 +345,37 @@ def validate_git_repository(
         if git_root == root.resolve():
 
             report.add_pass(
-                “Git repository root verified.”
+                "Git repository root verified."
             )
 
         else:
 
             report.add_error(
-                “Specified directory is not the Git repository root.”
+                "Specified directory is not the Git repository root."
             )
 
     except FileNotFoundError:
 
         report.add_warning(
-            “Git executable unavailable; Git validation skipped.”
+            "Git executable unavailable; Git validation skipped."
         )
 
     except subprocess.TimeoutExpired:
 
         report.add_error(
-            “Git repository validation timed out.”
+            "Git repository validation timed out."
         )
 
     except subprocess.CalledProcessError:
 
         report.add_error(
-            “Git repository metadata could not be verified.”
+            "Git repository metadata could not be verified."
         )
 
     except OSError as exc:
 
         report.add_error(
-            f”Git validation failed: {exc}”
+            f"Git validation failed: {exc}"
         )
 
 
@@ -387,10 +387,10 @@ def validate_package(
     root: Path,
     report: RepositoryReport,
 ) -> None:
-    “””Validate package.json and package-lock.json.”””
+    """Validate package.json and package-lock.json."""
 
-    package_file = safe_path(root, “package.json”)
-    lock_file = safe_path(root, “package-lock.json”)
+    package_file = safe_path(root, "package.json")
+    lock_file = safe_path(root, "package-lock.json")
 
     if not package_file.is_file():
         return
@@ -408,7 +408,7 @@ def validate_package(
     ) as exc:
 
         report.add_error(
-            f”Invalid package.json: {exc}”
+            f"Invalid package.json: {exc}"
         )
 
         return
@@ -416,77 +416,77 @@ def validate_package(
     if not isinstance(package, dict):
 
         report.add_error(
-            “package.json must contain a JSON object.”
+            "package.json must contain a JSON object."
         )
 
         return
 
-    package_name = package.get(“name”)
-    package_version = package.get(“version”)
+    package_name = package.get("name")
+    package_version = package.get("version")
 
     if not isinstance(package_name, str) or not package_name.strip():
 
         report.add_error(
-            “package.json is missing a valid package name.”
+            "package.json is missing a valid package name."
         )
 
     else:
 
         report.add_pass(
-            f”Package name: {package_name}”
+            f"Package name: {package_name}"
         )
 
     if isinstance(package_version, str) and package_version.strip():
 
         report.add_pass(
-            f”Package version: {package_version}”
+            f"Package version: {package_version}"
         )
 
     else:
 
         report.add_warning(
-            “Package version is missing or invalid.”
+            "Package version is missing or invalid."
         )
 
-    engines = package.get(“engines”, {})
+    engines = package.get("engines", {})
 
     if not isinstance(engines, dict):
 
         report.add_error(
-            “package.json engines must be a JSON object.”
+            "package.json engines must be a JSON object."
         )
 
-    elif isinstance(engines.get(“node”), str):
+    elif isinstance(engines.get("node"), str):
 
         report.add_pass(
-            f”Node.js requirement: {engines[‘node’]}”
+            f"Node.js requirement: {engines['node']}"
         )
 
     else:
 
         report.add_warning(
-            “package.json does not declare engines.node.”
+            "package.json does not declare engines.node."
         )
 
-    scripts = package.get(“scripts”, {})
+    scripts = package.get("scripts", {})
 
     if not isinstance(scripts, dict):
 
         report.add_error(
-            “package.json scripts must be a JSON object.”
+            "package.json scripts must be a JSON object."
         )
 
     else:
 
         report.add_pass(
-            f”Configured npm scripts: {len(scripts)}”
+            f"Configured npm scripts: {len(scripts)}"
         )
 
     for field in (
-        “dependencies”,
-        “devDependencies”,
-        “optionalDependencies”,
-        “peerDependencies”,
+        "dependencies",
+        "devDependencies",
+        "optionalDependencies",
+        "peerDependencies",
     ):
 
         dependencies = package.get(field, {})
@@ -494,7 +494,7 @@ def validate_package(
         if not isinstance(dependencies, dict):
 
             report.add_error(
-                f”package.json {field} must be an object.”
+                f"package.json {field} must be an object."
             )
 
     if not lock_file.is_file():
@@ -507,11 +507,11 @@ def validate_package(
         if not isinstance(lock, dict):
 
             raise ValueError(
-                “package-lock.json must contain a JSON object.”
+                "package-lock.json must contain a JSON object."
             )
 
-        lock_name = lock.get(“name”)
-        lock_version = lock.get(“version”)
+        lock_name = lock.get("name")
+        lock_version = lock.get("version")
 
         if (
             lock_name is not None
@@ -520,7 +520,7 @@ def validate_package(
         ):
 
             report.add_error(
-                “package.json and package-lock.json names differ.”
+                "package.json and package-lock.json names differ."
             )
 
         if (
@@ -530,10 +530,10 @@ def validate_package(
         ):
 
             report.add_error(
-                “package.json and package-lock.json versions differ.”
+                "package.json and package-lock.json versions differ."
             )
 
-        lockfile_version = lock.get(“lockfileVersion”)
+        lockfile_version = lock.get("lockfileVersion")
 
         if (
             not isinstance(lockfile_version, int)
@@ -542,39 +542,39 @@ def validate_package(
         ):
 
             report.add_error(
-                “package-lock.json has an unsupported lockfileVersion.”
+                "package-lock.json has an unsupported lockfileVersion."
             )
 
         else:
 
             report.add_pass(
-                f”npm lockfile version: {lockfile_version}”
+                f"npm lockfile version: {lockfile_version}"
             )
 
         if lockfile_version in (2, 3):
 
-            packages = lock.get(“packages”)
+            packages = lock.get("packages")
 
             if not isinstance(packages, dict):
 
                 report.add_error(
-                    “Modern package-lock.json is missing packages.”
+                    "Modern package-lock.json is missing packages."
                 )
 
             else:
 
-                root_package = packages.get(“”)
+                root_package = packages.get("")
 
                 if not isinstance(root_package, dict):
 
                     report.add_error(
-                        “Lockfile is missing root package metadata.”
+                        "Lockfile is missing root package metadata."
                     )
 
                 else:
 
-                    root_name = root_package.get(“name”)
-                    root_version = root_package.get(“version”)
+                    root_name = root_package.get("name")
+                    root_version = root_package.get("version")
 
                     if (
                         root_name is not None
@@ -583,7 +583,7 @@ def validate_package(
                     ):
 
                         report.add_error(
-                            “Lockfile root package name mismatch.”
+                            "Lockfile root package name mismatch."
                         )
 
                     if (
@@ -593,11 +593,11 @@ def validate_package(
                     ):
 
                         report.add_error(
-                            “Lockfile root package version mismatch.”
+                            "Lockfile root package version mismatch."
                         )
 
         report.add_pass(
-            “Package and lockfile validation completed.”
+            "Package and lockfile validation completed."
         )
 
     except (
@@ -609,7 +609,7 @@ def validate_package(
     ) as exc:
 
         report.add_error(
-            f”Invalid package-lock.json: {exc}”
+            f"Invalid package-lock.json: {exc}"
         )
 
 
@@ -621,11 +621,11 @@ def validate_json_files(
     root: Path,
     report: RepositoryReport,
 ) -> None:
-    “””Validate repository JSON files recursively.”””
+    """Validate repository JSON files recursively."""
 
     excluded_files = {
-        “package.json”,
-        “package-lock.json”,
+        "package.json",
+        "package-lock.json",
     }
 
     checked = 0
@@ -648,7 +648,7 @@ def validate_json_files(
 
         for filename in sorted(filenames):
 
-            if not filename.lower().endswith(“.json”):
+            if not filename.lower().endswith(".json"):
                 continue
 
             if filename in excluded_files:
@@ -665,7 +665,7 @@ def validate_json_files(
                 checked += 1
 
                 report.add_pass(
-                    f”Valid JSON: {relative_path}”
+                    f"Valid JSON: {relative_path}"
                 )
 
             except (
@@ -677,11 +677,11 @@ def validate_json_files(
             ) as exc:
 
                 report.add_error(
-                    f”Invalid JSON {relative_path}: {exc}”
+                    f"Invalid JSON {relative_path}: {exc}"
                 )
 
     report.add_pass(
-        f”Additional JSON files checked: {checked}”
+        f"Additional JSON files checked: {checked}"
     )
 
 
@@ -693,11 +693,11 @@ def validate_python_scripts(
     root: Path,
     report: RepositoryReport,
 ) -> None:
-    “””Validate Python syntax in .github/scripts.”””
+    """Validate Python syntax in .github/scripts."""
 
     scripts_dir = safe_path(
         root,
-        “.github/scripts”,
+        ".github/scripts",
     )
 
     if not scripts_dir.is_dir():
@@ -705,12 +705,12 @@ def validate_python_scripts(
 
     checked = 0
 
-    for script in sorted(scripts_dir.rglob(“*.py”)):
+    for script in sorted(scripts_dir.rglob("*.py")):
 
         try:
 
             if script.is_symlink():
-                raise ValueError(“Symbolic links are not permitted”)
+                raise ValueError("Symbolic links are not permitted")
 
             resolved = script.resolve(strict=True)
             resolved.relative_to(root.resolve())
@@ -718,11 +718,11 @@ def validate_python_scripts(
             if resolved.stat().st_size > MAX_PYTHON_SIZE:
 
                 raise ValueError(
-                    “Python script exceeds size limit”
+                    "Python script exceeds size limit"
                 )
 
             source = resolved.read_text(
-                encoding=“utf-8”
+                encoding="utf-8"
             )
 
             ast.parse(
@@ -733,7 +733,7 @@ def validate_python_scripts(
             checked += 1
 
             report.add_pass(
-                f”Python syntax valid: {script.relative_to(root)}”
+                f"Python syntax valid: {script.relative_to(root)}"
             )
 
         except (
@@ -744,12 +744,12 @@ def validate_python_scripts(
         ) as exc:
 
             report.add_error(
-                f”Python validation failed “
-                f”for {script.relative_to(root)}: {exc}”
+                f"Python validation failed "
+                f"for {script.relative_to(root)}: {exc}"
             )
 
     report.add_pass(
-        f”Python maintenance scripts checked: {checked}”
+        f"Python maintenance scripts checked: {checked}"
     )
 
 
@@ -761,11 +761,11 @@ def validate_github_directory(
     root: Path,
     report: RepositoryReport,
 ) -> None:
-    “””Discover GitHub workflows and maintenance scripts.”””
+    """Discover GitHub workflows and maintenance scripts."""
 
     workflows_dir = safe_path(
         root,
-        “.github/workflows”,
+        ".github/workflows",
     )
 
     if workflows_dir.is_dir():
@@ -776,23 +776,23 @@ def validate_github_directory(
             if (
                 path.is_file()
                 and not path.is_symlink()
-                and path.suffix.lower() in {“.yml”, “.yaml”}
+                and path.suffix.lower() in {".yml", ".yaml"}
             )
         ]
 
         report.add_pass(
-            f”GitHub Actions workflow files found: {len(workflow_files)}”
+            f"GitHub Actions workflow files found: {len(workflow_files)}"
         )
 
         if not workflow_files:
 
             report.add_warning(
-                “No GitHub Actions workflow files found.”
+                "No GitHub Actions workflow files found."
             )
 
     scripts_dir = safe_path(
         root,
-        “.github/scripts”,
+        ".github/scripts",
     )
 
     if scripts_dir.is_dir():
@@ -803,12 +803,12 @@ def validate_github_directory(
             if (
                 path.is_file()
                 and not path.is_symlink()
-                and path.suffix.lower() in {“.py”, “.js”}
+                and path.suffix.lower() in {".py", ".js"}
             )
         ]
 
         report.add_pass(
-            f”GitHub maintenance scripts found: {len(scripts)}”
+            f"GitHub maintenance scripts found: {len(scripts)}"
         )
 
 
@@ -820,38 +820,38 @@ def print_report(
     report: RepositoryReport,
     root: Path,
 ) -> None:
-    “””Print repository validation results.”””
+    """Print repository validation results."""
 
     print()
-    print(“=“ * 76)
-    print(“MEDORBITS REPOSITORY VALIDATION REPORT”)
-    print(“=“ * 76)
+    print("=" * 76)
+    print("MEDORBITS REPOSITORY VALIDATION REPORT")
+    print("=" * 76)
 
-    print(f”Repository: {root}”)
+    print(f"Repository: {root}")
     print()
 
     for item in report.passed:
-        print(f”[PASS] {item}”)
+        print(f"[PASS] {item}")
 
     for item in report.warnings:
-        print(f”[WARNING] {item}”)
+        print(f"[WARNING] {item}")
 
     for item in report.errors:
-        print(f”[ERROR] {item}”)
+        print(f"[ERROR] {item}")
 
     print()
-    print(“-“ * 76)
+    print("-" * 76)
 
-    print(f”Passed   : {len(report.passed)}”)
-    print(f”Warnings : {len(report.warnings)}”)
-    print(f”Errors   : {len(report.errors)}”)
+    print(f"Passed   : {len(report.passed)}")
+    print(f"Warnings : {len(report.warnings)}")
+    print(f"Errors   : {len(report.errors)}")
 
-    print(“=“ * 76)
+    print("=" * 76)
 
     if report.success:
-        print(“[SUCCESS] Repository validation passed.”)
+        print("[SUCCESS] Repository validation passed.")
     else:
-        print(“[FAILED] Repository validation found errors.”)
+        print("[FAILED] Repository validation found errors.")
 
 
 # =============================================================================
@@ -859,39 +859,39 @@ def print_report(
 # =============================================================================
 
 def parse_args() -> argparse.Namespace:
-    “””Parse command-line arguments.”””
+    """Parse command-line arguments."""
 
     parser = argparse.ArgumentParser(
         description=(
-            “MedOrbits repository structure and configuration validator.”
+            "MedOrbits repository structure and configuration validator."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Treat missing recommended files as errors.”,
+        "--strict",
+        action="store_true",
+        help="Treat missing recommended files as errors.",
     )
 
     parser.add_argument(
-        “—profile”,
-        choices=(“standard”, “github”),
-        default=“standard”,
-        help=“Select repository validation profile.”,
+        "--profile",
+        choices=("standard", "github"),
+        default="standard",
+        help="Select repository validation profile.",
     )
 
     parser.add_argument(
-        “—root”,
+        "--root",
         type=Path,
         default=DEFAULT_ROOT,
-        help=“Repository root directory.”,
+        help="Repository root directory.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”MedOrbits Repository Validator {VERSION}”,
+        "--version",
+        action="version",
+        version=f"MedOrbits Repository Validator {VERSION}",
     )
 
     return parser.parse_args()
@@ -902,7 +902,7 @@ def parse_args() -> argparse.Namespace:
 # =============================================================================
 
 def main() -> int:
-    “””Execute repository validation.”””
+    """Execute repository validation."""
 
     try:
 
@@ -911,21 +911,21 @@ def main() -> int:
         root = args.root.expanduser().resolve()
 
         print(
-            f”[INFO] MedOrbits Repository Validator {VERSION}”
+            f"[INFO] MedOrbits Repository Validator {VERSION}"
         )
 
         print(
-            f”[INFO] Repository root: {root}”
+            f"[INFO] Repository root: {root}"
         )
 
         print(
-            f”[INFO] Profile: {args.profile}”
+            f"[INFO] Profile: {args.profile}"
         )
 
         if not root.is_dir():
 
             print(
-                “[ERROR] Repository root is not a directory.”,
+                "[ERROR] Repository root is not a directory.",
                 file=sys.stderr,
             )
 
@@ -937,7 +937,7 @@ def main() -> int:
             root,
             report,
             args.strict,
-            args.profile == “github”,
+            args.profile == "github",
         )
 
         validate_git_repository(
@@ -975,7 +975,7 @@ def main() -> int:
     except KeyboardInterrupt:
 
         print(
-            “\n[ERROR] Validation interrupted.”,
+            "\n[ERROR] Validation interrupted.",
             file=sys.stderr,
         )
 
@@ -984,14 +984,14 @@ def main() -> int:
     except (OSError, ValueError) as exc:
 
         print(
-            f”[ERROR] Repository validation failed: {exc}”,
+            f"[ERROR] Repository validation failed: {exc}",
             file=sys.stderr,
         )
 
         return 2
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())
 
 

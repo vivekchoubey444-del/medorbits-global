@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 MedOrbits Environment Example & JSON Configuration Secret Validator
 Version: 1.1.0
 
@@ -24,7 +24,7 @@ Exit codes:
     0 = Validation passed
     1 = Potential embedded secrets detected
     2 = Invalid input or validation error
-“””
+"""
 
 from __future__ import annotations
 
@@ -36,126 +36,126 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “1.1.0”
+VERSION = "1.1.0"
 
-DEFAULT_FILE = Path(“config/env.schema.json”)
+DEFAULT_FILE = Path("config/env.schema.json")
 
 MAX_FILE_SIZE = 2 * 1024 * 1024
 
 SECRET_KEY_PATTERN = re.compile(
-    r”(?:^|[_\-.])”
-    r”(?:SECRET|PASSWORD|PASSWD|TOKEN|API[_-]?KEY|”
-    r”PRIVATE[_-]?KEY|CLIENT[_-]?SECRET|”
-    r”ACCESS[_-]?KEY|AUTH[_-]?KEY|CREDENTIAL)”
-    r”(?:$|[_\-.])”,
+    r"(?:^|[_\-.])"
+    r"(?:SECRET|PASSWORD|PASSWD|TOKEN|API[_-]?KEY|"
+    r"PRIVATE[_-]?KEY|CLIENT[_-]?SECRET|"
+    r"ACCESS[_-]?KEY|AUTH[_-]?KEY|CREDENTIAL)"
+    r"(?:$|[_\-.])",
     re.IGNORECASE,
 )
 
 PLACEHOLDER_PATTERN = re.compile(
-    r”^(?:”
-    r”\$\{[^}]+\}”
-    r”|<[^<>]+>”
-    r”|your[_-].*”
-    r”|replace[_-].*”
-    r”|change[_-]?me”
-    r”|example(?:[_-].*)?”
-    r”|dummy(?:[_-].*)?”
-    r”|placeholder(?:[_-].*)?”
-    r”|not[_-]?set”
-    r”|none”
-    r”|null”
-    r”|undefined”
-    r”|n/?a”
-    r”)$”,
+    r"^(?:"
+    r"\$\{[^}]+\}"
+    r"|<[^<>]+>"
+    r"|your[_-].*"
+    r"|replace[_-].*"
+    r"|change[_-]?me"
+    r"|example(?:[_-].*)?"
+    r"|dummy(?:[_-].*)?"
+    r"|placeholder(?:[_-].*)?"
+    r"|not[_-]?set"
+    r"|none"
+    r"|null"
+    r"|undefined"
+    r"|n/?a"
+    r")$",
     re.IGNORECASE,
 )
 
 KNOWN_SECRET_PATTERNS = [
     (
-        “PEM private key”,
+        "PEM private key",
         re.compile(
-            r”——BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY——“
+            r"----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY----"
         ),
     ),
     (
-        “AWS access key”,
-        re.compile(r”\b(?:AKIA|ASIA)[A-Z0-9]{16}\b”),
+        "AWS access key",
+        re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),
     ),
     (
-        “GitHub token”,
+        "GitHub token",
         re.compile(
-            r”\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|”
-            r”github_pat_[A-Za-z0-9_]{20,})\b”
+            r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|"
+            r"github_pat_[A-Za-z0-9_]{20,})\b"
         ),
     ),
     (
-        “Google API key”,
-        re.compile(r”\bAIza[0-9A-Za-z_-]{30,}\b”),
+        "Google API key",
+        re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"),
     ),
     (
-        “Stripe secret key”,
-        re.compile(r”\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b”),
+        "Stripe secret key",
+        re.compile(r"\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b"),
     ),
     (
-        “Slack token”,
-        re.compile(r”\bxox[baprs]-[A-Za-z0-9-]{10,}\b”),
+        "Slack token",
+        re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
     ),
     (
-        “Database connection containing credentials”,
+        "Database connection containing credentials",
         re.compile(
-            r”\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://“
-            r”[^/\s:@]+:[^@\s/]+@“,
+            r"\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://"
+            r"[^/\s:@]+:[^@\s/]+@",
             re.IGNORECASE,
         ),
     ),
     (
-        “JWT-like token”,
+        "JWT-like token",
         re.compile(
-            r”\beyJ[A-Za-z0-9_-]{10,}\.”
-            r”[A-Za-z0-9_-]{10,}\.”
-            r”[A-Za-z0-9_-]{10,}\b”
+            r"\beyJ[A-Za-z0-9_-]{10,}\."
+            r"[A-Za-z0-9_-]{10,}\."
+            r"[A-Za-z0-9_-]{10,}\b"
         ),
     ),
 ]
 
 
 ENV_ASSIGNMENT_PATTERN = re.compile(
-    r”^\s*(?:export\s+)?”
-    r”([A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(.*?)\s*$”
+    r"^\s*(?:export\s+)?"
+    r"([A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(.*?)\s*$"
 )
 
 
 SCHEMA_VALUE_KEYWORDS = {
-    “default”,
-    “const”,
-    “examples”,
-    “enum”,
+    "default",
+    "const",
+    "examples",
+    "enum",
 }
 
 SCHEMA_CHILD_KEYWORDS = {
-    “properties”,
-    “patternProperties”,
-    “definitions”,
-    “$defs”,
-    “items”,
-    “additionalProperties”,
-    “not”,
-    “if”,
-    “then”,
-    “else”,
-    “allOf”,
-    “anyOf”,
-    “oneOf”,
-    “contains”,
-    “propertyNames”,
-    “dependentSchemas”,
+    "properties",
+    "patternProperties",
+    "definitions",
+    "$defs",
+    "items",
+    "additionalProperties",
+    "not",
+    "if",
+    "then",
+    "else",
+    "allOf",
+    "anyOf",
+    "oneOf",
+    "contains",
+    "propertyNames",
+    "dependentSchemas",
 }
 
 
 def is_placeholder(value: str) -> bool:
-    “””Identify common environment variable placeholders.”””
+    """Identify common environment variable placeholders."""
 
-    cleaned = value.strip().strip(“\”’”).strip()
+    cleaned = value.strip().strip("\"'").strip()
 
     if not cleaned:
         return True
@@ -164,7 +164,7 @@ def is_placeholder(value: str) -> bool:
 
 
 def inspect_string(value: str) -> list[str]:
-    “””Detect known credential formats.”””
+    """Detect known credential formats."""
 
     if is_placeholder(value):
         return []
@@ -183,7 +183,7 @@ def inspect_schema_value(
     location: str,
     findings: list[tuple[str, str]],
 ) -> None:
-    “””Inspect actual JSON Schema default and example values.”””
+    """Inspect actual JSON Schema default and example values."""
 
     if isinstance(value, str):
 
@@ -195,7 +195,7 @@ def inspect_schema_value(
         for index, item in enumerate(value):
             inspect_schema_value(
                 item,
-                f”{location}[{index}]”,
+                f"{location}[{index}]",
                 findings,
             )
 
@@ -204,7 +204,7 @@ def inspect_schema_value(
         for key, item in value.items():
             inspect_schema_value(
                 item,
-                f”{location}.{key}”,
+                f"{location}.{key}",
                 findings,
             )
 
@@ -214,7 +214,7 @@ def inspect_schema(
     location: str,
     findings: list[tuple[str, str]],
 ) -> None:
-    “””Inspect JSON Schema without treating property names as secrets.”””
+    """Inspect JSON Schema without treating property names as secrets."""
 
     if isinstance(node, dict):
 
@@ -224,7 +224,7 @@ def inspect_schema(
 
                 inspect_schema_value(
                     node[keyword],
-                    f”{location}.{keyword}”,
+                    f"{location}.{keyword}",
                     findings,
                 )
 
@@ -239,7 +239,7 @@ def inspect_schema(
 
                     inspect_schema(
                         value,
-                        f”{location}.{keyword}”,
+                        f"{location}.{keyword}",
                         findings,
                     )
 
@@ -250,7 +250,7 @@ def inspect_schema(
                 for reason in inspect_string(value):
 
                     findings.append(
-                        (f”{location}.{keyword}”, reason)
+                        (f"{location}.{keyword}", reason)
                     )
 
     elif isinstance(node, list):
@@ -259,7 +259,7 @@ def inspect_schema(
 
             inspect_schema(
                 item,
-                f”{location}[{index}]”,
+                f"{location}[{index}]",
                 findings,
             )
 
@@ -270,13 +270,13 @@ def inspect_configuration(
     findings: list[tuple[str, str]],
     sensitive_context: bool = False,
 ) -> None:
-    “””Inspect ordinary JSON configuration values.”””
+    """Inspect ordinary JSON configuration values."""
 
     if isinstance(node, dict):
 
         for key, value in node.items():
 
-            current = f”{location}.{key}”
+            current = f"{location}.{key}"
 
             sensitive = (
                 sensitive_context
@@ -290,7 +290,7 @@ def inspect_configuration(
                 if sensitive and not is_placeholder(value):
 
                     reasons.append(
-                        “Populated sensitive configuration field”
+                        "Populated sensitive configuration field"
                     )
 
                 for reason in sorted(set(reasons)):
@@ -312,7 +312,7 @@ def inspect_configuration(
 
             inspect_configuration(
                 item,
-                f”{location}[{index}]”,
+                f"{location}[{index}]",
                 findings,
                 sensitive_context,
             )
@@ -325,29 +325,29 @@ def inspect_configuration(
 
 
 def is_json_schema(data: Any) -> bool:
-    “””Determine whether a document represents JSON Schema.”””
+    """Determine whether a document represents JSON Schema."""
 
     if not isinstance(data, dict):
         return False
 
     return (
-        “$schema” in data
+        "$schema" in data
         or (
-            data.get(“type”) == “object”
-            and isinstance(data.get(“properties”), dict)
+            data.get("type") == "object"
+            and isinstance(data.get("properties"), dict)
         )
     )
 
 
 def clean_env_value(value: str) -> str:
-    “””Remove comments and surrounding quotes from env values.”””
+    """Remove comments and surrounding quotes from env values."""
 
     value = value.strip()
 
     if not value:
-        return “”
+        return ""
 
-    if value.startswith((“\””, “’”)):
+    if value.startswith(("\"", "'")):
 
         quote = value[0]
 
@@ -356,8 +356,8 @@ def clean_env_value(value: str) -> str:
 
         return value
 
-    if “ #” in value:
-        value = value.split(“ #”, 1)[0]
+    if " #" in value:
+        value = value.split(" #", 1)[0]
 
     return value.strip()
 
@@ -366,7 +366,7 @@ def inspect_env_file(
     content: str,
     findings: list[tuple[str, str]],
 ) -> None:
-    “””Inspect .env files without printing credential contents.”””
+    """Inspect .env files without printing credential contents."""
 
     for line_number, line in enumerate(
         content.splitlines(),
@@ -375,7 +375,7 @@ def inspect_env_file(
 
         stripped = line.strip()
 
-        if not stripped or stripped.startswith(“#”):
+        if not stripped or stripped.startswith("#"):
             continue
 
         match = ENV_ASSIGNMENT_PATTERN.match(line)
@@ -395,13 +395,13 @@ def inspect_env_file(
         if SECRET_KEY_PATTERN.search(key):
 
             reasons.append(
-                “Populated sensitive environment variable”
+                "Populated sensitive environment variable"
             )
 
         for reason in sorted(set(reasons)):
 
             findings.append(
-                (f”line {line_number} ({key})”, reason)
+                (f"line {line_number} ({key})", reason)
             )
 
 
@@ -410,29 +410,29 @@ def validate_file(
     root: Path,
 ) -> tuple[list[tuple[str, str]], str | None]:
 
-    “””Safely validate a JSON or environment example file.”””
+    """Safely validate a JSON or environment example file."""
 
     try:
 
         if file_path.is_symlink():
-            return [], “Symbolic links are not permitted.”
+            return [], "Symbolic links are not permitted."
 
         resolved = file_path.resolve(strict=True)
 
         resolved.relative_to(root.resolve(strict=True))
 
         if not resolved.is_file():
-            return [], “Path is not a regular file.”
+            return [], "Path is not a regular file."
 
         if resolved.stat().st_size > MAX_FILE_SIZE:
-            return [], “File exceeds the 2 MiB size limit.”
+            return [], "File exceeds the 2 MiB size limit."
 
         raw = resolved.read_bytes()
 
-        if raw.startswith(b”\xef\xbb\xbf”):
-            return [], “UTF-8 BOM is not permitted.”
+        if raw.startswith(b"\xef\xbb\xbf"):
+            return [], "UTF-8 BOM is not permitted."
 
-        content = raw.decode(“utf-8”)
+        content = raw.decode("utf-8")
 
         findings: list[tuple[str, str]] = []
 
@@ -440,8 +440,8 @@ def validate_file(
         filename = file_path.name.lower()
 
         is_env_file = (
-            filename.startswith(“.env”)
-            or suffix == “.env”
+            filename.startswith(".env")
+            or suffix == ".env"
         )
 
         if is_env_file:
@@ -451,7 +451,7 @@ def validate_file(
                 findings,
             )
 
-        elif suffix == “.json”:
+        elif suffix == ".json":
 
             data = json.loads(content)
 
@@ -459,7 +459,7 @@ def validate_file(
 
                 inspect_schema(
                     data,
-                    “$”,
+                    "$",
                     findings,
                 )
 
@@ -467,32 +467,32 @@ def validate_file(
 
                 inspect_configuration(
                     data,
-                    “$”,
+                    "$",
                     findings,
                 )
 
         else:
 
             return [], (
-                “Unsupported file type. “
-                “Supported formats: JSON and .env files.”
+                "Unsupported file type. "
+                "Supported formats: JSON and .env files."
             )
 
         return sorted(set(findings)), None
 
     except FileNotFoundError:
 
-        return [], “File does not exist.”
+        return [], "File does not exist."
 
     except UnicodeDecodeError:
 
-        return [], “File is not valid UTF-8.”
+        return [], "File is not valid UTF-8."
 
     except json.JSONDecodeError as error:
 
         return [], (
-            f”Invalid JSON at line {error.lineno}, “
-            f”column {error.colno}.”
+            f"Invalid JSON at line {error.lineno}, "
+            f"column {error.colno}."
         )
 
     except (OSError, ValueError) as error:
@@ -504,29 +504,29 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(
         description=(
-            “MedOrbits environment example and “
-            “JSON configuration secret validator.”
+            "MedOrbits environment example and "
+            "JSON configuration secret validator."
         )
     )
 
     parser.add_argument(
-        “files”,
-        nargs=“*”,
+        "files",
+        nargs="*",
         type=Path,
-        help=“Files to inspect.”,
+        help="Files to inspect.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”%(prog)s {VERSION}”,
+        "--version",
+        action="version",
+        version=f"%(prog)s {VERSION}",
     )
 
     parser.add_argument(
-        “—max-file-size”,
+        "--max-file-size",
         type=int,
         default=MAX_FILE_SIZE,
-        help=“Maximum allowed file size in bytes.”,
+        help="Maximum allowed file size in bytes.",
     )
 
     args = parser.parse_args()
@@ -534,7 +534,7 @@ def main() -> int:
     if args.max_file_size <= 0:
 
         print(
-            “ERROR: Maximum file size must be positive.”,
+            "ERROR: Maximum file size must be positive.",
             file=sys.stderr,
         )
 
@@ -550,10 +550,10 @@ def main() -> int:
     failures = 0
     errors = 0
 
-    print(“=“ * 65)
-    print(“MEDORBITS ENVIRONMENT EXAMPLE VALIDATOR”)
-    print(f”Version: {VERSION}”)
-    print(“=“ * 65)
+    print("=" * 65)
+    print("MEDORBITS ENVIRONMENT EXAMPLE VALIDATOR")
+    print(f"Version: {VERSION}")
+    print("=" * 65)
 
     for file_path in files:
 
@@ -567,7 +567,7 @@ def main() -> int:
             errors += 1
 
             print(
-                f”ERROR: {file_path}: {error}”
+                f"ERROR: {file_path}: {error}"
             )
 
             continue
@@ -579,33 +579,33 @@ def main() -> int:
             for location, reason in findings:
 
                 print(
-                    f”FAIL: {file_path}: “
-                    f”{location}: {reason}”
+                    f"FAIL: {file_path}: "
+                    f"{location}: {reason}"
                 )
 
         else:
 
             print(
-                f”PASS: {file_path}: “
-                “no embedded secrets detected”
+                f"PASS: {file_path}: "
+                "no embedded secrets detected"
             )
 
-    print(“=“ * 65)
-    print(f”Potential findings: {failures}”)
-    print(f”File errors: {errors}”)
+    print("=" * 65)
+    print(f"Potential findings: {failures}")
+    print(f"File errors: {errors}")
 
     if errors:
-        print(“ERROR: Validation incomplete.”)
+        print("ERROR: Validation incomplete.")
         return 2
 
     if failures:
-        print(“FAIL: Potential embedded secrets detected.”)
+        print("FAIL: Potential embedded secrets detected.")
         return 1
 
-    print(“SUCCESS: MedOrbits validation passed.”)
+    print("SUCCESS: MedOrbits validation passed.")
 
     return 0
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     sys.exit(main())

@@ -118,8 +118,6 @@ ignore = [
 
 # Do not automatically remove unused imports.
 # Do not automatically rewrite code during lint checks.
-fix = false
-unsafe-fixes = false
 
 
 # -----------------------------------------------------------------------------
@@ -192,10 +190,6 @@ skip-magic-trailing-comma = false
 
 # Preserve existing string quote styles where changing them would
 # create unnecessary diffs.
-quote-style = "double"
-
-# Do not format code blocks inside docstrings unless explicitly enabled.
-docstring-code-format = true
 
 
 # =============================================================================
