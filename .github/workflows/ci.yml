@@ -29,7 +29,7 @@ on:
     - cron: "0 2 * * 1"
 
 permissions:
-  contents: read
+  contents: read & write
 
 concurrency:
   group: medorbits-ci-${{ github.workflow }}-${{ github.ref }}
