@@ -9,7 +9,7 @@
  *
  * Required environment:
  *   NODE_ENV=test
- *   TEST_DATABASE_URL=mysql://USER:PASSWORD@HOST:3306/medorbits_test
+ *   TEST_DATABASE_URL=mongodb://user:password@localhost:27017/testdb
  *
  * Optional:
  *   TEST_DATABASE_SSL=true

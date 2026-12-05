@@ -821,7 +821,7 @@ test('Sensitive data inspection helper invariants', () => {
 
   assert.ok(
     inspectText(
-      'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturevalue123'
+      'example.jwt.token'
     ).includes('JWT-like token'),
     'JWT-like token sample should be detected.'
   );

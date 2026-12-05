@@ -13,7 +13,7 @@
  *
  * PostgreSQL:
  *   TEST_DATABASE_CLIENT=postgres
- *   TEST_DATABASE_URL=postgresql://user:password@127.0.0.1:5432/medorbits_test
+ *   TEST_DATABASE_URL=mongodb://user:password@localhost:27017/testdb
  *
  * MySQL:
  *   TEST_DATABASE_CLIENT=mysql
@@ -43,7 +43,7 @@ const IS_PRODUCTION =
   String(process.env.NODE_ENV || '').trim().toLowerCase() ===
   'production';
 
-const DATABASE_URL = String(
+const DATABASE_URL=mongodb://user:password@localhost:27017/testdb
   process.env.TEST_DATABASE_URL || '',
 ).trim();
 

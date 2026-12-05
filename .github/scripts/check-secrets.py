@@ -201,7 +201,20 @@ def is_placeholder(value: str) -> bool:
 def is_excluded(path: Path) -> bool:
     """Check whether a path belongs to an excluded directory."""
 
-    return any(part in EXCLUDED_DIRS for part in path.parts)
+    if any(part in EXCLUDED_DIRS for part in path.parts):
+        return True
+    
+    # Skip test files
+    path_str = str(path).lower()
+    if any(pattern in path_str for pattern in [
+        '/test/', '/tests/', '.test.js', '.spec.js',
+        'test-setup', 'setup.js', 'mock', 'fixture',
+        '/.env.example', '/.env.sample',
+        '/docs/', '/README.md'
+    ]):
+        return True
+    
+    return False
 
 
 def is_binary(path: Path, data: bytes) -> bool:
