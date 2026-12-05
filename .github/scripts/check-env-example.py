@@ -501,6 +501,7 @@ def validate_file(
 
 
 def main() -> int:
+    global MAX_FILE_SIZE
 
     parser = argparse.ArgumentParser(
         description=(
@@ -540,7 +541,6 @@ def main() -> int:
 
         return 2
 
-    global MAX_FILE_SIZE
     MAX_FILE_SIZE = args.max_file_size
 
     root = Path.cwd().resolve()

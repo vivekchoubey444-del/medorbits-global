@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 ===============================================================================
 MedOrbits Extra Repository Connector
 File: tools/repository_connector_extra.py
@@ -45,7 +45,7 @@ USAGE
     python tools/repository_connector_extra.py —json-summary
 
 ===============================================================================
-“””
+"""
 
 from __future__ import annotations
 
@@ -67,136 +67,136 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 
-VERSION = “1.0.1”
+VERSION = "1.0.1"
 
-REPORT_DIRECTORY = Path(“tools/repository-reports”)
+REPORT_DIRECTORY = Path("tools/repository-reports")
 
 SKIP_DIRS = {
-    “.git”,
-    “.hg”,
-    “.svn”,
-    “.idea”,
-    “.vscode”,
-    “.venv”,
-    “venv”,
-    “node_modules”,
-    “__pycache__”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “coverage”,
-    “dist”,
-    “build”,
-    “vendor”,
-    “repository-reports”,
+    ".git",
+    ".hg",
+    ".svn",
+    ".idea",
+    ".vscode",
+    ".venv",
+    "venv",
+    "node_modules",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "coverage",
+    "dist",
+    "build",
+    "vendor",
+    "repository-reports",
 }
 
 SKIP_FILES = {
-    “.DS_Store”,
-    “Thumbs.db”,
-    “package-lock.json”,
-    “pnpm-lock.yaml”,
-    “yarn.lock”,
+    ".DS_Store",
+    "Thumbs.db",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
 }
 
 SOURCE_EXTENSIONS = {
-    “.html”,
-    “.htm”,
-    “.css”,
-    “.js”,
-    “.mjs”,
-    “.cjs”,
-    “.jsx”,
-    “.ts”,
-    “.tsx”,
-    “.py”,
-    “.md”,
-    “.json”,
-    “.xml”,
-    “.yml”,
-    “.yaml”,
-    “.toml”,
-    “.sh”,
-    “.sql”,
-    “.txt”,
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".md",
+    ".json",
+    ".xml",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".sh",
+    ".sql",
+    ".txt",
 }
 
 TEXT_EXTENSIONS = SOURCE_EXTENSIONS | {
-    “.svg”,
-    “.webmanifest”,
-    “.env.example”,
+    ".svg",
+    ".webmanifest",
+    ".env.example",
 }
 
 REFERENCE_EXTENSIONS = {
-    “.html”,
-    “.htm”,
-    “.css”,
-    “.js”,
-    “.mjs”,
-    “.cjs”,
-    “.jsx”,
-    “.ts”,
-    “.tsx”,
-    “.py”,
-    “.md”,
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".md",
 }
 
 MAX_FILE_MB_DEFAULT = 5
 
 CONFLICT_MARKERS = (
-    re.compile(r”^<<<<<<<(?: .*)?$”, re.MULTILINE),
-    re.compile(r”^=======$”, re.MULTILINE),
-    re.compile(r”^>>>>>>>(?: .*)?$”, re.MULTILINE),
+    re.compile(r"^<<<<<<<(?: .*)?$", re.MULTILINE),
+    re.compile(r"^=======$", re.MULTILINE),
+    re.compile(r"^>>>>>>>(?: .*)?$", re.MULTILINE),
 )
 
 JS_REFERENCE_PATTERN = re.compile(
-    r”””
+    r"""
     \b(?:import|export)\s+
-    (?:(?:[^’”;]+?)\s+from\s+)?
-    (?P<quote>[‘”])
-    (?P<target>[^’”]+)
+    (?:(?:[^'";]+?)\s+from\s+)?
+    (?P<quote>['"])
+    (?P<target>[^'"]+)
     (?P=quote)
     |
     \bimport\s*\(\s*
-    (?P<dynamic_quote>[‘”])
-    (?P<dynamic_target>[^’”]+)
+    (?P<dynamic_quote>['"])
+    (?P<dynamic_target>[^'"]+)
     (?P=dynamic_quote)
-    “””,
+    """,
     re.VERBOSE,
 )
 
 PYTHON_REFERENCE_PATTERN = re.compile(
-    r”””
+    r"""
     \b(?:open|Path)\s*\(\s*
-    (?P<quote>[‘”])
-    (?P<target>[^’”]+)
+    (?P<quote>['"])
+    (?P<target>[^'"]+)
     (?P=quote)
-    “””,
+    """,
     re.VERBOSE,
 )
 
 MARKDOWN_REFERENCE_PATTERN = re.compile(
-    r”!?\[[^\]]*\]\(([^)]+)\)”
+    r"!?\[[^\]]*\]\(([^)]+)\)"
 )
 
 CSS_REFERENCE_PATTERN = re.compile(
-    r”””
+    r"""
     url\(\s*
     (?:
-        [‘”](?P<quoted>[^’”]+)[‘”]
+        ['"](?P<quoted>[^'"]+)['"]
         |
-        (?P<plain>[^)’”]+)
+        (?P<plain>[^)'"]+)
     )
     \s*\)
     |
     @import\s+
-    [‘”](?P<imported>[^’”]+)[‘”]
-    “””,
+    ['"](?P<imported>[^'"]+)['"]
+    """,
     re.IGNORECASE | re.VERBOSE,
 )
 
 API_ROUTE_PATTERN = re.compile(
-    r”””
+    r"""
     \b
     (?P<receiver>[A-Za-z_$][\w$]*)
     \s*\.\s*
@@ -204,13 +204,13 @@ API_ROUTE_PATTERN = re.compile(
     \s*\(
     \s*
     (?:
-        (?P<quote>[‘”`])
-        (?P<literal>[^’”`]+)
+        (?P<quote>['"`])
+        (?P<literal>[^'"`]+)
         (?P=quote)
         |
         (?P<dynamic>[^,\s)]+)
     )
-    “””,
+    """,
     re.IGNORECASE | re.VERBOSE,
 )
 
@@ -234,8 +234,8 @@ class Reference:
     target: str
     kind: str
     line: int
-    status: str = “unresolved”
-    resolved_path: str = “”
+    status: str = "unresolved"
+    resolved_path: str = ""
 
 
 @dataclass
@@ -276,18 +276,18 @@ class Logger:
 
     def info(self, message: str) -> None:
         if not self.quiet:
-            print(f”[INFO] {message}”)
+            print(f"[INFO] {message}")
 
     def success(self, message: str) -> None:
         if not self.quiet:
-            print(f”[PASS] {message}”)
+            print(f"[PASS] {message}")
 
     def warning(self, message: str) -> None:
         if not self.quiet:
-            print(f”[WARN] {message}”)
+            print(f"[WARN] {message}")
 
     def error(self, message: str) -> None:
-        print(f”[FAIL] {message}”, file=sys.stderr)
+        print(f"[FAIL] {message}", file=sys.stderr)
 
 
 # =============================================================================
@@ -297,12 +297,12 @@ class Logger:
 class HTMLReferenceParser(HTMLParser):
 
     ATTRIBUTES = {
-        “href”: “html-href”,
-        “src”: “html-src”,
-        “action”: “html-action”,
-        “poster”: “html-poster”,
-        “data”: “html-data”,
-        “srcset”: “html-srcset”,
+        "href": "html-href",
+        "src": "html-src",
+        "action": "html-action",
+        "poster": "html-poster",
+        "data": "html-data",
+        "srcset": "html-srcset",
     }
 
     def __init__(self) -> None:
@@ -328,8 +328,8 @@ class HTMLReferenceParser(HTMLParser):
 
             attribute = attribute.lower()
 
-            if attribute == “srcset”:
-                for candidate in value.split(“,”):
+            if attribute == "srcset":
+                for candidate in value.split(","):
                     candidate = candidate.strip()
 
                     if not candidate:
@@ -338,7 +338,7 @@ class HTMLReferenceParser(HTMLParser):
                     target = candidate.split()[0]
 
                     self.references.append(
-                        (“html-srcset”, target, line)
+                        ("html-srcset", target, line)
                     )
 
             elif attribute in self.ATTRIBUTES:
@@ -385,7 +385,7 @@ class RepositoryConnectorExtra:
 
         self.timestamp = datetime.now(
             timezone.utc
-        ).strftime(“%Y%m%dT%H%M%SZ”)
+        ).strftime("%Y%m%dT%H%M%SZ")
 
     # =========================================================================
     # PATH HELPERS
@@ -399,7 +399,7 @@ class RepositoryConnectorExtra:
             return False
 
         return any(
-            part.startswith(“.”)
+            part.startswith(".")
             for part in path.relative_to(self.root).parts
         )
 
@@ -423,9 +423,9 @@ class RepositoryConnectorExtra:
             self.read_errors += 1
             self.findings.append(
                 Finding(
-                    severity=“warning”,
-                    category=“filesystem”,
-                    path=str(exc.filename or “”),
+                    severity="warning",
+                    category="filesystem",
+                    path=str(exc.filename or ""),
                     line=0,
                     message=str(exc),
                 )
@@ -447,7 +447,7 @@ class RepositoryConnectorExtra:
                 if directory in SKIP_DIRS:
                     continue
 
-                if not self.include_hidden and directory.startswith(“.”):
+                if not self.include_hidden and directory.startswith("."):
                     continue
 
                 try:
@@ -456,8 +456,8 @@ class RepositoryConnectorExtra:
                     self.read_errors += 1
                     self.findings.append(
                         Finding(
-                            “warning”,
-                            “filesystem”,
+                            "warning",
+                            "filesystem",
                             self.relative(candidate),
                             0,
                             str(exc),
@@ -468,11 +468,11 @@ class RepositoryConnectorExtra:
                 if stat.S_ISLNK(metadata.st_mode):
                     self.findings.append(
                         Finding(
-                            “warning”,
-                            “symlink”,
+                            "warning",
+                            "symlink",
                             self.relative(candidate),
                             0,
-                            “Symbolic-link directory skipped.”,
+                            "Symbolic-link directory skipped.",
                         )
                     )
                     continue
@@ -501,8 +501,8 @@ class RepositoryConnectorExtra:
                     self.read_errors += 1
                     self.findings.append(
                         Finding(
-                            “warning”,
-                            “filesystem”,
+                            "warning",
+                            "filesystem",
                             self.relative(path),
                             0,
                             str(exc),
@@ -513,11 +513,11 @@ class RepositoryConnectorExtra:
                 if stat.S_ISLNK(metadata.st_mode):
                     self.findings.append(
                         Finding(
-                            “warning”,
-                            “symlink”,
+                            "warning",
+                            "symlink",
                             self.relative(path),
                             0,
-                            “Symbolic-link file skipped.”,
+                            "Symbolic-link file skipped.",
                         )
                     )
                     continue
@@ -539,31 +539,31 @@ class RepositoryConnectorExtra:
     def category_for(path: Path) -> str:
         extension = path.suffix.lower()
 
-        if extension in {“.html”, “.htm”}:
-            return “web-page”
+        if extension in {".html", ".htm"}:
+            return "web-page"
 
-        if extension in {“.js”, “.mjs”, “.cjs”, “.jsx”, “.ts”, “.tsx”}:
-            return “javascript”
+        if extension in {".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"}:
+            return "javascript"
 
-        if extension == “.py”:
-            return “python”
+        if extension == ".py":
+            return "python"
 
-        if extension == “.css”:
-            return “stylesheet”
+        if extension == ".css":
+            return "stylesheet"
 
-        if extension == “.json”:
-            return “json-data”
+        if extension == ".json":
+            return "json-data"
 
-        if extension in {“.yml”, “.yaml”, “.toml”}:
-            return “configuration”
+        if extension in {".yml", ".yaml", ".toml"}:
+            return "configuration"
 
-        if extension in {“.md”, “.txt”}:
-            return “documentation”
+        if extension in {".md", ".txt"}:
+            return "documentation"
 
-        if extension == “.sh”:
-            return “shell”
+        if extension == ".sh":
+            return "shell"
 
-        return “other”
+        return "other"
 
     def inventory_file(self, path: Path) -> None:
         try:
@@ -573,18 +573,18 @@ class RepositoryConnectorExtra:
                 self.skipped_files += 1
                 self.findings.append(
                     Finding(
-                        “warning”,
-                        “file-size”,
+                        "warning",
+                        "file-size",
                         self.relative(path),
                         0,
-                        f”Skipped file larger than {self.max_file_bytes} bytes.”,
+                        f"Skipped file larger than {self.max_file_bytes} bytes.",
                     )
                 )
                 return
 
             digest = hashlib.sha256()
 
-            with path.open(“rb”) as handle:
+            with path.open("rb") as handle:
                 while True:
                     chunk = handle.read(1024 * 1024)
 
@@ -609,8 +609,8 @@ class RepositoryConnectorExtra:
             self.read_errors += 1
             self.findings.append(
                 Finding(
-                    “warning”,
-                    “read-error”,
+                    "warning",
+                    "read-error",
                     self.relative(path),
                     0,
                     str(exc),
@@ -630,16 +630,16 @@ class RepositoryConnectorExtra:
                 return None
 
             return path.read_text(
-                encoding=“utf-8-sig”,
-                errors=“replace”,
+                encoding="utf-8-sig",
+                errors="replace",
             )
 
         except OSError as exc:
             self.read_errors += 1
             self.findings.append(
                 Finding(
-                    “warning”,
-                    “read-error”,
+                    "warning",
+                    "read-error",
                     self.relative(path),
                     0,
                     str(exc),
@@ -685,8 +685,8 @@ class RepositoryConnectorExtra:
         except Exception as exc:
             self.findings.append(
                 Finding(
-                    “warning”,
-                    “html-parse”,
+                    "warning",
+                    "html-parse",
                     self.relative(path),
                     0,
                     str(exc),
@@ -705,48 +705,48 @@ class RepositoryConnectorExtra:
     def extract_css(self, path: Path, content: str) -> None:
         for match in CSS_REFERENCE_PATTERN.finditer(content):
             target = (
-                match.group(“quoted”)
-                or match.group(“plain”)
-                or match.group(“imported”)
+                match.group("quoted")
+                or match.group("plain")
+                or match.group("imported")
             )
 
             if target:
-                line = content.count(“\n”, 0, match.start()) + 1
+                line = content.count("\n", 0, match.start()) + 1
 
                 self.add_reference(
                     self.relative(path),
                     target.strip(),
-                    “css-reference”,
+                    "css-reference",
                     line,
                 )
 
     def extract_javascript(self, path: Path, content: str) -> None:
         for match in JS_REFERENCE_PATTERN.finditer(content):
             target = (
-                match.group(“target”)
-                or match.group(“dynamic_target”)
+                match.group("target")
+                or match.group("dynamic_target")
             )
 
             if target:
-                line = content.count(“\n”, 0, match.start()) + 1
+                line = content.count("\n", 0, match.start()) + 1
 
                 self.add_reference(
                     self.relative(path),
                     target,
-                    “javascript-import”,
+                    "javascript-import",
                     line,
                 )
 
     def extract_python(self, path: Path, content: str) -> None:
         for match in PYTHON_REFERENCE_PATTERN.finditer(content):
-            target = match.group(“target”)
+            target = match.group("target")
 
-            line = content.count(“\n”, 0, match.start()) + 1
+            line = content.count("\n", 0, match.start()) + 1
 
             self.add_reference(
                 self.relative(path),
                 target,
-                “python-file-reference”,
+                "python-file-reference",
                 line,
             )
 
@@ -754,17 +754,17 @@ class RepositoryConnectorExtra:
         for match in MARKDOWN_REFERENCE_PATTERN.finditer(content):
             target = match.group(1).strip()
 
-            if target.startswith(“<“) and target.endswith(“>”):
+            if target.startswith("<") and target.endswith(">"):
                 target = target[1:-1]
 
-            target = target.split()[0] if target else “”
+            target = target.split()[0] if target else ""
 
-            line = content.count(“\n”, 0, match.start()) + 1
+            line = content.count("\n", 0, match.start()) + 1
 
             self.add_reference(
                 self.relative(path),
                 target,
-                “markdown-link”,
+                "markdown-link",
                 line,
             )
 
@@ -777,32 +777,32 @@ class RepositoryConnectorExtra:
             groups = match.groups()
 
             # Keep route selection explicit and compatible with the
-            # earlier connector’s four-group extraction convention.
+            # earlier connector's four-group extraction convention.
             path_value = (
                 groups[3]
                 or groups[4]
-                or “”
+                or ""
             )
 
             # Named-group extraction is authoritative for this version.
             route_path = (
-                match.group(“literal”)
-                or match.group(“dynamic”)
-                or “”
+                match.group("literal")
+                or match.group("dynamic")
+                or ""
             )
 
             if not route_path:
                 continue
 
-            dynamic = bool(match.group(“dynamic”))
+            dynamic = bool(match.group("dynamic"))
 
             self.routes.append(
                 ApiRoute(
                     source=self.relative(path),
-                    receiver=match.group(“receiver”),
-                    method=match.group(“method”).upper(),
+                    receiver=match.group("receiver"),
+                    method=match.group("method").upper(),
                     path=route_path,
-                    line=content.count(“\n”, 0, match.start()) + 1,
+                    line=content.count("\n", 0, match.start()) + 1,
                     dynamic=dynamic,
                 )
             )
@@ -820,14 +820,14 @@ class RepositoryConnectorExtra:
 
             marker = None
 
-            if stripped.startswith(“<<<<<<<“):
-                marker = “<<<<<<<“
+            if stripped.startswith("<<<<<<<"):
+                marker = "<<<<<<<"
 
-            elif stripped == “=======“:
-                marker = “=======“
+            elif stripped == "=======":
+                marker = "======="
 
-            elif stripped.startswith(“>>>>>>>”):
-                marker = “>>>>>>>”
+            elif stripped.startswith(">>>>>>>"):
+                marker = ">>>>>>>"
 
             if marker:
                 self.conflicts.append(
@@ -854,22 +854,22 @@ class RepositoryConnectorExtra:
         if content is None:
             return
 
-        if extension in {“.html”, “.htm”}:
+        if extension in {".html", ".htm"}:
             self.extract_html(path, content)
 
-        elif extension == “.css”:
+        elif extension == ".css":
             self.extract_css(path, content)
 
         elif extension in {
-            “.js”, “.mjs”, “.cjs”, “.jsx”, “.ts”, “.tsx”
+            ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"
         }:
             self.extract_javascript(path, content)
             self.extract_api_routes(path, content)
 
-        elif extension == “.py”:
+        elif extension == ".py":
             self.extract_python(path, content)
 
-        elif extension == “.md”:
+        elif extension == ".md":
             self.extract_markdown(path, content)
 
         self.extract_conflicts(path, content)
@@ -885,7 +885,7 @@ class RepositoryConnectorExtra:
         if not value:
             return True
 
-        if value.startswith((“#”, “//“, “?”, “data:”, “blob:”)):
+        if value.startswith(("#", "//", "?", "data:", "blob:")):
             return True
 
         try:
@@ -903,14 +903,14 @@ class RepositoryConnectorExtra:
         return any(
             marker in target
             for marker in (
-                “${“,
-                “{{“,
-                “}}”,
-                “<%”,
-                “%>”,
-                “__dirname”,
-                “process.env”,
-                “import.meta”,
+                "${",
+                "{{",
+                "}}",
+                "<%",
+                "%>",
+                "__dirname",
+                "process.env",
+                "import.meta",
             )
         )
 
@@ -926,22 +926,22 @@ class RepositoryConnectorExtra:
         if not raw_path:
             return [source]
 
-        if “\\” in raw_path:
+        if "\\" in raw_path:
             return []
 
-        if “\x00” in raw_path:
+        if "\x00" in raw_path:
             return []
 
         source_parent = PurePosixPath(source).parent
 
-        if raw_path.startswith(“/“):
-            base = PurePosixPath(raw_path.lstrip(“/“))
+        if raw_path.startswith("/"):
+            base = PurePosixPath(raw_path.lstrip("/"))
         else:
             base = source_parent / raw_path
 
         normalized = PurePosixPath(os.path.normpath(str(base)))
 
-        if normalized.is_absolute() or “..” in normalized.parts:
+        if normalized.is_absolute() or ".." in normalized.parts:
             return []
 
         candidate = normalized.as_posix()
@@ -951,19 +951,19 @@ class RepositoryConnectorExtra:
         if not PurePosixPath(candidate).suffix:
             candidates.extend(
                 [
-                    candidate + “.html”,
-                    candidate + “.htm”,
-                    candidate + “.js”,
-                    candidate + “.mjs”,
-                    candidate + “.css”,
-                    candidate + “.json”,
+                    candidate + ".html",
+                    candidate + ".htm",
+                    candidate + ".js",
+                    candidate + ".mjs",
+                    candidate + ".css",
+                    candidate + ".json",
                 ]
             )
 
         candidates.extend(
             [
-                candidate.rstrip(“/“) + “/index.html”,
-                candidate.rstrip(“/“) + “/index.htm”,
+                candidate.rstrip("/") + "/index.html",
+                candidate.rstrip("/") + "/index.htm",
             ]
         )
 
@@ -973,11 +973,11 @@ class RepositoryConnectorExtra:
         for reference in self.references:
 
             if self.is_external_reference(reference.target):
-                reference.status = “external”
+                reference.status = "external"
                 continue
 
             if self.has_dynamic_reference(reference.target):
-                reference.status = “dynamic”
+                reference.status = "dynamic"
                 continue
 
             candidates = self.candidate_paths(
@@ -986,7 +986,7 @@ class RepositoryConnectorExtra:
             )
 
             if not candidates:
-                reference.status = “unsafe-or-invalid”
+                reference.status = "unsafe-or-invalid"
                 continue
 
             matched = next(
@@ -999,7 +999,7 @@ class RepositoryConnectorExtra:
             )
 
             if matched:
-                reference.status = “resolved”
+                reference.status = "resolved"
                 reference.resolved_path = matched
                 continue
 
@@ -1013,42 +1013,42 @@ class RepositoryConnectorExtra:
             )
 
             if directory_match:
-                reference.status = “directory-only”
+                reference.status = "directory-only"
                 reference.resolved_path = directory_match
                 continue
 
-            reference.status = “broken”
+            reference.status = "broken"
 
     # =========================================================================
     # ADVISORY HTML SUGGESTIONS
     # =========================================================================
 
     def create_html_connection_proposals(self) -> list[dict[str, Any]]:
-        “””
+        """
         Generate suggestions only.
 
         No HTML source file is modified.
-        “””
+        """
 
         proposals = []
 
         for reference in self.references:
-            if reference.status != “broken”:
+            if reference.status != "broken":
                 continue
 
-            if not reference.kind.startswith(“html-“):
+            if not reference.kind.startswith("html-"):
                 continue
 
             proposals.append(
                 {
-                    “source”: reference.source,
-                    “line”: reference.line,
-                    “missing_target”: reference.target,
-                    “suggestion”: (
-                        “Verify the target path, filename, extension “
-                        “and deployment base path.”
+                    "source": reference.source,
+                    "line": reference.line,
+                    "missing_target": reference.target,
+                    "suggestion": (
+                        "Verify the target path, filename, extension "
+                        "and deployment base path."
                     ),
-                    “automatic_change”: False,
+                    "automatic_change": False,
                 }
             )
 
@@ -1059,12 +1059,12 @@ class RepositoryConnectorExtra:
     # =========================================================================
 
     def scan(self) -> None:
-        self.logger.info(“Discovering repository files.”)
+        self.logger.info("Discovering repository files.")
 
         files = self.discover()
 
         self.logger.info(
-            f”Discovered {len(files)} regular files.”
+            f"Discovered {len(files)} regular files."
         )
 
         for path in files:
@@ -1080,11 +1080,11 @@ class RepositoryConnectorExtra:
     def dependency_edges(self) -> list[dict[str, Any]]:
         return [
             {
-                “source”: item.source,
-                “target”: item.resolved_path or item.target,
-                “kind”: item.kind,
-                “status”: item.status,
-                “line”: item.line,
+                "source": item.source,
+                "target": item.resolved_path or item.target,
+                "kind": item.kind,
+                "status": item.status,
+                "line": item.line,
             }
             for item in self.references
         ]
@@ -1094,9 +1094,9 @@ class RepositoryConnectorExtra:
             asdict(item)
             for item in self.references
             if item.status in {
-                “broken”,
-                “unsafe-or-invalid”,
-                “directory-only”,
+                "broken",
+                "unsafe-or-invalid",
+                "directory-only",
             }
         ]
 
@@ -1105,9 +1105,9 @@ class RepositoryConnectorExtra:
             asdict(item)
             for item in self.references
             if item.status in {
-                “dynamic”,
-                “directory-only”,
-                “unsafe-or-invalid”,
+                "dynamic",
+                "directory-only",
+                "unsafe-or-invalid",
             }
         ]
 
@@ -1118,24 +1118,24 @@ class RepositoryConnectorExtra:
             statuses[reference.status] += 1
 
         return {
-            “connector”: “MedOrbits Extra Repository Connector”,
-            “version”: VERSION,
-            “generated_at”: datetime.now(
+            "connector": "MedOrbits Extra Repository Connector",
+            "version": VERSION,
+            "generated_at": datetime.now(
                 timezone.utc
             ).isoformat(),
-            “repository”: str(self.root),
-            “files_discovered”: len(self.known_files),
-            “files_scanned”: self.scanned_files,
-            “files_skipped”: self.skipped_files,
-            “read_errors”: self.read_errors,
-            “references”: len(self.references),
-            “reference_statuses”: dict(statuses),
-            “api_routes”: len(self.routes),
-            “conflict_markers”: len(self.conflicts),
-            “findings”: len(self.findings),
-            “broken_references”: sum(
+            "repository": str(self.root),
+            "files_discovered": len(self.known_files),
+            "files_scanned": self.scanned_files,
+            "files_skipped": self.skipped_files,
+            "read_errors": self.read_errors,
+            "references": len(self.references),
+            "reference_statuses": dict(statuses),
+            "api_routes": len(self.routes),
+            "conflict_markers": len(self.conflicts),
+            "findings": len(self.findings),
+            "broken_references": sum(
                 1 for item in self.references
-                if item.status == “broken”
+                if item.status == "broken"
             ),
         }
 
@@ -1158,17 +1158,17 @@ class RepositoryConnectorExtra:
 
             if stat.S_ISLNK(metadata.st_mode):
                 raise ValueError(
-                    f”Report path contains a symbolic link: {current}”
+                    f"Report path contains a symbolic link: {current}"
                 )
 
             if current != directory and not stat.S_ISDIR(metadata.st_mode):
                 raise ValueError(
-                    f”Report parent is not a directory: {current}”
+                    f"Report parent is not a directory: {current}"
                 )
 
             if current == directory and not stat.S_ISDIR(metadata.st_mode):
                 raise ValueError(
-                    f”Report destination is not a directory: {current}”
+                    f"Report destination is not a directory: {current}"
                 )
 
         directory.mkdir(
@@ -1178,7 +1178,7 @@ class RepositoryConnectorExtra:
 
         if directory.is_symlink() or not directory.is_dir():
             raise ValueError(
-                “Report destination is not a safe directory.”
+                "Report destination is not a safe directory."
             )
 
         return directory
@@ -1188,8 +1188,8 @@ class RepositoryConnectorExtra:
         import tempfile
 
         descriptor, temporary_name = tempfile.mkstemp(
-            prefix=“.connector-“,
-            suffix=“.tmp”,
+            prefix=".connector-",
+            suffix=".tmp",
             dir=path.parent,
         )
 
@@ -1198,9 +1198,9 @@ class RepositoryConnectorExtra:
         try:
             with os.fdopen(
                 descriptor,
-                “w”,
-                encoding=“utf-8”,
-                newline=“\n”,
+                "w",
+                encoding="utf-8",
+                newline="\n",
             ) as handle:
                 handle.write(content)
                 handle.flush()
@@ -1208,7 +1208,7 @@ class RepositoryConnectorExtra:
 
             if path.is_symlink():
                 raise ValueError(
-                    f”Refusing to overwrite symbolic link: {path}”
+                    f"Refusing to overwrite symbolic link: {path}"
                 )
 
             os.replace(temporary, path)
@@ -1232,7 +1232,7 @@ class RepositoryConnectorExtra:
             data,
             indent=2,
             ensure_ascii=False,
-        ) + “\n”
+        ) + "\n"
 
         self.atomic_write(path, content)
 
@@ -1250,16 +1250,16 @@ class RepositoryConnectorExtra:
         if rows:
             fieldnames = list(rows[0].keys())
         else:
-            fieldnames = [“status”]
+            fieldnames = ["status"]
 
         from io import StringIO
 
-        buffer = StringIO(newline=“”)
+        buffer = StringIO(newline="")
 
         writer = csv.DictWriter(
             buffer,
             fieldnames=fieldnames,
-            extrasaction=“ignore”,
+            extrasaction="ignore",
         )
 
         writer.writeheader()
@@ -1272,49 +1272,49 @@ class RepositoryConnectorExtra:
     def write_reports(self) -> list[Path]:
         directory = self.report_directory()
 
-        prefix = f”extra-{self.timestamp}”
+        prefix = f"extra-{self.timestamp}"
 
         proposals = self.create_html_connection_proposals()
 
         reports = [
             (
-                f”{prefix}-summary.json”,
+                f"{prefix}-summary.json",
                 self.summary(),
             ),
             (
-                f”{prefix}-inventory.json”,
+                f"{prefix}-inventory.json",
                 [asdict(item) for item in self.inventory],
             ),
             (
-                f”{prefix}-references.json”,
+                f"{prefix}-references.json",
                 [asdict(item) for item in self.references],
             ),
             (
-                f”{prefix}-dependencies.json”,
+                f"{prefix}-dependencies.json",
                 self.dependency_edges(),
             ),
             (
-                f”{prefix}-broken-references.json”,
+                f"{prefix}-broken-references.json",
                 self.broken_references(),
             ),
             (
-                f”{prefix}-unresolved-references.json”,
+                f"{prefix}-unresolved-references.json",
                 self.unresolved_references(),
             ),
             (
-                f”{prefix}-api-routes.json”,
+                f"{prefix}-api-routes.json",
                 [asdict(item) for item in self.routes],
             ),
             (
-                f”{prefix}-conflicts.json”,
+                f"{prefix}-conflicts.json",
                 [asdict(item) for item in self.conflicts],
             ),
             (
-                f”{prefix}-findings.json”,
+                f"{prefix}-findings.json",
                 [asdict(item) for item in self.findings],
             ),
             (
-                f”{prefix}-html-suggestions.json”,
+                f"{prefix}-html-suggestions.json",
                 proposals,
             ),
         ]
@@ -1328,19 +1328,19 @@ class RepositoryConnectorExtra:
 
         csv_reports = [
             (
-                f”{prefix}-inventory.csv”,
+                f"{prefix}-inventory.csv",
                 [asdict(item) for item in self.inventory],
             ),
             (
-                f”{prefix}-references.csv”,
+                f"{prefix}-references.csv",
                 [asdict(item) for item in self.references],
             ),
             (
-                f”{prefix}-api-routes.csv”,
+                f"{prefix}-api-routes.csv",
                 [asdict(item) for item in self.routes],
             ),
             (
-                f”{prefix}-conflicts.csv”,
+                f"{prefix}-conflicts.csv",
                 [asdict(item) for item in self.conflicts],
             ),
         ]
@@ -1358,17 +1358,17 @@ class RepositoryConnectorExtra:
 
     def has_strict_failures(self) -> bool:
         broken = any(
-            item.status == “broken”
+            item.status == "broken"
             for item in self.references
         )
 
         invalid = any(
-            item.status == “unsafe-or-invalid”
+            item.status == "unsafe-or-invalid"
             for item in self.references
         )
 
         errors = any(
-            item.severity == “error”
+            item.severity == "error"
             for item in self.findings
         )
 
@@ -1381,58 +1381,58 @@ class RepositoryConnectorExtra:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=“Extended read-only MedOrbits repository scanner.”
+        description="Extended read-only MedOrbits repository scanner."
     )
 
     parser.add_argument(
-        “—root”,
+        "—root",
         type=Path,
         default=Path.cwd(),
-        help=“Repository root.”,
+        help="Repository root.",
     )
 
     parser.add_argument(
-        “—dry-run”,
-        action=“store_true”,
-        help=“Scan without writing reports.”,
+        "—dry-run",
+        action="store_true",
+        help="Scan without writing reports.",
     )
 
     parser.add_argument(
-        “—include-hidden”,
-        action=“store_true”,
-        help=“Include hidden files and directories.”,
+        "—include-hidden",
+        action="store_true",
+        help="Include hidden files and directories.",
     )
 
     parser.add_argument(
-        “—show-conflicts”,
-        action=“store_true”,
-        help=“Scan files for Git conflict markers.”,
+        "—show-conflicts",
+        action="store_true",
+        help="Scan files for Git conflict markers.",
     )
 
     parser.add_argument(
-        “—max-links”,
+        "—max-links",
         type=int,
         default=10000,
-        help=“Maximum references to collect.”,
+        help="Maximum references to collect.",
     )
 
     parser.add_argument(
-        “—max-file-mb”,
+        "—max-file-mb",
         type=int,
         default=MAX_FILE_MB_DEFAULT,
-        help=“Maximum file size to read, in MiB.”,
+        help="Maximum file size to read, in MiB.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Return exit code 1 when broken references are found.”,
+        "—strict",
+        action="store_true",
+        help="Return exit code 1 when broken references are found.",
     )
 
     parser.add_argument(
-        “—json-summary”,
-        action=“store_true”,
-        help=“Print the machine-readable summary to stdout.”,
+        "—json-summary",
+        action="store_true",
+        help="Print the machine-readable summary to stdout.",
     )
 
     return parser.parse_args()
@@ -1442,18 +1442,18 @@ def main() -> int:
     args = parse_args()
 
     if args.max_links < 1:
-        print(“ERROR: —max-links must be at least 1.”, file=sys.stderr)
+        print("ERROR: —max-links must be at least 1.", file=sys.stderr)
         return 2
 
     if args.max_file_mb < 1:
-        print(“ERROR: —max-file-mb must be at least 1.”, file=sys.stderr)
+        print("ERROR: —max-file-mb must be at least 1.", file=sys.stderr)
         return 2
 
     try:
         root = args.root.expanduser().resolve(strict=True)
 
         if not root.is_dir():
-            raise ValueError(“Repository root must be a directory.”)
+            raise ValueError("Repository root must be a directory.")
 
         connector = RepositoryConnectorExtra(
             root=root,
@@ -1476,52 +1476,52 @@ def main() -> int:
                 )
             )
         else:
-            print(“\nMedOrbits Extra Connector”)
-            print(“=“ * 45)
-            print(f”Repository:       {root}”)
-            print(f”Files discovered: {summary[‘files_discovered’]}”)
-            print(f”Files scanned:    {summary[‘files_scanned’]}”)
-            print(f”Files skipped:    {summary[‘files_skipped’]}”)
-            print(f”References:       {summary[‘references’]}”)
-            print(f”Broken references:{summary[‘broken_references’]:>5}”)
-            print(f”API routes:       {summary[‘api_routes’]}”)
-            print(f”Conflict markers: {summary[‘conflict_markers’]}”)
-            print(f”Findings:         {summary[‘findings’]}”)
+            print("\nMedOrbits Extra Connector")
+            print("=" * 45)
+            print(f"Repository:       {root}")
+            print(f"Files discovered: {summary['files_discovered']}")
+            print(f"Files scanned:    {summary['files_scanned']}")
+            print(f"Files skipped:    {summary['files_skipped']}")
+            print(f"References:       {summary['references']}")
+            print(f"Broken references:{summary['broken_references']:>5}")
+            print(f"API routes:       {summary['api_routes']}")
+            print(f"Conflict markers: {summary['conflict_markers']}")
+            print(f"Findings:         {summary['findings']}")
 
         if args.dry_run:
-            print(“\nDRY-RUN: No reports or source files were written.”)
+            print("\nDRY-RUN: No reports or source files were written.")
 
         else:
             reports = connector.write_reports()
 
             print(
-                f”\nReports generated: {len(reports)}”
+                f"\nReports generated: {len(reports)}"
             )
 
             print(
-                “Report directory: “
-                f”{root / REPORT_DIRECTORY}”
+                "Report directory: "
+                f"{root / REPORT_DIRECTORY}"
             )
 
         if args.strict and connector.has_strict_failures():
             print(
-                “\nSTRICT CHECK FAILED: “
-                “Broken references or errors were detected.”
+                "\nSTRICT CHECK FAILED: "
+                "Broken references or errors were detected."
             )
             return 1
 
-        print(“\nConnector completed.”)
-        print(“Repository source files were not modified.”)
+        print("\nConnector completed.")
+        print("Repository source files were not modified.")
 
         return 0
 
     except (OSError, ValueError, RuntimeError) as exc:
         print(
-            f”ERROR: Repository connector failed: {exc}”,
+            f"ERROR: Repository connector failed: {exc}",
             file=sys.stderr,
         )
         return 1
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())

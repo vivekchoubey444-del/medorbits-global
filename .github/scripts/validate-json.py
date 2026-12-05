@@ -181,7 +181,7 @@ def reject_symlink_components(path: Path) -> None:
         except FileNotFoundError:
             break
 
-        if metadata.is_symlink():
+        if current.is_symlink():
             raise ValueError(
                 f"Symbolic link is not permitted: {relative_path(current)}"
             )
@@ -215,12 +215,10 @@ def validate_regular_file(
 
         absolute = ensure_inside_repository(path)
 
-        metadata = absolute.lstat()
-
-        if metadata.is_symlink():
+        if absolute.is_symlink():
             return False, "Symbolic link skipped"
 
-        if not metadata.is_file():
+        if not absolute.is_file():
             return False, "Not a regular file"
 
         if absolute.suffix.lower() != ".json":

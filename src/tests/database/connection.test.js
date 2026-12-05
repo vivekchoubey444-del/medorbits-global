@@ -43,7 +43,7 @@ const IS_PRODUCTION =
   String(process.env.NODE_ENV || '').trim().toLowerCase() ===
   'production';
 
-const DATABASE_URL=mongodb://user:password@localhost:27017/testdb
+const DATABASE_URL = String(
   process.env.TEST_DATABASE_URL || '',
 ).trim();
 

@@ -13,7 +13,6 @@ Thumbs.db
 node_modules/
 npm-debug.log
 *.tgz
-package-lock.json
 
 # Python
 __pycache__/

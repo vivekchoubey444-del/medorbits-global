@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-“””
+"""
 MedOrbits Repository-Wide Page Design Synchronizer
 ==================================================
 
@@ -36,7 +36,7 @@ Examples:
     python tools/sync_pages_from_reference.py —apply —replace-assets
     python tools/sync_pages_from_reference.py —apply —create-scaffold
     python tools/sync_pages_from_reference.py —strict
-“””
+"""
 
 from __future__ import annotations
 
@@ -58,76 +58,76 @@ try:
     from bs4 import BeautifulSoup, Tag
 except ImportError:
     print(
-        “ERROR: beautifulsoup4 is required.\n”
-        ‘Install with: python -m pip install “beautifulsoup4>=4.12.3”’,
+        "ERROR: beautifulsoup4 is required.\n"
+        'Install with: python -m pip install "beautifulsoup4>=4.12.3"',
         file=sys.stderr,
     )
     raise SystemExit(2)
 
 
-VERSION = “3.2.0”
+VERSION = "3.2.0"
 
 MAX_HTML_SIZE = 10 * 1024 * 1024
 MAX_ASSET_SIZE = 25 * 1024 * 1024
 MAX_REPORT_SIZE = 20 * 1024 * 1024
 
-MANAGED_ATTRIBUTE = “data-mo-reference-sync”
-MANAGED_VALUE = “managed”
+MANAGED_ATTRIBUTE = "data-mo-reference-sync"
+MANAGED_VALUE = "managed"
 
 EXCLUDED_DIRS = {
-    “.git”,
-    “.hg”,
-    “.svn”,
-    “.venv”,
-    “venv”,
-    “node_modules”,
-    “vendor”,
-    “__pycache__”,
-    “.next”,
-    “.nuxt”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “playwright-report”,
-    “test-results”,
-    “.medorbits-backups”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “.tox”,
-    “.cache”,
-    “.turbo”,
+    ".git",
+    ".hg",
+    ".svn",
+    ".venv",
+    "venv",
+    "node_modules",
+    "vendor",
+    "__pycache__",
+    ".next",
+    ".nuxt",
+    "dist",
+    "build",
+    "coverage",
+    "playwright-report",
+    "test-results",
+    ".medorbits-backups",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".tox",
+    ".cache",
+    ".turbo",
 }
 
 TEMPLATE_DIRS = {
-    “template”,
-    “templates”,
-    “_template”,
-    “_templates”,
-    “html-templates”,
-    “page-templates”,
+    "template",
+    "templates",
+    "_template",
+    "_templates",
+    "html-templates",
+    "page-templates",
 }
 
 TEMPLATE_FILES = {
-    “template.html”,
-    “template.htm”,
-    “base.html”,
-    “base.htm”,
-    “layout.html”,
-    “layout.htm”,
-    “master.html”,
-    “master.htm”,
+    "template.html",
+    "template.htm",
+    "base.html",
+    "base.htm",
+    "layout.html",
+    "layout.htm",
+    "master.html",
+    "master.htm",
 }
 
-HTML_SUFFIXES = {“.html”, “.htm”}
-CSS_SUFFIXES = {“.css”}
-JS_SUFFIXES = {“.js”, “.mjs”}
+HTML_SUFFIXES = {".html", ".htm"}
+CSS_SUFFIXES = {".css"}
+JS_SUFFIXES = {".js", ".mjs"}
 
-DEFAULT_REPORT = Path(“reports/page-reference-sync-report.json”)
-DEFAULT_SCAFFOLD_CSS = Path(“assets/css/reference-sync.css”)
-DEFAULT_SCAFFOLD_JS = Path(“assets/js/reference-sync.js”)
+DEFAULT_REPORT = Path("reports/page-reference-sync-report.json")
+DEFAULT_SCAFFOLD_CSS = Path("assets/css/reference-sync.css")
+DEFAULT_SCAFFOLD_JS = Path("assets/js/reference-sync.js")
 
-SCAFFOLD_CSS = “””/*
+SCAFFOLD_CSS = """/*
  * MedOrbits reference synchronization helper.
  * Optional shared helper layer.
  * Does not replace existing page stylesheets.
@@ -179,45 +179,45 @@ button {
         scroll-behavior: auto !important;
     }
 }
-“””
+"""
 
-SCAFFOLD_JS = “””/*
+SCAFFOLD_JS = """/*
  * MedOrbits reference synchronization helper.
  * Optional shared behavior.
  * Does not replace page-specific JavaScript.
  */
 
 (() => {
-    “use strict”;
+    "use strict";
 
     const root = document.documentElement;
 
-    if (root.dataset.moReferenceSync === “true”) {
+    if (root.dataset.moReferenceSync === "true") {
         return;
     }
 
-    root.dataset.moReferenceSync = “true”;
+    root.dataset.moReferenceSync = "true";
 
     const motion = window.matchMedia(
-        “(prefers-reduced-motion: reduce)”
+        "(prefers-reduced-motion: reduce)"
     );
 
     const updateMotion = (event) => {
         root.classList.toggle(
-            “mo-reduced-motion”,
+            "mo-reduced-motion",
             event.matches
         );
     };
 
     updateMotion(motion);
 
-    if (typeof motion.addEventListener === “function”) {
-        motion.addEventListener(“change”, updateMotion);
-    } else if (typeof motion.addListener === “function”) {
+    if (typeof motion.addEventListener === "function") {
+        motion.addEventListener("change", updateMotion);
+    } else if (typeof motion.addListener === "function") {
         motion.addListener(updateMotion);
     }
 })();
-“””
+"""
 
 
 @dataclass
@@ -272,7 +272,7 @@ def relative(root: Path, path: Path) -> str:
 
 
 def lexical_absolute(path: Path, base: Path | None = None) -> Path:
-    “””Normalize a path without resolving symlinks.”””
+    """Normalize a path without resolving symlinks."""
     if not path.is_absolute():
         path = (base or Path.cwd()) / path
 
@@ -280,7 +280,7 @@ def lexical_absolute(path: Path, base: Path | None = None) -> Path:
 
 
 def is_within(path: Path, root: Path) -> bool:
-    “””Check lexical containment without following symlinks.”””
+    """Check lexical containment without following symlinks."""
     try:
         lexical_absolute(path).relative_to(lexical_absolute(root))
         return True
@@ -294,8 +294,8 @@ def is_template_file(path: Path) -> bool:
 
     return (
         name in TEMPLATE_FILES
-        or stem in {“template”, “base”, “layout”, “master”}
-        or stem.endswith((“.template”, “.tmpl”, “.layout”))
+        or stem in {"template", "base", "layout", "master"}
+        or stem.endswith((".template", ".tmpl", ".layout"))
     )
 
 
@@ -310,12 +310,12 @@ def safe_path(
     root: Path,
     allow_missing: bool = True,
 ) -> bool:
-    “””
+    """
     Reject paths outside root and any existing symlink component.
 
     The path is deliberately not resolved before inspecting its components.
     Resolving first could hide a symlink in the original path.
-    “””
+    """
     root = root.resolve()
     absolute = lexical_absolute(path)
 
@@ -345,22 +345,22 @@ def safe_path(
 
 
 def read_regular_file(path: Path, max_size: int) -> bytes:
-    “””Read a bounded regular file and reject a symlink at the final path.”””
+    """Read a bounded regular file and reject a symlink at the final path."""
     info = path.lstat()
 
     if stat.S_ISLNK(info.st_mode):
-        raise OSError(“Symlinked files are not permitted.”)
+        raise OSError("Symlinked files are not permitted.")
 
     if not stat.S_ISREG(info.st_mode):
-        raise OSError(“Path is not a regular file.”)
+        raise OSError("Path is not a regular file.")
 
     if info.st_size > max_size:
-        raise OSError(f”File exceeds size limit of {max_size} bytes.”)
+        raise OSError(f"File exceeds size limit of {max_size} bytes.")
 
     data = path.read_bytes()
 
     if len(data) > max_size:
-        raise OSError(f”File exceeds size limit of {max_size} bytes.”)
+        raise OSError(f"File exceeds size limit of {max_size} bytes.")
 
     return data
 
@@ -371,20 +371,20 @@ def resolve_repo_input(
     *,
     must_exist: bool,
 ) -> Path:
-    “””
+    """
     Convert a user-supplied path to a repository path.
 
     Check the lexical path for symlinks before resolving it.
-    “””
+    """
     candidate = lexical_absolute(supplied, root)
 
     if not safe_path(candidate, root, allow_missing=not must_exist):
         raise ValueError(
-            f”Path is outside the repository or contains a symlink: {supplied}”
+            f"Path is outside the repository or contains a symlink: {supplied}"
         )
 
     if must_exist and not candidate.exists():
-        raise FileNotFoundError(f”Path does not exist: {supplied}”)
+        raise FileNotFoundError(f"Path does not exist: {supplied}")
 
     return candidate
 
@@ -477,14 +477,14 @@ def local_candidate(
     reference_page: Path,
     root: Path,
 ) -> Path | None:
-    “””
+    """
     Resolve a local asset lexically and reject traversal or symlinks.
-    “””
-    if “\\” in raw_path:
+    """
+    if "\\" in raw_path:
         return None
 
-    if raw_path.startswith(“/“):
-        candidate = root / raw_path.lstrip(“/“)
+    if raw_path.startswith("/"):
+        candidate = root / raw_path.lstrip("/")
     else:
         candidate = reference_page.parent / raw_path
 
@@ -513,10 +513,10 @@ def resolve_reference_asset(
     parsed = urlsplit(url)
     scheme = parsed.scheme.lower()
 
-    if scheme in {“data”, “blob”, “javascript”, “mailto”, “tel”}:
+    if scheme in {"data", "blob", "javascript", "mailto", "tel"}:
         return None
 
-    if scheme in {“http”, “https”} or parsed.netloc:
+    if scheme in {"http", "https"} or parsed.netloc:
         return AssetReference(
             kind=kind,
             source_url=url,
@@ -537,7 +537,7 @@ def resolve_reference_asset(
     if candidate is None:
         return None
 
-    allowed_suffixes = CSS_SUFFIXES if kind == “css” else JS_SUFFIXES
+    allowed_suffixes = CSS_SUFFIXES if kind == "css" else JS_SUFFIXES
 
     if candidate.suffix.lower() not in allowed_suffixes:
         return None
@@ -557,11 +557,11 @@ def read_reference_pages(
 ) -> tuple[list[AssetReference], list[dict[str, str]]]:
     if not reference_dir.is_dir():
         raise FileNotFoundError(
-            f”Reference directory does not exist: {reference_dir}”
+            f"Reference directory does not exist: {reference_dir}"
         )
 
     if not safe_path(reference_dir, root, allow_missing=False):
-        raise RuntimeError(“Reference directory contains an unsafe path.”)
+        raise RuntimeError("Reference directory contains an unsafe path.")
 
     pages: list[Path] = []
     diagnostics: list[dict[str, str]] = []
@@ -599,80 +599,80 @@ def read_reference_pages(
     pages.sort(key=lambda item: relative(root, item).casefold())
 
     if not pages:
-        raise RuntimeError(“No eligible HTML reference pages were found.”)
+        raise RuntimeError("No eligible HTML reference pages were found.")
 
     references: list[AssetReference] = []
 
     for page in pages:
         try:
             data = read_regular_file(page, MAX_HTML_SIZE)
-            raw = data.decode(“utf-8-sig”)
+            raw = data.decode("utf-8-sig")
         except (OSError, UnicodeError) as exc:
             diagnostics.append({
-                “page”: relative(root, page),
-                “severity”: “error”,
-                “message”: f”Cannot read reference HTML: {exc}”,
+                "page": relative(root, page),
+                "severity": "error",
+                "message": f"Cannot read reference HTML: {exc}",
             })
             continue
 
-        soup = BeautifulSoup(raw, “html.parser”)
+        soup = BeautifulSoup(raw, "html.parser")
 
-        for link in soup.find_all(“link”, href=True):
-            rel = link.get(“rel”, [])
+        for link in soup.find_all("link", href=True):
+            rel = link.get("rel", [])
 
             if isinstance(rel, str):
                 rel = rel.split()
 
             rel_values = {str(value).lower() for value in rel}
 
-            if “stylesheet” not in rel_values:
+            if "stylesheet" not in rel_values:
                 continue
 
             ref = resolve_reference_asset(
-                str(link.get(“href”, “”)),
+                str(link.get("href", "")),
                 page,
                 root,
-                “css”,
+                "css",
             )
 
             if ref is None:
                 continue
 
-            ref.integrity = link.get(“integrity”)
-            ref.crossorigin = link.get(“crossorigin”)
-            ref.media = link.get(“media”)
-            ref.referrerpolicy = link.get(“referrerpolicy”)
+            ref.integrity = link.get("integrity")
+            ref.crossorigin = link.get("crossorigin")
+            ref.media = link.get("media")
+            ref.referrerpolicy = link.get("referrerpolicy")
 
             references.append(ref)
 
-        for script in soup.find_all(“script”, src=True):
-            script_type = str(script.get(“type”, “”)).strip().lower()
+        for script in soup.find_all("script", src=True):
+            script_type = str(script.get("type", "")).strip().lower()
 
             if script_type in {
-                “importmap”,
-                “application/json”,
-                “application/ld+json”,
-                “text/template”,
-                “text/x-template”,
+                "importmap",
+                "application/json",
+                "application/ld+json",
+                "text/template",
+                "text/x-template",
             }:
                 continue
 
             ref = resolve_reference_asset(
-                str(script.get(“src”, “”)),
+                str(script.get("src", "")),
                 page,
                 root,
-                “js”,
+                "js",
             )
 
             if ref is None:
                 continue
 
-            ref.integrity = script.get(“integrity”)
-            ref.crossorigin = script.get(“crossorigin”)
-            ref.script_type = script.get(“type”)
-            ref.referrerpolicy = script.get(“referrerpolicy”)
-            ref.defer = script.has_attr(“defer”)
-            ref.async_attr = script.has_attr(“async”)
+            ref.integrity = script.get("integrity")
+            ref.crossorigin = script.get("crossorigin")
+            ref.script_type = script.get("type")
+            ref.referrerpolicy = script.get("referrerpolicy")
+            ref.defer = script.has_attr("defer")
+            ref.async_attr = script.has_attr("async")
 
             references.append(ref)
 
@@ -701,9 +701,9 @@ def read_reference_pages(
 
     if not unique:
         diagnostics.append({
-            “page”: relative(root, reference_dir),
-            “severity”: “warning”,
-            “message”: “No eligible CSS or JavaScript references were found.”,
+            "page": relative(root, reference_dir),
+            "severity": "warning",
+            "message": "No eligible CSS or JavaScript references were found.",
         })
 
     return unique, diagnostics
@@ -714,26 +714,26 @@ def read_reference_pages(
 # =============================================================================
 
 def ensure_html_structure(soup: BeautifulSoup) -> tuple[Tag, Tag]:
-    html = soup.find(“html”)
+    html = soup.find("html")
 
     if html is None:
-        html = soup.new_tag(“html”)
+        html = soup.new_tag("html")
 
         for child in list(soup.contents):
             html.append(child.extract())
 
         soup.append(html)
 
-    head = html.find(“head”, recursive=False)
+    head = html.find("head", recursive=False)
 
     if head is None:
-        head = soup.new_tag(“head”)
+        head = soup.new_tag("head")
         html.insert(0, head)
 
-    body = html.find(“body”, recursive=False)
+    body = html.find("body", recursive=False)
 
     if body is None:
-        body = soup.new_tag(“body”)
+        body = soup.new_tag("body")
 
         for child in list(html.contents):
             if child is not head:
@@ -757,16 +757,16 @@ def local_url_for_target(
     relative_url = os.path.relpath(
         asset,
         start=target.parent,
-    ).replace(os.sep, “/“)
+    ).replace(os.sep, "/")
 
-    if not relative_url.startswith((“.”, “/“)):
-        relative_url = “./“ + relative_url
+    if not relative_url.startswith((".", "/")):
+        relative_url = "./" + relative_url
 
     parsed = urlsplit(ref.source_url)
 
     return urlunsplit((
-        “”,
-        “”,
+        "",
+        "",
         relative_url,
         parsed.query,
         parsed.fragment,
@@ -828,11 +828,11 @@ def remove_managed_tags(soup: BeautifulSoup, kind: str) -> int:
     for tag in list(
         soup.find_all(attrs={MANAGED_ATTRIBUTE: MANAGED_VALUE})
     ):
-        if kind == “css” and tag.name == “link”:
+        if kind == "css" and tag.name == "link":
             tag.extract()
             removed += 1
 
-        elif kind == “js” and tag.name == “script”:
+        elif kind == "js" and tag.name == "script":
             tag.extract()
             removed += 1
 
@@ -840,12 +840,12 @@ def remove_managed_tags(soup: BeautifulSoup, kind: str) -> int:
 
 
 def is_stylesheet(tag: Tag) -> bool:
-    rel = tag.get(“rel”, [])
+    rel = tag.get("rel", [])
 
     if isinstance(rel, str):
         rel = rel.split()
 
-    return “stylesheet” in {
+    return "stylesheet" in {
         str(value).lower() for value in rel
     }
 
@@ -862,8 +862,8 @@ def inject_references(
     removed = 0
 
     if replace_assets:
-        removed += remove_managed_tags(soup, “css”)
-        removed += remove_managed_tags(soup, “js”)
+        removed += remove_managed_tags(soup, "css")
+        removed += remove_managed_tags(soup, "js")
 
     added = 0
     pending_scripts: list[Tag] = []
@@ -871,33 +871,33 @@ def inject_references(
     for ref in refs:
         url = local_url_for_target(ref, target, root)
 
-        if ref.kind == “css”:
+        if ref.kind == "css":
             existing = any(
                 is_stylesheet(link)
                 and same_asset_url(
-                    str(link.get(“href”, “”)),
+                    str(link.get("href", "")),
                     url,
                     target,
                     root,
                 )
-                for link in soup.find_all(“link”, href=True)
+                for link in soup.find_all("link", href=True)
             )
 
             if existing:
                 continue
 
             tag = soup.new_tag(
-                “link”,
-                rel=“stylesheet”,
+                "link",
+                rel="stylesheet",
                 href=url,
             )
             tag[MANAGED_ATTRIBUTE] = MANAGED_VALUE
 
             for attribute in (
-                “integrity”,
-                “crossorigin”,
-                “media”,
-                “referrerpolicy”,
+                "integrity",
+                "crossorigin",
+                "media",
+                "referrerpolicy",
             ):
                 value = getattr(ref, attribute)
 
@@ -907,30 +907,30 @@ def inject_references(
             head.append(tag)
             added += 1
 
-        elif ref.kind == “js”:
+        elif ref.kind == "js":
             existing = any(
                 same_asset_url(
-                    str(script.get(“src”, “”)),
+                    str(script.get("src", "")),
                     url,
                     target,
                     root,
                 )
-                for script in soup.find_all(“script”, src=True)
+                for script in soup.find_all("script", src=True)
             )
 
             if existing:
                 continue
 
-            tag = soup.new_tag(“script”, src=url)
+            tag = soup.new_tag("script", src=url)
             tag[MANAGED_ATTRIBUTE] = MANAGED_VALUE
 
             if ref.script_type:
-                tag[“type”] = ref.script_type
+                tag["type"] = ref.script_type
 
             for attribute in (
-                “integrity”,
-                “crossorigin”,
-                “referrerpolicy”,
+                "integrity",
+                "crossorigin",
+                "referrerpolicy",
             ):
                 value = getattr(ref, attribute)
 
@@ -938,19 +938,19 @@ def inject_references(
                     tag[attribute] = value
 
             if ref.defer:
-                tag[“defer”] = True
+                tag["defer"] = True
 
             if ref.async_attr:
-                tag[“async”] = True
+                tag["async"] = True
 
             # Local classic scripts default to defer to avoid blocking parsing.
             if (
                 not ref.external
                 and not ref.defer
                 and not ref.async_attr
-                and ref.script_type != “module”
+                and ref.script_type != "module"
             ):
-                tag[“defer”] = True
+                tag["defer"] = True
 
             pending_scripts.append(tag)
 
@@ -995,7 +995,7 @@ def validate_local_assets(
                 continue
 
             if info.st_size > MAX_ASSET_SIZE:
-                unsafe.add(ref.local_path + “ (exceeds size limit)”)
+                unsafe.add(ref.local_path + " (exceeds size limit)")
 
         except OSError:
             unsafe.add(ref.local_path)
@@ -1009,12 +1009,12 @@ def validate_local_assets(
 
 def create_parent_directories(path: Path, root: Path) -> None:
     if not safe_path(path.parent, root, allow_missing=True):
-        raise OSError(“Destination parent contains an unsafe path.”)
+        raise OSError("Destination parent contains an unsafe path.")
 
     path.parent.mkdir(parents=True, exist_ok=True)
 
     if not safe_path(path.parent, root, allow_missing=False):
-        raise OSError(“Destination parent became unsafe.”)
+        raise OSError("Destination parent became unsafe.")
 
 
 def write_atomic(
@@ -1024,34 +1024,34 @@ def write_atomic(
     mode: int | None = None,
     overwrite: bool = True,
 ) -> None:
-    “””
+    """
     Write through a same-directory temporary file.
 
     overwrite=False uses an exclusive hard-link installation so an existing
     destination is not replaced.
-    “””
+    """
     if not safe_path(path, root, allow_missing=True):
         raise OSError(
-            “Destination is outside the repository or contains a symlink.”
+            "Destination is outside the repository or contains a symlink."
         )
 
     create_parent_directories(path, root)
 
     if path.is_symlink():
-        raise OSError(“Refusing to write through a symlink.”)
+        raise OSError("Refusing to write through a symlink.")
 
     if not overwrite and path.exists():
         raise FileExistsError(path)
 
     fd, temporary_name = tempfile.mkstemp(
-        prefix=f”.{path.name}.”,
-        suffix=“.tmp”,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
         dir=path.parent,
     )
     temporary = Path(temporary_name)
 
     try:
-        with os.fdopen(fd, “wb”) as stream:
+        with os.fdopen(fd, "wb") as stream:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
@@ -1062,7 +1062,7 @@ def write_atomic(
         if overwrite:
             if not safe_path(path, root, allow_missing=True):
                 raise OSError(
-                    “Destination became unsafe before replacement.”
+                    "Destination became unsafe before replacement."
                 )
 
             os.replace(temporary, path)
@@ -1087,21 +1087,21 @@ def backup_file(
     destination = backup_root / relative_path
 
     if not safe_path(destination, root, allow_missing=True):
-        raise OSError(“Backup destination contains an unsafe path.”)
+        raise OSError("Backup destination contains an unsafe path.")
 
     create_parent_directories(destination, root)
 
     if destination.exists() or destination.is_symlink():
         timestamp = datetime.now(timezone.utc).strftime(
-            “%Y%m%dT%H%M%S%fZ”
+            "%Y%m%dT%H%M%S%fZ"
         )
         destination = destination.with_name(
-            destination.name + f”.{timestamp}.bak”
+            destination.name + f".{timestamp}.bak"
         )
 
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(
-            f”Backup destination already exists: {destination}”
+            f"Backup destination already exists: {destination}"
         )
 
     source_data = read_regular_file(path, MAX_HTML_SIZE)
@@ -1131,22 +1131,22 @@ def sync_page(
 ) -> PageResult:
     result = PageResult(
         path=relative(root, path),
-        status=“skipped”,
+        status="skipped",
     )
 
     try:
         original_bytes = read_regular_file(path, MAX_HTML_SIZE)
-        original = original_bytes.decode(“utf-8-sig”)
+        original = original_bytes.decode("utf-8-sig")
 
     except (OSError, UnicodeError) as exc:
-        result.status = “failed”
-        result.reason = f”Cannot read HTML: {exc}”
+        result.status = "failed"
+        result.reason = f"Cannot read HTML: {exc}"
         return result
 
     result.before_sha256 = sha256(original_bytes)
 
     try:
-        soup = BeautifulSoup(original, “html.parser”)
+        soup = BeautifulSoup(original, "html.parser")
 
         added, removed = inject_references(
             soup,
@@ -1156,12 +1156,12 @@ def sync_page(
             replace_assets,
         )
 
-        updated_bytes = str(soup).encode(“utf-8”)
+        updated_bytes = str(soup).encode("utf-8")
 
     except Exception as exc:
-        result.status = “failed”
+        result.status = "failed"
         result.reason = (
-            f”HTML processing failed: {type(exc).__name__}: {exc}”
+            f"HTML processing failed: {type(exc).__name__}: {exc}"
         )
         return result
 
@@ -1170,26 +1170,26 @@ def sync_page(
     result.after_sha256 = sha256(updated_bytes)
 
     if updated_bytes == original_bytes:
-        result.status = “unchanged”
-        result.reason = “No changes required.”
+        result.status = "unchanged"
+        result.reason = "No changes required."
         return result
 
     if not apply:
-        result.status = “dry-run”
-        result.reason = “Changes planned; no page file written.”
+        result.status = "dry-run"
+        result.reason = "Changes planned; no page file written."
         return result
 
     backup_path: Path | None = None
 
     try:
         if not safe_path(path, root, allow_missing=False):
-            raise OSError(“Target path became unsafe.”)
+            raise OSError("Target path became unsafe.")
 
         current_bytes = read_regular_file(path, MAX_HTML_SIZE)
 
         if sha256(current_bytes) != result.before_sha256:
             raise RuntimeError(
-                “Page changed during synchronization; refusing replacement.”
+                "Page changed during synchronization; refusing replacement."
             )
 
         original_mode = path.stat().st_mode
@@ -1205,16 +1205,16 @@ def sync_page(
             overwrite=True,
         )
 
-        result.status = “updated”
-        result.reason = “HTML references synchronized.”
+        result.status = "updated"
+        result.reason = "HTML references synchronized."
 
         if backup_path:
             result.backup = relative(root, backup_path)
 
     except Exception as exc:
-        result.status = “failed”
+        result.status = "failed"
         result.reason = (
-            f”Could not save page: {type(exc).__name__}: {exc}”
+            f"Could not save page: {type(exc).__name__}: {exc}"
         )
 
     return result
@@ -1240,55 +1240,55 @@ def create_scaffold_assets(
 
         if not safe_path(path, root, allow_missing=True):
             outcomes.append({
-                “path”: relative_path.as_posix(),
-                “status”: “rejected”,
-                “reason”: “Destination contains an unsafe path.”,
+                "path": relative_path.as_posix(),
+                "status": "rejected",
+                "reason": "Destination contains an unsafe path.",
             })
             continue
 
         if path.exists() or path.is_symlink():
             outcomes.append({
-                “path”: relative_path.as_posix(),
-                “status”: “existing”,
-                “reason”: “Existing file preserved.”,
+                "path": relative_path.as_posix(),
+                "status": "existing",
+                "reason": "Existing file preserved.",
             })
             continue
 
         if not apply:
             outcomes.append({
-                “path”: relative_path.as_posix(),
-                “status”: “planned”,
-                “reason”: “Would create optional scaffold file.”,
+                "path": relative_path.as_posix(),
+                "status": "planned",
+                "reason": "Would create optional scaffold file.",
             })
             continue
 
         try:
             write_atomic(
                 path,
-                content.encode(“utf-8”),
+                content.encode("utf-8"),
                 root,
                 mode=0o644,
                 overwrite=False,
             )
 
             outcomes.append({
-                “path”: relative_path.as_posix(),
-                “status”: “created”,
-                “reason”: “Scaffold file created.”,
+                "path": relative_path.as_posix(),
+                "status": "created",
+                "reason": "Scaffold file created.",
             })
 
         except FileExistsError:
             outcomes.append({
-                “path”: relative_path.as_posix(),
-                “status”: “existing”,
-                “reason”: “File appeared during creation; preserved.”,
+                "path": relative_path.as_posix(),
+                "status": "existing",
+                "reason": "File appeared during creation; preserved.",
             })
 
         except OSError as exc:
             outcomes.append({
-                “path”: relative_path.as_posix(),
-                “status”: “failed”,
-                “reason”: str(exc),
+                "path": relative_path.as_posix(),
+                "status": "failed",
+                "reason": str(exc),
             })
 
     return outcomes
@@ -1304,29 +1304,29 @@ def validate_report_destination(
     reference_dir: Path,
 ) -> str | None:
     if not is_within(report_path, root):
-        return “Report destination must be inside the repository.”
+        return "Report destination must be inside the repository."
 
     if not safe_path(report_path, root, allow_missing=True):
-        return “Report destination contains an unsafe path.”
+        return "Report destination contains an unsafe path."
 
     if report_path == reference_dir or is_within(report_path, reference_dir):
-        return “Report cannot be inside the reference directory.”
+        return "Report cannot be inside the reference directory."
 
-    if report_path.suffix.lower() != “.json”:
-        return “Report must use a .json extension.”
+    if report_path.suffix.lower() != ".json":
+        return "Report must use a .json extension."
 
     if report_path.exists():
         if report_path.is_symlink():
-            return “Report destination cannot be a symlink.”
+            return "Report destination cannot be a symlink."
 
         if not report_path.is_file():
-            return “Report destination must be a regular file.”
+            return "Report destination must be a regular file."
 
         try:
             if report_path.stat().st_size > MAX_REPORT_SIZE:
-                return “Existing report exceeds the report size limit.”
+                return "Existing report exceeds the report size limit."
         except OSError:
-            return “Existing report cannot be inspected.”
+            return "Existing report cannot be inspected."
 
     return None
 
@@ -1341,11 +1341,11 @@ def save_report(
             report,
             indent=2,
             ensure_ascii=False,
-        ) + “\n”
-    ).encode(“utf-8”)
+        ) + "\n"
+    ).encode("utf-8")
 
     if len(data) > MAX_REPORT_SIZE:
-        raise OSError(“Audit report exceeds the size limit.”)
+        raise OSError("Audit report exceeds the size limit.")
 
     write_atomic(
         report_path,
@@ -1363,75 +1363,75 @@ def save_report(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            “Synchronize shared CSS and JavaScript references “
-            “from reference HTML pages to eligible nested pages.”
+            "Synchronize shared CSS and JavaScript references "
+            "from reference HTML pages to eligible nested pages."
         )
     )
 
     parser.add_argument(
-        “—root”,
+        "—root",
         type=Path,
-        default=Path(“.”),
-        help=“Repository root.”,
+        default=Path("."),
+        help="Repository root.",
     )
 
     parser.add_argument(
-        “—reference”,
+        "—reference",
         type=Path,
-        default=Path(“pages”),
-        help=“Reference directory, relative to repository root by default.”,
+        default=Path("pages"),
+        help="Reference directory, relative to repository root by default.",
     )
 
     parser.add_argument(
-        “—apply”,
-        action=“store_true”,
-        help=“Write page changes. Default is dry-run.”,
+        "—apply",
+        action="store_true",
+        help="Write page changes. Default is dry-run.",
     )
 
     parser.add_argument(
-        “—backup”,
-        action=“store_true”,
-        help=“Back up changed pages before writing.”,
+        "—backup",
+        action="store_true",
+        help="Back up changed pages before writing.",
     )
 
     parser.add_argument(
-        “—replace-assets”,
-        action=“store_true”,
+        "—replace-assets",
+        action="store_true",
         help=(
-            “Replace only synchronizer-managed CSS/JS references. “
-            “Page-specific references are preserved.”
+            "Replace only synchronizer-managed CSS/JS references. "
+            "Page-specific references are preserved."
         ),
     )
 
     parser.add_argument(
-        “—create-scaffold”,
-        action=“store_true”,
-        help=“Create optional CSS/JS helper files if missing.”,
+        "—create-scaffold",
+        action="store_true",
+        help="Create optional CSS/JS helper files if missing.",
     )
 
     parser.add_argument(
-        “—report”,
+        "—report",
         type=Path,
         default=DEFAULT_REPORT,
-        help=“JSON report path, relative to repository root.”,
+        help="JSON report path, relative to repository root.",
     )
 
     parser.add_argument(
-        “—strict-missing-assets”,
-        action=“store_true”,
-        help=“Return failure when local reference assets are missing.”,
+        "—strict-missing-assets",
+        action="store_true",
+        help="Return failure when local reference assets are missing.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Return failure for missing assets, diagnostics, or page failures.”,
+        "—strict",
+        action="store_true",
+        help="Return failure for missing assets, diagnostics, or page failures.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”%(prog)s {VERSION}”,
+        "—version",
+        action="version",
+        version=f"%(prog)s {VERSION}",
     )
 
     return parser.parse_args()
@@ -1445,13 +1445,13 @@ def main() -> int:
 
     except (OSError, RuntimeError) as exc:
         print(
-            f”ERROR: Invalid repository root: {exc}”,
+            f"ERROR: Invalid repository root: {exc}",
             file=sys.stderr,
         )
         return 2
 
     if not root.is_dir():
-        print(“ERROR: —root must be a directory.”, file=sys.stderr)
+        print("ERROR: —root must be a directory.", file=sys.stderr)
         return 2
 
     try:
@@ -1462,7 +1462,7 @@ def main() -> int:
         )
 
         if not reference_dir.is_dir():
-            raise ValueError(“—reference must be a directory.”)
+            raise ValueError("—reference must be a directory.")
 
         report_path = resolve_repo_input(
             args.report.expanduser(),
@@ -1471,7 +1471,7 @@ def main() -> int:
         )
 
     except (OSError, ValueError) as exc:
-        print(f”ERROR: Invalid input path: {exc}”, file=sys.stderr)
+        print(f"ERROR: Invalid input path: {exc}", file=sys.stderr)
         return 2
 
     report_error = validate_report_destination(
@@ -1481,7 +1481,7 @@ def main() -> int:
     )
 
     if report_error:
-        print(f”ERROR: {report_error}”, file=sys.stderr)
+        print(f"ERROR: {report_error}", file=sys.stderr)
         return 2
 
     try:
@@ -1492,7 +1492,7 @@ def main() -> int:
 
     except (OSError, RuntimeError) as exc:
         print(
-            f”ERROR: Could not load reference pages: {exc}”,
+            f"ERROR: Could not load reference pages: {exc}",
             file=sys.stderr,
         )
         return 2
@@ -1501,44 +1501,44 @@ def main() -> int:
 
     if unsafe_assets:
         print(
-            “ERROR: Unsafe reference assets detected:”,
+            "ERROR: Unsafe reference assets detected:",
             file=sys.stderr,
         )
 
         for item in unsafe_assets:
-            print(f”  - {item}”, file=sys.stderr)
+            print(f"  - {item}", file=sys.stderr)
 
         return 2
 
     pages = discover_html(root, reference_dir, report_path)
 
-    print(f”MedOrbits Page Reference Synchronizer {VERSION}”)
-    print(f”Repository: {root}”)
-    print(f”Reference directory: {reference_dir}”)
-    print(f”Mode: {‘APPLY’ if args.apply else ‘DRY RUN’}”)
-    print(f”Reference assets discovered: {len(refs)}”)
-    print(f”Eligible target pages: {len(pages)}”)
-    print(f”Missing local reference assets: {len(missing_assets)}”)
+    print(f"MedOrbits Page Reference Synchronizer {VERSION}")
+    print(f"Repository: {root}")
+    print(f"Reference directory: {reference_dir}")
+    print(f"Mode: {'APPLY' if args.apply else 'DRY RUN'}")
+    print(f"Reference assets discovered: {len(refs)}")
+    print(f"Eligible target pages: {len(pages)}")
+    print(f"Missing local reference assets: {len(missing_assets)}")
 
     if args.replace_assets:
         print(
-            “Managed replacement enabled: only synchronizer-managed “
-            “references can be removed.”
+            "Managed replacement enabled: only synchronizer-managed "
+            "references can be removed."
         )
 
     for item in missing_assets:
-        print(f”WARNING: Missing local asset: {item}”)
+        print(f"WARNING: Missing local asset: {item}")
 
     for item in diagnostics:
         print(
-            f”{item[‘severity’].upper()}: “
-            f”{item[‘page’]}: {item[‘message’]}”
+            f"{item['severity'].upper()}: "
+            f"{item['page']}: {item['message']}"
         )
 
     print()
 
     results: list[PageResult] = []
-    backup_root = root / “.medorbits-backups”
+    backup_root = root / ".medorbits-backups"
 
     for index, page in enumerate(pages, start=1):
         result = sync_page(
@@ -1554,21 +1554,21 @@ def main() -> int:
         results.append(result)
 
         print(
-            f”[{index}/{len(pages)}] “
-            f”{result.status.upper():9} {result.path}”
+            f"[{index}/{len(pages)}] "
+            f"{result.status.upper():9} {result.path}"
         )
 
         if result.references_added or result.references_removed:
             print(
-                f”    Added: {result.references_added}; “
-                f”removed: {result.references_removed}”
+                f"    Added: {result.references_added}; "
+                f"removed: {result.references_removed}"
             )
 
         if result.reason:
-            print(f”    {result.reason}”)
+            print(f"    {result.reason}")
 
         if result.backup:
-            print(f”    Backup: {result.backup}”)
+            print(f"    Backup: {result.backup}")
 
     scaffold_results = (
         create_scaffold_assets(root, args.apply)
@@ -1578,49 +1578,49 @@ def main() -> int:
 
     for item in scaffold_results:
         print(
-            f”[{item[‘status’].upper()}] “
-            f”{item[‘path’]}: {item[‘reason’]}”
+            f"[{item['status'].upper()}] "
+            f"{item['path']}: {item['reason']}"
         )
 
     summary = {
-        “target_pages”: len(pages),
-        “updated”: sum(item.status == “updated” for item in results),
-        “dry_run”: sum(item.status == “dry-run” for item in results),
-        “unchanged”: sum(item.status == “unchanged” for item in results),
-        “skipped”: sum(item.status == “skipped” for item in results),
-        “failed”: sum(item.status == “failed” for item in results),
-        “missing_assets”: len(missing_assets),
-        “diagnostics”: len(diagnostics),
-        “scaffold_failures”: sum(
-            item[“status”] in {“failed”, “rejected”}
+        "target_pages": len(pages),
+        "updated": sum(item.status == "updated" for item in results),
+        "dry_run": sum(item.status == "dry-run" for item in results),
+        "unchanged": sum(item.status == "unchanged" for item in results),
+        "skipped": sum(item.status == "skipped" for item in results),
+        "failed": sum(item.status == "failed" for item in results),
+        "missing_assets": len(missing_assets),
+        "diagnostics": len(diagnostics),
+        "scaffold_failures": sum(
+            item["status"] in {"failed", "rejected"}
             for item in scaffold_results
         ),
     }
 
     report = {
-        “tool”: “MedOrbits Page Reference Synchronizer”,
-        “version”: VERSION,
-        “timestamp_utc”: utc_now(),
-        “repository_root”: str(root),
-        “reference_directory”: relative(root, reference_dir),
-        “mode”: “apply” if args.apply else “dry-run”,
-        “replace_assets”: args.replace_assets,
-        “backup_enabled”: args.backup,
-        “root_level_html_excluded”: True,
-        “reference_pages_modified”: False,
-        “existing_page_specific_assets_preserved”: True,
-        “managed_references_only_replaced”: True,
-        “limits”: {
-            “html_bytes”: MAX_HTML_SIZE,
-            “asset_bytes”: MAX_ASSET_SIZE,
-            “report_bytes”: MAX_REPORT_SIZE,
+        "tool": "MedOrbits Page Reference Synchronizer",
+        "version": VERSION,
+        "timestamp_utc": utc_now(),
+        "repository_root": str(root),
+        "reference_directory": relative(root, reference_dir),
+        "mode": "apply" if args.apply else "dry-run",
+        "replace_assets": args.replace_assets,
+        "backup_enabled": args.backup,
+        "root_level_html_excluded": True,
+        "reference_pages_modified": False,
+        "existing_page_specific_assets_preserved": True,
+        "managed_references_only_replaced": True,
+        "limits": {
+            "html_bytes": MAX_HTML_SIZE,
+            "asset_bytes": MAX_ASSET_SIZE,
+            "report_bytes": MAX_REPORT_SIZE,
         },
-        “reference_assets”: [asdict(item) for item in refs],
-        “missing_local_assets”: missing_assets,
-        “diagnostics”: diagnostics,
-        “scaffold_assets”: scaffold_results,
-        “summary”: summary,
-        “pages”: [asdict(item) for item in results],
+        "reference_assets": [asdict(item) for item in refs],
+        "missing_local_assets": missing_assets,
+        "diagnostics": diagnostics,
+        "scaffold_assets": scaffold_results,
+        "summary": summary,
+        "pages": [asdict(item) for item in results],
     }
 
     report_save_error: str | None = None
@@ -1628,32 +1628,32 @@ def main() -> int:
     if args.apply:
         try:
             save_report(report_path, report, root)
-            print(f”\nAudit report: {report_path}”)
+            print(f"\nAudit report: {report_path}")
 
         except (OSError, ValueError) as exc:
             report_save_error = str(exc)
             print(
-                f”ERROR: Could not save audit report: {exc}”,
+                f"ERROR: Could not save audit report: {exc}",
                 file=sys.stderr,
             )
 
     else:
         print(
-            “\nDry run completed. HTML pages and scaffold files “
-            “were not written.”
+            "\nDry run completed. HTML pages and scaffold files "
+            "were not written."
         )
-        print(f”Planned audit report: {report_path}”)
-        print(“Use —apply to write changes and persist the report.”)
+        print(f"Planned audit report: {report_path}")
+        print("Use —apply to write changes and persist the report.")
 
-    print(“\nSummary”)
-    print(“-“ * 44)
+    print("\nSummary")
+    print("-" * 44)
 
     for key, value in summary.items():
-        print(f”{key.replace(‘_’, ‘ ‘).title():22}: {value}”)
+        print(f"{key.replace('_', ' ').title():22}: {value}")
 
     failures = (
-        summary[“failed”]
-        + summary[“scaffold_failures”]
+        summary["failed"]
+        + summary["scaffold_failures"]
         + (1 if report_save_error else 0)
     )
 
@@ -1677,5 +1677,5 @@ def main() -> int:
     return 0
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())
