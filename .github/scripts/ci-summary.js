@@ -1,4 +1,3 @@
-
 #!/usr/bin/env node
 
 /**
@@ -6,7 +5,7 @@
  * MEDORBITS GLOBAL -- CI SUMMARY GENERATOR
  * ============================================================
  *
- * Version: 2.0.0
+ * Version: 2.0.1
  * Purpose:
  *   - Generate GitHub Actions CI summary reports.
  *   - Report repository, Node.js, Python and security results.
@@ -22,7 +21,6 @@
  */
 
 import fs from 'node:fs';
-import path from 'node:path';
 
 // ------------------------------------------------------------
 // CONFIGURATION
@@ -31,7 +29,7 @@ import path from 'node:path';
 const CONFIG = {
   name: 'MedOrbits Global',
   reportTitle: 'MedOrbits CI Report',
-  version: '2.0.0',
+  version: '2.0.1',
   requiredChecks: [
     'REPOSITORY_RESULT',
     'NODE_RESULT',
@@ -100,6 +98,7 @@ function getStatusColor(status) {
 
     case 'failure':
     case 'timed_out':
+    case 'action_required':
       return '🔴';
 
     case 'cancelled':
@@ -111,24 +110,8 @@ function getStatusColor(status) {
   }
 }
 
-function getDuration() {
-  const started = Number(ENV.GITHUB_RUN_STARTED_AT);
-  const now = Date.now();
-
-  if (!Number.isFinite(started) || started <= 0) {
-    return 'Not available';
-  }
-
-  const seconds = Math.max(0, Math.floor((now - started) / 1000));
-
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-
-  return `${minutes}m ${remainingSeconds}s`;
-}
-
 function getRunUrl() {
-  if (!GITHUB.runId) {
+  if (!GITHUB.runId || !GITHUB.repository) {
     return null;
   }
 
@@ -206,11 +189,8 @@ function calculateSummary(checks) {
   ).length;
 
   const failed = checks.filter(
-    check => [
-      'failure',
-      'timed_out',
-      'action_required'
-    ].includes(check.status)
+    check =>
+      ['failure', 'timed_out', 'action_required'].includes(check.status)
   ).length;
 
   const skipped = checks.filter(
@@ -221,10 +201,8 @@ function calculateSummary(checks) {
     check => check.status !== 'success'
   );
 
-  const total = checks.length;
-
   return {
-    total,
+    total: checks.length,
     passed,
     failed,
     skipped,
@@ -239,7 +217,6 @@ function calculateSummary(checks) {
 
 function generateReport(checks, summary) {
   const now = new Date().toISOString();
-
   const runUrl = getRunUrl();
 
   const statusText = summary.success
@@ -258,7 +235,6 @@ function generateReport(checks, summary) {
   lines.push('');
 
   // Workflow information
-
   lines.push('### Workflow Information');
   lines.push('');
   lines.push('| Property | Value |');
@@ -279,16 +255,13 @@ function generateReport(checks, summary) {
   lines.push('');
 
   // Validation checks
-
   lines.push('### Validation Results');
   lines.push('');
   lines.push('| Validation | Status | Requirement |');
   lines.push('|---|---|---|');
 
   for (const check of checks) {
-    const requirement = check.required
-      ? 'Required'
-      : 'Optional';
+    const requirement = check.required ? 'Required' : 'Optional';
 
     lines.push(
       `| ${check.name} | ${formatStatus(check.status)} | ${requirement} |`
@@ -298,7 +271,6 @@ function generateReport(checks, summary) {
   lines.push('');
 
   // Statistics
-
   lines.push('### CI Statistics');
   lines.push('');
   lines.push('| Metric | Count |');
@@ -311,7 +283,6 @@ function generateReport(checks, summary) {
   lines.push('');
 
   // Failure details
-
   if (summary.requiredFailed.length > 0) {
     lines.push('### Required Checks Requiring Attention');
     lines.push('');
@@ -326,7 +297,6 @@ function generateReport(checks, summary) {
   }
 
   // Final result
-
   lines.push('---');
   lines.push('');
 
@@ -364,22 +334,12 @@ function writeGitHubSummary(report) {
   const summaryPath = ENV.GITHUB_STEP_SUMMARY;
 
   if (!summaryPath) {
-    console.log(
-      '[MedOrbits CI] GITHUB_STEP_SUMMARY is unavailable.'
-    );
-
+    console.log('[MedOrbits CI] GITHUB_STEP_SUMMARY is unavailable.');
     return false;
   }
 
-  fs.appendFileSync(
-    summaryPath,
-    `${report}\n`,
-    'utf8'
-  );
-
-  console.log(
-    '[MedOrbits CI] GitHub Actions summary generated.'
-  );
+  fs.appendFileSync(summaryPath, `${report}\n`, 'utf8');
+  console.log('[MedOrbits CI] GitHub Actions summary generated.');
 
   return true;
 }
@@ -392,10 +352,7 @@ function writeGitHubOutputs(summary) {
   const outputPath = ENV.GITHUB_OUTPUT;
 
   if (!outputPath) {
-    console.log(
-      '[MedOrbits CI] GITHUB_OUTPUT is unavailable.'
-    );
-
+    console.log('[MedOrbits CI] GITHUB_OUTPUT is unavailable.');
     return;
   }
 
@@ -408,15 +365,8 @@ function writeGitHubOutputs(summary) {
     `ci_required_failed=${summary.requiredFailed.length}`
   ];
 
-  fs.appendFileSync(
-    outputPath,
-    `${outputs.join('\n')}\n`,
-    'utf8'
-  );
-
-  console.log(
-    '[MedOrbits CI] GitHub Actions outputs generated.'
-  );
+  fs.appendFileSync(outputPath, `${outputs.join('\n')}\n`, 'utf8');
+  console.log('[MedOrbits CI] GitHub Actions outputs generated.');
 }
 
 // ------------------------------------------------------------
@@ -455,41 +405,25 @@ function main() {
 
   try {
     const checks = collectChecks();
-
     const summary = calculateSummary(checks);
-
     const report = generateReport(checks, summary);
 
     writeGitHubSummary(report);
-
     writeGitHubOutputs(summary);
-
     printConsoleReport(summary);
 
-    console.log(
-      '[MedOrbits CI] Summary generation completed.'
-    );
+    console.log('[MedOrbits CI] Summary generation completed.');
 
     if (!summary.success) {
-      console.error(
-        '[MedOrbits CI] Required validation checks failed.'
-      );
-
+      console.error('[MedOrbits CI] Required validation checks failed.');
       process.exitCode = 1;
       return;
     }
 
-    console.log(
-      '[MedOrbits CI] All required checks passed.'
-    );
-
+    console.log('[MedOrbits CI] All required checks passed.');
   } catch (error) {
-    console.error(
-      '[MedOrbits CI] Failed to generate CI report.'
-    );
-
+    console.error('[MedOrbits CI] Failed to generate CI report.');
     console.error(error.stack || error.message);
-
     process.exitCode = 1;
   }
 }
