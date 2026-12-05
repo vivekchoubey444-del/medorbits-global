@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedOrbits - Medical Education Platform</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .navbar-wrapper {
+      position: relative;
+    }
+
+    .search-container {
+      flex: 1;
+      max-width: 400px;
+      margin: 0 1rem;
+    }
+
+    .hero-container {
+      animation: slideInUp 0.8s ease;
+    }
+
+    .features-grid {
+      animation: fadeIn 0.6s ease 0.2s both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideInUp {
+      from { 
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to { 
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="/" class="navbar-brand">
+        🏥 MedOrbits
+      </a>
+
+      <!-- Search Bar -->
+      <div class="search-container" id="navbar-search"></div>
+
+      <ul class="navbar-nav">
+        <li><a href="#courses">Courses</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+
+      <div class="navbar-auth">
+        <a href="/login" class="btn btn-outline btn-sm">Login</a>
+        <a href="/register" class="btn btn-primary btn-sm">Sign Up</a>
+      </div>
+
+      <button class="mobile-toggle">☰</button>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-container">
+      <div class="hero-content">
+        <h1>Your Gateway to Medical Excellence 🎓</h1>
+        <p>Join thousands of students preparing for medical entrance exams with our comprehensive learning platform.</p>
+        <div class="hero-buttons">
+          <a href="/register" class="btn btn-secondary btn-lg">Get Started Free</a>
+          <a href="#demo" class="btn btn-outline btn-lg">Watch Demo</a>
+        </div>
+      </div>
+      <div class="hero-image">
+        <div style="font-size: 5rem;">🩺📚</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features" id="features">
+    <div class="features-container">
+      <div class="features-header">
+        <h2>Why Choose MedOrbits?</h2>
+        <p>Everything you need to ace your medical exams</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-item" data-animation="slideInUp">
+          <div class="feature-icon">📖</div>
+          <h3>Comprehensive Content</h3>
+          <p>Access complete MBBS, BDS, and entrance exam syllabus from expert instructors</p>
+        </div>
+
+        <div class="feature-item" data-animation="slideInUp">
+          <div class="feature-icon">🧪</div>
+          <h3>Practice Tests</h3>
+          <p>Thousands of questions with detailed explanations and performance analytics</p>
+        </div>
+
+        <div class="feature-item" data-animation="slideInUp">
+          <div class="feature-icon">👨‍🏫</div>
+          <h3>Expert Mentors</h3>
+          <p>Get guidance from experienced educators and successful medical professionals</p>
+        </div>
+
+        <div class="feature-item" data-animation="slideInUp">
+          <div class="feature-icon">📊</div>
+          <h3>Progress Tracking</h3>
+          <p>Monitor your performance with detailed analytics and personalized recommendations</p>
+        </div>
+
+        <div class="feature-item" data-animation="slideInUp">
+          <div class="feature-icon">🎯</div>
+          <h3>Targeted Learning</h3>
+          <p>Focus on weak areas with AI-powered personalized study plans</p>
+        </div>
+
+        <div class="feature-item" data-animation="slideInUp">
+          <div class="feature-icon">🌍</div>
+          <h3>Global Community</h3>
+          <p>Connect with fellow aspirants, share doubts, and learn together</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats Section -->
+  <section class="stats">
+    <div class="stats-container">
+      <div class="stat-item">
+        <h3 data-counter="50000">0</h3>
+        <p>Active Students</p>
+      </div>
+      <div class="stat-item">
+        <h3 data-counter="5000">0</h3>
+        <p>Courses & Content</p>
+      </div>
+      <div class="stat-item">
+        <h3 data-counter="10000">0</h3>
+        <p>Practice Questions</p>
+      </div>
+      <div class="stat-item">
+        <h3 data-counter="98">0</h3>
+        <p>% Success Rate</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Call to Action -->
+  <section style="background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%); padding: 4rem 2rem; text-align: center;">
+    <div class="container">
+      <h2>Ready to Start Your Medical Journey?</h2>
+      <p style="font-size: 1.1rem; color: #666; margin-bottom: 2rem;">Join our community of successful medical aspirants today</p>
+      <a href="/register" class="btn btn-primary btn-lg">Create Free Account</a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-container">
+      <div class="footer-section">
+        <h4>About MedOrbits</h4>
+        <ul>
+          <li><a href="/about">About Us</a></li>
+          <li><a href="/team">Our Team</a></li>
+          <li><a href="/careers">Careers</a></li>
+          <li><a href="/blog">Blog</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-section">
+        <h4>Products</h4>
+        <ul>
+          <li><a href="/courses">Courses</a></li>
+          <li><a href="/tests">Practice Tests</a></li>
+          <li><a href="/mentorship">Mentorship</a></li>
+          <li><a href="/resources">Resources</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-section">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="/help">Help Center</a></li>
+          <li><a href="/contact">Contact Us</a></li>
+          <li><a href="/faq">FAQ</a></li>
+          <li><a href="/support">Support</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-section">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/disclaimer">Disclaimer</a></li>
+          <li><a href="/cookies">Cookie Policy</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>&copy; 2024 MedOrbits. All rights reserved.</p>
+      <p style="margin-top: 0.5rem; font-size: 0.85rem;">
+        Made with ❤️ for medical aspirants worldwide
+      </p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/js/app.js"></script>
+  <script src="/js/live-updates.js"></script>
+  <script src="/js/search-engine.js"></script>
+  <script src="/js/search-bar.js"></script>
+  <script src="/js/popup-enquiry.js"></script>
+  <script src="/js/calculator.js"></script>
+  <script src="/js/file-download.js"></script>
+  <script src="/js/pdf-converter.js"></script>
+  <script src="/js/template-converter.js"></script>
+  <script src="/js/internet-utils.js"></script>
+  <script src="/js/utilities.js"></script>
+
+  <script>
+    // Initialize search engine with sample data
+    const searchEngine = new SearchEngine({
+      minChars: 2,
+      fuzzyMatch: true
+    });
+
+    // Index sample data
+    const sampleData = [
+      {
+        id: 1,
+        title: 'MBBS Preparation Course',
+        description: 'Comprehensive preparation for MBBS entrance exams',
+        content: 'Full syllabus coverage with expert guidance',
+        tags: ['mbbs', 'entrance', 'medical']
+      },
+      {
+        id: 2,
+        title: 'BDS Study Materials',
+        description: 'Complete BDS course with practice questions',
+        content: 'Dental education program',
+        tags: ['bds', 'dental', 'exam']
+      },
+      {
+        id: 3,
+        title: 'Nursing Courses',
+        description: 'Professional nursing education programs',
+        content: 'Healthcare training',
+        tags: ['nursing', 'healthcare', 'course']
+      },
+      {
+        id: 4,
+        title: 'Medical Scholarships',
+        description: 'Scholarship opportunities for medical students',
+        content: 'Financial aid programs',
+        tags: ['scholarship', 'financial', 'opportunity']
+      },
+      {
+        id: 5,
+        title: 'Entrance Exam Preparation',
+        description: 'NEET, JEE and other entrance exam preparation',
+        content: 'Competitive exam coaching',
+        tags: ['neet', 'jee', 'entrance', 'exam']
+      }
+    ];
+
+    searchEngine.indexData(sampleData);
+
+    // Initialize search bar
+    const searchBar = new SearchBar('navbar-search', {
+      searchEngine: searchEngine,
+      placeholder: '🔍 Search courses, materials...',
+      showHistory: true,
+      minChars: 1,
+      onSearch: (query) => {
+        console.log('Search for:', query);
+        // Handle search
+      },
+      onSelect: (item) => {
+        console.log('Selected:', item);
+        // Handle selection
+      }
+    });
+
+    // Initialize popup enquiry form
+    const popupForm = new PopupEnquiryForm({
+      delay: 60000, // 1 minute
+      rememberDays: 3,
+      formConfig: {
+        title: '📝 Get Free Medical Consultation',
+        subtitle: 'Our experts will help you choose the right course',
+        fields: [
+          {
+            name: 'name',
+            label: 'Full Name',
+            type: 'text',
+            placeholder: 'Enter your full name',
+            required: true,
+            icon: '👤'
+          },
+          {
+            name: 'email',
+            label: 'Email Address',
+            type: 'email',
+            placeholder: 'Enter your email',
+            required: true,
+            icon: '📧'
+          },
+          {
+            name: 'phone',
+            label: 'Phone Number',
+            type: 'tel',
+            placeholder: '+91 xxxxx xxxxx',
+            required: true,
+            icon: '📱'
+          },
+          {
+            name: 'course',
+            label: 'Interested In',
+            type: 'select',
+            options: [
+              { value: '', text: 'Select a course' },
+              { value: 'mbbs', text: 'MBBS' },
+              { value: 'bds', text: 'BDS' },
+              { value: 'nursing', text: 'Nursing' },
+              { value: 'other', text: 'Other' }
+            ],
+            required: true,
+            icon: '🎓'
+          },
+          {
+            name: 'message',
+            label: 'Your Query',
+            type: 'textarea',
+            placeholder: 'Tell us about your educational goals...',
+            required: false,
+            icon: '💬'
+          }
+        ],
+        submitButtonText: '📧 Get Free Consultation',
+        submitButtonColor: 'primary'
+      }
+    });
+
+    // Initialize popup form
+    popupForm.init();
+
+    // Initialize live updates if connected
+    if (window.LiveUpdates) {
+      window.LiveUpdates.connect();
+
+      window.LiveUpdates.on('connected', (data) => {
+        console.log('Live updates connected:', data);
+      });
+
+      window.LiveUpdates.on('notification', (data) => {
+        console.log('Notification received:', data);
+        Utils.notify(data.message, data.type);
+      });
+    }
+
+    // Log analytics
+    console.log('Search Analytics:', searchEngine.getAnalytics());
+  </script>
+</body>
+</html>
