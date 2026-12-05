@@ -7,8 +7,11 @@ const express = require('express');
 const router = express.Router();
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
-const enquiryStore = path.join(__dirname, '..', 'data', 'enquiries.json');
+// Personal details live under storage/, which is never served statically.
+const enquiryDir = process.env.MEDORBITS_ENQUIRY_DIR || path.join(__dirname, '..', 'storage', 'enquiries');
+const enquiryStore = path.join(enquiryDir, 'enquiries.jsonl');
 
 /**
  * POST /api/enquiry
@@ -53,15 +56,8 @@ router.post('/enquiry', async (req, res) => {
       });
     }
 
-    let entries = [];
-    try {
-      entries = JSON.parse(fs.readFileSync(enquiryStore, 'utf8'));
-    } catch (_) {
-      entries = [];
-    }
-
     const entry = {
-      id: `ENQ-${Date.now()}`,
+      id: `ENQ-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
       name: String(name).trim().slice(0, 100),
       email: String(email).trim().slice(0, 254),
       phone: String(phone).trim().slice(0, 30),
@@ -70,15 +66,17 @@ router.post('/enquiry', async (req, res) => {
       message: String(message || '').trim().slice(0, 2000),
       submittedAt: new Date().toISOString()
     };
-    entries.push(entry);
-    fs.writeFileSync(enquiryStore, JSON.stringify(entries, null, 2));
+
+    // One JSON object per line: appends never rewrite earlier enquiries.
+    fs.mkdirSync(enquiryDir, { recursive: true, mode: 0o700 });
+    fs.appendFileSync(enquiryStore, JSON.stringify(entry) + '\n', { mode: 0o600 });
 
     return res.status(201).json({
       success: true,
       data: {
         message: 'Enquiry submitted successfully',
-        enquiryId: `ENQ-${Date.now()}`,
-        timestamp: new Date()
+        enquiryId: entry.id,
+        timestamp: entry.submittedAt
       }
     });
   } catch (error) {

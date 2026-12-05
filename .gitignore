@@ -197,6 +197,7 @@ backups/
 storage/uploads/
 storage/tmp/
 storage/backups/
+storage/enquiries/
 
 uploads/
 user-uploads/

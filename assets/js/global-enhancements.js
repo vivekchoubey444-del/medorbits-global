@@ -1,5 +1,5 @@
 (function () {
-  'strict';
+  'use strict';
 
   const imageMap = [
     { keys: ['medical', 'mbbs', 'doctor', 'health', 'hospital', 'nursing'], src: '/assets/images/education/medical-education.jpg' },
@@ -314,11 +314,199 @@
     document.body.appendChild(script);
   }
 
+  /* ---------- Motion layer ---------- */
+
+  const MOTION_KEY = 'md-motion';
+  const REVEAL_SELECTOR = [
+    '[class*="card"]', '[class*="-panel"]', '.pathway', '.stat', '.faq-item', '.directory-group', '.md-docs',
+    'article', '.section-head', 'main > h1', 'main > h2', 'section > h2', '.hero-copy', '.hero-visual'
+  ].join(',');
+  const REVEAL_EXCLUDED = 'header, nav, [hidden], [aria-hidden="true"], [role="dialog"], dialog, .enquiry-modal, .med-chat-panel, .md-orbs, .reveal';
+  const PARALLAX_SELECTOR = '.hero-photo, .hero-art img, .destination-panel img, [data-md-parallax]';
+  const MAX_REVEAL = 240;
+  const MAX_PARALLAX = 8;
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function readMotionPreference() {
+    try { return window.localStorage.getItem(MOTION_KEY); } catch (_) { return null; }
+  }
+
+  function writeMotionPreference(value) {
+    try { window.localStorage.setItem(MOTION_KEY, value); } catch (_) { /* storage unavailable */ }
+  }
+
+  function onScrollFrame(callback) {
+    let queued = false;
+    const run = () => { queued = false; callback(); };
+    const schedule = () => {
+      if (!queued) {
+        queued = true;
+        window.requestAnimationFrame(run);
+      }
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    callback();
+  }
+
+  function buildMotionDecor() {
+    if (document.querySelector('.md-orbs')) return;
+    const orbs = document.createElement('div');
+    orbs.className = 'md-orbs';
+    orbs.setAttribute('aria-hidden', 'true');
+    orbs.innerHTML = '<span class="md-orb"></span><span class="md-orb"></span><span class="md-orb"></span>';
+
+    const bar = document.createElement('div');
+    bar.className = 'md-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.append(orbs, bar);
+
+    // Writes only a transform on the bar, never a root custom property, so
+    // scrolling does not trigger a page-wide style recalculation.
+    onScrollFrame(() => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0;
+      bar.style.transform = `scaleX(${progress.toFixed(4)})`;
+    });
+  }
+
+  function setupReveal() {
+    if (!('IntersectionObserver' in window)) return;
+
+    const chosen = new Set();
+    const targets = [];
+    const viewportHeight = window.innerHeight;
+
+    document.querySelectorAll(REVEAL_SELECTOR).forEach((element) => {
+      if (targets.length >= MAX_REVEAL || element.matches(REVEAL_EXCLUDED) || element.closest(REVEAL_EXCLUDED)) return;
+      for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (chosen.has(ancestor)) return;
+      }
+      const position = window.getComputedStyle(element).position;
+      if (position === 'fixed' || position === 'sticky') return;
+      // Content already on screen is left alone so nothing flickers on load.
+      if (element.getBoundingClientRect().top < viewportHeight * 0.92) return;
+
+      chosen.add(element);
+      targets.push(element);
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      let order = 0;
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const element = entry.target;
+        observer.unobserve(element);
+
+        const delay = Math.min(order * 70, 420);
+        order += 1;
+        element.style.setProperty('--md-delay', `${delay}ms`);
+        window.requestAnimationFrame(() => element.classList.add('md-in'));
+
+        // Remove the helper classes afterwards so the element's own hover
+        // transforms and transitions are never overridden.
+        window.setTimeout(() => {
+          element.classList.remove('md-reveal', 'md-in');
+          element.removeAttribute('data-md-anim');
+          element.style.removeProperty('--md-delay');
+        }, delay + 1000);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+    targets.forEach((element) => {
+      if (element.matches('.hero-copy')) element.setAttribute('data-md-anim', 'left');
+      else if (element.matches('.hero-visual')) element.setAttribute('data-md-anim', 'right');
+      else if (element.matches('.stat')) element.setAttribute('data-md-anim', 'zoom');
+      element.classList.add('md-reveal');
+      observer.observe(element);
+    });
+  }
+
+  function setupParallax() {
+    if (!('IntersectionObserver' in window)) return;
+    const targets = [...document.querySelectorAll(PARALLAX_SELECTOR)].slice(0, MAX_PARALLAX);
+    if (!targets.length) return;
+
+    const visible = new Set();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => (entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target)));
+    });
+
+    targets.forEach((element) => {
+      element.setAttribute('data-md-parallax', '');
+      observer.observe(element);
+    });
+
+    onScrollFrame(() => {
+      const viewportHeight = window.innerHeight;
+      visible.forEach((element) => {
+        // Measure the parent: the image itself is being moved and scaled.
+        const box = (element.parentElement || element).getBoundingClientRect();
+        const offset = (box.top + box.height / 2 - viewportHeight / 2) / viewportHeight;
+        const shift = Math.max(-26, Math.min(26, -offset * 40));
+        element.style.translate = `0 ${shift.toFixed(1)}px`;
+      });
+    });
+  }
+
+  function createMotionToggle(enabled, apply) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'md-motion-toggle';
+    button.setAttribute('aria-label', 'Pause animations');
+
+    const render = () => {
+      button.setAttribute('aria-pressed', String(!enabled));
+      button.title = enabled ? 'Pause animations' : 'Play animations';
+      button.textContent = enabled ? '⏸' : '▶';
+    };
+
+    button.addEventListener('click', () => {
+      enabled = !enabled;
+      writeMotionPreference(enabled ? 'on' : 'off');
+      apply(enabled);
+      render();
+    });
+
+    render();
+    document.body.appendChild(button);
+  }
+
+  function initMotion() {
+    // Visitors who ask their system for reduced motion get a still page.
+    if (prefersReducedMotion() || !document.body) return;
+
+    const root = document.documentElement;
+    let prepared = false;
+
+    const apply = (enabled) => {
+      if (enabled && !prepared) {
+        prepared = true;
+        buildMotionDecor();
+        setupReveal();
+        setupParallax();
+      }
+      root.classList.toggle('md-motion', enabled);
+    };
+
+    const enabled = readMotionPreference() !== 'off';
+    apply(enabled);
+    createMotionToggle(enabled, apply);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     makeCardsClickable();
     improveImages();
     improveNavigation();
     createChatWidget();
     loadRelatedDownloads();
+
+    const defer = window.requestIdleCallback
+      ? (callback) => window.requestIdleCallback(callback, { timeout: 800 })
+      : (callback) => window.setTimeout(callback, 120);
+    defer(initMotion);
   });
 })();

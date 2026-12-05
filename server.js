@@ -2,6 +2,7 @@
 
 require('dotenv').config();
 const express = require('express');
+const compression = require('compression');
 const path = require('path');
 const helmet = require('./modules/security/helmet');
 const cors = require('./modules/security/cors');
@@ -32,7 +33,11 @@ app.set('trust proxy', 1);
 // Security middleware
 app.use(helmet);
 app.use(cors);
-app.use(rateLimiter.middleware());
+app.use(compression());
+
+// Rate limit API calls only. Pages, styles, scripts and images are not
+// throttled: one page view fetches dozens of files and must never be blocked.
+app.use('/api', rateLimiter.middleware());
 
 // Body parser middleware
 app.use(express.json({ limit: '10mb' }));
@@ -45,25 +50,37 @@ app.use(responseFormatter);
 app.use(sanitizeRequest);
 app.use(apiVersion('v1'));
 
-// Static files
+// Static files. HTML is always revalidated so updates appear immediately;
+// styles, scripts, images and documents are cached for an hour and
+// revalidated cheaply with ETags afterwards.
+const staticOptions = {
+    maxAge: '1h',
+    etag: true,
+    setHeaders(res, filePath) {
+        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+    }
+};
+const serveStatic = (directory) => express.static(path.join(__dirname, directory), staticOptions);
+
 app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'index.html'));
+    res.sendFile(path.join(__dirname, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } });
 });
 app.get('/index.html', (req, res) => {
-    res.sendFile(path.join(__dirname, 'index.html'));
+    res.sendFile(path.join(__dirname, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } });
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/assets', express.static(path.join(__dirname, 'assets')));
-app.use('/pages', express.static(path.join(__dirname, 'pages')));
-app.use('/data', express.static(path.join(__dirname, 'data')));
+app.use(serveStatic('public'));
+app.use('/assets', serveStatic('assets'));
+app.use('/pages', serveStatic('pages'));
+app.use('/data', serveStatic('data'));
 app.use('/api', require('./routes/chat'));
 app.use('/api', require('./routes/documents'));
-app.use('/education', express.static(path.join(__dirname, 'education')));
-app.use('/career', express.static(path.join(__dirname, 'career')));
-app.use('/account', express.static(path.join(__dirname, 'account')));
-app.use('/support', express.static(path.join(__dirname, 'support')));
-app.use('/official-documents', express.static(path.join(__dirname, 'official-documents')));
+app.use('/education', serveStatic('education'));
+app.use('/career', serveStatic('career'));
+app.use('/account', serveStatic('account'));
+app.use('/support', serveStatic('support'));
+app.use('/legal', serveStatic('legal'));
+app.use('/official-documents', serveStatic('official-documents'));
 app.use('/api', require('./routes/enquiry'));
 
 // Health check endpoint

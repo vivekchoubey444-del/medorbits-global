@@ -285,3 +285,193 @@ a:active {
   .med-chat-launcher { right: 14px; bottom: 14px; }
   .med-chat-panel { right: 8px; bottom: 82px; width: calc(100vw - 16px); height: calc(100vh - 98px); }
 }
+
+/* =========================================================
+   Motion layer (all pages)
+   Everything below only applies when JS adds html.md-motion,
+   which never happens for prefers-reduced-motion users or when
+   the visitor pauses animations with the toggle.
+   ========================================================= */
+
+/* Where a page already has its own floating buttons, lift the assistant above them */
+.floating ~ .med-chat-launcher { right: 9px; bottom: 128px; }
+.floating ~ .med-chat-panel { bottom: 198px; height: min(620px, calc(100vh - 220px)); }
+
+@media (max-width: 560px) {
+  .floating ~ .med-chat-launcher { right: 0; bottom: 110px; }
+  .floating ~ .med-chat-panel { right: 8px; bottom: 178px; height: calc(100vh - 196px); }
+}
+
+.md-orbs,
+.md-progress { display: none; }
+
+.md-motion-toggle {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 11500;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  place-items: center;
+  border: 1px solid rgba(212, 175, 55, .55);
+  border-radius: 50%;
+  background: rgba(10, 12, 22, .84);
+  color: #f2d675;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.md-motion-toggle[aria-pressed="true"] { opacity: .72; }
+
+html.md-motion .md-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 11000;
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, #2f54e6, #d4af37, #9a1b40);
+  transform: scaleX(var(--md-progress, 0));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* Drifting aurora behind the page (royal blue, gold, burgundy) */
+html.md-motion .md-orbs {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.md-orb {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  opacity: .17;
+  background: radial-gradient(circle at 35% 35%, var(--md-orb), transparent 62%);
+  will-change: transform;
+}
+
+.md-orb:nth-child(1) { --md-orb: #2f54e6; top: -14vmax; left: -12vmax; animation: md-drift-a 34s ease-in-out infinite alternate; }
+.md-orb:nth-child(2) { --md-orb: #d4af37; top: 20vh; right: -16vmax; animation: md-drift-b 41s ease-in-out infinite alternate; }
+.md-orb:nth-child(3) { --md-orb: #9a1b40; bottom: -18vmax; left: 24vw; animation: md-drift-c 37s ease-in-out infinite alternate; }
+
+@keyframes md-drift-a { to { transform: translate3d(16vw, 12vh, 0) scale(1.18); } }
+@keyframes md-drift-b { to { transform: translate3d(-18vw, 14vh, 0) scale(.9); } }
+@keyframes md-drift-c { to { transform: translate3d(14vw, -16vh, 0) scale(1.12); } }
+
+/* Scroll reveal. The classes are removed once the entrance finishes, so
+   each element's own hover transforms and transitions keep working. */
+html.md-motion .md-reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(.985);
+  transition:
+    opacity .7s cubic-bezier(.2, .7, .2, 1) var(--md-delay, 0ms),
+    transform .7s cubic-bezier(.2, .7, .2, 1) var(--md-delay, 0ms);
+}
+
+html.md-motion .md-reveal[data-md-anim="left"] { transform: translate3d(-36px, 0, 0); }
+html.md-motion .md-reveal[data-md-anim="right"] { transform: translate3d(36px, 0, 0); }
+html.md-motion .md-reveal[data-md-anim="zoom"] { transform: scale(.92); }
+html.md-motion .md-reveal.md-in { opacity: 1; transform: none; }
+
+/* Header glides in on load */
+html.md-motion :is(header, .site-header, .navbar) { animation: md-slide-down .7s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes md-slide-down { from { opacity: 0; transform: translate3d(0, -18px, 0); } to { opacity: 1; transform: none; } }
+
+/* Icons and emblems float gently */
+html.md-motion :is(.feature-icon, .resource-icon, .md-docs-icon, .hero-emblem, .brand img, .mark) {
+  animation: md-bob 5.5s ease-in-out infinite;
+}
+html.md-motion :is(.feature-icon, .resource-icon, .md-docs-icon):nth-child(even) { animation-delay: -2.2s; }
+@keyframes md-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+
+/* Buttons: light sweep on hover, slow shimmer and soft pulse on primary calls to action */
+html.md-motion :is(.btn, .md-docs-download):not(.btn-loading) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+html.md-motion :is(.btn, .md-docs-download):not(.btn-loading)::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .42), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-160%) skewX(-20deg);
+}
+
+html.md-motion :is(.btn, .md-docs-download):not(.btn-loading):hover::after { animation: md-sheen .85s ease forwards; }
+
+/* Continuous shimmer and pulse only on the main hero / call-to-action buttons */
+html.md-motion :is(.hero, [class*="hero"], .cta-panel, [class*="cta"]) .btn:not(.btn-outline):not(.btn-soft):not(.btn-loading)::after {
+  animation: md-sheen 7s ease-in-out 2.5s infinite;
+}
+html.md-motion :is(.hero, [class*="hero"], .cta-panel, [class*="cta"]) .btn:not(.btn-outline):not(.btn-soft):not(.btn-loading) {
+  animation: md-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes md-sheen {
+  0% { transform: translateX(-160%) skewX(-20deg); opacity: 0; }
+  12% { opacity: 1; }
+  45%, 100% { transform: translateX(480%) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes md-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+  50% { box-shadow: 0 0 0 7px rgba(212, 175, 55, .14); }
+}
+
+/* Navigation links draw an underline on hover */
+html.md-motion :is(header nav a, .main-nav > a, .navbar-nav a, footer a):not(.btn) {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 2px;
+  transition: background-size .3s ease;
+}
+
+html.md-motion :is(header nav a, .main-nav > a, .navbar-nav a, footer a):not(.btn):hover { background-size: 100% 2px; }
+
+/* Assistant button waves for attention, then rests */
+html.md-motion .med-chat-launcher { animation: md-wave 9s ease-in-out 4s infinite; }
+@keyframes md-wave {
+  0%, 82%, 100% { transform: none; }
+  86% { transform: rotate(-14deg) scale(1.08); }
+  90% { transform: rotate(12deg) scale(1.08); }
+  94% { transform: rotate(-8deg); }
+}
+
+/* Parallax targets zoom slightly so edges are never exposed */
+html.md-motion [data-md-parallax] { scale: 1.12; will-change: translate; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.md-motion .md-orbs,
+  html.md-motion .md-progress { display: none; }
+  html.md-motion * { animation: none !important; transition-duration: .01ms !important; }
+  html.md-motion .md-reveal { opacity: 1; transform: none; }
+}
+
+@media print {
+  .md-orbs, .md-progress, .md-motion-toggle { display: none !important; }
+  html.md-motion .md-reveal { opacity: 1 !important; transform: none !important; }
+}
+
+@media (max-width: 520px) {
+  .md-motion-toggle { left: 10px; bottom: 10px; width: 40px; height: 40px; min-height: 40px; }
+  .md-orb { opacity: .13; }
+}
