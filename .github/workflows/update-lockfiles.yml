@@ -1,118 +1,693 @@
 
-name: Create lockfile update pull request
+# ============================================================
+# MEDORBITS GLOBAL -- AUTOMATED LOCKFILE UPDATER
+# File: .github/workflows/update-lockfiles.yml
+# Version: 2.0.0
+#
+# Purpose:
+#   - Detect outdated or missing npm lockfiles
+#   - Regenerate lockfiles from package manifests
+#   - Validate generated lockfiles
+#   - Verify dependency installation
+#   - Open a pull request for review
+#
+# Security:
+#   - No direct commits to protected branches
+#   - No dependency lifecycle scripts during validation
+#   - Separate read-only generation and PR permissions
+#   - No publishing or deployment
+#
+# Requirements:
+#   - Node.js 22
+#   - npm
+# ============================================================
+
+name: MedOrbits Automated Lockfile Update
 
 on:
   workflow_dispatch:
+    inputs:
+      target_branch:
+        description: "Branch whose lockfiles should be updated"
+        required: true
+        default: "main"
+        type: string
+
+      force_update:
+        description: "Regenerate lockfiles even if they appear current"
+        required: false
+        default: false
+        type: boolean
 
   schedule:
-    - cron: "30 21 * * 0"
+    - cron: "30 3 * * 2"
 
   push:
     branches:
       - main
+      - develop
     paths:
       - "package.json"
       - "package-lock.json"
+      - "npm-shrinkwrap.json"
+      - "api/package.json"
+      - "api/package-lock.json"
+      - "config/package.json"
+      - "config/package-lock.json"
+      - ".github/workflows/update-lockfiles.yml"
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
-  group: medorbits-lockfile-update
+  group: medorbits-lockfile-update-${{ github.event.inputs.target_branch || github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  update-lockfiles:
-    name: Generate and validate npm lockfile
+
+  # ==========================================================
+  # 1. GENERATE AND VALIDATE LOCKFILES
+  # ==========================================================
+
+  generate-lockfiles:
+
+    name: Generate and Validate Lockfiles
+
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    outputs:
+      changes_found: ${{ steps.changes.outputs.changes_found }}
+      target_branch: ${{ steps.target.outputs.branch }}
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          ref: main
-          fetch-depth: 0
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Resolve target branch
+        id: target
+        env:
+          INPUT_BRANCH: ${{ github.event.inputs.target_branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EVENT_REF: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            branch="${INPUT_BRANCH:-main}"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            branch="$EVENT_REF"
+          else
+            branch="${DEFAULT_BRANCH:-main}"
+          fi
+
+          if [[ ! "$branch" =~ ^[A-Za-z0-9._/-]+$ ]] ||
+             [[ "$branch" == -* ]] ||
+             [[ "$branch" == *..* ]] ||
+             [[ "$branch" == */./* ]] ||
+             [[ "$branch" == */../* ]] ||
+             [[ "$branch" == */. ]] ||
+             [[ "$branch" == */ ]] ||
+             [[ "$branch" == *//* ]]; then
+            echo "::error::Invalid target branch."
+            exit 1
+          fi
+
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "Target branch: $branch"
+
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
+          package-manager-cache: false
 
-      - name: Verify npm and Node.js
+      - name: Check npm version
         run: |
+          set -euo pipefail
+
           node --version
           npm --version
 
-      - name: Check package manifest
-        shell: bash
+      - name: Discover npm projects
+        id: projects
         run: |
-          test -f package.json || {
-            echo "::error::package.json is missing."
-            exit 1
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          projects = [
+              Path("."),
+              Path("api"),
+              Path("config"),
+          ]
+
+          discovered = []
+
+          for directory in projects:
+              manifest = directory / "package.json"
+
+              if not manifest.exists():
+                  continue
+
+              if manifest.is_symlink():
+                  print(
+                      f"::error::{manifest} cannot be a symlink."
+                  )
+                  sys.exit(1)
+
+              try:
+                  data = json.loads(
+                      manifest.read_text(encoding="utf-8")
+                  )
+              except Exception as error:
+                  print(
+                      f"::error::Invalid {manifest}: {error}"
+                  )
+                  sys.exit(1)
+
+              if not isinstance(data, dict):
+                  print(
+                      f"::error::{manifest} must contain a JSON object."
+                  )
+                  sys.exit(1)
+
+              if not isinstance(data.get("name"), str):
+                  print(
+                      f"::error::{manifest} must define a package name."
+                  )
+                  sys.exit(1)
+
+              discovered.append(directory.as_posix())
+
+          if not discovered:
+              print("::error::No npm projects found.")
+              sys.exit(1)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(
+                  "directories=" + " ".join(discovered) + "\n"
+              )
+
+          print("Discovered npm projects:")
+          for directory in discovered:
+              print(f" - {directory}")
+          PY
+
+      - name: Validate workspace configuration
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const workspaces = pkg.workspaces;
+
+          if (
+            workspaces &&
+            (
+              Array.isArray(workspaces) ||
+              typeof workspaces === 'object'
+            )
+          ) {
+            console.log(
+              '::error::npm workspaces detected. This workflow is configured for independent npm projects. Use a single root lockfile for workspaces.'
+            );
+            process.exit(1);
           }
 
-      - name: Generate npm lockfile
+          console.log('Independent npm project layout confirmed.');
+          NODE
+
+      - name: Regenerate npm lockfiles
+        env:
+          PROJECT_DIRECTORIES: ${{ steps.projects.outputs.directories }}
+          FORCE_UPDATE: ${{ github.event.inputs.force_update }}
         run: |
-          npm install \
-            --package-lock-only \
-            --ignore-scripts \
-            --no-audit \
-            --no-fund
+          set -euo pipefail
 
-      - name: Verify lockfile exists
-        shell: bash
+          read -r -a directories <<< "$PROJECT_DIRECTORIES"
+
+          for directory in "${directories[@]}"; do
+
+            echo ""
+            echo "======================================"
+            echo "Updating project: $directory"
+            echo "======================================"
+
+            if [[ "$directory" == "." ]]; then
+              cd "$GITHUB_WORKSPACE"
+            else
+              cd "$GITHUB_WORKSPACE/$directory"
+            fi
+
+            manifest="package.json"
+
+            if [[ ! -f "$manifest" ]]; then
+              echo "::error::Missing $directory/package.json"
+              exit 1
+            fi
+
+            if [[ "$FORCE_UPDATE" != "true" ]] &&
+               [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+              echo "Existing lockfile detected; regenerating to ensure consistency."
+            fi
+
+            npm install \
+              --package-lock-only \
+              --ignore-scripts \
+              --no-audit \
+              --no-fund
+
+            if [[ -f npm-shrinkwrap.json ]]; then
+              lockfile="npm-shrinkwrap.json"
+            else
+              lockfile="package-lock.json"
+            fi
+
+            if [[ ! -f "$lockfile" ]]; then
+              echo "::error::Lockfile generation failed in $directory."
+              exit 1
+            fi
+
+          done
+
+      - name: Validate generated lockfiles
+        env:
+          PROJECT_DIRECTORIES: ${{ steps.projects.outputs.directories }}
         run: |
-          test -s package-lock.json || {
-            echo "::error::package-lock.json was not generated."
-            exit 1
-          }
+          set -euo pipefail
 
-      - name: Validate lockfile with npm ci
-        run: npm ci --ignore-scripts --no-audit --no-fund
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
 
-      - name: Check lockfile changes
+          directories = os.environ[
+              "PROJECT_DIRECTORIES"
+          ].split()
+
+          failures = []
+
+          for directory in directories:
+              root = Path(directory)
+
+              shrinkwrap = root / "npm-shrinkwrap.json"
+              package_lock = root / "package-lock.json"
+
+              lockfile = (
+                  shrinkwrap
+                  if shrinkwrap.exists()
+                  else package_lock
+              )
+
+              if lockfile.is_symlink():
+                  failures.append(
+                      f"{lockfile}: symbolic links are not permitted."
+                  )
+                  continue
+
+              if not lockfile.is_file():
+                  failures.append(
+                      f"{lockfile}: lockfile missing."
+                  )
+                  continue
+
+              try:
+                  data = json.loads(
+                      lockfile.read_text(encoding="utf-8")
+                  )
+
+                  if not isinstance(data, dict):
+                      raise ValueError(
+                          "Lockfile root must be an object."
+                      )
+
+                  version = data.get("lockfileVersion")
+
+                  if version not in (2, 3):
+                      raise ValueError(
+                          f"Unsupported lockfileVersion: {version!r}"
+                      )
+
+                  if not isinstance(data.get("packages"), dict):
+                      raise ValueError(
+                          "Lockfile packages field must be an object."
+                      )
+
+                  package = json.loads(
+                      (root / "package.json").read_text(
+                          encoding="utf-8"
+                      )
+                  )
+
+                  root_metadata = data["packages"].get("")
+
+                  if not isinstance(root_metadata, dict):
+                      raise ValueError(
+                          "Missing root package metadata."
+                      )
+
+                  for field in ("name", "version"):
+                      expected = package.get(field)
+                      actual = root_metadata.get(field)
+
+                      if (
+                          expected is not None and
+                          actual is not None and
+                          expected != actual
+                      ):
+                          raise ValueError(
+                              f"Root {field} does not match package.json."
+                          )
+
+                  print(f"PASS: {lockfile}")
+
+              except Exception as error:
+                  failures.append(
+                      f"{lockfile}: {error}"
+                  )
+
+          for failure in failures:
+              print(f"FAIL: {failure}", file=sys.stderr)
+
+          if failures:
+              sys.exit(1)
+
+          print("All generated lockfiles passed validation.")
+          PY
+
+      - name: Verify dependency installation
+        env:
+          PROJECT_DIRECTORIES: ${{ steps.projects.outputs.directories }}
+        run: |
+          set -euo pipefail
+
+          read -r -a directories <<< "$PROJECT_DIRECTORIES"
+
+          for directory in "${directories[@]}"; do
+
+            echo ""
+            echo "Verifying: $directory"
+
+            if [[ "$directory" == "." ]]; then
+              cd "$GITHUB_WORKSPACE"
+            else
+              cd "$GITHUB_WORKSPACE/$directory"
+            fi
+
+            npm ci \
+              --ignore-scripts \
+              --no-audit \
+              --no-fund
+
+            npm ls --depth=0
+
+          done
+
+      - name: Detect lockfile changes
         id: changes
-        shell: bash
         run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+
+          git add -N -- \
+            package-lock.json \
+            npm-shrinkwrap.json \
+            api/package-lock.json \
+            api/npm-shrinkwrap.json \
+            config/package-lock.json \
+            config/npm-shrinkwrap.json \
+            2>/dev/null || true
+
+          if git diff --quiet -- \
+            package-lock.json \
+            npm-shrinkwrap.json \
+            api/package-lock.json \
+            api/npm-shrinkwrap.json \
+            config/package-lock.json \
+            config/npm-shrinkwrap.json; then
+
+            echo "changes_found=false" >> "$GITHUB_OUTPUT"
             echo "No lockfile changes detected."
+
           else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "changes_found=true" >> "$GITHUB_OUTPUT"
             echo "Lockfile changes detected."
+            git diff --stat
           fi
 
-      - name: Create or update pull request
-        if: steps.changes.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8
+      - name: Upload generated lockfiles
+        if: steps.changes.outputs.changes_found == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          branch: automation/update-npm-lockfiles
-          base: main
-          delete-branch: true
-          commit-message: "chore(deps): update npm lockfile"
-          title: "chore(deps): update npm lockfile"
+          name: medorbits-generated-lockfiles
+          path: |
+            package-lock.json
+            npm-shrinkwrap.json
+            api/package-lock.json
+            api/npm-shrinkwrap.json
+            config/package-lock.json
+            config/npm-shrinkwrap.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ==========================================================
+  # 2. CREATE PULL REQUEST
+  # ==========================================================
+
+  create-lockfile-pr:
+
+    name: Create Lockfile Update Pull Request
+
+    needs:
+      - generate-lockfiles
+
+    if: needs.generate-lockfiles.outputs.changes_found == 'true'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.generate-lockfiles.outputs.target_branch }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Download generated lockfiles
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-generated-lockfiles
+          path: .
+
+      - name: Validate downloaded artifacts
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          files = [
+              Path("package-lock.json"),
+              Path("npm-shrinkwrap.json"),
+              Path("api/package-lock.json"),
+              Path("api/npm-shrinkwrap.json"),
+              Path("config/package-lock.json"),
+              Path("config/npm-shrinkwrap.json"),
+          ]
+
+          found = 0
+          failures = []
+
+          for path in files:
+              if not path.exists():
+                  continue
+
+              if path.is_symlink() or not path.is_file():
+                  failures.append(
+                      f"{path}: invalid artifact file."
+                  )
+                  continue
+
+              try:
+                  data = json.loads(
+                      path.read_text(encoding="utf-8")
+                  )
+
+                  if not isinstance(data, dict):
+                      raise ValueError(
+                          "Lockfile root must be an object."
+                      )
+
+                  if data.get("lockfileVersion") not in (2, 3):
+                      raise ValueError(
+                          "Unsupported lockfile version."
+                      )
+
+                  if not isinstance(data.get("packages"), dict):
+                      raise ValueError(
+                          "Missing packages object."
+                      )
+
+                  found += 1
+                  print(f"PASS: {path}")
+
+              except Exception as error:
+                  failures.append(f"{path}: {error}")
+
+          if failures:
+              for failure in failures:
+                  print(f"FAIL: {failure}", file=sys.stderr)
+              sys.exit(1)
+
+          if found == 0:
+              print(
+                  "No generated lockfiles were downloaded.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
+
+      - name: Confirm branch and generated changes
+        env:
+          TARGET_BRANCH: ${{ needs.generate-lockfiles.outputs.target_branch }}
+        run: |
+          set -euo pipefail
+
+          current_branch="$(git branch --show-current)"
+
+          if [[ "$current_branch" != "$TARGET_BRANCH" ]]; then
+            echo "::error::Checked out branch does not match target."
+            exit 1
+          fi
+
+          git status --short
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          commit-message: "chore(deps): update npm lockfiles"
+          title: "chore(deps): update npm lockfiles"
           body: |
             ## Automated npm lockfile update
 
-            This pull request was generated by GitHub Actions.
+            This pull request was generated by the MedOrbits lockfile updater.
 
-            ### Validation
-            - [x] package.json checked
-            - [x] package-lock.json generated
-            - [x] npm ci validation completed
+            ### Included changes
 
-            ### Review requirements
-            - [ ] Review dependency changes.
-            - [ ] Check security advisories.
-            - [ ] Confirm application compatibility.
-            - [ ] Run required CI checks.
+            - Regenerated npm lockfiles from package manifests.
+            - Validated lockfile JSON structure.
+            - Verified dependency installation with lifecycle scripts disabled.
+            - Checked dependency tree consistency.
 
-            Please review before merging.
+            ### Review checklist
+
+            - [ ] Confirm package manifest changes are intentional.
+            - [ ] Review dependency version changes.
+            - [ ] Review security audit results.
+            - [ ] Confirm CI validation passes.
+
+            This workflow does not deploy or publish packages.
+          branch: automation/update-npm-lockfiles
+          base: ${{ needs.generate-lockfiles.outputs.target_branch }}
+          delete-branch: true
+          add-paths: |
+            package-lock.json
+            npm-shrinkwrap.json
+            api/package-lock.json
+            api/npm-shrinkwrap.json
+            config/package-lock.json
+            config/npm-shrinkwrap.json
           labels: |
             dependencies
             automated
           draft: false
+
+  # ==========================================================
+  # 3. SUMMARY
+  # ==========================================================
+
+  lockfile-summary:
+
+    name: Lockfile Automation Summary
+
+    needs:
+      - generate-lockfiles
+      - create-lockfile-pr
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Publish summary
+        env:
+          GENERATION_RESULT: ${{ needs.generate-lockfiles.result }}
+          PR_RESULT: ${{ needs.create-lockfile-pr.result }}
+          CHANGES_FOUND: ${{ needs.generate-lockfiles.outputs.changes_found }}
+          TARGET_BRANCH: ${{ needs.generate-lockfiles.outputs.target_branch }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "# MedOrbits Lockfile Automation"
+            echo ""
+            echo "| Item | Result |"
+            echo "|---|---|"
+            echo "| Target branch | ${TARGET_BRANCH:-not determined} |"
+            echo "| Lockfile generation | $GENERATION_RESULT |"
+            echo "| Changes detected | ${CHANGES_FOUND:-unknown} |"
+            echo "| Pull request | $PR_RESULT |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$GENERATION_RESULT" != "success" ]]; then
+            echo "::error::Lockfile generation failed."
+            exit 1
+          fi
+
+          if [[ "$CHANGES_FOUND" == "true" && "$PR_RESULT" != "success" ]]; then
+            echo "::error::Lockfile pull request creation failed."
+            exit 1
+          fi
+
+          if [[ "$CHANGES_FOUND" == "false" ]]; then
+            echo "No lockfile updates were necessary."
+          else
+            echo "Lockfile update pull request created or updated."
+          fi

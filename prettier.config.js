@@ -13,7 +13,7 @@
  * Usage:
  *   npx prettier --check .
  *   npx prettier --write .
- *   npx prettier --check "src/**/*.{js,mjs,cjs,json,css,html}"
+ *   npx prettier --check src/
  */
 
 module.exports = {

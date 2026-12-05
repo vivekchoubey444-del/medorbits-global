@@ -1,6 +1,9 @@
 
 'use strict';
 
+// Load api/.env for local development; production secrets come from the host.
+require('dotenv').config();
+
 /**
  * =============================================================================
  * MEDORBITS API -- EXPRESS APPLICATION BOOTSTRAP
@@ -36,6 +39,9 @@ const http = require('node:http');
 const { randomUUID } = require('node:crypto');
 
 const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const database = require('./services/database');
 
 const {
     apiLimiter,
@@ -50,7 +56,7 @@ const {
 // CONSTANTS
 // =============================================================================
 
-const DEFAULT_PORT = 3000;
+const DEFAULT_PORT = 4000;
 const DEFAULT_BODY_LIMIT = '1mb';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
@@ -181,6 +187,10 @@ function readEnvironment() {
     return environment;
 }
 
+if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required in production.');
+}
+
 const CONFIG = Object.freeze({
     port: readPort(process.env.PORT),
 
@@ -224,6 +234,22 @@ if (typeof errorHandler !== 'function') {
 const app = express();
 
 app.disable('x-powered-by');
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+const rawAllowedOrigins = String(process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || (CONFIG.environment === 'production' ? '' : 'http://localhost:3000'));
+const allowedOrigins = new Set(rawAllowedOrigins.split(',').map(v => v.trim()).filter(Boolean));
+if (CONFIG.environment === 'production' && allowedOrigins.size === 0) {
+  throw new Error('ALLOWED_ORIGINS or FRONTEND_URL must be configured in production.');
+}
+for (const origin of allowedOrigins) {
+  let parsed;
+  try { parsed = new URL(origin); } catch { throw new Error('ALLOWED_ORIGINS must contain valid origins only.'); }
+  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash || (CONFIG.environment === 'production' && parsed.protocol !== 'https:')) {
+    throw new Error('ALLOWED_ORIGINS must contain HTTPS origins only in production.');
+  }
+}
+app.use(cors({ origin(origin, callback) { if (!origin || allowedOrigins.has(origin)) return callback(null, true); return callback(new Error('Origin is not allowed.')); }, credentials: true, methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'], allowedHeaders: ['Content-Type','Idempotency-Key','X-Request-ID'] }));
+app.use((req,res,next) => { if (!['GET','HEAD','OPTIONS'].includes(req.method) && req.headers.origin && !allowedOrigins.has(req.headers.origin)) return res.status(403).json({success:false,error:{code:'ORIGIN_NOT_ALLOWED',message:'Request origin is not allowed.'}}); next(); });
+globalThis.medorbitsDatabase = { healthCheck: database.healthCheck };
 
 app.set('trust proxy', CONFIG.trustProxy);
 
@@ -285,6 +311,8 @@ app.use(
 // REQUEST PARSING
 // =============================================================================
 
+app.use('/api/payments/webhook', express.raw({ type: 'application/json', limit: '1mb' }));
+
 app.use(
     express.json({
         limit: CONFIG.jsonBodyLimit,
@@ -341,51 +369,30 @@ function mountRoute(mountPath, modulePath) {
 }
 
 // =============================================================================
-// HEALTH ROUTE
+// CORE ROUTES (active)
 // =============================================================================
+mountRoute('/api/health', './routes/health');
+mountRoute('/api/auth', './routes/auth');
+mountRoute('/api/payments', './routes/payments');
 
-mountRoute(
-    '/api/health',
-    './routes/health'
-);
-
-// =============================================================================
-// API ROUTES
-// =============================================================================
-
-const ROUTES = Object.freeze([
-    {
-        path: '/api/documents',
-        module: './routes/documents',
-    },
-    {
-        path: '/api/applications',
-        module: './routes/applications',
-    },
-    {
-        path: '/api/admissions',
-        module: './routes/admissions',
-    },
-    {
-        path: '/api/users',
-        module: './routes/users',
-    },
-    {
-        path: '/api/support',
-        module: './routes/support',
-    },
-    {
-        path: '/api/jobs',
-        module: './routes/jobs',
-    },
+// Legacy domain routes remain in the repository but are opt-in until their
+// database adapters, authorization and integration tests are verified.
+const LEGACY_ROUTES = Object.freeze([
+  { path: '/api/documents', module: './routes/documents' },
+  { path: '/api/applications', module: './routes/applications' },
+  { path: '/api/admissions', module: './routes/admissions' },
+  { path: '/api/users', module: './routes/users' },
+  { path: '/api/support', module: './routes/support' },
+  { path: '/api/jobs', module: './routes/jobs' },
 ]);
-
-for (const route of ROUTES) {
-    mountRoute(
-        route.path,
-        route.module
-    );
+if (process.env.ENABLE_LEGACY_ROUTES === 'true') {
+  for (const route of LEGACY_ROUTES) mountRoute(route.path, route.module);
 }
+const ROUTES = Object.freeze([
+  { path: '/api/auth', module: './routes/auth' },
+  { path: '/api/payments', module: './routes/payments' },
+  ...(process.env.ENABLE_LEGACY_ROUTES === 'true' ? LEGACY_ROUTES : [])
+]);
 
 // =============================================================================
 // NOT FOUND HANDLER
@@ -416,6 +423,7 @@ let fatalErrorHandled = false;
 // =============================================================================
 
 const shutdownHooks = new Set();
+registerShutdownHook(() => database.closePool());
 
 /**
  * Register asynchronous resource cleanup.

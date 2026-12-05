@@ -1,10 +1,19 @@
 
 # ============================================================
-# MEDORBITS -- CONFIGURATION VALIDATION
+# MEDORBITS GLOBAL -- CONFIGURATION VALIDATION
 # File: .github/workflows/validate-config.yml
-# Purpose: Configuration integrity and security validation
+# Version: 2.0.0
+#
+# Purpose:
+#   - Configuration integrity
+#   - Strict JSON validation
+#   - Environment structure validation
+#   - Production security checks
+#   - JSON Schema Draft 2020-12 validation
+#   - Environment schema auditor execution
+#   - Configuration secret hygiene
+#
 # Runtime: Node.js 22 / Python 3.12
-# Schema: JSON Schema Draft 2020-12
 # ============================================================
 
 name: MedOrbits Configuration Validation
@@ -29,6 +38,11 @@ on:
       - master
       - develop
       - "release/**"
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
     paths:
       - "config/**"
       - ".env.example"
@@ -45,7 +59,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: medorbits-config-validation-${{ github.workflow }}-${{ github.ref }}
+  group: medorbits-config-validation-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -64,9 +78,14 @@ jobs:
   # ==========================================================
 
   validate-config-files:
+
     name: Validate Configuration Files
+
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    permissions:
+      contents: read
 
     steps:
 
@@ -76,7 +95,18 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Validate required configuration files
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Check required configuration files
         run: |
           set -euo pipefail
 
@@ -88,15 +118,15 @@ jobs:
           )
 
           for file in "${required_files[@]}"; do
-            if [[ ! -f "$file" ]]; then
-              echo "::error file=$file::Required configuration file is missing."
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error file=$file::Required regular configuration file is missing."
               exit 1
             fi
 
             echo "PASS: $file"
           done
 
-      - name: Validate configuration JSON syntax
+      - name: Validate configuration JSON
         run: |
           set -euo pipefail
 
@@ -105,58 +135,120 @@ jobs:
           import sys
           from pathlib import Path
 
-          config_dir = Path("config")
+          CONFIG_DIR = Path("config")
 
-          files = sorted(config_dir.rglob("*.json"))
-
-          excluded = {
+          EXCLUDED = {
               "node_modules",
               "__pycache__",
               "dist",
               "build",
+              ".venv",
+              "venv",
           }
+
+          MAX_FILE_SIZE = 5 * 1024 * 1024
 
           checked = 0
           failures = []
 
-          for path in files:
-              if any(part in excluded for part in path.parts):
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(
+                          f"Duplicate JSON key: {key!r}"
+                      )
+
+                  result[key] = value
+
+              return result
+
+          def reject_constant(value):
+              raise ValueError(
+                  f"Invalid JSON constant: {value}"
+              )
+
+          for path in sorted(CONFIG_DIR.rglob("*.json")):
+
+              if any(part in EXCLUDED for part in path.parts):
                   continue
 
               if path.is_symlink():
+                  failures.append(
+                      (path, "Symbolic-link JSON files are not permitted.")
+                  )
+                  continue
+
+              if not path.is_file():
                   continue
 
               checked += 1
 
               try:
-                  with path.open(encoding="utf-8") as file:
-                      json.load(file)
+                  if path.stat().st_size > MAX_FILE_SIZE:
+                      raise ValueError(
+                          f"File exceeds {MAX_FILE_SIZE} bytes."
+                      )
 
-              except (
-                  OSError,
-                  UnicodeError,
-                  json.JSONDecodeError,
-              ) as error:
-                  failures.append((path, error))
+                  raw = path.read_bytes()
 
-          for path, error in failures:
-              print(f"FAIL: {path}: {error}", file=sys.stderr)
+                  if raw.startswith(b"\xef\xbb\xbf"):
+                      raise ValueError(
+                          "UTF-8 BOM is not permitted."
+                      )
 
+                  content = raw.decode("utf-8")
+
+                  data = json.loads(
+                      content,
+                      object_pairs_hook=reject_duplicates,
+                      parse_constant=reject_constant,
+                  )
+
+                  if not isinstance(data, dict):
+                      raise ValueError(
+                          "Configuration JSON root must be an object."
+                      )
+
+                  print(f"PASS: {path}")
+
+              except Exception as error:
+                  failures.append((path, str(error)))
+
+          print()
           print(f"Configuration JSON files checked: {checked}")
           print(f"Failures: {len(failures)}")
 
-          if checked == 0 or failures:
+          for path, error in failures:
+              print(
+                  f"FAIL: {path}: {error}",
+                  file=sys.stderr
+              )
+
+          if checked == 0:
+              print("No configuration JSON files found.", file=sys.stderr)
               sys.exit(1)
+
+          if failures:
+              sys.exit(1)
+
+          print("Configuration JSON validation passed.")
           PY
 
-  # ============================================================
+  # ==========================================================
   # 2. ENVIRONMENT CONFIGURATION VALIDATION
-  # ============================================================
+  # ==========================================================
 
   validate-environments:
+
     name: Validate Environment Configurations
+
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    permissions:
+      contents: read
 
     steps:
 
@@ -164,6 +256,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Validate environment configuration structure
         run: |
@@ -174,19 +271,19 @@ jobs:
           import sys
           from pathlib import Path
 
-          config_dir = Path("config")
+          CONFIG_DIR = Path("config")
 
-          environments = {
+          REQUIRED_ENVIRONMENTS = {
               "development.json": "development",
               "production.json": "production",
           }
 
-          optional_environments = {
+          OPTIONAL_ENVIRONMENTS = {
               "test.json": "test",
               "staging.json": "staging",
           }
 
-          required_sections = {
+          REQUIRED_SECTIONS = {
               "server",
               "cors",
               "rateLimit",
@@ -197,115 +294,101 @@ jobs:
               "environment",
           }
 
+          OBJECT_SECTIONS = {
+              "server",
+              "cors",
+              "rateLimit",
+              "database",
+              "session",
+              "features",
+              "logging",
+          }
+
           failures = []
 
-          for filename, expected_environment in environments.items():
-              path = config_dir / filename
+          def load_config(path):
+              if path.is_symlink():
+                  raise ValueError("Symbolic-link configuration is not allowed.")
 
-              if not path.is_file():
-                  failures.append(f"Missing required file: {path}")
-                  continue
+              with path.open(encoding="utf-8") as file:
+                  return json.load(file)
+
+          def validate_environment(filename, expected, required):
+              path = CONFIG_DIR / filename
+
+              if not path.exists():
+                  if required:
+                      failures.append(f"Missing required file: {path}")
+                  else:
+                      print(f"OPTIONAL: {path} not present.")
+
+                  return
 
               try:
-                  with path.open(encoding="utf-8") as file:
-                      data = json.load(file)
+                  data = load_config(path)
 
                   if not isinstance(data, dict):
-                      raise ValueError("Configuration root must be an object.")
+                      raise ValueError(
+                          "Configuration root must be an object."
+                      )
 
-                  missing = required_sections - set(data)
+                  missing = REQUIRED_SECTIONS - set(data)
 
-                  if missing:
+                  if required and missing:
                       failures.append(
                           f"{path}: missing sections: {sorted(missing)}"
                       )
 
                   actual = data.get("environment")
 
-                  if actual != expected_environment:
+                  if actual != expected:
                       failures.append(
                           f"{path}: expected environment "
-                          f"'{expected_environment}', got '{actual}'"
+                          f"'{expected}', got '{actual}'."
                       )
 
-                  if not isinstance(data.get("server"), dict):
-                      failures.append(f"{path}: server must be an object.")
+                  for section in OBJECT_SECTIONS:
+                      if section not in data:
+                          continue
 
-                  if not isinstance(data.get("cors"), dict):
-                      failures.append(f"{path}: cors must be an object.")
-
-                  if not isinstance(data.get("rateLimit"), dict):
-                      failures.append(
-                          f"{path}: rateLimit must be an object."
-                      )
-
-                  if not isinstance(data.get("database"), dict):
-                      failures.append(
-                          f"{path}: database must be an object."
-                      )
-
-                  if not isinstance(data.get("session"), dict):
-                      failures.append(
-                          f"{path}: session must be an object."
-                      )
-
-                  if not isinstance(data.get("features"), dict):
-                      failures.append(
-                          f"{path}: features must be an object."
-                      )
-
-                  if not isinstance(data.get("logging"), dict):
-                      failures.append(
-                          f"{path}: logging must be an object."
-                      )
+                      if not isinstance(data[section], dict):
+                          failures.append(
+                              f"{path}: '{section}' must be an object."
+                          )
 
                   print(f"CHECKED: {path}")
 
-              except (OSError, json.JSONDecodeError, ValueError) as error:
+              except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
                   failures.append(f"{path}: {error}")
 
-          for filename, expected_environment in optional_environments.items():
-              path = config_dir / filename
+          for filename, expected in REQUIRED_ENVIRONMENTS.items():
+              validate_environment(filename, expected, True)
 
-              if not path.is_file():
-                  print(f"OPTIONAL: {path} not present.")
-                  continue
-
-              try:
-                  with path.open(encoding="utf-8") as file:
-                      data = json.load(file)
-
-                  if not isinstance(data, dict):
-                      raise ValueError("Configuration root must be an object.")
-
-                  if data.get("environment") != expected_environment:
-                      failures.append(
-                          f"{path}: expected environment "
-                          f"'{expected_environment}'."
-                      )
-
-                  print(f"CHECKED: {path}")
-
-              except (OSError, json.JSONDecodeError, ValueError) as error:
-                  failures.append(f"{path}: {error}")
-
-          for failure in failures:
-              print(f"FAIL: {failure}", file=sys.stderr)
+          for filename, expected in OPTIONAL_ENVIRONMENTS.items():
+              validate_environment(filename, expected, False)
 
           if failures:
+              for failure in failures:
+                  print(f"FAIL: {failure}", file=sys.stderr)
+
               sys.exit(1)
 
           print("Environment configuration validation passed.")
           PY
 
-  # ============================================================
+  # ==========================================================
   # 3. PRODUCTION SECURITY VALIDATION
-  # ============================================================
+  # ==========================================================
 
   validate-production-security:
+
     name: Production Security Configuration
+
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    permissions:
+      contents: read
 
     steps:
 
@@ -313,6 +396,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Validate production security settings
         run: |
@@ -325,77 +413,154 @@ jobs:
 
           path = Path("config/production.json")
 
-          with path.open(encoding="utf-8") as file:
-              config = json.load(file)
-
           failures = []
           warnings = []
 
-          server = config.get("server", {})
-          cors = config.get("cors", {})
-          database = config.get("database", {})
-          session = config.get("session", {})
+          try:
+              if path.is_symlink():
+                  raise ValueError(
+                      "Production configuration cannot be a symlink."
+                  )
+
+              with path.open(encoding="utf-8") as file:
+                  config = json.load(file)
+
+              if not isinstance(config, dict):
+                  raise ValueError(
+                      "Production configuration root must be an object."
+                  )
+
+          except Exception as error:
+              print(f"FAIL: {error}", file=sys.stderr)
+              sys.exit(1)
+
+          def get_object(parent, key):
+              value = config.get(key)
+
+              if not isinstance(value, dict):
+                  failures.append(
+                      f"'{key}' must be an object."
+                  )
+                  return {}
+
+              return value
+
+          server = get_object(config, "server")
+          cors = get_object(config, "cors")
+          database = get_object(config, "database")
+          session = get_object(config, "session")
+          features = get_object(config, "features")
+
+          if config.get("environment") != "production":
+              failures.append(
+                  "Environment identifier must be 'production'."
+              )
+
+          # Server configuration
 
           if server.get("host") != "0.0.0.0":
               failures.append(
-                  "Production server host should be 0.0.0.0."
+                  "Production server host must be 0.0.0.0."
               )
 
-          if server.get("trustProxy", 0) < 0:
+          trust_proxy = server.get("trustProxy", 0)
+
+          if (
+              isinstance(trust_proxy, (int, float))
+              and not isinstance(trust_proxy, bool)
+              and trust_proxy < 0
+          ):
               failures.append(
                   "server.trustProxy cannot be negative."
               )
 
-          if cors.get("allowCredentials") is True and "*" in cors.get(
-              "allowedOrigins", []
+          # CORS configuration
+
+          allowed_origins = cors.get("allowedOrigins")
+
+          if (
+              not isinstance(allowed_origins, list)
+              or not allowed_origins
+              or not all(
+                  isinstance(origin, str) and origin.strip()
+                  for origin in allowed_origins
+              )
+          ):
+              failures.append(
+                  "cors.allowedOrigins must be a non-empty array of strings."
+              )
+              allowed_origins = []
+
+          allow_credentials = cors.get("allowCredentials")
+
+          if not isinstance(allow_credentials, bool):
+              failures.append(
+                  "cors.allowCredentials must be explicitly boolean."
+              )
+
+          if (
+              allow_credentials is True
+              and "*" in allowed_origins
           ):
               failures.append(
                   "Credentialed CORS cannot use wildcard origins."
               )
 
-          if not cors.get("allowedOrigins"):
-              failures.append(
-                  "Production CORS allowedOrigins must not be empty."
-              )
+          # Session security
 
           if session.get("secure") is not True:
               failures.append(
-                  "Production session cookies must use secure=true."
+                  "Production session cookies require secure=true."
               )
 
           if session.get("httpOnly") is not True:
               failures.append(
-                  "Production session cookies must use httpOnly=true."
+                  "Production session cookies require httpOnly=true."
               )
 
-          if session.get("sameSite") not in {"strict", "lax", "none"}:
+          same_site = session.get("sameSite")
+
+          if same_site not in {"strict", "lax", "none"}:
               failures.append(
-                  "Production session sameSite must be explicitly configured."
+                  "session.sameSite must be strict, lax, or none."
               )
 
-          if session.get("sameSite") == "none" and session.get("secure") is not True:
+          if same_site == "none" and session.get("secure") is not True:
               failures.append(
                   "SameSite=None requires secure cookies."
               )
 
-          if database.get("connectionLimit", 0) < 1:
+          # Database configuration
+
+          connection_limit = database.get("connectionLimit")
+
+          if (
+              not isinstance(connection_limit, int)
+              or isinstance(connection_limit, bool)
+              or connection_limit < 1
+          ):
               failures.append(
-                  "Production database connectionLimit must be positive."
+                  "database.connectionLimit must be a positive integer."
               )
 
-          if not isinstance(config.get("features"), dict):
+          # Feature configuration
+
+          if not isinstance(features, dict):
               failures.append(
-                  "Production features must be an object."
+                  "Production features configuration must be an object."
               )
 
-          if config.get("environment") != "production":
-              failures.append(
-                  "Production environment identifier is incorrect."
-              )
+          # HTTPS policy
 
-          if config.get("security", {}).get("forceHttps") is not True:
+          security = config.get("security", {})
+
+          if not isinstance(security, dict):
+              failures.append(
+                  "security must be an object when defined."
+              )
+          elif security.get("forceHttps") is not True:
               warnings.append(
-                  "security.forceHttps is not enabled or is not defined."
+                  "security.forceHttps is not explicitly enabled."
               )
 
           for warning in warnings:
@@ -410,14 +575,19 @@ jobs:
           print("Production security configuration passed.")
           PY
 
-  # ============================================================
-  # 4. JSON SCHEMA VALIDATION
-  # ============================================================
+  # ==========================================================
+  # 4. JSON SCHEMA DRAFT 2020-12 VALIDATION
+  # ==========================================================
 
   validate-json-schema:
-    name: Validate Environment JSON Schema
+
+    name: Validate JSON Schema Draft 2020-12
+
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    permissions:
+      contents: read
 
     steps:
 
@@ -433,8 +603,13 @@ jobs:
 
       - name: Install JSON Schema validator
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install jsonschema
+          set -euo pipefail
+
+          python -m pip install \
+            --disable-pip-version-check \
+            "jsonschema>=4.18,<5"
+
+          python -m pip check
 
       - name: Validate Draft 2020-12 schema
         run: |
@@ -449,50 +624,95 @@ jobs:
 
           path = Path("config/env.schema.json")
 
-          with path.open(encoding="utf-8") as file:
-              schema = json.load(file)
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(
+                          f"Duplicate schema key: {key!r}"
+                      )
+
+                  result[key] = value
+
+              return result
+
+          def reject_constant(value):
+              raise ValueError(
+                  f"Invalid JSON constant: {value}"
+              )
 
           try:
+              if path.is_symlink():
+                  raise ValueError(
+                      "Schema file cannot be a symbolic link."
+                  )
+
+              raw = path.read_bytes()
+
+              if raw.startswith(b"\xef\xbb\xbf"):
+                  raise ValueError(
+                      "UTF-8 BOM is not permitted."
+                  )
+
+              schema = json.loads(
+                  raw.decode("utf-8"),
+                  object_pairs_hook=reject_duplicates,
+                  parse_constant=reject_constant,
+              )
+
+              if not isinstance(schema, dict):
+                  raise ValueError(
+                      "Schema root must be an object."
+                  )
+
+              expected_dialect = (
+                  "https://json-schema.org/draft/2020-12/schema"
+              )
+
+              if schema.get("$schema") != expected_dialect:
+                  raise ValueError(
+                      "Schema must declare JSON Schema Draft 2020-12."
+                  )
+
               Draft202012Validator.check_schema(schema)
+
+              properties = schema.get("properties")
+
+              if not isinstance(properties, dict):
+                  raise ValueError(
+                      "Environment schema must define a properties object."
+                  )
+
+              print("PASS: JSON Schema metaschema validation.")
+              print("PASS: Draft 2020-12 declaration.")
+              print(
+                  f"Environment properties documented: {len(properties)}"
+              )
 
           except Exception as error:
               print(
-                  f"Invalid JSON Schema: {error}",
+                  f"FAIL: JSON Schema validation: {error}",
                   file=sys.stderr,
               )
               sys.exit(1)
 
-          if schema.get("$schema") != (
-              "https://json-schema.org/draft/2020-12/schema"
-          ):
-              print(
-                  "Schema must declare JSON Schema Draft 2020-12.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
-
-          if not isinstance(schema.get("properties"), dict):
-              print(
-                  "Schema properties must be an object.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
-
-          print("JSON Schema Draft 2020-12 validation passed.")
-          print(
-              f"Environment variables documented: "
-              f"{len(schema['properties'])}"
-          )
+          print("JSON Schema validation passed.")
           PY
 
-  # ============================================================
-  # 5. ENVIRONMENT VARIABLE AUDIT
-  # ============================================================
+  # ==========================================================
+  # 5. ENVIRONMENT SCHEMA AUDITOR
+  # ==========================================================
 
   validate-environment-audit:
-    name: Environment Variable Audit
+
+    name: Execute Environment Schema Auditor
+
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    permissions:
+      contents: read
 
     steps:
 
@@ -505,53 +725,44 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          package-manager-cache: false
 
-      - name: Validate environment schema auditor
+      - name: Validate auditor file
         run: |
           set -euo pipefail
 
-          test -f config/env.schema.js || {
-            echo "::error::Environment schema auditor is missing."
+          file="config/env.schema.js"
+
+          if [[ ! -f "$file" || -L "$file" ]]; then
+            echo "::error file=$file::Environment auditor is missing or is not a regular file."
             exit 1
-          }
+          fi
 
-          node --check config/env.schema.js
+          node --check "$file"
 
-      - name: Run environment variable audit
+          echo "PASS: Environment auditor syntax."
+
+      - name: Execute environment schema auditor
         run: |
           set -euo pipefail
 
-          node config/env.schema.js .
+          node config/env.schema.js
 
-      - name: Check environment schema exports
-        run: |
-          set -euo pipefail
+          echo "Environment schema auditor completed."
 
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-
-          const source = fs.readFileSync(
-            'config/env.schema.js',
-            'utf8'
-          );
-
-          if (!source.includes('ENV_SCHEMA')) {
-            console.log(
-              'NOTICE: ENV_SCHEMA export/name was not found literally.'
-            );
-          } else {
-            console.log('Environment schema declaration detected.');
-          }
-          NODE
-
-  # ============================================================
+  # ==========================================================
   # 6. CONFIGURATION SECRET HYGIENE
-  # ============================================================
+  # ==========================================================
 
   validate-config-secrets:
+
     name: Configuration Secret Hygiene
+
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    permissions:
+      contents: read
 
     steps:
 
@@ -560,7 +771,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Detect embedded secret-like configuration keys
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Detect embedded configuration secrets
         run: |
           set -euo pipefail
 
@@ -570,46 +786,124 @@ jobs:
           import sys
           from pathlib import Path
 
-          excluded = {
+          CONFIG_DIR = Path("config")
+
+          EXCLUDED = {
               "node_modules",
               "dist",
               "build",
               "__pycache__",
+              ".venv",
+              "venv",
           }
 
-          sensitive = re.compile(
+          SENSITIVE_KEY = re.compile(
               r"(password|secret|private.?key|access.?token|"
               r"api.?key|webhook.?secret|client.?secret)",
               re.IGNORECASE,
           )
 
+          ENV_REFERENCE = re.compile(
+              r"^(?:"
+              r"\$\{[A-Za-z_][A-Za-z0-9_]*\}"
+              r"|\$[A-Za-z_][A-Za-z0-9_]*"
+              r"|process\.env\.[A-Za-z_][A-Za-z0-9_]*"
+              r"|env:[A-Za-z_][A-Za-z0-9_]*"
+              r")$"
+          )
+
+          PLACEHOLDER = re.compile(
+              r"^(?:"
+              r"change[_ -]?me"
+              r"|replace[_ -]?me"
+              r"|your[_ -].*"
+              r"|example"
+              r"|placeholder"
+              r"|dummy"
+              r"|redacted"
+              r"|\*+"
+              r"|xxx+"
+              r")$",
+              re.IGNORECASE,
+          )
+
           failures = []
 
-          def inspect(value, path, location=""):
+          def is_environment_reference(key, value):
+              if re.search(
+                  r"(?:env|environment|variable|fromenv)$",
+                  key,
+                  re.IGNORECASE,
+              ):
+                  return True
+
+              if not isinstance(value, str):
+                  return False
+
+              value = value.strip()
+
+              return bool(
+                  ENV_REFERENCE.fullmatch(value)
+                  or PLACEHOLDER.fullmatch(value)
+              )
+
+          def is_populated(value):
+              if value is None or value is False or value == "":
+                  return False
+
+              if isinstance(value, str):
+                  return bool(value.strip())
+
+              return True
+
+          def inspect(value, file_path, location=""):
               if isinstance(value, dict):
+
                   for key, child in value.items():
-                      current = f"{location}.{key}" if location else key
 
-                      if sensitive.search(key):
-                          if child not in (None, "", False):
-                              failures.append(
-                                  f"{path}: populated sensitive field "
-                                  f"'{current}'"
-                              )
+                      current = (
+                          f"{location}.{key}"
+                          if location
+                          else key
+                      )
 
-                      inspect(child, path, current)
+                      if (
+                          SENSITIVE_KEY.search(key)
+                          and is_populated(child)
+                          and not is_environment_reference(key, child)
+                      ):
+                          failures.append(
+                              f"{file_path}: populated sensitive field "
+                              f"'{current}'"
+                          )
+
+                      inspect(child, file_path, current)
 
               elif isinstance(value, list):
+
                   for index, child in enumerate(value):
-                      inspect(child, path, f"{location}[{index}]")
+                      inspect(
+                          child,
+                          file_path,
+                          f"{location}[{index}]",
+                      )
 
-          config_dir = Path("config")
+          # The schema is intentionally excluded:
+          # schema definitions describe sensitive variable names,
+          # not actual runtime secret values.
 
-          for path in config_dir.rglob("*.json"):
-              if any(part in excluded for part in path.parts):
+          for path in sorted(CONFIG_DIR.rglob("*.json")):
+
+              if any(part in EXCLUDED for part in path.parts):
+                  continue
+
+              if path.name == "env.schema.json":
                   continue
 
               if path.is_symlink():
+                  failures.append(
+                      f"{path}: symbolic-link configuration is not allowed."
+                  )
                   continue
 
               try:
@@ -618,29 +912,36 @@ jobs:
 
                   inspect(data, path)
 
-              except (OSError, json.JSONDecodeError) as error:
-                  failures.append(f"{path}: {error}")
-
-          for failure in failures:
-              print(f"FAIL: {failure}", file=sys.stderr)
+              except Exception as error:
+                  failures.append(
+                      f"{path}: configuration could not be inspected: {error}"
+                  )
 
           if failures:
+              for failure in failures:
+                  print(f"FAIL: {failure}", file=sys.stderr)
+
               print(
-                  "Do not store secret values in configuration JSON. "
-                  "Use environment variables or a secrets manager.",
+                  "Move secret values to environment variables "
+                  "or a dedicated secrets manager.",
                   file=sys.stderr,
               )
+
               sys.exit(1)
 
-          print("No populated secret-like configuration fields detected.")
+          print(
+              "Configuration secret hygiene validation passed."
+          )
           PY
 
-  # ============================================================
-  # 7. FINAL CONFIGURATION VALIDATION SUMMARY
-  # ============================================================
+  # ==========================================================
+  # 7. CONFIGURATION VALIDATION SUMMARY
+  # ==========================================================
 
   configuration-summary:
+
     name: Configuration Validation Summary
+
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -654,9 +955,12 @@ jobs:
 
     if: always()
 
+    permissions:
+      contents: read
+
     steps:
 
-      - name: Report configuration validation
+      - name: Generate validation summary
         env:
           FILES_RESULT: ${{ needs.validate-config-files.result }}
           ENVIRONMENTS_RESULT: ${{ needs.validate-environments.result }}
@@ -668,36 +972,54 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "======================================"
-          echo " MEDORBITS CONFIGURATION REPORT"
-          echo "======================================"
-
           failed=0
+
+          {
+            echo "# MEDORBITS CONFIGURATION VALIDATION"
+            echo ""
+            echo "| Validation | Result |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
 
           report() {
             local name="$1"
             local result="$2"
 
-            printf '%-34s %s\n' "$name" "$result"
+            printf '| %s | %s |\n' "$name" "$result" \
+              >> "$GITHUB_STEP_SUMMARY"
+
+            printf '%-36s %s\n' "$name" "$result"
 
             if [[ "$result" != "success" ]]; then
               failed=1
             fi
           }
 
+          echo "=========================================="
+          echo " MEDORBITS CONFIGURATION VALIDATION"
+          echo "=========================================="
+
           report "Configuration files" "$FILES_RESULT"
           report "Environment configurations" "$ENVIRONMENTS_RESULT"
           report "Production security" "$SECURITY_RESULT"
-          report "JSON Schema" "$SCHEMA_RESULT"
-          report "Environment variable audit" "$AUDIT_RESULT"
-          report "Secret hygiene" "$SECRETS_RESULT"
+          report "JSON Schema Draft 2020-12" "$SCHEMA_RESULT"
+          report "Environment schema auditor" "$AUDIT_RESULT"
+          report "Configuration secret hygiene" "$SECRETS_RESULT"
 
-          echo "======================================"
+          {
+            echo ""
+            echo "**Commit:** $GITHUB_SHA"
+            echo ""
+            echo "**Branch/ref:** $GITHUB_REF"
+            echo ""
+            echo "**Workflow:** $GITHUB_WORKFLOW"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "=========================================="
 
           if [[ "$failed" -ne 0 ]]; then
-            echo "::error::Configuration validation failed."
+            echo "::error::One or more configuration validation jobs failed, were cancelled, or were skipped."
             exit 1
           fi
 
-          echo "All configuration checks passed."
-          echo "MedOrbits configuration validation successful."
+          echo "All configuration validation jobs passed."

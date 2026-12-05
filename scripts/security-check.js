@@ -595,7 +595,7 @@ function checkSecurityConfiguration(root, report) {
     'server.js',
     'app.js',
     'index.js',
-    'src/server.js',
+    'legacy/src-server-reference.js',
     'src/app.js',
     'api/server.js',
     'api/app.js',

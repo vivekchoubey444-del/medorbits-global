@@ -1,12 +1,25 @@
 
 # ============================================================
-# MEDORBITS -- DEPENDENCY REVIEW
+# MEDORBITS GLOBAL -- DEPENDENCY PREVIEW
 # File: .github/workflows/dependency_preview.yml
-# Purpose: Pull Request Dependency Security Analysis
-# Platform: GitHub Actions
+# Version: 1.0.0
+#
+# Purpose:
+#   - Preview dependency manifest changes in pull requests.
+#   - Compare dependency files against the target branch.
+#   - Detect supported package manager lockfiles.
+#   - Run npm security audit when an npm lockfile exists.
+#   - Publish a dependency preview report.
+#
+# Security:
+#   - Read-only GitHub permissions.
+#   - No persisted checkout credentials.
+#   - No package lifecycle scripts.
+#   - No application code execution.
+#   - No deployment credentials.
 # ============================================================
 
-name: MedOrbits Dependency Review
+name: MedOrbits Dependency Preview
 
 on:
   pull_request:
@@ -15,19 +28,32 @@ on:
       - master
       - develop
       - "release/**"
-
     types:
       - opened
       - synchronize
       - reopened
       - ready_for_review
 
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "npm-shrinkwrap.json"
+      - "pnpm-lock.yaml"
+      - "yarn.lock"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - "Pipfile"
+      - "Pipfile.lock"
+      - "poetry.lock"
+      - "uv.lock"
+
+  workflow_dispatch:
+
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
-  group: medorbits-dependency-review-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: medorbits-dependency-preview-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -37,66 +63,357 @@ defaults:
 jobs:
 
   # ==========================================================
-  # 1. DEPENDENCY REVIEW
+  # DEPENDENCY PREVIEW
   # ==========================================================
 
-  dependency-review:
-    name: Review Dependency Changes
+  dependency-preview:
+    name: Dependency Change Preview
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     permissions:
       contents: read
-      pull-requests: write
 
     steps:
 
       # ------------------------------------------------------
-      # CHECKOUT
+      # 1. CHECKOUT PULL REQUEST
       # ------------------------------------------------------
 
-      - name: Checkout repository
+      - name: Checkout pull request
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       # ------------------------------------------------------
-      # DEPENDENCY REVIEW
+      # 2. SET UP NODE.JS
       # ------------------------------------------------------
 
-      - name: Analyze dependency changes
-        uses: actions/dependency-review-action@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          fail-on-severity: high
-
-          comment-summary-in-pr: always
-
-          vulnerability-check: true
-          license-check: true
-
-          fail-on-scopes: runtime
-
-          warn-only: false
+          node-version: "22"
+          check-latest: false
 
       # ------------------------------------------------------
-      # VALIDATION SUMMARY
+      # 3. DETECT DEPENDENCY FILES
       # ------------------------------------------------------
 
-      - name: Dependency review completed
-        if: success()
+      - name: Detect dependency manifests
+        id: detect
         run: |
           set -euo pipefail
 
-          echo "======================================"
-          echo " MEDORBITS DEPENDENCY REVIEW"
-          echo "======================================"
-          echo "Dependency review completed."
-          echo "No blocking dependency findings detected."
-          echo "======================================"
+          npm_lock="false"
+          npm_manifest="false"
+          python_manifest="false"
+          pnpm_lock="false"
+          yarn_lock="false"
 
-      - name: Dependency review failure
-        if: failure()
+          [[ -f package.json ]] && npm_manifest="true"
+
+          if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+            npm_lock="true"
+          fi
+
+          [[ -f pnpm-lock.yaml ]] && pnpm_lock="true"
+          [[ -f yarn.lock ]] && yarn_lock="true"
+
+          if [[ -f pyproject.toml ||
+                -f Pipfile ||
+                -f Pipfile.lock ||
+                -f poetry.lock ||
+                -f uv.lock ]] ||
+             compgen -G "requirements*.txt" > /dev/null; then
+            python_manifest="true"
+          fi
+
+          {
+            echo "npm_manifest=${npm_manifest}"
+            echo "npm_lock=${npm_lock}"
+            echo "pnpm_lock=${pnpm_lock}"
+            echo "yarn_lock=${yarn_lock}"
+            echo "python_manifest=${python_manifest}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Dependency files detected:"
+          echo "npm manifest: ${npm_manifest}"
+          echo "npm lockfile: ${npm_lock}"
+          echo "pnpm lockfile: ${pnpm_lock}"
+          echo "yarn lockfile: ${yarn_lock}"
+          echo "Python manifests: ${python_manifest}"
+
+      # ------------------------------------------------------
+      # 4. COMPARE WITH TARGET BRANCH
+      # ------------------------------------------------------
+
+      - name: Compare dependency changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          echo "::error::Dependency review detected a blocking issue."
-          echo "Review the Dependency Review report and resolve the findings."
-          exit 1
+          set -euo pipefail
+
+          {
+            echo "## Dependency File Changes"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "Manual execution: pull request comparison unavailable." \
+              >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [[ -z "$BASE_SHA" ]]; then
+            echo "::error::Pull request base SHA is unavailable."
+            exit 1
+          fi
+
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::Base commit is unavailable."
+            exit 1
+          fi
+
+          git diff \
+            --name-status \
+            "$BASE_SHA" \
+            HEAD \
+            -- \
+            'package.json' \
+            'package-lock.json' \
+            'npm-shrinkwrap.json' \
+            'pnpm-lock.yaml' \
+            'yarn.lock' \
+            'pyproject.toml' \
+            'requirements*.txt' \
+            'Pipfile' \
+            'Pipfile.lock' \
+            'poetry.lock' \
+            'uv.lock' \
+            > dependency-changes.txt
+
+          if [[ -s dependency-changes.txt ]]; then
+            echo "Dependency files changed:"
+            cat dependency-changes.txt
+
+            {
+              echo '```text'
+              cat dependency-changes.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No dependency file changes detected." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # ------------------------------------------------------
+      # 5. VALIDATE PACKAGE.JSON
+      # ------------------------------------------------------
+
+      - name: Validate npm package manifest
+        if: steps.detect.outputs.npm_manifest == 'true'
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const file = 'package.json';
+
+          const data = JSON.parse(
+            fs.readFileSync(file, 'utf8')
+          );
+
+          if (
+            !data ||
+            typeof data !== 'object' ||
+            Array.isArray(data)
+          ) {
+            throw new Error('package.json must contain a JSON object.');
+          }
+
+          for (const field of [
+            'dependencies',
+            'devDependencies',
+            'optionalDependencies',
+            'peerDependencies'
+          ]) {
+            if (
+              data[field] !== undefined &&
+              (
+                !data[field] ||
+                typeof data[field] !== 'object' ||
+                Array.isArray(data[field])
+              )
+            ) {
+              throw new Error(
+                `Invalid package.json field: ${field}`
+              );
+            }
+          }
+
+          console.log('package.json validation passed.');
+          NODE
+
+      # ------------------------------------------------------
+      # 6. CHECK NPM LOCKFILE
+      # ------------------------------------------------------
+
+      - name: Validate npm lockfile consistency
+        if: steps.detect.outputs.npm_manifest == 'true' && steps.detect.outputs.npm_lock == 'true'
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const lockFile = fs.existsSync('package-lock.json')
+            ? 'package-lock.json'
+            : 'npm-shrinkwrap.json';
+
+          const lock = JSON.parse(
+            fs.readFileSync(lockFile, 'utf8')
+          );
+
+          if (
+            !lock ||
+            typeof lock !== 'object' ||
+            Array.isArray(lock)
+          ) {
+            throw new Error('Invalid npm lockfile structure.');
+          }
+
+          if (!Number.isInteger(lock.lockfileVersion)) {
+            throw new Error('Invalid or missing lockfileVersion.');
+          }
+
+          if (
+            lock.packages !== undefined &&
+            (
+              !lock.packages ||
+              typeof lock.packages !== 'object' ||
+              Array.isArray(lock.packages)
+            )
+          ) {
+            throw new Error('Invalid lockfile packages structure.');
+          }
+
+          console.log(`Lockfile validated: ${lockFile}`);
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
+          NODE
+
+      # ------------------------------------------------------
+      # 7. NPM SECURITY AUDIT
+      # ------------------------------------------------------
+
+      - name: Run npm security audit
+        id: npm_audit
+        if: steps.detect.outputs.npm_lock == 'true'
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+
+          echo "Running npm audit without installing packages."
+
+          set +e
+          npm audit \
+            --json \
+            --ignore-scripts \
+            > npm-audit.json \
+            2> npm-audit-stderr.log
+
+          audit_exit=$?
+          set -e
+
+          echo "audit_exit=${audit_exit}" >> "$GITHUB_OUTPUT"
+
+          if [[ -s npm-audit.json ]]; then
+            node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          let audit;
+
+          try {
+            audit = JSON.parse(
+              fs.readFileSync('npm-audit.json', 'utf8')
+            );
+          } catch {
+            console.log('npm audit did not return valid JSON.');
+            process.exit(0);
+          }
+
+          const counts = audit.metadata?.vulnerabilities || {};
+
+          console.log('NPM vulnerability summary:');
+          console.log(`Info: ${counts.info || 0}`);
+          console.log(`Low: ${counts.low || 0}`);
+          console.log(`Moderate: ${counts.moderate || 0}`);
+          console.log(`High: ${counts.high || 0}`);
+          console.log(`Critical: ${counts.critical || 0}`);
+          NODE
+          fi
+
+          if [[ "$audit_exit" -ne 0 ]]; then
+            echo "::warning::npm audit reported vulnerabilities or encountered an audit error."
+          fi
+
+      # ------------------------------------------------------
+      # 8. GENERATE DEPENDENCY REPORT
+      # ------------------------------------------------------
+
+      - name: Generate dependency preview report
+        if: always()
+        env:
+          NPM_MANIFEST: ${{ steps.detect.outputs.npm_manifest }}
+          NPM_LOCK: ${{ steps.detect.outputs.npm_lock }}
+          PYTHON_MANIFEST: ${{ steps.detect.outputs.python_manifest }}
+          PNPM_LOCK: ${{ steps.detect.outputs.pnpm_lock }}
+          YARN_LOCK: ${{ steps.detect.outputs.yarn_lock }}
+          AUDIT_OUTCOME: ${{ steps.npm_audit.outcome }}
+          AUDIT_EXIT: ${{ steps.npm_audit.outputs.audit_exit }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "## MedOrbits Dependency Preview"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| npm manifest | ${NPM_MANIFEST:-Not detected} |"
+            echo "| npm lockfile | ${NPM_LOCK:-Not detected} |"
+            echo "| pnpm lockfile | ${PNPM_LOCK:-Not detected} |"
+            echo "| yarn lockfile | ${YARN_LOCK:-Not detected} |"
+            echo "| Python manifests | ${PYTHON_MANIFEST:-Not detected} |"
+            echo "| npm audit outcome | ${AUDIT_OUTCOME:-Not run} |"
+            echo "| npm audit exit code | ${AUDIT_EXIT:-N/A} |"
+            echo ""
+            echo "### Security Notes"
+            echo ""
+            echo "- No package installation was performed."
+            echo "- Package lifecycle scripts were not executed."
+            echo "- npm audit checks the npm dependency advisory database."
+            echo "- Python dependency auditing is not performed by this workflow."
+            echo "- pnpm and Yarn lockfiles are detected but not audited here."
+            echo ""
+            echo "**Job result:** ${JOB_STATUS}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # ------------------------------------------------------
+      # 9. FINAL RESULT
+      # ------------------------------------------------------
+
+      - name: Dependency preview result
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          echo "======================================"
+          echo "MEDORBITS DEPENDENCY PREVIEW"
+          echo "======================================"
+          echo "Job result: ${JOB_STATUS}"
+          echo "======================================"

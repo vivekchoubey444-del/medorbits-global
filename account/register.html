@@ -1559,6 +1559,15 @@
               message + " Check your email for the verification instructions.",
               "success"
             );
+            if (data.verificationUrl && window.location.hostname === "localhost") {
+              const link = document.createElement("a");
+              link.href = data.verificationUrl;
+              link.textContent = "Verify this development account";
+              link.className = "text-link";
+              link.rel = "noopener noreferrer";
+              statusBox.appendChild(document.createElement("br"));
+              statusBox.appendChild(link);
+            }
           } else {
             showStatus(
               message + " You can now continue to the sign-in page.",

@@ -33,3 +33,16 @@ This package is not a claim that a live production backend is fully configured. 
 6. Add integration tests against a staging database and verify authentication, authorization, rate limits, and audit behavior.
 
 No secrets are included. Do not commit `.env`.
+
+
+## Authentication endpoints
+
+- `POST /api/auth/register` — create pending account and send email verification.
+- `POST /api/auth/verify-email` — consume one-time verification token.
+- `POST /api/auth/login` — establish HttpOnly server-side session cookie.
+- `GET /api/auth/me` — return current session user.
+- `POST /api/auth/logout` — revoke current session.
+- `POST /api/auth/forgot-password` — generic response; does not reveal whether an account exists.
+- `POST /api/auth/reset-password` — consume one-time token, update password and revoke all existing sessions.
+
+Password reset tokens expire after 20 minutes and are stored as SHA-256 hashes. Passwords require 12–128 characters.

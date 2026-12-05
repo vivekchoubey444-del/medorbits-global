@@ -1,250 +1,295 @@
 
-# MedOrbits Security Documentation
+# Operations Documentation
 
-**File:** `docs/security/README.md`  
-**Version:** 1.0.0  
-**Classification:** Internal Security Documentation  
-**Owner:** MedOrbits Security and Engineering  
-**Review cycle:** At least annually and after significant security changes
+**Project:** MedOrbits  
+**Purpose:** Provide a central reference for operational runbooks, service reliability, incident handling, backup and recovery, troubleshooting, and operational readiness.
 
-—
+## 1. Overview
 
-## 1. Purpose
+This documentation provides practical procedures for diagnosing operational problems, responding to incidents, restoring services, and maintaining the reliability and security of MedOrbits.
 
-This directory contains MedOrbits security policies, implementation requirements, and operational guidance for protecting user accounts, admissions records, uploaded documents, payment transactions, application services, and infrastructure.
+Operational documentation must reflect the actual application implementation, deployed infrastructure, configured integrations, and available recovery mechanisms.
 
-These documents establish security expectations for developers, administrators, reviewers, and operators.
+This document serves as the index for operational procedures. Detailed instructions should reside in their respective runbooks to avoid duplicated or conflicting guidance.
 
-**Important:** Documentation alone does not implement security controls. Each policy must be mapped to application code, infrastructure configuration, automated tests, and operational procedures.
+**Accuracy requirement:** Examples and recommended practices must not be interpreted as confirmation that a particular tool, service, monitoring platform, recovery mechanism, or operational capability is already configured.
 
-## 2. Security policy index
+## 2. Runbook Index
 
 | Document | Purpose |
 |—|—|
-| [`authentication.md`](./authentication.md) | Identity verification, passwords, sessions, tokens, MFA, account recovery, and authentication monitoring |
-| [`authorization.md`](./authorization.md) | Roles, permissions, resource ownership, API access, database privileges, and privileged operations |
-| [`document-security.md`](./document-security.md) | Secure uploads, malware scanning, private storage, downloads, document integrity, and retention |
-| [`payment-security.md`](./payment-security.md) | Payment gateway integration, transaction verification, webhook security, refunds, and reconciliation |
+| `incident-response.md` | Incident detection, severity assessment, containment, communication, recovery, and post-incident review. |
+| `backup-and-recovery.md` | Backup requirements, retention, restoration procedures, recovery validation, and restore drills. |
+| `troubleshooting.md` | Diagnostic procedures for application startup, database connectivity, APIs, uploads, payments, and other supported workflows. |
 
-Additional security documentation SHOULD be added here as the project develops.
+Recommended directory structure:
 
-Recommended future documents include:
+```text
+docs/
+└── operations/
+    ├── README.md
+    ├── incident-response.md
+    ├── backup-and-recovery.md
+    └── troubleshooting.md
+```
 
-- `secrets-management.md`
-- `incident-response.md`
-- `logging-and-monitoring.md`
-- `data-protection.md`
-- `secure-development.md`
-- `vulnerability-management.md`
-- `backup-and-recovery.md`
-- `third-party-risk.md`
+This is a recommended structure, not a verified inventory of the current repository. Confirm the actual filenames and locations before adopting these links.
 
-## 3. Scope
+## 3. Operational Standards
 
-These policies apply to the following MedOrbits components where implemented:
+All operational procedures should follow these principles.
 
-- Public website and frontend applications.
-- Express.js REST APIs.
-- Authentication and authorization middleware.
-- PostgreSQL databases and migrations.
-- Application and admissions workflows.
-- Uploaded documents and file-processing workers.
-- Payment gateways and billing integrations.
-- Background jobs and scheduled tasks.
-- Administrative interfaces.
-- CI/CD workflows and deployment configuration.
-- External service integrations.
+### 3.1 Clear Ownership
 
-The policies apply to development, testing, staging, and production environments, with stricter operational controls required for production.
+- Assign an owner for each critical procedure.
+- Identify the authorized decision-maker for high-risk operations.
+- Maintain an escalation path for incidents and service disruptions.
+- Document responsibilities shared with hosting or third-party providers.
+- Ensure authorized responders can access the necessary records during an incident.
 
-## 4. Core security principles
+### 3.2 Safe Execution
 
-MedOrbits engineering MUST follow these principles:
+- Prefer non-destructive diagnostic steps before making changes.
+- Assess the potential impact of each mitigation or recovery action.
+- Follow approval requirements for production changes.
+- Avoid unreviewed database modifications, destructive commands, or credential changes.
+- Confirm the target environment before executing operational commands.
+- Document recovery limitations and prerequisites.
 
-1. **Secure by default:** Deny access unless explicitly authorized.
-2. **Least privilege:** Minimize permissions for users, services, and database roles.
-3. **Complete mediation:** Check access on every protected request.
-4. **Defense in depth:** Use multiple complementary security controls.
-5. **Data minimization:** Collect, process, and retain only necessary information.
-6. **Fail safely:** Do not grant access when validation or security checks fail.
-7. **Secure secrets:** Never commit passwords, tokens, private keys, or provider credentials.
-8. **Auditability:** Record security-relevant events while redacting sensitive values.
-9. **Testability:** Verify both authorized and denied behavior through automated tests.
-10. **Continuous review:** Reassess controls when application functionality or infrastructure changes.
+### 3.3 Evidence Preservation
 
-## 5. Minimum requirements by system
+- Retain relevant logs, timestamps, error messages, and deployment identifiers.
+- Preserve evidence required for incident investigation.
+- Restrict access to sensitive operational records.
+- Redact credentials, tokens, and unnecessary personal information.
+- Avoid destructive troubleshooting steps that could eliminate useful evidence.
 
-### 5.1 Authentication
+### 3.4 Verified Recovery
 
-- Use maintained password-hashing libraries.
-- Protect authentication endpoints with rate limits.
-- Use HTTPS in production.
-- Implement secure session or token lifecycle management.
-- Protect account recovery and verification workflows.
-- Revoke access when sessions or accounts become invalid.
+Before declaring a recovery complete:
 
-Reference: [`authentication.md`](./authentication.md)
+- Confirm the affected service is operating.
+- Verify critical user workflows.
+- Check database integrity where relevant.
+- Confirm access controls remain effective.
+- Validate dependent services and integrations.
+- Monitor for recurrence.
+- Record unresolved risks and follow-up actions.
 
-### 5.2 Authorization
+A successful process restart alone does not establish that the underlying problem has been resolved.
 
-- Enforce permissions on the server.
-- Verify ownership of user-specific resources.
-- Validate application workflow transitions.
-- Separate runtime, administrative, and migration privileges.
-- Restrict privileged operations and record relevant actions.
+### 3.5 Documented Decisions
 
-Reference: [`authorization.md`](./authorization.md)
+Record significant operational decisions, including:
 
-### 5.3 Documents and files
+- Incident severity and impact.
+- Mitigation and recovery actions.
+- Approvals for high-risk operations.
+- Deployment and configuration changes.
+- Data-integrity findings.
+- Service-restoration verification.
+- Known limitations and outstanding issues.
 
-- Keep private documents outside public web directories.
-- Validate file size, format, and content.
-- Quarantine files until required security scans pass.
-- Authorize every download and document operation.
-- Protect storage credentials and enforce retention requirements.
+### 3.6 Continuous Improvement
 
-Reference: [`document-security.md`](./document-security.md)
+Update operational procedures after:
 
-### 5.4 Payments
+- Significant incidents.
+- Failed deployments or recovery attempts.
+- Backup and restoration exercises.
+- Changes to infrastructure or application architecture.
+- Changes to security controls or external integrations.
+- Identification of outdated, ambiguous, or unsafe instructions.
 
-- Verify payment outcomes server-side.
-- Validate transaction amounts, currency, and provider references.
-- Verify webhook signatures.
-- Make payment processing and refunds idempotent.
-- Protect provider credentials and reconcile financial records.
-- Do not store sensitive payment authentication data.
+## 4. Ownership and Escalation
 
-Reference: [`payment-security.md`](./payment-security.md)
+Maintain responsible owners, escalation contacts, and incident communication channels in the team’s approved operational records.
 
-## 6. Development and review requirements
+The operational directory should identify, where applicable:
 
-Security-sensitive changes MUST receive appropriate code review and testing before deployment.
+- Incident coordination responsibility.
+- Application and infrastructure ownership.
+- Database and recovery responsibility.
+- Security and privacy escalation.
+- External provider support contacts.
+- Production deployment authorization.
+- Backup and recovery ownership.
 
-Reviewers SHOULD verify:
+Do not publish private contact details, credentials, access tokens, or sensitive infrastructure information in public documentation.
 
-- Authentication and authorization middleware is applied correctly.
-- Request inputs are validated server-side.
-- Database queries use parameterized statements.
-- Errors do not disclose secrets or sensitive records.
-- Logs redact credentials and unnecessary personal information.
-- File and payment workflows handle retries and failures safely.
-- Dependency updates are reviewed for security and compatibility.
-- Tests cover unauthorized access, malformed inputs, and failure conditions.
+Ensure authorized responders can access operational records even when the primary application or communication service is unavailable.
 
-Security controls MUST NOT be removed merely to make a build, test, or deployment succeed.
+Do not assume that an on-call rota, dedicated security team, or formal incident-management platform exists unless verified.
 
-## 7. Secrets and configuration
+## 5. Monitoring and Service Reliability
 
-Secrets MUST be supplied through protected environment variables or an approved secret-management service.
+Where monitoring capabilities are configured, operational procedures should explain how to interpret relevant indicators, including:
 
-The repository MUST NOT contain real production credentials.
+- Application availability and error rates.
+- Request latency and timeout rates.
+- Database connectivity and resource utilization.
+- Deployment and startup failures.
+- Background-job failures and queue depth, if applicable.
+- External-service availability.
+- Storage capacity and upload failures.
+- Authentication anomalies and security alerts.
 
-Developers SHOULD:
+Document the location of monitoring dashboards, log sources, alert rules, and diagnostic tools only after confirming they exist and are accessible to authorized responders.
 
-- Maintain safe `.env.example` templates with placeholder values.
-- Separate test and production credentials.
-- Rotate compromised secrets promptly.
-- Restrict access to CI/CD secrets.
-- Review secret-scanning alerts.
-- Avoid printing environment variables in diagnostic output.
+Define service-level objectives and alert thresholds through an approved process. Do not publish numerical availability or recovery commitments without evidence that the organization has approved them and can measure them.
 
-Secret scanning is a detection control, not a substitute for safe credential handling.
+When monitoring is unavailable, identify an appropriate alternative method for determining service health.
 
-## 8. Logging and monitoring
+## 6. Backup and Recovery Readiness
 
-Security-relevant events SHOULD be logged with enough context for investigation.
+Operational recovery must account for application state, database state, persistent files, and external-system side effects.
 
-Examples include:
+Ensure the relevant runbooks address:
 
-- Authentication failures.
-- Authorization denials.
-- Privilege changes.
-- Sensitive document access.
-- Payment verification failures.
-- Unexpected worker failures.
-- Security configuration changes.
-- Suspicious request patterns.
+- Backup scheduling and failure detection.
+- Backup retention and access controls.
+- Restoration prerequisites and procedures.
+- Database and file-storage consistency.
+- Data-integrity verification.
+- Recovery-point and recovery-time objectives.
+- Application-version and schema compatibility.
+- External transaction reconciliation.
+- Recovery approval and traffic switching.
+- Periodic restoration drills.
 
-Logs MUST NOT contain plaintext passwords, session cookies, bearer tokens, payment secrets, or unnecessary document contents.
+A backup is not considered reliable solely because it exists. Its restoration must be tested.
 
-Monitoring, alert thresholds, retention periods, and escalation responsibilities MUST be documented for production systems.
+Production restoration and other destructive operations must follow the approved authorization and recovery process.
 
-## 9. Vulnerability management
+Refer to `backup-and-recovery.md` for the detailed procedure.
 
-Dependencies, application code, and deployment configurations SHOULD be scanned regularly.
+## 7. Incident Management
 
-Security findings MUST be assessed according to severity, exploitability, exposure, and business impact.
+Incidents should follow a consistent lifecycle:
 
-The remediation process SHOULD include:
+1. Detect and acknowledge the incident.
+2. Assign an incident owner.
+3. Assess severity, scope, and potential impact.
+4. Preserve relevant evidence.
+5. Contain the incident and stabilize affected services.
+6. Communicate confirmed information to appropriate stakeholders.
+7. Restore service using the approved recovery procedure.
+8. Verify functionality, security controls, and data integrity.
+9. Record the outcome and close the incident when the criteria are met.
+10. Complete a post-incident review when required.
 
-1. Identify and reproduce the finding where appropriate.
-2. Assess affected components and deployed versions.
-3. Prioritize remediation according to risk.
-4. Apply a reviewed fix or mitigation.
-5. Run relevant tests and security checks.
-6. Document exceptions and their expiration dates.
-7. Verify remediation before closing the finding.
+Security incidents may require additional evidence-handling, access-revocation, investigation, and notification procedures.
 
-Do not automatically apply breaking dependency upgrades in production without review.
+Do not close an incident solely because the immediate symptom disappears. Assess whether the underlying cause and remaining risks have been addressed.
 
-## 10. Incident response
+Refer to `incident-response.md` for the detailed procedure.
 
-Suspected security incidents MUST be reported promptly to the designated security owner or responsible engineering lead.
+## 8. Troubleshooting Standards
 
-The response process SHOULD:
+Troubleshooting procedures should use a consistent structure:
 
-1. Contain the affected system or capability.
-2. Preserve logs and relevant evidence.
-3. Determine scope and potential data exposure.
-4. Revoke compromised credentials where appropriate.
-5. Restore trusted operation and validate integrity.
-6. Follow applicable notification and reporting obligations.
-7. Document the root cause and remediation.
-8. Add regression tests and preventive controls.
+1. **Symptoms:** Describe the observable failure.
+2. **Scope:** Identify affected services, users, and environments.
+3. **Prerequisites:** Identify required permissions and tools.
+4. **Diagnostics:** Provide safe steps to gather evidence.
+5. **Likely causes:** List evidence-based possibilities.
+6. **Mitigation:** Describe approved corrective actions.
+7. **Verification:** Define how to confirm resolution.
+8. **Escalation:** Specify when to stop and involve the responsible owner.
+9. **Recovery:** Link to the relevant incident or recovery procedure.
 
-Incident-specific procedures SHOULD be maintained in a dedicated incident-response document.
+Troubleshooting must not encourage responders to disable authentication, authorization, validation, or other security controls as a routine workaround.
 
-## 11. Production readiness checklist
+Commands must match the actual operating environment and should clearly distinguish read-only diagnostics from commands that modify data or infrastructure.
 
-Use this checklist before enabling a security-sensitive feature:
+Refer to `troubleshooting.md` for detailed diagnostic procedures.
 
-- [ ] Authentication and authorization requirements are implemented.
-- [ ] User and tenant boundaries are tested where applicable.
-- [ ] Secrets are protected and excluded from source control.
-- [ ] Database privileges follow least privilege.
-- [ ] Sensitive files and records are not publicly accessible.
-- [ ] Input validation and error handling are in place.
-- [ ] Audit events and monitoring are configured.
-- [ ] Automated tests cover denied and failure cases.
-- [ ] Dependencies and configuration have been reviewed.
-- [ ] Backup, recovery, and incident procedures are documented.
-- [ ] Required compliance assessments are complete.
-- [ ] Security review findings have been addressed or formally accepted.
+## 9. Production Change Safety
 
-## 12. Policy ownership and maintenance
+Before performing a significant production operation:
 
-The designated MedOrbits security owner is responsible for coordinating policy reviews and tracking implementation gaps.
+- Confirm the target environment and affected resources.
+- Verify authorization and approval requirements.
+- Review the proposed change and its expected impact.
+- Identify dependencies and compatibility constraints.
+- Confirm the available recovery procedure.
+- Determine whether a backup or recovery point is required.
+- Preserve relevant operational evidence.
+- Define the verification criteria.
+- Record the operation and its outcome.
 
-Each document SHOULD identify its version, owner, scope, and review requirements.
+After execution, confirm the actual system state rather than relying solely on a successful command exit code.
 
-Policies MUST be reviewed:
+Do not assume an application rollback will reverse database migrations, external transactions, or other side effects.
 
-- At least annually.
-- After significant architecture changes.
-- After relevant security incidents.
-- When legal or contractual requirements change.
-- When new sensitive-data processing is introduced.
+## 10. Review and Testing
 
-Policy exceptions MUST be documented, approved by an appropriate owner, scoped narrowly, and assigned an expiration or review date.
+Review operational documentation periodically and whenever significant changes affect:
 
-## 13. Important limitations
+- Application architecture or deployment.
+- Database schemas, migrations, backups, or restoration.
+- Authentication and access controls.
+- External integrations and payment processing.
+- File storage and document access.
+- Monitoring, alerting, or background processing.
+- Incident escalation and recovery responsibilities.
+- Hosting configuration and runtime requirements.
 
-These documents define requirements and recommended practices. They do not prove that the corresponding controls exist in deployed code or infrastructure.
+Test operational procedures in a safe, non-production environment wherever possible.
 
-MedOrbits MUST verify implementation through code review, configuration review, automated testing, operational monitoring, and appropriate security assessment.
+For each exercise, record:
 
-Regulatory and contractual obligations depend on the actual services, data, jurisdictions, and payment arrangements. They MUST be assessed independently where applicable.
+- Procedure and scenario tested.
+- Date and environment.
+- Responsible operator.
+- Expected outcome.
+- Actual outcome.
+- Failures and limitations.
+- Corrective actions, owners, and target dates.
 
-—
+Production recovery and destructive operations must follow the appropriate approval process.
 
-**End of security documentation index**
+## 11. Documentation Maintenance
+
+When updating an operational procedure:
+
+1. Verify the current implementation and deployment configuration.
+2. Update the relevant runbook.
+3. Review references to related documents.
+4. Confirm that commands and recovery steps match the supported environment.
+5. Identify unverified capabilities, assumptions, and prerequisites.
+6. Check for conflicting or duplicated instructions.
+7. Record the review outcome according to the team’s documentation process.
+
+Use canonical documents for detailed procedures and link to them from this index.
+
+Update the documentation index whenever files are moved, renamed, added, or retired.
+
+## 12. Related Documentation
+
+Verify all paths against the current repository.
+
+- `docs/architecture/system-architecture.md` — System architecture, if present.
+- `docs/architecture/application-data-flow.md` — Request and processing flows, if present.
+- `docs/database/README.md` — Database documentation, if present.
+- `docs/database/schema.md` — Database schema overview, if present.
+- `docs/database/migrations.md` — Migration safeguards, if present.
+- `docs/deployment/README.md` — Deployment documentation, if present.
+- `docs/deployment/staging.md` — Staging validation, if present.
+- `docs/deployment/production.md` — Production deployment, if present.
+
+## 13. Definition of Done
+
+Operational documentation is ready for use when:
+
+- [ ] The index matches the actual repository structure.
+- [ ] Critical procedures have identified owners and escalation paths.
+- [ ] Diagnostic and recovery instructions reflect verified capabilities.
+- [ ] Production-changing operations include appropriate safeguards.
+- [ ] Evidence preservation and sensitive-data protection are addressed.
+- [ ] Recovery verification requirements are documented.
+- [ ] Related links and references have been checked.
+- [ ] Operational exercises and identified gaps are recorded.
+- [ ] Unverified tools, services, and capabilities are clearly identified.
+
+**Accuracy rule:** Operational documentation must describe verified procedures and clearly distinguish implemented capabilities from recommendations or planned improvements. The actual application, deployment configuration, and tested recovery procedures remain the authoritative sources of operational truth.

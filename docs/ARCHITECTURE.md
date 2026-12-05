@@ -218,7 +218,7 @@ Possible data includes:
 * Notifications.
 * Audit events.
 
-Use the database already configured for the deployment. Do not assume that the repository uses PostgreSQL or MySQL until the active database driver, environment variables, schema, and migration configuration have been confirmed.
+For this release, PostgreSQL 14+ is the canonical database, accessed by the API through `pg` and `DATABASE_URL`. MySQL artifacts under `database/legacy/` are reference-only and must not be used by the active application.
 
 Use migrations or a documented schema-management process for production changes. Keep database credentials outside source control.
 

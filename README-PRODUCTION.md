@@ -265,7 +265,7 @@ If MedOrbits is deployed through Docker, verify the actual Dockerfile and docker
 * Ensure production dependencies are installed correctly.
 * Verify mounted storage permissions.
 * Restrict published ports to those intentionally exposed.
-* Keep MySQL and Redis inaccessible from the public internet.
+* Keep PostgreSQL and Redis inaccessible from the public internet.
 * Apply reasonable CPU, memory, and process limits.
 * Configure log rotation and graceful shutdown.
 * Verify that the health check matches the actual Express route.
@@ -285,7 +285,7 @@ Do not treat a running container as proof that the application is ready to serve
 
 10. Database Operations and Migrations
 
-First confirm which database engine the application actually uses. If MySQL is selected, keep connection settings, SQL syntax, migration tooling, backup procedures, and operational instructions consistent with MySQL.
+This release standardizes the active API on PostgreSQL 14+ using `pg`, `DATABASE_URL`, and `database/postgresql/migrations/`. MySQL artifacts are archived under `database/legacy/`; do not execute them. Any existing MySQL production data requires a separately tested migration plan.
 
 Database Requirements
 

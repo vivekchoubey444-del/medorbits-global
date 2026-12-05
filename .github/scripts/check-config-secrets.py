@@ -2,17 +2,27 @@
 #!/usr/bin/env python3
 “””
 MedOrbits JSON Configuration Secret Validator
-Version: 1.0.0
+Version: 1.1.0
 
-Checks JSON configuration files for embedded credentials.
+Purpose:
+    Detect potential hardcoded credentials and secrets in JSON
+    configuration files, including JSON Schema defaults.
 
-JSON Schema property declarations are not treated as secret values.
-Sensitive defaults, constants, examples, and recognizable tokens
-are checked.
+Checks:
+    - AWS access keys
+    - GitHub personal access tokens
+    - Google API keys
+    - Stripe secret keys
+    - Slack tokens
+    - PEM private keys
+    - Database URLs containing credentials
+    - JWT tokens
+    - Populated sensitive defaults and constants
+    - Sensitive example values
 
 Exit codes:
     0 = No findings
-    1 = Potential embedded secrets found
+    1 = Potential embedded secrets detected
     2 = Invalid input or scanner error
 “””
 
@@ -23,18 +33,23 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 
-VERSION = “1.0.0”
+VERSION = “1.1.0”
+DEFAULT_MAX_BYTES = 5 * 1024 * 1024
 
 SENSITIVE_NAME = re.compile(
     r”(?:SECRET|PASSWORD|PASSWD|TOKEN|API_KEY|PRIVATE_KEY|”
-    r”CLIENT_SECRET|ACCESS_KEY|WEBHOOK_SECRET)”,
+    r”CLIENT_SECRET|ACCESS_KEY|AUTHORIZATION|CREDENTIAL)”,
     re.IGNORECASE,
 )
 
 TOKEN_PATTERNS = [
-    (“AWS access key”, re.compile(r”\b(?:AKIA|ASIA)[A-Z0-9]{16}\b”)),
+    (
+        “AWS access key”,
+        re.compile(r”\b(?:AKIA|ASIA)[A-Z0-9]{16}\b”),
+    ),
     (
         “GitHub token”,
         re.compile(
@@ -42,12 +57,18 @@ TOKEN_PATTERNS = [
             r”github_pat_[A-Za-z0-9_]{20,})\b”
         ),
     ),
-    (“Google API key”, re.compile(r”\bAIza[0-9A-Za-z_-]{30,}\b”)),
+    (
+        “Google API key”,
+        re.compile(r”\bAIza[0-9A-Za-z_-]{30,}\b”),
+    ),
     (
         “Stripe secret key”,
         re.compile(r”\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b”),
     ),
-    (“Slack token”, re.compile(r”\bxox[baprs]-[A-Za-z0-9-]{10,}\b”)),
+    (
+        “Slack token”,
+        re.compile(r”\bxox[baprs]-[A-Za-z0-9-]{10,}\b”),
+    ),
     (
         “PEM private key”,
         re.compile(
@@ -93,8 +114,10 @@ PLACEHOLDERS = {
 
 
 def is_placeholder(value: str) -> bool:
-    value = value.strip().strip(“\”’”).strip()
-    lowered = value.lower()
+    “””Return True for recognizable non-secret placeholder values.”””
+
+    normalized = value.strip().strip(“\”’”).strip()
+    lowered = normalized.lower()
 
     if lowered in PLACEHOLDERS:
         return True
@@ -105,13 +128,13 @@ def is_placeholder(value: str) -> bool:
     if lowered.startswith(“<“) and lowered.endswith(“>”):
         return True
 
-    if lowered.startswith(“your_”) or lowered.startswith(“your-“):
+    if lowered.startswith((“your_”, “your-“)):
         return True
 
-    if lowered.startswith(“replace_”) or lowered.startswith(“replace-“):
+    if lowered.startswith((“replace_”, “replace-“)):
         return True
 
-    if lowered.startswith(“example_”) or lowered.startswith(“example-“):
+    if lowered.startswith((“example_”, “example-“)):
         return True
 
     return False
@@ -122,59 +145,71 @@ def inspect_string(
     location: str,
     findings: list[str],
 ) -> None:
+    “””Inspect string values for recognizable credential patterns.”””
+
     for description, pattern in TOKEN_PATTERNS:
         if pattern.search(value):
             findings.append(f”{location}: {description}”)
 
 
 def inspect_json(
-    node,
+    node: Any,
     location: str,
     findings: list[str],
     sensitive_context: bool = False,
 ) -> None:
+    “””Recursively inspect JSON values and nested schema definitions.”””
+
     if isinstance(node, dict):
+
         for key, value in node.items():
+
             current = f”{location}.{key}”
-
-            if key in {“default”, “const”, “examples”}:
-                if sensitive_context:
-                    values = value if isinstance(value, list) else [value]
-
-                    for index, item in enumerate(values):
-                        if isinstance(item, str) and not is_placeholder(item):
-                            findings.append(
-                                f”{current}[{index}]: populated sensitive “
-                                “schema value”
-                            )
-
-                        if isinstance(item, str):
-                            inspect_string(
-                                item,
-                                f”{current}[{index}]”,
-                                findings,
-                            )
-
-                elif isinstance(value, str):
-                    inspect_string(value, current, findings)
-
-                elif isinstance(value, list):
-                    for index, item in enumerate(value):
-                        if isinstance(item, str):
-                            inspect_string(
-                                item,
-                                f”{current}[{index}]”,
-                                findings,
-                            )
-
-                continue
 
             child_sensitive = (
                 sensitive_context
                 or bool(SENSITIVE_NAME.search(key))
             )
 
+            # JSON Schema values that may contain actual credentials.
+            if key in {“default”, “const”, “examples”}:
+
+                values = value if isinstance(value, list) else [value]
+
+                for index, item in enumerate(values):
+
+                    item_location = f”{current}[{index}]”
+
+                    if isinstance(item, str):
+
+                        inspect_string(
+                            item,
+                            item_location,
+                            findings,
+                        )
+
+                        if (
+                            child_sensitive
+                            and not is_placeholder(item)
+                        ):
+                            findings.append(
+                                f”{item_location}: populated sensitive “
+                                “schema value”
+                            )
+
+                    elif isinstance(item, (dict, list)):
+
+                        inspect_json(
+                            item,
+                            item_location,
+                            findings,
+                            child_sensitive,
+                        )
+
+                continue
+
             if isinstance(value, (dict, list)):
+
                 inspect_json(
                     value,
                     current,
@@ -183,12 +218,29 @@ def inspect_json(
                 )
 
             elif isinstance(value, str):
-                inspect_string(value, current, findings)
 
-            # Boolean and numeric policy settings are not credentials.
+                inspect_string(
+                    value,
+                    current,
+                    findings,
+                )
+
+                if (
+                    child_sensitive
+                    and not is_placeholder(value)
+                ):
+                    # Avoid treating environment-variable references
+                    # as actual hardcoded credentials.
+                    findings.append(
+                        f”{current}: populated sensitive value”
+                    )
+
+            # Numeric and boolean policy values are not credentials.
 
     elif isinstance(node, list):
+
         for index, value in enumerate(node):
+
             inspect_json(
                 value,
                 f”{location}[{index}]”,
@@ -197,7 +249,12 @@ def inspect_json(
             )
 
 
-def validate_file(path: Path, max_bytes: int) -> list[str]:
+def validate_file(
+    path: Path,
+    max_bytes: int,
+) -> list[str]:
+    “””Validate one JSON file and return potential secret findings.”””
+
     if path.is_symlink():
         raise ValueError(“Symbolic links are not accepted”)
 
@@ -215,17 +272,26 @@ def validate_file(path: Path, max_bytes: int) -> list[str]:
         raise ValueError(“UTF-8 BOM is not allowed”)
 
     content = raw.decode(“utf-8”)
+
     parsed = json.loads(content)
 
-    findings = []
-    inspect_json(parsed, “$”, findings)
+    findings: list[str] = []
+
+    inspect_json(
+        parsed,
+        “$”,
+        findings,
+    )
 
     return sorted(set(findings))
 
 
-def main() -> int:
+def parse_arguments() -> argparse.Namespace:
+
     parser = argparse.ArgumentParser(
-        description=“Scan JSON configuration for embedded secrets.”
+        description=(
+            “Scan JSON configuration files for embedded secrets.”
+        )
     )
 
     parser.add_argument(
@@ -238,7 +304,8 @@ def main() -> int:
     parser.add_argument(
         “—max-file-size”,
         type=int,
-        default=5 * 1024 * 1024,
+        default=DEFAULT_MAX_BYTES,
+        help=“Maximum file size in bytes.”,
     )
 
     parser.add_argument(
@@ -247,46 +314,75 @@ def main() -> int:
         version=VERSION,
     )
 
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def main() -> int:
+
+    args = parse_arguments()
 
     if args.max_file_size <= 0:
-        print(“ERROR: Maximum file size must be positive.”)
+        print(
+            “ERROR: Maximum file size must be positive.”,
+            file=sys.stderr,
+        )
         return 2
 
-    files = args.files or [Path(“config/env.schema.json”)]
-
-    if not files:
-        print(“ERROR: No input files supplied.”)
-        return 2
+    files = args.files or [
+        Path(“config/env.schema.json”)
+    ]
 
     failures = 0
     errors = 0
 
     print(“MedOrbits Configuration Secret Validation”)
     print(f”Version: {VERSION}”)
-    print(“-“ * 55)
+    print(“-“ * 60)
 
     for path in files:
+
         try:
-            findings = validate_file(path, args.max_file_size)
+
+            findings = validate_file(
+                path,
+                args.max_file_size,
+            )
 
             if findings:
+
                 failures += len(findings)
 
                 for finding in findings:
-                    print(f”FAIL: {path}: {finding}”)
+
+                    print(
+                        f”FAIL: {path}: {finding}”
+                    )
+
             else:
+
                 print(f”PASS: {path}”)
 
-        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
-            errors += 1
-            print(f”ERROR: {path}: {error}”)
+        except (
+            OSError,
+            UnicodeError,
+            json.JSONDecodeError,
+            ValueError,
+            RecursionError,
+        ) as error:
 
-    print(“-“ * 55)
+            errors += 1
+
+            print(
+                f”ERROR: {path}: {error}”,
+                file=sys.stderr,
+            )
+
+    print(“-“ * 60)
     print(f”Potential findings: {failures}”)
     print(f”File errors: {errors}”)
 
     if errors:
+        print(“ERROR: Configuration validation incomplete.”)
         return 2
 
     if failures:
@@ -294,6 +390,7 @@ def main() -> int:
         return 1
 
     print(“PASS: No embedded secrets detected.”)
+
     return 0
 
 

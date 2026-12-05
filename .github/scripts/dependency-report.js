@@ -4,30 +4,14 @@
 
 /**
  * ============================================================================
- * MEDORBITS -- DEPENDENCY REPORT GENERATOR
+ * MEDORBITS - DEPENDENCY REPORT GENERATOR
  * File: .github/scripts/dependency-report.js
- * Version: 3.0.0
- *
- * Purpose:
- *   Generate and validate a structured report of project dependencies.
- *
- * Features:
- *   - Production, development, optional and peer dependency reporting
- *   - Bundled dependency reporting
- *   - Package metadata and dependency specification validation
- *   - npm lockfile version and consistency checks
- *   - Dependency count summaries
- *   - Package scripts and engine metadata
- *   - JSON and Markdown report generation
- *   - Safe repository-confined output paths
- *   - Atomic report file writing
- *   - Strict CI validation mode
- *   - Machine-readable stdout in JSON mode
+ * Version: 4.0.0
  *
  * Requirements:
- *   - Node.js 20+
- *   - package.json
- *   - package-lock.json recommended
+ *   Node.js 20+
+ *   package.json
+ *   package-lock.json (recommended)
  *
  * Usage:
  *   node .github/scripts/dependency-report.js
@@ -38,20 +22,28 @@
  *   node .github/scripts/dependency-report.js --strict
  *
  * Exit codes:
- *   0 = Report generated successfully
- *   1 = Validation errors or strict-mode warnings
+ *   0 = Successful report generation
+ *   1 = Validation failure or strict-mode warning
  *   2 = Execution or configuration error
+ *
+ * Security:
+ *   - Repository-confined input and output paths
+ *   - Symlink checks on report paths
+ *   - Atomic report writing
+ *   - UTF-8 and JSON validation
+ *   - No external dependencies
  * ============================================================================
  */
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { TextDecoder } = require("node:util");
 
 // ============================================================================
 // CONFIGURATION
 // ============================================================================
 
-const VERSION = "3.0.0";
+const VERSION = "4.0.0";
 const MIN_NODE_MAJOR = 20;
 
 const ROOT = fs.realpathSync(
@@ -69,6 +61,13 @@ const DEPENDENCY_FIELDS = [
   "optionalDependencies",
   "peerDependencies"
 ];
+
+const PACKAGE_NAME_PATTERN =
+  /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+
+const UTF8_DECODER = new TextDecoder("utf-8", {
+  fatal: true
+});
 
 // ============================================================================
 // LOGGING
@@ -132,20 +131,28 @@ function assertNoSymlinkComponents(targetPath) {
   for (const part of parts) {
     current = path.join(current, part);
 
-    try {
-      const stats = fs.lstatSync(current);
+    let stats;
 
-      if (stats.isSymbolicLink()) {
-        throw new Error(
-          `Symbolic links are not permitted in report paths: ${current}`
-        );
-      }
+    try {
+      stats = fs.lstatSync(current);
     } catch (err) {
       if (err.code === "ENOENT") {
         break;
       }
 
       throw err;
+    }
+
+    if (stats.isSymbolicLink()) {
+      throw new Error(
+        `Symbolic links are not permitted in report paths: ${current}`
+      );
+    }
+
+    if (!stats.isDirectory() && current !== absolutePath) {
+      throw new Error(
+        `A parent path component is not a directory: ${current}`
+      );
     }
   }
 
@@ -168,7 +175,9 @@ function assertRegularFile(filePath, description) {
   }
 
   if (!stats.isFile() || stats.isSymbolicLink()) {
-    throw new Error(`${description} must be a regular file.`);
+    throw new Error(
+      `${description} must be a regular file.`
+    );
   }
 
   return absolutePath;
@@ -184,13 +193,23 @@ function readJSON(filePath, description) {
     description || path.basename(filePath)
   );
 
-  let content;
+  let buffer;
 
   try {
-    content = fs.readFileSync(absolutePath, "utf8");
+    buffer = fs.readFileSync(absolutePath);
   } catch (err) {
     throw new Error(
       `Unable to read ${path.basename(filePath)}: ${err.message}`
+    );
+  }
+
+  let content;
+
+  try {
+    content = UTF8_DECODER.decode(buffer);
+  } catch {
+    throw new Error(
+      `${path.basename(filePath)} is not valid UTF-8.`
     );
   }
 
@@ -216,10 +235,19 @@ function readJSON(filePath, description) {
 }
 
 function isPlainObject(value) {
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
   return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value)
+    prototype === Object.prototype ||
+    prototype === null
   );
 }
 
@@ -243,6 +271,13 @@ function stableJSON(value) {
   return JSON.stringify(value);
 }
 
+function isNonEmptyString(value) {
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0
+  );
+}
+
 // ============================================================================
 // PACKAGE VALIDATION
 // ============================================================================
@@ -260,14 +295,16 @@ function validateDependencyField(pkg, field, errors) {
   }
 
   for (const [name, version] of Object.entries(value)) {
-    if (!name.trim()) {
-      errors.push(`${field} contains an empty package name.`);
+    if (
+      !isNonEmptyString(name) ||
+      !PACKAGE_NAME_PATTERN.test(name)
+    ) {
+      errors.push(
+        `${field} contains an invalid package name: ${name || "(empty)"}.`
+      );
     }
 
-    if (
-      typeof version !== "string" ||
-      !version.trim()
-    ) {
+    if (!isNonEmptyString(version)) {
       errors.push(
         `${field}.${name} must contain a non-empty version specification.`
       );
@@ -284,17 +321,17 @@ function validatePackage(pkg) {
     );
   }
 
-  if (
-    typeof pkg.name !== "string" ||
-    !pkg.name.trim()
-  ) {
+  if (!isNonEmptyString(pkg.name)) {
     errors.push("Package name is missing or invalid.");
+  } else if (
+    !PACKAGE_NAME_PATTERN.test(pkg.name)
+  ) {
+    errors.push(
+      `Invalid package name: ${pkg.name}`
+    );
   }
 
-  if (
-    typeof pkg.version !== "string" ||
-    !pkg.version.trim()
-  ) {
+  if (!isNonEmptyString(pkg.version)) {
     errors.push("Package version is missing or invalid.");
   }
 
@@ -307,6 +344,18 @@ function validatePackage(pkg) {
     !isPlainObject(pkg.scripts)
   ) {
     errors.push("scripts must be a JSON object.");
+  } else if (isPlainObject(pkg.scripts)) {
+    for (const [name, command] of Object.entries(pkg.scripts)) {
+      if (!isNonEmptyString(name)) {
+        errors.push("Package scripts contain an empty script name.");
+      }
+
+      if (typeof command !== "string") {
+        errors.push(
+          `scripts.${name} must be a string.`
+        );
+      }
+    }
   }
 
   if (
@@ -314,6 +363,26 @@ function validatePackage(pkg) {
     !isPlainObject(pkg.engines)
   ) {
     errors.push("engines must be a JSON object.");
+  } else if (isPlainObject(pkg.engines)) {
+    for (const [name, value] of Object.entries(pkg.engines)) {
+      if (
+        !isNonEmptyString(name) ||
+        !isNonEmptyString(value)
+      ) {
+        errors.push(
+          `engines.${name} must contain a non-empty string.`
+        );
+      }
+    }
+  }
+
+  if (
+    pkg.packageManager !== undefined &&
+    !isNonEmptyString(pkg.packageManager)
+  ) {
+    errors.push(
+      "packageManager must be a non-empty string."
+    );
   }
 
   const bundled =
@@ -331,21 +400,35 @@ function validatePackage(pkg) {
   }
 
   if (Array.isArray(bundled)) {
+    const seen = new Set();
+
     for (const name of bundled) {
       if (
-        typeof name !== "string" ||
-        !name.trim()
+        !isNonEmptyString(name) ||
+        !PACKAGE_NAME_PATTERN.test(name)
       ) {
         errors.push(
-          "Bundled dependencies must contain non-empty package names."
+          `Invalid bundled dependency name: ${String(name)}`
+        );
+        continue;
+      }
+
+      if (seen.has(name)) {
+        errors.push(
+          `Duplicate bundled dependency: ${name}`
         );
       }
+
+      seen.add(name);
     }
   }
 
   if (errors.length > 0) {
     throw new Error(
-      `Package validation failed:\n${errors.map(item => `- ${item}`).join("\n")}`
+      [
+        "Package validation failed:",
+        ...errors.map(item => `- ${item}`)
+      ].join("\n")
     );
   }
 
@@ -383,12 +466,38 @@ function analyzeDependencies(pkg) {
     summary.optional +
     summary.peer;
 
+  const locations = new Map();
+
+  for (const field of DEPENDENCY_FIELDS) {
+    const dependencies = pkg[field] || {};
+
+    for (const name of Object.keys(dependencies)) {
+      if (!locations.has(name)) {
+        locations.set(name, []);
+      }
+
+      locations.get(name).push(field);
+    }
+  }
+
+  const overlaps = [];
+
+  for (const [name, fields] of locations.entries()) {
+    if (fields.length > 1) {
+      overlaps.push({
+        name,
+        fields
+      });
+    }
+  }
+
   return {
     production,
     development,
     optional,
     peer,
     bundled,
+    overlaps,
     summary
   };
 }
@@ -412,6 +521,24 @@ function validateLockfile(pkg, lock) {
   ) {
     throw new Error(
       `Unsupported or invalid lockfileVersion: ${lock.lockfileVersion}`
+    );
+  }
+
+  if (
+    lock.name !== undefined &&
+    !isNonEmptyString(lock.name)
+  ) {
+    warnings.push(
+      "Lockfile name metadata is present but invalid."
+    );
+  }
+
+  if (
+    lock.version !== undefined &&
+    !isNonEmptyString(lock.version)
+  ) {
+    warnings.push(
+      "Lockfile version metadata is present but invalid."
     );
   }
 
@@ -466,8 +593,32 @@ function validateLockfile(pkg, lock) {
             );
           }
         }
+
+        if (
+          rootPackage.name &&
+          pkg.name &&
+          rootPackage.name !== pkg.name
+        ) {
+          warnings.push(
+            "Root package name in lockfile differs from package.json."
+          );
+        }
+
+        if (
+          rootPackage.version &&
+          pkg.version &&
+          rootPackage.version !== pkg.version
+        ) {
+          warnings.push(
+            "Root package version in lockfile differs from package.json."
+          );
+        }
       }
     }
+  } else {
+    warnings.push(
+      "Lockfile version 1 does not provide modern root package metadata checks."
+    );
   }
 
   return {
@@ -478,12 +629,46 @@ function validateLockfile(pkg, lock) {
   };
 }
 
+function readLockfileIfPresent(pkg) {
+  let stats;
+
+  try {
+    stats = fs.lstatSync(LOCK_FILE);
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      return {
+        lockfileVersion: null,
+        name: null,
+        version: null,
+        warnings: [
+          "package-lock.json not found. Lockfile consistency could not be checked."
+        ]
+      };
+    }
+
+    throw err;
+  }
+
+  if (stats.isSymbolicLink() || !stats.isFile()) {
+    throw new Error(
+      "package-lock.json must be a regular, non-symlink file."
+    );
+  }
+
+  const lock = readJSON(
+    LOCK_FILE,
+    "package-lock.json"
+  );
+
+  return validateLockfile(pkg, lock);
+}
+
 // ============================================================================
 // REPORT GENERATION
 // ============================================================================
 
 function createReport(pkg, dependencies, lockInfo) {
-  const report = {
+  return {
     metadata: {
       project: pkg.name || "MedOrbits",
       version: pkg.version || "Not specified",
@@ -498,7 +683,7 @@ function createReport(pkg, dependencies, lockInfo) {
 
     scripts: sortObject(pkg.scripts || {}),
 
-    engines: pkg.engines || {},
+    engines: sortObject(pkg.engines || {}),
 
     dependencies,
 
@@ -508,8 +693,6 @@ function createReport(pkg, dependencies, lockInfo) {
       ? "completed_with_warnings"
       : "completed"
   };
-
-  return report;
 }
 
 // ============================================================================
@@ -605,7 +788,25 @@ function createMarkdown(report) {
     lines.push("_No bundled dependencies declared._");
   } else {
     for (const name of report.dependencies.bundled) {
-      lines.push(`- \`${escapeInlineCode(name)}\``);
+      lines.push(
+        `- \`${escapeInlineCode(name)}\``
+      );
+    }
+  }
+
+  lines.push(
+    "",
+    "## Dependency Declaration Overlaps",
+    ""
+  );
+
+  if (report.dependencies.overlaps.length === 0) {
+    lines.push("_No dependencies appear in multiple dependency sections._");
+  } else {
+    for (const item of report.dependencies.overlaps) {
+      lines.push(
+        `- \`${escapeInlineCode(item.name)}\`: ${item.fields.join(", ")}`
+      );
     }
   }
 
@@ -623,7 +824,9 @@ function createMarkdown(report) {
     lines.push("_No engine requirements declared._");
   } else {
     for (const [name, value] of Object.entries(report.engines)) {
-      lines.push(`- **${escapeMarkdown(name)}:** ${escapeMarkdown(value)}`);
+      lines.push(
+        `- **${escapeMarkdown(name)}:** ${escapeMarkdown(value)}`
+      );
     }
   }
 
@@ -681,7 +884,15 @@ function writeOutput(outputPath, content) {
     typeof outputPath !== "string" ||
     !outputPath.trim()
   ) {
-    throw new Error("Output path must be a non-empty string.");
+    throw new Error(
+      "Output path must be a non-empty string."
+    );
+  }
+
+  if (typeof content !== "string") {
+    throw new Error(
+      "Report content must be a string."
+    );
   }
 
   const absolutePath = assertInsideRoot(
@@ -697,20 +908,30 @@ function writeOutput(outputPath, content) {
     recursive: true
   });
 
-  // Re-check after directory creation to reduce symlink traversal risk.
+  // Re-check after directory creation.
+  assertNoSymlinkComponents(parentDirectory);
   assertNoSymlinkComponents(absolutePath);
 
-  if (fs.existsSync(absolutePath)) {
-    const stats = fs.lstatSync(absolutePath);
+  let existingStats = null;
 
-    if (
-      stats.isSymbolicLink() ||
-      !stats.isFile()
-    ) {
-      throw new Error(
-        "Output target must be a regular file, not a symlink or directory."
-      );
+  try {
+    existingStats = fs.lstatSync(absolutePath);
+  } catch (err) {
+    if (err.code !== "ENOENT") {
+      throw err;
     }
+  }
+
+  if (
+    existingStats &&
+    (
+      existingStats.isSymbolicLink() ||
+      !existingStats.isFile()
+    )
+  ) {
+    throw new Error(
+      "Output target must be a regular file, not a symlink or directory."
+    );
   }
 
   const temporaryDirectory = fs.mkdtempSync(
@@ -725,14 +946,42 @@ function writeOutput(outputPath, content) {
   try {
     fs.writeFileSync(temporaryFile, content, {
       encoding: "utf8",
-      flag: "wx"
+      flag: "wx",
+      mode: 0o600
     });
 
+    // Re-check the destination immediately before replacement.
+    assertNoSymlinkComponents(parentDirectory);
     assertNoSymlinkComponents(absolutePath);
+
+    let latestStats = null;
+
+    try {
+      latestStats = fs.lstatSync(absolutePath);
+    } catch (err) {
+      if (err.code !== "ENOENT") {
+        throw err;
+      }
+    }
+
+    if (
+      latestStats &&
+      (
+        latestStats.isSymbolicLink() ||
+        !latestStats.isFile()
+      )
+    ) {
+      throw new Error(
+        "Output target changed and is no longer a regular file."
+      );
+    }
 
     fs.renameSync(temporaryFile, absolutePath);
 
-    const relativePath = path.relative(ROOT, absolutePath);
+    const relativePath = path.relative(
+      ROOT,
+      absolutePath
+    );
 
     log(`Report saved: ${relativePath}`);
   } finally {
@@ -762,21 +1011,44 @@ function parseArguments(argv) {
 
     switch (argument) {
       case "--json":
-        options.format = "json";
-        options.formatExplicit = true;
-        break;
+      case "--markdown": {
+        const requestedFormat =
+          argument === "--json"
+            ? "json"
+            : "markdown";
 
-      case "--markdown":
-        options.format = "markdown";
+        if (
+          options.formatExplicit &&
+          options.format !== requestedFormat
+        ) {
+          throw new Error(
+            "Choose only one report format."
+          );
+        }
+
+        options.format = requestedFormat;
         options.formatExplicit = true;
         break;
+      }
 
       case "--format": {
         const value = argv[++i];
 
-        if (!value || !["summary", "json", "markdown"].includes(value)) {
+        if (
+          !value ||
+          !["summary", "json", "markdown"].includes(value)
+        ) {
           throw new Error(
             "--format must be summary, json or markdown."
+          );
+        }
+
+        if (
+          options.formatExplicit &&
+          options.format !== value
+        ) {
+          throw new Error(
+            "Conflicting report format options."
           );
         }
 
@@ -788,9 +1060,18 @@ function parseArguments(argv) {
       case "--output": {
         const value = argv[++i];
 
-        if (!value || value.startsWith("--")) {
+        if (
+          !value ||
+          value.startsWith("--")
+        ) {
           throw new Error(
             "--output requires a valid file path."
+          );
+        }
+
+        if (options.output !== null) {
+          throw new Error(
+            "--output may only be specified once."
           );
         }
 
@@ -812,13 +1093,27 @@ function parseArguments(argv) {
         break;
 
       default:
-        throw new Error(`Unknown argument: ${argument}`);
+        throw new Error(
+          `Unknown argument: ${argument}`
+        );
     }
   }
 
-  // When a file output is requested without a format, default to JSON.
-  if (options.output && !options.formatExplicit) {
+  // A file output defaults to JSON unless a format was explicitly selected.
+  if (
+    options.output &&
+    !options.formatExplicit
+  ) {
     options.format = "json";
+  }
+
+  if (
+    options.output &&
+    options.format === "summary"
+  ) {
+    throw new Error(
+      "Summary format cannot be written to a file. Use --json or --markdown."
+    );
   }
 
   return options;
@@ -904,7 +1199,11 @@ function main(argv = process.argv.slice(2)) {
       return 0;
     }
 
-    if (Number(process.versions.node.split(".")[0]) < MIN_NODE_MAJOR) {
+    const nodeMajor = Number(
+      process.versions.node.split(".")[0]
+    );
+
+    if (nodeMajor < MIN_NODE_MAJOR) {
       throw new Error(
         `Node.js ${MIN_NODE_MAJOR}+ is required. Current version: ${process.version}`
       );
@@ -921,25 +1220,7 @@ function main(argv = process.argv.slice(2)) {
 
     const dependencies = analyzeDependencies(pkg);
 
-    let lockInfo;
-
-    if (fs.existsSync(LOCK_FILE)) {
-      const lock = readJSON(
-        LOCK_FILE,
-        "package-lock.json"
-      );
-
-      lockInfo = validateLockfile(pkg, lock);
-    } else {
-      lockInfo = {
-        lockfileVersion: null,
-        name: null,
-        version: null,
-        warnings: [
-          "package-lock.json not found. Lockfile consistency could not be checked."
-        ]
-      };
-    }
+    const lockInfo = readLockfileIfPresent(pkg);
 
     const report = createReport(
       pkg,
@@ -951,14 +1232,18 @@ function main(argv = process.argv.slice(2)) {
       warn(warning);
     }
 
-    if (options.strict && lockInfo.warnings.length > 0) {
+    if (
+      options.strict &&
+      lockInfo.warnings.length > 0
+    ) {
       error(
         "Strict mode failed because dependency validation warnings were found."
       );
+
       return 1;
     }
 
-    let output;
+    let output = null;
 
     switch (options.format) {
       case "json":
@@ -970,7 +1255,6 @@ function main(argv = process.argv.slice(2)) {
         break;
 
       case "summary":
-        output = null;
         break;
 
       default:
@@ -982,7 +1266,7 @@ function main(argv = process.argv.slice(2)) {
     if (options.output) {
       writeOutput(options.output, output);
     } else if (output !== null) {
-      // Keep stdout clean for JSON and Markdown consumers.
+      // Keep stdout clean for machine-readable output.
       process.stdout.write(output);
     } else {
       printSummary(report);
@@ -991,9 +1275,8 @@ function main(argv = process.argv.slice(2)) {
     log("Dependency analysis completed.");
 
     return 0;
-
   } catch (err) {
-    error(err.message);
+    error(err.message || String(err));
     return 2;
   }
 }
@@ -1016,9 +1299,11 @@ module.exports = {
   createMarkdown,
   createReport,
   parseArguments,
+  readJSON,
   validateLockfile,
   validatePackage,
-  writeOutput
+  writeOutput,
+  main
 };
 
 // ============================================================================

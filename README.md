@@ -281,3 +281,7 @@ Please refer to the repository’s `LICENSE` file for applicable licensing terms
 ```
 
 **Before publishing:** Verify that the repository URL, directory structure, technology stack, contact links and referenced policy files match the actual repository. The README deliberately distinguishes planned architecture from implemented functionality.
+
+## Current release architecture (read this first)
+
+The corrected release uses a dedicated Express 5 public web gateway (`server.js`) and a dedicated Express 4 CommonJS API (`api/app.js`). The gateway serves only explicitly allowlisted public directories and proxies same-origin `/api/*` requests to the API. PostgreSQL 14+ is the canonical database; only `database/postgresql/migrations/` is active. MySQL code is archived under `database/legacy/`. See `README-CORRECTED.md`, `docs/DATABASE-DECISION.md`, `docs/IMPLEMENTATION-STATUS.md` and `reports/VALIDATION-RESULTS.md` before deployment.

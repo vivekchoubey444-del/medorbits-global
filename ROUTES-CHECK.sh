@@ -337,7 +337,7 @@ for candidate in \
     "$ROOT/server.js" \
     "$ROOT/app.js" \
     "$ROOT/index.js" \
-    "$ROOT/src/server.js" \
+    "$ROOT/legacy/src-server-reference.js" \
     "$ROOT/src/app.js" \
     "$ROOT/src/index.js"; do
     [[ -f "$candidate" ]] && MOUNT_FILES+=("$candidate")

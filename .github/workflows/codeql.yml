@@ -1,13 +1,25 @@
 
 # ============================================================
-# MEDORBITS -- CODEQL SECURITY ANALYSIS
+# MEDORBITS GLOBAL -- CODEQL SECURITY ANALYSIS
 # File: .github/workflows/codeql.yml
-# Purpose: Static Application Security Testing (SAST)
-# Languages: JavaScript, TypeScript, Python
-# Query suite: security-extended
+# Version: 3.0.0
+#
+# Purpose:
+#   Static Application Security Testing (SAST)
+#
+# Languages:
+#   JavaScript
+#   TypeScript
+#   Python
+#
+# Query Suite:
+#   security-extended
+#
+# Runtime:
+#   GitHub-hosted Ubuntu runner
 # ============================================================
 
-name: MedOrbits CodeQL
+name: MedOrbits CodeQL Security Analysis
 
 on:
   push:
@@ -33,13 +45,13 @@ on:
 
   workflow_dispatch:
 
+# Default permissions are read-only.
 permissions:
   contents: read
-  actions: read
-  security-events: write
 
+# Avoid unnecessary duplicate analysis runs.
 concurrency:
-  group: medorbits-codeql-${{ github.workflow }}-${{ github.ref }}
+  group: medorbits-codeql-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -53,9 +65,9 @@ jobs:
   # ==========================================================
 
   analyze-javascript:
-    name: Analyze JavaScript and TypeScript
+    name: CodeQL - JavaScript and TypeScript
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     permissions:
       contents: read
@@ -63,6 +75,7 @@ jobs:
       security-events: write
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -76,7 +89,7 @@ jobs:
           build-mode: none
           queries: security-extended
 
-      - name: Perform CodeQL analysis
+      - name: Analyze JavaScript and TypeScript
         uses: github/codeql-action/analyze@v4
         with:
           category: /language:javascript-typescript
@@ -87,9 +100,9 @@ jobs:
   # ==========================================================
 
   analyze-python:
-    name: Analyze Python
+    name: CodeQL - Python
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     permissions:
       contents: read
@@ -97,6 +110,7 @@ jobs:
       security-events: write
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -110,7 +124,7 @@ jobs:
           build-mode: none
           queries: security-extended
 
-      - name: Perform CodeQL analysis
+      - name: Analyze Python
         uses: github/codeql-action/analyze@v4
         with:
           category: /language:python

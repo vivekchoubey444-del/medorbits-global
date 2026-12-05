@@ -114,7 +114,7 @@ Use the actual repository structure as the source of truth. The following paths 
 | `.github/workflows/` | Continuous integration and deployment workflows |
 | `.husky/` | Local Git hooks |
 
-If the existing project uses a different directory name, such as `api/middlerware/`, do not silently create duplicate implementations. Establish one canonical directory, update imports and documentation, and migrate references consistently.
+If the existing project uses a different directory name, such as `api/middleware/`, do not silently create duplicate implementations. Establish one canonical directory, update imports and documentation, and migrate references consistently.
 
 —
 

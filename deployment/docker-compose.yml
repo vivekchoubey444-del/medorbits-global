@@ -1,130 +1,100 @@
-
-# ============================================================
-# MEDORBITS -- Docker Compose
-# Application + MySQL + Persistent Storage
-# ============================================================
-
 name: medorbits
-
 services:
-
-  # ----------------------------------------------------------
-  # MEDORBITS APPLICATION
-  # ----------------------------------------------------------
-  medorbits:
-    container_name: medorbits-app
-
-    build:
-      context: ..
-      dockerfile: deployment/Dockerfile
-
-    image: medorbits:latest
-
+  postgres:
+    image: postgres:16-alpine
     restart: unless-stopped
-
-    init: true
-
-    ports:
-      - "${APP_PORT:-10000}:10000"
-
     environment:
-      NODE_ENV: production
-      PORT: 10000
-
-      # Database connection
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: ${DB_NAME:-medorbits}
-      DB_USER: ${DB_USER:-medorbits}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your root .env file}
-
-      # Application security
-      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in your root .env file}
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your root .env file}
-
-      # External service configuration
-      AI_API_KEY: ${AI_API_KEY:-}
-      AI_API_URL: ${AI_API_URL:-}
-      AI_MODEL: ${AI_MODEL:-}
-
-      # Public application URL
-      APP_URL: ${APP_URL:-http://localhost:10000}
-
-    depends_on:
-      mysql:
-        condition: service_healthy
-
-    networks:
-      - medorbits-network
-
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "require('http').get('http://127.0.0.1:10000/health',r=>{r.resume();process.exit(r.statusCode>=200&&r.statusCode<400?0:1)}).on('error',()=>process.exit(1))"
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 40s
-
-    security_opt:
-      - no-new-privileges:true
-
-    stop_grace_period: 30s
-
-
-  # ----------------------------------------------------------
-  # MYSQL DATABASE
-  # ----------------------------------------------------------
-  mysql:
-    container_name: medorbits-mysql
-
-    image: mysql:8.4
-
-    restart: unless-stopped
-
-    environment:
-      MYSQL_DATABASE: ${DB_NAME:-medorbits}
-      MYSQL_USER: ${DB_USER:-medorbits}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your root .env file}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in your root .env file}
-
+      POSTGRES_DB: ${DB_NAME:-medorbits}
+      POSTGRES_USER: ${DB_USER:-medorbits_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     volumes:
-      - medorbits-mysql-data:/var/lib/mysql
-      - ./mysql/init:/docker-entrypoint-initdb.d:ro
-
-    networks:
-      - medorbits-network
-
+      - medorbits-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        - CMD-SHELL
-        - mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 40s
+    networks: [internal]
+    security_opt: [no-new-privileges:true]
 
-    security_opt:
-      - no-new-privileges:true
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      APP_NAME: MedOrbits
+      API_PREFIX: /api
+      API_ORIGIN: http://api:4000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      TRUST_PROXY_HOPS: "1"
+    expose: ["3000"]
+    depends_on: [api]
+    networks: [internal]
+    security_opt: [no-new-privileges:true]
 
-    stop_grace_period: 60s
+  migrate:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    command: ["npm", "run", "db:migrate"]
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${DB_USER:-medorbits_app}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-medorbits}
+      PGSSL: disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
 
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${DB_USER:-medorbits_app}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-medorbits}
+      PGSSL: disable
+      HEALTH_CHECK_DATABASE: "true"
+      TRUST_PROXY_HOPS: "1"
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      ENABLE_LEGACY_ROUTES: "false"
+    expose: ["4000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal]
+    security_opt: [no-new-privileges:true]
 
-# ------------------------------------------------------------
-# PERSISTENT DATABASE STORAGE
-# ------------------------------------------------------------
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["${APP_PORT:-8080}:80"]
+    volumes:
+      - ./nginx-compose.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [web, api]
+    networks: [internal]
+    security_opt: [no-new-privileges:true]
+
 volumes:
-  medorbits-mysql-data:
-    name: medorbits-mysql-data
+  medorbits-postgres-data:
 
-
-# ------------------------------------------------------------
-# INTERNAL NETWORK
-# ------------------------------------------------------------
 networks:
-  medorbits-network:
-    name: medorbits-network
+  internal:
     driver: bridge
-    internal: false

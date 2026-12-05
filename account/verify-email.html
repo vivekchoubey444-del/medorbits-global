@@ -2184,5 +2184,9 @@
   <script src="/assets/js/account.js" defer></script>
   <script src="/assets/js/app.js" defer></script>
   <script src="/assets/js/main.js" defer></script>
+
+<script>
+(()=>{const token=new URLSearchParams(location.search).get('token');if(!token)return;fetch('/api/auth/verify-email',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({token})}).then(async r=>({ok:r.ok,data:await r.json()})).then(({ok,data})=>{const target=document.querySelector('[role="status"],.status,#verificationStatus,#status');if(target)target.textContent=ok?(data.message||'Email verified. You can sign in.'):(data.error?.message||'Verification failed. Request a new link.');}).catch(()=>{});})();
+</script>
 </body>
 </html>

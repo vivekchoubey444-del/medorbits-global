@@ -1,8 +1,16 @@
 
 # ============================================================
-# MEDORBITS -- DEPENDENCY REVIEW
+# MEDORBITS GLOBAL -- DEPENDENCY REVIEW
 # File: .github/workflows/dependency-review.yml
-# Purpose: Dependency vulnerability and license analysis
+# Version: 2.0.0
+#
+# Purpose:
+#   - Review newly introduced dependencies.
+#   - Detect known dependency vulnerabilities.
+#   - Analyze dependency licenses.
+#   - Block high and critical runtime vulnerabilities.
+#   - Publish dependency review summaries in pull requests.
+#
 # Platform: GitHub Actions
 # ============================================================
 
@@ -28,17 +36,23 @@ permissions:
   contents: read
 
 concurrency:
-  group: medorbits-dependency-review-${{ github.workflow }}-${{ github.ref }}
+  group: medorbits-dependency-review-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
 
   # ==========================================================
-  # 1. DEPENDENCY REVIEW
+  # 1. PULL REQUEST DEPENDENCY REVIEW
   # ==========================================================
 
   dependency-review:
     name: Review Dependency Changes
+    if: github.event_name == 'pull_request'
+
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -48,31 +62,39 @@ jobs:
 
     steps:
 
+      # ------------------------------------------------------
+      # CHECKOUT
+      # ------------------------------------------------------
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       # ------------------------------------------------------
-      # GITHUB DEPENDENCY REVIEW
+      # DEPENDENCY REVIEW
       # ------------------------------------------------------
 
       - name: Analyze dependency changes
+        id: review
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
 
-          comment-summary-in-pr: always
+          fail-on-scopes: runtime
 
           vulnerability-check: true
           license-check: true
 
-          fail-on-scopes: runtime
+          comment-summary-in-pr: always
+
+          show-patched-versions: true
 
           warn-only: false
 
       # ------------------------------------------------------
-      # VALIDATION SUMMARY
+      # SUCCESS SUMMARY
       # ------------------------------------------------------
 
       - name: Dependency review successful
@@ -80,16 +102,81 @@ jobs:
         run: |
           set -euo pipefail
 
+          {
+            echo "## MedOrbits Dependency Review"
+            echo ""
+            echo "<badge>Passed</badge>"
+            echo ""
+            echo "Dependency review completed successfully."
+            echo ""
+            echo "| Control | Configuration |"
+            echo "|---|---|"
+            echo "| Vulnerability analysis | Enabled |"
+            echo "| License analysis | Enabled |"
+            echo "| Blocking severity | High and Critical |"
+            echo "| Blocking scope | Runtime |"
+            echo "| Patched version reporting | Enabled |"
+            echo ""
+            echo "No blocking dependency findings were reported."
+          } >> "$GITHUB_STEP_SUMMARY"
+
           echo "======================================"
-          echo " MEDORBITS DEPENDENCY REVIEW"
+          echo "MEDORBITS DEPENDENCY REVIEW"
           echo "======================================"
           echo "Dependency review completed."
-          echo "No blocking dependency findings detected."
           echo "======================================"
+
+      # ------------------------------------------------------
+      # FAILURE SUMMARY
+      # ------------------------------------------------------
 
       - name: Dependency review failure
         if: failure()
         run: |
-          echo "::error::Dependency review detected a blocking issue."
-          echo "Review the GitHub Dependency Review results."
-          exit 1
+          set -euo pipefail
+
+          {
+            echo "## MedOrbits Dependency Review"
+            echo ""
+            echo "**Result: FAILED**"
+            echo ""
+            echo "The dependency review encountered a blocking finding or execution error."
+            echo ""
+            echo "Review the Dependency Review action logs and pull request security summary."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::error::Dependency review failed."
+          echo "Review dependency vulnerabilities and license findings."
+
+  # ==========================================================
+  # 2. MANUAL EXECUTION INFORMATION
+  # ==========================================================
+
+  manual-review-information:
+    name: Manual Review Information
+    if: github.event_name == 'workflow_dispatch'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Explain manual execution
+        run: |
+          set -euo pipefail
+
+          {
+            echo "## MedOrbits Dependency Review"
+            echo ""
+            echo "**Manual execution detected.**"
+            echo ""
+            echo "Dependency Review requires a pull request to compare dependency changes."
+            echo ""
+            echo "Open or update a pull request against a protected branch to execute the full dependency review."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Manual execution completed."
+          echo "A pull request is required for dependency comparison."

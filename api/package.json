@@ -1,9 +1,8 @@
-
 {
   "name": "medorbits-api",
-  "version": "2.1.1",
+  "version": "3.1.0",
   "private": true,
-  "description": "MedOrbits API routes, schemas, middleware, services and background workers",
+  "description": "MedOrbits authenticated API and payment integration foundation",
   "main": "app.js",
   "type": "commonjs",
   "engines": {
@@ -11,15 +10,21 @@
   },
   "scripts": {
     "start": "node app.js",
-    "start:worker": "node worker.js",
-    "worker": "node worker.js",
-    "check": "node scripts/check.js"
+    "dev": "node --watch app.js",
+    "db:migrate": "node scripts/migrate.js",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check app.js && node --check routes/auth.js && node --check routes/payments.js && node --check services/auth-service.js && node --check services/payment-service.js"
   },
   "dependencies": {
-    "ajv": "^8.17.1",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "pg": "^8.13.1"
+    "nodemailer": "^7.0.3",
+    "pg": "^8.16.3",
+    "razorpay": "^2.9.6"
   }
 }

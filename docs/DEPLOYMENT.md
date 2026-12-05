@@ -317,7 +317,7 @@ Before connecting production traffic to a database:
 7. Confirm backups and recovery procedures.
 8. Confirm connection-pool settings and hosting limits.
 
-Do not assume the application uses PostgreSQL or MySQL without checking its configuration and dependencies.
+This release uses PostgreSQL 14+ as its canonical database. The active API uses `pg`; MySQL adapters and migrations under `database/legacy/` are archived and must not be executed.
 
 Migration safety
 

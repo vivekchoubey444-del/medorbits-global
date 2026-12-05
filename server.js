@@ -33,7 +33,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import http from "node:http";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import express from "express";
 import helmet from "helmet";
@@ -41,6 +41,7 @@ import cors from "cors";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
+import { createProxyMiddleware } from "http-proxy-middleware";
 
 // =============================================================================
 // 01. PROJECT ROOT
@@ -49,7 +50,6 @@ import dotenv from "dotenv";
 const __filename = fileURLToPath(import.meta.url);
 const ROOT_DIR = path.dirname(__filename);
 
-const ROUTES_DIR = path.join(ROOT_DIR, "routes");
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const ASSETS_DIR = path.join(ROOT_DIR, "assets");
 
@@ -79,6 +79,10 @@ const APP_NAME = process.env.APP_NAME || "MedOrbits";
 const APP_VERSION = process.env.APP_VERSION || "3.0.0";
 
 const API_PREFIX = process.env.API_PREFIX || "/api";
+const API_ORIGIN = (process.env.API_ORIGIN || "").trim();
+if (IS_PRODUCTION && !API_ORIGIN) {
+  throw new Error("API_ORIGIN must point to the MedOrbits API service in production.");
+}
 
 const REQUEST_TIMEOUT_MS = Number.parseInt(
   process.env.REQUEST_TIMEOUT_MS || "30000",
@@ -279,9 +283,27 @@ app.set("trust proxy", TRUST_PROXY_HOPS);
 
 app.use(
   helmet({
-    contentSecurityPolicy: IS_PRODUCTION
-      ? undefined
-      : false,
+    // Transitional CSP for the current static site: several existing pages
+    // still contain inline scripts/styles. Keep object embedding and framing
+    // disabled, allow only the Razorpay checkout origins required by payments,
+    // and migrate inline code to external files/nonces before removing unsafe-inline.
+    contentSecurityPolicy: IS_PRODUCTION ? {
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        formAction: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "https://checkout.razorpay.com"],
+        scriptSrcAttr: ["'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https:"],
+        imgSrc: ["'self'", "data:", "https:"],
+        fontSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'", "https://api.razorpay.com", "https://lumberjack.razorpay.com"],
+        frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
+        upgradeInsecureRequests: []
+      }
+    } : false,
 
     crossOriginResourcePolicy: {
       policy: "same-site"
@@ -425,20 +447,15 @@ app.use((req, res, next) => {
 // 11. REQUEST BODY PARSING
 // =============================================================================
 
-app.use(
-  express.json({
-    limit: JSON_BODY_LIMIT,
-    strict: true
-  })
-);
+app.use((req, res, next) => {
+  if (req.path === API_PREFIX || req.path.startsWith(`${API_PREFIX}/`)) return next();
+  return express.json({ limit: JSON_BODY_LIMIT, strict: true })(req, res, next);
+});
 
-app.use(
-  express.urlencoded({
-    extended: true,
-    limit: FORM_BODY_LIMIT,
-    parameterLimit: 1000
-  })
-);
+app.use((req, res, next) => {
+  if (req.path === API_PREFIX || req.path.startsWith(`${API_PREFIX}/`)) return next();
+  return express.urlencoded({ extended: true, limit: FORM_BODY_LIMIT, parameterLimit: 1000 })(req, res, next);
+});
 
 // =============================================================================
 // 12. RATE LIMITING
@@ -469,6 +486,32 @@ if (RATE_LIMIT_ENABLED) {
   app.use(API_PREFIX, apiLimiter);
 }
 
+// Preserve the original /api path and request stream. This keeps browser
+// authentication cookies same-origin and allows raw payment webhook bodies.
+if (API_ORIGIN) {
+  const parsedApiOrigin = new URL(API_ORIGIN);
+  if (!['http:', 'https:'].includes(parsedApiOrigin.protocol) || parsedApiOrigin.username || parsedApiOrigin.password || parsedApiOrigin.pathname !== '/' || parsedApiOrigin.search || parsedApiOrigin.hash) {
+    throw new Error('API_ORIGIN must be an HTTP(S) origin without credentials, path, query or fragment.');
+  }
+  const apiProxy = createProxyMiddleware({
+    target: parsedApiOrigin.origin,
+    changeOrigin: true,
+    xfwd: true,
+    proxyTimeout: 30000,
+    timeout: 35000,
+    pathFilter: (pathname) => pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`),
+    on: {
+      error(error, req, res) {
+        if (!res.headersSent) {
+          res.writeHead(502, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ success: false, error: { code: 'API_UNAVAILABLE', message: 'The account service is temporarily unavailable.' }, requestId: req.id }));
+        }
+      }
+    }
+  });
+  app.use(apiProxy);
+}
+
 // =============================================================================
 // 13. APPLICATION INFORMATION
 // =============================================================================
@@ -490,7 +533,16 @@ const staticDirectories = [
   { url: "/images", directory: path.join(ROOT_DIR, "images") },
   { url: "/brochures", directory: path.join(ROOT_DIR, "brochures") },
   { url: "/data", directory: path.join(ROOT_DIR, "data") },
-  { url: "/pages", directory: path.join(ROOT_DIR, "pages") }
+  { url: "/pages", directory: path.join(ROOT_DIR, "pages") },
+  // Explicit public page roots. Never mount the whole repository as static.
+  { url: "/account", directory: path.join(ROOT_DIR, "account"), noStore: true },
+  { url: "/admin", directory: path.join(ROOT_DIR, "admin"), noStore: true },
+  { url: "/career", directory: path.join(ROOT_DIR, "career") },
+  { url: "/education", directory: path.join(ROOT_DIR, "education") },
+  { url: "/legal", directory: path.join(ROOT_DIR, "legal") },
+  { url: "/official-documents", directory: path.join(ROOT_DIR, "official-documents") },
+  { url: "/support", directory: path.join(ROOT_DIR, "support") },
+  { url: "/locales", directory: path.join(ROOT_DIR, "locales") }
 ];
 
 for (const item of staticDirectories) {
@@ -506,7 +558,10 @@ for (const item of staticDirectories) {
       fallthrough: true,
       etag: true,
       lastModified: true,
-      maxAge: IS_PRODUCTION ? "1d" : 0
+      maxAge: item.noStore ? 0 : (IS_PRODUCTION ? "1d" : 0),
+      setHeaders(response) {
+        if (item.noStore) response.setHeader("Cache-Control", "no-store, private");
+      }
     })
   );
 
@@ -626,102 +681,8 @@ app.get(API_PREFIX, (req, res) => {
 // 19. MEDORBITS API ROUTE DEFINITIONS
 // =============================================================================
 
-const routeDefinitions = [
-  { prefix: "/auth", files: ["auth.routes.js"] },
-  { prefix: "/users", files: ["user.routes.js", "users.routes.js"] },
-  { prefix: "/admissions", files: ["admission.routes.js", "admissions.routes.js"] },
-  { prefix: "/applications", files: ["application.routes.js", "applications.routes.js"] },
-  { prefix: "/colleges", files: ["college.routes.js", "colleges.routes.js"] },
-  { prefix: "/universities", files: ["university.routes.js", "universities.routes.js"] },
-  { prefix: "/courses", files: ["course.routes.js", "courses.routes.js"] },
-  { prefix: "/documents", files: ["document.routes.js", "documents.routes.js"] },
-  { prefix: "/payments", files: ["payment.routes.js", "payments.routes.js"] },
-  { prefix: "/careers", files: ["career.routes.js", "careers.routes.js"] },
-  { prefix: "/recruitment", files: ["recruitment.routes.js"] },
-  { prefix: "/search", files: ["search.routes.js"] },
-  { prefix: "/contact", files: ["contact.routes.js"] },
-  { prefix: "/notifications", files: ["notification.routes.js", "notifications.routes.js"] }
-];
-
-// =============================================================================
-// 20. ROUTER LOADER
-// =============================================================================
-
-async function loadRouter(filename) {
-  const absolutePath = path.resolve(ROUTES_DIR, filename);
-  const expectedPrefix = `${ROUTES_DIR}${path.sep}`;
-
-  if (!absolutePath.startsWith(expectedPrefix)) {
-    throw new Error("Invalid route module path.");
-  }
-
-  if (!fs.existsSync(absolutePath)) {
-    return null;
-  }
-
-  const imported = await import(pathToFileURL(absolutePath).href);
-
-  const router = imported.default || imported.router;
-
-  if (typeof router !== "function") {
-    throw new TypeError(
-      `${filename} must export an Express Router as default or router.`
-    );
-  }
-
-  return router;
-}
-
-// =============================================================================
-// 21. ROUTE REGISTRATION
-// =============================================================================
-
-const mountedRoutes = [];
-const skippedRoutes = [];
-
-async function registerRoutes() {
-  if (!fs.existsSync(ROUTES_DIR)) {
-    warn("Routes directory not found. No API route modules will be mounted.");
-    return;
-  }
-
-  for (const definition of routeDefinitions) {
-    const selectedFile = definition.files.find(filename =>
-      fs.existsSync(path.join(ROUTES_DIR, filename))
-    );
-
-    if (!selectedFile) {
-      skippedRoutes.push(definition.prefix);
-      continue;
-    }
-
-    const router = await loadRouter(selectedFile);
-
-    if (!router) {
-      skippedRoutes.push(definition.prefix);
-      continue;
-    }
-
-    app.use(`${API_PREFIX}${definition.prefix}`, router);
-
-    mountedRoutes.push({
-      prefix: `${API_PREFIX}${definition.prefix}`,
-      file: selectedFile
-    });
-
-    log(`Mounted ${API_PREFIX}${definition.prefix} -> ${selectedFile}`);
-  }
-
-  app.locals.routes = Object.freeze(
-    mountedRoutes.map(route => route.prefix)
-  );
-
-  log(`${mountedRoutes.length} API route modules mounted.`);
-
-  if (skippedRoutes.length) {
-    warn(`${skippedRoutes.length} optional API route modules not found.`);
-  }
-}
+// The public website is a gateway only. API routes are implemented in api/app.js
+// and reached through the same-origin API_ORIGIN reverse proxy above.
 
 // =============================================================================
 // 22. HEALTH AND LIVENESS
@@ -747,21 +708,46 @@ app.get("/live", healthResponse);
 // 23. READINESS
 // =============================================================================
 
-function readinessResponse(req, res) {
-  res.status(503).json({
-    success: false,
-    status: "not_ready",
-    checks: {
-      application: "ok",
-      database: "not_integrated"
-    },
-    requestId: req.id,
-    timestamp: new Date().toISOString()
-  });
+async function readinessResponse(req, res) {
+  if (!API_ORIGIN) {
+    return res.status(503).json({
+      success: false,
+      status: "not_ready",
+      checks: { application: "ok", api: "not_configured" },
+      requestId: req.id,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  try {
+    const target = new URL(`${API_PREFIX}/health/ready`, API_ORIGIN);
+    const response = await fetch(target, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(2500),
+      cache: "no-store"
+    });
+    const ready = response.ok;
+    return res.status(ready ? 200 : 503).json({
+      success: ready,
+      status: ready ? "ok" : "not_ready",
+      checks: { application: "ok", api: ready ? "ok" : "unavailable" },
+      requestId: req.id,
+      timestamp: new Date().toISOString()
+    });
+  } catch {
+    return res.status(503).json({
+      success: false,
+      status: "not_ready",
+      checks: { application: "ok", api: "unavailable" },
+      requestId: req.id,
+      timestamp: new Date().toISOString()
+    });
+  }
 }
 
-app.get("/health/ready", readinessResponse);
-app.get("/ready", readinessResponse);
+app.get("/health/ready", (req, res, next) => readinessResponse(req, res).catch(next));
+app.get("/ready", (req, res, next) => readinessResponse(req, res).catch(next));
 
 // =============================================================================
 // 24. API STATUS
@@ -774,7 +760,7 @@ app.get(`${API_PREFIX}/status`, (req, res) => {
     version: APP_VERSION,
     environment: NODE_ENV,
     uptimeSeconds: Math.floor(process.uptime()),
-    mountedRoutes: mountedRoutes.length,
+    apiMode: API_ORIGIN ? "reverse-proxy" : "not-configured",
     timestamp: new Date().toISOString()
   });
 });
@@ -937,8 +923,6 @@ async function startServer() {
     return server;
   }
 
-  await registerRoutes();
-
   return new Promise((resolve, reject) => {
     const onError = error => {
       server.removeListener("listening", onListening);
@@ -955,7 +939,7 @@ async function startServer() {
       log(`Environment: ${NODE_ENV}`);
       log(`Version: ${APP_VERSION}`);
       log(`API prefix: ${API_PREFIX}`);
-      log(`Mounted routes: ${mountedRoutes.length}`);
+      log(`API mode: ${API_ORIGIN ? "reverse-proxy" : "not-configured"}`);
       log("Database migrations: disabled");
       log("Database seeding: disabled");
       log("==============================================");
@@ -994,8 +978,6 @@ export {
   server,
   startServer,
   shutdown,
-  mountedRoutes,
-  skippedRoutes
 };
 
 export default app;

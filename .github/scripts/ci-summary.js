@@ -1,3 +1,4 @@
+
 #!/usr/bin/env node
 
 /**
@@ -5,125 +6,240 @@
  * MEDORBITS GLOBAL -- CI SUMMARY GENERATOR
  * ============================================================
  *
- * Version: 2.0.1
- * Purpose:
- *   - Generate GitHub Actions CI summary reports.
- *   - Report repository, Node.js, Python and security results.
- *   - Support optional API and additional validation jobs.
- *   - Write a formatted Markdown report to GITHUB_STEP_SUMMARY.
- *   - Export summary status through GITHUB_OUTPUT.
- *   - Fail the summary job when required checks fail.
- *
+ * Version: 3.0.0
  * Runtime: Node.js >= 20
  * Dependencies: None
- * Module: ES Module compatible
+ * Module: ES Module
+ *
+ * Features:
+ *   - Generates a GitHub Actions Markdown summary.
+ *   - Reports repository, workflow, Node.js and Python details.
+ *   - Tracks required and optional validation checks.
+ *   - Fails when any required check is not successful.
+ *   - Reports missing results as "Not reported".
+ *   - Exports machine-readable GitHub Actions outputs.
+ *   - Validates output paths and rejects symlink targets.
+ *   - Escapes Markdown values to prevent report corruption.
+ *   - Provides console diagnostics and summary statistics.
+ *
+ * Required environment variables:
+ *   REPOSITORY_RESULT
+ *   NODE_RESULT
+ *   PYTHON_RESULT
+ *   SECURITY_RESULT
+ *
+ * Optional environment variables:
+ *   API_RESULT
+ *   JSON_RESULT
+ *   CONFIG_RESULT
+ *   DEPENDENCY_RESULT
+ *   CODE_QUALITY_RESULT
+ *
  * ============================================================
  */
 
 import fs from 'node:fs';
+import path from 'node:path';
 
 // ------------------------------------------------------------
 // CONFIGURATION
 // ------------------------------------------------------------
 
-const CONFIG = {
+const CONFIG = Object.freeze({
   name: 'MedOrbits Global',
   reportTitle: 'MedOrbits CI Report',
-  version: '2.0.1',
-  requiredChecks: [
+  version: '3.0.0',
+
+  requiredChecks: Object.freeze([
     'REPOSITORY_RESULT',
     'NODE_RESULT',
     'PYTHON_RESULT',
     'SECURITY_RESULT'
-  ]
-};
+  ]),
 
-// ------------------------------------------------------------
-// ENVIRONMENT
-// ------------------------------------------------------------
+  maxReportSize: 1024 * 1024,
+
+  allowedStatuses: Object.freeze([
+    'success',
+    'failure',
+    'cancelled',
+    'skipped',
+    'neutral',
+    'timed_out',
+    'action_required'
+  ])
+});
 
 const ENV = process.env;
 
-const GITHUB = {
+// ------------------------------------------------------------
+// GITHUB METADATA
+// ------------------------------------------------------------
+
+const GITHUB = Object.freeze({
   repository: ENV.GITHUB_REPOSITORY || 'Unknown repository',
+
   branch:
     ENV.GITHUB_REF_NAME ||
     ENV.GITHUB_HEAD_REF ||
     'Unknown branch',
+
   commit: ENV.GITHUB_SHA || 'Unknown commit',
+
   actor: ENV.GITHUB_ACTOR || 'Unknown',
+
   workflow: ENV.GITHUB_WORKFLOW || 'CI Workflow',
+
   runId: ENV.GITHUB_RUN_ID || '',
+
   runNumber: ENV.GITHUB_RUN_NUMBER || '',
-  serverUrl: ENV.GITHUB_SERVER_URL || 'https://github.com'
-};
+
+  serverUrl: ENV.GITHUB_SERVER_URL || 'https://github.com',
+
+  pythonVersion: ENV.PYTHON_VERSION || 'Not reported'
+});
 
 // ------------------------------------------------------------
-// HELPERS
+// STATUS DEFINITIONS
 // ------------------------------------------------------------
 
-function getEnv(name, fallback = 'unknown') {
-  const value = ENV[name];
+const STATUS_LABELS = Object.freeze({
+  success: '✅ Success',
+  failure: '❌ Failed',
+  cancelled: '⚪ Cancelled',
+  skipped: '⏭️ Skipped',
+  neutral: '⚪ Neutral',
+  timed_out: '⏱️ Timed Out',
+  action_required: '⚠️ Action Required',
+  not_reported: '-- Not reported',
+  invalid: '⚠️ Invalid Status'
+});
 
-  return value && value.trim()
-    ? value.trim().toLowerCase()
-    : fallback;
+const STATUS_ICONS = Object.freeze({
+  success: '🟢',
+  failure: '🔴',
+  timed_out: '🔴',
+  action_required: '🔴',
+  cancelled: '⚪',
+  skipped: '⚪',
+  neutral: '⚪',
+  not_reported: '🟡',
+  invalid: '🟡'
+});
+
+const FAILURE_STATUSES = new Set([
+  'failure',
+  'timed_out',
+  'action_required'
+]);
+
+// ------------------------------------------------------------
+// GENERAL HELPERS
+// ------------------------------------------------------------
+
+function log(message) {
+  console.log(`[MedOrbits CI] ${message}`);
+}
+
+function logError(message) {
+  console.error(`[MedOrbits CI] ${message}`);
+}
+
+function normalizeEnvValue(value) {
+  if (typeof value !== 'string') {
+    return '';
+  }
+
+  return value.trim();
+}
+
+function getEnv(name) {
+  const value = normalizeEnvValue(ENV[name]);
+
+  if (!value) {
+    return 'not_reported';
+  }
+
+  const normalized = value.toLowerCase();
+
+  if (CONFIG.allowedStatuses.includes(normalized)) {
+    return normalized;
+  }
+
+  logError(
+    `Unrecognized status "${value}" for ${name}.`
+  );
+
+  return 'invalid';
 }
 
 function escapeMarkdown(value) {
-  return String(value).replace(/[|]/g, '\\|');
+  return String(value)
+    .replace(/\r\n?/g, ' ')
+    .replace(/\n/g, ' ')
+    .replace(/\|/g, '\\|')
+    .replace(/`/g, '\\`')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]');
+}
+
+function escapeInlineCode(value) {
+  return String(value)
+    .replace(/[\r\n]/g, ' ')
+    .replace(/`/g, '\\`');
 }
 
 function formatStatus(status) {
-  const normalized = String(status).toLowerCase();
-
-  const statuses = {
-    success: '✅ Success',
-    failure: '❌ Failed',
-    cancelled: '⚪ Cancelled',
-    skipped: '⏭️ Skipped',
-    neutral: '⚪ Neutral',
-    unknown: '⚠️ Unknown',
-    timed_out: '⏱️ Timed Out',
-    action_required: '⚠️ Action Required'
-  };
-
-  return statuses[normalized] || `⚠️ ${status}`;
+  return STATUS_LABELS[status] || STATUS_LABELS.invalid;
 }
 
-function getStatusColor(status) {
-  switch (String(status).toLowerCase()) {
-    case 'success':
-      return '🟢';
+function getStatusIcon(status) {
+  return STATUS_ICONS[status] || STATUS_ICONS.invalid;
+}
 
-    case 'failure':
-    case 'timed_out':
-    case 'action_required':
-      return '🔴';
-
-    case 'cancelled':
-    case 'skipped':
-      return '⚪';
-
-    default:
-      return '🟡';
-  }
+function isValidRepository(value) {
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value);
 }
 
 function getRunUrl() {
-  if (!GITHUB.runId || !GITHUB.repository) {
+  if (
+    !GITHUB.runId ||
+    !/^\d+$/.test(GITHUB.runId) ||
+    !isValidRepository(GITHUB.repository)
+  ) {
     return null;
   }
 
-  return `${GITHUB.serverUrl}/${GITHUB.repository}/actions/runs/${GITHUB.runId}`;
+  try {
+    const base = new URL(GITHUB.serverUrl);
+
+    if (!['http:', 'https:'].includes(base.protocol)) {
+      return null;
+    }
+
+    base.pathname = [
+      base.pathname.replace(/\/+$/, ''),
+      GITHUB.repository,
+      'actions',
+      'runs',
+      GITHUB.runId
+    ].join('/').replace(/\/+/g, '/');
+
+    base.search = '';
+    base.hash = '';
+
+    return base.toString();
+  } catch {
+    return null;
+  }
 }
 
 // ------------------------------------------------------------
-// CI CHECKS
+// CHECK DEFINITIONS
 // ------------------------------------------------------------
 
 function collectChecks() {
-  const checks = [
+  const definitions = [
     {
       name: 'Repository Validation',
       key: 'REPOSITORY_RESULT',
@@ -171,10 +287,18 @@ function collectChecks() {
     }
   ];
 
-  return checks.map(check => ({
-    ...check,
-    status: getEnv(check.key)
-  }));
+  return definitions.map(definition => {
+    const required = CONFIG.requiredChecks.includes(
+      definition.key
+    );
+
+    return {
+      name: definition.name,
+      key: definition.key,
+      required,
+      status: getEnv(definition.key)
+    };
+  });
 }
 
 // ------------------------------------------------------------
@@ -182,37 +306,66 @@ function collectChecks() {
 // ------------------------------------------------------------
 
 function calculateSummary(checks) {
-  const requiredChecks = checks.filter(check => check.required);
+  const requiredChecks = checks.filter(
+    check => check.required
+  );
 
-  const passed = checks.filter(
-    check => check.status === 'success'
-  ).length;
+  const optionalChecks = checks.filter(
+    check => !check.required
+  );
+
+  const countStatus = status =>
+    checks.filter(check => check.status === status).length;
 
   const failed = checks.filter(
-    check =>
-      ['failure', 'timed_out', 'action_required'].includes(check.status)
-  ).length;
-
-  const skipped = checks.filter(
-    check => check.status === 'skipped'
-  ).length;
+    check => FAILURE_STATUSES.has(check.status)
+  );
 
   const requiredFailed = requiredChecks.filter(
     check => check.status !== 'success'
   );
 
+  const optionalFailed = optionalChecks.filter(
+    check =>
+      check.status !== 'success' &&
+      check.status !== 'not_reported'
+  );
+
+  const notReported = checks.filter(
+    check => check.status === 'not_reported'
+  );
+
   return {
     total: checks.length,
-    passed,
-    failed,
-    skipped,
+
+    passed: countStatus('success'),
+
+    failed: failed.length,
+
+    skipped: countStatus('skipped'),
+
+    cancelled: countStatus('cancelled'),
+
+    neutral: countStatus('neutral'),
+
+    notReported: notReported.length,
+
+    invalid: countStatus('invalid'),
+
+    requiredTotal: requiredChecks.length,
+
+    optionalTotal: optionalChecks.length,
+
     requiredFailed,
+
+    optionalFailed,
+
     success: requiredFailed.length === 0
   };
 }
 
 // ------------------------------------------------------------
-// MARKDOWN REPORT
+// REPORT GENERATION
 // ------------------------------------------------------------
 
 function generateReport(checks, summary) {
@@ -225,6 +378,8 @@ function generateReport(checks, summary) {
 
   const lines = [];
 
+  // Header
+
   lines.push(`# ${CONFIG.name}`);
   lines.push('');
   lines.push(`## ${CONFIG.reportTitle}`);
@@ -235,61 +390,142 @@ function generateReport(checks, summary) {
   lines.push('');
 
   // Workflow information
+
   lines.push('### Workflow Information');
   lines.push('');
   lines.push('| Property | Value |');
   lines.push('|---|---|');
-  lines.push(`| Repository | ${escapeMarkdown(GITHUB.repository)} |`);
-  lines.push(`| Branch | ${escapeMarkdown(GITHUB.branch)} |`);
-  lines.push(`| Commit | \`${GITHUB.commit.slice(0, 12)}\` |`);
-  lines.push(`| Workflow | ${escapeMarkdown(GITHUB.workflow)} |`);
-  lines.push(`| Run Number | ${GITHUB.runNumber || 'N/A'} |`);
-  lines.push(`| Triggered By | ${escapeMarkdown(GITHUB.actor)} |`);
-  lines.push(`| Node.js Version | ${process.version} |`);
-  lines.push(`| Generated At | ${now} |`);
+
+  lines.push(
+    `| Repository | ${escapeMarkdown(GITHUB.repository)} |`
+  );
+
+  lines.push(
+    `| Branch | ${escapeMarkdown(GITHUB.branch)} |`
+  );
+
+  lines.push(
+    `| Commit | \`${escapeInlineCode(GITHUB.commit.slice(0, 12))}\` |`
+  );
+
+  lines.push(
+    `| Workflow | ${escapeMarkdown(GITHUB.workflow)} |`
+  );
+
+  lines.push(
+    `| Run Number | ${escapeMarkdown(GITHUB.runNumber || 'N/A')} |`
+  );
+
+  lines.push(
+    `| Triggered By | ${escapeMarkdown(GITHUB.actor)} |`
+  );
+
+  lines.push(
+    `| Node.js Version | ${escapeMarkdown(process.version)} |`
+  );
+
+  lines.push(
+    `| Python Version | ${escapeMarkdown(GITHUB.pythonVersion)} |`
+  );
+
+  lines.push(
+    `| Generated At | ${now} |`
+  );
 
   if (runUrl) {
-    lines.push(`| Workflow Run | [View Run](${runUrl}) |`);
+    lines.push(
+      `| Workflow Run | [View Run](${runUrl}) |`
+    );
   }
 
   lines.push('');
 
-  // Validation checks
+  // Validation results
+
   lines.push('### Validation Results');
   lines.push('');
   lines.push('| Validation | Status | Requirement |');
   lines.push('|---|---|---|');
 
   for (const check of checks) {
-    const requirement = check.required ? 'Required' : 'Optional';
+    const requirement = check.required
+      ? 'Required'
+      : 'Optional';
 
     lines.push(
-      `| ${check.name} | ${formatStatus(check.status)} | ${requirement} |`
+      `| ${escapeMarkdown(check.name)} | ${formatStatus(check.status)} | ${requirement} |`
     );
   }
 
   lines.push('');
 
   // Statistics
+
   lines.push('### CI Statistics');
   lines.push('');
   lines.push('| Metric | Count |');
   lines.push('|---|---:|');
+
   lines.push(`| Total Checks | ${summary.total} |`);
   lines.push(`| Passed | ${summary.passed} |`);
   lines.push(`| Failed | ${summary.failed} |`);
   lines.push(`| Skipped | ${summary.skipped} |`);
-  lines.push(`| Required Checks Not Passed | ${summary.requiredFailed.length} |`);
+  lines.push(`| Cancelled | ${summary.cancelled} |`);
+  lines.push(`| Neutral | ${summary.neutral} |`);
+  lines.push(`| Not Reported | ${summary.notReported} |`);
+  lines.push(`| Invalid Statuses | ${summary.invalid} |`);
+
+  lines.push(
+    `| Required Checks | ${summary.requiredTotal} |`
+  );
+
+  lines.push(
+    `| Required Checks Not Passed | ${summary.requiredFailed.length} |`
+  );
+
   lines.push('');
 
-  // Failure details
+  // Required failures
+
   if (summary.requiredFailed.length > 0) {
     lines.push('### Required Checks Requiring Attention');
     lines.push('');
 
     for (const check of summary.requiredFailed) {
       lines.push(
-        `- ${getStatusColor(check.status)} **${check.name}:** ${check.status}`
+        `- ${getStatusIcon(check.status)} **${escapeMarkdown(check.name)}:** ${formatStatus(check.status)}`
+      );
+    }
+
+    lines.push('');
+  }
+
+  // Optional failures
+
+  if (summary.optionalFailed.length > 0) {
+    lines.push('### Optional Checks Requiring Attention');
+    lines.push('');
+
+    for (const check of summary.optionalFailed) {
+      lines.push(
+        `- ${getStatusIcon(check.status)} **${escapeMarkdown(check.name)}:** ${formatStatus(check.status)}`
+      );
+    }
+
+    lines.push('');
+  }
+
+  // Missing results
+
+  if (summary.notReported > 0) {
+    lines.push('### Checks Without Reported Results');
+    lines.push('');
+
+    for (const check of checks.filter(
+      item => item.status === 'not_reported'
+    )) {
+      lines.push(
+        `- **${escapeMarkdown(check.name)}** (${check.required ? 'Required' : 'Optional'})`
       );
     }
 
@@ -297,6 +533,7 @@ function generateReport(checks, summary) {
   }
 
   // Final result
+
   lines.push('---');
   lines.push('');
 
@@ -304,69 +541,150 @@ function generateReport(checks, summary) {
     lines.push('### ✅ CI Pipeline Passed');
     lines.push('');
     lines.push(
-      'All required MedOrbits validation checks completed successfully.'
+      'All required MedOrbits validation checks reported success.'
     );
+
+    if (summary.optionalFailed.length > 0) {
+      lines.push('');
+      lines.push(
+        'One or more optional checks require attention. Review them before deployment.'
+      );
+    }
   } else {
     lines.push('### ❌ CI Pipeline Failed');
     lines.push('');
     lines.push(
-      'One or more required validation checks did not complete successfully.'
+      'One or more required validation checks did not report success.'
     );
     lines.push('');
-    lines.push('Review the failed jobs before merging or deploying.');
+    lines.push(
+      'Review the required validation results before merging or deploying.'
+    );
   }
 
   lines.push('');
   lines.push('---');
   lines.push('');
+
   lines.push(
     `*Generated automatically by MedOrbits CI Summary Generator v${CONFIG.version}.*`
   );
 
-  return lines.join('\n');
+  lines.push('');
+
+  const report = lines.join('\n');
+
+  if (Buffer.byteLength(report, 'utf8') > CONFIG.maxReportSize) {
+    throw new Error('Generated report exceeds the configured size limit.');
+  }
+
+  return report;
 }
 
 // ------------------------------------------------------------
-// WRITE GITHUB STEP SUMMARY
+// SAFE FILE APPENDING
 // ------------------------------------------------------------
 
-function writeGitHubSummary(report) {
-  const summaryPath = ENV.GITHUB_STEP_SUMMARY;
-
-  if (!summaryPath) {
-    console.log('[MedOrbits CI] GITHUB_STEP_SUMMARY is unavailable.');
+function appendToGitHubFile(filePath, content, label) {
+  if (!filePath || !filePath.trim()) {
+    log(`${label} path is unavailable. Skipping file output.`);
     return false;
   }
 
-  fs.appendFileSync(summaryPath, `${report}\n`, 'utf8');
-  console.log('[MedOrbits CI] GitHub Actions summary generated.');
+  const resolvedPath = path.resolve(filePath);
 
-  return true;
+  let fd;
+
+  try {
+    const initialStat = fs.lstatSync(resolvedPath);
+
+    if (initialStat.isSymbolicLink()) {
+      throw new Error(`${label} path must not be a symbolic link.`);
+    }
+
+    if (!initialStat.isFile()) {
+      throw new Error(`${label} path is not a regular file.`);
+    }
+
+    const noFollow = fs.constants.O_NOFOLLOW || 0;
+
+    fd = fs.openSync(
+      resolvedPath,
+      fs.constants.O_WRONLY |
+      fs.constants.O_APPEND |
+      noFollow
+    );
+
+    const openedStat = fs.fstatSync(fd);
+
+    if (!openedStat.isFile()) {
+      throw new Error(`${label} target is not a regular file.`);
+    }
+
+    if (
+      initialStat.dev !== openedStat.dev ||
+      initialStat.ino !== openedStat.ino
+    ) {
+      throw new Error(`${label} file changed during validation.`);
+    }
+
+    fs.writeFileSync(fd, content, {
+      encoding: 'utf8'
+    });
+
+    log(`${label} generated successfully.`);
+
+    return true;
+  } catch (error) {
+    throw new Error(
+      `Unable to write ${label}: ${error.message}`,
+      { cause: error }
+    );
+  } finally {
+    if (fd !== undefined) {
+      fs.closeSync(fd);
+    }
+  }
 }
 
 // ------------------------------------------------------------
-// WRITE GITHUB OUTPUTS
+// GITHUB STEP SUMMARY
+// ------------------------------------------------------------
+
+function writeGitHubSummary(report) {
+  return appendToGitHubFile(
+    ENV.GITHUB_STEP_SUMMARY,
+    `${report}\n`,
+    'GitHub Actions summary'
+  );
+}
+
+// ------------------------------------------------------------
+// GITHUB OUTPUTS
 // ------------------------------------------------------------
 
 function writeGitHubOutputs(summary) {
-  const outputPath = ENV.GITHUB_OUTPUT;
-
-  if (!outputPath) {
-    console.log('[MedOrbits CI] GITHUB_OUTPUT is unavailable.');
-    return;
-  }
-
   const outputs = [
     `ci_status=${summary.success ? 'success' : 'failure'}`,
     `ci_total=${summary.total}`,
     `ci_passed=${summary.passed}`,
     `ci_failed=${summary.failed}`,
     `ci_skipped=${summary.skipped}`,
-    `ci_required_failed=${summary.requiredFailed.length}`
+    `ci_cancelled=${summary.cancelled}`,
+    `ci_neutral=${summary.neutral}`,
+    `ci_not_reported=${summary.notReported}`,
+    `ci_invalid=${summary.invalid}`,
+    `ci_required_total=${summary.requiredTotal}`,
+    `ci_optional_total=${summary.optionalTotal}`,
+    `ci_required_failed=${summary.requiredFailed.length}`,
+    `ci_optional_failed=${summary.optionalFailed.length}`
   ];
 
-  fs.appendFileSync(outputPath, `${outputs.join('\n')}\n`, 'utf8');
-  console.log('[MedOrbits CI] GitHub Actions outputs generated.');
+  return appendToGitHubFile(
+    ENV.GITHUB_OUTPUT,
+    `${outputs.join('\n')}\n`,
+    'GitHub Actions outputs'
+  );
 }
 
 // ------------------------------------------------------------
@@ -376,20 +694,39 @@ function writeGitHubOutputs(summary) {
 function printConsoleReport(summary) {
   console.log('');
   console.log('================================================');
-  console.log('          MEDORBITS CI SUMMARY');
+  console.log('             MEDORBITS CI SUMMARY');
   console.log('================================================');
-  console.log(`Repository : ${GITHUB.repository}`);
-  console.log(`Branch     : ${GITHUB.branch}`);
-  console.log(`Node       : ${process.version}`);
+
+  console.log(`Repository       : ${GITHUB.repository}`);
+  console.log(`Branch           : ${GITHUB.branch}`);
+  console.log(`Node.js          : ${process.version}`);
+  console.log(`Python           : ${GITHUB.pythonVersion}`);
+
   console.log('------------------------------------------------');
-  console.log(`Total      : ${summary.total}`);
-  console.log(`Passed     : ${summary.passed}`);
-  console.log(`Failed     : ${summary.failed}`);
-  console.log(`Skipped    : ${summary.skipped}`);
+
+  console.log(`Total Checks     : ${summary.total}`);
+  console.log(`Passed           : ${summary.passed}`);
+  console.log(`Failed           : ${summary.failed}`);
+  console.log(`Skipped          : ${summary.skipped}`);
+  console.log(`Cancelled        : ${summary.cancelled}`);
+  console.log(`Not Reported     : ${summary.notReported}`);
+
   console.log('------------------------------------------------');
+
   console.log(
-    `Result     : ${summary.success ? 'PASSED' : 'FAILED'}`
+    `Required Failed  : ${summary.requiredFailed.length}`
   );
+
+  console.log(
+    `Optional Failed  : ${summary.optionalFailed.length}`
+  );
+
+  console.log('------------------------------------------------');
+
+  console.log(
+    `Result           : ${summary.success ? 'PASSED' : 'FAILED'}`
+  );
+
   console.log('================================================');
   console.log('');
 }
@@ -399,31 +736,52 @@ function printConsoleReport(summary) {
 // ------------------------------------------------------------
 
 function main() {
-  console.log('');
-  console.log('[MedOrbits CI] Starting summary generation...');
-  console.log(`[MedOrbits CI] Version: ${CONFIG.version}`);
+  log('Starting CI summary generation...');
+  log(`Version: ${CONFIG.version}`);
 
   try {
     const checks = collectChecks();
-    const summary = calculateSummary(checks);
-    const report = generateReport(checks, summary);
 
-    writeGitHubSummary(report);
-    writeGitHubOutputs(summary);
+    const summary = calculateSummary(checks);
+
+    const report = generateReport(
+      checks,
+      summary
+    );
+
+    // Generate console report regardless of GitHub file outputs.
+
     printConsoleReport(summary);
 
-    console.log('[MedOrbits CI] Summary generation completed.');
+    // GitHub file output failures are treated as execution failures.
+
+    writeGitHubSummary(report);
+
+    writeGitHubOutputs(summary);
+
+    log('Summary generation completed.');
 
     if (!summary.success) {
-      console.error('[MedOrbits CI] Required validation checks failed.');
+      logError('One or more required validation checks did not pass.');
+
       process.exitCode = 1;
       return;
     }
 
-    console.log('[MedOrbits CI] All required checks passed.');
+    if (summary.optionalFailed.length > 0) {
+      log(
+        'Required checks passed, but optional checks need attention.'
+      );
+    }
+
+    log('All required validation checks passed.');
   } catch (error) {
-    console.error('[MedOrbits CI] Failed to generate CI report.');
-    console.error(error.stack || error.message);
+    logError('Failed to generate CI report.');
+
+    logError(
+      error.stack || error.message || String(error)
+    );
+
     process.exitCode = 1;
   }
 }
