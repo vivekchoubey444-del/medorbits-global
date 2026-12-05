@@ -1,25 +1,25 @@
 
 # ==============================================================================
-# MedOrbits | Editor Configuration
-# ==============================================================================
-# File: /.editorconfig
-# Project: MedOrbits
-# Version: 3.0.2
-# Configuration Revision: 1.0.0
+# MEDORBITS GLOBAL -- EDITOR CONFIGURATION
+# File: .editorconfig
+# Version: 4.0.0
 #
 # Purpose:
-#   Maintain consistent formatting across editors, IDEs and contributors.
+#   - Consistent formatting across editors and IDEs
+#   - Standardized indentation and line endings
+#   - Consistent character encoding
+#   - Reduced formatting conflicts in Git
 #
-# Compatibility:
-#   Visual Studio Code, JetBrains IDEs, Vim, Sublime Text and other
-#   EditorConfig-compatible editors.
+# Compatible with:
+#   VS Code, WebStorm, IntelliJ IDEA, Visual Studio,
+#   Sublime Text, Vim and other EditorConfig-compatible editors.
 # ==============================================================================
 
 root = true
 
 
 # ==============================================================================
-# 01. DEFAULT CONFIGURATION
+# 01. GLOBAL DEFAULTS
 # ==============================================================================
 
 [*]
@@ -32,109 +32,90 @@ indent_size = 2
 
 
 # ==============================================================================
-# 02. JAVASCRIPT AND MODULE FILES
+# 02. JAVASCRIPT AND TYPESCRIPT
 # ==============================================================================
 
-[*.{js,mjs,cjs,jsx}]
+[*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}]
 indent_style = space
 indent_size = 2
-charset = utf-8
+max_line_length = 120
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
 
 # ==============================================================================
-# 03. TYPESCRIPT FILES
-# ==============================================================================
-
-[*.{ts,tsx,mts,cts}]
-indent_style = space
-indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-
-# ==============================================================================
-# 04. PYTHON FILES
-# ==============================================================================
-
-[*.py]
-indent_style = space
-indent_size = 4
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-
-# ==============================================================================
-# 05. JSON AND JSONC
+# 03. JSON AND JSONC
 # ==============================================================================
 
 [*.{json,jsonc,json5}]
 indent_style = space
 indent_size = 2
-charset = utf-8
+max_line_length = 120
+
+
+# ==============================================================================
+# 04. PYTHON
+# ==============================================================================
+
+[*.py]
+indent_style = space
+indent_size = 4
+max_line_length = 88
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
 
 # ==============================================================================
-# 06. YAML CONFIGURATION
+# 05. PYTHON CONFIGURATION
 # ==============================================================================
 
-[*.{yaml,yml}]
+[*.{pyi,pyx,pxd}]
+indent_style = space
+indent_size = 4
+max_line_length = 88
+
+
+# ==============================================================================
+# 06. HTML AND TEMPLATES
+# ==============================================================================
+
+[*.{html,htm,xhtml}]
 indent_style = space
 indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
+max_line_length = 120
 
 
 # ==============================================================================
-# 07. HTML AND TEMPLATE FILES
-# ==============================================================================
-
-[*.{html,htm,xhtml,njk,ejs,hbs,mjml}]
-indent_style = space
-indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-
-# ==============================================================================
-# 08. CSS AND PREPROCESSORS
+# 07. CSS AND PREPROCESSORS
 # ==============================================================================
 
 [*.{css,scss,sass,less}]
 indent_style = space
 indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
+max_line_length = 120
 
 
 # ==============================================================================
-# 09. MARKDOWN DOCUMENTATION
+# 08. MARKDOWN DOCUMENTATION
 # ==============================================================================
 
-[*.{md,markdown,mdx}]
+[*.md]
 indent_style = space
 indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-
-# Preserve intentional trailing spaces used for Markdown line breaks.
 trim_trailing_whitespace = false
+max_line_length = 120
+
+
+# ==============================================================================
+# 09. YAML AND WORKFLOWS
+# ==============================================================================
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+max_line_length = 120
 
 
 # ==============================================================================
@@ -144,153 +125,199 @@ trim_trailing_whitespace = false
 [*.{sh,bash,zsh}]
 indent_style = space
 indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
+shell_variant = bash
 
 
 # ==============================================================================
-# 11. WINDOWS BATCH AND COMMAND FILES
+# 11. DOCKER FILES
 # ==============================================================================
 
-[*.{bat,cmd}]
+[Dockerfile]
 indent_style = space
-indent_size = 2
-charset = utf-8
-end_of_line = crlf
-insert_final_newline = true
-trim_trailing_whitespace = true
+indent_size = 4
 
-
-# ==============================================================================
-# 12. XML AND SVG
-# ==============================================================================
-
-[*.{xml,svg,xsd,xsl,xslt}]
+[dockerfile]
 indent_style = space
-indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
+indent_size = 4
 
 
 # ==============================================================================
-# 13. TOML AND INI CONFIGURATION
-# ==============================================================================
-
-[*.{toml,ini,cfg,conf}]
-indent_style = space
-indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-
-# ==============================================================================
-# 14. DOCKER AND CONTAINER CONFIGURATION
-# ==============================================================================
-
-[{Dockerfile,Containerfile}]
-indent_style = space
-indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-[docker-compose*.yml]
-indent_style = space
-indent_size = 2
-
-
-# ==============================================================================
-# 15. MAKEFILES
-# ==============================================================================
-
-[Makefile]
-indent_style = tab
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-
-# ==============================================================================
-# 16. DATABASE AND QUERY FILES
-# ==============================================================================
-
-[*.{sql,pgsql,psql}]
-indent_style = space
-indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-
-# ==============================================================================
-# 17. ENVIRONMENT AND SECRET CONFIGURATION
+# 12. ENVIRONMENT FILES
 # ==============================================================================
 
 [.env]
 indent_style = space
 indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
 
 [.env.*]
 indent_style = space
 indent_size = 2
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
+
+[*.env]
+indent_style = space
+indent_size = 2
 
 
 # ==============================================================================
-# 18. GIT AND PROJECT METADATA
+# 13. DATABASE AND SQL
 # ==============================================================================
 
-[.gitignore]
+[*.sql]
 indent_style = space
 indent_size = 2
-end_of_line = lf
-insert_final_newline = true
-
-[.gitattributes]
-indent_style = space
-indent_size = 2
-end_of_line = lf
-insert_final_newline = true
-
-[.npmrc]
-indent_style = space
-indent_size = 2
-end_of_line = lf
-insert_final_newline = true
+max_line_length = 120
 
 
 # ==============================================================================
-# 19. LOCKFILES AND GENERATED FILES
+# 14. XML AND SVG
+# ==============================================================================
+
+[*.{xml,svg}]
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+
+# ==============================================================================
+# 15. TOML AND INI
+# ==============================================================================
+
+[*.{toml,ini}]
+indent_style = space
+indent_size = 2
+
+
+# ==============================================================================
+# 16. JAVA, C, C++ AND C#
+# ==============================================================================
+
+[*.{java,c,h,cc,cpp,hpp,cs}]
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+
+# ==============================================================================
+# 17. GO
+# ==============================================================================
+
+[*.go]
+indent_style = tab
+indent_size = 4
+
+
+# ==============================================================================
+# 18. RUST
+# ==============================================================================
+
+[*.rs]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+
+
+# ==============================================================================
+# 19. RUBY
+# ==============================================================================
+
+[*.rb]
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+
+# ==============================================================================
+# 20. PHP
+# ==============================================================================
+
+[*.php]
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+
+# ==============================================================================
+# 21. POWERSHELL
+# ==============================================================================
+
+[*.ps1]
+indent_style = space
+indent_size = 4
+
+
+# ==============================================================================
+# 22. BATCH FILES
+# ==============================================================================
+
+[*.bat]
+indent_style = space
+indent_size = 2
+end_of_line = crlf
+
+[*.cmd]
+indent_style = space
+indent_size = 2
+end_of_line = crlf
+
+
+# ==============================================================================
+# 23. MAKEFILES
+# ==============================================================================
+
+[Makefile]
+indent_style = tab
+
+[makefile]
+indent_style = tab
+
+
+# ==============================================================================
+# 24. LOCKFILES
 # ==============================================================================
 
 [package-lock.json]
 indent_style = space
 indent_size = 2
-end_of_line = lf
-insert_final_newline = true
 
-# Generated and minified files should normally not be manually formatted.
-[*.min.{js,css}]
-insert_final_newline = false
-trim_trailing_whitespace = false
+[npm-shrinkwrap.json]
+indent_style = space
+indent_size = 2
+
+[yarn.lock]
+indent_style = space
+indent_size = 2
+
+[pnpm-lock.yaml]
+indent_style = space
+indent_size = 2
 
 
 # ==============================================================================
-# 20. END OF MEDORBITS EDITOR CONFIGURATION
+# 25. GIT CONFIGURATION
+# ==============================================================================
+
+[.gitignore]
+indent_style = space
+indent_size = 2
+
+[.gitattributes]
+indent_style = space
+indent_size = 2
+
+
+# ==============================================================================
+# 26. LICENSE AND TEXT FILES
+# ==============================================================================
+
+[LICENSE]
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.txt]
+indent_style = space
+indent_size = 2
+
+
+# ==============================================================================
+# END OF MEDORBITS EDITOR CONFIGURATION
 # ==============================================================================

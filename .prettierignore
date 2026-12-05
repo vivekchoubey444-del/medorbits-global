@@ -1,59 +1,320 @@
 
-# Dependencies
-node_modules/
-vendor/
+# ==============================================================================
+# MEDORBITS GLOBAL -- PRETTIER IGNORE
+# File: .prettierignore
+# Version: 4.0.0
+#
+# Purpose:
+#   - Exclude generated files from formatting
+#   - Protect secrets and private documents
+#   - Avoid formatting dependencies and build output
+#   - Preserve binary assets and external code
+# ==============================================================================
 
-# Build output
+
+# ==============================================================================
+# 01. DEPENDENCIES
+# ==============================================================================
+
+node_modules/
+**/node_modules/
+
+vendor/
+third_party/
+
+bower_components/
+jspm_packages/
+
+.pnp/
+.pnp.js
+
+
+# ==============================================================================
+# 02. BUILD OUTPUT
+# ==============================================================================
+
 dist/
 build/
-coverage/
+out/
+target/
+release/
+debug/
+
 .next/
 .nuxt/
-.output/
-out/
+.svelte-kit/
+.angular/
 
-# Generated files
-generated/
+.vite/
+.parcel-cache/
+.turbo/
 .cache/
-.tmp/
-.temp/
-*.min.js
-*.min.css
-*.map
 
-# Lockfiles
-package-lock.json
-npm-shrinkwrap.json
-yarn.lock
-pnpm-lock.yaml
 
-# Runtime and logs
-logs/
-*.log
-*.pid
+# ==============================================================================
+# 03. PYTHON ENVIRONMENTS AND GENERATED FILES
+# ==============================================================================
 
-# Environment and secrets
+.venv/
+venv/
+env/
+ENV/
+
+__pycache__/
+**/__pycache__/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+*.pyc
+*.pyo
+*.pyd
+
+*.egg-info/
+htmlcov/
+coverage/
+
+
+# ==============================================================================
+# 04. TEST OUTPUT AND REPORTS
+# ==============================================================================
+
+test-results/
+artifacts/
+test-artifacts/
+
+playwright-report/
+playwright/.cache/
+
+cypress/videos/
+cypress/screenshots/
+
+reports/generated/
+coverage-report/
+
+
+# ==============================================================================
+# 05. ENVIRONMENT FILES AND SECRETS
+# ==============================================================================
+
 .env
 .env.*
 !.env.example
 !.env.test.example
 
-# Reports and backups
-repository-reports/
-.lockfile-backups/
-*.bak
+secrets/
+credentials/
+private/
+certificates/
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+
+# ==============================================================================
+# 06. USER DOCUMENTS AND UPLOADS
+# ==============================================================================
+
+uploads/
+user-uploads/
+private-uploads/
+user-documents/
+
+storage/uploads/
+storage/tmp/
+storage/backups/
+
+documents/private/
+documents/uploads/
+
+
+# ==============================================================================
+# 07. DATABASES AND BACKUPS
+# ==============================================================================
+
+*.sqlite
+*.sqlite3
+*.db
+
+*.dump
 *.backup
+*.bak
 
-# Python
-__pycache__/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
+database/backups/
+db/backups/
+backups/
 
-# OS and editor files
+
+# ==============================================================================
+# 08. LOGS AND TEMPORARY FILES
+# ==============================================================================
+
+logs/
+log/
+tmp/
+temp/
+
+*.log
+*.pid
+*.seed
+*.tmp
+*.temp
+
+
+# ==============================================================================
+# 09. GENERATED AND MINIFIED ASSETS
+# ==============================================================================
+
+*.min.js
+*.min.css
+
+*.generated.js
+*.generated.css
+*.generated.json
+
+generated/
+runtime/
+
+# Source maps
+*.map
+
+
+# ==============================================================================
+# 10. LOCKFILES
+# ==============================================================================
+
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+pnpm-lock.yaml
+
+Pipfile.lock
+poetry.lock
+
+
+# ==============================================================================
+# 11. BINARY AND MEDIA FILES
+# ==============================================================================
+
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.avif
+*.bmp
+*.ico
+*.icns
+*.tiff
+
+*.woff
+*.woff2
+*.ttf
+*.otf
+*.eot
+
+*.mp3
+*.wav
+*.ogg
+*.m4a
+*.mp4
+*.mov
+*.avi
+*.webm
+*.mkv
+
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+*.tgz
+
+
+# ==============================================================================
+# 12. IDE AND OPERATING SYSTEM FILES
+# ==============================================================================
+
+.vscode/
+.idea/
+
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
+Desktop.ini
+
+*.swp
+*.swo
+*~
+*.orig
+*.rej
+
+
+# ==============================================================================
+# 13. VERSION CONTROL
+# ==============================================================================
+
+.git/
+.hg/
+.svn/
+
+
+# ==============================================================================
+# 14. DOCKER AND DEPLOYMENT OUTPUT
+# ==============================================================================
+
+.docker/
+.docker-cache/
+
+.render/
+.vercel/
+.netlify/
+
+terraform/
+.terraform/
+
+*.tfstate
+*.tfstate.*
+
+
+# ==============================================================================
+# 15. DOCUMENTATION EXCEPTIONS
+# ==============================================================================
+
+# Preserve manually maintained Markdown documentation.
+# Ignore only generated documentation output.
+
+docs/generated/
+documentation/generated/
+
+
+# ==============================================================================
+# 16. EXTERNAL AND GENERATED CONFIGURATION
+# ==============================================================================
+
+*.lock
+*.min.json
+
+# Preserve manually maintained repository configuration files.
+# .prettierrc
+# .prettierrc.json
+# .prettierrc.yaml
+
+
+# ==============================================================================
+# END OF MEDORBITS PRETTIER IGNORE
+# ==============================================================================

@@ -1,299 +1,257 @@
 
-# =============================================================================
-# MedOrbits -- Pre-commit Quality and Security Controls
-# File: /.pre-commit-config.yaml
-# Policy version: 3.3.0
-# Project version: 3.0.0
-# Minimum pre-commit version: 3.7.0
-# Last updated: 2026-11-29
-# =============================================================================
+# ==============================================================================
+# MEDORBITS GLOBAL -- PRE-COMMIT CONFIGURATION
+# File: .pre-commit-config.yaml
+# Version: 4.0.0
 #
-# PURPOSE
-#   Enforce repository hygiene, formatting, validation and security checks
-#   before changes are committed.
+# Runtime:
+#   Python >= 3.12
+#   Node.js >= 22
 #
-# IMPORTANT
-#   - Hooks may automatically modify files.
-#   - Review every modification before committing.
-#   - Never bypass security hooks to conceal a finding.
-#   - CI must independently run tests and security checks.
-# =============================================================================
+# Purpose:
+#   - Validate code before Git commits
+#   - Detect exposed private keys
+#   - Validate JSON, YAML and TOML
+#   - Enforce Python code quality
+#   - Detect whitespace and merge conflicts
+#   - Prevent accidental large-file commits
+#
+# Installation:
+#   pip install pre-commit
+#   pre-commit install
+#
+# Run all checks:
+#   pre-commit run --all-files
+# ==============================================================================
 
-
-minimum_pre_commit_version: "3.7.0"
+minimum_pre_commit_version: "3.5.0"
 
 default_install_hook_types:
   - pre-commit
-  - commit-msg
+  - pre-push
 
 default_stages:
   - pre-commit
 
 fail_fast: false
 
+# Do not automatically modify files without showing the changes.
+# Formatting hooks can be added separately when project conventions are finalized.
+
+
+# ==============================================================================
+# 01. GENERAL REPOSITORY VALIDATION
+# ==============================================================================
 
 repos:
-
-  # ===========================================================================
-  # 01. REPOSITORY HYGIENE
-  # ===========================================================================
-
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
 
+      # Remove trailing whitespace.
       - id: trailing-whitespace
         name: Remove trailing whitespace
-        args:
-          - --markdown-linebreak-ext=md
+        exclude: |
+          (?x)^(
+            .*\.md|
+            .*\.patch
+          )$
 
+      # Ensure every text file ends with a newline.
       - id: end-of-file-fixer
         name: Ensure final newline
 
-      - id: mixed-line-ending
-        name: Enforce LF line endings
-        args:
-          - --fix=lf
-
-      - id: check-merge-conflict
-        name: Detect merge conflict markers
-
-      - id: check-case-conflict
-        name: Detect filename case conflicts
-
-      - id: check-added-large-files
-        name: Reject files larger than 1 MB
-        args:
-          - --maxkb=1024
-
-      - id: check-symlinks
-        name: Validate symbolic links
-
-      - id: destroyed-symlinks
-        name: Detect destroyed symbolic links
-
-      - id: check-executables-have-shebangs
-        name: Validate executable script shebangs
-
-      - id: check-shebang-scripts-are-executable
-        name: Validate script executable permissions
-
-      - id: check-xml
-        name: Validate XML files
-
-      - id: check-toml
-        name: Validate TOML files
-
+      # Validate YAML syntax.
       - id: check-yaml
         name: Validate YAML files
         args:
           - --allow-multiple-documents
 
+      # Validate JSON syntax.
       - id: check-json
         name: Validate JSON files
-
-      - id: pretty-format-json
-        name: Normalize JSON formatting
-        args:
-          - --autofix
-          - --no-ensure-ascii
-        exclude: >-
+        exclude: |
           (?x)^(
-            (.*\/)?package-lock\.json|
-            .*\.min\.json|
-            .*\/fixtures\/.*
+            .*\.jsonc|
+            .*\.json5
           )$
 
-      - id: check-ast
-        name: Validate Python syntax
+      # Validate TOML syntax.
+      - id: check-toml
+        name: Validate TOML files
 
-      - id: debug-statements
-        name: Detect Python debug statements
+      # Detect unresolved merge conflict markers.
+      - id: check-merge-conflict
+        name: Detect merge conflicts
 
-      - id: check-docstring-first
-        name: Check Python docstring placement
+      # Detect accidentally committed private keys.
+      - id: detect-private-key
+        name: Detect private keys
 
-
-  # ===========================================================================
-  # 02. EDITORCONFIG COMPLIANCE
-  # ===========================================================================
-
-  - repo: https://github.com/editorconfig-checker/editorconfig-checker
-    rev: v3.2.1
-    hooks:
-
-      - id: editorconfig-checker
-        name: Check EditorConfig compliance
+      # Prevent excessively large files.
+      - id: check-added-large-files
+        name: Prevent large files
         args:
-          - -disable-indent-size
+          - --maxkb=1024
+
+      # Normalize line endings.
+      - id: mixed-line-ending
+        name: Check consistent line endings
+        args:
+          - --fix=lf
+
+      # Validate executable permissions on shell scripts.
+      - id: check-executables-have-shebangs
+        name: Validate executable script shebangs
+
+      # Detect files with executable permissions but no shebang.
+      - id: check-shebang-scripts-are-executable
+        name: Validate shell script permissions
 
 
-  # ===========================================================================
-  # 03. PYTHON LINTING AND FORMATTING
-  # ===========================================================================
+# ==============================================================================
+# 02. PYTHON QUALITY AND LINTING
+# ==============================================================================
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.2
     hooks:
 
+      # Python linting.
       - id: ruff
-        name: Lint Python code
+        name: Python lint validation
         args:
           - --fix
+          - --exit-non-zero-on-fix
 
+      # Python formatting.
       - id: ruff-format
-        name: Format Python code
+        name: Python formatting validation
 
 
-  # ===========================================================================
-  # 04. PYTHON SECURITY SCANNING
-  # ===========================================================================
+# ==============================================================================
+# 03. JAVASCRIPT SYNTAX VALIDATION
+# ==============================================================================
 
-  - repo: https://github.com/PyCQA/bandit
-    rev: 1.8.3
+  - repo: local
     hooks:
 
-      - id: bandit
-        name: Scan Python code for security issues
-        args:
-          - -q
-        files: \.py$
-        exclude: >-
-          (?x)^(
-            tests/|
-            .*_test\.py$|
-            .*\/fixtures\/.*
-          )$
-
-
-  # ===========================================================================
-  # 05. JAVASCRIPT, TYPESCRIPT AND FRONTEND FORMATTING
-  # ===========================================================================
-
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v3.5.3
-    hooks:
-
-      - id: prettier
-        name: Format supported source and documentation files
-
-        types_or:
+      - id: node-javascript-syntax
+        name: Validate JavaScript syntax
+        entry: node --check
+        language: system
+        types:
           - javascript
-          - jsx
-          - ts
-          - tsx
-          - json
-          - yaml
-          - markdown
-          - css
-          - html
+        files: \.(js|cjs|mjs)$
+        pass_filenames: true
 
-        exclude: >-
+      # Validate package.json files.
+      - id: npm-package-json-validation
+        name: Validate npm package manifests
+        entry: node -e "for (const f of process.argv.slice(1)) JSON.parse(require('node:fs').readFileSync(f, 'utf8'))"
+        language: system
+        files: (^|/)package\.json$
+        types:
+          - file
+        pass_filenames: true
+
+
+# ==============================================================================
+# 04. PYTHON SYNTAX VALIDATION
+# ==============================================================================
+
+  - repo: local
+    hooks:
+
+      - id: python-compile-check
+        name: Validate Python syntax
+        entry: python -m py_compile
+        language: system
+        types:
+          - python
+        pass_filenames: true
+
+
+# ==============================================================================
+# 05. ENVIRONMENT AND SECRET FILE PROTECTION
+# ==============================================================================
+
+  - repo: local
+    hooks:
+
+      # Block committing actual environment files.
+      - id: prevent-real-env-files
+        name: Prevent committing real environment files
+        entry: python -c "import pathlib,sys; bad=[p for p in sys.argv[1:] if pathlib.Path(p).name == '.env' or (pathlib.Path(p).name.startswith('.env.') and pathlib.Path(p).name not in {'.env.example','.env.test.example'})]; print('ERROR: Real environment files cannot be committed:', *bad, sep='\n') if bad else None; sys.exit(bool(bad))"
+        language: system
+        files: (^|/)\.env($|\.)
+        pass_filenames: true
+
+      # Validate that example files contain no obvious live credentials.
+      # This is a heuristic, not a complete secret scanner.
+      - id: check-environment-example-placeholders
+        name: Check environment example files
+        entry: python -c "import pathlib,re,sys; files=[pathlib.Path(x) for x in sys.argv[1:]]; pattern=re.compile(r'(?i)(password|secret|api_key|access_token|private_key)\s*=\s*(?!$)(?!replace_|your_|example|changeme|<)[^\s#]+'); bad=[str(p) for p in files if p.is_file() and any(pattern.search(line) for line in p.read_text(encoding='utf-8').splitlines())]; print('Review possible credentials in:', *bad, sep='\n') if bad else None; sys.exit(bool(bad))"
+        language: system
+        files: ^\.env(\.test)?\.example$
+        pass_filenames: true
+
+
+# ==============================================================================
+# 06. OPTIONAL PROJECT VALIDATION COMMANDS
+# ==============================================================================
+
+  - repo: local
+    hooks:
+
+      # Run ESLint only when the project defines it.
+      - id: npm-lint
+        name: Run npm lint
+        entry: bash -c 'npm run lint --if-present'
+        language: system
+        pass_filenames: false
+        always_run: false
+        files: \.(js|cjs|mjs|jsx|ts|tsx)$
+
+      # Run the project's test script only when configured.
+      # Keep expensive integration tests in CI if they require services.
+      - id: npm-test
+        name: Run npm tests
+        entry: bash -c 'npm test --if-present'
+        language: system
+        pass_filenames: false
+        always_run: false
+        files: |
           (?x)^(
-            (.*\/)?package-lock\.json|
-            .*\.min\.(js|css)$|
-            .*\.bundle\.js$|
-            .*\.chunk\.js$|
-            .*\/vendor\/.*|
-            .*\/generated\/.*|
-            .*\/fixtures\/.*
+            package\.json|
+            package-lock\.json|
+            .*\.js|
+            .*\.cjs|
+            .*\.mjs|
+            .*\.ts|
+            .*\.tsx
           )$
 
 
-  # ===========================================================================
-  # 06. SECRET DETECTION
-  # ===========================================================================
+# ==============================================================================
+# 07. PRE-PUSH VALIDATION
+# ==============================================================================
 
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.24.2
+  - repo: local
     hooks:
 
-      - id: gitleaks
-        name: Scan staged changes for potential secrets
-        args:
-          - --redact
+      # Validate the repository before pushing.
+      # This hook uses the project's own validation script if available.
+      - id: medorbits-repository-validation
+        name: MedOrbits repository validation
+        entry: bash -c 'if [ -f .github/scripts/validate-repository.py ]; then python .github/scripts/validate-repository.py; else echo "Repository validator not installed; skipping."; fi'
+        language: system
         stages:
-          - pre-commit
+          - pre-push
+        pass_filenames: false
+        always_run: true
 
 
-  # ===========================================================================
-  # 07. CONVENTIONAL COMMIT MESSAGE VALIDATION
-  # ===========================================================================
-
-  - repo: https://github.com/compilerla/conventional-pre-commit
-    rev: v4.2.0
-    hooks:
-
-      - id: conventional-pre-commit
-        name: Validate Conventional Commit messages
-        stages:
-          - commit-msg
-        args:
-          - feat
-          - fix
-          - docs
-          - style
-          - refactor
-          - perf
-          - test
-          - build
-          - ci
-          - chore
-          - revert
-
-
-# =============================================================================
-# INSTALLATION
-# =============================================================================
-#
-# Install pre-commit:
-#
-#   python -m pip install "pre-commit>=3.7.0"
-#
-# Validate configuration:
-#
-#   pre-commit validate-config
-#
-# Install hooks:
-#
-#   pre-commit install
-#   pre-commit install --hook-type commit-msg
-#
-# Run all hooks:
-#
-#   pre-commit run --all-files
-#
-# Run only Python checks:
-#
-#   pre-commit run ruff --all-files
-#   pre-commit run ruff-format --all-files
-#   pre-commit run bandit --all-files
-#
-# Run only Prettier:
-#
-#   pre-commit run prettier --all-files
-#
-# Run only secret detection:
-#
-#   pre-commit run gitleaks --all-files
-#
-# Review automatic modifications:
-#
-#   git status --short
-#   git diff --check
-#   git diff
-#
-# =============================================================================
-# SECURITY AND MAINTENANCE
-#
-# - Keep hook revisions pinned.
-# - Update revisions through reviewed dependency changes.
-# - Do not store credentials in repository configuration.
-# - Review Gitleaks findings before allowing commits.
-# - Do not treat a successful hook run as proof that the application
-#   is free from vulnerabilities.
-# - Run independent CI tests, npm audit and application security checks.
-#
-# =============================================================================
+# ==============================================================================
 # END OF MEDORBITS PRE-COMMIT CONFIGURATION
-# =============================================================================
+# ==============================================================================

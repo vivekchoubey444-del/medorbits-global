@@ -1,78 +1,97 @@
 
 {
   "$schema": "https://json.schemastore.org/prettierrc",
-  "printWidth": 100,
+  "printWidth": 120,
   "tabWidth": 2,
   "useTabs": false,
   "semi": true,
-  "singleQuote": false,
+  "singleQuote": true,
   "quoteProps": "as-needed",
-  "jsxSingleQuote": false,
   "trailingComma": "all",
   "bracketSpacing": true,
   "bracketSameLine": false,
   "arrowParens": "always",
   "endOfLine": "lf",
   "embeddedLanguageFormatting": "auto",
+  "htmlWhitespaceSensitivity": "css",
   "singleAttributePerLine": false,
   "proseWrap": "preserve",
-  "htmlWhitespaceSensitivity": "css",
-  "vueIndentScriptAndStyle": false,
   "requirePragma": false,
   "insertPragma": false,
+  "vueIndentScriptAndStyle": false,
   "overrides": [
     {
-      "files": ["*.js", "*.cjs", "*.mjs", "*.jsx"],
+      "files": [
+        "*.json",
+        "*.jsonc"
+      ],
       "options": {
-        "parser": "babel"
+        "tabWidth": 2,
+        "printWidth": 120
       }
     },
     {
-      "files": ["*.ts", "*.cts", "*.mts", "*.tsx"],
+      "files": [
+        "*.yaml",
+        "*.yml"
+      ],
       "options": {
-        "parser": "typescript"
+        "tabWidth": 2,
+        "singleQuote": false
       }
     },
     {
-      "files": ["*.html", "*.htm"],
+      "files": [
+        "*.md",
+        "*.mdx"
+      ],
       "options": {
-        "parser": "html"
+        "proseWrap": "preserve",
+        "printWidth": 120
       }
     },
     {
-      "files": ["*.css", "*.scss", "*.less"],
+      "files": [
+        "*.html",
+        "*.htm"
+      ],
       "options": {
-        "parser": "css"
+        "htmlWhitespaceSensitivity": "css",
+        "printWidth": 120
       }
     },
     {
-      "files": ["*.json", "*.jsonc"],
+      "files": [
+        "*.css",
+        "*.scss",
+        "*.less"
+      ],
       "options": {
-        "trailingComma": "none"
+        "singleQuote": false,
+        "printWidth": 120
       }
     },
     {
-      "files": ["*.yaml", "*.yml"],
+      "files": [
+        "*.js",
+        "*.cjs",
+        "*.mjs",
+        "*.jsx",
+        "*.ts",
+        "*.tsx"
+      ],
       "options": {
-        "parser": "yaml"
+        "semi": true,
+        "singleQuote": true,
+        "trailingComma": "all"
       }
     },
     {
-      "files": ["*.md", "*.mdx"],
+      "files": [
+        "*.py"
+      ],
       "options": {
-        "proseWrap": "preserve"
-      }
-    },
-    {
-      "files": ["*.graphql", "*.gql"],
-      "options": {
-        "parser": "graphql"
-      }
-    },
-    {
-      "files": ["*.vue"],
-      "options": {
-        "parser": "vue"
+        "tabWidth": 4
       }
     }
   ]

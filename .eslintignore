@@ -1,192 +1,103 @@
 
 # ==============================================================================
-# MedOrbits | ESLint Ignore Configuration
-# ==============================================================================
-# File: /.eslintignore
-# Project: MedOrbits
-# Version: 3.0.2
-# Configuration Revision: 1.0.0
-#
-# Purpose:
-#   Exclude generated, external, temporary and non-source files
-#   from JavaScript linting.
-#
-# Policy:
-#   - Keep application source files lintable.
-#   - Do not lint installed dependencies.
-#   - Do not lint generated or minified output.
-#   - Do not expose private environment files to tooling.
-#   - Keep tests and configuration files included.
+# MEDORBITS GLOBAL -- ESLINT IGNORE RULES
+# File: .eslintignore
 # ==============================================================================
 
-
-# ==============================================================================
-# 01. DEPENDENCIES
-# ==============================================================================
-
+# Dependencies
 node_modules/
 **/node_modules/
-
 vendor/
-**/vendor/
 
-
-# ==============================================================================
-# 02. BUILD OUTPUT AND DISTRIBUTION
-# ==============================================================================
-
+# Build output
 dist/
 build/
-coverage/
-htmlcov/
-release/
-releases/
-
+out/
 .next/
 .nuxt/
 .output/
-.turbo/
+coverage/
+.nyc_output/
+
+# Generated assets
+public/assets/generated/
+assets/generated/
+generated/
+*.min.js
+*.bundle.js
+*.chunk.js
+
+# Compiled files
+*.compiled.js
+*.generated.js
+*.d.ts
+
+# Cache
 .cache/
 .parcel-cache/
-.vite/
+.eslintcache/
+.turbo/
+.temp/
+.tmp/
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
-# ==============================================================================
-# 03. GENERATED AND MINIFIED FILES
-# ==============================================================================
-
-generated/
-**/generated/
-
-*.min.js
-*.min.cjs
-*.min.mjs
-
-*.bundle.js
-*.bundle.cjs
-*.bundle.mjs
-
-*.chunk.js
-*.chunk.cjs
-*.chunk.mjs
-
-*.map
-
-
-# ==============================================================================
-# 04. PUBLIC THIRD-PARTY ASSETS
-# ==============================================================================
-
-public/vendor/
-public/libs/
-public/third-party/
-
-assets/vendor/
-assets/libs/
-assets/third-party/
-
-# Keep first-party JavaScript in public/assets lintable.
-
-
-# ==============================================================================
-# 05. TEMPORARY AND RUNTIME FILES
-# ==============================================================================
-
-tmp/
-temp/
-temporary/
-
-storage/tmp/
-storage/temp/
-storage/uploads/
-storage/backups/
-
+# Logs
 logs/
 *.log
-*.pid
-*.seed
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
+# Test artifacts
+test-results/
+playwright-report/
+cypress/videos/
+cypress/screenshots/
 
-# ==============================================================================
-# 06. ENVIRONMENT AND PRIVATE CONFIGURATION
-# ==============================================================================
-
+# Local environment and secrets
 .env
 .env.*
 !.env.example
 !.env.test.example
 
+# Private credentials
 secrets/
 private/
 certificates/
-
+credentials/
 *.pem
 *.key
 *.p12
 *.pfx
 
+# User-generated and private data
+uploads/
+user-uploads/
+user-documents/
+private-documents/
+storage/private/
+backups/
+database/backups/
 
-# ==============================================================================
-# 07. TEST AND REPORT OUTPUT
-# ==============================================================================
-
-reports/
-test-results/
-playwright-report/
-storybook-static/
-
-.nyc_output/
-.junit/
-*.lcov
-
-
-# ==============================================================================
-# 08. PYTHON GENERATED FILES
-# ==============================================================================
-
-__pycache__/
-**/__pycache__/
-
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-*.pyc
-*.pyo
-*.pyd
-
-.venv/
-venv/
-ENV/
-
-
-# ==============================================================================
-# 09. EDITOR AND OPERATING SYSTEM FILES
-# ==============================================================================
-
-.idea/
-.vscode/
-
+# Temporary operating system files
 .DS_Store
 Thumbs.db
 desktop.ini
 
-*.swp
-*.swo
-*.bak
-*.tmp
+# IDE
+.idea/
+.vscode/
 
-
-# ==============================================================================
-# 10. GENERATED DOCUMENTATION
-# ==============================================================================
-
-docs/generated/
-documentation/generated/
-
-# Keep manually maintained documentation and source files included.
-
+# Third-party source
+third_party/
+third-party/
+external/
 
 # ==============================================================================
-# 11. END OF MEDORBITS ESLINT IGNORE CONFIGURATION
+# END
 # ==============================================================================

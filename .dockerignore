@@ -1,49 +1,19 @@
 
 # ==============================================================================
-# MedOrbits | Docker Build Context Exclusions
-# ==============================================================================
-# File: /.dockerignore
-# Project: MedOrbits
-# Version: 3.0.2
-# Configuration Revision: 1.0.0
-# Runtime: Node.js >= 22.0.0
-# Deployment: Render
+# MEDORBITS GLOBAL -- DOCKER IGNORE CONFIGURATION
+# File: .dockerignore
+# Version: 4.0.0
 #
-# PURPOSE
-#   Reduce Docker build context size, prevent accidental secret exposure,
-#   and exclude unnecessary development and runtime artifacts.
-#
-# SECURITY POLICY
-#   - Never send environment secrets into Docker build context.
-#   - Never include private applicant documents.
-#   - Never include local database files or credentials.
-#   - Never copy host node_modules into the container.
-#   - Preserve production application source and required configuration.
+# Purpose:
+#   - Prevent secrets entering Docker build context
+#   - Reduce image build time and context size
+#   - Exclude development and testing artifacts
+#   - Prevent local dependencies from entering production
 # ==============================================================================
 
 
 # ==============================================================================
-# 01. GIT AND VERSION CONTROL
-# ==============================================================================
-
-.git
-.git/**
-.gitignore
-.gitattributes
-.gitmodules
-
-.github
-.github/**
-
-.gitlab
-.gitlab/**
-
-.svn
-.hg
-
-
-# ==============================================================================
-# 02. ENVIRONMENT FILES AND SECRETS
+# 01. ENVIRONMENT FILES AND SECRETS
 # ==============================================================================
 
 .env
@@ -51,264 +21,293 @@
 !.env.example
 !.env.test.example
 
-secrets/
-private/
-certificates/
-
 *.pem
 *.key
 *.p12
 *.pfx
 *.crt
 *.cer
+*.der
 
-*.secret
-*.credentials
-credentials.json
-service-account.json
+secrets/
+private/
+credentials/
+certificates/
 
-# Never include real environment files or credentials in an image.
+# Cloud credentials
+.aws/
+.azure/
+.gcloud/
+.google/
+.npmrc
+.pypirc
+
+# SSH credentials
+.ssh/
+id_rsa
+id_ed25519
+known_hosts
 
 
 # ==============================================================================
-# 03. NODE.JS DEPENDENCIES AND PACKAGE CACHE
+# 02. VERSION CONTROL
 # ==============================================================================
 
-node_modules
-**/node_modules
+.git/
+.gitignore
+.gitattributes
+.gitmodules
+
+.github/
+.gitlab/
+.bitbucket/
+
+.hg/
+.svn/
+
+
+# ==============================================================================
+# 03. NODE.JS DEPENDENCIES
+# ==============================================================================
+
+node_modules/
+**/node_modules/
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 .npm/
-npm-cache/
-.npmrc.local
+.npm-cache/
 
-# Keep package.json and package-lock.json.
-# Do not exclude the lockfile needed for reproducible installation.
+# Local package caches
+.cache/
+.parcel-cache/
+.turbo/
+.eslintcache
 
 
 # ==============================================================================
-# 04. PYTHON VIRTUAL ENVIRONMENTS AND CACHE
+# 04. PYTHON ENVIRONMENTS AND CACHE
 # ==============================================================================
 
 .venv/
 venv/
-ENV/
 env/
+ENV/
 
 __pycache__/
 **/__pycache__/
 
+*.py[cod]
+*$py.class
+
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.tox/
+.nox/
 
-*.pyc
-*.pyo
-*.pyd
+.coverage
+.coverage.*
+htmlcov/
 
-.python-version.local
+pip-wheel-metadata/
+wheels/
+share/python-wheels/
 
 
 # ==============================================================================
-# 05. BUILD OUTPUT AND DISTRIBUTION
+# 05. BUILD OUTPUT
 # ==============================================================================
 
 dist/
 build/
-coverage/
-htmlcov/
+out/
+target/
+release/
+debug/
 
+**/dist/
+**/build/
+**/out/
+
+*.tsbuildinfo
+
+
+# ==============================================================================
+# 06. TESTING AND COVERAGE
+# ==============================================================================
+
+coverage/
+**/coverage/
+
+test-results/
+playwright-report/
+playwright/.cache/
+cypress/videos/
+cypress/screenshots/
+
+*.test.log
+*.spec.log
+
+# Test artifacts
+artifacts/
+test-artifacts/
+reports/
+
+
+# ==============================================================================
+# 07. LOGS AND RUNTIME FILES
+# ==============================================================================
+
+logs/
+*.log
+log/
+
+tmp/
+temp/
+*.pid
+*.seed
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+
+# ==============================================================================
+# 08. UPLOADS AND USER DOCUMENTS
+# ==============================================================================
+
+storage/uploads/
+storage/tmp/
+storage/backups/
+
+uploads/
+user-uploads/
+private-uploads/
+documents/
+user-documents/
+
+# Do not package real user records or uploaded identity documents.
+
+
+# ==============================================================================
+# 09. DATABASE AND BACKUP FILES
+# ==============================================================================
+
+*.sqlite
+*.sqlite3
+*.db
+
+*.dump
+*.backup
+*.bak
+*.sql.gz
+
+database/backups/
+db/backups/
+backups/
+
+
+# ==============================================================================
+# 10. IDE AND OPERATING SYSTEM FILES
+# ==============================================================================
+
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+.DS_Store
+.AppleDouble
+.LSOverride
+
+Thumbs.db
+Desktop.ini
+
+*.swp
+*.swo
+*~
+*.orig
+*.rej
+
+
+# ==============================================================================
+# 11. DOCUMENTATION AND LOCAL NOTES
+# ==============================================================================
+
+# Uncomment only if documentation is not needed inside the image.
+# docs/
+# documentation/
+
+NOTES.local.md
+TODO.local.md
+*.local.txt
+
+
+# ==============================================================================
+# 12. DEVELOPMENT AND LOCAL COMPOSE FILES
+# ==============================================================================
+
+docker-compose.override.yml
+docker-compose.override.yaml
+
+compose.override.yml
+compose.override.yaml
+
+# Local development-only configuration
+config/local/
+config/development.local.*
+
+
+# ==============================================================================
+# 13. FRONTEND TOOLING
+# ==============================================================================
+
+.storybook/
 .next/
 .nuxt/
-.output/
-.turbo/
-.cache/
-.parcel-cache/
+.svelte-kit/
+.angular/
 .vite/
-
-release/
-releases/
+.tscache/
 
 *.map
 
 
 # ==============================================================================
-# 06. TEST OUTPUT AND REPORTS
+# 14. TEMPORARY AND GENERATED FILES
 # ==============================================================================
 
-reports/
-test-results/
-playwright-report/
-storybook-static/
-
-.nyc_output/
-.junit/
-
-*.lcov
-coverage.xml
-junit.xml
-
-# Preserve test source only if required by the production image.
-# Normally, production images should not contain test suites.
-
-
-# ==============================================================================
-# 07. PRIVATE STORAGE AND USER UPLOADS
-# ==============================================================================
-
-storage/uploads/
-storage/tmp/
-storage/temp/
-storage/backups/
-
-uploads/
-private-uploads/
-user-uploads/
-
-*.upload
-*.part
-
-# Never bake applicant documents or user uploads into an image.
-# Use persistent or external private storage.
-
-
-# ==============================================================================
-# 08. LOGS AND RUNTIME ARTIFACTS
-# ==============================================================================
-
-logs/
-*.log
-*.pid
-*.seed
-
-tmp/
-temp/
-temporary/
-
-dump.rdb
-*.dump
-*.sql.gz
-*.sqlite
-*.sqlite3
-*.db
-
-# Do not include local database dumps or runtime state.
-
-
-# ==============================================================================
-# 09. EDITOR AND OPERATING SYSTEM FILES
-# ==============================================================================
-
-.idea/
-.vscode/
-
-.DS_Store
-Thumbs.db
-desktop.ini
-
-*.swp
-*.swo
-*.bak
 *.tmp
-
-
-# ==============================================================================
-# 10. DOCUMENTATION AND DEVELOPMENT NOTES
-# ==============================================================================
-
-CONTRIBUTING.md
-CODE_OF_CONDUCT.md
-CHANGELOG.md
-SECURITY.md
-
-docs/development/
-docs/internal/
-documentation/development/
-
-*.drawio
-*.psd
-*.ai
-
-# Keep production documentation if the application serves it.
-
-
-# ==============================================================================
-# 11. LOCAL TOOLING AND CONFIGURATION
-# ==============================================================================
-
-.editorconfig
-.eslintignore
-.prettierignore
-
-mypy.ini
-ruff.toml
-pytest.ini
-
-vitest.config.*
-jest.config.*
-
-*.local
-*.development.local
-
-
-# ==============================================================================
-# 12. GENERATED AND THIRD-PARTY ASSETS
-# ==============================================================================
-
-generated/
-**/generated/
-
-vendor/
-**/vendor/
-
-public/vendor/
-public/libs/
-public/third-party/
-
-assets/vendor/
-assets/libs/
-assets/third-party/
-
-*.min.js
-*.min.css
-
-# Include third-party runtime assets only when the application
-# actually requires them in production.
-
-
-# ==============================================================================
-# 13. DOCKER DEVELOPMENT FILES
-# ==============================================================================
-
-docker-compose.override.yml
-docker-compose.dev.yml
-
-Dockerfile.dev
-Dockerfile.test
-
-.docker/
-.dockerignore.local
-
-
-# ==============================================================================
-# 14. BACKUP AND ARCHIVE FILES
-# ==============================================================================
-
-backup/
-backups/
-
+*.temp
+*.cache
 *.bak
 *.old
-*.orig
 
+.DS_Store?
+._*
+
+# Archives and packages
 *.zip
 *.tar
 *.tar.gz
 *.tgz
+*.rar
 *.7z
-
-# Do not package local backups or archives into production images.
 
 
 # ==============================================================================
-# 15. END OF MEDORBITS DOCKERIGNORE
+# 15. SECURITY SCAN OUTPUT
+# ==============================================================================
+
+gitleaks-report.json
+trivy-report.json
+security-report.json
+secret-scan-report.json
+
+# ==============================================================================
+# END OF MEDORBITS DOCKERIGNORE
 # ==============================================================================
