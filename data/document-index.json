@@ -1,0 +1,2567 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedOn": "2026-12-05",
+  "disclaimer": "MedOrbits documents are informational planning resources and are provided as drafts unless marked otherwise. Confirm eligibility, fees, deadlines and procedures with the relevant official authority before acting.",
+  "total": 122,
+  "categories": [
+    {
+      "id": "admission-guides",
+      "title": "Admission guides",
+      "count": 11
+    },
+    {
+      "id": "career-resources",
+      "title": "Career resources",
+      "count": 23
+    },
+    {
+      "id": "checklists",
+      "title": "Checklists",
+      "count": 51
+    },
+    {
+      "id": "fee-guides",
+      "title": "Fee guides",
+      "count": 18
+    },
+    {
+      "id": "study-abroad",
+      "title": "Study abroad",
+      "count": 19
+    }
+  ],
+  "documents": [
+    {
+      "id": "admission-guides-ayush-admission-guide",
+      "title": "AYUSH Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/ayush-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008710,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "ayush",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-bds-admission-guide",
+      "title": "BDS Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/bds-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008776,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "bds",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-engineering-admission-guide",
+      "title": "Engineering Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/engineering-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008779,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "engineering",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-general-admission-guide",
+      "title": "General Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/general-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3040221,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "general",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-law-admission-guide",
+      "title": "Law Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/law-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008735,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "law",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-management-admission-guide",
+      "title": "Management Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/management-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008912,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "management",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-mbbs-admission-guide",
+      "title": "MBBS Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/mbbs-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3009006,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "mbbs",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-nursing-admission-guide",
+      "title": "Nursing Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/nursing-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008700,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "nursing",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-paramedical-admission-guide",
+      "title": "Paramedical Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/paramedical-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008787,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "paramedical",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-pharmacy-admission-guide",
+      "title": "Pharmacy Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/pharmacy-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008765,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "pharmacy",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-guides-postgraduate-admission-guide",
+      "title": "Postgraduate Admission Guide",
+      "category": "admission-guides",
+      "categoryTitle": "Admission guides",
+      "subcategory": "",
+      "description": "Step-by-step planning guides for admissions, counselling, documents and eligibility.",
+      "url": "/assets/documents/admission-guides/postgraduate-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008848,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission-guides",
+        "postgraduate",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-cover-letters-cover-letter-template",
+      "title": "Cover Letter Template",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "cover-letters",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/cover-letters/cover-letter-template.docx",
+      "format": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "extension": "docx",
+      "sizeBytes": 37513,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "cover-letters",
+        "cover",
+        "letter",
+        "template"
+      ]
+    },
+    {
+      "id": "career-resources-cover-letters-cover-letter-writing-guide",
+      "title": "Cover Letter Writing Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "cover-letters",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/cover-letters/cover-letter-writing-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007497,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "cover-letters",
+        "cover",
+        "letter",
+        "writing",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-cover-letters-job-application-email-guide",
+      "title": "Job Application Email Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "cover-letters",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/cover-letters/job-application-email-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007331,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "cover-letters",
+        "job",
+        "application",
+        "email",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-internships-internship-application-guide",
+      "title": "Internship Application Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "internships",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/internships/internship-application-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007572,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "internships",
+        "internship",
+        "application",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-internships-internship-interview-guide",
+      "title": "Internship Interview Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "internships",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/internships/internship-interview-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007456,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "internships",
+        "internship",
+        "interview",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-internships-internship-preparation-checklist",
+      "title": "Internship Preparation Checklist",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "internships",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/internships/internship-preparation-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007299,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "internships",
+        "internship",
+        "preparation",
+        "checklist"
+      ]
+    },
+    {
+      "id": "career-resources-internships-internship-resume-checklist",
+      "title": "Internship Resume Checklist",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "internships",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/internships/internship-resume-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007141,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "internships",
+        "internship",
+        "resume",
+        "checklist"
+      ]
+    },
+    {
+      "id": "career-resources-interview-preparation-common-interview-questions",
+      "title": "Common Interview Questions",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "interview-preparation",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/interview-preparation/common-interview-questions.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007477,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "interview-preparation",
+        "common",
+        "interview",
+        "questions"
+      ]
+    },
+    {
+      "id": "career-resources-interview-preparation-interview-follow-up-guide",
+      "title": "Interview Follow Up Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "interview-preparation",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/interview-preparation/interview-follow-up-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007282,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "interview-preparation",
+        "interview",
+        "follow",
+        "up",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-interview-preparation-interview-preparation-guide",
+      "title": "Interview Preparation Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "interview-preparation",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/interview-preparation/interview-preparation-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007719,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "interview-preparation",
+        "interview",
+        "preparation",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-interview-preparation-mock-interview-worksheet",
+      "title": "Mock Interview Worksheet",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "interview-preparation",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/interview-preparation/mock-interview-worksheet.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007217,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "interview-preparation",
+        "mock",
+        "interview",
+        "worksheet"
+      ]
+    },
+    {
+      "id": "career-resources-job-search-job-application-tracker",
+      "title": "Job Application Tracker",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "job-search",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/job-search/job-application-tracker.xlsx",
+      "format": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "extension": "xlsx",
+      "sizeBytes": 8100,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "job-search",
+        "job",
+        "application",
+        "tracker"
+      ]
+    },
+    {
+      "id": "career-resources-job-search-job-offer-evaluation-checklist",
+      "title": "Job Offer Evaluation Checklist",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "job-search",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/job-search/job-offer-evaluation-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007340,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "job-search",
+        "job",
+        "offer",
+        "evaluation",
+        "checklist"
+      ]
+    },
+    {
+      "id": "career-resources-job-search-job-portal-safety-guide",
+      "title": "Job Portal Safety Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "job-search",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/job-search/job-portal-safety-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007821,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "job-search",
+        "job",
+        "portal",
+        "safety",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-job-search-job-search-planner",
+      "title": "Job Search Planner",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "job-search",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/job-search/job-search-planner.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007167,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "job-search",
+        "job",
+        "search",
+        "planner"
+      ]
+    },
+    {
+      "id": "career-resources-resume-cv-freshers-resume-guide",
+      "title": "Freshers Resume Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "resume-cv",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/resume-cv/freshers-resume-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007581,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "resume-cv",
+        "freshers",
+        "resume",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-resume-cv-resume-checklist",
+      "title": "Resume Checklist",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "resume-cv",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/resume-cv/resume-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007221,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "resume-cv",
+        "resume",
+        "checklist"
+      ]
+    },
+    {
+      "id": "career-resources-resume-cv-resume-template-editable",
+      "title": "Resume Template Editable",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "resume-cv",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/resume-cv/resume-template-editable.docx",
+      "format": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "extension": "docx",
+      "sizeBytes": 37815,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "resume-cv",
+        "resume",
+        "template",
+        "editable"
+      ]
+    },
+    {
+      "id": "career-resources-resume-cv-resume-writing-guide",
+      "title": "Resume Writing Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "resume-cv",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/resume-cv/resume-writing-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007653,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "resume-cv",
+        "resume",
+        "writing",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-workplace-skills-first-job-readiness-checklist",
+      "title": "First Job Readiness Checklist",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "workplace-skills",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/workplace-skills/first-job-readiness-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007167,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "workplace-skills",
+        "first",
+        "job",
+        "readiness",
+        "checklist"
+      ]
+    },
+    {
+      "id": "career-resources-workplace-skills-professional-communication-guide",
+      "title": "Professional Communication Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "workplace-skills",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/workplace-skills/professional-communication-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007540,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "workplace-skills",
+        "professional",
+        "communication",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-workplace-skills-teamwork-and-collaboration-guide",
+      "title": "Teamwork And Collaboration Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "workplace-skills",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/workplace-skills/teamwork-and-collaboration-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007505,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "workplace-skills",
+        "teamwork",
+        "and",
+        "collaboration",
+        "guide"
+      ]
+    },
+    {
+      "id": "career-resources-workplace-skills-workplace-etiquette-guide",
+      "title": "Workplace Etiquette Guide",
+      "category": "career-resources",
+      "categoryTitle": "Career resources",
+      "subcategory": "workplace-skills",
+      "description": "Resume, cover letter, interview, internship and workplace-skills resources.",
+      "url": "/assets/documents/career-resources/workplace-skills/workplace-etiquette-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3007423,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career-resources",
+        "workplace-skills",
+        "workplace",
+        "etiquette",
+        "guide"
+      ]
+    },
+    {
+      "id": "admission-document-checklist",
+      "title": "Admission Document Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Organize and review documents commonly needed during an admission process.",
+      "url": "/assets/documents/checklists/admissions/admission-document-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006562,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission",
+        "documents",
+        "checklist"
+      ]
+    },
+    {
+      "id": "admission-fee-payment-checklist",
+      "title": "Admission Fee Payment Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Track admission-related payments and retain appropriate payment records.",
+      "url": "/assets/documents/checklists/admissions/admission-fee-payment-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006527,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admission fees",
+        "payments",
+        "receipts"
+      ]
+    },
+    {
+      "id": "admissions-checklist",
+      "title": "Admissions Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Track common admission preparation tasks from initial research through enrolment.",
+      "url": "/assets/documents/checklists/admissions/admissions-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006557,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admissions",
+        "planning",
+        "enrolment"
+      ]
+    },
+    {
+      "id": "admissions-application-submission-checklist",
+      "title": "Application Submission Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Review an admission application before submitting it to the intended institution.",
+      "url": "/assets/documents/checklists/admissions/application-submission-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006620,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admissions",
+        "application",
+        "submission"
+      ]
+    },
+    {
+      "id": "counselling-checklist",
+      "title": "Counselling Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Organize counselling preparation, required documents, choices, and follow-up tasks.",
+      "url": "/assets/documents/checklists/admissions/counselling-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006525,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "counselling",
+        "admissions",
+        "choices"
+      ]
+    },
+    {
+      "id": "document-verification-checklist",
+      "title": "Document Verification Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Check the completeness and consistency of documents before verification.",
+      "url": "/assets/documents/checklists/admissions/document-verification-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006653,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "document verification",
+        "admissions",
+        "records"
+      ]
+    },
+    {
+      "id": "eligibility-verification-checklist",
+      "title": "Eligibility Verification Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Identify eligibility criteria that applicants should confirm with the relevant authority.",
+      "url": "/assets/documents/checklists/admissions/eligibility-verification-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006686,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "eligibility",
+        "admissions",
+        "requirements"
+      ]
+    },
+    {
+      "id": "postgraduate-admission-checklist",
+      "title": "Postgraduate Admission Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Organize common planning tasks for postgraduate admission applications.",
+      "url": "/assets/documents/checklists/admissions/postgraduate-admission-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006600,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "postgraduate",
+        "admissions",
+        "application"
+      ]
+    },
+    {
+      "id": "reporting-and-enrolment-checklist",
+      "title": "Reporting and Enrolment Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "admissions",
+      "description": "Track reporting, enrolment, and joining tasks after an admission offer.",
+      "url": "/assets/documents/checklists/admissions/reporting-and-enrolment-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006570,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "reporting",
+        "enrolment",
+        "admissions"
+      ]
+    },
+    {
+      "id": "application-document-checklist",
+      "title": "Application Document Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "applications",
+      "description": "Organize and review supporting documents for an application.",
+      "url": "/assets/documents/checklists/applications/application-document-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006442,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "application",
+        "documents",
+        "records"
+      ]
+    },
+    {
+      "id": "application-follow-up-checklist",
+      "title": "Application Follow-up Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "applications",
+      "description": "Track application acknowledgements, follow-ups, and pending responses.",
+      "url": "/assets/documents/checklists/applications/application-follow-up-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006470,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "application",
+        "follow-up",
+        "status"
+      ]
+    },
+    {
+      "id": "application-preparation-checklist",
+      "title": "Application Preparation Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "applications",
+      "description": "Plan the tasks required to prepare a complete application.",
+      "url": "/assets/documents/checklists/applications/application-preparation-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006542,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "application",
+        "preparation",
+        "planning"
+      ]
+    },
+    {
+      "id": "application-review-checklist",
+      "title": "Application Review Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "applications",
+      "description": "Review application details for completeness, consistency, and errors.",
+      "url": "/assets/documents/checklists/applications/application-review-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006407,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "application",
+        "review",
+        "quality check"
+      ]
+    },
+    {
+      "id": "applications-application-submission-checklist",
+      "title": "Application Submission Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "applications",
+      "description": "Track final application submission steps and retain confirmation records.",
+      "url": "/assets/documents/checklists/applications/application-submission-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006389,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "application",
+        "submission",
+        "confirmation"
+      ]
+    },
+    {
+      "id": "application-tracking-worksheet",
+      "title": "Application Tracking Worksheet",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "applications",
+      "description": "Record application dates, status updates, deadlines, and next actions.",
+      "url": "/assets/documents/checklists/applications/application-tracking-worksheet.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006275,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "application tracking",
+        "worksheet",
+        "deadlines"
+      ]
+    },
+    {
+      "id": "career-readiness-checklist",
+      "title": "Career Readiness Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "career",
+      "description": "Review career goals, skills, application materials, and job-search readiness.",
+      "url": "/assets/documents/checklists/career/career-readiness-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006449,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "career",
+        "readiness",
+        "skills"
+      ]
+    },
+    {
+      "id": "cover-letter-checklist",
+      "title": "Cover Letter Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "career",
+      "description": "Review a cover letter for relevance, clarity, accuracy, and presentation.",
+      "url": "/assets/documents/checklists/career/cover-letter-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006351,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "cover letter",
+        "job application",
+        "career"
+      ]
+    },
+    {
+      "id": "first-job-readiness-checklist",
+      "title": "First Job Readiness Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "career",
+      "description": "Help first-time job seekers prepare for entry-level employment.",
+      "url": "/assets/documents/checklists/career/first-job-readiness-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006536,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "first job",
+        "entry-level",
+        "career"
+      ]
+    },
+    {
+      "id": "interview-readiness-checklist",
+      "title": "Interview Readiness Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "career",
+      "description": "Plan interview research, practice, logistics, and follow-up.",
+      "url": "/assets/documents/checklists/career/interview-readiness-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006481,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "interview",
+        "job search",
+        "career"
+      ]
+    },
+    {
+      "id": "job-offer-evaluation-checklist",
+      "title": "Job Offer Evaluation Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "career",
+      "description": "Compare job-offer terms, responsibilities, compensation, and practical considerations.",
+      "url": "/assets/documents/checklists/career/job-offer-evaluation-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006527,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "job offer",
+        "employment",
+        "evaluation"
+      ]
+    },
+    {
+      "id": "job-search-checklist",
+      "title": "Job Search Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "career",
+      "description": "Organize job-search activities, applications, networking, and follow-ups.",
+      "url": "/assets/documents/checklists/career/job-search-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006335,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "job search",
+        "applications",
+        "career planning"
+      ]
+    },
+    {
+      "id": "resume-review-checklist",
+      "title": "Resume Review Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "career",
+      "description": "Check resume accuracy, readability, relevance, and consistency before sending.",
+      "url": "/assets/documents/checklists/career/resume-review-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006473,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "resume",
+        "CV",
+        "career"
+      ]
+    },
+    {
+      "id": "college-comparison-checklist",
+      "title": "College Comparison Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "education",
+      "description": "Compare colleges using consistent academic, financial, and practical criteria.",
+      "url": "/assets/documents/checklists/education/college-comparison-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006491,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "college comparison",
+        "education",
+        "selection"
+      ]
+    },
+    {
+      "id": "course-selection-checklist",
+      "title": "Course Selection Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "education",
+      "description": "Evaluate course interests, eligibility, curriculum, costs, and career pathways.",
+      "url": "/assets/documents/checklists/education/course-selection-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006493,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "course selection",
+        "education",
+        "career"
+      ]
+    },
+    {
+      "id": "education-budget-checklist",
+      "title": "Education Budget Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "education",
+      "description": "Plan tuition, living expenses, supplies, travel, and other education costs.",
+      "url": "/assets/documents/checklists/education/education-budget-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006440,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "education budget",
+        "fees",
+        "living costs"
+      ]
+    },
+    {
+      "id": "education-document-checklist",
+      "title": "Education Document Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "education",
+      "description": "Organize education records and identify documents that may be required.",
+      "url": "/assets/documents/checklists/education/education-document-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006443,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "education documents",
+        "records",
+        "planning"
+      ]
+    },
+    {
+      "id": "enrolment-readiness-checklist",
+      "title": "Enrolment Readiness Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "education",
+      "description": "Review common tasks before beginning a course or academic programme.",
+      "url": "/assets/documents/checklists/education/enrolment-readiness-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006400,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "enrolment",
+        "education",
+        "student preparation"
+      ]
+    },
+    {
+      "id": "study-planning-checklist",
+      "title": "Study Planning Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "education",
+      "description": "Organize learning goals, study schedules, resources, and progress reviews.",
+      "url": "/assets/documents/checklists/education/study-planning-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006473,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study planning",
+        "learning",
+        "schedule"
+      ]
+    },
+    {
+      "id": "education-university-verification-checklist",
+      "title": "University Verification Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "education",
+      "description": "Identify university recognition, accreditation, and programme details to verify.",
+      "url": "/assets/documents/checklists/education/university-verification-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006552,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "university",
+        "recognition",
+        "verification"
+      ]
+    },
+    {
+      "id": "admit-card-verification-checklist",
+      "title": "Admit Card Verification Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "examinations",
+      "description": "Review admit-card details and identify discrepancies that need official correction.",
+      "url": "/assets/documents/checklists/examinations/admit-card-verification-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006487,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "admit card",
+        "examination",
+        "verification"
+      ]
+    },
+    {
+      "id": "counselling-preparation-checklist",
+      "title": "Counselling Preparation Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "examinations",
+      "description": "Organize counselling preparation, records, deadlines, and choice-related questions.",
+      "url": "/assets/documents/checklists/examinations/counselling-preparation-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006603,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "counselling",
+        "examinations",
+        "preparation"
+      ]
+    },
+    {
+      "id": "exam-day-checklist",
+      "title": "Exam Day Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "examinations",
+      "description": "Prepare permitted materials, travel arrangements, and practical exam-day tasks.",
+      "url": "/assets/documents/checklists/examinations/exam-day-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006323,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "exam day",
+        "examination",
+        "readiness"
+      ]
+    },
+    {
+      "id": "exam-preparation-checklist",
+      "title": "Exam Preparation Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "examinations",
+      "description": "Organize study targets, revision tasks, practice, and readiness checks.",
+      "url": "/assets/documents/checklists/examinations/exam-preparation-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006358,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "exam preparation",
+        "revision",
+        "study"
+      ]
+    },
+    {
+      "id": "examination-document-checklist",
+      "title": "Examination Document Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "examinations",
+      "description": "Organize examination-related documents and check the applicable instructions.",
+      "url": "/assets/documents/checklists/examinations/examination-document-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006426,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "examination documents",
+        "records",
+        "exam"
+      ]
+    },
+    {
+      "id": "examination-registration-checklist",
+      "title": "Examination Registration Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "examinations",
+      "description": "Track registration details, required information, payment, and confirmation.",
+      "url": "/assets/documents/checklists/examinations/examination-registration-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006418,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "examination registration",
+        "application",
+        "deadline"
+      ]
+    },
+    {
+      "id": "examination-result-checklist",
+      "title": "Examination Result Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "examinations",
+      "description": "Track result announcements, official result checks, records, and next steps.",
+      "url": "/assets/documents/checklists/examinations/examination-result-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006358,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "examination results",
+        "results",
+        "follow-up"
+      ]
+    },
+    {
+      "id": "deadline-tracking-checklist",
+      "title": "Deadline Tracking Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "general",
+      "description": "Record important deadlines, reminders, dependencies, and completion status.",
+      "url": "/assets/documents/checklists/general/deadline-tracking-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006310,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "deadlines",
+        "tracking",
+        "planning"
+      ]
+    },
+    {
+      "id": "document-review-checklist",
+      "title": "Document Review Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "general",
+      "description": "Review documents for completeness, legibility, consistency, and unintended information.",
+      "url": "/assets/documents/checklists/general/document-review-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006410,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "document review",
+        "quality assurance",
+        "privacy"
+      ]
+    },
+    {
+      "id": "general-checklist",
+      "title": "General Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "general",
+      "description": "A general-purpose checklist for organizing tasks and tracking completion.",
+      "url": "/assets/documents/checklists/general/general-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006324,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "general",
+        "tasks",
+        "organization"
+      ]
+    },
+    {
+      "id": "official-notice-verification-checklist",
+      "title": "Official Notice Verification Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "general",
+      "description": "A general checklist for locating and checking notices on the issuing authority's own channels.",
+      "url": "/assets/documents/checklists/general/official-notice-verification-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3005158,
+      "status": "draft",
+      "verificationStatus": "content_reviewed",
+      "keywords": [
+        "notice",
+        "verification",
+        "official source",
+        "checklist"
+      ]
+    },
+    {
+      "id": "payment-safety-checklist",
+      "title": "Payment Safety Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "general",
+      "description": "Review payment recipients, official channels, receipts, and common warning signs.",
+      "url": "/assets/documents/checklists/general/payment-safety-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006501,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "payment safety",
+        "fraud prevention",
+        "receipts"
+      ]
+    },
+    {
+      "id": "personal-document-checklist",
+      "title": "Personal Document Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "general",
+      "description": "Organize personal records and identify documents that may need secure storage.",
+      "url": "/assets/documents/checklists/general/personal-document-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006490,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "personal documents",
+        "records",
+        "organization"
+      ]
+    },
+    {
+      "id": "task-completion-checklist",
+      "title": "Task Completion Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "general",
+      "description": "Track task ownership, completion, outstanding items, and follow-up actions.",
+      "url": "/assets/documents/checklists/general/task-completion-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006358,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "task completion",
+        "tracking",
+        "follow-up"
+      ]
+    },
+    {
+      "id": "accommodation-preparation-checklist",
+      "title": "Accommodation Preparation Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "Organize accommodation research, costs, documentation, and arrival arrangements.",
+      "url": "/assets/documents/checklists/study-abroad/accommodation-preparation-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006565,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "accommodation",
+        "housing",
+        "study abroad"
+      ]
+    },
+    {
+      "id": "destination-research-checklist",
+      "title": "Destination Research Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "Compare study destinations using education, living costs, safety, and practical considerations.",
+      "url": "/assets/documents/checklists/study-abroad/destination-research-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006573,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "destination research",
+        "international study",
+        "comparison"
+      ]
+    },
+    {
+      "id": "pre-departure-checklist",
+      "title": "Pre-Departure Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "Organize travel, documents, accommodation, finances, and arrival preparations.",
+      "url": "/assets/documents/checklists/study-abroad/pre-departure-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006547,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "pre-departure",
+        "travel",
+        "study abroad"
+      ]
+    },
+    {
+      "id": "study-abroad-application-checklist",
+      "title": "Study Abroad Application Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "Plan common tasks for preparing and tracking an international study application.",
+      "url": "/assets/documents/checklists/study-abroad/study-abroad-application-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006448,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study abroad",
+        "application",
+        "international education"
+      ]
+    },
+    {
+      "id": "study-abroad-budget-checklist",
+      "title": "Study Abroad Budget Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "Plan tuition, living expenses, travel, insurance, and other destination-dependent costs.",
+      "url": "/assets/documents/checklists/study-abroad/study-abroad-budget-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006507,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study abroad budget",
+        "costs",
+        "financial planning"
+      ]
+    },
+    {
+      "id": "study-abroad-checklist",
+      "title": "Study Abroad Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "A general checklist for planning international study from research through departure.",
+      "url": "/assets/documents/checklists/study-abroad/study-abroad-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006443,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study abroad",
+        "planning",
+        "international study"
+      ]
+    },
+    {
+      "id": "university-verification-checklist",
+      "title": "University Verification Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "Identify university recognition, programme details, and relevant official information to verify.",
+      "url": "/assets/documents/checklists/study-abroad/university-verification-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006651,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "university",
+        "verification",
+        "study abroad"
+      ]
+    },
+    {
+      "id": "visa-document-checklist",
+      "title": "Visa Document Checklist",
+      "category": "checklists",
+      "categoryTitle": "Checklists",
+      "subcategory": "study-abroad",
+      "description": "Organize visa-document preparation while identifying requirements that must be confirmed with the relevant authority.",
+      "url": "/assets/documents/checklists/study-abroad/visa-document-checklist.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006490,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "visa",
+        "documents",
+        "study abroad"
+      ]
+    },
+    {
+      "id": "fee-guides-admission-and-counselling-fees-guide",
+      "title": "Admission And Counselling Fees Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/admission-and-counselling-fees-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006561,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "admission",
+        "and",
+        "counselling",
+        "fees",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-ayush-fee-guide",
+      "title": "AYUSH Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/ayush-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006536,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "ayush",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-bds-fee-guide",
+      "title": "BDS Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/bds-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006365,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "bds",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-college-fee-guide",
+      "title": "College Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/college-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006394,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "college",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-education-fee-guide",
+      "title": "Education Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/education-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006665,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "education",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-education-loan-guide",
+      "title": "Education Loan Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/education-loan-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006466,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "education",
+        "loan",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-engineering-fee-guide",
+      "title": "Engineering Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/engineering-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006403,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "engineering",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-hostel-and-accommodation-fee-guide",
+      "title": "Hostel And Accommodation Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/hostel-and-accommodation-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006599,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "hostel",
+        "and",
+        "accommodation",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-law-fee-guide",
+      "title": "Law Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/law-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006392,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "law",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-management-fee-guide",
+      "title": "Management Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/management-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006447,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "management",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-mbbs-fee-guide",
+      "title": "MBBS Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/mbbs-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006650,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "mbbs",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-nursing-fee-guide",
+      "title": "Nursing Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/nursing-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006345,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "nursing",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-paramedical-fee-guide",
+      "title": "Paramedical Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/paramedical-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006413,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "paramedical",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-pharmacy-fee-guide",
+      "title": "Pharmacy Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/pharmacy-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006335,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "pharmacy",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-postgraduate-fee-guide",
+      "title": "Postgraduate Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/postgraduate-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006365,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "postgraduate",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-refund-and-cancellation-fee-guide",
+      "title": "Refund And Cancellation Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/refund-and-cancellation-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006706,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "refund",
+        "and",
+        "cancellation",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-scholarship-and-financial-aid-guide",
+      "title": "Scholarship And Financial Aid Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/scholarship-and-financial-aid-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006645,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "scholarship",
+        "and",
+        "financial",
+        "aid",
+        "guide"
+      ]
+    },
+    {
+      "id": "fee-guides-university-fee-guide",
+      "title": "University Fee Guide",
+      "category": "fee-guides",
+      "categoryTitle": "Fee guides",
+      "subcategory": "",
+      "description": "Financial planning guides. Fees change; always confirm current figures with the institution.",
+      "url": "/assets/documents/fee-guides/university-fee-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006490,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "fee-guides",
+        "university",
+        "fee",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-accommodation-guide",
+      "title": "Accommodation Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/accommodation-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3023802,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "accommodation",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-application-process-guide",
+      "title": "Application Process Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/application-process-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3021432,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "application",
+        "process",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-country-selection-guide",
+      "title": "Country Selection Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/country-selection-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008864,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "country",
+        "selection",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-education-loan-guide",
+      "title": "Education Loan Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/education-loan-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3023567,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "education",
+        "loan",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-english-language-test-guide",
+      "title": "English Language Test Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/english-language-test-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3022550,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "english",
+        "language",
+        "test",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-entrance-examination-guide",
+      "title": "Entrance Examination Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/entrance-examination-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3022630,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "entrance",
+        "examination",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-health-insurance-guide",
+      "title": "Health Insurance Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/health-insurance-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3025015,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "health",
+        "insurance",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-international-admission-guide",
+      "title": "International Admission Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/international-admission-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3022600,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "international",
+        "admission",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-international-student-safety-guide",
+      "title": "International Student Safety Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/international-student-safety-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3027461,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "international",
+        "student",
+        "safety",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-part-time-work-guide",
+      "title": "Part Time Work Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/part-time-work-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3022843,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "part",
+        "time",
+        "work",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-passport-application-guide",
+      "title": "Passport Application Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/passport-application-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3025020,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "passport",
+        "application",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-post-study-work-guide",
+      "title": "Post Study Work Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/post-study-work-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3023741,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "post",
+        "study",
+        "work",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-pre-departure-guide",
+      "title": "Pre Departure Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/pre-departure-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3024749,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "pre",
+        "departure",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-scholarship-and-financial-aid-guide",
+      "title": "Scholarship And Financial Aid Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/scholarship-and-financial-aid-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3023991,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "scholarship",
+        "and",
+        "financial",
+        "aid",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-student-visa-guide",
+      "title": "Student Visa Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/student-visa-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3024737,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "student",
+        "visa",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-study-abroad-document-guide",
+      "title": "Study Abroad Document Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/study-abroad-document-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3023785,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "study",
+        "abroad",
+        "document",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-study-abroad-guide",
+      "title": "Study Abroad Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/study-abroad-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3006676,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "study",
+        "abroad",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-tuition-and-living-cost-guide",
+      "title": "Tuition And Living Cost Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/tuition-and-living-cost-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3023614,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "tuition",
+        "and",
+        "living",
+        "cost",
+        "guide"
+      ]
+    },
+    {
+      "id": "study-abroad-university-selection-guide",
+      "title": "University Selection Guide",
+      "category": "study-abroad",
+      "categoryTitle": "Study abroad",
+      "subcategory": "",
+      "description": "Planning guides for international study, visas, insurance, travel and settling in.",
+      "url": "/assets/documents/study-abroad/university-selection-guide.pdf",
+      "format": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 3008966,
+      "status": "draft",
+      "verificationStatus": "not_verified",
+      "keywords": [
+        "study-abroad",
+        "university",
+        "selection",
+        "guide"
+      ]
+    }
+  ],
+  "officialSources": [
+    {
+      "name": "Aadhaar services",
+      "url": "https://uidai.gov.in/",
+      "purpose": "Use UIDAI's official services and check current guidance for supported Aadhaar-related requests."
+    },
+    {
+      "name": "Academic Bank of Credits",
+      "url": "https://www.abc.gov.in/",
+      "purpose": "Review official academic-credit information and the instructions that apply to your institution or programme."
+    },
+    {
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "purpose": "Technical education information and applicable approvals"
+    },
+    {
+      "name": "CBSE",
+      "url": "https://www.cbse.gov.in/",
+      "purpose": "Start with the Central Board of Secondary Education for board notices, results and examination-related services."
+    },
+    {
+      "name": "DigiLocker",
+      "url": "https://www.digilocker.gov.in/",
+      "purpose": "Access supported digital documents and issuer-provided academic records through the official platform."
+    },
+    {
+      "name": "JoSAA",
+      "url": "https://josaa.nic.in",
+      "purpose": "Counselling for programmes and seats administered by JoSAA"
+    },
+    {
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/",
+      "purpose": "Check the official counselling portal for applicable registration instructions, schedules and seat-allocation notices."
+    },
+    {
+      "name": "Ministry of Education",
+      "url": "https://www.education.gov.in",
+      "purpose": "Official ministry policies, notices and programmes"
+    },
+    {
+      "name": "Ministry of External Affairs",
+      "url": "https://www.mea.gov.in/",
+      "purpose": "Use official consular and foreign-affairs resources, and check the destination country's own immigration authority for visa rules."
+    },
+    {
+      "name": "National Career Service",
+      "url": "https://www.ncs.gov.in/",
+      "purpose": "Explore government career services and employment resources; confirm individual vacancy details with the relevant employer."
+    },
+    {
+      "name": "National Institutional Ranking Framework",
+      "url": "https://www.nirfindia.org",
+      "purpose": "Published institutional ranking information; not a substitute for recognition checks"
+    },
+    {
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "purpose": "Consult the regulator's official website for medical education regulations, notices and related information."
+    },
+    {
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in/",
+      "purpose": "Check listed schemes, eligibility criteria, application dates and the documents specified by each scheme."
+    },
+    {
+      "name": "National Testing Agency",
+      "url": "https://www.nta.ac.in/",
+      "purpose": "Find examination notices and follow the relevant examination-specific portal for candidate services."
+    },
+    {
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "purpose": "Examination notices and services for examinations it administers"
+    },
+    {
+      "name": "NEET-UG",
+      "url": "https://neet.nta.nic.in/",
+      "purpose": "Use the official examination portal for candidate notices, application information and current NEET-UG updates."
+    },
+    {
+      "name": "Passport Seva",
+      "url": "https://www.passportindia.gov.in/",
+      "purpose": "Review passport application, appointment, renewal and supporting-document instructions on the official portal."
+    },
+    {
+      "name": "Study in India",
+      "url": "https://studyinindia.gov.in",
+      "purpose": "Official Study in India programme information"
+    },
+    {
+      "name": "University Grants Commission",
+      "url": "https://www.ugc.gov.in/",
+      "purpose": "Find higher-education information and follow the issuing university's own process for degree records or transcripts."
+    }
+  ]
+}

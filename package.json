@@ -17,6 +17,7 @@
     "check:syntax": "node tools/validate-javascript.js",
     "check:data": "node tools/validate-json.js",
     "check:security:repo": "python3 .github/scripts/check-secrets.py",
+    "build:documents": "node scripts/build-document-index.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

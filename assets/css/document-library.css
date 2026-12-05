@@ -1,0 +1,158 @@
+/* MedOrbits document library and related-downloads panel.
+   Self-contained surface so it stays readable on light and dark host pages. */
+
+.md-docs {
+  --md-green: #397553;
+  --md-purple: #6d4c76;
+  --md-gold: #b8913f;
+  --md-ink: #2d2530;
+  --md-muted: #675f6b;
+  --md-line: #e6dcc6;
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 32px auto;
+  padding: 24px;
+  border: 1px solid var(--md-line);
+  border-radius: 20px;
+  background: #fffdf8;
+  color: var(--md-ink);
+  font: 400 15px/1.6 Manrope, "DM Sans", Arial, sans-serif;
+  box-shadow: 0 14px 40px rgba(40, 25, 45, .12);
+}
+
+.md-docs *,
+.md-docs *::before,
+.md-docs *::after { box-sizing: border-box; }
+
+.md-docs h2 { margin: 0 0 4px; color: var(--md-ink); font-size: 22px; line-height: 1.3; }
+.md-docs-lead { margin: 0 0 18px; color: var(--md-muted); font-size: 14px; }
+
+.md-docs-tools { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 0 16px; }
+
+.md-docs-search {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid #d7cbb2;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--md-ink);
+  font: inherit;
+}
+
+.md-docs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.md-docs-chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #d7cbb2;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--md-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.md-docs-chip[aria-pressed="true"] { border-color: var(--md-green); background: var(--md-green); color: #fff; }
+
+.md-docs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+.md-docs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--md-line);
+  border-radius: 16px;
+  background: #fff;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.md-docs-card:hover { transform: translateY(-3px); border-color: var(--md-gold); box-shadow: 0 12px 28px rgba(40, 25, 45, .14); }
+.md-docs-card h3 { margin: 0; color: var(--md-ink); font-size: 16px; line-height: 1.35; }
+.md-docs-card p { margin: 0; color: var(--md-muted); font-size: 13px; }
+.md-docs-icon { font-size: 26px; line-height: 1; }
+.md-docs-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; }
+
+.md-docs-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: #f1ece0;
+  color: #5b4a2a;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.md-docs-badge.reviewed { background: #dcefe2; color: #1f5a37; }
+.md-docs-badge.draft { background: #f6e8cf; color: #7a5410; }
+
+.md-docs-download {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, var(--md-green), var(--md-purple));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.md-docs-download:hover { filter: brightness(1.08); }
+.md-docs-download:focus-visible,
+.md-docs-chip:focus-visible,
+.md-docs-search:focus-visible,
+.md-docs-source:focus-visible { outline: 3px solid var(--md-gold); outline-offset: 2px; }
+
+.md-docs-count { margin: 0 0 12px; color: var(--md-muted); font-size: 13px; }
+.md-docs-empty { padding: 24px; border: 1px dashed #d7cbb2; border-radius: 14px; color: var(--md-muted); text-align: center; }
+
+.md-docs-sources { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--md-line); }
+.md-docs-sources h3 { margin: 0 0 10px; font-size: 16px; }
+.md-docs-source-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.md-docs-source {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 9px 14px;
+  border: 1px solid var(--md-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--md-green);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.md-docs-source:hover { border-color: var(--md-green); }
+.md-docs-note { margin: 16px 0 0; color: var(--md-muted); font-size: 12px; }
+.md-docs-all { display: inline-block; margin-top: 14px; color: var(--md-green); font-weight: 800; }
+
+/* Standalone library page */
+body.md-docs-page { margin: 0; background: #170f1e; color: #fff7f0; font-family: Manrope, "DM Sans", Arial, sans-serif; }
+.md-docs-page-shell { max-width: 1180px; margin: 0 auto; padding: 28px 20px 70px; }
+.md-docs-page-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 18px; }
+.md-docs-page-nav a { display: inline-flex; min-height: 44px; align-items: center; color: #d8efad; font-weight: 700; text-decoration: none; }
+.md-docs-page-shell > h1 { margin: 8px 0 6px; color: #fff7f0; font-size: clamp(28px, 4vw, 40px); }
+.md-docs-page-shell > p { max-width: 720px; color: #c8b9c8; }
+.md-docs-page .md-docs { margin-inline: 0; }
+
+@media (max-width: 900px) { .md-docs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .md-docs { margin: 20px 12px; padding: 16px; }
+  .md-docs-grid { grid-template-columns: 1fr; }
+  .md-docs-page .md-docs { margin: 16px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-docs-card { transition: none; }
+  .md-docs-card:hover { transform: none; }
+}

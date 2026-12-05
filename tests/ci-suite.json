@@ -18,6 +18,7 @@
     "tests/accessibility/keyboard-navigation.test.js",
     "tests/api/applications.api.test.js",
     "tests/api/auth.api.test.js",
+    "tests/api/documents.route.test.js",
     "tests/database/connection.test.js",
     "tests/integration/payments/concurrent-refunds.integration.test.js",
     "tests/security/payment-webhook.security.test.js",

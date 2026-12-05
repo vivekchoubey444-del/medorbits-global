@@ -305,10 +305,20 @@
     });
   }
 
+  function loadRelatedDownloads() {
+    const relevantPath = /^\/(education|career|official-documents)\/|^\/support\/document-upload-help|^\/account\/(documents|my-documents|applications|my-applications)|^\/pages\/(admission|apply|medical-admissions|admissions|study-abroad)/;
+    if (!relevantPath.test(location.pathname) || window.MedOrbitsDocs) return;
+    const script = document.createElement('script');
+    script.src = '/assets/js/md-documents.js';
+    script.defer = true;
+    document.body.appendChild(script);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     makeCardsClickable();
     improveImages();
     improveNavigation();
     createChatWidget();
+    loadRelatedDownloads();
   });
 })();

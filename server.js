@@ -58,6 +58,7 @@ app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use('/pages', express.static(path.join(__dirname, 'pages')));
 app.use('/data', express.static(path.join(__dirname, 'data')));
 app.use('/api', require('./routes/chat'));
+app.use('/api', require('./routes/documents'));
 app.use('/education', express.static(path.join(__dirname, 'education')));
 app.use('/career', express.static(path.join(__dirname, 'career')));
 app.use('/account', express.static(path.join(__dirname, 'account')));
