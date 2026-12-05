@@ -1,0 +1,71 @@
+/* Applications Page Styles */
+
+.app-toolbar {
+    display: flex;
+    gap: 1rem;
+    margin: 2rem 0;
+    flex-wrap: wrap;
+}
+
+.app-toolbar select {
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.applications-list {
+    margin-top: 2rem;
+}
+
+.app-item {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.app-info h3 {
+    margin-bottom: 0.5rem;
+    color: var(--primary-color);
+}
+
+.app-status {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.app-status.draft {
+    background-color: #f0f0f0;
+    color: #666;
+}
+
+.app-status.submitted {
+    background-color: rgba(0,102,204,0.2);
+    color: var(--primary-color);
+}
+
+.app-status.accepted {
+    background-color: rgba(0,170,107,0.2);
+    color: var(--secondary-color);
+}
+
+.app-status.rejected {
+    background-color: rgba(255,68,68,0.2);
+    color: var(--danger-color);
+}
+
+.app-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.app-actions button {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+}

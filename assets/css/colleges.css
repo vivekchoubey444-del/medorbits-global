@@ -1,0 +1,75 @@
+/* Colleges Page Styles */
+
+.filters {
+    display: flex;
+    gap: 1rem;
+    margin: 2rem 0;
+    flex-wrap: wrap;
+}
+
+.filters input,
+.filters select {
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    flex: 1;
+    min-width: 200px;
+}
+
+.colleges-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.college-card {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: transform 0.3s;
+}
+
+.college-card:hover {
+    transform: translateY(-5px);
+}
+
+.college-image {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    background-color: var(--bg-color);
+}
+
+.college-info {
+    padding: 1.5rem;
+}
+
+.college-info h3 {
+    margin-bottom: 0.5rem;
+    color: var(--primary-color);
+}
+
+.college-type {
+    display: inline-block;
+    background-color: var(--bg-color);
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.college-rating {
+    color: #ffaa00;
+    margin-bottom: 1rem;
+}
+
+.college-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.college-actions button {
+    flex: 1;
+}
