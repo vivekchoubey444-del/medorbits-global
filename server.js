@@ -9,6 +9,19 @@ const rateLimiter = require('./modules/security/rateLimiter');
 const database = require('./config/database');
 const config = require('./config/environment');
 const logger = require('./config/logger');
+const emailService = require('./modules/email/service');
+const { 
+  errorHandler, 
+  asyncHandler, 
+  notFoundHandler 
+} = require('./modules/error/handler');
+const {
+  requestLogger,
+  responseFormatter,
+  sanitizeRequest,
+  requestIdTracker,
+  apiVersion,
+} = require('./modules/middleware/api');
 
 // Initialize Express app
 const app = express();
@@ -25,16 +38,17 @@ app.use(rateLimiter.middleware());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
+// API middleware
+app.use(requestIdTracker);
+app.use(requestLogger);
+app.use(responseFormatter);
+app.use(sanitizeRequest);
+app.use(apiVersion('v1'));
+
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use('/pages', express.static(path.join(__dirname, 'pages')));
-
-// Request logging middleware
-app.use((req, res, next) => {
-    logger.info(`${req.method} ${req.path}`, { ip: req.ip });
-    next();
-});
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -71,26 +85,10 @@ app.get('/pages/:page', (req, res) => {
 });
 
 // 404 handler
-app.use((req, res) => {
-    res.status(404).json({ error: 'Not found' });
-});
+app.use(notFoundHandler);
 
-// Error handling middleware
-app.use((err, req, res, next) => {
-    logger.error('Error', { 
-        message: err.message, 
-        stack: err.stack,
-        url: req.url
-    });
-
-    const statusCode = err.statusCode || 500;
-    const message = err.message || 'Internal server error';
-
-    res.status(statusCode).json({ 
-        error: message,
-        code: err.code || 'INTERNAL_ERROR'
-    });
-});
+// Error handling middleware (must be last)
+app.use(errorHandler);
 
 // Database connection and server start
 async function start() {
@@ -99,14 +97,20 @@ async function start() {
         await database.connect();
         logger.info('Database connected');
 
+        // Initialize email service
+        await emailService.initialize();
+
         // Start server
         const PORT = config.PORT;
-        app.listen(PORT, () => {
+        const server = app.listen(PORT, () => {
             logger.info(`Server running on port ${PORT}`, { 
                 env: config.NODE_ENV,
                 url: config.API_URL
             });
         });
+
+        // Store server instance for graceful shutdown
+        global.server = server;
     } catch (error) {
         logger.error('Failed to start server', { error: error.message });
         process.exit(1);
