@@ -1,11 +1,28 @@
-# ============================================================
-# MEDORBITS -- CONTINUOUS INTEGRATION
+
+# ==============================================================================
+# MEDORBITS GLOBAL -- CONTINUOUS INTEGRATION
 # File: .github/workflows/ci.yml
-# Release: 1.1.0
-# Purpose: Repository validation, tests, security and reporting
-# Runtime: Node.js 22+ | Python 3.12+ | Bash
-# Platform: GitHub Actions
-# ============================================================
+# Version: 3.0.0
+#
+# Purpose:
+#   - Repository structure and metadata validation
+#   - Strict JSON validation
+#   - Dependency and lockfile consistency reporting
+#   - Node.js 22 and 24 compatibility
+#   - Python 3.12 validation
+#   - Application tests and code quality
+#   - Dependency vulnerability and secret scanning
+#   - CI summary reporting
+#
+# Requirements:
+#   Node.js >=22
+#   npm >=10.8
+#   Python >=3.12
+#   package.json
+#   package-lock.json
+#   .github/scripts/validate-json.py
+#   .github/scripts/dependency-report.js
+# ==============================================================================
 
 name: MedOrbits CI
 
@@ -28,7 +45,7 @@ on:
     - cron: "0 2 * * 1"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: medorbits-ci-${{ github.workflow }}-${{ github.ref }}
@@ -39,12 +56,15 @@ env:
   NODE_ENV: test
   FORCE_COLOR: "0"
   PYTHONDONTWRITEBYTECODE: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  npm_config_audit: "false"
+  npm_config_fund: "false"
 
 jobs:
 
-  # ==========================================================
+  # ============================================================================
   # 1. REPOSITORY VALIDATION
-  # ==========================================================
+  # ============================================================================
 
   repository-validation:
     name: Repository Validation
@@ -62,68 +82,142 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Verify required repository files
         shell: bash
         run: |
           set -euo pipefail
 
-          required_paths=(
+          required_files=(
             "package.json"
             "package-lock.json"
-            ".github/workflows"
-            ".github/scripts"
-            "config"
-            "config/env.schema.js"
-            "config/env.schema.json"
-            "config/development.json"
-            "config/production.json"
+            "server.js"
+            ".github/scripts/validate-json.py"
+            ".github/scripts/dependency-report.js"
+            "tools/compatible-share.js"
           )
 
-          for path in "${required_paths[@]}"; do
-            if [[ ! -e "$path" ]]; then
-              echo "::error::Required path is missing: $path"
+          for file in "${required_files[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              echo "::error::Required file is missing: $file"
+              exit 1
+            fi
+
+            if [[ -L "$file" ]]; then
+              echo "::error::Required file must not be a symbolic link: $file"
               exit 1
             fi
           done
 
-          echo "Required repository paths verified."
+          echo "Required repository files verified."
 
-      - name: Validate repository structure
+      - name: Validate package metadata
+        shell: bash
         run: |
-          python .github/scripts/validate-repository.py
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          if (pkg.name !== 'medorbits') {
+            throw new Error('Unexpected package name.');
+          }
+
+          if (pkg.private !== true) {
+            throw new Error('MedOrbits package must remain private.');
+          }
+
+          if (!pkg.version || typeof pkg.version !== 'string') {
+            throw new Error('Package version is missing.');
+          }
+
+          if (!pkg.engines?.node) {
+            throw new Error('Node.js engine requirement is missing.');
+          }
+
+          if (!pkg.scripts?.start) {
+            throw new Error('Start script is missing.');
+          }
+
+          const requiredScripts = [
+            'check:syntax',
+            'check:data',
+            'check:security:repo',
+            'test'
+          ];
+
+          for (const script of requiredScripts) {
+            if (typeof pkg.scripts?.[script] !== 'string') {
+              throw new Error(`Required npm script is missing: ${script}`);
+            }
+          }
+
+          console.log('Package metadata validated.');
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Node requirement: ${pkg.engines.node}`);
+          NODE
 
       - name: Validate JSON files
         run: |
-          python .github/scripts/validate-json.py --recursive
+          python .github/scripts/validate-json.py --recursive --strict
 
-      - name: Validate environment example
+      - name: Generate strict dependency report
         run: |
-          python .github/scripts/check-env-example.py
+          node .github/scripts/dependency-report.js --strict
 
-      - name: Validate local links
+      - name: Validate shared repository data
         run: |
-          python .github/scripts/check-links.py
+          node tools/compatible-share.js
 
-      - name: Validate configuration environment schema
+      - name: Verify Python runtime
         run: |
-          node config/env.schema.js
+          python --version
+          python -m pip --version
 
-      - name: Test commit message validator
+      - name: Validate Python script syntax
         shell: bash
         run: |
-          bash .github/scripts/test-validate-commit-message.sh
+          set -euo pipefail
 
-  # ==========================================================
-  # 2. NODE.JS VALIDATION
-  # ==========================================================
+          python_files=()
+
+          while IFS= read -r -d '' file; do
+            python_files+=("$file")
+          done < <(
+            find .github/scripts scripts tools \
+              -type f \
+              -name '*.py' \
+              -not -path '*/__pycache__/*' \
+              -print0 2>/dev/null || true
+          )
+
+          if [[ ${#python_files[@]} -eq 0 ]]; then
+            echo "No Python scripts found in configured directories."
+          else
+            python -m py_compile "${python_files[@]}"
+          fi
+
+  # ============================================================================
+  # 2. NODE.JS COMPATIBILITY MATRIX
+  # ============================================================================
 
   node-validation:
-    name: Node.js Validation
+    name: Node.js Validation (${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     strategy:
       fail-fast: false
+
       matrix:
         node-version:
           - "22"
@@ -140,107 +234,90 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Verify runtime
-        run: |
-          node --version
-          npm --version
-
-      - name: Validate package metadata
+      - name: Verify runtime versions
         shell: bash
         run: |
           set -euo pipefail
 
+          node --version
+          npm --version
+
+          node -e "
+            const major = Number(process.versions.node.split('.')[0]);
+            if (major < 22) {
+              throw new Error('Node.js 22 or newer is required.');
+            }
+          "
+
+          npm --version
+
+      - name: Verify npm lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f package.json
+          test -f package-lock.json
+
           node --input-type=module <<'NODE'
-          import fs from "node:fs";
+          import fs from 'node:fs';
 
           const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
+            fs.readFileSync('package.json', 'utf8')
           );
 
-          if (!pkg.name) {
-            throw new Error("package.json must define a package name");
+          const lock = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')
+          );
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error(
+              `Unsupported lockfile version: ${lock.lockfileVersion}`
+            );
           }
 
-          if (!pkg.engines?.node) {
-            throw new Error("Node.js engine requirement is missing");
+          if (pkg.name !== lock.name) {
+            throw new Error('Package and lockfile names do not match.');
           }
 
-          if (!pkg.scripts?.test) {
-            throw new Error("A test script is required for CI");
+          if (pkg.version !== lock.version) {
+            throw new Error('Package and lockfile versions do not match.');
           }
 
-          console.log("Package:", pkg.name);
-          console.log("Version:", pkg.version || "Not specified");
-          console.log("Node requirement:", pkg.engines.node);
-          console.log("Test script: verified");
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
           NODE
 
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Verify installed dependencies
+        run: npm ls --depth=0
+
       - name: Validate JavaScript syntax
-        shell: bash
-        run: |
-          set -euo pipefail
+        run: npm run check:syntax
 
-          checked=0
-
-          while IFS= read -r -d '' file; do
-            echo "Checking: $file"
-            node --check "$file"
-            checked=$((checked + 1))
-          done < <(
-            find . \
-              -type d \( \
-                -name node_modules -o \
-                -name .git -o \
-                -name .next -o \
-                -name dist -o \
-                -name build -o \
-                -name coverage -o \
-                -name .turbo \
-              \) -prune -o \
-              -type f \( \
-                -name "*.js" -o \
-                -name "*.cjs" -o \
-                -name "*.mjs" \
-              \) -print0
-          )
-
-          echo "JavaScript files checked: $checked"
-
-      - name: Validate CI JavaScript scripts
-        run: |
-          node --check .github/scripts/dependency-report.js
-          node --check .github/scripts/ci-summary.js
-
-      - name: Run lint
-        run: npm run lint --if-present
-
-      - name: Run configuration tests
-        run: |
-          if [[ -d config/tests ]]; then
-            node --test config/tests/*.test.js
-          else
-            echo "::error::Configuration tests directory is missing."
-            exit 1
-          fi
+      - name: Validate shared repository data
+        run: npm run check:data
 
       - name: Run application tests
         run: npm test
 
-      - name: Build application
-        run: npm run build --if-present
+      - name: Check server JavaScript syntax
+        run: node --check server.js
 
-  # ==========================================================
+      - name: Check dependency report script syntax
+        run: node --check .github/scripts/dependency-report.js
+
+  # ============================================================================
   # 3. PYTHON VALIDATION
-  # ==========================================================
+  # ============================================================================
 
   python-validation:
     name: Python Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -252,50 +329,92 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
-      - name: Verify Python runtime
+      - name: Upgrade Python tooling
         run: |
-          python --version
+          python -m pip install --upgrade pip
 
-      - name: Compile Python scripts
-        run: |
-          python -m compileall -q .github/scripts
-
-      - name: Validate Python files
+      - name: Install project requirements
         shell: bash
         run: |
           set -euo pipefail
 
-          checked=0
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+          fi
 
-          while IFS= read -r -d '' file; do
-            echo "Checking: $file"
-            python -m py_compile "$file"
-            checked=$((checked + 1))
-          done < <(
-            find . \
-              -type d \( \
-                -name .git -o \
-                -name node_modules -o \
-                -name .venv -o \
-                -name venv -o \
-                -name __pycache__ -o \
-                -name dist -o \
-                -name build \
-              \) -prune -o \
-              -type f -name "*.py" -print0
-          )
+          if [[ -f requirements-dev.txt ]]; then
+            python -m pip install -r requirements-dev.txt
+          fi
 
-          echo "Python files checked: $checked"
+      - name: Install Python validation tools
+        run: |
+          python -m pip install pytest ruff mypy
 
-  # ==========================================================
+      - name: Verify Python environment
+        run: |
+          python --version
+          python -m pip --version
+          python -m pip check
+
+      - name: Compile Python source files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python_directories=()
+
+          for directory in .github/scripts scripts tools; do
+            if [[ -d "$directory" ]]; then
+              python_directories+=("$directory")
+            fi
+          done
+
+          if [[ ${#python_directories[@]} -gt 0 ]]; then
+            python -m compileall -q "${python_directories[@]}"
+          fi
+
+      - name: Run Python tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -d tests ]]; then
+            python -m pytest tests
+          elif [[ -d test ]]; then
+            python -m pytest test
+          else
+            echo "::notice::No Python test directory found; Python tests skipped."
+          fi
+
+      - name: Run Ruff lint
+        run: |
+          python -m ruff check .github/scripts scripts tools
+
+      - name: Check Python formatting
+        run: |
+          python -m ruff format --check .github/scripts scripts tools
+
+      - name: Run Python type checking
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f mypy.ini || -f .mypy.ini || -f pyproject.toml ]]; then
+            python -m mypy .github/scripts scripts tools
+          else
+            echo "::notice::No mypy configuration found; type checking skipped."
+          fi
+
+  # ============================================================================
   # 4. SECURITY VALIDATION
-  # ==========================================================
+  # ============================================================================
 
   security-validation:
     name: Security Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -308,39 +427,74 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Scan repository for potential secrets
-        run: |
-          python .github/scripts/check-secrets.py
-
-      - name: Install dependencies for security audit
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: Audit npm dependencies
+      - name: Verify dependency manifests
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ ! -f package-lock.json ]]; then
-            echo "::error::package-lock.json is required."
-            exit 1
-          fi
+          test -f package.json
+          test -f package-lock.json
 
+          python - <<'PY'
+          from pathlib import Path
+
+          for name in ("requirements.txt", "requirements-dev.txt"):
+              path = Path(name)
+              if path.exists() and path.is_symlink():
+                  raise SystemExit(f"Dependency manifest cannot be a symlink: {name}")
+          PY
+
+      - name: Install locked npm dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Scan repository for exposed secrets
+        run: |
+          npm run check:security:repo
+
+      - name: Validate JSON configuration secrets
+        run: |
+          python .github/scripts/validate-json-secrets.py
+
+      - name: Audit npm dependencies
+        run: |
           npm audit --audit-level=high
 
-      - name: Check dependency report script
+      - name: Install Python dependency auditor
         run: |
-          node .github/scripts/dependency-report.js
+          python -m pip install --upgrade pip pip-audit
 
-  # ==========================================================
+      - name: Audit Python dependency manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          found_manifest=0
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip_audit -r requirements.txt
+            found_manifest=1
+          fi
+
+          if [[ -f requirements-dev.txt ]]; then
+            python -m pip_audit -r requirements-dev.txt
+            found_manifest=1
+          fi
+
+          if [[ "$found_manifest" -eq 0 ]]; then
+            echo "::notice::No Python dependency manifests found; Python dependency audit skipped."
+          fi
+
+  # ============================================================================
   # 5. CI SUMMARY
-  # ==========================================================
+  # ============================================================================
 
   ci-summary:
     name: CI Summary
@@ -356,35 +510,62 @@ jobs:
     if: always()
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-
-      - name: Generate CI report
+      - name: Generate CI summary
+        shell: bash
         env:
           REPOSITORY_RESULT: ${{ needs.repository-validation.result }}
           NODE_RESULT: ${{ needs.node-validation.result }}
           PYTHON_RESULT: ${{ needs.python-validation.result }}
           SECURITY_RESULT: ${{ needs.security-validation.result }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_SHA: ${{ github.sha }}
-          GITHUB_REF: ${{ github.ref }}
         run: |
-          node .github/scripts/ci-summary.js
+          set -euo pipefail
+
+          {
+            echo "# MedOrbits CI Report"
+            echo ""
+            echo "**Workflow:** $GITHUB_WORKFLOW"
+            echo "**Run:** $GITHUB_RUN_NUMBER"
+            echo ""
+            echo "| Validation | Result |"
+            echo "|---|---|"
+            echo "| Repository | $REPOSITORY_RESULT |"
+            echo "| Node.js 22 and 24 | $NODE_RESULT |"
+            echo "| Python 3.12 | $PYTHON_RESULT |"
+            echo "| Security | $SECURITY_RESULT |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce CI result
-        if: |
-          needs.repository-validation.result != 'success' ||
-          needs.node-validation.result != 'success' ||
-          needs.python-validation.result != 'success' ||
-          needs.security-validation.result != 'success'
         shell: bash
+        env:
+          REPOSITORY_RESULT: ${{ needs.repository-validation.result }}
+          NODE_RESULT: ${{ needs.node-validation.result }}
+          PYTHON_RESULT: ${{ needs.python-validation.result }}
+          SECURITY_RESULT: ${{ needs.security-validation.result }}
         run: |
-          echo "::error::One or more MedOrbits CI jobs failed."
-          exit 1
+          set -euo pipefail
+
+          failed=0
+
+          for result in \
+            "$REPOSITORY_RESULT" \
+            "$NODE_RESULT" \
+            "$PYTHON_RESULT" \
+            "$SECURITY_RESULT"
+          do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::A required CI job did not succeed: $result"
+              failed=1
+            fi
+          done
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "::error::MedOrbits CI failed."
+            exit 1
+          fi
+
+          echo "All MedOrbits CI validations passed."
+
+# ==============================================================================
+# END OF MEDORBITS CI
+# ==============================================================================

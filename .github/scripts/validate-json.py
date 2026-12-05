@@ -2,22 +2,21 @@
 #!/usr/bin/env python3
 “””
 ===============================================================================
-MEDORBITS — JSON VALIDATOR
+MEDORBITS - JSON VALIDATOR
 File: .github/scripts/validate-json.py
-Version: 3.2.0
+Version: 3.3.0
 
 Purpose:
     Validate JSON files throughout the MedOrbits repository.
 
 Features:
     - Recursive repository JSON validation
-    - Git-tracked-only scanning option
+    - Git-tracked-only scanning
     - Duplicate JSON object key detection
     - Rejection of NaN and Infinity
-    - UTF-8 validation
-    - UTF-8 BOM detection
+    - UTF-8 validation and BOM detection
     - File-size limits
-    - Symlink protection
+    - Symlink protection, including parent directories
     - Repository path containment
     - Excluded directory handling
     - Strict incomplete-scan handling
@@ -27,22 +26,10 @@ Features:
 Requirements:
     Python 3.10+
 
-Usage:
-    python .github/scripts/validate-json.py
-    python .github/scripts/validate-json.py —recursive
-    python .github/scripts/validate-json.py —recursive —strict
-    python .github/scripts/validate-json.py —tracked-only —recursive
-    python .github/scripts/validate-json.py —directory config
-    python .github/scripts/validate-json.py —version
-
 Exit codes:
     0 = All scanned JSON files are valid
     1 = One or more JSON validation failures
     2 = Execution error or incomplete strict scan
-
-Note:
-    This validates JSON syntax and structural parsing. It does not
-    validate application-specific JSON schemas.
 ===============================================================================
 “””
 
@@ -63,11 +50,9 @@ from typing import Any
 # CONFIGURATION
 # =============================================================================
 
-VERSION = “3.2.0”
+VERSION = “3.3.0”
 
 ROOT = Path(__file__).resolve().parents[2]
-
-DEFAULT_DIRECTORY = ROOT
 
 DEFAULT_MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -153,14 +138,13 @@ class InvalidJSONConstantError(ValueError):
 # =============================================================================
 
 def ensure_inside_repository(path: Path) -> Path:
-    “””Ensure a path resolves inside the repository.”””
+    “””Resolve a path and ensure it remains inside the repository.”””
 
     root = ROOT.resolve(strict=True)
     resolved = path.resolve(strict=False)
 
     try:
         resolved.relative_to(root)
-
     except ValueError as exc:
         raise ValueError(
             “Path resolves outside the repository root.”
@@ -169,44 +153,77 @@ def ensure_inside_repository(path: Path) -> Path:
     return resolved
 
 
+def reject_symlink_components(path: Path) -> None:
+    “””
+    Reject symlinks in the path from repository root to target.
+
+    This checks parent directories as well as the final path component.
+    “””
+
+    root = ROOT.resolve(strict=True)
+    absolute = path if path.is_absolute() else ROOT / path
+
+    try:
+        absolute.relative_to(root)
+    except ValueError as exc:
+        raise ValueError(
+            “Path is outside the repository root.”
+        ) from exc
+
+    relative = absolute.relative_to(root)
+    current = root
+
+    for component in relative.parts:
+        current = current / component
+
+        try:
+            metadata = current.lstat()
+        except FileNotFoundError:
+            break
+
+        if metadata.is_symlink():
+            raise ValueError(
+                f”Symbolic link is not permitted: {relative_path(current)}”
+            )
+
+
 def relative_path(path: Path) -> str:
     “””Return a repository-relative display path.”””
 
     try:
         return str(path.relative_to(ROOT))
-
     except ValueError:
         return str(path)
 
 
 def is_excluded(path: Path) -> bool:
-    “””Check whether a path belongs to an excluded directory.”””
+    “””Check whether a path belongs to an excluded directory or file.”””
 
     if any(part in EXCLUDED_DIRECTORIES for part in path.parts):
         return True
 
-    if path.name in EXCLUDED_FILES:
-        return True
-
-    return False
+    return path.name in EXCLUDED_FILES
 
 
 def validate_regular_file(
     path: Path,
 ) -> tuple[bool, str | None]:
-    “””Reject symlinks and paths outside the repository.”””
+    “””Validate a JSON file without following symlinks.”””
 
     try:
-        if path.is_symlink():
+        reject_symlink_components(path)
+
+        absolute = ensure_inside_repository(path)
+
+        metadata = absolute.lstat()
+
+        if metadata.is_symlink():
             return False, “Symbolic link skipped”
 
-        resolved = path.resolve(strict=True)
-        resolved.relative_to(ROOT.resolve(strict=True))
-
-        if not resolved.is_file():
+        if not metadata.is_file():
             return False, “Not a regular file”
 
-        if resolved.suffix.lower() != “.json”:
+        if absolute.suffix.lower() != “.json”:
             return False, “Not a JSON file”
 
         return True, None
@@ -214,8 +231,8 @@ def validate_regular_file(
     except FileNotFoundError:
         return False, “File does not exist”
 
-    except ValueError:
-        return False, “Path escapes repository root”
+    except ValueError as exc:
+        return False, str(exc)
 
     except OSError:
         return False, “Unable to inspect file”
@@ -239,29 +256,30 @@ def run_git(*arguments: str) -> bytes:
         return result.stdout
 
     except FileNotFoundError as exc:
-        raise RuntimeError(
-            “Git executable not found.”
-        ) from exc
+        raise RuntimeError(“Git executable not found.”) from exc
 
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(
-            “Git command timed out.”
-        ) from exc
+        raise RuntimeError(“Git command timed out.”) from exc
 
     except subprocess.CalledProcessError as exc:
         raise RuntimeError(
-            “Git command failed.”
+            “Git command failed. Ensure this directory is a Git repository.”
         ) from exc
 
 
 def get_tracked_json_files(
     directory: Path,
-) -> list[Path]:
-    “””Return Git-tracked JSON files under the selected directory.”””
+) -> tuple[list[Path], list[str]]:
+    “””
+    Return Git-tracked JSON files under the selected directory.
+
+    Missing tracked files and unsafe paths are reported as warnings.
+    “””
 
     output = run_git(“ls-files”, “-z”)
 
     files: list[Path] = []
+    warnings: list[str] = []
 
     for item in output.split(b”\x00”):
         if not item:
@@ -270,6 +288,9 @@ def get_tracked_json_files(
         relative = Path(os.fsdecode(item))
 
         if relative.is_absolute() or “..” in relative.parts:
+            warnings.append(
+                f”Unsafe Git-tracked path skipped: {relative}”
+            )
             continue
 
         if relative.suffix.lower() != “.json”:
@@ -285,14 +306,18 @@ def get_tracked_json_files(
         except ValueError:
             continue
 
-        valid, _ = validate_regular_file(absolute)
+        valid, message = validate_regular_file(absolute)
 
         if valid:
             files.append(absolute)
+        else:
+            warnings.append(
+                f”{relative_path(absolute)}: {message or ‘Unable to validate’}”
+            )
 
-    return sorted(
-        set(files),
-        key=lambda item: str(item).lower(),
+    return (
+        sorted(set(files), key=lambda item: str(item).lower()),
+        warnings,
     )
 
 
@@ -304,14 +329,10 @@ def get_working_tree_files(
     directory: Path,
     recursive: bool,
 ) -> tuple[list[Path], list[str]]:
-    “””
-    Discover JSON files in the working tree.
-
-    When recursive is False, only direct children are scanned.
-    Symbolic links are never followed.
-    “””
+    “””Discover JSON files without following symbolic links.”””
 
     directory = ensure_inside_repository(directory)
+    reject_symlink_components(directory)
 
     if not directory.exists():
         raise FileNotFoundError(
@@ -346,14 +367,23 @@ def get_working_tree_files(
         ):
             current = Path(current_root)
 
-            directories[:] = [
-                name
-                for name in directories
-                if (
-                    name not in EXCLUDED_DIRECTORIES
-                    and not (current / name).is_symlink()
-                )
-            ]
+            safe_directories = []
+
+            for name in directories:
+                child = current / name
+
+                if name in EXCLUDED_DIRECTORIES:
+                    continue
+
+                if child.is_symlink():
+                    warnings.append(
+                        f”Symbolic directory skipped: {relative_path(child)}”
+                    )
+                    continue
+
+                safe_directories.append(name)
+
+            directories[:] = safe_directories
 
             for filename in filenames:
                 path = current / filename
@@ -361,22 +391,16 @@ def get_working_tree_files(
                 if path.suffix.lower() != “.json”:
                     continue
 
-                if path.is_symlink():
-                    warnings.append(
-                        f”Symbolic link skipped: {relative_path(path)}”
-                    )
-                    continue
-
                 if is_excluded(path.relative_to(ROOT)):
                     continue
 
-                valid, error = validate_regular_file(path)
+                valid, message = validate_regular_file(path)
 
                 if valid:
                     files.append(path)
-                elif error:
+                else:
                     warnings.append(
-                        f”{relative_path(path)}: {error}”
+                        f”{relative_path(path)}: {message or ‘Skipped’}”
                     )
 
     else:
@@ -385,7 +409,6 @@ def get_working_tree_files(
                 directory.iterdir(),
                 key=lambda item: item.name.lower(),
             )
-
         except OSError as exc:
             raise RuntimeError(
                 “Unable to list scan directory.”
@@ -395,28 +418,22 @@ def get_working_tree_files(
             if path.suffix.lower() != “.json”:
                 continue
 
-            if path.is_symlink():
-                warnings.append(
-                    f”Symbolic link skipped: {relative_path(path)}”
-                )
-                continue
-
             if is_excluded(path.relative_to(ROOT)):
                 continue
 
-            valid, error = validate_regular_file(path)
+            valid, message = validate_regular_file(path)
 
             if valid:
                 files.append(path)
-            elif error:
+            else:
                 warnings.append(
-                    f”{relative_path(path)}: {error}”
+                    f”{relative_path(path)}: {message or ‘Skipped’}”
                 )
 
-    return sorted(
-        set(files),
-        key=lambda item: str(item).lower(),
-    ), warnings
+    return (
+        sorted(set(files), key=lambda item: str(item).lower()),
+        warnings,
+    )
 
 
 # =============================================================================
@@ -428,7 +445,7 @@ def reject_duplicate_keys(
 ) -> dict[str, Any]:
     “””Reject duplicate keys in JSON objects.”””
 
-    result = {}
+    result: dict[str, Any] = {}
 
     for key, value in pairs:
         if key in result:
@@ -439,7 +456,7 @@ def reject_duplicate_keys(
     return result
 
 
-def reject_nonstandard_constant(value: str):
+def reject_nonstandard_constant(value: str) -> None:
     “””Reject NaN, Infinity and -Infinity.”””
 
     raise InvalidJSONConstantError(
@@ -472,15 +489,15 @@ def validate_json_file(
         (is_valid, error_message, line, column)
     “””
 
-    valid, error = validate_regular_file(path)
+    valid, message = validate_regular_file(path)
 
     if not valid:
-        return False, error, None, None
+        return False, message, None, None
 
     try:
-        size = path.stat().st_size
+        metadata = path.lstat()
 
-        if size > max_file_size:
+        if metadata.st_size > max_file_size:
             return (
                 False,
                 f”File exceeds size limit ({max_file_size} bytes).”,
@@ -489,6 +506,14 @@ def validate_json_file(
             )
 
         data = path.read_bytes()
+
+        if len(data) > max_file_size:
+            return (
+                False,
+                f”File exceeds size limit ({max_file_size} bytes).”,
+                None,
+                None,
+            )
 
         if data.startswith(b”\xef\xbb\xbf”):
             return (
@@ -504,16 +529,15 @@ def validate_json_file(
 
         return True, None, None, None
 
-    except UnicodeDecodeError as exc:
+    except UnicodeDecodeError:
         return (
             False,
             “Invalid UTF-8 encoding.”,
-            exc.start,
+            None,
             None,
         )
 
     except DuplicateKeyError as exc:
-        # Do not expose potentially sensitive JSON values.
         return (
             False,
             f”Duplicate object key detected: {exc.key}”,
@@ -573,6 +597,8 @@ def add_issue(
     line: int | None = None,
     column: int | None = None,
 ) -> None:
+    “””Add a validation issue.”””
+
     report.issues.append(
         ValidationIssue(
             file=relative_path(path),
@@ -628,10 +654,8 @@ def print_report(report: ValidationReport) -> None:
 
     if report.failed:
         print(“[FAILED] JSON validation errors detected.”)
-
     elif report.incomplete:
         print(“[WARNING] JSON validation was incomplete.”)
-
     else:
         print(“[SUCCESS] JSON validation completed.”)
 
@@ -650,9 +674,8 @@ def scan_json_files(
     report = ValidationReport(
         files_discovered=len(files),
         warnings=list(initial_warnings),
+        files_skipped=len(initial_warnings),
     )
-
-    report.files_skipped = len(initial_warnings)
 
     for path in files:
         report.files_scanned += 1
@@ -698,7 +721,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—tracked-only”,
         action=“store_true”,
-        help=“Scan only Git-tracked JSON files.”,
+        help=“Scan only Git-tracked JSON files under the selected directory.”,
     )
 
     parser.add_argument(
@@ -710,8 +733,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—directory”,
         type=Path,
-        default=DEFAULT_DIRECTORY,
-        help=“Directory to scan.”,
+        default=ROOT,
+        help=“Directory to scan, relative to the repository root or absolute.”,
     )
 
     parser.add_argument(
@@ -750,6 +773,7 @@ def main() -> int:
         if not directory.is_absolute():
             directory = ROOT / directory
 
+        reject_symlink_components(directory)
         directory = ensure_inside_repository(directory)
 
         if not directory.exists() or not directory.is_dir():
@@ -765,11 +789,12 @@ def main() -> int:
         print(f”[INFO] Recursive: {args.recursive}”)
         print(f”[INFO] Tracked only: {args.tracked_only}”)
         print(f”[INFO] Strict mode: {args.strict}”)
-        print(f”[INFO] Maximum file size: {args.max_file_size} bytes”)
+        print(
+            f”[INFO] Maximum file size: {args.max_file_size} bytes”
+        )
 
         if args.tracked_only:
-            files = get_tracked_json_files(directory)
-            warnings = []
+            files, warnings = get_tracked_json_files(directory)
         else:
             files, warnings = get_working_tree_files(
                 directory,
@@ -790,6 +815,10 @@ def main() -> int:
             return 1
 
         if args.strict and report.incomplete:
+            print(
+                “[ERROR] Strict mode rejected an incomplete scan.”,
+                file=sys.stderr,
+            )
             return 2
 
         return 0

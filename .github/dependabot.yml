@@ -1,385 +1,68 @@
 
-# ============================================================
-# MEDORBITS GLOBAL -- DEPENDABOT SECURITY & UPDATE POLICY
-# File: .github/dependabot.yml
-# Version: 3.0.0
-#
-# Purpose:
-#   - Automated dependency updates
-#   - Security vulnerability remediation PRs
-#   - Grouped minor and patch updates
-#   - Individual major-version updates
-#   - Dependency update cooldown
-#   - GitHub Actions maintenance
-#   - Human-reviewed dependency changes
-#
-# Timezone: Asia/Kolkata
-#
-# IMPORTANT:
-#   Dependabot updates dependencies only.
-#   It does not repair arbitrary source-code errors.
-#   No automatic merge or deployment is configured.
-# ============================================================
+# ==============================================================================
+# MEDORBITS GLOBAL -- DEPENDABOT CONFIGURATION
+# ==============================================================================
 
 version: 2
 
 updates:
 
-  # ==========================================================
-  # 01. ROOT NPM DEPENDENCIES
-  # ==========================================================
-
+  # Root application
   - package-ecosystem: npm
     directory: "/"
-
     schedule:
       interval: weekly
       day: monday
-      time: "03:00"
-      timezone: "Asia/Kolkata"
-
+      time: "04:00"
+      timezone: Asia/Kolkata
     open-pull-requests-limit: 10
-
     versioning-strategy: increase
-    rebase-strategy: auto
-
-    # Allow all dependency categories.
-    allow:
-      - dependency-type: all
-
-    # Delay ordinary updates to allow early regressions to surface.
-    # Security updates are not delayed by this cooldown.
-    cooldown:
-      default-days: 7
-      semver-major-days: 14
-      semver-minor-days: 7
-      semver-patch-days: 3
-
-    # Version update groups.
-    # Major updates remain separate unless explicitly grouped.
-    groups:
-
-      production-minor-patch:
-        applies-to: version-updates
-        dependency-type: production
-        update-types:
-          - minor
-          - patch
-
-      development-minor-patch:
-        applies-to: version-updates
-        dependency-type: development
-        update-types:
-          - minor
-          - patch
-
-    # Security updates have their own grouping rules.
-    # These do not combine with ordinary version updates.
-    groups-security:
-      security-updates:
-        applies-to: security-updates
-        patterns:
-          - "*"
-
     labels:
       - dependencies
-      - automated
       - npm
-
     commit-message:
-      prefix: "chore"
-      prefix-development: "chore(dev)"
-      include: "scope"
+      prefix: "deps"
+      include: scope
 
-    reviewers:
-      - vivekchoubey444-del
+  # Separate API application
+  - package-ecosystem: npm
+    directory: "/api"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:30"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 10
+    versioning-strategy: increase
+    labels:
+      - dependencies
+      - api
+      - npm
+    commit-message:
+      prefix: "deps"
+      include: scope
 
-    assignees:
-      - vivekchoubey444-del
-
-
-  # ==========================================================
-  # 02. GITHUB ACTIONS DEPENDENCIES
-  # ==========================================================
-
+  # GitHub Actions
   - package-ecosystem: github-actions
     directory: "/"
-
     schedule:
       interval: weekly
       day: monday
-      time: "03:45"
-      timezone: "Asia/Kolkata"
-
-    open-pull-requests-limit: 10
-
-    rebase-strategy: auto
-
-    cooldown:
-      default-days: 7
-
-    groups:
-
-      github-actions-minor-patch:
-        applies-to: version-updates
-        update-types:
-          - minor
-          - patch
-
-      github-actions-security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-
+      time: "05:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
     labels:
-      - github-actions
       - dependencies
-      - automated
-      - security
-
+      - github-actions
     commit-message:
       prefix: "ci"
-      include: "scope"
 
-    reviewers:
-      - vivekchoubey444-del
-
-    assignees:
-      - vivekchoubey444-del
-
-
-  # ==========================================================
-  # 03. PYTHON DEPENDENCIES
-  #
-  # Enable this entry if root requirements.txt,
-  # pyproject.toml, or another supported pip manifest exists.
-  # ==========================================================
-
-  # - package-ecosystem: pip
-  #   directory: "/"
-  #
-  #   schedule:
-  #     interval: weekly
-  #     day: monday
-  #     time: "04:00"
-  #     timezone: "Asia/Kolkata"
-  #
-  #   open-pull-requests-limit: 10
-  #
-  #   cooldown:
-  #     default-days: 7
-  #
-  #   groups:
-  #     python-minor-patch:
-  #       applies-to: version-updates
-  #       patterns:
-  #         - "*"
-  #       update-types:
-  #         - minor
-  #         - patch
-  #
-  #     python-security:
-  #       applies-to: security-updates
-  #       patterns:
-  #         - "*"
-  #
-  #   labels:
-  #     - dependencies
-  #     - python
-  #     - automated
-  #
-  #   commit-message:
-  #     prefix: "chore(python)"
-  #     include: "scope"
-  #
-  #   reviewers:
-  #     - vivekchoubey444-del
-  #
-  #   assignees:
-  #     - vivekchoubey444-del
-
-
-  # ==========================================================
-  # 04. INDEPENDENT API NPM PROJECT
-  #
-  # Enable only if api/package.json has its own lockfile.
-  # Do not enable for an npm workspace.
-  # ==========================================================
-
-  # - package-ecosystem: npm
-  #   directory: "/api"
-  #
-  #   schedule:
-  #     interval: weekly
-  #     day: monday
-  #     time: "04:15"
-  #     timezone: "Asia/Kolkata"
-  #
-  #   open-pull-requests-limit: 5
-  #
-  #   versioning-strategy: increase
-  #
-  #   groups:
-  #     api-minor-patch:
-  #       applies-to: version-updates
-  #       update-types:
-  #         - minor
-  #         - patch
-  #
-  #     api-security:
-  #       applies-to: security-updates
-  #       patterns:
-  #         - "*"
-  #
-  #   labels:
-  #     - dependencies
-  #     - api
-  #     - automated
-  #
-  #   commit-message:
-  #     prefix: "chore(api)"
-  #     include: "scope"
-  #
-  #   reviewers:
-  #     - vivekchoubey444-del
-
-
-  # ==========================================================
-  # 05. INDEPENDENT CONFIG NPM PROJECT
-  #
-  # Enable only if config/package.json has its own lockfile.
-  # ==========================================================
-
-  # - package-ecosystem: npm
-  #   directory: "/config"
-  #
-  #   schedule:
-  #     interval: weekly
-  #     day: monday
-  #     time: "04:30"
-  #     timezone: "Asia/Kolkata"
-  #
-  #   open-pull-requests-limit: 5
-  #
-  #   versioning-strategy: increase
-  #
-  #   groups:
-  #     config-minor-patch:
-  #       applies-to: version-updates
-  #       update-types:
-  #         - minor
-  #         - patch
-  #
-  #     config-security:
-  #       applies-to: security-updates
-  #       patterns:
-  #         - "*"
-  #
-  #   labels:
-  #     - dependencies
-  #     - configuration
-  #     - automated
-  #
-  #   commit-message:
-  #     prefix: "chore(config)"
-  #     include: "scope"
-  #
-  #   reviewers:
-  #     - vivekchoubey444-del
-
-
-  # ==========================================================
-  # 06. DOCKER DEPENDENCIES
-  #
-  # Enable only for directories containing Dockerfiles.
-  # ==========================================================
-
-  # - package-ecosystem: docker
-  #   directory: "/"
-  #
-  #   schedule:
-  #     interval: weekly
-  #     day: monday
-  #     time: "05:00"
-  #     timezone: "Asia/Kolkata"
-  #
-  #   open-pull-requests-limit: 5
-  #
-  #   labels:
-  #     - dependencies
-  #     - docker
-  #     - automated
-  #
-  #   commit-message:
-  #     prefix: "build(docker)"
-  #     include: "scope"
-  #
-  #   reviewers:
-  #     - vivekchoubey444-del
-
-
-  # ==========================================================
-  # 07. DOCKER COMPOSE
-  #
-  # Enable if deployment/docker-compose.yml exists.
-  # ==========================================================
-
-  # - package-ecosystem: docker-compose
-  #   directory: "/deployment"
-  #
-  #   schedule:
-  #     interval: weekly
-  #     day: monday
-  #     time: "05:15"
-  #     timezone: "Asia/Kolkata"
-  #
-  #   open-pull-requests-limit: 5
-  #
-  #   labels:
-  #     - dependencies
-  #     - docker
-  #     - deployment
-  #
-  #   commit-message:
-  #     prefix: "build(compose)"
-  #     include: "scope"
-  #
-  #   reviewers:
-  #     - vivekchoubey444-del
-
-
-# ============================================================
-# SECURITY AND MAINTENANCE POLICY
-# ============================================================
-#
-# 1. Major updates:
-#      Separate pull requests by default.
-#
-# 2. Minor and patch updates:
-#      Grouped by dependency category.
-#
-# 3. Security updates:
-#      Separate security-specific groups.
-#      Security updates are not subject to cooldown.
-#
-# 4. Pull requests:
-#      Assigned for human review.
-#
-# 5. Automatic merging:
-#      Disabled.
-#
-# 6. Deployment:
-#      Not configured.
-#
-# 7. Arbitrary source-code repair:
-#      Not supported by Dependabot.
-#
-# 8. Recommended additional protections:
-#      - Dependabot alerts
-#      - Dependabot security updates
-#      - Dependency review action
-#      - CodeQL
-#      - Complete repository validation
-#      - Required pull-request checks
-#
-# ============================================================
+  # Docker
+  - package-ecosystem: docker
+    directory: "/deployment"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - docker
