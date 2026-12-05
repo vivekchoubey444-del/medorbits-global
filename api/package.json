@@ -15,6 +15,10 @@
     "dev": "node --watch app.js",
 
     "db:migrate": "node scripts/migrate.js",
+    "db:migrate:check": "node --check scripts/migrate.js",
+
+    "lockfile:generate": "node scripts/generate-lockfile.js",
+    "lockfile:check": "node -e \"const p=require('./package.json');const l=require('./package-lock.json');if(p.name!==l.name||p.version!==l.version||!l.packages)process.exit(1);console.log('Lockfile metadata valid')\"",
 
     "check": "node --check app.js && node --check routes/auth.js && node --check routes/payments.js && node --check services/auth-service.js && node --check services/payment-service.js",
 
@@ -45,11 +49,5 @@
   "devDependencies": {
     "ajv": "^8.17.1",
     "supertest": "^7.1.4"
-  }
-}
-{
-  "scripts": {
-    "db:migrate": "node scripts/migrate.js",
-    "db:migrate:check": "node --check scripts/migrate.js"
   }
 }

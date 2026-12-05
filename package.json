@@ -1,6 +1,7 @@
+
 {
   "name": "medorbits",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "description": "MedOrbits website and modular API foundation. PostgreSQL is the canonical application database.",
   "type": "module",
@@ -14,65 +15,87 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "prestart": "npm run check:syntax",
+
     "check": "npm run check:syntax && npm run check:json && npm run check:python",
     "check:all": "npm run check && npm run check:data && npm run check:quality",
     "check:strict": "npm run check:syntax && npm run check:json:strict && npm run check:python && npm run check:data && npm run check:quality && npm run typecheck:python",
+
     "validate": "npm run check:all",
     "validate:strict": "npm run check:strict",
     "prepare:check": "npm run validate:strict",
+
     "check:syntax": "node --check server.js && node --check scripts/check-json.mjs && node --check tools/compatible-share.js",
     "check:syntax:server": "node --check server.js",
     "check:syntax:json": "node --check scripts/check-json.mjs",
     "check:syntax:tools": "node --check tools/compatible-share.js",
+
     "check:json": "node scripts/check-json.mjs",
     "check:json:strict": "node scripts/check-json.mjs --strict",
     "check:json:api": "node scripts/check-json.mjs --root ./api",
     "check:json:all": "node scripts/check-json.mjs --include-hidden",
     "check:json:large": "node scripts/check-json.mjs --max-size 25",
+
     "check:data": "node tools/compatible-share.js",
+
     "check:python": "python -m pytest",
     "check:python:collect": "python -m pytest --collect-only",
     "check:python:verbose": "python -m pytest -v",
     "check:python:quality": "npm run check:quality && npm run typecheck:python",
+
     "test": "python -m pytest",
     "test:ci": "python -m pytest",
     "test:python": "python -m pytest",
     "test:verbose": "python -m pytest -v",
     "test:collect": "python -m pytest --collect-only",
     "test:fail-fast": "python -m pytest -x",
+    "test:api": "npm --prefix api test",
+
     "lint": "npm run lint:python",
     "lint:python": "python -m ruff check .",
     "lint:python:fix": "python -m ruff check --fix .",
     "lint:python:diff": "python -m ruff check --diff .",
+
     "format:python": "python -m ruff format .",
     "format:python:check": "python -m ruff format --check .",
     "format:check": "npm run format:python:check",
+
     "typecheck:python": "python -m mypy .",
+
     "check:node": "node --version",
     "check:npm": "npm --version",
     "check:python:version": "python --version",
     "check:environment": "npm run check:node && npm run check:npm && npm run check:python:version",
+
     "check:dependencies": "npm ls --depth=0",
     "check:dependencies:python": "python -m pip check",
+
     "check:security": "npm audit --omit=dev && npm run check:security:python",
     "check:security:full": "npm audit && npm run check:security:python",
     "check:security:python": "python -m pip_audit",
+
     "check:quality": "npm run lint:python && npm run format:python:check",
+
     "ci": "npm run check:strict && npm run check:dependencies && npm run check:dependencies:python",
     "ci:security": "npm run check:security:full",
+
     "start:web": "node server.js",
     "start:api": "npm --prefix api start",
     "dev:api": "npm --prefix api run dev",
-    "test:api": "npm --prefix api test",
     "db:migrate": "npm --prefix api run db:migrate",
+
     "audit:repo": "python scripts/repository-audit.py",
     "verify:release": "python scripts/verify-release.py",
-    "check:security:repo": "python scripts/repository-audit.py --fail-on-secrets"
+    "check:security:repo": "python scripts/repository-audit.py --fail-on-secrets",
+
+    "lockfile:generate": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
+    "lockfile:check": "node -e \"const p=require('./package.json');const l=require('./package-lock.json');if(p.name!==l.name||p.version!==l.version||!l.packages)process.exit(1);console.log('Root lockfile metadata valid')\"",
+
+    "verify": "npm run check:syntax && npm run check:json && npm run check:dependencies"
   },
   "dependencies": {
     "compression": "^1.8.1",
     "cors": "^2.8.5",
-    "dotenv": "^18.0.9",
+    "dotenv": "^16.6.1",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
