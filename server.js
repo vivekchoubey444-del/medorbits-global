@@ -46,9 +46,23 @@ app.use(sanitizeRequest);
 app.use(apiVersion('v1'));
 
 // Static files
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
+app.get('/index.html', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use('/pages', express.static(path.join(__dirname, 'pages')));
+app.use('/data', express.static(path.join(__dirname, 'data')));
+app.use('/education', express.static(path.join(__dirname, 'education')));
+app.use('/career', express.static(path.join(__dirname, 'career')));
+app.use('/account', express.static(path.join(__dirname, 'account')));
+app.use('/support', express.static(path.join(__dirname, 'support')));
+app.use('/official-documents', express.static(path.join(__dirname, 'official-documents')));
+app.use('/api', require('./routes/enquiry'));
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -61,19 +75,25 @@ app.get('/health', (req, res) => {
 });
 
 // API Routes
-app.use('/api/auth', require('./modules/auth/routes'));
-app.use('/api/payments', require('./modules/payment/routes'));
-app.use('/api/subscriptions', require('./modules/subscription/routes'));
-app.use('/api/cart', require('./modules/cart/routes'));
-app.use('/api/wishlist', require('./modules/wishlist/routes'));
-app.use('/api/referral', require('./modules/referral/routes'));
-app.use('/api/notifications', require('./modules/notifications/routes'));
+function mountOptionalRoute(routePath, modulePath) {
+    try {
+        app.use(routePath, require(modulePath));
+    } catch (error) {
+        logger.warn(`Optional API route unavailable: ${routePath}`, {
+            error: error.message
+        });
+    }
+}
+
+mountOptionalRoute('/api/auth', './modules/auth/routes');
+mountOptionalRoute('/api/payments', './modules/payment/routes');
+mountOptionalRoute('/api/subscriptions', './modules/subscription/routes');
+mountOptionalRoute('/api/cart', './modules/cart/routes');
+mountOptionalRoute('/api/wishlist', './modules/wishlist/routes');
+mountOptionalRoute('/api/referral', './modules/referral/routes');
+mountOptionalRoute('/api/notifications', './modules/notifications/routes');
 
 // Frontend routes
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'index.html'));
-});
-
 app.get('/pages/:page', (req, res) => {
     const pageName = req.params.page.replace(/\.\./, '').replace(/\//g, '');
     const filePath = path.join(__dirname, 'pages', pageName + '.html');
@@ -82,6 +102,21 @@ app.get('/pages/:page', (req, res) => {
             res.status(404).json({ error: 'Page not found' });
         }
     });
+});
+
+const rootHtmlPages = new Set([
+    'index.html',
+    'notifications.html',
+    'official-document.html',
+    'offline.html'
+]);
+
+app.get('/:page.html', (req, res) => {
+    const pageName = `${req.params.page}.html`;
+    if (!rootHtmlPages.has(pageName)) {
+        return res.status(404).json({ error: 'Page not found' });
+    }
+    res.sendFile(path.join(__dirname, pageName));
 });
 
 // 404 handler
@@ -93,9 +128,15 @@ app.use(errorHandler);
 // Database connection and server start
 async function start() {
     try {
-        // Connect to database
-        await database.connect();
-        logger.info('Database connected');
+        // Database and external services are optional in static deployment mode.
+        try {
+            await database.connect();
+            logger.info('Database connected');
+        } catch (databaseError) {
+            logger.warn('Database unavailable; continuing in static/API mode', {
+                error: databaseError.message
+            });
+        }
 
         // Initialize email service
         await emailService.initialize();
@@ -113,7 +154,7 @@ async function start() {
         global.server = server;
     } catch (error) {
         logger.error('Failed to start server', { error: error.message });
-        process.exit(1);
+        throw error;
     }
 }
 

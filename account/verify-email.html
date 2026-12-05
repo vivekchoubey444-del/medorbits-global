@@ -1123,6 +1123,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/assets/css/global-enhancements.css">
 </head>
 
 <body>
@@ -1379,10 +1380,10 @@
               <div class="visual-column">
                 <div class="hero-visual">
                   <div class="visual-art">
-                    <!-- Optional local asset: /assets/images/account/email-verification.webp -->
+                    <!-- Optional local asset: /assets/images/placeholders/profile-placeholder.svg -->
                     <img
                       id="emailSecurityImage"
-                      src="/assets/images/account/email-verification.webp"
+                      src="/assets/images/placeholders/profile-placeholder.svg"
                       alt="Email verification illustration with a secure message and check mark"
                       width="320"
                       height="320"
@@ -2188,5 +2189,6 @@
 <script>
 (()=>{const token=new URLSearchParams(location.search).get('token');if(!token)return;fetch('/api/auth/verify-email',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({token})}).then(async r=>({ok:r.ok,data:await r.json()})).then(({ok,data})=>{const target=document.querySelector('[role="status"],.status,#verificationStatus,#status');if(target)target.textContent=ok?(data.message||'Email verified. You can sign in.'):(data.error?.message||'Verification failed. Request a new link.');}).catch(()=>{});})();
 </script>
+  <script src="/assets/js/global-enhancements.js" defer></script>
 </body>
 </html>

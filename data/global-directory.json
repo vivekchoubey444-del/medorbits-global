@@ -1,0 +1,28 @@
+{
+  "updatedAt": "2026-12-05",
+  "disclaimer": "Institution, course, fee, eligibility and vacancy information can change. Verify details with the official institution or authority before applying.",
+  "colleges": [
+    {"name":"All India Institute of Medical Sciences, New Delhi","country":"India","city":"New Delhi","area":"Medical","courses":["MBBS","MD/MS","DM/MCh"],"source":"https://www.aiims.edu/","sourceLabel":"Official AIIMS website"},
+    {"name":"University of Oxford","country":"United Kingdom","city":"Oxford","area":"Medicine and Sciences","courses":["Medicine","Biomedical Sciences","Public Health"],"source":"https://www.ox.ac.uk/","sourceLabel":"Official University of Oxford website"},
+    {"name":"University of Toronto","country":"Canada","city":"Toronto","area":"Health and Sciences","courses":["MD","Biomedical Engineering","Public Health"],"source":"https://www.utoronto.ca/","sourceLabel":"Official University of Toronto website"},
+    {"name":"University of Melbourne","country":"Australia","city":"Melbourne","area":"Health and Sciences","courses":["Doctor of Medicine","Nursing","Biomedicine"],"source":"https://www.unimelb.edu.au/","sourceLabel":"Official University of Melbourne website"},
+    {"name":"Harvard University","country":"United States","city":"Cambridge","area":"Medicine and Sciences","courses":["Medical Sciences","Public Health","Life Sciences"],"source":"https://www.harvard.edu/","sourceLabel":"Official Harvard University website"},
+    {"name":"Maastricht University","country":"Netherlands","city":"Maastricht","area":"Health and Sciences","courses":["Medicine","Biomedical Sciences","Global Health"],"source":"https://www.maastrichtuniversity.nl/","sourceLabel":"Official Maastricht University website"}
+  ],
+  "courses": [
+    {"name":"MBBS","level":"Undergraduate","field":"Medical","requirements":"High secondary education, eligibility examination and official counselling rules","source":"https://www.nmc.org.in/","sourceLabel":"National Medical Commission"},
+    {"name":"BDS","level":"Undergraduate","field":"Dental","requirements":"High secondary education and applicable entrance/counselling rules","source":"https://dciindia.gov.in/","sourceLabel":"Dental Council of India"},
+    {"name":"BSc Nursing","level":"Undergraduate","field":"Nursing","requirements":"High secondary science education and institution-specific admission criteria","source":"https://www.indiannursingcouncil.org/","sourceLabel":"Indian Nursing Council"},
+    {"name":"BTech","level":"Undergraduate","field":"Engineering","requirements":"High secondary mathematics/physics and applicable examination or merit process","source":"https://www.aicte-india.org/","sourceLabel":"All India Council for Technical Education"},
+    {"name":"LLB","level":"Undergraduate","field":"Law","requirements":"Senior secondary qualification and institution or entrance examination rules","source":"https://www.bci.gov.in/","sourceLabel":"Bar Council of India"},
+    {"name":"MBA","level":"Postgraduate","field":"Management","requirements":"Bachelor degree and institution-specific entrance or selection process","source":"https://www.aicte-india.org/","sourceLabel":"All India Council for Technical Education"}
+  ],
+  "jobs": [
+    {"title":"Medical Officer","sector":"Healthcare","requirements":"Recognised medical degree and applicable registration","region":"India","source":"https://www.nmc.org.in/","sourceLabel":"Official medical authority"},
+    {"title":"Registered Nurse","sector":"Healthcare","requirements":"Nursing qualification and applicable nursing council registration","region":"Global","source":"https://www.indiannursingcouncil.org/","sourceLabel":"Official nursing council"},
+    {"title":"Clinical Research Associate","sector":"Healthcare / Research","requirements":"Life-science or health qualification plus sponsor-specific experience","region":"Global","source":"https://ctri.nic.in/","sourceLabel":"Clinical Trials Registry India"},
+    {"title":"Software Engineer","sector":"Technology","requirements":"Computer science or relevant technical education plus required skills","region":"Global","source":"https://www.aicte-india.org/","sourceLabel":"Technical education resource"},
+    {"title":"Graduate Engineer Trainee","sector":"Engineering","requirements":"Recognised engineering degree and employer-specific eligibility","region":"India","source":"https://www.aicte-india.org/","sourceLabel":"Technical education resource"},
+    {"title":"Management Trainee","sector":"Business","requirements":"Relevant degree and employer-specific selection process","region":"Global","source":"https://www.aicte-india.org/","sourceLabel":"Management education resource"}
+  ]
+}
