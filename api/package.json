@@ -1,19 +1,34 @@
+
 {
   "name": "medorbits-api",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
-  "description": "MedOrbits authenticated API and payment integration foundation",
+  "description": "MedOrbits secure authenticated API, PostgreSQL database and Razorpay payment integration",
   "main": "app.js",
   "type": "commonjs",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.0.0",
+    "npm": ">=10.8.2"
   },
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
+
     "db:migrate": "node scripts/migrate.js",
+
+    "check": "node --check app.js && node --check routes/auth.js && node --check routes/payments.js && node --check services/auth-service.js && node --check services/payment-service.js",
+
     "test": "node --test tests/*.test.js",
-    "check": "node --check app.js && node --check routes/auth.js && node --check routes/payments.js && node --check services/auth-service.js && node --check services/payment-service.js"
+    "test:watch": "node --test --watch tests/*.test.js",
+
+    "audit": "npm audit",
+    "audit:production": "npm audit --omit=dev",
+
+    "validate:json": "node tools/validate-json-schema.js",
+    "validate:repository": "python tools/validate_repository.py --strict",
+    "validate:workflows": "python tools/validate_workflows.py --strict",
+
+    "verify": "npm run check && npm test && npm run audit:production"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -26,5 +41,15 @@
     "nodemailer": "^7.0.3",
     "pg": "^8.16.3",
     "razorpay": "^2.9.6"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "supertest": "^7.1.4"
+  }
+}
+{
+  "scripts": {
+    "db:migrate": "node scripts/migrate.js",
+    "db:migrate:check": "node --check scripts/migrate.js"
   }
 }

@@ -3,15 +3,12 @@
 
 /**
  * =============================================================================
- * MedOrbits -- PostgreSQL Background Worker
+ * MedOrbits - PostgreSQL Background Worker
  * File: /api/worker.js
- * Version: 3.0.0
+ * Version: 3.1.0
  *
- * Runtime:
- *   Node.js >= 22
- *
- * Dependencies:
- *   pg
+ * Runtime: Node.js >= 22
+ * Dependency: pg
  *
  * Supported job types:
  *   email.send
@@ -40,19 +37,18 @@
  * Delivery:
  *   At-least-once execution.
  *
- * Important:
- *   Handlers must be idempotent. A handler may execute more than once
- *   following process crashes, lease expiry, or network failures.
- *
  * Production:
- *   Apply versioned migrations before starting the worker.
- *   Set WORKER_SKIP_SCHEMA_INIT=true in production.
+ *   Apply versioned database migrations before startup.
+ *   Set WORKER_SKIP_SCHEMA_INIT=true.
  *
+ * Handlers must be idempotent and must respect AbortSignal.
+ * Never assume exactly-once external execution.
  * =============================================================================
  */
 
 const os = require('node:os');
 const path = require('node:path');
+const fs = require('node:fs');
 const crypto = require('node:crypto');
 
 const { Pool } = require('pg');
@@ -81,8 +77,9 @@ const SUPPORTED_TYPE_SET = new Set(SUPPORTED_TYPES);
 const PERMANENT_JOB_ERROR = 'PERMANENT_JOB_ERROR';
 
 const MAX_RESULT_BYTES = 1024 * 1024;
-
+const MAX_PAYLOAD_BYTES = 1024 * 1024;
 const MAX_STORED_ERROR_LENGTH = 1000;
+const MAX_HANDLER_MODULE_PATH_LENGTH = 500;
 
 // =============================================================================
 // ENVIRONMENT VALIDATION
@@ -97,7 +94,7 @@ function readInteger(name, fallback, min, max) {
 
     if (!/^\d+$/.test(raw.trim())) {
         throw new Error(
-            `${name} must be an integer between ${min} and ${max}.`
+            `${name} must be an integer between ${min} and ${max}.`,
         );
     }
 
@@ -109,7 +106,7 @@ function readInteger(name, fallback, min, max) {
         value > max
     ) {
         throw new Error(
-            `${name} must be an integer between ${min} and ${max}.`
+            `${name} must be an integer between ${min} and ${max}.`,
         );
     }
 
@@ -141,7 +138,7 @@ function readWorkerName() {
         !/^[a-zA-Z0-9._:-]+$/.test(value)
     ) {
         throw new Error(
-            'WORKER_NAME must contain only letters, numbers, dots, underscores, colons or hyphens and be at most 255 characters.'
+            'WORKER_NAME contains invalid characters or exceeds 255 characters.',
         );
     }
 
@@ -155,56 +152,56 @@ const CONFIG = Object.freeze({
         'WORKER_CONCURRENCY',
         3,
         1,
-        50
+        50,
     ),
 
     pollIntervalMs: readInteger(
         'WORKER_POLL_INTERVAL_MS',
         2000,
         250,
-        60000
+        60000,
     ),
 
     maxAttempts: readInteger(
         'WORKER_MAX_ATTEMPTS',
         5,
         1,
-        50
+        50,
     ),
 
     retryBaseMs: readInteger(
         'WORKER_RETRY_BASE_MS',
         1000,
         100,
-        3600000
+        3600000,
     ),
 
     retryMaxMs: readInteger(
         'WORKER_RETRY_MAX_MS',
         3600000,
         1000,
-        86400000
+        86400000,
     ),
 
     staleJobMs: readInteger(
         'WORKER_STALE_JOB_MS',
         300000,
         10000,
-        86400000
+        86400000,
     ),
 
     heartbeatMs: readInteger(
         'WORKER_HEARTBEAT_MS',
         30000,
         1000,
-        3600000
+        3600000,
     ),
 
     shutdownTimeoutMs: readInteger(
         'WORKER_SHUTDOWN_TIMEOUT_MS',
         30000,
         1000,
-        300000
+        300000,
     ),
 
     databaseUrl: process.env.DATABASE_URL?.trim() || '',
@@ -214,25 +211,66 @@ const CONFIG = Object.freeze({
 
     skipSchemaInit: readBoolean(
         'WORKER_SKIP_SCHEMA_INIT',
-        false
+        false,
     ),
 
     databaseSsl: readBoolean(
         'DATABASE_SSL',
-        false
+        false,
     ),
 });
 
 if (CONFIG.heartbeatMs * 2 >= CONFIG.staleJobMs) {
     throw new Error(
-        'WORKER_STALE_JOB_MS must be greater than twice WORKER_HEARTBEAT_MS.'
+        'WORKER_STALE_JOB_MS must be greater than twice WORKER_HEARTBEAT_MS.',
     );
 }
 
 if (CONFIG.retryBaseMs > CONFIG.retryMaxMs) {
     throw new Error(
-        'WORKER_RETRY_BASE_MS cannot exceed WORKER_RETRY_MAX_MS.'
+        'WORKER_RETRY_BASE_MS cannot exceed WORKER_RETRY_MAX_MS.',
     );
+}
+
+if (CONFIG.databaseUrl && !/^postgres(?:ql)?:\/\//i.test(CONFIG.databaseUrl)) {
+    throw new Error(
+        'DATABASE_URL must be a PostgreSQL connection URL.',
+    );
+}
+
+// =============================================================================
+// LOGGING
+// =============================================================================
+
+function safeError(error) {
+    return {
+        name: String(error?.name || 'Error').slice(0, 100),
+        code:
+            typeof error?.code === 'string'
+                ? error.code.slice(0, 100)
+                : undefined,
+    };
+}
+
+function log(level, event, details = {}) {
+    const record = {
+        timestamp: new Date().toISOString(),
+        level,
+        service: 'medorbits-worker',
+        worker: CONFIG.workerName,
+        event,
+        ...details,
+    };
+
+    const output = JSON.stringify(record);
+
+    if (level === 'error') {
+        console.error(output);
+    } else if (level === 'warn') {
+        console.warn(output);
+    } else {
+        console.log(output);
+    }
 }
 
 // =============================================================================
@@ -280,6 +318,9 @@ let loopPromise = null;
 let heartbeatTimer = null;
 let recoveryTimer = null;
 
+let heartbeatRunning = false;
+let recoveryRunning = false;
+
 const activeTasks = new Set();
 const activeJobs = new Map();
 
@@ -288,50 +329,12 @@ const rootAbortController = new AbortController();
 let jobHandlers = new Map();
 
 // =============================================================================
-// LOGGING
-// =============================================================================
-
-function log(level, event, details = {}) {
-    const record = {
-        timestamp: new Date().toISOString(),
-        level,
-        service: 'medorbits-worker',
-        worker: CONFIG.workerName,
-        event,
-        ...details,
-    };
-
-    const output = JSON.stringify(record);
-
-    if (level === 'error') {
-        console.error(output);
-    } else if (level === 'warn') {
-        console.warn(output);
-    } else {
-        console.log(output);
-    }
-}
-
-function safeError(error) {
-    return {
-        name: String(error?.name || 'Error').slice(0, 100),
-
-        code:
-            typeof error?.code === 'string'
-                ? error.code.slice(0, 100)
-                : undefined,
-    };
-}
-
-// =============================================================================
 // ERROR CLASSIFICATION
 // =============================================================================
 
 function createPermanentError(message) {
     const error = new Error(message);
-
     error.code = PERMANENT_JOB_ERROR;
-
     return error;
 }
 
@@ -346,22 +349,22 @@ function isPermanentError(error) {
 function retryDelay(attempt) {
     const exponent = Math.min(
         Math.max(attempt - 1, 0),
-        30
+        30,
     );
 
     const exponential = Math.min(
         CONFIG.retryBaseMs * (2 ** exponent),
-        CONFIG.retryMaxMs
+        CONFIG.retryMaxMs,
     );
 
     const jitter = Math.floor(
         Math.random() *
-        Math.min(exponential * 0.2, 5000)
+        Math.min(exponential * 0.2, 5000),
     );
 
     return Math.min(
         exponential + jitter,
-        CONFIG.retryMaxMs
+        CONFIG.retryMaxMs,
     );
 }
 
@@ -377,7 +380,6 @@ function sleep(ms, signal) {
         }
 
         let settled = false;
-
         let timer;
 
         const finish = () => {
@@ -387,10 +389,7 @@ function sleep(ms, signal) {
 
             clearTimeout(timer);
 
-            signal?.removeEventListener(
-                'abort',
-                finish
-            );
+            signal?.removeEventListener('abort', finish);
 
             resolve();
         };
@@ -400,7 +399,7 @@ function sleep(ms, signal) {
         signal?.addEventListener(
             'abort',
             finish,
-            { once: true }
+            { once: true },
         );
     });
 }
@@ -412,7 +411,7 @@ function assertJsonObject(value, name) {
         Array.isArray(value)
     ) {
         throw new TypeError(
-            `${name} must be a JSON object.`
+            `${name} must be a JSON object.`,
         );
     }
 }
@@ -424,22 +423,21 @@ function serializeJson(value, name, maxBytes) {
         serialized = JSON.stringify(value);
     } catch {
         throw createPermanentError(
-            `${name} is not JSON serializable.`
+            `${name} is not JSON serializable.`,
         );
     }
 
     if (serialized === undefined) {
         throw createPermanentError(
-            `${name} cannot be serialized.`
+            `${name} cannot be serialized.`,
         );
     }
 
     if (
-        Buffer.byteLength(serialized, 'utf8') >
-        maxBytes
+        Buffer.byteLength(serialized, 'utf8') > maxBytes
     ) {
         throw createPermanentError(
-            `${name} exceeds the permitted storage size.`
+            `${name} exceeds the permitted storage size.`,
         );
     }
 
@@ -451,36 +449,40 @@ function serializeJson(value, name, maxBytes) {
 // =============================================================================
 
 /**
- * Configure actual business handlers before starting the worker.
+ * Handler module exports:
  *
- * Expected dependencies:
- *   sendEmail
- *   createNotification
- *   processApplication
- *   processDocument
- *   deliverWebhook
+ * module.exports = {
+ *     sendEmail,
+ *     createNotification,
+ *     processApplication,
+ *     processDocument,
+ *     deliverWebhook
+ * };
  *
- * Each handler receives:
- *   handler(payload, {
- *       jobId,
- *       attempt,
- *       workerName,
- *       signal
- *   })
+ * Handler signature:
  *
- * Do not register placeholder handlers in production.
+ * async function handler(payload, context) {
+ *     const {
+ *         jobId,
+ *         attempt,
+ *         workerName,
+ *         signal
+ *     } = context;
+ *
+ *     // Check signal.aborted before important operations.
+ * }
  */
 
 function configureJobHandlers(dependencies = {}) {
-    if (started || activeJobs.size > 0) {
+    if (started || stopping || activeJobs.size > 0) {
         throw new Error(
-            'Configure job handlers before starting the worker.'
+            'Configure job handlers before starting the worker.',
         );
     }
 
     assertJsonObject(
         dependencies,
-        'Handler dependencies'
+        'Handler dependencies',
     );
 
     const definitions = {
@@ -506,7 +508,7 @@ function configureJobHandlers(dependencies = {}) {
 
         if (typeof handler !== 'function') {
             throw new TypeError(
-                `Handler for ${type} must be a function.`
+                `Handler for ${type} must be a function.`,
             );
         }
 
@@ -517,33 +519,80 @@ function configureJobHandlers(dependencies = {}) {
 }
 
 /**
- * Load the real handler module specified by the environment.
+ * Handler module paths must resolve inside /api.
+ * Symlinked handler files are rejected.
  */
 
-function loadJobHandlers() {
+function resolveHandlerModule() {
     if (!CONFIG.handlersModule) {
         throw new Error(
-            'WORKER_HANDLERS_MODULE is required.'
+            'WORKER_HANDLERS_MODULE is required.',
         );
     }
 
-    const resolvedPath = path.resolve(
-        process.cwd(),
-        CONFIG.handlersModule
+    if (
+        CONFIG.handlersModule.length >
+        MAX_HANDLER_MODULE_PATH_LENGTH
+    ) {
+        throw new Error(
+            'WORKER_HANDLERS_MODULE path is too long.',
+        );
+    }
+
+    const apiRoot = fs.realpathSync(__dirname);
+
+    const candidate = path.resolve(
+        apiRoot,
+        CONFIG.handlersModule,
     );
+
+    const relative = path.relative(apiRoot, candidate);
+
+    if (
+        relative === '' ||
+        relative === '..' ||
+        relative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relative)
+    ) {
+        throw new Error(
+            'WORKER_HANDLERS_MODULE must resolve to a file inside the API directory.',
+        );
+    }
+
+    const stat = fs.lstatSync(candidate);
+
+    if (!stat.isFile() || stat.isSymbolicLink()) {
+        throw new Error(
+            'WORKER_HANDLERS_MODULE must be a regular, non-symlink file.',
+        );
+    }
+
+    const realPath = fs.realpathSync(candidate);
+
+    if (realPath !== candidate) {
+        throw new Error(
+            'WORKER_HANDLERS_MODULE resolves through an unexpected filesystem path.',
+        );
+    }
+
+    return candidate;
+}
+
+function loadJobHandlers() {
+    const resolvedPath = resolveHandlerModule();
 
     const dependencies = require(resolvedPath);
 
     assertJsonObject(
         dependencies,
-        'Worker handler module exports'
+        'Worker handler module exports',
     );
 
     configureJobHandlers(dependencies);
 
     if (jobHandlers.size === 0) {
         throw new Error(
-            'No real worker handlers were registered.'
+            'No real worker handlers were registered.',
         );
     }
 
@@ -560,8 +609,8 @@ function loadJobHandlers() {
 /**
  * Development-only schema initializer.
  *
- * Production must use a versioned database migration.
- * Set WORKER_SKIP_SCHEMA_INIT=true after applying the migration.
+ * Production must use versioned migrations.
+ * Set WORKER_SKIP_SCHEMA_INIT=true in production.
  */
 
 async function initializeSchema() {
@@ -585,8 +634,7 @@ async function initializeSchema() {
 
             attempts INTEGER NOT NULL DEFAULT 0,
 
-            max_attempts INTEGER NOT NULL
-                DEFAULT ${CONFIG.maxAttempts},
+            max_attempts INTEGER NOT NULL DEFAULT 5,
 
             available_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -644,10 +692,7 @@ async function initializeSchema() {
 
     await pool.query(`
         CREATE INDEX IF NOT EXISTS worker_jobs_pending_idx
-        ON worker_jobs (
-            available_at,
-            created_at
-        )
+        ON worker_jobs (available_at, created_at)
         WHERE status = 'pending';
     `);
 
@@ -667,7 +712,7 @@ async function initializeSchema() {
 // =============================================================================
 
 async function claimJob() {
-    if (stopping || !schemaReady) {
+    if (stopping || !schemaReady || poolClosed) {
         return null;
     }
 
@@ -677,7 +722,6 @@ async function claimJob() {
 
     try {
         await client.query('BEGIN');
-
         transactionOpen = true;
 
         const selected = await client.query(
@@ -691,19 +735,16 @@ async function claimJob() {
                 LIMIT 1
                 FOR UPDATE SKIP LOCKED;
             `,
-            [STATUS.PENDING]
+            [STATUS.PENDING],
         );
 
         if (selected.rowCount === 0) {
             await client.query('COMMIT');
-
             transactionOpen = false;
-
             return null;
         }
 
         const id = selected.rows[0].id;
-
         const leaseToken = crypto.randomUUID();
 
         const claimed = await client.query(
@@ -734,17 +775,16 @@ async function claimJob() {
                 leaseToken,
                 id,
                 STATUS.PENDING,
-            ]
+            ],
         );
 
         if (claimed.rowCount !== 1) {
             throw new Error(
-                'Atomic job claim did not update exactly one row.'
+                'Atomic job claim did not update exactly one row.',
             );
         }
 
         await client.query('COMMIT');
-
         transactionOpen = false;
 
         return claimed.rows[0];
@@ -760,63 +800,90 @@ async function claimJob() {
 }
 
 // =============================================================================
-// HEARTBEAT AND LEASE RENEWAL
+// LEASE RENEWAL
 // =============================================================================
 
-async function renewLeases() {
-    if (stopping || activeJobs.size === 0) {
+async function renewOneLease(active) {
+    if (
+        stopping ||
+        active.controller.signal.aborted ||
+        poolClosed
+    ) {
         return;
     }
 
-    const jobs = [...activeJobs.values()];
+    try {
+        const result = await pool.query(
+            `
+                UPDATE worker_jobs
+                SET
+                    locked_at = NOW(),
+                    updated_at = NOW()
+                WHERE id = $1
+                  AND status = $2
+                  AND locked_by = $3
+                  AND lease_token = $4;
+            `,
+            [
+                active.job.id,
+                STATUS.PROCESSING,
+                CONFIG.workerName,
+                active.job.lease_token,
+            ],
+        );
 
-    await Promise.allSettled(
-        jobs.map(async (active) => {
-            if (
-                stopping ||
-                active.controller.signal.aborted
-            ) {
-                return;
-            }
+        if (result.rowCount !== 1) {
+            active.leaseLost = true;
 
-            try {
-                const result = await pool.query(
-                    `
-                        UPDATE worker_jobs
-                        SET
-                            locked_at = NOW(),
-                            updated_at = NOW()
-                        WHERE id = $1
-                          AND status = $2
-                          AND locked_by = $3
-                          AND lease_token = $4;
-                    `,
-                    [
-                        active.job.id,
-                        STATUS.PROCESSING,
-                        CONFIG.workerName,
-                        active.job.lease_token,
-                    ]
-                );
+            active.controller.abort(
+                new Error('Job lease ownership was lost.'),
+            );
 
-                if (result.rowCount !== 1) {
-                    active.controller.abort(
-                        new Error('Job lease lost.')
-                    );
+            log('warn', 'job.lease_lost', {
+                jobId: active.job.id,
+                jobType: active.job.type,
+            });
+        }
+    } catch (error) {
+        /*
+         * A renewal failure means lease ownership cannot be confirmed.
+         * Stop the handler to avoid continuing work without a valid lease.
+         * The job will be recovered after its lease expires.
+         */
+        active.leaseLost = true;
 
-                    log('warn', 'job.lease_lost', {
-                        jobId: active.job.id,
-                        jobType: active.job.type,
-                    });
-                }
-            } catch (error) {
-                log('error', 'job.lease_renewal_failed', {
-                    jobId: active.job.id,
-                    error: safeError(error),
-                });
-            }
-        })
-    );
+        active.controller.abort(
+            new Error('Unable to confirm job lease ownership.'),
+        );
+
+        log('error', 'job.lease_renewal_failed', {
+            jobId: active.job.id,
+            error: safeError(error),
+        });
+    }
+}
+
+async function renewLeases() {
+    if (
+        stopping ||
+        activeJobs.size === 0 ||
+        heartbeatRunning ||
+        poolClosed
+    ) {
+        return;
+    }
+
+    heartbeatRunning = true;
+
+    try {
+        const jobs = [...activeJobs.values()];
+
+        await Promise.allSettled(
+            jobs.map(renewOneLease),
+        );
+    } finally {
+        heartbeatRunning = false;
+    }
 }
 
 // =============================================================================
@@ -824,60 +891,68 @@ async function renewLeases() {
 // =============================================================================
 
 async function recoverStaleJobs() {
-    if (stopping) return;
+    if (stopping || poolClosed || recoveryRunning) {
+        return;
+    }
 
-    const result = await pool.query(
-        `
-            WITH stale AS (
-                SELECT id
-                FROM worker_jobs
-                WHERE status = $1
-                  AND locked_at < NOW() -
-                    ($2 * INTERVAL '1 millisecond')
-                ORDER BY locked_at ASC
-                LIMIT 100
-                FOR UPDATE SKIP LOCKED
-            )
-            UPDATE worker_jobs AS job
-            SET
-                status = CASE
-                    WHEN job.attempts >= job.max_attempts
-                        THEN $3
-                    ELSE $4
-                END,
+    recoveryRunning = true;
 
-                available_at = CASE
-                    WHEN job.attempts >= job.max_attempts
-                        THEN job.available_at
-                    ELSE NOW()
-                END,
+    try {
+        const result = await pool.query(
+            `
+                WITH stale AS (
+                    SELECT id
+                    FROM worker_jobs
+                    WHERE status = $1
+                      AND locked_at < NOW() -
+                        ($2 * INTERVAL '1 millisecond')
+                    ORDER BY locked_at ASC
+                    LIMIT 100
+                    FOR UPDATE SKIP LOCKED
+                )
+                UPDATE worker_jobs AS job
+                SET
+                    status = CASE
+                        WHEN job.attempts >= job.max_attempts
+                            THEN $3
+                        ELSE $4
+                    END,
 
-                locked_at = NULL,
-                locked_by = NULL,
-                lease_token = NULL,
+                    available_at = CASE
+                        WHEN job.attempts >= job.max_attempts
+                            THEN job.available_at
+                        ELSE NOW()
+                    END,
 
-                last_error = 'Worker lease expired; execution may have been interrupted',
+                    locked_at = NULL,
+                    locked_by = NULL,
+                    lease_token = NULL,
 
-                updated_at = NOW()
+                    last_error = 'Worker lease expired; execution may have been interrupted',
 
-            FROM stale
+                    updated_at = NOW()
 
-            WHERE job.id = stale.id
+                FROM stale
 
-            RETURNING job.id, job.status;
-        `,
-        [
-            STATUS.PROCESSING,
-            CONFIG.staleJobMs,
-            STATUS.FAILED,
-            STATUS.PENDING,
-        ]
-    );
+                WHERE job.id = stale.id
 
-    if (result.rowCount > 0) {
-        log('warn', 'jobs.recovered', {
-            count: result.rowCount,
-        });
+                RETURNING job.id, job.status;
+            `,
+            [
+                STATUS.PROCESSING,
+                CONFIG.staleJobMs,
+                STATUS.FAILED,
+                STATUS.PENDING,
+            ],
+        );
+
+        if (result.rowCount > 0) {
+            log('warn', 'jobs.recovered', {
+                count: result.rowCount,
+            });
+        }
+    } finally {
+        recoveryRunning = false;
     }
 }
 
@@ -889,7 +964,7 @@ async function markCompleted(job, result) {
     const serialized = serializeJson(
         result ?? null,
         'Handler result',
-        MAX_RESULT_BYTES
+        MAX_RESULT_BYTES,
     );
 
     const updated = await pool.query(
@@ -916,12 +991,12 @@ async function markCompleted(job, result) {
             STATUS.PROCESSING,
             CONFIG.workerName,
             job.lease_token,
-        ]
+        ],
     );
 
     if (updated.rowCount !== 1) {
         throw new Error(
-            'Completion rejected because the worker no longer owns the job lease.'
+            'Completion rejected because the worker no longer owns the job lease.',
         );
     }
 }
@@ -983,7 +1058,7 @@ async function markFailed(job, error) {
             STATUS.PROCESSING,
             CONFIG.workerName,
             job.lease_token,
-        ]
+        ],
     );
 
     if (updated.rowCount !== 1) {
@@ -1017,6 +1092,7 @@ async function processJob(job) {
     const active = {
         job,
         controller,
+        leaseLost: false,
     };
 
     activeJobs.set(job.lease_token, active);
@@ -1030,7 +1106,7 @@ async function processJob(job) {
     try {
         if (!SUPPORTED_TYPE_SET.has(job.type)) {
             throw createPermanentError(
-                'Unsupported job type.'
+                'Unsupported job type.',
             );
         }
 
@@ -1038,14 +1114,24 @@ async function processJob(job) {
 
         if (!handler) {
             throw createPermanentError(
-                `No handler configured for ${job.type}.`
+                `No handler configured for ${job.type}.`,
             );
         }
 
         assertJsonObject(
             job.payload,
-            'Job payload'
+            'Job payload',
         );
+
+        serializeJson(
+            job.payload,
+            'Job payload',
+            MAX_PAYLOAD_BYTES,
+        );
+
+        if (stopping || controller.signal.aborted) {
+            throw new Error('Worker is shutting down.');
+        }
 
         const result = await handler(job.payload, {
             jobId: job.id,
@@ -1054,9 +1140,13 @@ async function processJob(job) {
             signal: controller.signal,
         });
 
-        if (controller.signal.aborted) {
+        if (
+            stopping ||
+            controller.signal.aborted ||
+            active.leaseLost
+        ) {
             throw new Error(
-                'Job execution was aborted or its lease was lost.'
+                'Job execution was interrupted or its lease was lost.',
             );
         }
 
@@ -1068,7 +1158,16 @@ async function processJob(job) {
             durationMs: Date.now() - startedAt,
         });
     } catch (error) {
-        if (stopping || controller.signal.aborted) {
+        /*
+         * Do not modify the database record if shutdown or lease loss
+         * has interrupted execution. The lease recovery process will
+         * safely requeue it after expiration.
+         */
+        if (
+            stopping ||
+            controller.signal.aborted ||
+            active.leaseLost
+        ) {
             log('warn', 'job.execution_interrupted', {
                 jobId: job.id,
                 jobType: job.type,
@@ -1096,7 +1195,7 @@ async function processJob(job) {
 // =============================================================================
 
 async function runOneJob() {
-    if (stopping || !schemaReady) {
+    if (stopping || !schemaReady || poolClosed) {
         return false;
     }
 
@@ -1164,7 +1263,7 @@ async function workerLoop() {
         if (!stopping && !claimedAny) {
             await sleep(
                 CONFIG.pollIntervalMs,
-                rootAbortController.signal
+                rootAbortController.signal,
             );
         }
     }
@@ -1179,25 +1278,31 @@ async function workerLoop() {
 async function startWorker() {
     if (started) {
         throw new Error(
-            'Worker has already been started.'
+            'Worker has already been started.',
         );
     }
 
     if (stopping) {
         throw new Error(
-            'Worker cannot start after shutdown begins.'
+            'Worker cannot start after shutdown begins.',
+        );
+    }
+
+    if (poolClosed) {
+        throw new Error(
+            'Worker database pool is already closed.',
         );
     }
 
     if (!CONFIG.databaseUrl) {
         throw new Error(
-            'DATABASE_URL is required.'
+            'DATABASE_URL is required.',
         );
     }
 
     if (jobHandlers.size === 0) {
         throw new Error(
-            'At least one real job handler must be registered before startup.'
+            'At least one real job handler must be registered before startup.',
         );
     }
 
@@ -1228,7 +1333,7 @@ async function startWorker() {
             });
         }, Math.max(
             10000,
-            Math.floor(CONFIG.staleJobMs / 2)
+            Math.floor(CONFIG.staleJobMs / 2),
         ));
 
         heartbeatTimer.unref?.();
@@ -1239,7 +1344,6 @@ async function startWorker() {
         await loopPromise;
     } catch (error) {
         started = false;
-
         throw error;
     }
 }
@@ -1247,6 +1351,30 @@ async function startWorker() {
 // =============================================================================
 // GRACEFUL SHUTDOWN
 // =============================================================================
+
+async function waitForActiveTasks(deadline) {
+    while (
+        activeTasks.size > 0 &&
+        Date.now() < deadline
+    ) {
+        const remaining = deadline - Date.now();
+
+        await Promise.race([
+            Promise.allSettled([...activeTasks]),
+            sleep(Math.min(remaining, 250)),
+        ]);
+    }
+
+    return activeTasks.size === 0;
+}
+
+async function closePool() {
+    if (poolClosed) return;
+
+    poolClosed = true;
+
+    await pool.end();
+}
 
 async function shutdown(signal = 'shutdown') {
     if (shutdownPromise) {
@@ -1263,57 +1391,70 @@ async function shutdown(signal = 'shutdown') {
 
         if (heartbeatTimer) {
             clearInterval(heartbeatTimer);
+            heartbeatTimer = null;
         }
 
         if (recoveryTimer) {
             clearInterval(recoveryTimer);
+            recoveryTimer = null;
         }
 
-        heartbeatTimer = null;
-        recoveryTimer = null;
-
+        /*
+         * Stop the polling loop, but allow current handlers to finish
+         * while their leases continue to be renewed.
+         */
         rootAbortController.abort();
-
-        for (const active of activeJobs.values()) {
-            active.controller.abort(
-                new Error('Worker is shutting down.')
-            );
-        }
 
         const deadline =
             Date.now() + CONFIG.shutdownTimeoutMs;
 
-        while (
-            activeTasks.size > 0 &&
-            Date.now() < deadline
-        ) {
-            await Promise.race([
-                Promise.allSettled([...activeTasks]),
-                sleep(100),
-            ]);
-        }
+        const completed = await waitForActiveTasks(deadline);
 
-        if (activeTasks.size > 0) {
-            log('error', 'worker.shutdown_timeout', {
+        if (!completed) {
+            log('warn', 'worker.shutdown_grace_period_expired', {
                 activeJobs: activeTasks.size,
             });
 
-            process.exitCode = 1;
+            /*
+             * Ask handlers to stop. A handler that ignores AbortSignal
+             * may continue executing; it must not assume its lease remains
+             * valid and must be idempotent.
+             */
+            for (const active of activeJobs.values()) {
+                active.controller.abort(
+                    new Error('Worker shutdown deadline reached.'),
+                );
+            }
 
-            return;
+            process.exitCode = 1;
         }
 
         if (loopPromise) {
-            await loopPromise.catch(() => {});
+            await loopPromise.catch((error) => {
+                log('error', 'worker.loop_shutdown_failed', {
+                    error: safeError(error),
+                });
+            });
         }
 
-        if (!poolClosed) {
-            await pool.end();
-
-            poolClosed = true;
+        /*
+         * If a handler ignores cancellation, do not claim a clean
+         * shutdown. Closing the pool prevents further database access
+         * by this worker process.
+         */
+        if (activeTasks.size > 0) {
+            log('error', 'worker.shutdown_incomplete', {
+                activeJobs: activeTasks.size,
+            });
         }
 
-        log('info', 'worker.stopped');
+        await closePool();
+
+        if (activeTasks.size === 0) {
+            log('info', 'worker.stopped');
+        } else {
+            log('error', 'worker.stopped_with_unfinished_handlers');
+        }
     })();
 
     return shutdownPromise;
@@ -1323,15 +1464,29 @@ async function shutdown(signal = 'shutdown') {
 // PROCESS SIGNAL HANDLERS
 // =============================================================================
 
+let signalHandlersInstalled = false;
+
 function installSignalHandlers() {
+    if (signalHandlersInstalled) return;
+
+    signalHandlersInstalled = true;
+
     process.once('SIGTERM', () => {
-        shutdown('SIGTERM').catch(() => {
+        shutdown('SIGTERM').catch((error) => {
+            log('error', 'worker.sigterm_shutdown_failed', {
+                error: safeError(error),
+            });
+
             process.exitCode = 1;
         });
     });
 
     process.once('SIGINT', () => {
-        shutdown('SIGINT').catch(() => {
+        shutdown('SIGINT').catch((error) => {
+            log('error', 'worker.sigint_shutdown_failed', {
+                error: safeError(error),
+            });
+
             process.exitCode = 1;
         });
     });

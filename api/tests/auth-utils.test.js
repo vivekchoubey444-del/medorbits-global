@@ -1,17 +1,147 @@
+
 'use strict';
-const test=require('node:test'); const assert=require('node:assert/strict');
-const auth=require('../services/auth-service');
-test('normalizes email addresses',()=>assert.equal(auth.normalizeEmail('  USER@Example.COM '),'user@example.com'));
-test('rejects short passwords at registration validation',()=>assert.throws(()=>auth.validateRegistration({name:'Test User',email:'test@example.com',password:'short',accountType:'student',termsAccepted:true}),/Password must contain/));
-test('rejects client-selected admin role/account type',()=>assert.throws(()=>auth.validateRegistration({name:'Test User',email:'test@example.com',password:'A-very-long-password-123',accountType:'admin',termsAccepted:true}),/valid account type/));
-test('requires explicit terms acceptance',()=>assert.throws(()=>auth.validateRegistration({name:'Test User',email:'test@example.com',password:'A-very-long-password-123',accountType:'student'}),/accept the terms/));
-test('cookie parser extracts session cookie',()=>assert.equal(auth.parseCookies('a=b; medorbits_session=abc123').medorbits_session,'abc123'));
-test('password reset rejects malformed one-time tokens before database access',async()=>{
-  await assert.rejects(auth.resetPassword({token:'bad',newPassword:'A-very-long-password-123'}),error=>error.code==='INVALID_TOKEN');
+
+/**
+ * =============================================================================
+ * MedOrbits API - Authentication Service Tests
+ * File: /api/tests/auth-service.test.js
+ * Version: 1.0.0
+ *
+ * Tests:
+ *   1. Email normalization.
+ *   2. Registration password validation.
+ *   3. Account type validation and admin role protection.
+ *   4. Explicit terms acceptance.
+ *   5. Session cookie parsing.
+ *   6. Password reset token validation.
+ *   7. Password reset minimum length.
+ *   8. Password confirmation matching.
+ *
+ * Requirements:
+ *   - Node.js >= 22
+ *   - node:test
+ *   - node:assert/strict
+ *
+ * =============================================================================
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const auth = require('../services/auth-service');
+
+// =============================================================================
+// TEST DATA
+// =============================================================================
+
+const VALID_PASSWORD = 'A-very-long-password-123';
+
+function validRegistration(overrides = {}) {
+    return {
+        name: 'Test User',
+        email: 'test@example.com',
+        password: VALID_PASSWORD,
+        accountType: 'student',
+        termsAccepted: true,
+        ...overrides,
+    };
+}
+
+// =============================================================================
+// EMAIL NORMALIZATION
+// =============================================================================
+
+test('normalizes email addresses', () => {
+    assert.equal(
+        auth.normalizeEmail('  USER@Example.COM '),
+        'user@example.com'
+    );
 });
-test('password reset enforces the server-side minimum length',async()=>{
-  await assert.rejects(auth.resetPassword({token:'x'.repeat(40),newPassword:'short'}),error=>error.code==='WEAK_PASSWORD');
+
+// =============================================================================
+// REGISTRATION VALIDATION
+// =============================================================================
+
+test('rejects short passwords at registration validation', () => {
+    assert.throws(
+        () => auth.validateRegistration(
+            validRegistration({
+                password: 'short',
+            })
+        ),
+        /Password must contain/
+    );
 });
-test('password reset rejects mismatched confirmation values',async()=>{
-  await assert.rejects(auth.resetPassword({token:'x'.repeat(40),newPassword:'A-very-long-password-123',confirmPassword:'not-the-same'}),error=>error.code==='PASSWORD_MISMATCH');
+
+test('rejects client-selected admin role/account type', () => {
+    assert.throws(
+        () => auth.validateRegistration(
+            validRegistration({
+                accountType: 'admin',
+            })
+        ),
+        /valid account type/
+    );
+});
+
+test('requires explicit terms acceptance', () => {
+    assert.throws(
+        () => auth.validateRegistration({
+            name: 'Test User',
+            email: 'test@example.com',
+            password: VALID_PASSWORD,
+            accountType: 'student',
+        }),
+        /accept the terms/
+    );
+});
+
+// =============================================================================
+// COOKIE PARSING
+// =============================================================================
+
+test('cookie parser extracts session cookie', () => {
+    const cookies = auth.parseCookies(
+        'a=b; medorbits_session=abc123'
+    );
+
+    assert.equal(
+        cookies.medorbits_session,
+        'abc123'
+    );
+});
+
+// =============================================================================
+// PASSWORD RESET VALIDATION
+// =============================================================================
+
+test('password reset rejects malformed one-time tokens before database access', async () => {
+    await assert.rejects(
+        auth.resetPassword({
+            token: 'bad',
+            newPassword: VALID_PASSWORD,
+        }),
+        (error) => error.code === 'INVALID_TOKEN'
+    );
+});
+
+test('password reset enforces the server-side minimum length', async () => {
+    await assert.rejects(
+        auth.resetPassword({
+            token: 'x'.repeat(40),
+            newPassword: 'short',
+        }),
+        (error) => error.code === 'WEAK_PASSWORD'
+    );
+});
+
+test('password reset rejects mismatched confirmation values', async () => {
+    await assert.rejects(
+        auth.resetPassword({
+            token: 'x'.repeat(40),
+            newPassword: VALID_PASSWORD,
+            confirmPassword: 'not-the-same',
+        }),
+        (error) => error.code === 'PASSWORD_MISMATCH'
+    );
 });

@@ -5,7 +5,7 @@ MedOrbits Repository-Wide Page Design Synchronizer
 ==================================================
 
 File: tools/sync_pages_from_reference.py
-Version: 3.1.0
+Version: 3.2.0
 
 Purpose:
     Synchronize shared CSS and JavaScript references from HTML pages
@@ -20,13 +20,14 @@ Safety:
     - Root-level HTML files are excluded.
     - Reference pages and template directories are excluded.
     - Dependency and generated directories are excluded.
-    - Symlinked files and directories are rejected.
+    - Symlinked paths are rejected.
     - Existing page-specific assets are preserved.
-    - Replacement affects only synchronizer-managed references.
+    - Only synchronizer-managed references can be removed.
     - Scaffold files are created exclusively.
     - HTML writes use temporary files and atomic replacement.
     - Existing page content is checked before replacement.
-    - No external code is downloaded or executed.
+    - File sizes are bounded.
+    - No external code is downloaded or executed by this script.
 
 Examples:
     python tools/sync_pages_from_reference.py
@@ -43,7 +44,6 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
 import stat
 import sys
 import tempfile
@@ -65,7 +65,7 @@ except ImportError:
     raise SystemExit(2)
 
 
-VERSION = “3.1.0”
+VERSION = “3.2.0”
 
 MAX_HTML_SIZE = 10 * 1024 * 1024
 MAX_ASSET_SIZE = 25 * 1024 * 1024
@@ -123,19 +123,11 @@ HTML_SUFFIXES = {“.html”, “.htm”}
 CSS_SUFFIXES = {“.css”}
 JS_SUFFIXES = {“.js”, “.mjs”}
 
-DEFAULT_REPORT = Path(
-    “reports/page-reference-sync-report.json”
-)
+DEFAULT_REPORT = Path(“reports/page-reference-sync-report.json”)
+DEFAULT_SCAFFOLD_CSS = Path(“assets/css/reference-sync.css”)
+DEFAULT_SCAFFOLD_JS = Path(“assets/js/reference-sync.js”)
 
-DEFAULT_SCAFFOLD_CSS = Path(
-    “assets/css/reference-sync.css”
-)
-
-DEFAULT_SCAFFOLD_JS = Path(
-    “assets/js/reference-sync.js”
-)
-
-SCAFFOLD_CSS = r”””/*
+SCAFFOLD_CSS = “””/*
  * MedOrbits reference synchronization helper.
  * Optional shared helper layer.
  * Does not replace existing page stylesheets.
@@ -189,7 +181,7 @@ button {
 }
 “””
 
-SCAFFOLD_JS = r”””/*
+SCAFFOLD_JS = “””/*
  * MedOrbits reference synchronization helper.
  * Optional shared behavior.
  * Does not replace page-specific JavaScript.
@@ -279,9 +271,18 @@ def relative(root: Path, path: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
+def lexical_absolute(path: Path, base: Path | None = None) -> Path:
+    “””Normalize a path without resolving symlinks.”””
+    if not path.is_absolute():
+        path = (base or Path.cwd()) / path
+
+    return Path(os.path.abspath(os.fspath(path)))
+
+
 def is_within(path: Path, root: Path) -> bool:
+    “””Check lexical containment without following symlinks.”””
     try:
-        path.resolve().relative_to(root.resolve())
+        lexical_absolute(path).relative_to(lexical_absolute(root))
         return True
     except (ValueError, OSError, RuntimeError):
         return False
@@ -294,32 +295,14 @@ def is_template_file(path: Path) -> bool:
     return (
         name in TEMPLATE_FILES
         or stem in {“template”, “base”, “layout”, “master”}
-        or stem.endswith(
-            (“.template”, “.tmpl”, “.layout”)
-        )
+        or stem.endswith((“.template”, “.tmpl”, “.layout”))
     )
 
 
 def is_excluded_relative(path: Path) -> bool:
     excluded = EXCLUDED_DIRS | TEMPLATE_DIRS
 
-    return any(
-        part.lower() in excluded
-        for part in path.parts
-    )
-
-
-def validate_relative_path(path: Path) -> bool:
-    if path.is_absolute():
-        return False
-
-    if not path.parts:
-        return False
-
-    return all(
-        part not in {“”, “.”, “..”}
-        for part in path.parts
-    )
+    return any(part.lower() in excluded for part in path.parts)
 
 
 def safe_path(
@@ -328,14 +311,13 @@ def safe_path(
     allow_missing: bool = True,
 ) -> bool:
     “””
-    Reject paths outside root and existing symlink components.
+    Reject paths outside root and any existing symlink component.
+
+    The path is deliberately not resolved before inspecting its components.
+    Resolving first could hide a symlink in the original path.
     “””
-
     root = root.resolve()
-    absolute = Path(os.path.abspath(path))
-
-    if not is_within(absolute, root):
-        return False
+    absolute = lexical_absolute(path)
 
     try:
         relative_path = absolute.relative_to(root)
@@ -362,14 +344,8 @@ def safe_path(
     return True
 
 
-def read_regular_file(
-    path: Path,
-    max_size: int,
-) -> bytes:
-    “””
-    Read a bounded regular file without following a final symlink.
-    “””
-
+def read_regular_file(path: Path, max_size: int) -> bytes:
+    “””Read a bounded regular file and reject a symlink at the final path.”””
     info = path.lstat()
 
     if stat.S_ISLNK(info.st_mode):
@@ -379,18 +355,38 @@ def read_regular_file(
         raise OSError(“Path is not a regular file.”)
 
     if info.st_size > max_size:
-        raise OSError(
-            f”File exceeds size limit of {max_size} bytes.”
-        )
+        raise OSError(f”File exceeds size limit of {max_size} bytes.”)
 
     data = path.read_bytes()
 
     if len(data) > max_size:
-        raise OSError(
-            f”File exceeds size limit of {max_size} bytes.”
-        )
+        raise OSError(f”File exceeds size limit of {max_size} bytes.”)
 
     return data
+
+
+def resolve_repo_input(
+    supplied: Path,
+    root: Path,
+    *,
+    must_exist: bool,
+) -> Path:
+    “””
+    Convert a user-supplied path to a repository path.
+
+    Check the lexical path for symlinks before resolving it.
+    “””
+    candidate = lexical_absolute(supplied, root)
+
+    if not safe_path(candidate, root, allow_missing=not must_exist):
+        raise ValueError(
+            f”Path is outside the repository or contains a symlink: {supplied}”
+        )
+
+    if must_exist and not candidate.exists():
+        raise FileNotFoundError(f”Path does not exist: {supplied}”)
+
+    return candidate
 
 
 # =============================================================================
@@ -402,19 +398,11 @@ def discover_html(
     reference_dir: Path,
     report_path: Path,
 ) -> list[Path]:
-
     targets: list[Path] = []
 
-    reference_resolved = reference_dir.resolve()
-    report_resolved = report_path.resolve()
-
-    for current, dirs, filenames in os.walk(
-        root,
-        followlinks=False,
-    ):
+    for current, dirs, filenames in os.walk(root, followlinks=False):
         current_path = Path(current)
-
-        filtered_dirs = []
+        filtered_dirs: list[str] = []
 
         for dirname in dirs:
             child = current_path / dirname
@@ -425,15 +413,10 @@ def discover_html(
             if dirname.lower() in EXCLUDED_DIRS | TEMPLATE_DIRS:
                 continue
 
-            try:
-                resolved = child.resolve(strict=True)
-            except (OSError, RuntimeError):
+            if not safe_path(child, root, allow_missing=False):
                 continue
 
-            if resolved == reference_resolved:
-                continue
-
-            if not is_within(resolved, root):
+            if child == reference_dir:
                 continue
 
             filtered_dirs.append(dirname)
@@ -452,35 +435,29 @@ def discover_html(
             if is_template_file(path):
                 continue
 
+            if not safe_path(path, root, allow_missing=False):
+                continue
+
             try:
                 info = path.lstat()
-            except OSError:
+                rel = path.relative_to(root)
+            except (OSError, ValueError):
                 continue
 
             if not stat.S_ISREG(info.st_mode):
                 continue
 
-            if not safe_path(path, root, allow_missing=False):
-                continue
-
-            try:
-                rel = path.relative_to(root)
-            except ValueError:
-                continue
-
-            # Exclude root-level HTML pages.
+            # Root-level HTML pages are intentionally excluded.
             if len(rel.parts) == 1:
                 continue
 
             if is_excluded_relative(rel):
                 continue
 
-            resolved = path.resolve()
-
-            if resolved == report_resolved:
+            if path == report_path:
                 continue
 
-            if is_within(resolved, reference_dir):
+            if is_within(path, reference_dir):
                 continue
 
             targets.append(path)
@@ -500,21 +477,26 @@ def local_candidate(
     reference_page: Path,
     root: Path,
 ) -> Path | None:
+    “””
+    Resolve a local asset lexically and reject traversal or symlinks.
+    “””
+    if “\\” in raw_path:
+        return None
 
     if raw_path.startswith(“/“):
         candidate = root / raw_path.lstrip(“/“)
     else:
         candidate = reference_page.parent / raw_path
 
-    try:
-        resolved = candidate.resolve()
-    except (OSError, RuntimeError):
+    candidate = lexical_absolute(candidate)
+
+    if not is_within(candidate, root):
         return None
 
-    if not is_within(resolved, root):
+    if not safe_path(candidate, root, allow_missing=True):
         return None
 
-    return resolved
+    return candidate
 
 
 def resolve_reference_asset(
@@ -523,7 +505,6 @@ def resolve_reference_asset(
     root: Path,
     kind: str,
 ) -> AssetReference | None:
-
     url = url.strip()
 
     if not url:
@@ -532,13 +513,7 @@ def resolve_reference_asset(
     parsed = urlsplit(url)
     scheme = parsed.scheme.lower()
 
-    if scheme in {
-        “data”,
-        “blob”,
-        “javascript”,
-        “mailto”,
-        “tel”,
-    }:
+    if scheme in {“data”, “blob”, “javascript”, “mailto”, “tel”}:
         return None
 
     if scheme in {“http”, “https”} or parsed.netloc:
@@ -557,22 +532,14 @@ def resolve_reference_asset(
     if not raw_path:
         return None
 
-    candidate = local_candidate(
-        raw_path,
-        reference_page,
-        root,
-    )
+    candidate = local_candidate(raw_path, reference_page, root)
 
     if candidate is None:
         return None
 
-    suffixes = (
-        CSS_SUFFIXES
-        if kind == “css”
-        else JS_SUFFIXES
-    )
+    allowed_suffixes = CSS_SUFFIXES if kind == “css” else JS_SUFFIXES
 
-    if candidate.suffix.lower() not in suffixes:
+    if candidate.suffix.lower() not in allowed_suffixes:
         return None
 
     return AssetReference(
@@ -588,22 +555,16 @@ def read_reference_pages(
     root: Path,
     reference_dir: Path,
 ) -> tuple[list[AssetReference], list[dict[str, str]]]:
-
     if not reference_dir.is_dir():
         raise FileNotFoundError(
             f”Reference directory does not exist: {reference_dir}”
         )
 
-    if not safe_path(
-        reference_dir,
-        root,
-        allow_missing=False,
-    ):
-        raise RuntimeError(
-            “Reference directory contains an unsafe path.”
-        )
+    if not safe_path(reference_dir, root, allow_missing=False):
+        raise RuntimeError(“Reference directory contains an unsafe path.”)
 
     pages: list[Path] = []
+    diagnostics: list[dict[str, str]] = []
 
     for current, dirs, filenames in os.walk(
         reference_dir,
@@ -630,33 +591,21 @@ def read_reference_pages(
             if is_template_file(path):
                 continue
 
-            if not safe_path(
-                path,
-                root,
-                allow_missing=False,
-            ):
+            if not safe_path(path, root, allow_missing=False):
                 continue
 
             pages.append(path)
 
-    pages.sort(
-        key=lambda item: relative(root, item).casefold()
-    )
+    pages.sort(key=lambda item: relative(root, item).casefold())
 
     if not pages:
-        raise RuntimeError(
-            “No eligible HTML reference pages were found.”
-        )
+        raise RuntimeError(“No eligible HTML reference pages were found.”)
 
     references: list[AssetReference] = []
-    diagnostics: list[dict[str, str]] = []
 
     for page in pages:
         try:
-            data = read_regular_file(
-                page,
-                MAX_HTML_SIZE,
-            )
+            data = read_regular_file(page, MAX_HTML_SIZE)
             raw = data.decode(“utf-8-sig”)
         except (OSError, UnicodeError) as exc:
             diagnostics.append({
@@ -674,10 +623,7 @@ def read_reference_pages(
             if isinstance(rel, str):
                 rel = rel.split()
 
-            rel_values = {
-                str(value).lower()
-                for value in rel
-            }
+            rel_values = {str(value).lower() for value in rel}
 
             if “stylesheet” not in rel_values:
                 continue
@@ -700,9 +646,7 @@ def read_reference_pages(
             references.append(ref)
 
         for script in soup.find_all(“script”, src=True):
-            script_type = str(
-                script.get(“type”, “”)
-            ).strip().lower()
+            script_type = str(script.get(“type”, “”)).strip().lower()
 
             if script_type in {
                 “importmap”,
@@ -732,7 +676,7 @@ def read_reference_pages(
 
             references.append(ref)
 
-    # Deduplicate only equivalent URLs with equivalent attributes.
+    # Deduplicate equivalent references while preserving first-seen order.
     unique: list[AssetReference] = []
     seen: set[tuple[Any, ...]] = set()
 
@@ -769,10 +713,7 @@ def read_reference_pages(
 # HTML synchronization
 # =============================================================================
 
-def ensure_html_structure(
-    soup: BeautifulSoup,
-) -> tuple[Tag, Tag]:
-
+def ensure_html_structure(soup: BeautifulSoup) -> tuple[Tag, Tag]:
     html = soup.find(“html”)
 
     if html is None:
@@ -808,7 +749,6 @@ def local_url_for_target(
     target: Path,
     root: Path,
 ) -> str:
-
     if ref.external or not ref.local_path:
         return ref.source_url
 
@@ -839,7 +779,6 @@ def same_asset_url(
     target: Path,
     root: Path,
 ) -> bool:
-
     if actual_url == expected_url:
         return True
 
@@ -857,38 +796,37 @@ def same_asset_url(
     if not actual.path or not expected.path:
         return False
 
-    try:
-        actual_path = (
-            target.parent / unquote(actual.path)
-        ).resolve()
+    actual_path = lexical_absolute(
+        target.parent / unquote(actual.path)
+    )
+    expected_path = lexical_absolute(
+        target.parent / unquote(expected.path)
+    )
 
-        expected_path = (
-            target.parent / unquote(expected.path)
-        ).resolve()
+    if not is_within(actual_path, root):
+        return False
 
-    except (OSError, RuntimeError):
+    if not is_within(expected_path, root):
+        return False
+
+    if not safe_path(actual_path, root, allow_missing=True):
+        return False
+
+    if not safe_path(expected_path, root, allow_missing=True):
         return False
 
     return (
-        is_within(actual_path, root)
-        and is_within(expected_path, root)
-        and actual_path == expected_path
+        actual_path == expected_path
         and actual.query == expected.query
         and actual.fragment == expected.fragment
     )
 
 
-def remove_managed_tags(
-    soup: BeautifulSoup,
-    kind: str,
-) -> int:
-
+def remove_managed_tags(soup: BeautifulSoup, kind: str) -> int:
     removed = 0
 
     for tag in list(
-        soup.find_all(
-            attrs={MANAGED_ATTRIBUTE: MANAGED_VALUE}
-        )
+        soup.find_all(attrs={MANAGED_ATTRIBUTE: MANAGED_VALUE})
     ):
         if kind == “css” and tag.name == “link”:
             tag.extract()
@@ -908,8 +846,7 @@ def is_stylesheet(tag: Tag) -> bool:
         rel = rel.split()
 
     return “stylesheet” in {
-        str(value).lower()
-        for value in rel
+        str(value).lower() for value in rel
     }
 
 
@@ -920,13 +857,11 @@ def inject_references(
     refs: list[AssetReference],
     replace_assets: bool,
 ) -> tuple[int, int]:
-
     head, body = ensure_html_structure(soup)
 
     removed = 0
 
     if replace_assets:
-        # Only remove tags managed by this synchronizer.
         removed += remove_managed_tags(soup, “css”)
         removed += remove_managed_tags(soup, “js”)
 
@@ -934,11 +869,7 @@ def inject_references(
     pending_scripts: list[Tag] = []
 
     for ref in refs:
-        url = local_url_for_target(
-            ref,
-            target,
-            root,
-        )
+        url = local_url_for_target(ref, target, root)
 
         if ref.kind == “css”:
             existing = any(
@@ -949,10 +880,7 @@ def inject_references(
                     target,
                     root,
                 )
-                for link in soup.find_all(
-                    “link”,
-                    href=True,
-                )
+                for link in soup.find_all(“link”, href=True)
             )
 
             if existing:
@@ -963,7 +891,6 @@ def inject_references(
                 rel=“stylesheet”,
                 href=url,
             )
-
             tag[MANAGED_ATTRIBUTE] = MANAGED_VALUE
 
             for attribute in (
@@ -988,20 +915,13 @@ def inject_references(
                     target,
                     root,
                 )
-                for script in soup.find_all(
-                    “script”,
-                    src=True,
-                )
+                for script in soup.find_all(“script”, src=True)
             )
 
             if existing:
                 continue
 
-            tag = soup.new_tag(
-                “script”,
-                src=url,
-            )
-
+            tag = soup.new_tag(“script”, src=url)
             tag[MANAGED_ATTRIBUTE] = MANAGED_VALUE
 
             if ref.script_type:
@@ -1019,13 +939,22 @@ def inject_references(
 
             if ref.defer:
                 tag[“defer”] = True
-            elif ref.async_attr:
+
+            if ref.async_attr:
                 tag[“async”] = True
-            elif not ref.external:
+
+            # Local classic scripts default to defer to avoid blocking parsing.
+            if (
+                not ref.external
+                and not ref.defer
+                and not ref.async_attr
+                and ref.script_type != “module”
+            ):
                 tag[“defer”] = True
 
             pending_scripts.append(tag)
 
+    # Scripts are inserted in reference order at the end of body.
     for script in pending_scripts:
         body.append(script)
         added += 1
@@ -1041,7 +970,6 @@ def validate_local_assets(
     refs: list[AssetReference],
     root: Path,
 ) -> tuple[list[str], list[str]]:
-
     missing: set[str] = set()
     unsafe: set[str] = set()
 
@@ -1051,29 +979,23 @@ def validate_local_assets(
 
         candidate = root / ref.local_path
 
-        if not safe_path(
-            candidate,
-            root,
-            allow_missing=True,
-        ):
+        if not safe_path(candidate, root, allow_missing=True):
             unsafe.add(ref.local_path)
             continue
 
-        if not candidate.is_file():
+        if not candidate.exists():
             missing.add(ref.local_path)
             continue
 
         try:
             info = candidate.lstat()
 
-            if not stat.S_ISREG(info.st_mode):
+            if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
                 unsafe.add(ref.local_path)
                 continue
 
             if info.st_size > MAX_ASSET_SIZE:
-                unsafe.add(
-                    ref.local_path + “ (exceeds size limit)”
-                )
+                unsafe.add(ref.local_path + “ (exceeds size limit)”)
 
         except OSError:
             unsafe.add(ref.local_path)
@@ -1085,29 +1007,14 @@ def validate_local_assets(
 # Safe filesystem writes
 # =============================================================================
 
-def create_parent_directories(
-    path: Path,
-    root: Path,
-) -> None:
+def create_parent_directories(path: Path, root: Path) -> None:
+    if not safe_path(path.parent, root, allow_missing=True):
+        raise OSError(“Destination parent contains an unsafe path.”)
 
-    if not safe_path(path.parent, root):
-        raise OSError(
-            “Destination parent contains an unsafe path.”
-        )
+    path.parent.mkdir(parents=True, exist_ok=True)
 
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    if not safe_path(
-        path.parent,
-        root,
-        allow_missing=False,
-    ):
-        raise OSError(
-            “Destination parent became unsafe.”
-        )
+    if not safe_path(path.parent, root, allow_missing=False):
+        raise OSError(“Destination parent became unsafe.”)
 
 
 def write_atomic(
@@ -1118,13 +1025,12 @@ def write_atomic(
     overwrite: bool = True,
 ) -> None:
     “””
-    Write using a temporary file in the destination directory.
+    Write through a same-directory temporary file.
 
     overwrite=False uses an exclusive hard-link installation so an existing
-    destination cannot be replaced.
+    destination is not replaced.
     “””
-
-    if not safe_path(path, root):
+    if not safe_path(path, root, allow_missing=True):
         raise OSError(
             “Destination is outside the repository or contains a symlink.”
         )
@@ -1142,7 +1048,6 @@ def write_atomic(
         suffix=“.tmp”,
         dir=path.parent,
     )
-
     temporary = Path(temporary_name)
 
     try:
@@ -1155,7 +1060,7 @@ def write_atomic(
             os.chmod(temporary, stat.S_IMODE(mode))
 
         if overwrite:
-            if not safe_path(path, root):
+            if not safe_path(path, root, allow_missing=True):
                 raise OSError(
                     “Destination became unsafe before replacement.”
                 )
@@ -1163,7 +1068,6 @@ def write_atomic(
             os.replace(temporary, path)
 
         else:
-            # Same-directory hard link provides exclusive installation.
             os.link(temporary, path)
             temporary.unlink()
 
@@ -1179,22 +1083,18 @@ def backup_file(
     root: Path,
     backup_root: Path,
 ) -> Path:
-
     relative_path = path.relative_to(root)
     destination = backup_root / relative_path
 
-    if not safe_path(destination, root):
-        raise OSError(
-            “Backup destination contains an unsafe path.”
-        )
+    if not safe_path(destination, root, allow_missing=True):
+        raise OSError(“Backup destination contains an unsafe path.”)
 
     create_parent_directories(destination, root)
 
     if destination.exists() or destination.is_symlink():
-        timestamp = datetime.now(
-            timezone.utc
-        ).strftime(“%Y%m%dT%H%M%S%fZ”)
-
+        timestamp = datetime.now(timezone.utc).strftime(
+            “%Y%m%dT%H%M%S%fZ”
+        )
         destination = destination.with_name(
             destination.name + f”.{timestamp}.bak”
         )
@@ -1204,10 +1104,7 @@ def backup_file(
             f”Backup destination already exists: {destination}”
         )
 
-    source_data = read_regular_file(
-        path,
-        MAX_HTML_SIZE,
-    )
+    source_data = read_regular_file(path, MAX_HTML_SIZE)
 
     write_atomic(
         destination,
@@ -1232,18 +1129,13 @@ def sync_page(
     backup_root: Path,
     replace_assets: bool,
 ) -> PageResult:
-
     result = PageResult(
         path=relative(root, path),
         status=“skipped”,
     )
 
     try:
-        original_bytes = read_regular_file(
-            path,
-            MAX_HTML_SIZE,
-        )
-
+        original_bytes = read_regular_file(path, MAX_HTML_SIZE)
         original = original_bytes.decode(“utf-8-sig”)
 
     except (OSError, UnicodeError) as exc:
@@ -1254,10 +1146,7 @@ def sync_page(
     result.before_sha256 = sha256(original_bytes)
 
     try:
-        soup = BeautifulSoup(
-            original,
-            “html.parser”,
-        )
+        soup = BeautifulSoup(original, “html.parser”)
 
         added, removed = inject_references(
             soup,
@@ -1267,14 +1156,12 @@ def sync_page(
             replace_assets,
         )
 
-        updated = str(soup)
-        updated_bytes = updated.encode(“utf-8”)
+        updated_bytes = str(soup).encode(“utf-8”)
 
     except Exception as exc:
         result.status = “failed”
         result.reason = (
-            f”HTML processing failed: “
-            f”{type(exc).__name__}: {exc}”
+            f”HTML processing failed: {type(exc).__name__}: {exc}”
         )
         return result
 
@@ -1295,19 +1182,10 @@ def sync_page(
     backup_path: Path | None = None
 
     try:
-        if not safe_path(
-            path,
-            root,
-            allow_missing=False,
-        ):
-            raise OSError(
-                “Target path became unsafe.”
-            )
+        if not safe_path(path, root, allow_missing=False):
+            raise OSError(“Target path became unsafe.”)
 
-        current_bytes = read_regular_file(
-            path,
-            MAX_HTML_SIZE,
-        )
+        current_bytes = read_regular_file(path, MAX_HTML_SIZE)
 
         if sha256(current_bytes) != result.before_sha256:
             raise RuntimeError(
@@ -1317,11 +1195,7 @@ def sync_page(
         original_mode = path.stat().st_mode
 
         if backup:
-            backup_path = backup_file(
-                path,
-                root,
-                backup_root,
-            )
+            backup_path = backup_file(path, root, backup_root)
 
         write_atomic(
             path,
@@ -1335,16 +1209,12 @@ def sync_page(
         result.reason = “HTML references synchronized.”
 
         if backup_path:
-            result.backup = relative(
-                root,
-                backup_path,
-            )
+            result.backup = relative(root, backup_path)
 
     except Exception as exc:
         result.status = “failed”
         result.reason = (
-            f”Could not save page: “
-            f”{type(exc).__name__}: {exc}”
+            f”Could not save page: {type(exc).__name__}: {exc}”
         )
 
     return result
@@ -1358,8 +1228,7 @@ def create_scaffold_assets(
     root: Path,
     apply: bool,
 ) -> list[dict[str, str]]:
-
-    outcomes = []
+    outcomes: list[dict[str, str]] = []
 
     assets = (
         (DEFAULT_SCAFFOLD_CSS, SCAFFOLD_CSS),
@@ -1369,7 +1238,7 @@ def create_scaffold_assets(
     for relative_path, content in assets:
         path = root / relative_path
 
-        if not safe_path(path, root):
+        if not safe_path(path, root, allow_missing=True):
             outcomes.append({
                 “path”: relative_path.as_posix(),
                 “status”: “rejected”,
@@ -1434,17 +1303,13 @@ def validate_report_destination(
     root: Path,
     reference_dir: Path,
 ) -> str | None:
-
     if not is_within(report_path, root):
         return “Report destination must be inside the repository.”
 
-    if not safe_path(report_path, root):
+    if not safe_path(report_path, root, allow_missing=True):
         return “Report destination contains an unsafe path.”
 
-    if report_path == reference_dir or is_within(
-        report_path,
-        reference_dir,
-    ):
+    if report_path == reference_dir or is_within(report_path, reference_dir):
         return “Report cannot be inside the reference directory.”
 
     if report_path.suffix.lower() != “.json”:
@@ -1457,8 +1322,11 @@ def validate_report_destination(
         if not report_path.is_file():
             return “Report destination must be a regular file.”
 
-        if report_path.suffix.lower() not in {“.json”}:
-            return “Existing report destination is not JSON.”
+        try:
+            if report_path.stat().st_size > MAX_REPORT_SIZE:
+                return “Existing report exceeds the report size limit.”
+        except OSError:
+            return “Existing report cannot be inspected.”
 
     return None
 
@@ -1468,7 +1336,6 @@ def save_report(
     report: dict[str, Any],
     root: Path,
 ) -> None:
-
     data = (
         json.dumps(
             report,
@@ -1512,7 +1379,7 @@ def parse_args() -> argparse.Namespace:
         “—reference”,
         type=Path,
         default=Path(“pages”),
-        help=“Reference directory.”,
+        help=“Reference directory, relative to repository root by default.”,
     )
 
     parser.add_argument(
@@ -1584,46 +1451,28 @@ def main() -> int:
         return 2
 
     if not root.is_dir():
-        print(
-            “ERROR: —root must be a directory.”,
-            file=sys.stderr,
-        )
+        print(“ERROR: —root must be a directory.”, file=sys.stderr)
         return 2
-
-    reference_dir = (
-        args.reference
-        if args.reference.is_absolute()
-        else root / args.reference
-    )
 
     try:
-        reference_dir = reference_dir.resolve(strict=True)
-
-    except (OSError, RuntimeError) as exc:
-        print(
-            f”ERROR: Invalid reference directory: {exc}”,
-            file=sys.stderr,
+        reference_dir = resolve_repo_input(
+            args.reference.expanduser(),
+            root,
+            must_exist=True,
         )
-        return 2
 
-    if (
-        not reference_dir.is_dir()
-        or not is_within(reference_dir, root)
-        or not safe_path(reference_dir, root, allow_missing=False)
-    ):
-        print(
-            “ERROR: Reference directory must be a safe directory inside the repository.”,
-            file=sys.stderr,
+        if not reference_dir.is_dir():
+            raise ValueError(“—reference must be a directory.”)
+
+        report_path = resolve_repo_input(
+            args.report.expanduser(),
+            root,
+            must_exist=False,
         )
+
+    except (OSError, ValueError) as exc:
+        print(f”ERROR: Invalid input path: {exc}”, file=sys.stderr)
         return 2
-
-    report_path = (
-        args.report
-        if args.report.is_absolute()
-        else root / args.report
-    )
-
-    report_path = Path(os.path.abspath(report_path))
 
     report_error = validate_report_destination(
         report_path,
@@ -1632,10 +1481,7 @@ def main() -> int:
     )
 
     if report_error:
-        print(
-            f”ERROR: {report_error}”,
-            file=sys.stderr,
-        )
+        print(f”ERROR: {report_error}”, file=sys.stderr)
         return 2
 
     try:
@@ -1651,10 +1497,7 @@ def main() -> int:
         )
         return 2
 
-    missing_assets, unsafe_assets = validate_local_assets(
-        refs,
-        root,
-    )
+    missing_assets, unsafe_assets = validate_local_assets(refs, root)
 
     if unsafe_assets:
         print(
@@ -1667,11 +1510,7 @@ def main() -> int:
 
         return 2
 
-    pages = discover_html(
-        root,
-        reference_dir,
-        report_path,
-    )
+    pages = discover_html(root, reference_dir, report_path)
 
     print(f”MedOrbits Page Reference Synchronizer {VERSION}”)
     print(f”Repository: {root}”)
@@ -1728,6 +1567,9 @@ def main() -> int:
         if result.reason:
             print(f”    {result.reason}”)
 
+        if result.backup:
+            print(f”    Backup: {result.backup}”)
+
     scaffold_results = (
         create_scaffold_assets(root, args.apply)
         if args.create_scaffold
@@ -1742,26 +1584,11 @@ def main() -> int:
 
     summary = {
         “target_pages”: len(pages),
-        “updated”: sum(
-            item.status == “updated”
-            for item in results
-        ),
-        “dry_run”: sum(
-            item.status == “dry-run”
-            for item in results
-        ),
-        “unchanged”: sum(
-            item.status == “unchanged”
-            for item in results
-        ),
-        “skipped”: sum(
-            item.status == “skipped”
-            for item in results
-        ),
-        “failed”: sum(
-            item.status == “failed”
-            for item in results
-        ),
+        “updated”: sum(item.status == “updated” for item in results),
+        “dry_run”: sum(item.status == “dry-run” for item in results),
+        “unchanged”: sum(item.status == “unchanged” for item in results),
+        “skipped”: sum(item.status == “skipped” for item in results),
+        “failed”: sum(item.status == “failed” for item in results),
         “missing_assets”: len(missing_assets),
         “diagnostics”: len(diagnostics),
         “scaffold_failures”: sum(
@@ -1788,34 +1615,23 @@ def main() -> int:
             “asset_bytes”: MAX_ASSET_SIZE,
             “report_bytes”: MAX_REPORT_SIZE,
         },
-        “reference_assets”: [
-            asdict(item)
-            for item in refs
-        ],
+        “reference_assets”: [asdict(item) for item in refs],
         “missing_local_assets”: missing_assets,
         “diagnostics”: diagnostics,
         “scaffold_assets”: scaffold_results,
         “summary”: summary,
-        “pages”: [
-            asdict(item)
-            for item in results
-        ],
+        “pages”: [asdict(item) for item in results],
     }
 
-    report_error = None
+    report_save_error: str | None = None
 
     if args.apply:
         try:
-            save_report(
-                report_path,
-                report,
-                root,
-            )
-
+            save_report(report_path, report, root)
             print(f”\nAudit report: {report_path}”)
 
         except (OSError, ValueError) as exc:
-            report_error = str(exc)
+            report_save_error = str(exc)
             print(
                 f”ERROR: Could not save audit report: {exc}”,
                 file=sys.stderr,
@@ -1826,25 +1642,19 @@ def main() -> int:
             “\nDry run completed. HTML pages and scaffold files “
             “were not written.”
         )
-        print(
-            f”Planned audit report: {report_path}”
-        )
-        print(
-            “Use —apply to write changes and persist the report.”
-        )
+        print(f”Planned audit report: {report_path}”)
+        print(“Use —apply to write changes and persist the report.”)
 
     print(“\nSummary”)
-    print(“-——“)
+    print(“-“ * 44)
 
     for key, value in summary.items():
-        print(
-            f”{key.replace(‘_’, ‘ ‘).title():22}: {value}”
-        )
+        print(f”{key.replace(‘_’, ‘ ‘).title():22}: {value}”)
 
     failures = (
         summary[“failed”]
         + summary[“scaffold_failures”]
-        + (1 if report_error else 0)
+        + (1 if report_save_error else 0)
     )
 
     strict_failure = (

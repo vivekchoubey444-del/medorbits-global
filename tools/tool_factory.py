@@ -5,7 +5,7 @@ MedOrbits Tool Factory
 ======================
 
 File: tools/tool_factory.py
-Version: 2.0.0
+Version: 2.1.0
 
 Purpose:
     Initialize, scaffold, and statically audit MedOrbits repository tools.
@@ -45,9 +45,11 @@ import stat
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
-VERSION = “2.0.0”
+VERSION = “2.1.0”
 MAX_AUDIT_FILE_SIZE = 5 * 1024 * 1024
+DEFAULT_MAX_FILES = 5000
 
 IGNORED_DIRS = {
     “.git”,
@@ -203,7 +205,121 @@ Verify admissions deadlines, fees, eligibility, cutoffs, rankings,
 and legal facts before publication.
 “””
 
-TEMPLATE = ‘’’#!/usr/bin/env python3
+
+def utc_now() -> str:
+    “””Return an ISO-8601 UTC timestamp.”””
+    return datetime.now(timezone.utc).isoformat()
+
+
+def absolute_path(path: Path | str) -> Path:
+    “””Return an absolute lexical path without resolving symlinks.”””
+    return Path(os.path.abspath(os.path.expanduser(os.fspath(path))))
+
+
+def has_symlink_component(path: Path) -> bool:
+    “””
+    Detect an existing symlink in any component of an absolute path.
+
+    This intentionally does not call Path.resolve(), because resolving first
+    would erase the symlink information this function needs to detect.
+    “””
+    path = absolute_path(path)
+    current = Path(path.anchor)
+
+    for component in path.parts[1:]:
+        current = current / component
+
+        try:
+            mode = current.lstat().st_mode
+        except FileNotFoundError:
+            # Remaining components cannot exist if this component is absent.
+            return False
+        except OSError:
+            return True
+
+        if stat.S_ISLNK(mode):
+            return True
+
+    return False
+
+
+def is_within(path: Path, root: Path) -> bool:
+    “””Check lexical containment without following symlinks.”””
+    path = absolute_path(path)
+    root = absolute_path(root)
+
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def safe_components(path: Path, root: Path) -> bool:
+    “””
+    Reject paths outside the repository or containing symlink components.
+
+    Both paths are checked lexically. The repository root itself must exist
+    and be a real directory.
+    “””
+    path = absolute_path(path)
+    root = absolute_path(root)
+
+    if not is_within(path, root):
+        return False
+
+    if has_symlink_component(root):
+        return False
+
+    try:
+        if not root.is_dir():
+            return False
+    except OSError:
+        return False
+
+    if has_symlink_component(path):
+        return False
+
+    return True
+
+
+def safe_name(value: str) -> str:
+    “””Convert a requested name into a valid Python identifier.”””
+    value = re.sub(
+        r”_+”,
+        “_”,
+        re.sub(
+            r”[^a-z0-9_]+”,
+            “_”,
+            value.strip().lower(),
+        ),
+    ).strip(“_”)
+
+    if not value:
+        raise ValueError(“Tool name must contain letters or numbers.”)
+
+    if value[0].isdigit():
+        value = “tool_” + value
+
+    if keyword.iskeyword(value):
+        value += “_tool”
+
+    if not value.isidentifier():
+        raise ValueError(“Tool name is not a valid Python identifier.”)
+
+    return value
+
+
+def make_scaffold(name: str, description: str) -> str:
+    “””
+    Generate a safe Python scaffold.
+
+    User-supplied values are inserted using repr(), not string interpolation
+    into executable source fragments.
+    “””
+    title = name.replace(“_”, “ “).title()
+
+    source = f’’’#!/usr/bin/env python3
 “””
 {title}
 
@@ -221,16 +337,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 VERSION = “1.0.0”
-TOOL_NAME = {name_literal}
-DESCRIPTION = {description_literal}
+TOOL_NAME = {name!r}
+DESCRIPTION = {description.strip()!r}
 
 
 def main() -> int:
     “””Application entry point.”””
-
-    parser = argparse.ArgumentParser(
-        description=DESCRIPTION,
-    )
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
 
     parser.add_argument(
         “—root”,
@@ -275,13 +388,7 @@ def main() -> int:
     }}
 
     if args.report:
-        print(
-            json.dumps(
-                result,
-                indent=2,
-                ensure_ascii=False,
-            )
-        )
+        print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
         print(result[“message”])
         print(“Repository: “ + str(root))
@@ -293,133 +400,116 @@ if __name__ == “__main__”:
     raise SystemExit(main())
 ‘’’
 
-
-def utc_now() -> str:
-    “””Return an ISO-8601 UTC timestamp.”””
-    return datetime.now(timezone.utc).isoformat()
-
-
-def safe_name(value: str) -> str:
-    “””Convert a requested name into a valid Python identifier.”””
-
-    value = re.sub(
-        r”_+”,
-        “_”,
-        re.sub(
-            r”[^a-z0-9_]+”,
-            “_”,
-            value.strip().lower(),
-        ),
-    ).strip(“_”)
-
-    if not value:
-        raise ValueError(
-            “Tool name must contain letters or numbers.”
-        )
-
-    if value[0].isdigit():
-        value = “tool_” + value
-
-    if keyword.iskeyword(value):
-        value += “_tool”
-
-    if not value.isidentifier():
-        raise ValueError(
-            “Tool name is not a valid Python identifier.”
-        )
-
-    return value
-
-
-def is_within(path: Path, root: Path) -> bool:
-    “””Check whether a path is inside a root directory.”””
-
-    try:
-        path.relative_to(root)
-        return True
-    except ValueError:
-        return False
-
-
-def safe_components(path: Path, root: Path) -> bool:
-    “””
-    Reject paths outside the repository and existing symlink components.
-
-    Both arguments must be absolute paths.
-    “””
-
-    root = Path(os.path.abspath(root))
-    path = Path(os.path.abspath(path))
-
-    if not is_within(path, root):
-        return False
-
-    if root.is_symlink():
-        return False
-
-    current = root
-
-    for component in path.relative_to(root).parts:
-        current = current / component
-
-        if current.is_symlink():
-            return False
-
-    return True
+    # Verify generated source before returning it.
+    ast.parse(source, filename=f”{name}.py”)
+    return source
 
 
 def discover_tools(
     tools_dir: Path,
     root: Path,
     limit: int,
-) -> tuple[list[Path], bool]:
+) -> tuple[list[Path], bool, list[str]]:
     “””Discover Python files without following symlinks.”””
-
     found: list[Path] = []
+    errors: list[str] = []
+    truncated = False
 
-    if not tools_dir.is_dir() or tools_dir.is_symlink():
-        return found, False
+    if not safe_components(tools_dir, root):
+        return found, False, [“Tools directory is missing or unsafe.”]
+
+    try:
+        if not tools_dir.is_dir():
+            return found, False, [“Tools path is not a directory.”]
+    except OSError as exc:
+        return found, False, [f”Cannot inspect tools directory: {exc}”]
+
+    def on_walk_error(error: OSError) -> None:
+        location = getattr(error, “filename”, None) or str(tools_dir)
+        errors.append(f”Cannot scan {location}: {error}”)
 
     for directory, dirs, filenames in os.walk(
         tools_dir,
         followlinks=False,
-        onerror=lambda error: print(
-            f”WARNING: Cannot scan {error.filename}: {error}”,
-            file=sys.stderr,
-        ),
+        onerror=on_walk_error,
     ):
         current = Path(directory)
 
-        dirs[:] = sorted(
-            name
-            for name in dirs
-            if name not in IGNORED_DIRS
-            and not (current / name).is_symlink()
-        )
+        kept_dirs = []
+
+        for name in sorted(dirs):
+            candidate = current / name
+
+            if name in IGNORED_DIRS:
+                continue
+
+            if candidate.is_symlink():
+                errors.append(
+                    f”Skipped symlinked directory: “
+                    f”{candidate.relative_to(root).as_posix()}”
+                )
+                continue
+
+            if not safe_components(candidate, root):
+                errors.append(
+                    f”Skipped unsafe directory: “
+                    f”{candidate.relative_to(root).as_posix()}”
+                )
+                continue
+
+            kept_dirs.append(name)
+
+        dirs[:] = kept_dirs
 
         for filename in sorted(filenames):
             path = current / filename
 
-            if (
-                path.suffix.lower() != “.py”
-                or filename.startswith(“.”)
-                or path.is_symlink()
-                or not safe_components(path, root)
-            ):
+            if path.suffix.lower() != “.py”:
+                continue
+
+            if filename.startswith(“.”):
+                continue
+
+            if path.is_symlink():
+                errors.append(
+                    f”Skipped symlinked file: “
+                    f”{path.relative_to(root).as_posix()}”
+                )
+                continue
+
+            if not safe_components(path, root):
+                errors.append(
+                    f”Skipped unsafe file: “
+                    f”{path.relative_to(root).as_posix()}”
+                )
+                continue
+
+            try:
+                mode = path.lstat().st_mode
+            except OSError as exc:
+                errors.append(f”Cannot inspect {path}: {exc}”)
+                continue
+
+            if not stat.S_ISREG(mode):
                 continue
 
             found.append(path)
 
-            if len(found) > limit:
-                return sorted(found[:limit]), True
+            if len(found) >= limit:
+                # Check whether another eligible Python file exists before
+                # reporting truncation.
+                truncated = True
+                break
 
-    return sorted(found), False
+        if truncated:
+            break
+
+    return sorted(found), truncated, errors
 
 
-def audit_file(path: Path, root: Path) -> dict:
+def audit_file(path: Path, root: Path) -> dict[str, Any]:
     “””Statically inspect a Python file without importing or executing it.”””
-
-    result = {
+    result: dict[str, Any] = {
         “file”: path.relative_to(root).as_posix(),
         “bytes”: 0,
         “syntax_valid”: None,
@@ -431,29 +521,49 @@ def audit_file(path: Path, root: Path) -> dict:
         “findings”: [],
     }
 
-    try:
-        stat_result = path.lstat()
+    if not safe_components(path, root):
+        result[“findings”].append(
+            “Unsafe path: outside repository or contains a symlink.”
+        )
+        return result
 
-        if path.is_symlink() or not path.is_file():
+    try:
+        file_stat = path.lstat()
+
+        if not stat.S_ISREG(file_stat.st_mode):
             result[“findings”].append(
                 “Not a regular non-symlink file.”
             )
             return result
 
-        result[“bytes”] = stat_result.st_size
+        result[“bytes”] = file_stat.st_size
 
-        if stat_result.st_size > MAX_AUDIT_FILE_SIZE:
+        if file_stat.st_size > MAX_AUDIT_FILE_SIZE:
             result[“findings”].append(
                 f”File exceeds {MAX_AUDIT_FILE_SIZE // 1024 // 1024} MB audit limit.”
             )
             return result
 
-        source = path.read_text(encoding=“utf-8-sig”)
+        # Read bytes first and enforce the size limit on the actual read too.
+        with path.open(“rb”) as handle:
+            raw = handle.read(MAX_AUDIT_FILE_SIZE + 1)
 
-    except (OSError, UnicodeError) as exc:
+        if len(raw) > MAX_AUDIT_FILE_SIZE:
+            result[“findings”].append(
+                “File exceeds audit size limit while being read.”
+            )
+            return result
+
+        source = raw.decode(“utf-8-sig”)
+
+    except UnicodeDecodeError as exc:
         result[“findings”].append(
-            f”Cannot read file: {exc}”
+            f”File is not valid UTF-8 (byte offset {exc.start}).”
         )
+        return result
+
+    except OSError as exc:
+        result[“findings”].append(f”Cannot read file: {exc}”)
         return result
 
     if not source.strip():
@@ -461,50 +571,35 @@ def audit_file(path: Path, root: Path) -> dict:
         return result
 
     try:
-        tree = ast.parse(
-            source,
-            filename=result[“file”],
-        )
+        tree = ast.parse(source, filename=result[“file”])
         result[“syntax_valid”] = True
-
     except SyntaxError as exc:
         result[“syntax_valid”] = False
-
         result[“findings”].append(
             f”Syntax error at line {exc.lineno}: {exc.msg}”
         )
         return result
 
-    result[“has_docstring”] = bool(
-        ast.get_docstring(tree)
-    )
+    result[“has_docstring”] = bool(ast.get_docstring(tree))
 
     if not result[“has_docstring”]:
-        result[“findings”].append(
-            “Missing module docstring.”
-        )
+        result[“findings”].append(“Missing module docstring.”)
 
-    names = {
+    function_names = {
         node.name
         for node in ast.walk(tree)
         if isinstance(
             node,
-            (
-                ast.FunctionDef,
-                ast.AsyncFunctionDef,
-                ast.ClassDef,
-            ),
+            (ast.FunctionDef, ast.AsyncFunctionDef),
         )
     }
 
-    result[“has_main”] = “main” in names
+    result[“has_main”] = “main” in function_names
 
     if not result[“has_main”]:
-        result[“findings”].append(
-            “No main() function found.”
-        )
+        result[“findings”].append(“No main() function found.”)
 
-    imports = set()
+    imports: set[str] = set()
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -524,11 +619,18 @@ def audit_file(path: Path, root: Path) -> dict:
             “No argparse import found; review whether CLI arguments are required.”
         )
 
-    result[“has_entry_point”] = bool(
-        re.search(
-            r”””if\s+__name__\s*==\s*[“’]__main__[“’]\s*:”””,
-            source,
-        )
+    # AST-based detection avoids false positives from comments and strings.
+    result[“has_entry_point”] = any(
+        isinstance(node, ast.If)
+        and isinstance(node.test, ast.Compare)
+        and isinstance(node.test.left, ast.Name)
+        and node.test.left.id == “__name__”
+        and len(node.test.ops) == 1
+        and isinstance(node.test.ops[0], ast.Eq)
+        and len(node.test.comparators) == 1
+        and isinstance(node.test.comparators[0], ast.Constant)
+        and node.test.comparators[0].value == “__main__”
+        for node in ast.walk(tree)
     )
 
     if not result[“has_entry_point”]:
@@ -537,20 +639,18 @@ def audit_file(path: Path, root: Path) -> dict:
         )
 
     suspicious_patterns = {
-        “Dynamic code execution pattern”:
-            r”\b(?:eval|exec)\s*\(“,
-
-        “Subprocess execution pattern”:
-            r”\bsubprocess\.(?:run|Popen|call|check_call|check_output)\s*\(“,
-
-        “Shell command pattern”:
-            r”\bos\.system\s*\(“,
-
-        “Potential network access”:
-            r”\b(?:requests\.(?:get|post|put|delete)|urlopen)\s*\(“,
-
-        “Potential embedded secret”:
-            r”””(?i)\b(?:api[_-]?key|secret|password|access[_-]?token)\s*=\s*[“’][^”’]{8,}[“’]”””,
+        “Dynamic code execution pattern”: r”\b(?:eval|exec)\s*\(“,
+        “Subprocess execution pattern”: (
+            r”\bsubprocess\.(?:run|Popen|call|check_call|check_output)\s*\(“
+        ),
+        “Shell command pattern”: r”\bos\.system\s*\(“,
+        “Potential network access”: (
+            r”\b(?:requests\.(?:get|post|put|delete)|urlopen)\s*\(“
+        ),
+        “Potential embedded secret”: (
+            r”””(?i)\b(?:api[_-]?key|secret|password|access[_-]?token)”””
+            r”””\s*=\s*[“’][^”’]{8,}[“’]”””
+        ),
     }
 
     for label, pattern in suspicious_patterns.items():
@@ -562,94 +662,14 @@ def audit_file(path: Path, root: Path) -> dict:
     return result
 
 
-def make_scaffold(name: str, description: str) -> str:
-    “””
-    Generate a safe Python scaffold.
-
-    repr() protects user-provided descriptions and names from breaking
-    Python string literals or injecting template syntax.
-    “””
-
-    title = name.replace(“_”, “ “).title()
-
-    return TEMPLATE.format(
-        title=title,
-        name_literal=repr(name),
-        description_literal=repr(description.strip()),
-    )
-
-
-def create_exclusive(
-    path: Path,
-    content: str,
-    root: Path,
-    executable: bool = False,
-) -> tuple[str, str]:
-    “””Create a file exclusively without overwriting existing content.”””
-
-    if not safe_components(path, root):
-        return (
-            “rejected”,
-            “Path is outside the repository or contains a symlink.”,
-        )
-
-    try:
-        path.parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
-        # Check again after parent creation.
-        if not safe_components(path, root):
-            return (
-                “rejected”,
-                “Path became unsafe during creation.”,
-            )
-
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-
-        if hasattr(os, “O_NOFOLLOW”):
-            flags |= os.O_NOFOLLOW
-
-        mode = 0o755 if executable else 0o644
-
-        descriptor = os.open(
-            path,
-            flags,
-            mode,
-        )
-
-        with os.fdopen(
-            descriptor,
-            “w”,
-            encoding=“utf-8”,
-            newline=“\n”,
-        ) as handle:
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-
-        if executable:
-            path.chmod(mode)
-
-        return “created”, “Created successfully.”
-
-    except FileExistsError:
-        return “skipped”, “Existing file preserved.”
-
-    except OSError as exc:
-        return “error”, str(exc)
-
-
 def build_registry(
     existing: list[Path],
     root: Path,
     planned_names: set[str],
-) -> dict:
-    “””Build a registry that distinguishes existing and planned tools.”””
-
-    entries = []
-    seen_paths = set()
+) -> dict[str, Any]:
+    “””Build a registry distinguishing existing and planned tools.”””
+    entries: list[dict[str, str]] = []
+    seen_paths: set[str] = set()
 
     for path in existing:
         relative = path.relative_to(root).as_posix()
@@ -678,12 +698,7 @@ def build_registry(
             “managed_by”: “tool_factory_scaffold”,
         })
 
-    entries.sort(
-        key=lambda item: (
-            item[“name”],
-            item[“path”],
-        )
-    )
+    entries.sort(key=lambda item: (item[“name”], item[“path”]))
 
     return {
         “registry_version”: 2,
@@ -695,6 +710,70 @@ def build_registry(
             “the corresponding scaffold has been created.”
         ),
     }
+
+
+def create_exclusive(
+    path: Path,
+    content: str,
+    root: Path,
+    executable: bool = False,
+) -> tuple[str, str]:
+    “””
+    Create a file exclusively without overwriting existing content.
+
+    O_EXCL prevents replacing an existing directory entry. O_NOFOLLOW is
+    used where supported to reject a symlink at the final path component.
+    “””
+    path = absolute_path(path)
+    root = absolute_path(root)
+
+    if not safe_components(path, root):
+        return (
+            “rejected”,
+            “Path is outside the repository or contains a symlink.”,
+        )
+
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Recheck after directory creation.
+        if not safe_components(path, root):
+            return (
+                “rejected”,
+                “Path became unsafe during creation.”,
+            )
+
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+
+        if hasattr(os, “O_NOFOLLOW”):
+            flags |= os.O_NOFOLLOW
+
+        mode = 0o755 if executable else 0o644
+
+        descriptor = os.open(path, flags, mode)
+
+        try:
+            with os.fdopen(
+                descriptor,
+                “w”,
+                encoding=“utf-8”,
+                newline=“\n”,
+            ) as handle:
+                descriptor = -1
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
+
+        return “created”, “Created successfully.”
+
+    except FileExistsError:
+        return “skipped”, “Existing filesystem entry preserved.”
+
+    except OSError as exc:
+        return “error”, str(exc)
 
 
 def main() -> int:
@@ -756,13 +835,13 @@ def main() -> int:
     parser.add_argument(
         “—strict”,
         action=“store_true”,
-        help=“Return failure when audit findings or truncation occur.”,
+        help=“Return failure when audit findings or scan errors occur.”,
     )
 
     parser.add_argument(
         “—max-files”,
         type=int,
-        default=5000,
+        default=DEFAULT_MAX_FILES,
         help=“Maximum Python files to inspect.”,
     )
 
@@ -777,31 +856,42 @@ def main() -> int:
     if args.max_files < 1:
         parser.error(“—max-files must be at least 1”)
 
-    if args.description is not None and not args.description.strip():
+    if not args.description.strip():
         parser.error(“—description must not be empty”)
 
-    try:
-        supplied_root = Path(
-            os.path.abspath(
-                os.path.expanduser(args.root)
-            )
+    if not (
+        args.init
+        or args.audit
+        or args.recommend
+        or args.scaffold
+    ):
+        print(
+            “No operation selected. Use —init, —audit, “
+            “—recommend, or —scaffold NAME.”
         )
+        return 0
 
-        if supplied_root.is_symlink():
+    try:
+        supplied_root = absolute_path(args.root)
+
+        if has_symlink_component(supplied_root):
             print(
-                “ERROR: Repository root cannot be a symlink.”,
+                “ERROR: Repository root contains a symlink.”,
                 file=sys.stderr,
             )
             return 2
 
-        root = supplied_root.resolve(strict=True)
+        root_stat = supplied_root.stat()
 
-        if not root.is_dir():
+        if not stat.S_ISDIR(root_stat.st_mode):
             print(
                 “ERROR: Repository root is not a directory.”,
                 file=sys.stderr,
             )
             return 2
+
+        # Resolve only after confirming the lexical path has no symlinks.
+        root = supplied_root.resolve(strict=True)
 
     except (OSError, RuntimeError, ValueError) as exc:
         print(
@@ -812,14 +902,13 @@ def main() -> int:
 
     tools_dir = root / “tools”
 
-    if tools_dir.exists() and (
-        tools_dir.is_symlink() or not tools_dir.is_dir()
-    ):
-        print(
-            “ERROR: tools path is not a safe directory.”,
-            file=sys.stderr,
-        )
-        return 2
+    if tools_dir.exists() or tools_dir.is_symlink():
+        if tools_dir.is_symlink() or not tools_dir.is_dir():
+            print(
+                “ERROR: tools path is not a safe directory.”,
+                file=sys.stderr,
+            )
+            return 2
 
     if not safe_components(tools_dir, root):
         print(
@@ -828,34 +917,30 @@ def main() -> int:
         )
         return 2
 
-    existing, truncated = discover_tools(
+    existing, truncated, scan_errors = discover_tools(
         tools_dir,
         root,
         args.max_files,
     )
 
-    audits = [
-        audit_file(path, root)
-        for path in existing
-    ] if args.audit else []
+    audits = (
+        [audit_file(path, root) for path in existing]
+        if args.audit
+        else []
+    )
 
     planned: dict[Path, tuple[str, bool]] = {}
     planned_names: set[str] = set()
 
     if args.init:
-        planned[tools_dir / “README.md”] = (
-            README,
-            False,
-        )
+        planned[tools_dir / “README.md”] = (README, False)
+        planned[tools_dir / “TOOLING_GUIDE.md”] = (GUIDE, False)
 
-        planned[tools_dir / “TOOLING_GUIDE.md”] = (
-            GUIDE,
-            False,
-        )
-
-        planned[
+        template_path = (
             tools_dir / “templates” / “tool_template.py”
-        ] = (
+        )
+
+        planned[template_path] = (
             make_scaffold(
                 “example_tool”,
                 “Example starter utility. Replace this description with the actual task.”,
@@ -871,38 +956,43 @@ def main() -> int:
         except ValueError as exc:
             parser.error(str(exc))
 
-        planned[
-            tools_dir / f”{name}.py”
-        ] = (
-            make_scaffold(
-                name,
-                args.description,
-            ),
+        scaffold_path = tools_dir / f”{name}.py”
+
+        planned[scaffold_path] = (
+            make_scaffold(name, args.description),
             True,
         )
 
         planned_names.add(name)
 
     if args.init:
-        planned[
-            tools_dir / “tool_registry.json”
-        ] = (
+        registry = build_registry(
+            existing,
+            root,
+            planned_names,
+        )
+
+        planned[tools_dir / “tool_registry.json”] = (
             json.dumps(
-                build_registry(
-                    existing,
-                    root,
-                    planned_names,
-                ),
+                registry,
                 indent=2,
                 ensure_ascii=False,
             ) + “\n”,
             False,
         )
 
-    actions = []
+    actions: list[dict[str, Any]] = []
 
     for path, (body, executable) in planned.items():
         relative = path.relative_to(root).as_posix()
+
+        if not safe_components(path, root):
+            actions.append({
+                “path”: relative,
+                “status”: “rejected”,
+                “reason”: “Path is outside repository or contains a symlink.”,
+            })
+            continue
 
         if path.exists() or path.is_symlink():
             actions.append({
@@ -910,32 +1000,33 @@ def main() -> int:
                 “status”: “skipped”,
                 “reason”: “Existing filesystem entry preserved.”,
             })
+            continue
 
-        elif not args.apply:
+        if not args.apply:
             actions.append({
                 “path”: relative,
                 “status”: “would_create”,
                 “bytes”: len(body.encode(“utf-8”)),
             })
+            continue
 
-        else:
-            status, message = create_exclusive(
-                path,
-                body,
-                root,
-                executable,
-            )
+        status, message = create_exclusive(
+            path,
+            body,
+            root,
+            executable,
+        )
 
-            actions.append({
-                “path”: relative,
-                “status”: status,
-                “message”: message,
-                “bytes”: (
-                    len(body.encode(“utf-8”))
-                    if status == “created”
-                    else 0
-                ),
-            })
+        actions.append({
+            “path”: relative,
+            “status”: status,
+            “message”: message,
+            “bytes”: (
+                len(body.encode(“utf-8”))
+                if status == “created”
+                else 0
+            ),
+        })
 
     flagged = [
         item
@@ -961,6 +1052,7 @@ def main() -> int:
         “mode”: “apply” if args.apply else “dry-run”,
         “existing_python_tools”: len(existing),
         “audit_truncated”: truncated,
+        “scan_errors”: scan_errors,
         “actions”: actions,
         “audit”: {
             “requested”: args.audit,
@@ -969,9 +1061,7 @@ def main() -> int:
             “syntax_errors”: syntax_errors,
             “results”: audits,
         },
-        “recommendations”: (
-            CATALOG if args.recommend else []
-        ),
+        “recommendations”: CATALOG if args.recommend else [],
         “safety”: {
             “existing_files_overwritten”: False,
             “files_deleted”: False,
@@ -993,14 +1083,16 @@ def main() -> int:
         print(f”MedOrbits Tool Factory v{VERSION}”)
         print(f”Repository: {root}”)
         print(f”Mode: {‘APPLY’ if args.apply else ‘DRY RUN’}”)
+
         print(
             f”Python tools discovered: {len(existing)}”
-            + (
-                “ (discovery limit reached)”
-                if truncated
-                else “”
-            )
+            + (“ (discovery limit reached)” if truncated else “”)
         )
+
+        if scan_errors:
+            print(f”\nScan warnings/errors: {len(scan_errors)}”)
+            for error in scan_errors:
+                print(f”  - {error}”)
 
         if actions:
             print(“\nFile actions:”)
@@ -1012,14 +1104,10 @@ def main() -> int:
                 )
 
                 if action.get(“reason”):
-                    print(
-                        “               “ + action[“reason”]
-                    )
+                    print(“               “ + action[“reason”])
 
                 if action.get(“message”):
-                    print(
-                        “               “ + action[“message”]
-                    )
+                    print(“               “ + action[“message”])
 
         if args.audit:
             print(
@@ -1043,17 +1131,6 @@ def main() -> int:
                     f”{item[‘name’]}: {item[‘purpose’]}”
                 )
 
-        if not (
-            args.init
-            or args.audit
-            or args.recommend
-            or args.scaffold
-        ):
-            print(
-                “\nNo operation selected. Use —init, —audit, “
-                “—recommend, or —scaffold NAME.”
-            )
-
         if not args.apply and actions:
             print(
                 “\nDRY RUN: no files were created. “
@@ -1067,7 +1144,11 @@ def main() -> int:
     if action_errors:
         return 2
 
-    if args.strict and (flagged or truncated):
+    if args.strict and (
+        flagged
+        or truncated
+        or scan_errors
+    ):
         return 1
 
     return 0

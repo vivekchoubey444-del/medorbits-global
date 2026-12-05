@@ -5,7 +5,7 @@ MedOrbits GitHub Actions Workflow Validator
 ===========================================
 
 File: tools/validate_workflows.py
-Version: 2.0.0
+Version: 2.1.0
 
 Purpose:
     Validate YAML syntax and basic GitHub Actions workflow structure.
@@ -21,6 +21,7 @@ Run:
     python tools/validate_workflows.py
     python tools/validate_workflows.py —strict
     python tools/validate_workflows.py .github/workflows/ci.yml
+    python tools/validate_workflows.py .github/workflows/
 
 Exit codes:
     0 = Validation passed
@@ -36,6 +37,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 from typing import Any
@@ -54,10 +56,10 @@ except ImportError:
     raise SystemExit(2)
 
 
-VERSION = “2.0.0”
+VERSION = “2.1.0”
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
-SCRIPT_PATH = Path(__file__).resolve()
+SCRIPT_PATH = Path(__file__).absolute()
 ROOT = SCRIPT_PATH.parent.parent
 WORKFLOWS_DIR = ROOT / “.github” / “workflows”
 
@@ -82,11 +84,11 @@ WARNINGS: list[str] = []
 
 
 class UniqueKeySafeLoader(yaml.SafeLoader):
-    “””Safe YAML loader with YAML 1.2-style boolean handling.”””
+    “””Safe YAML loader with GitHub-compatible boolean handling.”””
 
 
 # PyYAML defaults to YAML 1.1, where on/off/yes/no become booleans.
-# GitHub Actions requires “on” to remain a string.
+# GitHub Actions requires the top-level “on” key to remain a string.
 UniqueKeySafeLoader.yaml_implicit_resolvers = {
     key: [
         (tag, regex)
@@ -108,7 +110,7 @@ def construct_unique_mapping(
     node: MappingNode,
     deep: bool = False,
 ) -> dict[Any, Any]:
-    “””Reject duplicate explicit keys while allowing YAML merge overrides.”””
+    “””Reject duplicate explicit keys while permitting YAML merge overrides.”””
 
     if not isinstance(node, MappingNode):
         raise ConstructorError(
@@ -120,7 +122,6 @@ def construct_unique_mapping(
 
     explicit_keys: set[Any] = set()
 
-    # Check original explicit keys before expanding YAML merge mappings.
     for key_node, _value_node in node.value:
         if key_node.tag == “tag:yaml.org,2002:merge”:
             continue
@@ -170,7 +171,7 @@ UniqueKeySafeLoader.add_constructor(
 
 
 def display_path(path: Path) -> str:
-    “””Return a repository-relative path.”””
+    “””Return a repository-relative path when possible.”””
     try:
         return path.relative_to(ROOT).as_posix()
     except ValueError:
@@ -185,17 +186,109 @@ def add_warning(path: Path, message: str) -> None:
     WARNINGS.append(f”{display_path(path)}: {message}”)
 
 
-def is_inside_root(path: Path) -> bool:
-    “””Check whether a resolved path stays inside the repository.”””
+def lexical_absolute(path: Path) -> Path:
+    “””Make a path absolute without resolving symbolic links.”””
+    if not path.is_absolute():
+        path = ROOT / path
+
+    return Path(os.path.abspath(os.fspath(path)))
+
+
+def contains_symlink(path: Path, boundary: Path) -> bool:
+    “””Check path components for symbolic links before resolving.”””
+    path = lexical_absolute(path)
+    boundary = lexical_absolute(boundary)
+
     try:
-        path.relative_to(ROOT)
-        return True
+        relative = path.relative_to(boundary)
     except ValueError:
-        return False
+        return True
+
+    current = boundary
+
+    try:
+        if current.is_symlink():
+            return True
+
+        for part in relative.parts:
+            current = current / part
+            if current.is_symlink():
+                return True
+
+    except OSError:
+        return True
+
+    return False
+
+
+def safe_repository_path(path: Path) -> Path:
+    “””Validate a path lexically and reject symlink components.”””
+    candidate = lexical_absolute(path)
+    root = lexical_absolute(ROOT)
+
+    try:
+        candidate.relative_to(root)
+    except ValueError as exc:
+        raise ValueError(
+            f”Path escapes repository root: {path}”
+        ) from exc
+
+    if contains_symlink(candidate, root):
+        raise ValueError(
+            f”Symbolic-link path rejected: {path}”
+        )
+
+    return candidate
+
+
+def read_regular_file(path: Path) -> bytes:
+    “””Read a bounded regular file without following its final symlink.”””
+    flags = os.O_RDONLY
+    flags |= getattr(os, “O_BINARY”, 0)
+    flags |= getattr(os, “O_NOFOLLOW”, 0)
+
+    descriptor = os.open(path, flags)
+
+    try:
+        file_stat = os.fstat(descriptor)
+
+        if not stat.S_ISREG(file_stat.st_mode):
+            raise ValueError(“Workflow must be a regular file”)
+
+        if file_stat.st_size > MAX_FILE_SIZE:
+            raise ValueError(
+                f”File exceeds the {MAX_FILE_SIZE // 1024 // 1024} MB size limit”
+            )
+
+        chunks: list[bytes] = []
+        total = 0
+
+        while True:
+            chunk = os.read(
+                descriptor,
+                min(65536, MAX_FILE_SIZE + 1 - total),
+            )
+
+            if not chunk:
+                break
+
+            chunks.append(chunk)
+            total += len(chunk)
+
+            if total > MAX_FILE_SIZE:
+                raise ValueError(
+                    f”File exceeds the {MAX_FILE_SIZE // 1024 // 1024} MB size limit”
+                )
+
+        return b””.join(chunks)
+
+    finally:
+        os.close(descriptor)
 
 
 def discover_workflows(directory: Path) -> list[Path]:
-    “””Find YAML workflows without following symbolic links.”””
+    “””Find YAML workflow files without following symbolic links.”””
+    directory = safe_repository_path(directory)
 
     if not directory.is_dir():
         raise FileNotFoundError(
@@ -209,10 +302,11 @@ def discover_workflows(directory: Path) -> list[Path]:
         current = pending.pop()
 
         try:
-            entries = sorted(
-                os.scandir(current),
-                key=lambda entry: entry.name.lower(),
-            )
+            with os.scandir(current) as iterator:
+                entries = sorted(
+                    iterator,
+                    key=lambda entry: entry.name.lower(),
+                )
         except OSError as exc:
             add_error(current, f”cannot read directory: {exc}”)
             continue
@@ -220,40 +314,44 @@ def discover_workflows(directory: Path) -> list[Path]:
         for entry in entries:
             entry_path = Path(entry.path)
 
-            if entry.is_symlink():
-                continue
+            try:
+                if entry.is_symlink():
+                    continue
 
-            if entry.is_dir(follow_symlinks=False):
-                if entry.name not in IGNORED_DIRS:
-                    pending.append(entry_path)
-                continue
+                if entry.is_dir(follow_symlinks=False):
+                    if entry.name not in IGNORED_DIRS:
+                        pending.append(entry_path)
+                    continue
 
-            if (
-                entry.is_file(follow_symlinks=False)
-                and entry_path.suffix.lower() in WORKFLOW_SUFFIXES
-            ):
-                results.append(entry_path)
+                if (
+                    entry.is_file(follow_symlinks=False)
+                    and entry_path.suffix.lower() in WORKFLOW_SUFFIXES
+                ):
+                    results.append(entry_path)
+
+            except OSError as exc:
+                add_error(entry_path, f”cannot inspect entry: {exc}”)
 
     return sorted(results)
 
 
 def load_yaml(path: Path) -> Any:
     “””Load exactly one YAML document using a safe loader.”””
+    raw = read_regular_file(path)
 
-    stat = path.lstat()
-
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(“Workflow must be a regular, non-symlink file”)
-
-    if stat.st_size > MAX_FILE_SIZE:
+    try:
+        content = raw.decode(“utf-8-sig”)
+    except UnicodeDecodeError as exc:
         raise ValueError(
-            f”File exceeds the {MAX_FILE_SIZE // 1024 // 1024} MB size limit”
-        )
+            f”Workflow is not valid UTF-8: {exc}”
+        ) from exc
 
-    with path.open(“r”, encoding=“utf-8-sig”) as file:
-        documents = list(
-            yaml.load_all(file, Loader=UniqueKeySafeLoader)
+    documents = list(
+        yaml.load_all(
+            content,
+            Loader=UniqueKeySafeLoader,
         )
+    )
 
     if len(documents) != 1:
         raise ValueError(
@@ -278,7 +376,6 @@ def validate_permissions(
     label: str,
 ) -> None:
     “””Validate workflow or job permissions.”””
-
     if isinstance(value, str):
         if value not in {“read-all”, “write-all”}:
             add_error(
@@ -344,7 +441,6 @@ def validate_concurrency(
 
     if “group” not in value:
         add_error(path, f”{label} requires a group”)
-
     else:
         validate_non_empty_string(
             path,
@@ -409,26 +505,16 @@ def validate_local_action(
     uses: str,
     prefix: str,
 ) -> None:
-    “””Check repository-local action references.”””
-
-    if not uses.startswith(“./“):
-        return
-
+    “””Validate a repository-local action directory.”””
     candidate = ROOT / uses[2:]
 
     try:
+        candidate = safe_repository_path(candidate)
         resolved = candidate.resolve(strict=True)
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         add_error(
             path,
-            f”{prefix} local action does not exist: {uses}”,
-        )
-        return
-
-    if not is_inside_root(resolved):
-        add_error(
-            path,
-            f”{prefix} local action escapes repository root: {uses}”,
+            f”{prefix} local action does not exist or is unsafe: {uses}”,
         )
         return
 
@@ -445,11 +531,51 @@ def validate_local_action(
         resolved / “Dockerfile”,
     )
 
-    if not any(item.is_file() for item in action_files):
+    if not any(
+        item.is_file() and not item.is_symlink()
+        for item in action_files
+    ):
         add_error(
             path,
             f”{prefix} local action directory has no action.yml, “
             f”action.yaml, or Dockerfile: {uses}”,
+        )
+
+
+def validate_local_reusable_workflow(
+    path: Path,
+    uses: str,
+    prefix: str,
+) -> None:
+    “””Validate a local reusable workflow file.”””
+    candidate = ROOT / uses[2:]
+
+    try:
+        candidate = safe_repository_path(candidate)
+    except ValueError as exc:
+        add_error(path, f”{prefix} unsafe local reusable workflow: {exc}”)
+        return
+
+    if candidate.suffix.lower() not in WORKFLOW_SUFFIXES:
+        add_error(
+            path,
+            f”{prefix} local reusable workflow must end in .yml or .yaml”,
+        )
+        return
+
+    if not candidate.is_file():
+        add_error(
+            path,
+            f”{prefix} local reusable workflow does not exist: {uses}”,
+        )
+        return
+
+    try:
+        candidate.relative_to(WORKFLOWS_DIR)
+    except ValueError:
+        add_error(
+            path,
+            f”{prefix} local reusable workflow must be under .github/workflows”,
         )
 
 
@@ -480,9 +606,9 @@ def validate_step(
         validate_non_empty_string(path, uses, f”{prefix} uses”)
 
         if isinstance(uses, str) and uses.strip():
-            validate_local_action(path, uses, prefix)
-
-            if not uses.startswith(“./“) and “@“ not in uses:
+            if uses.startswith(“./“):
+                validate_local_action(path, uses, prefix)
+            elif “@“ not in uses:
                 add_warning(
                     path,
                     f”{prefix} action reference has no explicit version: {uses}”,
@@ -553,21 +679,26 @@ def validate_job(
             f”{prefix} reusable workflow uses”,
         )
 
-        if isinstance(uses, str):
-            if not uses.startswith(“./“) and “@“ not in uses:
+        if isinstance(uses, str) and uses.strip():
+            if uses.startswith(“./“):
+                validate_local_reusable_workflow(
+                    path,
+                    uses,
+                    prefix,
+                )
+            elif “@“ not in uses:
                 add_error(
                     path,
                     f”{prefix} reusable workflow must include a ref after @“,
                 )
 
-            if uses.startswith(“./“):
-                validate_local_action(
-                    path,
-                    uses,
-                    prefix,
-                )
-
-        for forbidden in (“steps”, “runs-on”, “environment”, “container”, “services”):
+        for forbidden in (
+            “steps”,
+            “runs-on”,
+            “environment”,
+            “container”,
+            “services”,
+        ):
             if forbidden in job:
                 add_error(
                     path,
@@ -620,15 +751,17 @@ def validate_job(
         validate_step(path, job_id, index, step)
 
 
-def validate_workflow(
-    path: Path,
-    strict: bool = False,
-) -> None:
+def validate_workflow(path: Path, strict: bool = False) -> None:
     print(f”[CHECK] {display_path(path)}”)
 
     try:
         data = load_yaml(path)
-    except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
+    except (
+        OSError,
+        UnicodeError,
+        yaml.YAMLError,
+        ValueError,
+    ) as exc:
         add_error(path, f”invalid YAML or file structure: {exc}”)
         return
 
@@ -706,16 +839,26 @@ def validate_workflow(
         )
 
     if strict:
-        # Strict mode turns security-related warnings into failures.
-        for warning in list(WARNINGS):
-            if warning.startswith(f”{display_path(path)}:”):
-                if (
-                    “write permissions” in warning
-                    or “no explicit version” in warning
-                ):
-                    ERRORS.append(
-                        warning.replace(“: “, “: strict mode: “, 1)
-                    )
+        strict_phrases = (
+            “write permissions”,
+            “no explicit version”,
+        )
+
+        matching_warnings = [
+            warning
+            for warning in WARNINGS
+            if warning.startswith(f”{display_path(path)}:”)
+            and any(phrase in warning for phrase in strict_phrases)
+        ]
+
+        for warning in matching_warnings:
+            ERRORS.append(
+                warning.replace(
+                    “: “,
+                    “: strict mode: “,
+                    1,
+                )
+            )
 
 
 def main() -> int:
@@ -726,7 +869,10 @@ def main() -> int:
     parser.add_argument(
         “targets”,
         nargs=“*”,
-        help=“Workflow YAML files or directories under .github/workflows.”,
+        help=(
+            “Workflow YAML files or directories under “
+            “.github/workflows.”
+        ),
     )
 
     parser.add_argument(
@@ -743,16 +889,23 @@ def main() -> int:
 
     args = parser.parse_args()
 
-    if not ROOT.is_dir():
+    try:
+        root = safe_repository_path(ROOT)
+        workflows_dir = safe_repository_path(WORKFLOWS_DIR)
+    except ValueError as exc:
+        print(f”ERROR: Unsafe repository path: {exc}”, file=sys.stderr)
+        return 2
+
+    if not root.is_dir():
         print(
-            f”ERROR: Repository root unavailable: {ROOT}”,
+            f”ERROR: Repository root unavailable: {root}”,
             file=sys.stderr,
         )
         return 2
 
-    if not WORKFLOWS_DIR.is_dir():
+    if not workflows_dir.is_dir():
         print(
-            f”ERROR: Workflow directory not found: {WORKFLOWS_DIR}”,
+            f”ERROR: Workflow directory not found: {workflows_dir}”,
             file=sys.stderr,
         )
         return 2
@@ -762,21 +915,11 @@ def main() -> int:
             workflow_files: list[Path] = []
 
             for target in args.targets:
-                candidate = (ROOT / target).resolve()
-
-                if not is_inside_root(candidate):
-                    raise ValueError(
-                        f”Target escapes repository root: {target}”
-                    )
+                candidate = safe_repository_path(Path(target))
 
                 if not candidate.exists():
                     raise FileNotFoundError(
                         f”Target does not exist: {target}”
-                    )
-
-                if candidate.is_symlink():
-                    raise ValueError(
-                        f”Symbolic-link target rejected: {target}”
                     )
 
                 if candidate.is_file():
@@ -786,20 +929,22 @@ def main() -> int:
                         )
 
                     try:
-                        candidate.relative_to(WORKFLOWS_DIR.resolve())
+                        candidate.relative_to(workflows_dir)
                     except ValueError as exc:
                         raise ValueError(
-                            f”Workflow target must be inside .github/workflows: {target}”
+                            “Workflow target must be inside “
+                            f”.github/workflows: {target}”
                         ) from exc
 
                     workflow_files.append(candidate)
 
                 elif candidate.is_dir():
                     try:
-                        candidate.relative_to(WORKFLOWS_DIR.resolve())
+                        candidate.relative_to(workflows_dir)
                     except ValueError as exc:
                         raise ValueError(
-                            f”Workflow directory must be inside .github/workflows: {target}”
+                            “Workflow directory must be inside “
+                            f”.github/workflows: {target}”
                         ) from exc
 
                     workflow_files.extend(
@@ -814,20 +959,23 @@ def main() -> int:
             workflow_files = sorted(set(workflow_files))
 
         else:
-            workflow_files = discover_workflows(WORKFLOWS_DIR)
+            workflow_files = discover_workflows(workflows_dir)
 
     except (OSError, ValueError) as exc:
         print(f”ERROR: {exc}”, file=sys.stderr)
         return 2
 
     if not workflow_files:
-        print(“ERROR: No workflow YAML files found.”, file=sys.stderr)
+        print(
+            “ERROR: No workflow YAML files found.”,
+            file=sys.stderr,
+        )
         return 1
 
     print(“=“ * 64)
     print(“MedOrbits GitHub Actions Workflow Validation”)
     print(“=“ * 64)
-    print(f”Repository: {ROOT}”)
+    print(f”Repository: {root}”)
     print(f”Version:    {VERSION}”)
     print(f”Strict:     {‘yes’ if args.strict else ‘no’}”)
     print(f”Files:      {len(workflow_files)}”)

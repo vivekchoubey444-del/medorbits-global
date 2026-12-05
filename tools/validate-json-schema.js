@@ -4,7 +4,14 @@
 /**
  * MedOrbits JSON Schema Validator
  * File: tools/validate-json-schema.js
- * Version: 2.0.0
+ * Version: 2.1.0
+ *
+ * Requirements:
+ *   Node.js >= 20
+ *   Ajv >= 8 (recommended)
+ *
+ * Install:
+ *   npm install --save-dev ajv
  *
  * Usage:
  *   node tools/validate-json-schema.js
@@ -12,21 +19,16 @@
  *   node tools/validate-json-schema.js api/schemas/career.schema.json
  *
  * Options:
- *   --help       Show help.
- *   --version    Show version.
- *
- * Validation:
- *   - JSON syntax validation is always performed.
- *   - JSON Schema semantic validation requires Ajv.
- *   - Recognizes files named *.schema.json or *.schema-*.json.
- *   - Supports standard Ajv drafts and Draft 2020-12 when available.
+ *   --help
+ *   --version
  *
  * Safety:
  *   - Read-only.
  *   - Does not install dependencies.
  *   - Does not execute application code.
- *   - Does not follow symbolic links.
+ *   - Rejects symlinked paths.
  *   - Rejects paths outside the repository.
+ *   - Does not fetch remote JSON Schema references.
  */
 
 import fs from "node:fs";
@@ -37,7 +39,7 @@ const SCRIPT_FILE = fileURLToPath(import.meta.url);
 const SCRIPT_DIR = path.dirname(SCRIPT_FILE);
 const ROOT = path.resolve(SCRIPT_DIR, "..");
 
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const EXCLUDED_DIRS = new Set([
@@ -69,6 +71,7 @@ const counters = {
 };
 
 const failures = [];
+const warnings = [];
 
 function printHelp() {
   console.log(`
@@ -88,16 +91,19 @@ Options:
 
 Validation:
   JSON syntax is always checked.
-  JSON Schema semantic checks require Ajv.
-  Only recognized schema files receive schema semantic validation.
+  JSON Schema semantic validation requires Ajv.
+  Schema files are recognized by:
+    *.schema.json
+    *.schema-*.json
 
 Safety:
-  Read-only. No dependency installation or source modification.
+  Read-only. No dependency installation, network fetching,
+  or source modification.
 `);
 }
 
 function relativePath(file) {
-  return path.relative(ROOT, file).split(path.sep).join("/");
+  return path.relative(ROOT, file).split(path.sep).join("/") || ".";
 }
 
 function isInsideRoot(target) {
@@ -123,8 +129,8 @@ function isSchemaFile(file) {
 }
 
 function recordFailure(file, message) {
-  counters.failed++;
   counters.checked++;
+  counters.failed++;
 
   const description = `${relativePath(file)}: ${message}`;
   failures.push(description);
@@ -133,15 +139,120 @@ function recordFailure(file, message) {
 }
 
 function recordPass(file, message) {
-  counters.passed++;
   counters.checked++;
+  counters.passed++;
 
   console.log(`[PASS] ${relativePath(file)} -- ${message}`);
 }
 
-function recordSkip(message) {
+function recordSkip(file, message) {
+  counters.checked++;
   counters.skipped++;
-  console.log(`[SKIP] ${message}`);
+
+  const description = `${relativePath(file)}: ${message}`;
+  warnings.push(description);
+
+  console.warn(`[SKIP] ${description}`);
+}
+
+/**
+ * Reject symbolic links in every path component below ROOT.
+ * This is a defensive check, not a complete defense against
+ * hostile concurrent filesystem changes.
+ */
+function assertSafePath(target) {
+  const absolute = path.resolve(ROOT, target);
+
+  if (!isInsideRoot(absolute)) {
+    throw new Error(`Path outside repository rejected: ${target}`);
+  }
+
+  const relative = path.relative(ROOT, absolute);
+  let current = ROOT;
+
+  const rootStat = fs.lstatSync(ROOT);
+
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
+    throw new Error("Repository root must be a real directory.");
+  }
+
+  for (const part of relative.split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+
+    let stat;
+
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        throw new Error(`Path does not exist: ${target}`);
+      }
+
+      throw error;
+    }
+
+    if (stat.isSymbolicLink()) {
+      throw new Error(`Symbolic-link path rejected: ${target}`);
+    }
+  }
+
+  return absolute;
+}
+
+function readRegularFile(file) {
+  const safeFile = assertSafePath(file);
+
+  const noFollow = fs.constants.O_NOFOLLOW || 0;
+  const descriptor = fs.openSync(
+    safeFile,
+    fs.constants.O_RDONLY | noFollow
+  );
+
+  try {
+    const stat = fs.fstatSync(descriptor);
+
+    if (!stat.isFile()) {
+      throw new Error("Expected a regular file.");
+    }
+
+    if (stat.size > MAX_FILE_SIZE) {
+      throw new Error(
+        `File exceeds the ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
+      );
+    }
+
+    const chunks = [];
+    let total = 0;
+    const buffer = Buffer.alloc(64 * 1024);
+
+    while (true) {
+      const bytesRead = fs.readSync(
+        descriptor,
+        buffer,
+        0,
+        buffer.length,
+        null
+      );
+
+      if (bytesRead === 0) {
+        break;
+      }
+
+      total += bytesRead;
+
+      if (total > MAX_FILE_SIZE) {
+        throw new Error(
+          `File exceeds the ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
+        );
+      }
+
+      chunks.push(Buffer.from(buffer.subarray(0, bytesRead)));
+    }
+
+    return Buffer.concat(chunks).toString("utf8");
+  } finally {
+    fs.closeSync(descriptor);
+  }
 }
 
 function getErrorLocation(error, source) {
@@ -179,35 +290,7 @@ function getErrorLocation(error, source) {
 }
 
 function parseJson(file) {
-  let stat;
-
-  try {
-    stat = fs.lstatSync(file);
-  } catch (error) {
-    throw new Error(`Cannot inspect file: ${error.message}`);
-  }
-
-  if (stat.isSymbolicLink()) {
-    throw new Error("Symbolic links are not permitted.");
-  }
-
-  if (!stat.isFile()) {
-    throw new Error("Expected a regular file.");
-  }
-
-  if (stat.size > MAX_FILE_SIZE) {
-    throw new Error(
-      `File exceeds the ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
-    );
-  }
-
-  let source;
-
-  try {
-    source = fs.readFileSync(file, "utf8");
-  } catch (error) {
-    throw new Error(`Cannot read file: ${error.message}`);
-  }
+  const source = readRegularFile(file);
 
   if (source.charCodeAt(0) === 0xFEFF) {
     throw new Error(
@@ -219,8 +302,10 @@ function parseJson(file) {
     throw new Error("JSON file is empty.");
   }
 
+  let data;
+
   try {
-    return JSON.parse(source);
+    data = JSON.parse(source);
   } catch (error) {
     const location = getErrorLocation(error, source);
 
@@ -232,13 +317,23 @@ function parseJson(file) {
 
     throw error;
   }
+
+  return data;
 }
 
 function collectFiles(directory, results = []) {
+  const safeDirectory = assertSafePath(directory);
+
+  const stat = fs.statSync(safeDirectory);
+
+  if (!stat.isDirectory()) {
+    throw new Error(`Expected a directory: ${relativePath(directory)}`);
+  }
+
   let entries;
 
   try {
-    entries = fs.readdirSync(directory, {
+    entries = fs.readdirSync(safeDirectory, {
       withFileTypes: true
     });
   } catch (error) {
@@ -250,9 +345,12 @@ function collectFiles(directory, results = []) {
   entries.sort((a, b) => a.name.localeCompare(b.name));
 
   for (const entry of entries) {
-    const fullPath = path.join(directory, entry.name);
+    const fullPath = path.join(safeDirectory, entry.name);
 
     if (entry.isSymbolicLink()) {
+      warnings.push(
+        `${relativePath(fullPath)}: symbolic link skipped`
+      );
       continue;
     }
 
@@ -279,28 +377,11 @@ function resolveTargets(targets) {
   const files = [];
 
   for (const target of targets) {
-    const absolute = path.resolve(ROOT, target);
-
-    if (!isInsideRoot(absolute)) {
-      throw new Error(
-        `Path outside repository rejected: ${target}`
-      );
-    }
-
-    let stat;
-
-    try {
-      stat = fs.lstatSync(absolute);
-    } catch (error) {
-      throw new Error(
-        `Cannot access ${target}: ${error.message}`
-      );
-    }
+    const absolute = assertSafePath(target);
+    const stat = fs.lstatSync(absolute);
 
     if (stat.isSymbolicLink()) {
-      throw new Error(
-        `Symbolic links are not permitted: ${target}`
-      );
+      throw new Error(`Symbolic links are not permitted: ${target}`);
     }
 
     if (stat.isFile()) {
@@ -323,46 +404,23 @@ function resolveTargets(targets) {
   return [...new Set(files)].sort();
 }
 
-async function loadAjv() {
+async function importAjvConstructor(modulePath, exportNames) {
   try {
-    const module = await import("ajv");
-    const Ajv = module.default ?? module.Ajv;
+    const module = await import(modulePath);
 
-    if (typeof Ajv !== "function") {
-      throw new Error("Ajv constructor was not exported.");
+    for (const name of exportNames) {
+      if (typeof module[name] === "function") {
+        return module[name];
+      }
     }
 
-    return {
-      available: true,
-      standard: Ajv,
-      draft2020: null,
-      draft2020Available: false
-    };
-  } catch (error) {
-    if (
-      error.code === "ERR_MODULE_NOT_FOUND" ||
-      error.code === "MODULE_NOT_FOUND"
-    ) {
-      return {
-        available: false,
-        reason: "Ajv is not installed."
-      };
+    if (typeof module.default === "function") {
+      return module.default;
     }
 
-    throw new Error(`Cannot load Ajv: ${error.message}`);
-  }
-}
-
-async function loadDraft2020Ajv() {
-  try {
-    const module = await import("ajv/dist/2020.js");
-    const Ajv2020 = module.default ?? module.Ajv2020;
-
-    if (typeof Ajv2020 !== "function") {
-      throw new Error("Ajv 2020 constructor was not exported.");
-    }
-
-    return Ajv2020;
+    throw new Error(
+      `No supported constructor exported by ${modulePath}`
+    );
   } catch (error) {
     if (
       error.code === "ERR_MODULE_NOT_FOUND" ||
@@ -371,10 +429,39 @@ async function loadDraft2020Ajv() {
       return null;
     }
 
-    throw new Error(
-      `Cannot load Ajv Draft 2020-12 support: ${error.message}`
-    );
+    throw error;
   }
+}
+
+async function loadAjvModules() {
+  const standard = await importAjvConstructor(
+    "ajv",
+    ["Ajv"]
+  );
+
+  if (!standard) {
+    return {
+      available: false,
+      reason: "Ajv is not installed."
+    };
+  }
+
+  const draft2019 = await importAjvConstructor(
+    "ajv/dist/2019.js",
+    ["Ajv2019"]
+  );
+
+  const draft2020 = await importAjvConstructor(
+    "ajv/dist/2020.js",
+    ["Ajv2020"]
+  );
+
+  return {
+    available: true,
+    standard,
+    draft2019,
+    draft2020
+  };
 }
 
 function getSchemaDraft(schema) {
@@ -384,16 +471,20 @@ function getSchemaDraft(schema) {
     return "default";
   }
 
-  if (
-    declared.includes("2020-12")
-  ) {
+  if (declared.includes("2020-12")) {
     return "2020";
   }
 
-  if (
-    declared.includes("2019-09")
-  ) {
+  if (declared.includes("2019-09")) {
     return "2019";
+  }
+
+  if (
+    declared.includes("draft-04") ||
+    declared.includes("draft-06") ||
+    declared.includes("draft-07")
+  ) {
+    return "default";
   }
 
   return "default";
@@ -417,49 +508,74 @@ function formatAjvErrors(errors = []) {
   });
 }
 
-async function validateSchema(data, ajvModules, file) {
-  if (!isSchemaFile(file)) {
+function validateSchema(data, ajvModules) {
+  if (
+    data === null ||
+    typeof data !== "object" ||
+    Array.isArray(data)
+  ) {
     return {
-      status: "NOT_SCHEMA"
+      status: "FAIL",
+      message: ["A JSON Schema document must be an object or boolean."]
     };
   }
 
-  if (!ajvModules.available) {
-    return {
-      status: "SKIP",
-      message: "Ajv is not installed."
-    };
+  if (typeof data.$schema === "string") {
+    const supportedMetaSchema =
+      data.$schema.includes("2020-12") ||
+      data.$schema.includes("2019-09") ||
+      data.$schema.includes("draft-07") ||
+      data.$schema.includes("draft-06") ||
+      data.$schema.includes("draft-04");
+
+    if (!supportedMetaSchema) {
+      return {
+        status: "FAIL",
+        message: [
+          `Unsupported or unrecognized $schema URI: ${data.$schema}`
+        ]
+      };
+    }
   }
 
   const draft = getSchemaDraft(data);
-  let validator;
+
+  let Constructor;
+
+  if (draft === "2020") {
+    Constructor = ajvModules.draft2020;
+  } else if (draft === "2019") {
+    Constructor = ajvModules.draft2019;
+  } else {
+    Constructor = ajvModules.standard;
+  }
+
+  if (!Constructor) {
+    return {
+      status: "SKIP",
+      message: `Ajv support for Draft ${draft} is unavailable.`
+    };
+  }
 
   try {
-    if (draft === "2020") {
-      if (!ajvModules.draft2020) {
-        return {
-          status: "SKIP",
-          message: "Ajv Draft 2020-12 support is unavailable."
-        };
-      }
+    const validator = createValidator(Constructor);
 
-      validator = createValidator(ajvModules.draft2020);
-    } else {
-      validator = createValidator(ajvModules.standard);
-    }
+    const validMetaSchema = validator.validateSchema(data);
 
-    const valid = validator.validateSchema(data);
-
-    if (!valid) {
+    if (!validMetaSchema) {
       return {
         status: "FAIL",
         message: formatAjvErrors(validator.errors)
       };
     }
 
+    // Compile locally. No loadSchema callback is provided, so Ajv
+    // cannot fetch remote references over the network.
+    validator.compile(data);
+
     return {
       status: "PASS",
-      message: `Valid JSON Schema (${draft === "default" ? "default draft" : `Draft ${draft}`}).`
+      message: `Valid JSON Schema (${draft === "default" ? "default supported draft" : `Draft ${draft}`}).`
     };
   } catch (error) {
     return {
@@ -482,7 +598,7 @@ async function main() {
     return;
   }
 
-  if (args.some(arg => arg.startsWith("--"))) {
+  if (args.some(arg => arg.startsWith("-"))) {
     console.error("[ERROR] Unknown option.");
     printHelp();
     process.exitCode = 2;
@@ -506,19 +622,14 @@ async function main() {
     return;
   }
 
+  const schemaFiles = files.filter(isSchemaFile);
+
   let ajvModules;
 
   try {
-    ajvModules = await loadAjv();
-
-    if (ajvModules.available) {
-      ajvModules.draft2020 = await loadDraft2020Ajv();
-      ajvModules.draft2020Available = Boolean(
-        ajvModules.draft2020
-      );
-    }
+    ajvModules = await loadAjvModules();
   } catch (error) {
-    console.error(`[ERROR] ${error.message}`);
+    console.error(`[ERROR] Cannot initialize Ajv: ${error.message}`);
     process.exitCode = 2;
     return;
   }
@@ -529,12 +640,17 @@ async function main() {
   console.log(`Repository: ${ROOT}`);
   console.log(`Version:    ${VERSION}`);
   console.log(`Files:      ${files.length}`);
+  console.log(`Schemas:    ${schemaFiles.length}`);
   console.log(`Ajv:        ${ajvModules.available ? "available" : "not installed"}`);
   console.log("============================================================");
 
-  for (const file of files) {
-    const relative = relativePath(file);
+  if (schemaFiles.length > 0 && !ajvModules.available) {
+    console.warn(
+      "[WARNING] Ajv is unavailable. Schema semantic checks cannot run."
+    );
+  }
 
+  for (const file of files) {
     let data;
 
     try {
@@ -545,11 +661,17 @@ async function main() {
       continue;
     }
 
-    const result = await validateSchema(
-      data,
-      ajvModules,
-      file
-    );
+    if (!isSchemaFile(file)) {
+      recordPass(file, "Valid JSON syntax; not a schema-named file.");
+      continue;
+    }
+
+    if (!ajvModules.available) {
+      recordSkip(file, "JSON syntax valid; Ajv schema validation unavailable.");
+      continue;
+    }
+
+    const result = validateSchema(data, ajvModules);
 
     if (result.status === "FAIL") {
       recordFailure(
@@ -560,57 +682,53 @@ async function main() {
     }
 
     if (result.status === "SKIP") {
-      counters.passed++;
-      counters.checked++;
-      counters.skipped++;
-
-      console.log(
-        `[PASS/SKIP] ${relative} -- JSON syntax valid; ${result.message}`
-      );
-
+      recordSkip(file, result.message);
       continue;
     }
 
-    if (result.status === "PASS") {
-      counters.schemaPassed++;
-      recordPass(file, result.message);
-      continue;
-    }
-
-    recordPass(file, "Valid JSON syntax; not a schema-named file.");
+    counters.schemaPassed++;
+    recordPass(file, result.message);
   }
 
   console.log("\n============================================================");
   console.log("MedOrbits JSON Schema Summary");
   console.log("============================================================");
-  console.log(`Files checked:       ${counters.checked}`);
-  console.log(`Passed:              ${counters.passed}`);
-  console.log(`Failed:              ${counters.failed}`);
-  console.log(`Schema checks passed:${String(counters.schemaPassed).padStart(4)}`);
-  console.log(`Skipped:             ${counters.skipped}`);
+  console.log(`Files checked:        ${counters.checked}`);
+  console.log(`Passed:               ${counters.passed}`);
+  console.log(`Failed:               ${counters.failed}`);
+  console.log(`JSON syntax passed:   ${counters.syntaxPassed}`);
+  console.log(`Schema checks passed: ${counters.schemaPassed}`);
+  console.log(`Skipped:              ${counters.skipped}`);
   console.log("============================================================");
 
+  for (const warning of warnings) {
+    console.warn(`[WARNING] ${warning}`);
+  }
+
   if (counters.failed > 0) {
-    console.error("\nFailure details:");
-
-    for (const failure of failures) {
-      console.error(` - ${failure}`);
-    }
-
     console.error("\n[RESULT] VALIDATION FAILED");
     process.exitCode = 1;
     return;
   }
 
   if (counters.skipped > 0) {
-    console.log(
-      "\n[RESULT] JSON syntax checks completed; some schema checks were skipped."
+    console.warn(
+      "\n[RESULT] PARTIAL VALIDATION. Some schema checks were skipped."
     );
-  } else {
-    console.log(
-      "\n[RESULT] All enabled JSON and JSON Schema checks passed."
-    );
+
+    // Do not let CI report full success when schema validation
+    // was requested but could not be performed.
+    process.exitCode = 2;
+    return;
   }
+
+  console.log(
+    "\n[RESULT] All enabled JSON and JSON Schema checks passed."
+  );
+
+  console.log(
+    "NOTE: This validator does not detect duplicate JSON object keys."
+  );
 }
 
 main().catch(error => {
