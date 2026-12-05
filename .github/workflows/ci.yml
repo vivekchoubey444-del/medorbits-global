@@ -1,4 +1,3 @@
-
 # ============================================================
 # MEDORBITS -- CONTINUOUS INTEGRATION
 # File: .github/workflows/ci.yml
@@ -29,7 +28,7 @@ on:
     - cron: "0 2 * * 1"
 
 permissions:
-  contents: read & write
+  contents: write
 
 concurrency:
   group: medorbits-ci-${{ github.workflow }}-${{ github.ref }}
@@ -78,7 +77,6 @@ jobs:
             "config/env.schema.json"
             "config/development.json"
             "config/production.json"
-            "config/env.schema.js"
           )
 
           for path in "${required_paths[@]}"; do
