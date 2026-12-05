@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - MedOrbits</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/profile.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">MedOrbits</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="colleges.html">Colleges</a></li>
+                <li><a href="applications.html">Applications</a></li>
+                <li><a href="career.html">Career</a></li>
+                <li><a href="payment.html">Payments</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="profile-layout">
+            <aside class="profile-sidebar">
+                <div class="profile-card">
+                    <img src="../assets/images/avatar.png" alt="Profile" class="avatar">
+                    <h2 id="profile-name">User Name</h2>
+                    <p id="profile-email">user@example.com</p>
+                    <button class="btn" onclick="editProfile()">Edit Profile</button>
+                </div>
+            </aside>
+
+            <main class="profile-content">
+                <div class="profile-section">
+                    <h2>Personal Information</h2>
+                    <form id="profile-form">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="phone">
+                        </div>
+                        <button type="submit" class="btn">Save Changes</button>
+                    </form>
+                </div>
+
+                <div class="profile-section">
+                    <h2>Settings</h2>
+                    <div class="setting-item">
+                        <label>Email Notifications</label>
+                        <input type="checkbox" id="notifications" checked>
+                    </div>
+                    <div class="setting-item">
+                        <label>Two-Factor Authentication</label>
+                        <input type="checkbox" id="2fa">
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 MedOrbits. All rights reserved.</p>
+    </footer>
+
+    <script src="../assets/js/profile.js"></script>
+</body>
+</html>

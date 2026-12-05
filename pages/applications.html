@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications - MedOrbits</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/applications.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">MedOrbits</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="colleges.html">Colleges</a></li>
+                <li><a href="applications.html">Applications</a></li>
+                <li><a href="career.html">Career</a></li>
+                <li><a href="payment.html">Payments</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>My Applications</h1>
+
+        <div class="app-toolbar">
+            <button class="btn" onclick="newApplication()">New Application</button>
+            <select id="status-filter">
+                <option value="">All Status</option>
+                <option value="draft">Draft</option>
+                <option value="submitted">Submitted</option>
+                <option value="accepted">Accepted</option>
+                <option value="rejected">Rejected</option>
+            </select>
+        </div>
+
+        <div class="applications-list" id="apps-container">
+            <!-- Loaded dynamically -->
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 MedOrbits. All rights reserved.</p>
+    </footer>
+
+    <script src="../assets/js/applications.js"></script>
+</body>
+</html>

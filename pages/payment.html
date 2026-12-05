@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payments & Subscriptions - MedOrbits</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/payment.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">MedOrbits</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="colleges.html">Colleges</a></li>
+                <li><a href="applications.html">Applications</a></li>
+                <li><a href="career.html">Career</a></li>
+                <li><a href="payment.html">Payments</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Payments & Subscriptions</h1>
+
+        <div class="payment-tabs">
+            <button class="tab-btn active" onclick="switchTab('subscriptions')">Subscriptions</button>
+            <button class="tab-btn" onclick="switchTab('history')">Payment History</button>
+            <button class="tab-btn" onclick="switchTab('invoices')">Invoices</button>
+        </div>
+
+        <div id="subscriptions" class="tab-content active">
+            <div class="subscriptions-grid" id="plans-container">
+                <!-- Loaded dynamically -->
+            </div>
+        </div>
+
+        <div id="history" class="tab-content">
+            <div class="payment-history" id="history-container">
+                <!-- Loaded dynamically -->
+            </div>
+        </div>
+
+        <div id="invoices" class="tab-content">
+            <div class="invoices-list" id="invoices-container">
+                <!-- Loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 MedOrbits. All rights reserved.</p>
+    </footer>
+
+    <script src="../assets/js/payment.js"></script>
+</body>
+</html>

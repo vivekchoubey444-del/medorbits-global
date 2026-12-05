@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - MedOrbits</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">MedOrbits</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="colleges.html">Colleges</a></li>
+                <li><a href="applications.html">Applications</a></li>
+                <li><a href="career.html">Career</a></li>
+                <li><a href="payment.html">Payments</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="dashboard-grid">
+            <div class="card welcome-card">
+                <h1>Welcome to MedOrbits</h1>
+                <p>Your gateway to education and career excellence</p>
+            </div>
+
+            <div class="card stats-card">
+                <h2>Quick Stats</h2>
+                <div class="stat-item">
+                    <span class="label">Applications</span>
+                    <span class="value" id="app-count">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Colleges Bookmarked</span>
+                    <span class="value" id="college-count">0</span>
+                </div>
+            </div>
+
+            <div class="card action-card">
+                <h2>Quick Actions</h2>
+                <a href="applications.html" class="btn">Create Application</a>
+                <a href="colleges.html" class="btn btn-secondary">Browse Colleges</a>
+                <a href="payment.html" class="btn btn-secondary">View Subscriptions</a>
+            </div>
+
+            <div class="card news-card">
+                <h2>Latest Updates</h2>
+                <div class="news-item">
+                    <h3>New Colleges Added</h3>
+                    <p>50 new engineering colleges added to our database</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 MedOrbits. All rights reserved.</p>
+    </footer>
+
+    <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>
