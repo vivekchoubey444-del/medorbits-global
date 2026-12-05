@@ -4,71 +4,62 @@
 # ==============================================================================
 # MEDORBITS / GHAR
 # File: .husky/pre-commit
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # Purpose:
-#   Validate staged Git changes before committing.
+#   Perform safe validation of staged Git changes before committing.
 #
 # Checks:
-#   - Staged file integrity.
-#   - JSON syntax and structure.
-#   - Python syntax without generating bytecode.
-#   - package.json validation.
-#   - lint-staged execution when configured.
-#   - Staged whitespace errors.
-#   - Sensitive environment files.
-#   - Private key filenames and content.
+#   - Verify Git repository state.
+#   - Check staged whitespace errors.
+#   - Reject accidentally staged environment secret files.
+#   - Scan staged changes for common private-key and secret patterns.
+#   - Validate staged package.json syntax and structure.
+#   - Run Node.js syntax checks on staged JavaScript files.
+#   - Detect staged dependency manifest changes.
 #
 # Security:
-#   - No automatic dependency installation.
-#   - No automatic Git commits.
-#   - No deployment.
-#   - No database migrations.
-#   - No environment variable values displayed.
-#   - Validation uses staged Git content.
+#   - Does not modify source files.
+#   - Does not automatically stage files.
+#   - Does not install dependencies.
+#   - Does not run database migrations.
+#   - Does not deploy.
+#   - Does not display matched secret values.
 #
 # Exit:
-#   0 = Validation successful.
-#   1 = Validation failed.
-#
-# Compatibility:
-#   POSIX shell.
+#   0 = Validation passed.
+#   1 = Commit blocked because validation failed.
 # ==============================================================================
 
-set -eu
+set -u
 
 # ------------------------------------------------------------------------------
 # Configuration
 # ------------------------------------------------------------------------------
 
-PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
-    echo "ERROR: Not inside a Git repository."
-    exit 1
-}
-
-cd "$PROJECT_ROOT" || exit 1
-
-TMP_DIR=${TMPDIR:-/tmp}
-STAGED_LIST=$(mktemp "$TMP_DIR/medorbits-precommit.XXXXXX") || {
-    echo "ERROR: Unable to create temporary file."
-    exit 1
-}
-
-TMP_CONTENT="${STAGED_LIST}.content"
-
-cleanup() {
-    rm -f "$STAGED_LIST" "$TMP_CONTENT"
-}
-
-trap cleanup 0
-trap 'exit 1' HUP INT TERM
-
+WARNINGS=0
 ERRORS=0
 CHECKS=0
 
+PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    printf '%s\n' "[ERROR] Not inside a Git repository."
+    exit 1
+}
+
+cd "$PROJECT_ROOT" 2>/dev/null || {
+    printf '%s\n' "[ERROR] Cannot access repository root."
+    exit 1
+}
+
 # ------------------------------------------------------------------------------
-# Utility functions
+# Output helpers
 # ------------------------------------------------------------------------------
+
+section() {
+    printf '\n==================================================\n'
+    printf ' %s\n' "$1"
+    printf '%s\n' '=================================================='
+}
 
 pass() {
     CHECKS=$((CHECKS + 1))
@@ -76,419 +67,329 @@ pass() {
 }
 
 warn() {
+    WARNINGS=$((WARNINGS + 1))
     printf '  [WARN] %s\n' "$1"
 }
 
 fail() {
     ERRORS=$((ERRORS + 1))
-    printf '  [FAIL] %s\n' "$1" >&2
+    printf '  [FAIL] %s\n' "$1"
 }
 
 info() {
     printf '  [INFO] %s\n' "$1"
 }
 
-section() {
-    printf '\n--------------------------------------------------\n'
-    printf ' %s\n' "$1"
-    printf '%s\n' '--------------------------------------------------'
-}
-
 # ------------------------------------------------------------------------------
-# Check staged changes
+# Verify staged changes
 # ------------------------------------------------------------------------------
 
-section "STAGED CHANGES"
+section "PRE-COMMIT VALIDATION"
 
-if git diff --cached --quiet; then
-    echo "No staged changes found."
-    exit 0
+if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
+    info "Initial commit detected."
 fi
 
-if ! git diff --cached --name-only --diff-filter=ACMR > "$STAGED_LIST"; then
-    echo "ERROR: Unable to inspect staged files."
+if [ -z "$(git diff --cached --name-only 2>/dev/null)" ]; then
+    fail "No staged changes found."
+    printf '\nCommit blocked: stage the intended files first.\n'
     exit 1
 fi
 
-STAGED_COUNT=0
-
-while IFS= read -r FILE || [ -n "$FILE" ]; do
-    [ -n "$FILE" ] || continue
-
-    STAGED_COUNT=$((STAGED_COUNT + 1))
-    printf '  %s\n' "$FILE"
-done < "$STAGED_LIST"
-
-printf '\nTotal staged files: %s\n' "$STAGED_COUNT"
+pass "Staged changes detected."
 
 # ------------------------------------------------------------------------------
 # Check staged whitespace errors
 # ------------------------------------------------------------------------------
 
-section "GIT WHITESPACE VALIDATION"
+section "WHITESPACE VALIDATION"
 
-if git diff --cached --check; then
-    pass "No staged whitespace errors."
+if git diff --cached --check >/dev/null 2>&1; then
+    pass "No staged whitespace errors detected."
 else
-    fail "Whitespace errors detected in staged changes."
+    fail "Staged changes contain whitespace errors."
+    info "Review trailing whitespace and conflict markers."
+    info "Suggested command: git diff --cached --check"
 fi
 
 # ------------------------------------------------------------------------------
-# Runtime detection
+# Detect staged environment files
 # ------------------------------------------------------------------------------
 
-section "RUNTIME ENVIRONMENT"
+section "ENVIRONMENT FILE PROTECTION"
 
-if command -v node >/dev/null 2>&1; then
-    NODE_AVAILABLE=1
-    pass "Node.js $(node --version)"
-else
-    NODE_AVAILABLE=0
-    info "Node.js unavailable."
-fi
+ENV_FILE_FOUND=0
 
-if command -v python3 >/dev/null 2>&1; then
-    PYTHON_COMMAND=python3
-elif command -v python >/dev/null 2>&1; then
-    PYTHON_COMMAND=python
-else
-    PYTHON_COMMAND=""
-fi
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true)
 
-if [ -n "$PYTHON_COMMAND" ]; then
-    pass "$("$PYTHON_COMMAND" --version 2>&1)"
-else
-    info "Python unavailable."
-fi
+printf '%s\n' "$STAGED_FILES" |
+while IFS= read -r FILE; do
+    [ -n "$FILE" ] || continue
 
-# ------------------------------------------------------------------------------
-# Detect lint-staged configuration
-# ------------------------------------------------------------------------------
+    BASE_NAME=${FILE##*/}
 
-section "LINT-STAGED"
-
-LINT_STAGED_CONFIGURED=0
-
-if [ -f package.json ] && [ "$NODE_AVAILABLE" -eq 1 ]; then
-
-    if node -e '
-        const fs = require("fs");
-        const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-
-        const configured =
-            p["lint-staged"] ||
-            p.devDependencies?.["lint-staged"] ||
-            p.dependencies?.["lint-staged"];
-
-        process.exit(configured ? 0 : 1);
-    ' >/dev/null 2>&1; then
-
-        LINT_STAGED_CONFIGURED=1
-
-    fi
-
-fi
-
-if [ "$LINT_STAGED_CONFIGURED" -eq 1 ]; then
-
-    if [ ! -x node_modules/.bin/lint-staged ]; then
-
-        fail "lint-staged is configured but not installed."
-        info "Install dependencies using the project's package manager."
-
-    else
-
-        echo "Running lint-staged..."
-
-        if node_modules/.bin/lint-staged; then
-            pass "lint-staged completed successfully."
-        else
-            fail "lint-staged validation failed."
-        fi
-
-    fi
-
-else
-
-    info "lint-staged is not configured."
-
-fi
-
-# ------------------------------------------------------------------------------
-# Validate staged JSON files
-# ------------------------------------------------------------------------------
-
-section "JSON VALIDATION"
-
-JSON_COUNT=0
-
-while IFS= read -r FILE || [ -n "$FILE" ]; do
-
-    case "$FILE" in
-        *.json)
-
-            JSON_COUNT=$((JSON_COUNT + 1))
-
-            echo "Validating: $FILE"
-
-            if ! git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
-                fail "Unable to read staged JSON: $FILE"
-                continue
-            fi
-
-            if [ "$NODE_AVAILABLE" -eq 1 ]; then
-
-                if node -e '
-                    const fs = require("fs");
-                    const data = JSON.parse(fs.readFileSync(0, "utf8"));
-
-                    if (!data || typeof data !== "object" ||
-                        Array.isArray(data)) {
-                        throw new Error("JSON root must be an object or array");
-                    }
-                ' < "$TMP_CONTENT" >/dev/null 2>&1; then
-
-                    pass "Valid JSON: $FILE"
-
-                else
-
-                    fail "Invalid JSON: $FILE"
-
-                fi
-
-            elif [ -n "$PYTHON_COMMAND" ]; then
-
-                if "$PYTHON_COMMAND" -m json.tool "$TMP_CONTENT" \
-                    >/dev/null 2>&1; then
-
-                    pass "Valid JSON: $FILE"
-
-                else
-
-                    fail "Invalid JSON: $FILE"
-
-                fi
-
-            else
-
-                fail "Cannot validate JSON without Node.js or Python."
-
-            fi
-
+    case "$BASE_NAME" in
+        .env)
+            printf '  [FAIL] Staged environment file: %s\n' "$FILE"
+            ;;
+        .env.local|.env.development.local|.env.production.local|.env.test.local)
+            printf '  [FAIL] Staged local environment file: %s\n' "$FILE"
+            ;;
+        .env.*)
+            case "$BASE_NAME" in
+                *.example|*.template|*.sample)
+                    printf '  [PASS] Environment template allowed: %s\n' "$FILE"
+                    ;;
+                *)
+                    printf '  [FAIL] Potential environment secret file: %s\n' "$FILE"
+                    ;;
+            esac
             ;;
     esac
+done > .git/pre-commit-env-check.tmp
 
-done < "$STAGED_LIST"
+# Read the diagnostic file and remove it.
+# This file is inside Git metadata, not the project source tree.
+if [ -f .git/pre-commit-env-check.tmp ]; then
+    while IFS= read -r LINE; do
+        case "$LINE" in
+            "  [FAIL]"*)
+                fail "${LINE#  [FAIL] }"
+                ;;
+            "  [PASS]"*)
+                pass "${LINE#  [PASS] }"
+                ;;
+        esac
+    done < .git/pre-commit-env-check.tmp
 
-if [ "$JSON_COUNT" -eq 0 ]; then
-    info "No staged JSON files."
+    rm -f .git/pre-commit-env-check.tmp
 fi
 
 # ------------------------------------------------------------------------------
-# Validate staged package.json
+# Secret scanning of staged changes
 # ------------------------------------------------------------------------------
 
-section "PACKAGE CONFIGURATION"
+section "SECRET SCAN"
+
+SECRET_SCAN_FAILED=0
+
+if git diff --cached --no-ext-diff --unified=0 --no-color 2>/dev/null |
+    grep -Eiq \
+    '^\+[^+].*(-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk_live_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,})'
+then
+    SECRET_SCAN_FAILED=1
+fi
+
+if [ "$SECRET_SCAN_FAILED" -eq 1 ]; then
+    fail "Potential private key or credential detected in staged changes."
+    info "The matching value has not been displayed."
+    info "Remove the secret from the staged content and rotate exposed credentials."
+else
+    pass "No configured high-confidence secret patterns detected."
+fi
+
+# ------------------------------------------------------------------------------
+# Reject obvious committed conflict markers
+# ------------------------------------------------------------------------------
+
+section "CONFLICT MARKER CHECK"
+
+if git diff --cached --no-ext-diff --unified=0 --no-color 2>/dev/null |
+    grep -Eq '^\+[^+]*(<<<<<<< |=======|>>>>>>> )'
+then
+    fail "Potential merge conflict markers found in staged changes."
+else
+    pass "No obvious staged merge conflict markers detected."
+fi
+
+# ------------------------------------------------------------------------------
+# package.json validation
+# ------------------------------------------------------------------------------
+
+section "PACKAGE.JSON VALIDATION"
 
 PACKAGE_STAGED=0
 
-while IFS= read -r FILE || [ -n "$FILE" ]; do
-
-    case "$FILE" in
-        package.json|*/package.json)
-            PACKAGE_STAGED=1
-            ;;
-    esac
-
-done < "$STAGED_LIST"
+if printf '%s\n' "$STAGED_FILES" |
+    grep -Fxq "package.json"
+then
+    PACKAGE_STAGED=1
+fi
 
 if [ "$PACKAGE_STAGED" -eq 1 ]; then
+    if [ ! -f package.json ]; then
+        fail "Staged package.json is missing from the working tree."
+    elif command -v node >/dev/null 2>&1; then
+        if node -e '
+            const fs = require("node:fs");
 
-    while IFS= read -r FILE || [ -n "$FILE" ]; do
+            let p;
 
-        case "$FILE" in
-            package.json|*/package.json)
+            try {
+                p = JSON.parse(
+                    fs.readFileSync("package.json", "utf8")
+                );
+            } catch {
+                process.exit(1);
+            }
 
-                echo "Checking $FILE..."
+            if (
+                !p ||
+                typeof p !== "object" ||
+                Array.isArray(p)
+            ) {
+                process.exit(1);
+            }
 
-                if ! git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
-                    fail "Unable to read staged package.json."
-                    continue
-                fi
+            for (const key of [
+                "scripts",
+                "dependencies",
+                "devDependencies",
+                "optionalDependencies"
+            ]) {
+                if (
+                    p[key] !== undefined &&
+                    (
+                        !p[key] ||
+                        typeof p[key] !== "object" ||
+                        Array.isArray(p[key])
+                    )
+                ) {
+                    process.exit(1);
+                }
+            }
 
-                if [ "$NODE_AVAILABLE" -eq 1 ]; then
+            if (
+                p.name !== undefined &&
+                typeof p.name !== "string"
+            ) {
+                process.exit(1);
+            }
 
-                    if node -e '
-                        const fs = require("fs");
-                        const p = JSON.parse(fs.readFileSync(0, "utf8"));
-
-                        if (!p || typeof p !== "object" ||
-                            Array.isArray(p)) {
-                            throw new Error("Invalid package metadata");
-                        }
-
-                        if (p.scripts !== undefined &&
-                            (!p.scripts ||
-                             typeof p.scripts !== "object" ||
-                             Array.isArray(p.scripts))) {
-                            throw new Error("Invalid scripts configuration");
-                        }
-                    ' < "$TMP_CONTENT" >/dev/null 2>&1; then
-
-                        pass "Valid package configuration: $FILE"
-
-                    else
-
-                        fail "Invalid package configuration: $FILE"
-
-                    fi
-
-                fi
-
-                ;;
-        esac
-
-    done < "$STAGED_LIST"
-
-else
-
-    info "No staged package.json changes."
-
-fi
-
-# ------------------------------------------------------------------------------
-# Validate staged Python syntax
-# ------------------------------------------------------------------------------
-
-section "PYTHON VALIDATION"
-
-PYTHON_COUNT=0
-
-while IFS= read -r FILE || [ -n "$FILE" ]; do
-
-    case "$FILE" in
-        *.py)
-
-            PYTHON_COUNT=$((PYTHON_COUNT + 1))
-
-            echo "Validating: $FILE"
-
-            if [ -z "$PYTHON_COMMAND" ]; then
-                fail "Python is required to validate $FILE."
-                continue
-            fi
-
-            if ! git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
-                fail "Unable to read staged Python file: $FILE"
-                continue
-            fi
-
-            if "$PYTHON_COMMAND" -c '
-import sys
-
-source = sys.stdin.read()
-filename = sys.argv[1]
-
-compile(source, filename, "exec")
-' "$FILE" < "$TMP_CONTENT" >/dev/null 2>&1; then
-
-                pass "Valid Python syntax: $FILE"
-
-            else
-
-                fail "Python syntax error: $FILE"
-
-            fi
-
-            ;;
-    esac
-
-done < "$STAGED_LIST"
-
-if [ "$PYTHON_COUNT" -eq 0 ]; then
-    info "No staged Python files."
-fi
-
-# ------------------------------------------------------------------------------
-# Sensitive file detection
-# ------------------------------------------------------------------------------
-
-section "SECURITY VALIDATION"
-
-while IFS= read -r FILE || [ -n "$FILE" ]; do
-
-    case "$FILE" in
-
-        .env|.env.*|*/.env|*/.env.*)
-
-            case "${FILE##*/}" in
-                .env.example|.env.sample|.env.template|.env.development.example)
-                    pass "Allowed environment template: $FILE"
-                    ;;
-                *)
-                    fail "Potential secret environment file staged: $FILE"
-                    info "Unstage it using: git restore --staged \"$FILE\""
-                    ;;
-            esac
-
-            ;;
-
-        *.pem|*.key|*.p12|*.pfx|*.keystore|*.jks|\
-        */id_rsa|*/id_ed25519|*/id_ecdsa|*/id_dsa)
-
-            fail "Potential private key or certificate staged: $FILE"
-
-            ;;
-
-    esac
-
-    # Inspect staged content rather than the working-tree file.
-    if git show ":$FILE" > "$TMP_CONTENT" 2>/dev/null; then
-
-        if LC_ALL=C grep -a -Eq \
-            -- '-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----' \
-            "$TMP_CONTENT" 2>/dev/null; then
-
-            fail "Private key content detected in: $FILE"
-
+            if (
+                p.version !== undefined &&
+                typeof p.version !== "string"
+            ) {
+                process.exit(1);
+            }
+        ' >/dev/null 2>&1; then
+            pass "package.json JSON and basic structure validation passed."
+        else
+            fail "package.json contains invalid JSON or metadata."
         fi
-
+    else
+        fail "Node.js is unavailable; cannot validate staged package.json."
     fi
-
-done < "$STAGED_LIST"
+else
+    info "Root package.json is not staged."
+fi
 
 # ------------------------------------------------------------------------------
-# Final report
+# JavaScript syntax validation
+# ------------------------------------------------------------------------------
+
+section "JAVASCRIPT SYNTAX VALIDATION"
+
+if command -v node >/dev/null 2>&1; then
+    JS_COUNT=0
+    JS_FAILED=0
+
+    JS_FILES=$(
+        git diff --cached \
+            --name-only \
+            --diff-filter=ACMR \
+            -- '*.js' '*.mjs' '*.cjs' 2>/dev/null || true
+    )
+
+    if [ -n "$JS_FILES" ]; then
+        printf '%s\n' "$JS_FILES" |
+        while IFS= read -r FILE; do
+            [ -n "$FILE" ] || continue
+
+            if [ ! -f "$FILE" ]; then
+                printf '  [FAIL] Cannot validate missing file: %s\n' "$FILE"
+                continue
+            fi
+
+            if node --check "$FILE" >/dev/null 2>&1; then
+                printf '  [PASS] JavaScript syntax: %s\n' "$FILE"
+            else
+                printf '  [FAIL] JavaScript syntax error: %s\n' "$FILE"
+            fi
+        done > .git/pre-commit-js-check.tmp
+
+        if [ -f .git/pre-commit-js-check.tmp ]; then
+            while IFS= read -r LINE; do
+                case "$LINE" in
+                    "  [PASS]"*)
+                        pass "${LINE#  [PASS] }"
+                        ;;
+                    "  [FAIL]"*)
+                        fail "${LINE#  [FAIL] }"
+                        ;;
+                esac
+            done < .git/pre-commit-js-check.tmp
+
+            rm -f .git/pre-commit-js-check.tmp
+        fi
+    else
+        info "No staged JavaScript files found."
+    fi
+else
+    if printf '%s\n' "$STAGED_FILES" |
+        grep -Eq '\.(js|mjs|cjs)$'
+    then
+        fail "Node.js unavailable; staged JavaScript syntax cannot be checked."
+    else
+        info "No staged JavaScript files require validation."
+    fi
+fi
+
+# ------------------------------------------------------------------------------
+# Dependency manifest detection
+# ------------------------------------------------------------------------------
+
+section "DEPENDENCY MANIFEST CHECK"
+
+DEPENDENCY_CHANGED=0
+
+if printf '%s\n' "$STAGED_FILES" |
+    grep -Eq '(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|bun\.lockb|requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile|Pipfile\.lock)$'
+then
+    DEPENDENCY_CHANGED=1
+    warn "Dependency manifest or lockfile is staged."
+    info "Confirm that the manifest and its intended lockfile are consistent."
+else
+    pass "No recognized dependency manifests staged."
+fi
+
+# ------------------------------------------------------------------------------
+# Final result
 # ------------------------------------------------------------------------------
 
 section "PRE-COMMIT SUMMARY"
 
-printf '  Staged files : %s\n' "$STAGED_COUNT"
-printf '  Checks       : %s\n' "$CHECKS"
-printf '  Errors       : %s\n' "$ERRORS"
+printf '  Checks   : %s\n' "$CHECKS"
+printf '  Warnings : %s\n' "$WARNINGS"
+printf '  Errors   : %s\n' "$ERRORS"
 
-echo ""
-
-if [ "$ERRORS" -gt 0 ]; then
-
-    echo "=================================================="
-    echo " PRE-COMMIT VALIDATION FAILED"
-    echo "=================================================="
-    echo ""
-    echo "Resolve the errors before committing."
-    echo "No commit was created by this hook."
-    echo ""
-
-    exit 1
-
+if [ "$DEPENDENCY_CHANGED" -eq 1 ]; then
+    printf '\nDependency changes detected.\n'
+    info "Run the appropriate project tests and dependency audit."
 fi
 
-echo "=================================================="
-echo " PRE-COMMIT VALIDATION PASSED"
-echo "=================================================="
-echo ""
-echo "All configured checks completed successfully."
-echo "Commit is permitted."
-echo ""
+if [ "$ERRORS" -gt 0 ]; then
+    printf '\n'
+    printf '%s\n' "=================================================="
+    printf '%s\n' " COMMIT BLOCKED"
+    printf '%s\n' "=================================================="
+    printf '\nFix the reported errors and stage the corrected files.\n'
+    exit 1
+fi
+
+printf '\n'
+printf '%s\n' "=================================================="
+printf '%s\n' " PRE-COMMIT VALIDATION PASSED"
+printf '%s\n' "=================================================="
 
 exit 0

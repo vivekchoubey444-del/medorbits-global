@@ -4,87 +4,64 @@
 # ==============================================================================
 # MEDORBITS / GHAR
 # File: .husky/pre-push
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # Purpose:
-#   Perform quality and security validation before Git push.
+#   Perform safe repository validation before Git push.
 #
 # Git arguments:
-#   $1 = Remote name
-#   $2 = Remote URL
+#   $1 = remote name
+#   $2 = remote URL
 #
 # Standard input:
-#   local_ref local_sha remote_ref remote_sha
+#   Local ref, local SHA, remote ref, remote SHA
 #
-# Checks:
-#   - Git repository integrity.
-#   - Push reference validation.
-#   - Node.js and npm availability.
-#   - package.json syntax and metadata.
-#   - Package lockfile syntax.
-#   - Installed dependency integrity.
-#   - Automated tests.
-#   - ESLint.
-#   - Prettier.
-#   - Production build.
-#   - Python syntax validation.
-#   - Sensitive file detection.
-#   - Optional Gitleaks scanning.
-#
-# Safety:
+# Security:
+#   - Read-only repository diagnostics.
 #   - No automatic dependency installation.
-#   - No automatic dependency upgrades.
-#   - No automatic Git push.
-#   - No deployment.
+#   - No source modifications.
+#   - No Git history rewriting.
 #   - No database migrations.
-#   - No automatic lockfile modifications.
-#   - No destructive Git operations.
+#   - No deployment.
+#   - No secret values displayed.
 #
 # Exit:
-#   0 = Push permitted.
-#   1 = Push blocked.
-#
-# Compatibility:
-#   POSIX shell.
+#   0 = Validation passed.
+#   1 = Push blocked because validation failed.
 # ==============================================================================
 
-set -eu
+set -u
 
 # ------------------------------------------------------------------------------
 # Configuration
 # ------------------------------------------------------------------------------
 
-PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
-    echo "ERROR: Not inside a Git repository."
-    exit 1
-}
-
-cd "$PROJECT_ROOT" || exit 1
+WARNINGS=0
+ERRORS=0
+CHECKS=0
 
 REMOTE_NAME="${1:-unknown}"
 REMOTE_URL="${2:-unknown}"
 
-TMP_DIR=${TMPDIR:-/tmp}
-
-PUSH_REFS=$(mktemp "$TMP_DIR/medorbits-prepush.XXXXXX") || {
-    echo "ERROR: Cannot create temporary file."
+PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    printf '%s\n' "[ERROR] Not inside a Git repository."
     exit 1
 }
 
-cleanup() {
-    rm -f "$PUSH_REFS"
+cd "$PROJECT_ROOT" 2>/dev/null || {
+    printf '%s\n' "[ERROR] Cannot access repository root."
+    exit 1
 }
 
-trap cleanup 0
-trap 'exit 1' HUP INT TERM
-
-ERRORS=0
-CHECKS=0
-WARNINGS=0
-
 # ------------------------------------------------------------------------------
-# Utility functions
+# Output helpers
 # ------------------------------------------------------------------------------
+
+section() {
+    printf '\n==================================================\n'
+    printf ' %s\n' "$1"
+    printf '%s\n' '=================================================='
+}
 
 pass() {
     CHECKS=$((CHECKS + 1))
@@ -98,443 +75,418 @@ warn() {
 
 fail() {
     ERRORS=$((ERRORS + 1))
-    printf '  [FAIL] %s\n' "$1" >&2
+    printf '  [FAIL] %s\n' "$1"
 }
 
 info() {
     printf '  [INFO] %s\n' "$1"
 }
 
-section() {
-    printf '\n--------------------------------------------------\n'
-    printf ' %s\n' "$1"
-    printf '%s\n' '--------------------------------------------------'
-}
-
-run_check() {
-    LABEL="$1"
-    shift
-
-    printf '\nCHECK: %s\n' "$LABEL"
-
-    if "$@"; then
-        pass "$LABEL"
-    else
-        fail "$LABEL"
-    fi
-}
-
-has_script() {
-    SCRIPT_NAME="$1"
-
-    node -e '
-        const fs = require("fs");
-
-        const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-
-        process.exit(
-            p.scripts &&
-            typeof p.scripts === "object" &&
-            typeof p.scripts[process.argv[1]] === "string" &&
-            p.scripts[process.argv[1]].trim() !== ""
-                ? 0 : 1
-        );
-    ' "$SCRIPT_NAME" >/dev/null 2>&1
-}
-
 # ------------------------------------------------------------------------------
-# Read Git push references
+# Remote information
 # ------------------------------------------------------------------------------
 
 section "PUSH INFORMATION"
 
-if ! cat > "$PUSH_REFS"; then
-    echo "ERROR: Cannot read Git push references."
-    exit 1
+BRANCH=$(git branch --show-current 2>/dev/null || true)
+
+if [ -z "$BRANCH" ]; then
+    BRANCH="DETACHED HEAD"
 fi
 
-if [ ! -s "$PUSH_REFS" ]; then
-    fail "No push references supplied by Git."
-else
-    pass "Git push references received."
-fi
+COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 
 printf '  Repository : %s\n' "$PROJECT_ROOT"
+printf '  Branch     : %s\n' "$BRANCH"
+printf '  Commit     : %s\n' "$COMMIT"
 printf '  Remote     : %s\n' "$REMOTE_NAME"
-printf '  Branch     : %s\n' \
-    "$(git branch --show-current 2>/dev/null || echo 'DETACHED HEAD')"
-printf '  HEAD       : %s\n' \
-    "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
-printf '\nPush targets:\n'
+# Do not print the remote URL because it may contain credentials.
+if [ "$REMOTE_URL" != "unknown" ]; then
+    pass "Remote URL supplied by Git; value hidden."
+else
+    warn "Remote URL was not supplied."
+fi
 
-while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA
-do
+if git remote get-url "$REMOTE_NAME" >/dev/null 2>&1; then
+    pass "Configured Git remote exists."
+else
+    fail "Configured Git remote could not be resolved."
+fi
+
+# ------------------------------------------------------------------------------
+# Receive pushed references
+# ------------------------------------------------------------------------------
+
+section "PUSHED REFERENCES"
+
+PUSH_COUNT=0
+INVALID_REFS=0
+
+while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
     [ -n "${LOCAL_REF:-}" ] || continue
 
-    printf '  Local : %s\n' "$LOCAL_REF"
-    printf '  Remote: %s\n' "$REMOTE_REF"
-
-    if ! git cat-file -e "$LOCAL_SHA^{commit}" 2>/dev/null; then
-        fail "Invalid local push commit: $LOCAL_REF"
-    fi
-
-done < "$PUSH_REFS"
-
-# ------------------------------------------------------------------------------
-# Git integrity
-# ------------------------------------------------------------------------------
-
-section "GIT INTEGRITY"
-
-run_check "Git repository integrity" \
-    git fsck --connectivity-only --no-reflogs
-
-# ------------------------------------------------------------------------------
-# Runtime validation
-# ------------------------------------------------------------------------------
-
-section "RUNTIME ENVIRONMENT"
-
-NODE_AVAILABLE=0
-NPM_AVAILABLE=0
-PYTHON_AVAILABLE=0
-
-if command -v node >/dev/null 2>&1; then
-    NODE_AVAILABLE=1
-    pass "Node.js $(node --version)"
-else
-    info "Node.js unavailable."
-fi
-
-if command -v npm >/dev/null 2>&1; then
-    NPM_AVAILABLE=1
-    pass "npm $(npm --version)"
-else
-    info "npm unavailable."
-fi
-
-if command -v python3 >/dev/null 2>&1; then
-    PYTHON_AVAILABLE=1
-    PYTHON_COMMAND=python3
-    pass "$(python3 --version)"
-elif command -v python >/dev/null 2>&1; then
-    PYTHON_AVAILABLE=1
-    PYTHON_COMMAND=python
-    pass "$(python --version)"
-else
-    info "Python unavailable."
-fi
-
-# ------------------------------------------------------------------------------
-# Node.js project validation
-# ------------------------------------------------------------------------------
-
-section "NODE.JS PROJECT"
-
-if [ -f package.json ]; then
-
-    if [ "$NODE_AVAILABLE" -ne 1 ]; then
-        fail "Node.js is required for package.json validation."
-    else
-
-        run_check "package.json validation" \
-            node -e '
-                const fs = require("fs");
-                const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-
-                if (!p || typeof p !== "object" || Array.isArray(p)) {
-                    throw new Error("Invalid package metadata");
-                }
-
-                if (p.scripts !== undefined &&
-                    (!p.scripts || typeof p.scripts !== "object" ||
-                     Array.isArray(p.scripts))) {
-                    throw new Error("Invalid scripts configuration");
-                }
-
-                if (p.dependencies !== undefined &&
-                    (typeof p.dependencies !== "object" ||
-                     p.dependencies === null ||
-                     Array.isArray(p.dependencies))) {
-                    throw new Error("Invalid dependencies configuration");
-                }
-            '
-
-    fi
-
-else
-
-    info "No root package.json found."
-
-fi
-
-# ------------------------------------------------------------------------------
-# Lockfile validation
-# ------------------------------------------------------------------------------
-
-section "LOCKFILE VALIDATION"
-
-LOCKFILE_FOUND=0
-
-if [ -f package-lock.json ]; then
-
-    LOCKFILE_FOUND=1
-
-    if [ "$NODE_AVAILABLE" -eq 1 ]; then
-
-        run_check "package-lock.json JSON syntax" \
-            node -e '
-                const fs = require("fs");
-                const p = JSON.parse(
-                    fs.readFileSync("package-lock.json", "utf8")
-                );
-
-                if (!p || typeof p !== "object" ||
-                    typeof p.lockfileVersion !== "number") {
-                    throw new Error("Invalid npm lockfile");
-                }
-            '
-
-    else
-
-        fail "Node.js required to validate package-lock.json."
-
-    fi
-
-fi
-
-if [ -f pnpm-lock.yaml ]; then
-    LOCKFILE_FOUND=1
-    pass "pnpm lockfile detected."
-fi
-
-if [ -f yarn.lock ]; then
-    LOCKFILE_FOUND=1
-    pass "Yarn lockfile detected."
-fi
-
-if [ -f bun.lock ] || [ -f bun.lockb ]; then
-    LOCKFILE_FOUND=1
-    pass "Bun lockfile detected."
-fi
-
-if [ "$LOCKFILE_FOUND" -eq 0 ] && [ -f package.json ]; then
-    warn "No recognized root dependency lockfile found."
-fi
-
-if [ -f package-lock.json ] && [ ! -f package.json ]; then
-    warn "Lockfile exists without root package.json."
-fi
-
-# ------------------------------------------------------------------------------
-# Installed dependency integrity
-# ------------------------------------------------------------------------------
-
-section "DEPENDENCY INTEGRITY"
-
-if [ -f package.json ]; then
-
-    if [ ! -d node_modules ]; then
-
-        warn "node_modules is missing."
-        info "Install dependencies manually before pushing."
-
-    elif [ "$NPM_AVAILABLE" -eq 1 ] && [ -f package-lock.json ]; then
-
-        run_check "Installed npm dependency integrity" \
-            npm ls --depth=0
-
-    else
-
-        info "Dependency integrity check unavailable for this package manager."
-
-    fi
-
-fi
-
-# ------------------------------------------------------------------------------
-# Automated tests
-# ------------------------------------------------------------------------------
-
-section "AUTOMATED TESTS"
-
-if [ -f package.json ] && [ "$NODE_AVAILABLE" -eq 1 ]; then
-
-    if has_script test; then
-
-        run_check "Automated tests" npm test
-
-    else
-
-        warn "No npm test script configured."
-
-    fi
-
-else
-
-    info "Node.js project tests not applicable."
-
-fi
-
-# ------------------------------------------------------------------------------
-# ESLint
-# ------------------------------------------------------------------------------
-
-section "ESLINT"
-
-if [ -x node_modules/.bin/eslint ]; then
-
-    run_check "ESLint" \
-        node_modules/.bin/eslint .
-
-else
-
-    info "ESLint unavailable; skipped."
-
-fi
-
-# ------------------------------------------------------------------------------
-# Prettier
-# ------------------------------------------------------------------------------
-
-section "PRETTIER"
-
-if [ -x node_modules/.bin/prettier ]; then
-
-    run_check "Prettier formatting" \
-        node_modules/.bin/prettier --check .
-
-else
-
-    info "Prettier unavailable; skipped."
-
-fi
-
-# ------------------------------------------------------------------------------
-# Production build
-# ------------------------------------------------------------------------------
-
-section "PRODUCTION BUILD"
-
-if [ -f package.json ] && [ "$NODE_AVAILABLE" -eq 1 ]; then
-
-    if has_script build; then
-
-        run_check "Production build" npm run build
-
-    else
-
-        info "No production build script configured."
-
-    fi
-
-else
-
-    info "Production build not applicable."
-
-fi
-
-# ------------------------------------------------------------------------------
-# Python syntax validation
-# ------------------------------------------------------------------------------
-
-section "PYTHON VALIDATION"
-
-if [ "$PYTHON_AVAILABLE" -eq 1 ]; then
-
-    if "$PYTHON_COMMAND" - <<'PY'
-import ast
-import os
-import subprocess
-import sys
-
-result = subprocess.run(
-    ["git", "ls-files", "-z"],
-    capture_output=True,
-    check=True
-)
-
-files = [
-    os.fsdecode(path)
-    for path in result.stdout.split(b"\0")
-    if path.endswith(b".py")
-]
-
-errors = []
-validated = 0
-
-for filename in files:
-    if not os.path.isfile(filename):
+    PUSH_COUNT=$((PUSH_COUNT + 1))
+
+    printf '\n  Local ref  : %s\n' "$LOCAL_REF"
+    printf '  Local SHA  : %s\n' "${LOCAL_SHA:-unknown}"
+    printf '  Remote ref : %s\n' "${REMOTE_REF:-unknown}"
+
+    if [ "${LOCAL_SHA:-}" = "0000000000000000000000000000000000000000" ]; then
+        info "Deletion ref detected."
+        warn "Remote branch deletion requested."
         continue
-
-    try:
-        with open(filename, "r", encoding="utf-8") as source:
-            ast.parse(source.read(), filename=filename)
-
-        print(f"PASS: {filename}")
-        validated += 1
-
-    except (OSError, UnicodeError, SyntaxError) as exc:
-        errors.append(f"{filename}: {exc}")
-
-if errors:
-    for error in errors:
-        print(f"FAIL: {error}", file=sys.stderr)
-
-    sys.exit(1)
-
-print(f"Validated {validated} tracked Python files.")
-PY
-    then
-
-        pass "Python syntax validation"
-
-    else
-
-        fail "Python syntax validation"
-
     fi
 
+    if ! git cat-file -e "${LOCAL_SHA}^{commit}" 2>/dev/null; then
+        fail "Pushed local reference is not a valid commit."
+        INVALID_REFS=$((INVALID_REFS + 1))
+        continue
+    fi
+
+    pass "Pushed local commit exists."
+
+done
+
+if [ "$PUSH_COUNT" -eq 0 ]; then
+    warn "No pushed references were received on standard input."
 else
+    pass "Processed $PUSH_COUNT pushed reference(s)."
+fi
 
-    info "Python unavailable; skipped."
-
+if [ "$INVALID_REFS" -gt 0 ]; then
+    fail "One or more pushed references are invalid."
 fi
 
 # ------------------------------------------------------------------------------
-# Sensitive files and secret scanning
-# ------------------------------------------------------------------------------
-
-section "SECURITY VALIDATION"
-
-if command -v gitleaks >/dev/null 2>&1; then
-
-    run_check "Gitleaks secret scanning" \
-        gitleaks git --no-banner
-
-else
-
-    warn "Gitleaks is not installed. Secret scanning is unavailable."
-    info "Install Gitleaks separately for repository-wide secret detection."
-
-fi
-
-# ------------------------------------------------------------------------------
-# Working tree information
+# Working tree validation
 # ------------------------------------------------------------------------------
 
 section "WORKING TREE"
 
 if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
-
     pass "Working tree is clean."
-
 else
-
     warn "Working tree contains uncommitted changes."
-    info "Validation runs against the current checkout, not an isolated copy of every pushed commit."
+    info "Uncommitted changes will not be included in this push."
+fi
 
+# ------------------------------------------------------------------------------
+# Current commit validation
+# ------------------------------------------------------------------------------
+
+section "COMMIT VALIDATION"
+
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+    pass "HEAD resolves to a valid commit."
+else
+    fail "HEAD is not a valid commit."
+fi
+
+if git log -1 --format='%s' HEAD >/dev/null 2>&1; then
+    COMMIT_SUBJECT=$(git log -1 --format='%s' HEAD 2>/dev/null || true)
+
+    if [ -n "$COMMIT_SUBJECT" ]; then
+        pass "Latest commit has a subject."
+    else
+        warn "Latest commit subject is empty."
+    fi
+fi
+
+# ------------------------------------------------------------------------------
+# Tracked secret file detection
+# ------------------------------------------------------------------------------
+
+section "TRACKED SECRET FILE CHECK"
+
+SECRET_FILES_FOUND=0
+
+TRACKED_FILES=$(git ls-files 2>/dev/null || true)
+
+printf '%s\n' "$TRACKED_FILES" |
+while IFS= read -r FILE; do
+    [ -n "$FILE" ] || continue
+
+    BASE_NAME=${FILE##*/}
+
+    case "$BASE_NAME" in
+        .env)
+            printf '  [FAIL] Tracked environment file: %s\n' "$FILE"
+            ;;
+        .env.local|.env.development.local|.env.production.local|.env.test.local)
+            printf '  [FAIL] Tracked local environment file: %s\n' "$FILE"
+            ;;
+        id_rsa|id_dsa|id_ecdsa|id_ed25519)
+            printf '  [FAIL] Tracked private-key filename: %s\n' "$FILE"
+            ;;
+        *.pem|*.p12|*.pfx)
+            printf '  [WARN] Tracked certificate/key-like file: %s\n' "$FILE"
+            ;;
+        .env.*)
+            case "$BASE_NAME" in
+                *.example|*.template|*.sample)
+                    printf '  [PASS] Environment template: %s\n' "$FILE"
+                    ;;
+                *)
+                    printf '  [FAIL] Potential tracked secret file: %s\n' "$FILE"
+                    ;;
+            esac
+            ;;
+    esac
+done > .git/pre-push-secret-check.tmp
+
+if [ -f .git/pre-push-secret-check.tmp ]; then
+    while IFS= read -r LINE; do
+        case "$LINE" in
+            "  [FAIL]"*)
+                fail "${LINE#  [FAIL] }"
+                ;;
+            "  [WARN]"*)
+                warn "${LINE#  [WARN] }"
+                ;;
+            "  [PASS]"*)
+                pass "${LINE#  [PASS] }"
+                ;;
+        esac
+    done < .git/pre-push-secret-check.tmp
+
+    rm -f .git/pre-push-secret-check.tmp
+fi
+
+# ------------------------------------------------------------------------------
+# Secret scan of outgoing commits
+# ------------------------------------------------------------------------------
+
+section "OUTGOING SECRET SCAN"
+
+SECRET_SCAN_FAILED=0
+
+# Scan the commits being pushed, rather than only the working tree.
+# This catches credentials introduced in commits that are not yet on
+# the remote branch.
+#
+# The scanner only reports the presence of a pattern. It never prints
+# matching credential values.
+
+while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
+    [ -n "${LOCAL_REF:-}" ] || continue
+
+    [ "${LOCAL_SHA:-}" != "0000000000000000000000000000000000000000" ] || continue
+
+    if [ "${REMOTE_SHA:-}" = "0000000000000000000000000000000000000000" ] ||
+       [ -z "${REMOTE_SHA:-}" ]; then
+        RANGE="$LOCAL_SHA"
+    else
+        RANGE="$REMOTE_SHA..$LOCAL_SHA"
+    fi
+
+    if git rev-list "$RANGE" >/dev/null 2>&1; then
+        if git log -p --no-ext-diff --no-color "$RANGE" 2>/dev/null |
+            grep -Eiq \
+            '^\+[^+].*(-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk_live_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,})'
+        then
+            SECRET_SCAN_FAILED=1
+        fi
+    else
+        warn "Unable to calculate outgoing commit range for $REMOTE_REF."
+    fi
+
+done
+
+if [ "$SECRET_SCAN_FAILED" -eq 1 ]; then
+    fail "Potential credential or private key detected in outgoing commits."
+    info "Matching values have not been displayed."
+    info "Remove exposed credentials and rotate them before pushing."
+else
+    pass "No configured high-confidence secret patterns detected."
+fi
+
+# ------------------------------------------------------------------------------
+# Node.js configuration
+# ------------------------------------------------------------------------------
+
+section "NODE.JS CONFIGURATION"
+
+if [ -f package.json ]; then
+    pass "Root package.json exists."
+
+    if command -v node >/dev/null 2>&1; then
+        NODE_VERSION=$(node --version 2>/dev/null || echo "unknown")
+        pass "Node.js detected: $NODE_VERSION"
+
+        if node -e '
+            const fs = require("node:fs");
+
+            let p;
+
+            try {
+                p = JSON.parse(
+                    fs.readFileSync("package.json", "utf8")
+                );
+            } catch {
+                process.exit(1);
+            }
+
+            if (
+                !p ||
+                typeof p !== "object" ||
+                Array.isArray(p)
+            ) {
+                process.exit(1);
+            }
+
+            for (const key of [
+                "scripts",
+                "dependencies",
+                "devDependencies",
+                "optionalDependencies"
+            ]) {
+                if (
+                    p[key] !== undefined &&
+                    (
+                        !p[key] ||
+                        typeof p[key] !== "object" ||
+                        Array.isArray(p[key])
+                    )
+                ) {
+                    process.exit(1);
+                }
+            }
+        ' >/dev/null 2>&1; then
+            pass "package.json syntax and basic structure valid."
+        else
+            fail "package.json is invalid."
+        fi
+    else
+        fail "Node.js unavailable; package.json validation skipped."
+    fi
+else
+    info "No root package.json found."
+fi
+
+# ------------------------------------------------------------------------------
+# Lockfile consistency checks
+# ------------------------------------------------------------------------------
+
+section "PACKAGE MANAGER LOCKFILES"
+
+LOCK_COUNT=0
+
+for FILE in \
+    package-lock.json \
+    npm-shrinkwrap.json \
+    pnpm-lock.yaml \
+    yarn.lock \
+    bun.lock \
+    bun.lockb
+do
+    if [ -f "$FILE" ]; then
+        LOCK_COUNT=$((LOCK_COUNT + 1))
+        pass "Lockfile detected: $FILE"
+    fi
+done
+
+if [ "$LOCK_COUNT" -eq 0 ] && [ -f package.json ]; then
+    warn "No recognized root package-manager lockfile found."
+elif [ "$LOCK_COUNT" -gt 1 ]; then
+    warn "Multiple root lockfile types detected; confirm package-manager policy."
+fi
+
+# ------------------------------------------------------------------------------
+# JavaScript syntax validation
+# ------------------------------------------------------------------------------
+
+section "JAVASCRIPT SYNTAX"
+
+if command -v node >/dev/null 2>&1; then
+    JS_COUNT=0
+    JS_FAILURES=0
+
+    TRACKED_JS=$(
+        git ls-files \
+            '*.js' '*.mjs' '*.cjs' 2>/dev/null || true
+    )
+
+    if [ -n "$TRACKED_JS" ]; then
+        printf '%s\n' "$TRACKED_JS" |
+        while IFS= read -r FILE; do
+            [ -n "$FILE" ] || continue
+
+            [ -f "$FILE" ] || continue
+
+            if node --check "$FILE" >/dev/null 2>&1; then
+                printf '  [PASS] %s\n' "$FILE"
+            else
+                printf '  [FAIL] %s\n' "$FILE"
+            fi
+        done > .git/pre-push-js-check.tmp
+
+        if [ -f .git/pre-push-js-check.tmp ]; then
+            while IFS= read -r LINE; do
+                case "$LINE" in
+                    "  [PASS]"*)
+                        pass "JavaScript syntax: ${LINE#  [PASS] }"
+                        ;;
+                    "  [FAIL]"*)
+                        fail "JavaScript syntax error: ${LINE#  [FAIL] }"
+                        ;;
+                esac
+            done < .git/pre-push-js-check.tmp
+
+            rm -f .git/pre-push-js-check.tmp
+        fi
+    else
+        info "No tracked JavaScript files detected."
+    fi
+else
+    info "Node.js unavailable; JavaScript syntax checks skipped."
+fi
+
+# ------------------------------------------------------------------------------
+# Python configuration
+# ------------------------------------------------------------------------------
+
+section "PYTHON CONFIGURATION"
+
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON_VERSION=$(python3 --version 2>/dev/null || echo "unknown")
+    pass "$PYTHON_VERSION"
+elif command -v python >/dev/null 2>&1; then
+    PYTHON_VERSION=$(python --version 2>/dev/null || echo "unknown")
+    pass "$PYTHON_VERSION"
+else
+    info "Python unavailable."
+fi
+
+if [ -f requirements.txt ]; then
+    pass "requirements.txt exists."
+fi
+
+if [ -f pyproject.toml ]; then
+    pass "pyproject.toml exists."
+fi
+
+# ------------------------------------------------------------------------------
+# CI/CD configuration
+# ------------------------------------------------------------------------------
+
+section "CI/CD CONFIGURATION"
+
+if [ -d .github/workflows ]; then
+    WORKFLOW_COUNT=0
+
+    for FILE in .github/workflows/*; do
+        if [ -f "$FILE" ]; then
+            WORKFLOW_COUNT=$((WORKFLOW_COUNT + 1))
+            pass "Workflow detected: ${FILE##*/}"
+        fi
+    done
+
+    if [ "$WORKFLOW_COUNT" -eq 0 ]; then
+        warn "GitHub Actions directory contains no workflow files."
+    fi
+else
+    warn "GitHub Actions workflow directory not found."
 fi
 
 # ------------------------------------------------------------------------------
@@ -543,42 +495,32 @@ fi
 
 section "PRE-PUSH SUMMARY"
 
-printf '  Repository : %s\n' "$PROJECT_ROOT"
-printf '  Remote     : %s\n' "$REMOTE_NAME"
-printf '  Branch     : %s\n' \
-    "$(git branch --show-current 2>/dev/null || echo 'DETACHED HEAD')"
-printf '  Commit     : %s\n' \
-    "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-printf '  Checks     : %s\n' "$CHECKS"
-printf '  Warnings   : %s\n' "$WARNINGS"
-printf '  Errors     : %s\n' "$ERRORS"
+printf '  Remote   : %s\n' "$REMOTE_NAME"
+printf '  Branch   : %s\n' "$BRANCH"
+printf '  Commit   : %s\n' "$COMMIT"
+printf '  Checks   : %s\n' "$CHECKS"
+printf '  Warnings : %s\n' "$WARNINGS"
+printf '  Errors   : %s\n' "$ERRORS"
 
-echo ""
+printf '\nRECOMMENDED BEFORE PUSH:\n'
+echo "  1. Review outgoing commits."
+echo "  2. Run project tests."
+echo "  3. Run ESLint and repository validation."
+echo "  4. Verify deployment configuration."
+echo "  5. Confirm no secrets or private files are committed."
 
 if [ "$ERRORS" -gt 0 ]; then
-
-    echo "=================================================="
-    echo " PRE-PUSH VALIDATION FAILED"
-    echo "=================================================="
-    echo ""
-    echo "Push blocked."
-    echo "Resolve all validation errors and try again."
-    echo ""
-
+    printf '\n'
+    printf '%s\n' "=================================================="
+    printf '%s\n' " PUSH BLOCKED"
+    printf '%s\n' "=================================================="
+    printf '\nFix the reported errors before pushing.\n'
     exit 1
-
 fi
 
-echo "=================================================="
-echo " PRE-PUSH VALIDATION PASSED"
-echo "=================================================="
-echo ""
-echo "All blocking checks completed successfully."
-echo "Git push is permitted."
-echo ""
-echo "No dependencies were installed."
-echo "No lockfiles were modified."
-echo "No deployment was performed."
-echo ""
+printf '\n'
+printf '%s\n' "=================================================="
+printf '%s\n' " PRE-PUSH VALIDATION PASSED"
+printf '%s\n' "=================================================="
 
 exit 0

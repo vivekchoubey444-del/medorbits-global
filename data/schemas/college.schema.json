@@ -1,0 +1,1098 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/college.schema.json",
+  "title": "MedOrbits College Record",
+  "description": "Reusable validation schema for medical, dental, nursing, engineering and other higher-education institution records.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "institutionType"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 250
+    },
+    "shortName": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "institutionType": {
+      "type": "string",
+      "enum": [
+        "medical",
+        "dental",
+        "nursing",
+        "pharmacy",
+        "engineering",
+        "management",
+        "law",
+        "university",
+        "college",
+        "research",
+        "paramedical",
+        "ayurveda",
+        "unani",
+        "homeopathy",
+        "other"
+      ]
+    },
+    "ownership": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "government",
+        "private",
+        "deemed",
+        "central",
+        "state",
+        "autonomous",
+        "trust",
+        "private",
+        null
+      ]
+    },
+    "affiliation": {
+      "type": [
+        "string",
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "recognition": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/recognition"
+      }
+    },
+    "accreditation": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/accreditation"
+      }
+    },
+    "location": {
+      "$ref": "#/$defs/location"
+    },
+    "contact": {
+      "$ref": "#/$defs/contact"
+    },
+    "officialWebsite": {
+      "$ref": "#/$defs/nullableUri"
+    },
+    "admissionUrl": {
+      "$ref": "#/$defs/nullableUri"
+    },
+    "brochureUrl": {
+      "$ref": "#/$defs/nullableUri"
+    },
+    "logoUrl": {
+      "$ref": "#/$defs/nullableUri"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/media"
+      }
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/course"
+      }
+    },
+    "admission": {
+      "$ref": "#/$defs/admission"
+    },
+    "entranceExaminations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/examination"
+      }
+    },
+    "counselling": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/counselling"
+      }
+    },
+    "fees": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fee"
+      }
+    },
+    "seatMatrix": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/seatMatrix"
+      }
+    },
+    "hostel": {
+      "$ref": "#/$defs/hostel"
+    },
+    "infrastructure": {
+      "$ref": "#/$defs/infrastructure"
+    },
+    "facilities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/facility"
+      }
+    },
+    "departments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "rankings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ranking"
+      }
+    },
+    "placement": {
+      "$ref": "#/$defs/placement"
+    },
+    "scholarships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scholarship"
+      }
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "highlights": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "keywords": {
+      "$ref": "#/$defs/stringList"
+    },
+    "languages": {
+      "$ref": "#/$defs/stringList"
+    },
+    "establishedYear": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1500,
+      "maximum": 2200
+    },
+    "studentCount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "facultyCount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "verification": {
+      "$ref": "#/$defs/verification"
+    },
+    "verificationStatus": {
+      "$ref": "#/$defs/verificationStatus"
+    },
+    "lastVerifiedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "dataSource": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "temporarily_closed",
+        "pending_verification",
+        "archived"
+      ]
+    },
+    "featured": {
+      "type": "boolean"
+    },
+    "createdAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nullableUri": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "stringList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "city": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "district": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "state": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "country": {
+          "type": "string"
+        },
+        "postalCode": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "latitude": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -180,
+          "maximum": 180
+        },
+        "mapUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "campusArea": {
+          "$ref": "#/$defs/nullableString"
+        }
+      },
+      "additionalProperties": true
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "email"
+        },
+        "phone": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "alternatePhone": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "admissionPhone": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "website": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "address": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "social": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/nullableUri"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "recognition": {
+      "type": "object",
+      "properties": {
+        "authority": {
+          "type": "string"
+        },
+        "recognitionNumber": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "recognized",
+            "provisional",
+            "withdrawn",
+            "not_verified",
+            "unknown"
+          ]
+        },
+        "validFrom": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "validUntil": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        }
+      },
+      "required": [
+        "authority"
+      ],
+      "additionalProperties": true
+    },
+    "accreditation": {
+      "type": "object",
+      "properties": {
+        "authority": {
+          "type": "string"
+        },
+        "grade": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "status": {
+          "type": "string"
+        },
+        "validUntil": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        }
+      },
+      "required": [
+        "authority"
+      ],
+      "additionalProperties": true
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "caption": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "logo",
+            "campus",
+            "building",
+            "classroom",
+            "laboratory",
+            "hostel",
+            "library",
+            "other"
+          ]
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        }
+      },
+      "additionalProperties": true
+    },
+    "course": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "courseCode": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "level": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "degree": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "duration": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "durationMonths": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "seats": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "eligibility": {
+          "$ref": "#/$defs/eligibility"
+        },
+        "entranceExaminations": {
+          "$ref": "#/$defs/stringList"
+        },
+        "regulatoryAuthority": {
+          "$ref": "#/$defs/stringList"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "full_time",
+            "part_time",
+            "online",
+            "distance",
+            "hybrid",
+            "other"
+          ]
+        },
+        "officialUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "additionalProperties": true
+    },
+    "eligibility": {
+      "type": "object",
+      "properties": {
+        "minimumQualification": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "subjects": {
+          "$ref": "#/$defs/stringList"
+        },
+        "minimumPercentage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "categoryWisePercentage": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "minimumAge": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "maximumAge": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "entranceRequired": {
+          "type": "boolean"
+        },
+        "entranceExamination": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "domicileRequired": {
+          "type": "boolean"
+        },
+        "additionalRequirements": {
+          "$ref": "#/$defs/stringList"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        }
+      },
+      "additionalProperties": true
+    },
+    "admission": {
+      "type": "object",
+      "properties": {
+        "process": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "applicationStartDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "applicationEndDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "academicSession": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "admissionMode": {
+          "$ref": "#/$defs/stringList"
+        },
+        "directAdmissionAvailable": {
+          "type": "boolean"
+        },
+        "officialNotificationUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "additionalProperties": true
+    },
+    "examination": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "conductingAuthority": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "officialWebsite": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        }
+      },
+      "additionalProperties": true
+    },
+    "counselling": {
+      "type": "object",
+      "properties": {
+        "authority": {
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "region": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "rounds": {
+          "$ref": "#/$defs/stringList"
+        },
+        "seatTypes": {
+          "$ref": "#/$defs/stringList"
+        },
+        "officialWebsite": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "notificationUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "required": [
+        "authority"
+      ],
+      "additionalProperties": true
+    },
+    "fee": {
+      "type": "object",
+      "required": [
+        "feeType"
+      ],
+      "properties": {
+        "feeType": {
+          "type": "string"
+        },
+        "course": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "academicYear": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "category": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "seatType": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "amount": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "one_time",
+            "annual",
+            "semester",
+            "monthly",
+            "total_course",
+            "other"
+          ]
+        },
+        "refundable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "includes": {
+          "$ref": "#/$defs/stringList"
+        },
+        "excludes": {
+          "$ref": "#/$defs/stringList"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "additionalProperties": true
+    },
+    "seatMatrix": {
+      "type": "object",
+      "properties": {
+        "course": {
+          "type": "string"
+        },
+        "academicYear": {
+          "type": "string"
+        },
+        "quota": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "seatType": {
+          "type": "string"
+        },
+        "totalSeats": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "additionalProperties": true
+    },
+    "hostel": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "boysHostel": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "girlsHostel": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "capacity": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "annualFee": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "facilities": {
+          "$ref": "#/$defs/stringList"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "additionalProperties": true
+    },
+    "infrastructure": {
+      "type": "object",
+      "properties": {
+        "campusArea": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "hospitalBeds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "library": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "laboratories": {
+          "$ref": "#/$defs/stringList"
+        },
+        "classrooms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "auditorium": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sportsFacilities": {
+          "$ref": "#/$defs/stringList"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        }
+      },
+      "additionalProperties": true
+    },
+    "facility": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "ranking": {
+      "type": "object",
+      "properties": {
+        "authority": {
+          "type": "string"
+        },
+        "rankingName": {
+          "type": "string"
+        },
+        "rank": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1900,
+          "maximum": 2200
+        },
+        "category": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        }
+      },
+      "additionalProperties": true
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "placementRate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "averagePackage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "highestPackage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "academicYear": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "additionalProperties": true
+    },
+    "scholarship": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "officialUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "additionalProperties": true
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "verifiedBy": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "verifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "sourceCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "$ref": "#/$defs/nullableString"
+        }
+      },
+      "additionalProperties": true
+    },
+    "verificationStatus": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "partially_verified",
+        "unverified",
+        "verification_required",
+        "not_applicable",
+        "archived"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "official",
+            "regulator",
+            "government",
+            "institution",
+            "published_report",
+            "other"
+          ]
+        },
+        "retrievedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "notes": {
+          "$ref": "#/$defs/nullableString"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

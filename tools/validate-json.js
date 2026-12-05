@@ -1,141 +1,235 @@
+
 #!/usr/bin/env node
+'use strict';
 
 /**
- * MedOrbits JSON Validator
+ * MedOrbits -- Tracked JSON Validator
  * File: tools/validate-json.js
- * Version: 2.0.0
+ *
+ * Requirements:
+ *   Node.js >= 22
+ *   Git installed and available in PATH
  *
  * Usage:
  *   node tools/validate-json.js
- *   node tools/validate-json.js assets/data/news.json
- *   node tools/validate-json.js package.json package-lock.json
+ *   node tools/validate-json.js --all
+ *   node tools/validate-json.js --staged
+ *   node tools/validate-json.js --changed
+ *   node tools/validate-json.js --strict
+ *   node tools/validate-json.js --help
  *
  * Options:
- *   --help       Show help.
- *   --version    Show version.
+ *   --all       Validate all JSON files, including untracked files.
+ *   --staged    Validate staged JSON files only.
+ *   --changed   Validate tracked JSON files changed in the worktree.
+ *   --strict    Treat empty JSON files as invalid (default behavior).
+ *   --help      Display usage information.
  *
- * Safety:
- *   - Read-only; never modifies or deletes files.
- *   - Does not install dependencies.
- *   - Does not execute application code.
+ * Default:
+ *   Validate all Git-tracked JSON files.
+ *
+ * Security:
  *   - Does not follow symbolic links.
- *   - Explicit file paths must remain inside the repository.
+ *   - Rejects paths outside the repository.
+ *   - Does not modify JSON files.
+ *   - Does not execute repository code.
+ *   - Uses Git argument arrays (no shell interpolation).
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const SCRIPT_FILE = fileURLToPath(import.meta.url);
-const SCRIPT_DIR = path.dirname(SCRIPT_FILE);
-const ROOT = path.resolve(SCRIPT_DIR, "..");
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SCRIPT_DIR, '..');
 
-const VERSION = "2.0.0";
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_BUFFER = 50 * 1024 * 1024;
 
-const EXCLUDED = new Set([
-  ".git",
-  "node_modules",
-  ".venv",
-  "venv",
-  "vendor",
-  "__pycache__",
-  ".next",
-  ".nuxt",
-  "dist",
-  "build",
-  "coverage",
-  ".pytest_cache",
-  ".mypy_cache",
-  ".ruff_cache",
-  ".turbo",
-  ".cache"
-]);
-
-let checked = 0;
-let passed = 0;
-let failed = 0;
-let skipped = 0;
-
-const failures = [];
+const EXIT = Object.freeze({
+  SUCCESS: 0,
+  VALIDATION_FAILED: 1,
+  EXECUTION_ERROR: 2
+});
 
 function printHelp() {
   console.log(`
-MedOrbits JSON Validator v${VERSION}
+MedOrbits -- Tracked JSON Validator
 
 Usage:
-  node tools/validate-json.js
-  node tools/validate-json.js <file.json> [more-files.json]
+  node tools/validate-json.js [options]
 
 Options:
-  --help       Display this help message.
-  --version    Display version information.
+  --all       Validate all JSON files, including untracked files.
+  --staged    Validate staged JSON files only.
+  --changed   Validate tracked JSON files changed in the worktree.
+  --strict    Reject empty JSON files.
+  --help      Show this help message.
 
-Behavior:
-  - Validates JSON syntax using the native JSON parser.
-  - Scans the repository when no file paths are supplied.
-  - Rejects symbolic links and paths outside the repository.
-  - Skips excluded dependency and generated directories.
-  - Never modifies source files.
+Default:
+  Validate all Git-tracked JSON files.
+
+Examples:
+  node tools/validate-json.js
+  node tools/validate-json.js --staged
+  node tools/validate-json.js --changed
+  node tools/validate-json.js --all
 `);
 }
 
-function relativePath(file) {
-  return path.relative(ROOT, file).split(path.sep).join("/");
+function runGit(args) {
+  const result = spawnSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: MAX_BUFFER,
+    windowsHide: true,
+    shell: false
+  });
+
+  if (result.error) {
+    throw new Error(`Git execution failed: ${result.error.message}`);
+  }
+
+  if (result.signal) {
+    throw new Error(`Git process terminated by signal: ${result.signal}`);
+  }
+
+  return result;
 }
 
-function isInsideRoot(file) {
-  const relative = path.relative(ROOT, file);
+function assertGitRepository() {
+  const result = runGit(['rev-parse', '--show-toplevel']);
 
-  return (
-    relative === "" ||
-    (
-      relative !== ".." &&
-      !relative.startsWith(`..${path.sep}`) &&
-      !path.isAbsolute(relative)
-    )
-  );
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr.trim() || 'Run this script inside a Git repository.'
+    );
+  }
+
+  const gitRoot = path.resolve(result.stdout.trim());
+
+  if (gitRoot !== ROOT) {
+    throw new Error(
+      `Repository root mismatch.\nExpected: ${ROOT}\nActual:   ${gitRoot}`
+    );
+  }
 }
 
-function reportPass(file) {
-  passed += 1;
-  checked += 1;
-
-  console.log(`[PASS] ${relativePath(file)}`);
+function parseGitPaths(output) {
+  return [...new Set(
+    output
+      .split('\0')
+      .filter(Boolean)
+      .filter((file) => file.toLowerCase().endsWith('.json'))
+  )].sort();
 }
 
-function reportFailure(file, message) {
-  failed += 1;
-  checked += 1;
+function getTrackedJsonFiles() {
+  const result = runGit(['ls-files', '-z']);
 
-  const relative = relativePath(file);
-  const description = `${relative}: ${message}`;
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr.trim() || 'Git could not list tracked files.'
+    );
+  }
 
-  failures.push(description);
-
-  console.error(`[FAIL] ${description}`);
+  return parseGitPaths(result.stdout);
 }
 
-function reportSkip(message) {
-  skipped += 1;
-  console.log(`[SKIP] ${message}`);
+function getAllJsonFiles() {
+  const result = runGit([
+    'ls-files',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '-z'
+  ]);
+
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr.trim() || 'Git could not list repository files.'
+    );
+  }
+
+  return parseGitPaths(result.stdout);
 }
 
-function reportError(message) {
-  failed += 1;
-  failures.push(message);
+function getStagedJsonFiles() {
+  const result = runGit([
+    'diff',
+    '--cached',
+    '--name-only',
+    '--diff-filter=ACMR',
+    '-z'
+  ]);
 
-  console.error(`[ERROR] ${message}`);
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr.trim() || 'Git could not list staged files.'
+    );
+  }
+
+  return parseGitPaths(result.stdout);
 }
 
-function getLocation(source, position) {
-  const safePosition = Math.max(
-    0,
-    Math.min(position, source.length)
-  );
+function getChangedJsonFiles() {
+  const result = runGit([
+    'diff',
+    'HEAD',
+    '--name-only',
+    '--diff-filter=ACMR',
+    '-z'
+  ]);
 
-  const before = source.slice(0, safePosition);
-  const lines = before.split("\n");
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr.trim() ||
+      'Git could not list changed files. Ensure HEAD exists.'
+    );
+  }
+
+  return parseGitPaths(result.stdout);
+}
+
+function resolveSafePath(relativePath) {
+  if (
+    typeof relativePath !== 'string' ||
+    relativePath.length === 0 ||
+    path.isAbsolute(relativePath)
+  ) {
+    throw new Error('Invalid relative file path.');
+  }
+
+  const absolutePath = path.resolve(ROOT, relativePath);
+  const relative = path.relative(ROOT, absolutePath);
+
+  if (
+    relative === '' ||
+    relative === '..' ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
+    throw new Error('Path is outside the repository.');
+  }
+
+  return absolutePath;
+}
+
+function getJsonErrorLocation(contents, error) {
+  const match = /position\s+(\d+)/i.exec(error.message);
+
+  if (!match) {
+    return null;
+  }
+
+  const position = Number(match[1]);
+
+  if (!Number.isSafeInteger(position) || position < 0) {
+    return null;
+  }
+
+  const prefix = contents.slice(0, position);
+  const lines = prefix.split('\n');
 
   return {
     line: lines.length,
@@ -143,269 +237,182 @@ function getLocation(source, position) {
   };
 }
 
-function getJsonErrorLocation(error, source) {
-  const message = String(error.message || error);
+function validateFile(relativePath, options = {}) {
+  let absolutePath;
 
-  // Node.js error formats commonly contain "position N".
-  const positionMatch = message.match(/position\s+(\d+)/i);
+  try {
+    absolutePath = resolveSafePath(relativePath);
+  } catch (error) {
+    console.error(`FAIL ${relativePath}: ${error.message}`);
+    return false;
+  }
 
-  if (positionMatch) {
-    const location = getLocation(
-      source,
-      Number(positionMatch[1])
+  let contents;
+
+  try {
+    const stat = fs.lstatSync(absolutePath);
+
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      console.error(
+        `FAIL ${relativePath}: not a regular, non-symbolic-link file.`
+      );
+      return false;
+    }
+
+    contents = fs.readFileSync(absolutePath, 'utf8');
+  } catch (error) {
+    console.error(`FAIL ${relativePath}: ${error.message}`);
+    return false;
+  }
+
+  const normalized = contents.replace(/^\uFEFF/, '');
+
+  if (options.strict && normalized.trim().length === 0) {
+    console.error(`FAIL ${relativePath}: file is empty.`);
+    return false;
+  }
+
+  try {
+    JSON.parse(normalized);
+    console.log(`PASS ${relativePath}`);
+    return true;
+  } catch (error) {
+    const location = getJsonErrorLocation(normalized, error);
+
+    const position = location
+      ? ` at line ${location.line}, column ${location.column}`
+      : '';
+
+    console.error(`FAIL ${relativePath}${position}`);
+    console.error(`  ${error.message}`);
+
+    return false;
+  }
+}
+
+function parseArguments(args) {
+  const options = {
+    mode: 'tracked',
+    strict: true,
+    help: false
+  };
+
+  const modes = new Set();
+
+  for (const argument of args) {
+    switch (argument) {
+      case '--help':
+      case '-h':
+        options.help = true;
+        break;
+
+      case '--all':
+        modes.add('all');
+        break;
+
+      case '--staged':
+        modes.add('staged');
+        break;
+
+      case '--changed':
+        modes.add('changed');
+        break;
+
+      case '--strict':
+        options.strict = true;
+        break;
+
+      default:
+        throw new Error(`Unknown argument: ${argument}`);
+    }
+  }
+
+  if (modes.size > 1) {
+    throw new Error(
+      'Choose only one file-selection option: --all, --staged, or --changed.'
     );
-
-    return `line ${location.line}, column ${location.column}`;
   }
 
-  // Some runtimes report a line and column directly.
-  const lineMatch = message.match(/line\s+(\d+)\s+column\s+(\d+)/i);
-
-  if (lineMatch) {
-    return `line ${lineMatch[1]}, column ${lineMatch[2]}`;
+  if (modes.size === 1) {
+    options.mode = [...modes][0];
   }
 
-  return null;
+  return options;
 }
 
-function validateJson(file) {
-  let stat;
+function getFiles(mode) {
+  switch (mode) {
+    case 'all':
+      return getAllJsonFiles();
 
-  try {
-    stat = fs.lstatSync(file);
-  } catch (error) {
-    return {
-      ok: false,
-      message: `Cannot inspect file: ${error.message}`
-    };
+    case 'staged':
+      return getStagedJsonFiles();
+
+    case 'changed':
+      return getChangedJsonFiles();
+
+    case 'tracked':
+    default:
+      return getTrackedJsonFiles();
   }
-
-  if (stat.isSymbolicLink()) {
-    return {
-      ok: false,
-      message: "Symbolic links are not permitted."
-    };
-  }
-
-  if (!stat.isFile()) {
-    return {
-      ok: false,
-      message: "Path is not a regular file."
-    };
-  }
-
-  if (stat.size > MAX_FILE_SIZE) {
-    return {
-      ok: false,
-      message: `File exceeds the ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
-    };
-  }
-
-  let source;
-
-  try {
-    source = fs.readFileSync(file, "utf8");
-  } catch (error) {
-    return {
-      ok: false,
-      message: `Cannot read file: ${error.message}`
-    };
-  }
-
-  // Reject a UTF-8 BOM explicitly instead of silently altering input.
-  if (source.charCodeAt(0) === 0xFEFF) {
-    return {
-      ok: false,
-      message: "UTF-8 BOM detected. Save the JSON file without a BOM."
-    };
-  }
-
-  try {
-    JSON.parse(source);
-
-    return { ok: true };
-  } catch (error) {
-    const location = getJsonErrorLocation(error, source);
-
-    return {
-      ok: false,
-      message: location
-        ? `${error.message} (${location})`
-        : error.message
-    };
-  }
-}
-
-function collectJsonFiles(directory, results = []) {
-  let entries;
-
-  try {
-    entries = fs.readdirSync(directory, {
-      withFileTypes: true
-    });
-  } catch (error) {
-    reportError(
-      `Cannot read directory ${relativePath(directory)}: ${error.message}`
-    );
-
-    return results;
-  }
-
-  entries.sort((a, b) => a.name.localeCompare(b.name));
-
-  for (const entry of entries) {
-    const fullPath = path.join(directory, entry.name);
-
-    if (entry.isSymbolicLink()) {
-      continue;
-    }
-
-    if (entry.isDirectory()) {
-      if (EXCLUDED.has(entry.name)) {
-        continue;
-      }
-
-      collectJsonFiles(fullPath, results);
-      continue;
-    }
-
-    if (
-      entry.isFile() &&
-      entry.name.toLowerCase().endsWith(".json")
-    ) {
-      results.push(fullPath);
-    }
-  }
-
-  return results;
-}
-
-function resolveRequestedFiles(requested) {
-  const files = [];
-
-  for (const argument of requested) {
-    const resolved = path.resolve(ROOT, argument);
-
-    if (!isInsideRoot(resolved)) {
-      reportError(
-        `Path outside repository rejected: ${argument}`
-      );
-      continue;
-    }
-
-    let stat;
-
-    try {
-      stat = fs.lstatSync(resolved);
-    } catch (error) {
-      reportError(
-        `${argument}: Cannot access requested path: ${error.message}`
-      );
-      continue;
-    }
-
-    if (stat.isSymbolicLink()) {
-      reportError(
-        `${argument}: Symbolic links are not permitted.`
-      );
-      continue;
-    }
-
-    if (!stat.isFile()) {
-      reportError(
-        `${argument}: Expected a regular JSON file.`
-      );
-      continue;
-    }
-
-    if (!resolved.toLowerCase().endsWith(".json")) {
-      reportError(
-        `${argument}: File extension must be .json.`
-      );
-      continue;
-    }
-
-    files.push(resolved);
-  }
-
-  return files;
 }
 
 function main() {
-  const argumentsList = process.argv.slice(2);
+  let options;
 
-  if (argumentsList.includes("--help") || argumentsList.includes("-h")) {
-    printHelp();
-    return;
-  }
+  try {
+    options = parseArguments(process.argv.slice(2));
 
-  if (argumentsList.includes("--version")) {
-    console.log(`MedOrbits JSON Validator v${VERSION}`);
-    return;
-  }
-
-  if (argumentsList.some(arg => arg.startsWith("--"))) {
-    reportError("Unknown option supplied.");
-    printHelp();
-    process.exitCode = 2;
-    return;
-  }
-
-  let files;
-
-  if (argumentsList.length > 0) {
-    files = resolveRequestedFiles(argumentsList);
-  } else {
-    files = collectJsonFiles(ROOT);
-  }
-
-  files = [...new Set(files)].sort();
-
-  if (files.length === 0) {
-    if (failed === 0) {
-      reportSkip("No JSON files found.");
-    }
-  }
-
-  for (const file of files) {
-    const result = validateJson(file);
-
-    if (result.ok) {
-      reportPass(file);
-    } else {
-      reportFailure(file, result.message);
-    }
-  }
-
-  console.log("");
-  console.log("============================================================");
-  console.log("MedOrbits JSON Validation Summary");
-  console.log("============================================================");
-  console.log(`Repository: ${ROOT}`);
-  console.log(`Version:    ${VERSION}`);
-  console.log(`Checked:    ${checked}`);
-  console.log(`Passed:     ${passed}`);
-  console.log(`Failed:     ${failed}`);
-  console.log(`Skipped:    ${skipped}`);
-  console.log("============================================================");
-
-  if (failures.length > 0) {
-    console.error("\nFailure details:");
-
-    for (const failure of failures) {
-      console.error(` - ${failure}`);
+    if (options.help) {
+      printHelp();
+      return EXIT.SUCCESS;
     }
 
-    console.error("\n[RESULT] JSON VALIDATION FAILED");
-    process.exitCode = 1;
-    return;
-  }
+    assertGitRepository();
 
-  if (skipped > 0) {
-    console.log("[RESULT] Completed with skipped items.");
-  } else {
-    console.log("[RESULT] All discovered JSON files passed syntax validation.");
+    const files = getFiles(options.mode);
+
+    console.log('MedOrbits JSON Validation');
+    console.log(`Repository: ${ROOT}`);
+    console.log(`Mode: ${options.mode}`);
+    console.log(`Files found: ${files.length}`);
+    console.log('');
+
+    if (files.length === 0) {
+      console.log('No matching JSON files found.');
+      return EXIT.SUCCESS;
+    }
+
+    let passed = 0;
+    let failed = 0;
+
+    for (const file of files) {
+      if (validateFile(file, options)) {
+        passed += 1;
+      } else {
+        failed += 1;
+      }
+    }
+
+    console.log('');
+    console.log('JSON Validation Summary');
+    console.log('-----------------------');
+    console.log(`Total:  ${files.length}`);
+    console.log(`Passed: ${passed}`);
+    console.log(`Failed: ${failed}`);
+
+    if (failed > 0) {
+      console.error('\nJSON validation failed.');
+      return EXIT.VALIDATION_FAILED;
+    }
+
+    console.log('\nAll JSON files are valid.');
+    return EXIT.SUCCESS;
+
+  } catch (error) {
+    console.error(`ERROR: ${error.message}`);
+    return EXIT.EXECUTION_ERROR;
   }
 }
 
-main();
+process.exitCode = main();

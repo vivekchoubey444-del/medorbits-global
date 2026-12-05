@@ -3,47 +3,64 @@
 # ==============================================================================
 # MedOrbits -- START.sh
 # File: tools/START.sh
-# Version: 1.1.0
+# Version: 2.0.0
 #
 # Purpose:
-#   Inspect, validate, optionally install dependencies, run configured checks,
-#   and optionally start the MedOrbits application.
+#   Inspect the repository, validate available source files, and optionally
+#   install dependencies, run project checks, inspect database connectivity,
+#   or start the application.
 #
 # Requirements:
 #   Bash 4+
 #   Python 3.10+
-#   Node.js 20+
-#   npm
-#   Git (optional)
+#   Node.js 22+ (optional for Python/shell/JSON checks)
+#   npm (optional)
+#
+# Default behavior:
+#   Read-only validation only.
+#   Does not install dependencies.
+#   Does not execute project test scripts or optional repository scripts.
+#   Does not connect to a database.
+#   Does not start the server.
+#   Does not create persistent logs or lock files.
 #
 # Usage:
 #   bash tools/START.sh
 #   bash tools/START.sh --check-only
-#   bash tools/START.sh --install
-#   bash tools/START.sh --no-server
 #   bash tools/START.sh --install --no-server
+#   bash tools/START.sh --run-checks --no-server
+#   bash tools/START.sh --start-server
+#   bash tools/START.sh --help
 #
 # Safety:
-#   - Dependency installation requires explicit --install.
-#   - No automatic lockfile regeneration.
+#   - No automatic lockfile generation.
 #   - No database migrations.
 #   - No Git history modification.
 #   - No cache deletion.
 #   - No secret printing.
-#   - No server startup after failed checks.
+#   - No server startup after recorded validation failures.
+#   - No automatic execution of optional scripts.
 # ==============================================================================
 
 set -uo pipefail
 IFS=$'\n\t'
 umask 077
 
-readonly VERSION="1.1.0"
+readonly VERSION="2.0.0"
 readonly SCRIPT_NAME="START.sh"
+readonly MIN_PYTHON_MAJOR=3
+readonly MIN_PYTHON_MINOR=10
+readonly MIN_NODE_MAJOR=22
+readonly MAX_SCAN_FILES=20000
+readonly MAX_SOURCE_BYTES=10485760
 
 SCRIPT_DIR="$(
     cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
     pwd -P
-)"
+)" || {
+    printf '[ERROR] Cannot determine script directory.\n' >&2
+    exit 2
+}
 
 ROOT_DIR="$(
     cd -- "${SCRIPT_DIR}/.." &&
@@ -60,10 +77,13 @@ readonly LOCK_DIR="${STATE_DIR}/start.lock"
 
 CHECK_ONLY=0
 INSTALL=0
-NO_SERVER=0
+NO_SERVER=1
+START_SERVER=0
+RUN_CHECKS=0
+RUN_OPTIONAL_CHECKS=0
+CHECK_DATABASE=0
+ENABLE_LOGGING=0
 VERBOSE=0
-
-INSTALL_ATTEMPTS=2
 
 FAILED=0
 WARNINGS=0
@@ -72,9 +92,9 @@ PASSED=0
 
 LOCK_ACQUIRED=0
 LOGGING_ENABLED=0
+INTERRUPTED=0
 
-declare -a CREATED_FILES=()
-declare -a CHECKS=()
+declare -a TEMP_FILES=()
 
 # ------------------------------------------------------------------------------
 # Help
@@ -82,34 +102,55 @@ declare -a CHECKS=()
 
 usage() {
     cat <<'HELP'
-MedOrbits START.sh
+MedOrbits START.sh v2.0.0
 
 Usage:
   bash tools/START.sh [options]
 
-Options:
-  --check-only       Run checks without installing or starting services.
-  --install          Explicitly install dependencies from existing lockfiles.
-  --no-install       Disable dependency installation.
-  --no-server        Do not start the application.
-  --verbose          Print additional diagnostics.
-  --help, -h         Display help.
-  --version          Display version.
+Validation:
+  --check-only            Run static checks only.
+  --verbose               Print additional diagnostics.
+  --max-files NUMBER      Maximum source files scanned (default: 20000).
 
-Installation behavior:
-  npm ci is used only with an existing package-lock.json.
-  Python requirements are installed only inside an active virtual environment.
-  No lockfiles are generated or modified intentionally.
+Optional operations:
+  --install               Install from existing lockfiles.
+  --run-checks            Run configured npm lint/test and Python tests.
+  --run-optional-checks   Run optional repository check scripts.
+  --check-db              Check PostgreSQL connectivity using DATABASE_URL.
+  --start-server          Start the application after successful validation.
+  --no-server             Disable server startup.
+  --log                   Enable persistent logging.
 
-Safety:
-  No automatic deployments, database migrations, cache deletion,
-  destructive Git operations, or secret printing.
+Other:
+  --help, -h              Display help.
+  --version               Display version.
+
+Default behavior:
+  Read-only validation. No installation, test execution, database
+  connection, persistent logging, or server startup.
+
+Important:
+  --install may execute package lifecycle scripts through npm.
+  --run-checks executes commands defined in package.json and pytest tests.
+  --run-optional-checks executes repository scripts.
+  --check-db contacts the configured database.
+  --start-server runs the configured npm start command.
+
+  These operations require explicit opt-in. Review scripts and configuration
+  before enabling them.
+
+Installation:
+  npm ci is used only when package-lock.json exists.
+  Python requirements are installed only inside an active virtualenv.
+  No lockfiles are intentionally generated.
 HELP
 }
 
 # ------------------------------------------------------------------------------
 # Argument parsing
 # ------------------------------------------------------------------------------
+
+MAX_FILES="$MAX_SCAN_FILES"
 
 while (($#)); do
     case "$1" in
@@ -121,16 +162,43 @@ while (($#)); do
             INSTALL=1
             ;;
 
-        --no-install)
-            INSTALL=0
+        --run-checks)
+            RUN_CHECKS=1
+            ;;
+
+        --run-optional-checks)
+            RUN_OPTIONAL_CHECKS=1
+            ;;
+
+        --check-db)
+            CHECK_DATABASE=1
+            ;;
+
+        --start-server)
+            START_SERVER=1
+            NO_SERVER=0
             ;;
 
         --no-server)
             NO_SERVER=1
+            START_SERVER=0
+            ;;
+
+        --log)
+            ENABLE_LOGGING=1
             ;;
 
         --verbose)
             VERBOSE=1
+            ;;
+
+        --max-files)
+            shift
+            if (($# == 0)) || [[ ! "$1" =~ ^[1-9][0-9]*$ ]]; then
+                printf '[ERROR] --max-files requires a positive integer.\n' >&2
+                exit 2
+            fi
+            MAX_FILES="$1"
             ;;
 
         --help|-h)
@@ -153,9 +221,12 @@ while (($#)); do
     shift
 done
 
-# Check-only always disables installation and server startup.
 if (( CHECK_ONLY )); then
     INSTALL=0
+    RUN_CHECKS=0
+    RUN_OPTIONAL_CHECKS=0
+    CHECK_DATABASE=0
+    START_SERVER=0
     NO_SERVER=1
 fi
 
@@ -212,6 +283,31 @@ has_file() {
     [[ -f "${ROOT_DIR}/$1" && ! -L "${ROOT_DIR}/$1" ]]
 }
 
+has_directory() {
+    [[ -d "${ROOT_DIR}/$1" && ! -L "${ROOT_DIR}/$1" ]]
+}
+
+# ------------------------------------------------------------------------------
+# Path safety
+# ------------------------------------------------------------------------------
+
+check_runtime_parent() {
+    local path="$1"
+    local parent
+
+    parent="$(dirname -- "$path")"
+
+    if [[ -L "$parent" ]]; then
+        return 1
+    fi
+
+    if [[ -e "$parent" && ! -d "$parent" ]]; then
+        return 1
+    fi
+
+    return 0
+}
+
 # ------------------------------------------------------------------------------
 # Locking and cleanup
 # ------------------------------------------------------------------------------
@@ -220,8 +316,12 @@ cleanup() {
     local status=$?
 
     if (( LOCK_ACQUIRED )); then
-        rm -f -- "${LOCK_DIR}/pid" 2>/dev/null || true
+        if [[ -f "${LOCK_DIR}/pid" && ! -L "${LOCK_DIR}/pid" ]]; then
+            rm -f -- "${LOCK_DIR}/pid" 2>/dev/null || true
+        fi
+
         rmdir -- "$LOCK_DIR" 2>/dev/null || true
+        LOCK_ACQUIRED=0
     fi
 
     return "$status"
@@ -230,6 +330,7 @@ cleanup() {
 handle_signal() {
     local signal="$1"
 
+    INTERRUPTED=1
     log WARN "Received ${signal}; stopping."
     exit 130
 }
@@ -240,46 +341,75 @@ trap 'handle_signal TERM' TERM
 
 initialize_runtime() {
     if (( CHECK_ONLY )); then
-        info "Check-only mode: persistent logs and lock files are disabled."
+        info "Check-only mode: persistent runtime files disabled."
         return 0
     fi
 
-    mkdir -p -- "$LOG_DIR" "$STATE_DIR" || {
-        printf '[ERROR] Cannot create runtime directories.\n' >&2
-        return 1
-    }
+    if (( ENABLE_LOGGING == 0 && START_SERVER == 0 )); then
+        info "Persistent logging and locking are disabled."
+        return 0
+    fi
 
-    if [[ -L "$LOG_DIR" || -L "$STATE_DIR" || -L "$LOCK_DIR" ]]; then
-        printf '[ERROR] Runtime paths cannot be symlinks.\n' >&2
+    if [[ -L "$LOG_DIR" || -L "$STATE_DIR" ]]; then
+        printf '[ERROR] Runtime directories cannot be symlinks.\n' >&2
         return 1
     fi
 
-    if ! mkdir -- "$LOCK_DIR" 2>/dev/null; then
-        printf '[ERROR] Another START.sh process may be running.\n' >&2
-        printf 'Lock directory: %s\n' "$LOCK_DIR" >&2
-        printf 'Inspect the process before removing a stale lock.\n' >&2
-        return 1
+    if (( ENABLE_LOGGING )); then
+        if ! check_runtime_parent "$LOG_DIR"; then
+            printf '[ERROR] Unsafe log directory path.\n' >&2
+            return 1
+        fi
+
+        mkdir -p -- "$LOG_DIR" || return 1
+
+        if [[ -L "$LOG_DIR" || ! -d "$LOG_DIR" ]]; then
+            printf '[ERROR] Log directory is unsafe.\n' >&2
+            return 1
+        fi
+
+        if [[ -e "$LOG_FILE" && ( ! -f "$LOG_FILE" || -L "$LOG_FILE" ) ]]; then
+            printf '[ERROR] Log destination is not a regular file.\n' >&2
+            return 1
+        fi
+
+        touch -- "$LOG_FILE" || return 1
+        chmod 600 -- "$LOG_FILE" 2>/dev/null || true
+        LOGGING_ENABLED=1
     fi
 
-    LOCK_ACQUIRED=1
+    if (( START_SERVER )); then
+        if ! check_runtime_parent "$STATE_DIR"; then
+            printf '[ERROR] Unsafe state directory path.\n' >&2
+            return 1
+        fi
 
-    printf '%s\n' "$$" > "${LOCK_DIR}/pid" || {
-        printf '[ERROR] Could not write lock PID.\n' >&2
-        return 1
-    }
+        mkdir -p -- "$STATE_DIR" || return 1
 
-    touch -- "$LOG_FILE" || {
-        printf '[ERROR] Cannot create log file.\n' >&2
-        return 1
-    }
+        if [[ -L "$STATE_DIR" || ! -d "$STATE_DIR" ]]; then
+            printf '[ERROR] State directory is unsafe.\n' >&2
+            return 1
+        fi
 
-    chmod 600 -- "$LOG_FILE" 2>/dev/null || true
+        if ! mkdir -- "$LOCK_DIR" 2>/dev/null; then
+            printf '[ERROR] Another START.sh process may be running.\n' >&2
+            printf 'Inspect this path before removing a stale lock:\n%s\n' "$LOCK_DIR" >&2
+            return 1
+        fi
 
-    LOGGING_ENABLED=1
+        LOCK_ACQUIRED=1
+
+        if ! printf '%s\n' "$$" > "${LOCK_DIR}/pid"; then
+            printf '[ERROR] Could not write lock PID.\n' >&2
+            return 1
+        fi
+    fi
+
+    return 0
 }
 
 # ------------------------------------------------------------------------------
-# Safe command execution
+# Command execution
 # ------------------------------------------------------------------------------
 
 run_step() {
@@ -297,25 +427,25 @@ run_step() {
             error "$label failed (exit ${status})."
             return "$status"
         fi
+    fi
+
+    if "$@"; then
+        pass "$label"
+        return 0
     else
-        if "$@"; then
-            pass "$label"
-            return 0
-        else
-            local status=$?
-            error "$label failed (exit ${status})."
-            return "$status"
-        fi
+        local status=$?
+        error "$label failed (exit ${status})."
+        return "$status"
     fi
 }
 
 # ------------------------------------------------------------------------------
-# Runtime version checks
+# Runtime checks
 # ------------------------------------------------------------------------------
 
 check_python_version() {
     command_exists python3 || {
-        error "Python 3 is required but not installed."
+        printf 'Python 3 is required but not installed.\n' >&2
         return 1
     }
 
@@ -325,13 +455,11 @@ import sys
 minimum = (3, 10)
 current = sys.version_info[:2]
 
-print(
-    f"Python: {sys.version.split()[0]}"
-)
+print(f"Python: {sys.version.split()[0]}")
 
 if current < minimum:
     print(
-        f"ERROR: Python {minimum[0]}.{minimum[1]} or newer is required.",
+        f"Python {minimum[0]}.{minimum[1]} or newer is required.",
         file=sys.stderr,
     )
     raise SystemExit(1)
@@ -340,8 +468,8 @@ PY
 
 check_node_version() {
     command_exists node || {
-        warn "Node.js is unavailable."
-        return 0
+        printf 'Node.js is unavailable.\n' >&2
+        return 1
     }
 
     node - <<'NODE'
@@ -350,8 +478,8 @@ const major = Number(version.split(".")[0]);
 
 console.log(`Node.js: ${version}`);
 
-if (!Number.isInteger(major) || major < 20) {
-    console.error("ERROR: Node.js 20 or newer is required.");
+if (!Number.isInteger(major) || major < 22) {
+    console.error("Node.js 22 or newer is required.");
     process.exit(1);
 }
 NODE
@@ -369,13 +497,13 @@ inspect_runtime() {
             return 1
         fi
     else
-        warn "Node.js is unavailable; JavaScript checks and server startup may be unavailable."
+        warn "Node.js unavailable; JavaScript checks and server startup are unavailable."
     fi
 
     if command_exists npm; then
         info "npm: $(npm --version 2>/dev/null || printf unknown)"
     else
-        warn "npm is unavailable."
+        warn "npm unavailable."
     fi
 
     if command_exists git; then
@@ -394,7 +522,7 @@ inspect_runtime() {
 }
 
 # ------------------------------------------------------------------------------
-# Repository inspection
+# Git inspection
 # ------------------------------------------------------------------------------
 
 inspect_git() {
@@ -445,6 +573,10 @@ inspect_git() {
     fi
 }
 
+# ------------------------------------------------------------------------------
+# Repository structure
+# ------------------------------------------------------------------------------
+
 inspect_structure() {
     info "Inspecting repository structure."
 
@@ -460,10 +592,10 @@ inspect_structure() {
     )
 
     for path in "${expected[@]}"; do
-        if [[ -e "${ROOT_DIR}/${path}" ]]; then
+        if [[ -e "${ROOT_DIR}/${path}" && ! -L "${ROOT_DIR}/${path}" ]]; then
             pass "Found: $path"
         else
-            warn "Recommended path missing: $path"
+            warn "Recommended path missing or unsafe: $path"
         fi
     done
 
@@ -474,6 +606,7 @@ inspect_structure() {
             ! -path '*/.git/*' \
             ! -path '*/node_modules/*' \
             ! -path '*/.venv/*' \
+            ! -path '*/venv/*' \
             -print 2>/dev/null |
             sort |
             sed -n '1,200p'
@@ -481,12 +614,12 @@ inspect_structure() {
 }
 
 # ------------------------------------------------------------------------------
-# Package manifest validation
+# Package manifest
 # ------------------------------------------------------------------------------
 
 validate_package_json() {
-    [[ -f "${ROOT_DIR}/package.json" ]] || {
-        skip "No root package.json."
+    [[ -f "${ROOT_DIR}/package.json" && ! -L "${ROOT_DIR}/package.json" ]] || {
+        skip "No safe root package.json."
         return 0
     }
 
@@ -498,26 +631,27 @@ validate_package_json() {
     node - "${ROOT_DIR}/package.json" <<'NODE'
 const fs = require("node:fs");
 
-const filename = process.argv[2];
-
 try {
-    const packageJson = JSON.parse(
-        fs.readFileSync(filename, "utf8")
-    );
+    const filename = process.argv[2];
+    const pkg = JSON.parse(fs.readFileSync(filename, "utf8"));
 
-    if (
-        !packageJson ||
-        typeof packageJson !== "object" ||
-        Array.isArray(packageJson)
-    ) {
+    if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
         throw new Error("package.json must contain a JSON object.");
     }
 
-    if (typeof packageJson.name !== "string") {
+    if (typeof pkg.name !== "string" || !pkg.name.trim()) {
         console.error("WARNING: package.json has no valid name.");
     }
 
-    console.log("package.json syntax is valid.");
+    if (pkg.engines && typeof pkg.engines !== "object") {
+        throw new Error("package.json engines must be an object.");
+    }
+
+    if (pkg.scripts && typeof pkg.scripts !== "object") {
+        throw new Error("package.json scripts must be an object.");
+    }
+
+    console.log("package.json syntax and basic structure are valid.");
 } catch (error) {
     console.error(`Invalid package.json: ${error.message}`);
     process.exit(1);
@@ -526,11 +660,11 @@ NODE
 }
 
 # ------------------------------------------------------------------------------
-# Python syntax validation
+# Python source validation
 # ------------------------------------------------------------------------------
 
 validate_python_files() {
-    python3 - "$ROOT_DIR" <<'PY'
+    python3 - "$ROOT_DIR" "$MAX_FILES" "$MAX_SOURCE_BYTES" <<'PY'
 import ast
 import os
 import pathlib
@@ -538,6 +672,8 @@ import sys
 import tokenize
 
 root = pathlib.Path(sys.argv[1]).resolve()
+limit = int(sys.argv[2])
+max_bytes = int(sys.argv[3])
 
 excluded = {
     ".git",
@@ -552,37 +688,58 @@ excluded = {
     "dist",
     "build",
     "coverage",
+    ".next",
+    ".nuxt",
+    ".turbo",
+    ".cache",
 }
 
 files = []
 errors = []
+scan_errors = []
 
 for base, dirs, names in os.walk(root, followlinks=False):
-    dirs[:] = [
+    base_path = pathlib.Path(base)
+
+    dirs[:] = sorted(
         name for name in dirs
         if name not in excluded
-        and not (pathlib.Path(base) / name).is_symlink()
-    ]
+        and not (base_path / name).is_symlink()
+    )
 
-    for name in names:
+    for name in sorted(names):
         if not name.endswith(".py"):
             continue
 
-        path = pathlib.Path(base) / name
+        path = base_path / name
 
         if path.is_symlink():
             continue
 
         files.append(path)
 
-for path in sorted(files):
+        if len(files) > limit:
+            print(
+                f"ERROR: Python scan limit exceeded ({limit}).",
+                file=sys.stderr,
+            )
+            raise SystemExit(2)
+
+if len(files) == 0:
+    print("No Python source files found.")
+    raise SystemExit(0)
+
+for path in files:
     try:
+        if path.stat().st_size > max_bytes:
+            raise ValueError(f"File exceeds {max_bytes} byte limit.")
+
         with tokenize.open(path) as handle:
             source = handle.read()
 
         ast.parse(source, filename=str(path))
 
-    except (OSError, UnicodeError, SyntaxError, LookupError) as exc:
+    except (OSError, UnicodeError, SyntaxError, LookupError, ValueError) as exc:
         errors.append((path, exc))
 
 if errors:
@@ -596,7 +753,7 @@ PY
 }
 
 # ------------------------------------------------------------------------------
-# Shell syntax validation
+# Shell source validation
 # ------------------------------------------------------------------------------
 
 validate_shell_files() {
@@ -608,13 +765,32 @@ validate_shell_files() {
     local file
     local found=0
     local failed=0
+    local count=0
 
     while IFS= read -r -d '' file; do
+        count=$((count + 1))
+
+        if (( count > MAX_FILES )); then
+            error "Shell scan limit exceeded (${MAX_FILES})."
+            return 1
+        fi
+
         found=1
 
-        if bash -n "$file"; then
-            (( VERBOSE )) && info "Shell syntax OK: ${file#"$ROOT_DIR"/}"
-        else
+        if [[ -L "$file" ]]; then
+            warn "Skipping symbolic link: $file"
+            continue
+        fi
+
+        if [[ ! -f "$file" ]]; then
+            continue
+        fi
+
+        if (( VERBOSE )); then
+            info "Checking shell syntax: ${file#"$ROOT_DIR"/}"
+        fi
+
+        if ! bash -n "$file"; then
             error "Shell syntax failure: ${file#"$ROOT_DIR"/}"
             failed=1
         fi
@@ -627,13 +803,13 @@ validate_shell_files() {
                 -name .venv -o \
                 -name venv -o \
                 -name dist -o \
-                -name build \
+                -name build -o \
+                -name coverage \
             \) -prune \) -o \
             \( -type f \( \
                 -name '*.sh' -o \
                 -name '*.bash' \
-            \) -print0 \) \
-            2>/dev/null
+            \) -print0 \)
     )
 
     if (( found == 0 )); then
@@ -653,22 +829,40 @@ validate_json_files() {
     local file
     local found=0
     local failed=0
+    local count=0
 
     while IFS= read -r -d '' file; do
+        count=$((count + 1))
+
+        if (( count > MAX_FILES )); then
+            error "JSON scan limit exceeded (${MAX_FILES})."
+            return 1
+        fi
+
         found=1
 
+        if [[ -L "$file" || ! -f "$file" ]]; then
+            warn "Skipping unsafe JSON path: $file"
+            continue
+        fi
+
+        if (( VERBOSE )); then
+            info "Checking JSON: ${file#"$ROOT_DIR"/}"
+        fi
+
         if command_exists jq; then
-            if jq empty "$file" >/dev/null 2>&1; then
-                (( VERBOSE )) && info "JSON OK: ${file#"$ROOT_DIR"/}"
-            else
+            if ! jq empty "$file" >/dev/null 2>&1; then
                 error "Invalid JSON: ${file#"$ROOT_DIR"/}"
                 failed=1
             fi
-
         else
-            if python3 - "$file" <<'PY'
+            if ! python3 - "$file" "$MAX_SOURCE_BYTES" <<'PY'
 import json
+import os
 import sys
+
+filename = sys.argv[1]
+maximum = int(sys.argv[2])
 
 def reject_constant(value):
     raise ValueError(f"Non-standard JSON constant: {value}")
@@ -684,19 +878,21 @@ def unique_object(pairs):
     return result
 
 try:
-    with open(sys.argv[1], encoding="utf-8") as handle:
+    if os.path.getsize(filename) > maximum:
+        raise ValueError(f"JSON exceeds {maximum} byte limit.")
+
+    with open(filename, "r", encoding="utf-8") as handle:
         json.load(
             handle,
             object_pairs_hook=unique_object,
             parse_constant=reject_constant,
         )
+
 except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
     print(f"JSON ERROR: {exc}", file=sys.stderr)
     raise SystemExit(1)
 PY
             then
-                (( VERBOSE )) && info "JSON OK: ${file#"$ROOT_DIR"/}"
-            else
                 error "Invalid JSON: ${file#"$ROOT_DIR"/}"
                 failed=1
             fi
@@ -710,10 +906,10 @@ PY
                 -name .venv -o \
                 -name venv -o \
                 -name dist -o \
-                -name build \
+                -name build -o \
+                -name coverage \
             \) -prune \) -o \
-            \( -type f -name '*.json' -print0 \) \
-            2>/dev/null
+            \( -type f -name '*.json' -print0 \)
     )
 
     if (( found == 0 )); then
@@ -735,38 +931,22 @@ install_dependencies() {
         return 0
     }
 
-    (( CHECK_ONLY == 0 )) || {
-        skip "Installation disabled in check-only mode."
-        return 0
-    }
-
     if has_file "package-lock.json"; then
         command_exists npm || {
             error "npm is required for npm dependency installation."
             return 1
         }
 
-        local attempt=1
-        local installed=0
+        info "Installing Node.js dependencies using npm ci."
+        warn "npm ci can execute package lifecycle scripts."
 
-        while (( attempt <= INSTALL_ATTEMPTS )); do
-            info "npm ci attempt ${attempt}/${INSTALL_ATTEMPTS}"
-
-            if (
-                cd "$ROOT_DIR" &&
-                npm ci --no-audit
-            ); then
-                installed=1
-                pass "npm dependencies installed from package-lock.json."
-                break
-            fi
-
-            warn "npm ci failed on attempt ${attempt}."
-            attempt=$((attempt + 1))
-        done
-
-        if (( installed == 0 )); then
-            error "npm ci failed after retries."
+        if (
+            cd "$ROOT_DIR" &&
+            npm ci --no-audit
+        ); then
+            pass "npm dependencies installed from package-lock.json."
+        else
+            error "npm ci failed."
             return 1
         fi
 
@@ -776,11 +956,11 @@ install_dependencies() {
 
     if has_file "requirements.txt"; then
         if [[ -z "${VIRTUAL_ENV:-}" ]]; then
-            warn "Python dependencies were not installed: activate a virtual environment first."
+            warn "Python dependencies not installed; activate a virtual environment first."
         else
             info "Installing Python requirements into the active virtual environment."
 
-            if python3 -m pip install -r requirements.txt; then
+            if python3 -m pip install -r "${ROOT_DIR}/requirements.txt"; then
                 pass "Python requirements installed."
             else
                 error "Python requirements installation failed."
@@ -793,14 +973,33 @@ install_dependencies() {
 }
 
 # ------------------------------------------------------------------------------
-# Configured project checks
+# Explicit project checks
 # ------------------------------------------------------------------------------
 
+package_has_script() {
+    local script_name="$1"
+
+    node - "$ROOT_DIR/package.json" "$script_name" <<'NODE'
+const fs = require("node:fs");
+
+try {
+    const pkg = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+    const scripts = pkg.scripts || {};
+
+    process.exit(
+        typeof scripts[process.argv[3]] === "string" ? 0 : 1
+    );
+} catch {
+    process.exit(1);
+}
+NODE
+}
+
 run_project_checks() {
-    if (( CHECK_ONLY )); then
-        skip "Application test scripts disabled in check-only mode."
+    (( RUN_CHECKS )) || {
+        skip "Project test execution disabled; use --run-checks to enable."
         return 0
-    fi
+    }
 
     if ! has_file "package.json"; then
         skip "No package.json; npm checks unavailable."
@@ -812,35 +1011,17 @@ run_project_checks() {
         return 0
     fi
 
-    if [[ ! -d "${ROOT_DIR}/node_modules" ]]; then
-        skip "node_modules is absent; npm checks skipped."
+    if [[ ! -d "${ROOT_DIR}/node_modules" || -L "${ROOT_DIR}/node_modules" ]]; then
+        skip "Safe node_modules directory is absent; npm checks skipped."
         return 0
     fi
 
     local script
 
     for script in lint test; do
-        if node - "$ROOT_DIR/package.json" "$script" <<'NODE'
-const fs = require("node:fs");
-
-const file = process.argv[2];
-const name = process.argv[3];
-
-try {
-    const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
-
-    process.exit(
-        pkg.scripts &&
-        typeof pkg.scripts[name] === "string"
-            ? 0
-            : 1
-    );
-} catch {
-    process.exit(1);
-}
-NODE
-        then
-            if ! run_step "npm run ${script}" npm run "$script"; then
+        if package_has_script "$script"; then
+            if ! run_step "npm run ${script}" \
+                npm --prefix "$ROOT_DIR" run "$script"; then
                 continue
             fi
         else
@@ -848,21 +1029,28 @@ NODE
         fi
     done
 
-    if [[ -d "${ROOT_DIR}/python/tests" ]]; then
-        if command_exists pytest; then
+    if has_directory "python/tests"; then
+        if python3 -m pytest --version >/dev/null 2>&1; then
             run_step "Python test suite" \
-                python3 -m pytest -q python/tests || true
+                python3 -m pytest -q "${ROOT_DIR}/python/tests" || true
         else
             skip "pytest unavailable; Python tests not run."
         fi
     fi
+
+    return 0
 }
 
 # ------------------------------------------------------------------------------
-# Optional repository checks
+# Optional repository scripts
 # ------------------------------------------------------------------------------
 
 run_optional_checks() {
+    (( RUN_OPTIONAL_CHECKS )) || {
+        skip "Optional repository scripts disabled."
+        return 0
+    }
+
     local script
     local -a scripts=(
         "tools/VERIFY.sh"
@@ -876,6 +1064,8 @@ run_optional_checks() {
             continue
         fi
 
+        warn "Executing optional repository script: $script"
+
         if [[ -x "${ROOT_DIR}/${script}" ]]; then
             run_step "$script" "${ROOT_DIR}/${script}" || true
         else
@@ -883,15 +1073,22 @@ run_optional_checks() {
                 bash "${ROOT_DIR}/${script}" || true
         fi
     done
+
+    return 0
 }
 
 # ------------------------------------------------------------------------------
-# Database connectivity
+# Explicit database connectivity
 # ------------------------------------------------------------------------------
 
 check_database() {
+    (( CHECK_DATABASE )) || {
+        skip "Database connectivity check disabled."
+        return 0
+    }
+
     if [[ -z "${DATABASE_URL:-}" ]]; then
-        skip "DATABASE_URL is not configured."
+        warn "DATABASE_URL is not configured."
         return 0
     fi
 
@@ -901,8 +1098,8 @@ check_database() {
     fi
 
     info "Checking PostgreSQL connectivity."
+    info "Database credentials and connection string will not be printed."
 
-    # Never print DATABASE_URL or credentials.
     if psql "$DATABASE_URL" \
         -X \
         -v ON_ERROR_STOP=1 \
@@ -914,6 +1111,8 @@ check_database() {
     else
         warn "PostgreSQL connectivity check failed; verify credentials, network, and database availability."
     fi
+
+    return 0
 }
 
 # ------------------------------------------------------------------------------
@@ -921,15 +1120,15 @@ check_database() {
 # ------------------------------------------------------------------------------
 
 start_server() {
-    (( CHECK_ONLY == 0 )) || {
-        info "Server startup disabled in check-only mode."
+    (( START_SERVER )) || {
+        info "Server startup disabled."
         return 0
     }
 
-    (( NO_SERVER == 0 )) || {
+    if (( NO_SERVER )); then
         info "Server startup disabled by --no-server."
         return 0
-    }
+    fi
 
     if (( FAILED > 0 )); then
         error "Server startup blocked because validation failures exist."
@@ -946,30 +1145,12 @@ start_server() {
         return 0
     fi
 
-    if [[ ! -d "${ROOT_DIR}/node_modules" ]]; then
-        skip "node_modules is absent; server not started."
+    if [[ ! -d "${ROOT_DIR}/node_modules" || -L "${ROOT_DIR}/node_modules" ]]; then
+        skip "Safe node_modules directory is absent; server not started."
         return 0
     fi
 
-    if ! node - "$ROOT_DIR/package.json" <<'NODE'
-const fs = require("node:fs");
-
-try {
-    const pkg = JSON.parse(
-        fs.readFileSync(process.argv[2], "utf8")
-    );
-
-    process.exit(
-        pkg.scripts &&
-        typeof pkg.scripts.start === "string"
-            ? 0
-            : 1
-    );
-} catch {
-    process.exit(1);
-}
-NODE
-    then
+    if ! package_has_script "start"; then
         skip "No npm start script configured."
         return 0
     fi
@@ -977,10 +1158,20 @@ NODE
     info "Starting MedOrbits with npm start."
     info "Press Ctrl+C to stop the application."
 
-    cd "$ROOT_DIR" || return 1
+    (
+        cd "$ROOT_DIR" || exit 1
+        npm start
+    )
 
-    # The application becomes the foreground process.
-    exec npm start
+    local status=$?
+
+    if (( status == 0 )); then
+        pass "Application process exited normally."
+    else
+        error "Application process exited with status ${status}."
+    fi
+
+    return "$status"
 }
 
 # ------------------------------------------------------------------------------
@@ -992,15 +1183,18 @@ print_summary() {
     printf '%s\n' 'MedOrbits Startup Report'
     printf '%s\n' '============================================================'
 
-    printf 'Version:       %s\n' "$VERSION"
-    printf 'Repository:    %s\n' "$ROOT_DIR"
-    printf 'Check-only:    %s\n' "$CHECK_ONLY"
-    printf 'Install:       %s\n' "$INSTALL"
-    printf 'No-server:     %s\n' "$NO_SERVER"
-    printf 'Passed:        %s\n' "$PASSED"
-    printf 'Warnings:      %s\n' "$WARNINGS"
-    printf 'Failures:      %s\n' "$FAILED"
-    printf 'Skipped:       %s\n' "$SKIPS"
+    printf 'Version:          %s\n' "$VERSION"
+    printf 'Repository:       %s\n' "$ROOT_DIR"
+    printf 'Check-only:       %s\n' "$CHECK_ONLY"
+    printf 'Install:          %s\n' "$INSTALL"
+    printf 'Run checks:       %s\n' "$RUN_CHECKS"
+    printf 'Optional checks:  %s\n' "$RUN_OPTIONAL_CHECKS"
+    printf 'Database check:   %s\n' "$CHECK_DATABASE"
+    printf 'Start server:     %s\n' "$START_SERVER"
+    printf 'Passed:           %s\n' "$PASSED"
+    printf 'Warnings:         %s\n' "$WARNINGS"
+    printf 'Failures:         %s\n' "$FAILED"
+    printf 'Skipped:          %s\n' "$SKIPS"
 
     printf '%s\n' '============================================================'
 
@@ -1022,13 +1216,17 @@ print_summary() {
 # ------------------------------------------------------------------------------
 
 main() {
-    initialize_runtime || return 1
+    if ! initialize_runtime; then
+        error "Runtime initialization failed."
+        print_summary
+        return 1
+    fi
 
     info "MedOrbits START.sh v${VERSION}"
     info "Repository: ${ROOT_DIR}"
 
     if ! inspect_runtime; then
-        info "Required runtime validation failed."
+        error "Required runtime validation failed."
         print_summary
         return 1
     fi
@@ -1040,6 +1238,8 @@ main() {
         if ! run_step "Validate package.json" validate_package_json; then
             info "Package manifest validation failed."
         fi
+    else
+        skip "Root package.json not found."
     fi
 
     run_step "Compile Python source files" \
@@ -1052,7 +1252,6 @@ main() {
         validate_json_files || true
 
     install_dependencies || true
-
     run_optional_checks
     run_project_checks
     check_database
@@ -1060,7 +1259,7 @@ main() {
     if (( FAILED == 0 )); then
         info "Validation phase completed without recorded failures."
     else
-        info "Validation completed with failures; server startup will be blocked."
+        info "Validation completed with failures; server startup is blocked."
     fi
 
     print_summary

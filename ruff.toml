@@ -2,13 +2,13 @@
 # =============================================================================
 # MedOrbits -- Ruff Configuration
 # File: /ruff.toml
-# Configuration revision: 2.2.0
+# Configuration revision: 2.3.0
 # Project version: 3.0.0
 # Python: 3.12+
 #
 # Purpose:
-#   Python linting, import sorting, security checks,
-#   modernization, code quality and formatting.
+#   Python linting, import sorting, security checks, modernization,
+#   code quality and formatting.
 #
 # Policy:
 #   Check commands must not modify files.
@@ -25,13 +25,9 @@ target-version = "py312"
 line-length = 100
 indent-width = 4
 
-# Respect repository ignore rules.
 respect-gitignore = true
-
-# Apply exclusions even to explicitly supplied file paths.
 force-exclude = true
 
-# Python source and tooling directories.
 src = [
     "src",
     "scripts",
@@ -41,7 +37,6 @@ src = [
     "python",
 ]
 
-# Generated, external, temporary and environment directories.
 extend-exclude = [
     ".git",
     ".agent-backup",
@@ -75,6 +70,8 @@ extend-exclude = [
     "storage/tmp",
     "uploads",
     "artifacts",
+    "logs",
+    "backups",
 ]
 
 
@@ -83,17 +80,6 @@ extend-exclude = [
 # -----------------------------------------------------------------------------
 
 [lint]
-
-# E4/E7/E9: pycodestyle errors
-# F: Pyflakes
-# I: import sorting
-# UP: Python modernization
-# B: bug-prone patterns
-# SIM: code simplification
-# S: Bandit-derived security checks
-# RUF: Ruff-specific checks
-# PTH: pathlib best practices
-# PERF: performance-oriented checks
 
 select = [
     "E4",
@@ -110,14 +96,12 @@ select = [
     "PERF",
 ]
 
-# Formatting handles line wrapping.
-# Keep linting focused on actionable diagnostics.
 ignore = [
     "E501",
 ]
 
-# Do not automatically remove unused imports.
-# Do not automatically rewrite code during lint checks.
+# Never enable automatic fixes through configuration.
+# Use explicit CLI commands when modifications are intended.
 
 
 # -----------------------------------------------------------------------------
@@ -126,12 +110,12 @@ ignore = [
 
 [lint.per-file-ignores]
 
-# Public package exports and intentional initialization imports.
+# Intentional public package exports.
 "__init__.py" = [
     "F401",
 ]
 
-# Assertions are permitted in test code.
+# Assertions are appropriate in tests.
 "tests/**/*.py" = [
     "S101",
 ]
@@ -152,33 +136,14 @@ ignore = [
     "S101",
 ]
 
-
-# Operator and repository-maintenance tooling (run by developers and CI on
-# trusted repository content; never imported by the web server or fed user input).
-# - S603/S607: git/npm/python invoked with fixed argument lists, shell=False.
-# - S310/S314/S324/S608/S110: URLs come from operator config, XML files are the
-#   repository's own sitemaps, sha1 is used for non-security fingerprints.
-# - PERF/PTH/SIM/RUF/B904: style and micro-optimisation rules for scripts.
-# Application code is not covered by these exceptions.
-"tools/**/*.py" = [
-    "S603", "S607", "S310", "S314", "S324", "S608", "S110",
-    "PERF401", "PTH100", "PTH101", "PTH105", "PTH111", "PTH123",
-    "SIM102", "SIM103", "SIM105", "SIM108", "SIM109", "SIM117",
-    "RUF001", "RUF005", "RUF012", "RUF059", "B904", "B007",
-]
-"scripts/**/*.py" = [
-    "S603", "S607", "S310", "S314", "S324", "S608", "S110",
-    "PERF401", "PTH100", "PTH101", "PTH105", "PTH111", "PTH123",
-    "SIM102", "SIM103", "SIM105", "SIM108", "SIM109", "SIM117",
-    "RUF001", "RUF005", "RUF012", "RUF059", "B904", "B007",
-]
-".github/scripts/**/*.py" = [
-    "S603", "S607", "PERF401", "PTH100", "PTH101", "PTH105", "PTH111",
-    "SIM102", "SIM103", "SIM105", "SIM108", "RUF001", "RUF005", "RUF012", "RUF059", "B904", "PTH123",
-]
-
-# Security checks remain enabled for tests.
-# Add exceptions only when a specific false positive is documented.
+# Repository maintenance tools:
+# Keep security checks enabled by default.
+# Add a rule exception only for a documented, reviewed false positive.
+#
+# In particular, do not globally suppress:
+# S603, S607, S310, S314, S324, S608, or S110.
+#
+# Application code and operator tooling should both receive security review.
 
 
 # -----------------------------------------------------------------------------
@@ -195,8 +160,6 @@ combine-as-imports = true
 force-sort-within-sections = true
 force-single-line = false
 split-on-trailing-comma = true
-
-# Keep import sections predictable.
 force-wrap-aliases = true
 
 
@@ -213,13 +176,13 @@ line-ending = "lf"
 docstring-code-format = true
 skip-magic-trailing-comma = false
 
-# Preserve existing string quote styles where changing them would
-# create unnecessary diffs.
+# Formatting checks remain non-destructive unless an explicit format
+# command is executed.
 
 
-# =============================================================================
+# -----------------------------------------------------------------------------
 # 06. RECOMMENDED COMMANDS
-# =============================================================================
+# -----------------------------------------------------------------------------
 
 # Non-destructive lint check:
 # python -m ruff check .
@@ -233,7 +196,7 @@ skip-magic-trailing-comma = false
 # Explicit formatting:
 # python -m ruff format .
 
-# Inspect available Ruff configuration:
+# Inspect effective configuration:
 # python -m ruff check --show-settings .
 
 # Check a specific file:
@@ -243,21 +206,24 @@ skip-magic-trailing-comma = false
 # python -m ruff check . --target-version py312
 
 
-# =============================================================================
+# -----------------------------------------------------------------------------
 # 07. QUALITY POLICY
-# =============================================================================
+# -----------------------------------------------------------------------------
 
 # 1. Keep Python source compatible with Python 3.12+.
 # 2. Keep line length at 100 characters.
 # 3. Run lint and formatting checks before committing.
-# 4. Do not run autofix commands implicitly in CI.
+# 4. Never run autofix commands implicitly in CI.
 # 5. Review security warnings rather than suppressing them globally.
 # 6. Keep per-file exceptions narrow and documented.
 # 7. Keep generated files and third-party code excluded.
 # 8. Review import sorting changes before merging.
 # 9. Run tests after applying formatting or autofixes.
 # 10. Keep Ruff version constraints consistent with requirements-dev.txt.
-#
+# 11. Keep security-sensitive maintenance scripts subject to normal checks.
+# 12. Do not execute repository scripts as part of Ruff configuration loading.
+
+
 # =============================================================================
 # END OF MEDORBITS RUFF CONFIGURATION
 # =============================================================================

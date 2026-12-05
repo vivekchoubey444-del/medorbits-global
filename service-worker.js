@@ -1,30 +1,36 @@
 
 /* ==========================================================================
-   MedOrbits - Root Progressive Web App Service Worker
-   File: /service-worker.js
-
-   Version: 2.0.0
-   Strategy:
-   - Exact allowlist for public navigation pages.
-   - Network-first navigation with offline fallback.
-   - Cache-first static assets.
-   - Conservative response caching.
-   - Never intentionally cache private, authenticated, or transactional URLs.
-
-   IMPORTANT:
-   Public HTML pages must return Cache-Control: public before they are
-   eligible for runtime page caching.
-
-   This service worker does not replace server-side access controls.
-   ========================================================================== */
+ * MEDORBITS - ROOT PROGRESSIVE WEB APP SERVICE WORKER
+ * File: /service-worker.js
+ * Version: 3.0.0
+ *
+ * Runtime: Browser Service Worker API
+ *
+ * Strategies:
+ *   - Exact allowlist for public navigation.
+ *   - Network-first navigation with offline fallback.
+ *   - Cache-first static assets.
+ *   - Strict same-origin restrictions.
+ *   - Conservative response caching.
+ *   - Runtime cache size limits.
+ *   - Automatic obsolete cache cleanup.
+ *
+ * SECURITY:
+ *   - Never intentionally cache private or authenticated resources.
+ *   - Never cache requests carrying Authorization or Cookie headers.
+ *   - Never cache transactional or personalized URLs.
+ *   - Never treat service-worker caching as access control.
+ * ========================================================================== */
 
 "use strict";
 
-/* --------------------------------------------------------------------------
-   1. CACHE CONFIGURATION
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 01. CACHE CONFIGURATION
+ * ========================================================================== */
 
-const CACHE_VERSION = "medorbits-pwa-v2";
+const CACHE_VERSION = "medorbits-pwa-v3";
+
+const CACHE_PREFIX = "medorbits-pwa-";
 
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
@@ -38,12 +44,14 @@ const ACTIVE_CACHES = new Set([
 
 const OFFLINE_URL = "/offline.html";
 
-/* --------------------------------------------------------------------------
-   2. PRECACHE FILES
+const MAX_PAGE_CACHE_ENTRIES = 40;
+const MAX_ASSET_CACHE_ENTRIES = 150;
 
-   Only include files that are intended to be publicly accessible.
-   Remove any path that does not exist in the deployed application.
-   -------------------------------------------------------------------------- */
+const NETWORK_TIMEOUT_MS = 8000;
+
+/* ==========================================================================
+ * 02. PRECACHE RESOURCES
+ * ========================================================================== */
 
 const CORE_URLS = [
   "/",
@@ -61,7 +69,7 @@ const CORE_URLS = [
   "/education/entrance-exams.html",
   "/education/eligibility.html",
 
-  "/offline.html",
+  OFFLINE_URL,
   "/manifest.json",
 
   "/assets/pwa/icon-192.png",
@@ -69,14 +77,9 @@ const CORE_URLS = [
   "/assets/pwa/icon-maskable-512.png"
 ];
 
-/* --------------------------------------------------------------------------
-   3. EXACT PUBLIC PAGE ALLOWLIST
-
-   Exact pathname matching prevents an unrelated URL such as
-   /private/index.html from being treated as a public page.
-
-   Add new public pages explicitly after verifying their content.
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 03. EXACT PUBLIC PAGE ALLOWLIST
+ * ========================================================================== */
 
 const CACHEABLE_PUBLIC_PAGES = new Set([
   "/",
@@ -108,14 +111,11 @@ const CACHEABLE_PUBLIC_PAGES = new Set([
   "/education/compare.html"
 ]);
 
-/* --------------------------------------------------------------------------
-   4. NEVER-CACHE URL RULES
+/* ==========================================================================
+ * 04. NEVER-CACHE RULES
+ * ========================================================================== */
 
-   These rules are additional protection. They do not replace the exact
-   public page allowlist.
-   -------------------------------------------------------------------------- */
-
-const NEVER_CACHE = /\/(?:admin|administrator|account|accounts|api|auth|authentication|login|logout|register|registration|payments?|checkout|billing|upload|uploads|submit|application-status|applications?|password|sessions?|profile|dashboard|student-portal|candidate-portal|employer-portal)(?:\/|\.|$)/i;
+const NEVER_CACHE_PATH = /\/(?:admin|administrator|account|accounts|api|auth|authentication|login|logout|register|registration|payments?|checkout|billing|upload|uploads|submit|application-status|applications?|password|sessions?|profile|dashboard|student-portal|candidate-portal|employer-portal|user|users|private|internal|webhooks?)(?:\/|\.|$)/i;
 
 const SENSITIVE_QUERY_PARAMETERS = new Set([
   "token",
@@ -146,9 +146,14 @@ const SENSITIVE_QUERY_PARAMETERS = new Set([
   "transaction_id"
 ]);
 
-/* --------------------------------------------------------------------------
-   5. URL VALIDATION
-   -------------------------------------------------------------------------- */
+const PRIVATE_REQUEST_HEADERS = [
+  "authorization",
+  "cookie"
+];
+
+/* ==========================================================================
+ * 05. URL AND REQUEST VALIDATION
+ * ========================================================================== */
 
 function isSameOrigin(url) {
   return url.origin === self.location.origin;
@@ -165,7 +170,13 @@ function hasSensitiveQuery(url) {
 }
 
 function isNeverCachePath(pathname) {
-  return NEVER_CACHE.test(pathname);
+  return NEVER_CACHE_PATH.test(pathname);
+}
+
+function hasPrivateRequestHeaders(request) {
+  return PRIVATE_REQUEST_HEADERS.some(header =>
+    request.headers.has(header)
+  );
 }
 
 function isAllowedRequest(request, url) {
@@ -191,36 +202,48 @@ function isAllowedRequest(request, url) {
 
   /*
    * Do not cache arbitrary query-string URLs.
-   *
-   * Query parameters may contain personal information, search terms,
-   * application references, or other user-specific values.
    */
   if (url.search !== "") {
     return false;
   }
 
+  if (hasPrivateRequestHeaders(request)) {
+    return false;
+  }
+
   /*
-   * Explicit bypass parameter.
+   * Explicit cache bypass.
    */
   if (url.searchParams.has("nocache")) {
+    return false;
+  }
+
+  /*
+   * Avoid requests explicitly marked as no-store/no-cache.
+   */
+  const requestCacheControl =
+    request.headers.get("Cache-Control") || "";
+
+  if (
+    /\bno-store\b/i.test(requestCacheControl) ||
+    /\bno-cache\b/i.test(requestCacheControl)
+  ) {
     return false;
   }
 
   return true;
 }
 
-/* --------------------------------------------------------------------------
-   6. RESPONSE VALIDATION
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 06. RESPONSE VALIDATION
+ * ========================================================================== */
 
 function isCacheableResponse(response, options = {}) {
-  const requirePublic = options.requirePublic === true;
-
-  if (!response || !response.ok) {
+  if (!response) {
     return false;
   }
 
-  if (response.status !== 200) {
+  if (!response.ok || response.status !== 200) {
     return false;
   }
 
@@ -241,84 +264,130 @@ function isCacheableResponse(response, options = {}) {
       if (!isSameOrigin(parsed)) {
         return false;
       }
-    } catch (_) {
+
+      if (isNeverCachePath(parsed.pathname)) {
+        return false;
+      }
+    } catch {
       return false;
     }
   }
 
   const headers = response.headers;
 
-  const cacheControl = (
-    headers.get("Cache-Control") || ""
-  ).toLowerCase();
+  const cacheControl =
+    headers.get("Cache-Control") || "";
+
+  const normalizedCacheControl = cacheControl.toLowerCase();
 
   const vary = (
     headers.get("Vary") || ""
   ).toLowerCase();
 
-  /*
-   * Never cache responses explicitly marked private or no-store.
-   */
-  if (/\bno-store\b/.test(cacheControl)) {
+  if (
+    /\bno-store\b/.test(normalizedCacheControl) ||
+    /\bprivate\b/.test(normalizedCacheControl) ||
+    /\bno-cache\b/.test(normalizedCacheControl)
+  ) {
     return false;
   }
-
-  if (/\bprivate\b/.test(cacheControl)) {
-    return false;
-  }
-
-  /*
-   * Do not cache responses that vary by wildcard, Cookie,
-   * or Authorization.
-   */
-  if (vary.includes("*")) {
-    return false;
-  }
-
-  const varyHeaders = vary
-    .split(",")
-    .map(value => value.trim());
 
   if (
-    varyHeaders.includes("cookie") ||
-    varyHeaders.includes("authorization")
+    vary.includes("*") ||
+    vary.split(",").some(value =>
+      ["cookie", "authorization"].includes(value.trim())
+    )
   ) {
     return false;
   }
 
   /*
-   * A response setting a cookie should not enter the cache.
+   * Set-Cookie responses are never eligible.
    */
   if (headers.has("Set-Cookie")) {
     return false;
   }
 
   /*
-   * Public HTML pages require an explicit public cache directive.
-   * This prevents accidental caching of personalized HTML.
+   * Public HTML requires an explicit public directive.
    */
-  if (requirePublic && !/\bpublic\b/.test(cacheControl)) {
-    return false;
+  if (options.requirePublic === true) {
+    if (!/\bpublic\b/.test(normalizedCacheControl)) {
+      return false;
+    }
+
+    const contentType =
+      headers.get("Content-Type") || "";
+
+    if (!contentType.toLowerCase().includes("text/html")) {
+      return false;
+    }
+  }
+
+  /*
+   * Static resources must have an appropriate content type.
+   */
+  if (options.requireStatic === true) {
+    const contentType =
+      headers.get("Content-Type") || "";
+
+    const allowedTypes = [
+      "text/css",
+      "javascript",
+      "application/javascript",
+      "image/",
+      "font/",
+      "application/font-woff",
+      "application/json"
+    ];
+
+    if (
+      !allowedTypes.some(type =>
+        contentType.toLowerCase().includes(type)
+      )
+    ) {
+      return false;
+    }
   }
 
   return true;
 }
 
-/* --------------------------------------------------------------------------
-   7. CACHE STORAGE HELPERS
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 07. CACHE STORAGE HELPERS
+ * ========================================================================== */
 
-async function safeCachePut(cacheName, request, response, options = {}) {
+async function safeCachePut(
+  cacheName,
+  request,
+  response,
+  options = {}
+) {
   if (!isCacheableResponse(response, options)) {
     return false;
   }
 
   try {
     const cache = await caches.open(cacheName);
-    await cache.put(request, response.clone());
+
+    await cache.put(
+      request,
+      response.clone()
+    );
+
+    await trimCache(
+      cacheName,
+      options.maxEntries || MAX_ASSET_CACHE_ENTRIES
+    );
+
     return true;
+
   } catch (error) {
-    console.warn("[MedOrbits SW] Cache write failed:", error);
+    console.warn(
+      "[MedOrbits SW] Cache write failed:",
+      error
+    );
+
     return false;
   }
 }
@@ -326,21 +395,72 @@ async function safeCachePut(cacheName, request, response, options = {}) {
 async function safeCacheMatch(cacheName, request) {
   try {
     const cache = await caches.open(cacheName);
+
     return await cache.match(request);
+
   } catch (error) {
-    console.warn("[MedOrbits SW] Cache read failed:", error);
+    console.warn(
+      "[MedOrbits SW] Cache read failed:",
+      error
+    );
+
     return null;
   }
 }
 
-/* --------------------------------------------------------------------------
-   8. INSTALL EVENT
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
 
-   Precache known public resources.
+    const keys = await cache.keys();
 
-   Installation does not fail merely because an optional page or asset
-   is unavailable. The offline page is handled separately.
-   -------------------------------------------------------------------------- */
+    if (keys.length <= maxEntries) {
+      return;
+    }
+
+    const excess = keys.length - maxEntries;
+
+    await Promise.all(
+      keys.slice(0, excess).map(key =>
+        cache.delete(key)
+      )
+    );
+
+  } catch (error) {
+    console.warn(
+      "[MedOrbits SW] Cache cleanup failed:",
+      error
+    );
+  }
+}
+
+/* ==========================================================================
+ * 08. NETWORK TIMEOUT
+ * ========================================================================== */
+
+async function fetchWithTimeout(request) {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(),
+    NETWORK_TIMEOUT_MS
+  );
+
+  try {
+    return await fetch(
+      new Request(request, {
+        signal: controller.signal
+      })
+    );
+
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/* ==========================================================================
+ * 09. INSTALL EVENT
+ * ========================================================================== */
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -349,9 +469,15 @@ self.addEventListener("install", event => {
     await Promise.all(
       CORE_URLS.map(async path => {
         try {
-          const url = new URL(path, self.location.origin);
+          const url = new URL(
+            path,
+            self.location.origin
+          );
 
-          if (!isSameOrigin(url) || isNeverCachePath(url.pathname)) {
+          if (
+            !isSameOrigin(url) ||
+            isNeverCachePath(url.pathname)
+          ) {
             return;
           }
 
@@ -365,29 +491,30 @@ self.addEventListener("install", event => {
           const response = await fetch(request);
 
           if (path === OFFLINE_URL) {
-            /*
-             * The offline page is a fixed static fallback.
-             * It may be cached without an explicit public directive,
-             * but all other response-safety checks still apply.
-             */
             await safeCachePut(
               SHELL_CACHE,
               request,
               response,
-              { requirePublic: false }
+              {
+                maxEntries: MAX_ASSET_CACHE_ENTRIES
+              }
             );
 
             return;
           }
 
-          const isPage =
+          const isPublicPage =
             CACHEABLE_PUBLIC_PAGES.has(url.pathname);
 
           await safeCachePut(
             SHELL_CACHE,
             request,
             response,
-            { requirePublic: isPage }
+            {
+              requirePublic: isPublicPage,
+              requireStatic: !isPublicPage,
+              maxEntries: MAX_ASSET_CACHE_ENTRIES
+            }
           );
 
         } catch (error) {
@@ -400,43 +527,56 @@ self.addEventListener("install", event => {
     );
 
     await self.skipWaiting();
+
   })());
 });
 
-/* --------------------------------------------------------------------------
-   9. ACTIVATE EVENT
-
-   Remove obsolete MedOrbits PWA caches only.
-   Do not delete caches belonging to other applications.
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 10. ACTIVATE EVENT
+ * ========================================================================== */
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    const cacheNames = await caches.keys();
+    try {
+      const cacheNames = await caches.keys();
 
-    await Promise.all(
-      cacheNames
-        .filter(name =>
-          name.startsWith("medorbits-pwa-") &&
-          !ACTIVE_CACHES.has(name)
-        )
-        .map(name => caches.delete(name))
-    );
+      await Promise.all(
+        cacheNames
+          .filter(name =>
+            name.startsWith(CACHE_PREFIX) &&
+            !ACTIVE_CACHES.has(name)
+          )
+          .map(name => caches.delete(name))
+      );
 
-    await self.clients.claim();
+      await self.clients.claim();
 
-    console.info("[MedOrbits SW] Activated:", CACHE_VERSION);
+      console.info(
+        "[MedOrbits SW] Activated:",
+        CACHE_VERSION
+      );
+
+    } catch (error) {
+      console.error(
+        "[MedOrbits SW] Activation failed:",
+        error
+      );
+
+      throw error;
+    }
   })());
 });
 
-/* --------------------------------------------------------------------------
-   10. OFFLINE FALLBACK
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 11. OFFLINE FALLBACK
+ * ========================================================================== */
 
 async function offlineFallback() {
   const cached = await safeCacheMatch(
     SHELL_CACHE,
-    OFFLINE_URL
+    new Request(
+      new URL(OFFLINE_URL, self.location.origin)
+    )
   );
 
   if (cached) {
@@ -456,6 +596,7 @@ async function offlineFallback() {
       "<main>",
       "<h1>You are currently offline</h1>",
       "<p>Please reconnect to the internet and try again.</p>",
+      '<a href="/">Return to MedOrbits</a>',
       "</main>",
       "</body>",
       "</html>"
@@ -470,32 +611,32 @@ async function offlineFallback() {
   );
 }
 
-/* --------------------------------------------------------------------------
-   11. PAGE STRATEGY
-
-   Network-first:
-   - Attempt the live public page.
-   - Cache only explicitly public responses.
-   - Fall back to a previously cached response when offline.
-   - Never fall back to another URL or another page.
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 12. PAGE STRATEGY
+ * ========================================================================== */
 
 async function pageStrategy(request) {
   try {
-    const response = await fetch(request);
+    const response = await fetchWithTimeout(request);
 
     await safeCachePut(
       PAGE_CACHE,
       request,
       response,
-      { requirePublic: true }
+      {
+        requirePublic: true,
+        maxEntries: MAX_PAGE_CACHE_ENTRIES
+      }
     );
 
+    /*
+     * Return the network response even when it is not cacheable.
+     */
     return response;
 
   } catch (error) {
     console.warn(
-      "[MedOrbits SW] Navigation network request failed:",
+      "[MedOrbits SW] Navigation network failed:",
       error
     );
 
@@ -521,13 +662,9 @@ async function pageStrategy(request) {
   }
 }
 
-/* --------------------------------------------------------------------------
-   12. ASSET STRATEGY
-
-   Cache-first for same-origin static assets.
-
-   Assets must still pass response validation before being cached.
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 13. STATIC ASSET STRATEGY
+ * ========================================================================== */
 
 async function assetStrategy(request) {
   const cached = await safeCacheMatch(
@@ -540,24 +677,30 @@ async function assetStrategy(request) {
   }
 
   try {
-    const response = await fetch(request);
+    const response = await fetchWithTimeout(request);
 
     await safeCachePut(
       ASSET_CACHE,
       request,
       response,
-      { requirePublic: false }
+      {
+        requireStatic: true,
+        maxEntries: MAX_ASSET_CACHE_ENTRIES
+      }
     );
 
     return response;
 
   } catch (error) {
     console.warn(
-      "[MedOrbits SW] Asset request failed:",
+      "[MedOrbits SW] Asset network failed:",
       error
     );
 
-    return new Response("", {
+    /*
+     * Do not fabricate a successful asset response.
+     */
+    return new Response(null, {
       status: 504,
       statusText: "Gateway Timeout",
       headers: {
@@ -567,17 +710,13 @@ async function assetStrategy(request) {
   }
 }
 
-/* --------------------------------------------------------------------------
-   13. FETCH EVENT
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 14. FETCH EVENT
+ * ========================================================================== */
 
 self.addEventListener("fetch", event => {
   const request = event.request;
 
-  /*
-   * Never intercept non-GET requests.
-   * POST, PUT, PATCH, DELETE and other methods go directly to the network.
-   */
   if (request.method !== "GET") {
     return;
   }
@@ -586,7 +725,7 @@ self.addEventListener("fetch", event => {
 
   try {
     url = new URL(request.url);
-  } catch (_) {
+  } catch {
     return;
   }
 
@@ -595,8 +734,7 @@ self.addEventListener("fetch", event => {
   }
 
   /*
-   * Navigation requests:
-   * Only exact allowlisted public paths are eligible.
+   * Navigation: exact public-page allowlist only.
    */
   if (
     request.mode === "navigate" ||
@@ -606,47 +744,93 @@ self.addEventListener("fetch", event => {
       return;
     }
 
-    event.respondWith(pageStrategy(request));
+    event.respondWith(
+      pageStrategy(request)
+    );
+
     return;
   }
 
   /*
-   * Static resources:
-   * Do not cache API, account, or transactional paths.
+   * Static resources only.
    */
-  const isStaticDestination = [
+  const staticDestinations = new Set([
     "style",
     "script",
     "image",
     "font"
-  ].includes(request.destination);
+  ]);
+
+  const isStaticDestination =
+    staticDestinations.has(request.destination);
 
   const isStaticExtension =
     /\.(?:css|js|mjs|png|jpe?g|webp|svg|ico|woff2?|ttf|otf)$/i
       .test(url.pathname);
 
-  if (isStaticDestination || isStaticExtension) {
-    event.respondWith(assetStrategy(request));
+  if (
+    isStaticDestination ||
+    isStaticExtension
+  ) {
+    event.respondWith(
+      assetStrategy(request)
+    );
   }
 });
 
-/* --------------------------------------------------------------------------
-   14. MESSAGE EVENT
-
-   Allows an application page to request activation of a waiting worker.
-   The page must explicitly send the SKIP_WAITING message.
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 15. MESSAGE EVENT
+ * ========================================================================== */
 
 self.addEventListener("message", event => {
-  if (!event.data || typeof event.data !== "object") {
+  const data = event.data;
+
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data)
+  ) {
     return;
   }
 
-  if (event.data.type === "SKIP_WAITING") {
-    event.waitUntil(self.skipWaiting());
+  if (data.type === "SKIP_WAITING") {
+    event.waitUntil(
+      self.skipWaiting()
+    );
+  }
+
+  if (data.type === "CLEAR_RUNTIME_CACHES") {
+    event.waitUntil((async () => {
+      await Promise.all([
+        caches.delete(PAGE_CACHE),
+        caches.delete(ASSET_CACHE)
+      ]);
+
+      console.info(
+        "[MedOrbits SW] Runtime caches cleared."
+      );
+    })());
   }
 });
 
-/* --------------------------------------------------------------------------
-   END OF MEDORBITs SERVICE WORKER
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+ * 16. SERVICE WORKER ERROR HANDLING
+ * ========================================================================== */
+
+self.addEventListener("error", event => {
+  console.error(
+    "[MedOrbits SW] Runtime error:",
+    event.message || "Unknown service-worker error"
+  );
+});
+
+self.addEventListener("unhandledrejection", event => {
+  console.error(
+    "[MedOrbits SW] Unhandled promise rejection:",
+    event.reason || "Unknown rejection"
+  );
+});
+
+/* ==========================================================================
+ * END OF MEDORBITS SERVICE WORKER
+ * ========================================================================== */

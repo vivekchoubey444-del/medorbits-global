@@ -2,13 +2,14 @@
 # ==============================================================================
 # MEDORBITS GLOBAL -- PRETTIER IGNORE
 # File: .prettierignore
-# Version: 4.0.0
+# Version: 4.1.0
 #
 # Purpose:
 #   - Exclude generated files from formatting
 #   - Protect secrets and private documents
 #   - Avoid formatting dependencies and build output
 #   - Preserve binary assets and external code
+#   - Keep maintained source and configuration files formatable
 # ==============================================================================
 
 
@@ -77,6 +78,10 @@ __pycache__/
 htmlcov/
 coverage/
 
+.coverage
+.coverage.*
+coverage.xml
+
 
 # ==============================================================================
 # 04. TEST OUTPUT AND REPORTS
@@ -94,6 +99,9 @@ cypress/screenshots/
 
 reports/generated/
 coverage-report/
+
+junit.xml
+test-report.xml
 
 
 # ==============================================================================
@@ -116,6 +124,10 @@ certificates/
 *.pfx
 *.crt
 *.cer
+
+*.secret
+*.secrets
+*.credentials
 
 
 # ==============================================================================
@@ -182,7 +194,6 @@ temp/
 generated/
 runtime/
 
-# Source maps
 *.map
 
 
@@ -292,27 +303,41 @@ terraform/
 
 
 # ==============================================================================
-# 15. DOCUMENTATION EXCEPTIONS
+# 15. GENERATED DOCUMENTATION
 # ==============================================================================
-
-# Preserve manually maintained Markdown documentation.
-# Ignore only generated documentation output.
 
 docs/generated/
 documentation/generated/
 
+site/
+public/generated/
+
 
 # ==============================================================================
-# 16. EXTERNAL AND GENERATED CONFIGURATION
+# 16. GENERATED DATA
 # ==============================================================================
 
-*.lock
 *.min.json
+*.generated.yaml
+*.generated.yml
+*.generated.toml
 
-# Preserve manually maintained repository configuration files.
-# .prettierrc
+
+# ==============================================================================
+# 17. PRESERVED SOURCE CONFIGURATION
+# ==============================================================================
+
+# The following manually maintained files remain formatable:
+#
 # .prettierrc.json
-# .prettierrc.yaml
+# prettier.config.js
+# eslint.config.js
+# .editorconfig
+# .pre-commit-config.yaml
+# pyproject.toml
+# package.json
+#
+# Do not add broad configuration-file exclusions here.
 
 
 # ==============================================================================

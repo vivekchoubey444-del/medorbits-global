@@ -4,13 +4,8 @@
 # MEDORBITS -- SAFE APPLY UTILITY
 #
 # File: tools/APPLY.sh
-# Purpose:
-#   Safely execute an explicitly configured, repository-local apply hook.
-#
-# Requirements:
-#   - Bash 4+
-#   - Git
-#   - sha256sum or shasum
+# Version: 2.0.0
+# Requirements: Bash 4+, Git, sha256sum or shasum
 #
 # Usage:
 #   bash tools/APPLY.sh --check
@@ -18,39 +13,41 @@
 #   bash tools/APPLY.sh --apply
 #   bash tools/APPLY.sh --help
 #
-# Optional:
+# Environment:
 #   MEDORBITS_APPLY_HOOK=tools/apply-changes.sh
 #   MEDORBITS_APPLY_LOG=tools/logs/apply.log
 #   MEDORBITS_ALLOW_DIRTY=0
+#   MEDORBITS_HOOK_TIMEOUT=900
 #
 # Safety:
-#   - No automatic deletion, reset, clean, checkout, commit, push, or deployment.
-#   - No automatic dependency installation.
-#   - Apply requires a clean Git working tree by default.
-#   - Apply requires explicit interactive confirmation.
-#   - Hook must be a regular executable file inside this repository.
-#   - Hook integrity is checked immediately before execution.
-#   - Dry-run is checked for unexpected working-tree modifications.
+#   - Never runs Git reset, clean, checkout, commit, push, or deployment.
+#   - Never installs dependencies.
+#   - Requires an explicitly configured repository-local hook.
+#   - Requires explicit interactive confirmation for apply.
+#   - Requires a clean Git working tree by default.
+#   - Uses a SHA-256 hook integrity check.
+#   - Dry-run compares tracked and untracked file contents before/after.
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
 
-readonly SCRIPT_NAME="APPLY.sh"
+readonly VERSION="2.0.0"
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 readonly REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
-
 readonly DEFAULT_LOG_RELATIVE="tools/logs/apply.log"
 
 MODE=""
 HOOK=""
 HOOK_HASH=""
 LOG_FILE=""
-ALLOW_DIRTY="${MEDORBITS_ALLOW_DIRTY:-0}"
-
-START_TIME=0
 HOOK_EXIT_CODE=0
+
+ALLOW_DIRTY="${MEDORBITS_ALLOW_DIRTY:-0}"
+HOOK_TIMEOUT="${MEDORBITS_HOOK_TIMEOUT:-900}"
+
+START_TIME=$SECONDS
 
 log() {
     printf '[MedOrbits] %s\n' "$*"
@@ -80,9 +77,9 @@ Usage:
   bash tools/APPLY.sh --help
 
 Options:
-  --check       Validate repository and required tools.
-  --dry-run     Preview the configured hook without applying changes.
-  --apply       Execute the approved hook after interactive confirmation.
+  --check       Validate Git repository and required tools.
+  --dry-run     Execute the configured hook in dry-run mode.
+  --apply       Execute the hook after explicit confirmation.
   --help        Display this help.
 
 Environment:
@@ -90,11 +87,14 @@ Environment:
       Repository-relative or absolute path to the reviewed apply hook.
 
   MEDORBIT​S_APPLY_LOG
-      Optional path for execution logs.
+      Optional repository-local log file path.
 
   MEDORBIT​S_ALLOW_DIRTY
-      Default: 0. Set to 1 to permit a dirty Git tree.
-      This weakens the default safety policy and is not recommended.
+      Default: 0. Set to 1 to permit a dirty working tree.
+      Not recommended.
+
+  MEDORBIT​S_HOOK_TIMEOUT
+      Hook timeout in seconds. Default: 900.
 
 Examples:
   MEDORBIT​S_APPLY_HOOK=tools/apply-changes.sh \
@@ -106,12 +106,11 @@ Examples:
 Safety:
   - No automatic Git reset, clean, checkout, commit, push, or deployment.
   - No automatic dependency installation.
-  - No execution of hooks outside the repository.
-  - No automatic deletion or replacement of user files.
-  - Hook changes are checked against a SHA-256 digest.
-  - Dry-run checks for unexpected repository modifications.
+  - No hook execution outside this repository.
+  - No automatic deletion or replacement of existing files.
+  - Dry-run compares repository file contents before and after execution.
 
-Review the hook before executing it.
+Review the configured hook before executing it.
 USAGE
 }
 
@@ -124,33 +123,58 @@ require_command() {
         die "Required command not found: $1"
 }
 
+validate_environment() {
+    [[ "$ALLOW_DIRTY" == "0" || "$ALLOW_DIRTY" == "1" ]] ||
+        die "MEDORBIT​S_ALLOW_DIRTY must be 0 or 1."
+
+    [[ "$HOOK_TIMEOUT" =~ ^[1-9][0-9]{0,5}$ ]] ||
+        die "MEDORBIT​S_HOOK_TIMEOUT must be an integer between 1 and 999999."
+
+    if [[ "$HOOK_TIMEOUT" -gt 86400 ]]; then
+        die "Hook timeout cannot exceed 86400 seconds."
+    fi
+}
+
 sha256_file() {
     local file="$1"
 
     if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum "$file" | awk '{print $1}'
+        sha256sum -- "$file" | awk '{print $1}'
     elif command -v shasum >/dev/null 2>&1; then
-        shasum -a 256 "$file" | awk '{print $1}'
+        shasum -a 256 -- "$file" | awk '{print $1}'
     else
         die "Neither sha256sum nor shasum is available."
     fi
 }
 
-canonical_existing_file() {
+assert_no_symlink_components() {
     local candidate="$1"
-    local directory
-    local filename
+    local relative
+    local current="$REPO_ROOT"
+    local component
 
-    [[ -f "$candidate" && ! -L "$candidate" ]] ||
-        die "Expected a regular, non-symlink file: $candidate"
+    case "$candidate" in
+        "$REPO_ROOT"/*)
+            relative="${candidate#"$REPO_ROOT"/}"
+            ;;
+        *)
+            die "Path is outside repository: $candidate"
+            ;;
+    esac
 
-    directory="$(dirname -- "$candidate")"
-    filename="$(basename -- "$candidate")"
+    local -a components=()
+    IFS='/' read -r -a components <<< "$relative"
 
-    (
-        cd -- "$directory"
-        printf '%s/%s\n' "$(pwd -P)" "$filename"
-    )
+    for component in "${components[@]}"; do
+        [[ -n "$component" && "$component" != "." && "$component" != ".." ]] ||
+            die "Unsafe path component in: $candidate"
+
+        current="${current}/${component}"
+
+        if [[ -L "$current" ]]; then
+            die "Symbolic-link path component rejected: $current"
+        fi
+    done
 }
 
 assert_inside_repo() {
@@ -160,46 +184,28 @@ assert_inside_repo() {
         "$REPO_ROOT"/*)
             ;;
         *)
-            die "Path must be inside the repository: $candidate"
+            die "Path must be inside repository: $candidate"
             ;;
     esac
 }
 
-resolve_log_path() {
-    local configured="${MEDORBIT​S_APPLY_LOG:-$DEFAULT_LOG_RELATIVE}"
+canonical_existing_file() {
+    local candidate="$1"
+    local canonical
 
-    if [[ "$configured" != /* ]]; then
-        configured="${REPO_ROOT}/${configured}"
-    fi
+    [[ -f "$candidate" && ! -L "$candidate" ]] ||
+        die "Expected a regular, non-symlink file: $candidate"
 
-    local parent
-    parent="$(dirname -- "$configured")"
+    assert_no_symlink_components "$candidate"
 
-    [[ -d "$parent" ]] ||
-        die "Log directory does not exist: $parent"
+    canonical="$(cd -- "$(dirname -- "$candidate")" && pwd -P)/$(basename -- "$candidate")"
 
-    parent="$(cd -- "$parent" && pwd -P)"
-    LOG_FILE="${parent}/$(basename -- "$configured")"
+    assert_inside_repo "$canonical"
 
-    assert_inside_repo "$LOG_FILE"
+    [[ -f "$canonical" && ! -L "$canonical" ]] ||
+        die "Hook is not a regular file: $canonical"
 
-    [[ ! -L "$LOG_FILE" ]] ||
-        die "Refusing to write through a symbolic-link log file."
-}
-
-write_log() {
-    local level="$1"
-    shift
-
-    local message="$*"
-
-    printf '[%s] [%s] %s\n' \
-        "$(timestamp)" "$level" "$message" >&2
-
-    if [[ -n "$LOG_FILE" ]]; then
-        printf '[%s] [%s] %s\n' \
-            "$(timestamp)" "$level" "$message" >> "$LOG_FILE"
-    fi
+    printf '%s\n' "$canonical"
 }
 
 check_repository() {
@@ -207,11 +213,12 @@ check_repository() {
     require_command bash
     require_command date
     require_command awk
+    require_command find
+    require_command sort
+    require_command xargs
 
-    if ! git -C "$REPO_ROOT" rev-parse --show-toplevel \
-        >/dev/null 2>&1; then
+    git -C "$REPO_ROOT" rev-parse --show-toplevel >/dev/null 2>&1 ||
         die "Not inside a Git working tree: $REPO_ROOT"
-    fi
 
     local git_root
     git_root="$(git -C "$REPO_ROOT" rev-parse --show-toplevel)"
@@ -241,24 +248,25 @@ check_git_operations() {
     local marker
 
     for marker in "${operation_markers[@]}"; do
-        if [[ -e "${git_dir}/${marker}" ]]; then
-            die "An active Git operation was detected: ${marker}"
-        fi
+        [[ ! -e "${git_dir}/${marker}" ]] ||
+            die "Active Git operation detected: ${marker}"
     done
 
-    if [[ -n "$(git -C "$REPO_ROOT" diff --name-only --diff-filter=U)" ]]; then
+    [[ -z "$(git -C "$REPO_ROOT" diff --name-only --diff-filter=U)" ]] ||
         die "Unresolved Git merge conflicts detected."
-    fi
 
     info "No active Git operation or unresolved merge conflict detected."
 }
 
+working_tree_status() {
+    git -C "$REPO_ROOT" status \
+        --porcelain=v1 \
+        --untracked-files=all
+}
+
 check_working_tree() {
     local status
-
-    status="$(git -C "$REPO_ROOT" status \
-        --porcelain=v1 \
-        --untracked-files=all)"
+    status="$(working_tree_status)"
 
     if [[ -n "$status" ]]; then
         warn "Git working tree contains changes:"
@@ -267,7 +275,7 @@ check_working_tree() {
         [[ "$ALLOW_DIRTY" == "1" ]] ||
             die "Working tree is not clean. Commit, stash, or back up changes first."
 
-        warn "MEDORBIT​S_ALLOW_DIRTY=1: dirty-tree protection explicitly relaxed."
+        warn "Dirty-tree protection explicitly relaxed."
     else
         info "Git working tree is clean."
     fi
@@ -286,25 +294,78 @@ check_ignored_sensitive_files() {
     if [[ -n "$ignored" ]]; then
         warn "Ignored files exist in the repository:"
         printf '%s\n' "$ignored" >&2
-        warn "Ensure the apply hook does not modify or expose ignored files."
+        warn "Review ignored files before executing the hook."
     else
         info "No ignored untracked files detected."
     fi
 }
 
-resolve_hook() {
-    local hook="${MEDORBIT​S_APPLY_HOOK:-}"
+resolve_log_path() {
+    local configured="${MEDORBIT​S_APPLY_LOG:-$DEFAULT_LOG_RELATIVE}"
 
-    [[ -n "$hook" ]] ||
-        die "No apply hook configured. Set MEDORBIT​S_APPLY_HOOK."
+    [[ -n "$configured" ]] ||
+        die "Log path cannot be empty."
 
-    if [[ "$hook" != /* ]]; then
-        hook="${REPO_ROOT}/${hook}"
+    local candidate
+
+    if [[ "$configured" == /* ]]; then
+        candidate="$configured"
+    else
+        candidate="${REPO_ROOT}/${configured}"
     fi
 
-    HOOK="$(canonical_existing_file "$hook")"
+    local parent
+    parent="$(dirname -- "$candidate")"
 
-    assert_inside_repo "$HOOK"
+    [[ -d "$parent" ]] ||
+        die "Log directory does not exist: $parent"
+
+    parent="$(cd -- "$parent" && pwd -P)"
+    LOG_FILE="${parent}/$(basename -- "$candidate")"
+
+    assert_inside_repo "$LOG_FILE"
+    assert_no_symlink_components "$LOG_FILE"
+
+    [[ ! -e "$LOG_FILE" || ( -f "$LOG_FILE" && ! -L "$LOG_FILE" ) ]] ||
+        die "Log destination must be a regular file or a new file."
+
+    info "Log file: $LOG_FILE"
+}
+
+write_log() {
+    local level="$1"
+    shift
+
+    local message="$*"
+    local line
+
+    line="[$(timestamp)] [$level] $message"
+
+    printf '%s\n' "$line" >&2
+
+    if [[ -n "$LOG_FILE" ]]; then
+        (
+            set -o noclobber
+            printf '%s\n' "$line" >> "$LOG_FILE"
+        ) || die "Could not safely append to log file: $LOG_FILE"
+    fi
+}
+
+resolve_hook() {
+    local configured="${MEDORBIT​S_APPLY_HOOK:-}"
+
+    [[ -n "$configured" ]] ||
+        die "No apply hook configured. Set MEDORBIT​S_APPLY_HOOK."
+
+    local candidate
+
+    if [[ "$configured" == /* ]]; then
+        candidate="$configured"
+    else
+        candidate="${REPO_ROOT}/${configured}"
+    fi
+
+    HOOK="$(canonical_existing_file "$candidate")"
 
     [[ -x "$HOOK" ]] ||
         die "Apply hook must be executable: $HOOK"
@@ -314,47 +375,73 @@ resolve_hook() {
 
     HOOK_HASH="$(sha256_file "$HOOK")"
 
-    info "Apply hook: $HOOK"
+    info "Apply hook: ${HOOK#"$REPO_ROOT"/}"
     info "Hook SHA-256: $HOOK_HASH"
 }
 
 verify_hook_integrity() {
-    local current_hash
-
     [[ -f "$HOOK" && ! -L "$HOOK" && -x "$HOOK" ]] ||
         die "Apply hook is missing, replaced, or no longer executable."
 
+    assert_no_symlink_components "$HOOK"
+
+    local current_hash
     current_hash="$(sha256_file "$HOOK")"
 
     [[ "$current_hash" == "$HOOK_HASH" ]] ||
         die "Apply hook changed after review. Re-review before execution."
 
-    info "Apply hook integrity verified."
+    info "Hook integrity verified."
 }
 
-working_tree_snapshot() {
-    git -C "$REPO_ROOT" status \
-        --porcelain=v1 \
-        --untracked-files=all
+repository_snapshot() {
+    local temporary_file="$1"
+
+    (
+        cd -- "$REPO_ROOT"
+
+        find . \
+            -type d \
+            \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name .venv -o \
+                -name venv -o \
+                -name __pycache__ \
+                -o -name .medorbits-runner \
+            \) -prune -o \
+            -type f -print0 |
+            sort -z |
+            while IFS= read -r -d '' file; do
+                local hash
+                hash="$(sha256_file "$file")"
+                printf '%s  %s\n' "$hash" "$file"
+            done
+    ) > "$temporary_file"
 }
 
 run_hook() {
     local hook_mode="$1"
     local before=""
     local after=""
+    local snapshot_dir=""
 
     verify_hook_integrity
 
     if [[ "$hook_mode" == "--dry-run" ]]; then
-        before="$(working_tree_snapshot)"
+        snapshot_dir="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-apply.XXXXXXXX")"
+        before="${snapshot_dir}/before.txt"
+        after="${snapshot_dir}/after.txt"
+
+        repository_snapshot "$before"
     fi
 
-    write_log "INFO" "Starting hook: ${HOOK} ${hook_mode}"
+    write_log "INFO" "Starting hook: ${HOOK#"$REPO_ROOT"/} ${hook_mode}"
 
     set +e
     (
         cd -- "$REPO_ROOT"
-        "$HOOK" "$hook_mode"
+        timeout --signal=TERM --kill-after=10 "$HOOK_TIMEOUT" "$HOOK" "$hook_mode"
     )
     HOOK_EXIT_CODE=$?
     set -e
@@ -362,16 +449,18 @@ run_hook() {
     write_log "INFO" "Hook exit code: $HOOK_EXIT_CODE"
 
     if [[ "$hook_mode" == "--dry-run" ]]; then
-        after="$(working_tree_snapshot)"
+        repository_snapshot "$after"
 
-        if [[ "$before" != "$after" ]]; then
-            warn "Dry-run changed Git working-tree status."
-            warn "Inspect all changed and untracked files immediately."
-            write_log "ERROR" "Dry-run modified repository state."
+        if ! cmp -s "$before" "$after"; then
+            warn "Dry-run changed or removed repository files."
+            warn "Inspect repository state immediately."
+            write_log "ERROR" "Dry-run repository content snapshot changed."
+            rm -rf -- "$snapshot_dir"
             return 1
         fi
 
-        info "Dry-run working-tree status unchanged."
+        info "Dry-run repository content snapshot unchanged."
+        rm -rf -- "$snapshot_dir"
     fi
 
     return "$HOOK_EXIT_CODE"
@@ -379,6 +468,9 @@ run_hook() {
 
 confirm_apply() {
     local confirmation
+
+    [[ -t 0 ]] ||
+        die "Interactive terminal required for --apply."
 
     printf '\n'
     warn "You are about to execute the configured repository apply hook."
@@ -399,12 +491,11 @@ main() {
     }
 
     MODE="$1"
-    START_TIME=$SECONDS
 
     case "$MODE" in
         --help|-h)
             usage
-            exit 0
+            return 0
             ;;
         --check|--dry-run|--apply)
             ;;
@@ -414,43 +505,53 @@ main() {
             ;;
     esac
 
+    validate_environment
     check_repository
     check_git_operations
 
     case "$MODE" in
         --check)
-            info "Checking available checksum tools."
-
             if command -v sha256sum >/dev/null 2>&1 ||
                 command -v shasum >/dev/null 2>&1; then
                 info "SHA-256 utility available."
             else
-                warn "SHA-256 utility unavailable; hook execution will not be possible."
+                warn "SHA-256 utility unavailable."
+            fi
+
+            if command -v timeout >/dev/null 2>&1; then
+                info "Timeout utility available."
+            else
+                warn "timeout command unavailable; hook execution is disabled."
             fi
 
             info "Repository checks completed. No files modified."
             ;;
 
         --dry-run)
+            require_command timeout
+            require_command cmp
+            require_command mktemp
+
             check_working_tree
             check_ignored_sensitive_files
             resolve_log_path
             resolve_hook
 
             run_hook "--dry-run" ||
-                die "Dry-run hook failed or modified repository state."
+                die "Dry-run hook failed or changed repository content."
 
-            info "Dry-run completed. No Git working-tree changes detected."
+            info "Dry-run completed."
             ;;
 
         --apply)
+            require_command timeout
+
             check_working_tree
             check_ignored_sensitive_files
             resolve_log_path
             resolve_hook
 
             confirm_apply
-
             verify_hook_integrity
 
             if ! run_hook "--apply"; then

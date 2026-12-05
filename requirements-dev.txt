@@ -1,19 +1,20 @@
 
 # =============================================================================
-# MedOrbits -- Python Development Dependencies
+# MEDORBITS -- PYTHON DEVELOPMENT DEPENDENCIES
 # File: /requirements-dev.txt
-# Project version: 3.0.0
-# Configuration revision: 3.2.0
-# Python: 3.12+
+# Project version: 4.0.0
+# Configuration revision: 4.0.0
+#
+# Python: >=3.12
 #
 # Purpose:
 #   Development tooling, repository validation, testing, security analysis,
-#   API testing and development integrations.
+#   API testing, static analysis and development integrations.
 #
 # IMPORTANT:
 #   Development and CI environments only.
-#   Do not use this file as the production dependency manifest.
-#   Install requirements.txt first, then this file.
+#   Do not install this file in production.
+#   Install requirements.txt first when application dependencies are needed.
 # =============================================================================
 
 
@@ -80,9 +81,9 @@ bandit>=1.8.0,<2.0.0
 pip-audit>=2.7.3,<3.0.0
 
 
-# =============================================================================
+# -----------------------------------------------------------------------------
 # 09. OPTIONAL DEVELOPMENT UTILITIES
-# =============================================================================
+# -----------------------------------------------------------------------------
 
 # Enable only when the corresponding functionality is implemented.
 
@@ -94,6 +95,12 @@ pip-audit>=2.7.3,<3.0.0
 
 # HTTPX mocking:
 # respx>=0.21.0,<1.0.0
+
+# Parallel pytest execution:
+# pytest-xdist>=3.6.0,<4.0.0
+
+# Test environment variable isolation:
+# pytest-env>=1.1.5,<2.0.0
 
 
 # =============================================================================
@@ -116,8 +123,7 @@ pip-audit>=2.7.3,<3.0.0
 # python -m pip install -r requirements.txt
 # python -m pip install -r requirements-dev.txt
 #
-# Optional: install development dependencies without production dependencies
-# only when the development environment does not need application packages:
+# Development-only installation:
 #
 # python -m pip install -r requirements-dev.txt
 
@@ -126,10 +132,10 @@ pip-audit>=2.7.3,<3.0.0
 # 11. VALIDATION AND QUALITY CHECKS
 # =============================================================================
 
-# Verify dependency consistency:
+# Dependency consistency:
 # python -m pip check
 
-# Run unit and integration tests:
+# Run tests:
 # python -m pytest
 
 # Run tests with branch coverage:
@@ -146,6 +152,9 @@ pip-audit>=2.7.3,<3.0.0
 
 # Formatting verification:
 # python -m ruff format --check .
+
+# Automatically format Python files:
+# python -m ruff format .
 
 # Static type checking:
 # python -m mypy
@@ -164,15 +173,15 @@ pip-audit>=2.7.3,<3.0.0
 # 12. DEPENDENCY LOCKING
 # =============================================================================
 
-# Version ranges in this file are not a reproducible lock.
+# Version ranges are not a reproducible dependency lock.
 #
 # Recommended workflow:
 #
 # 1. Resolve dependencies in a clean Python 3.12 environment.
 # 2. Test the resolved dependency set.
-# 3. Generate a pinned lock file using the project's approved lock tool.
-# 4. Review the generated lock file before committing.
-# 5. Install the lock file in CI for reproducible builds.
+# 3. Generate a pinned lock file using the approved lock tool.
+# 4. Review the generated lock file.
+# 5. Install the lock file in CI.
 #
 # Do not manually copy unverified installed versions into a lock file.
 # Keep hashes enabled when the selected lock workflow supports them.
@@ -187,7 +196,7 @@ pip-audit>=2.7.3,<3.0.0
 # 3. Install packages inside an isolated virtual environment.
 # 4. Review compatibility before upgrading dependencies.
 # 5. Run tests, linting, formatting, type checking and security scans.
-# 6. Do not commit credentials, tokens or private URLs.
+# 6. Never commit credentials, tokens or private URLs.
 # 7. Keep optional integrations limited to implemented functionality.
 # 8. Maintain a tested, pinned dependency lock for reproducible CI.
 # 9. Review vulnerability reports before production releases.
@@ -195,7 +204,10 @@ pip-audit>=2.7.3,<3.0.0
 # 11. Avoid installing development dependencies in production images.
 # 12. Review transitive dependency changes before merging updates.
 # 13. Keep test fixtures and generated reports free of sensitive data.
-#
+# 14. Keep Python tooling configuration in pyproject.toml where practical.
+# 15. Ensure CI uses the same Python version as local development.
+
+
 # =============================================================================
 # END OF MEDORBITS DEVELOPMENT DEPENDENCIES
 # =============================================================================

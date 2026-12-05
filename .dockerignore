@@ -2,13 +2,16 @@
 # ==============================================================================
 # MEDORBITS GLOBAL -- DOCKER IGNORE CONFIGURATION
 # File: .dockerignore
-# Version: 4.0.0
+# Version: 4.1.1
+# Project: MedOrbits 3.0.4
+# Runtime: Node.js >=22 | npm >=10.8
 #
 # Purpose:
-#   - Prevent secrets entering Docker build context
-#   - Reduce image build time and context size
-#   - Exclude development and testing artifacts
-#   - Prevent local dependencies from entering production
+#   - Prevent secrets and private records entering Docker build context
+#   - Reduce Docker build context size
+#   - Exclude development dependencies and local environments
+#   - Preserve production source, manifests and deployment assets
+#   - Support Node.js ESM and Python development tooling
 # ==============================================================================
 
 
@@ -34,23 +37,30 @@ private/
 credentials/
 certificates/
 
-# Cloud credentials
 .aws/
 .azure/
 .gcloud/
 .google/
+
 .npmrc
 .pypirc
 
-# SSH credentials
 .ssh/
 id_rsa
 id_ed25519
+id_ecdsa
 known_hosts
+
+*.secret
+*.secrets
+*.credentials
+credentials.json
+service-account*.json
+firebase-adminsdk*.json
 
 
 # ==============================================================================
-# 02. VERSION CONTROL
+# 02. VERSION CONTROL AND CI METADATA
 # ==============================================================================
 
 .git/
@@ -67,25 +77,28 @@ known_hosts
 
 
 # ==============================================================================
-# 03. NODE.JS DEPENDENCIES
+# 03. NODE.JS DEPENDENCIES AND CACHES
 # ==============================================================================
 
 node_modules/
 **/node_modules/
+
+.npm/
+.npm-cache/
 
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-.npm/
-.npm-cache/
-
-# Local package caches
 .cache/
 .parcel-cache/
 .turbo/
-.eslintcache
+.eslintcache/
+
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
 
 
 # ==============================================================================
@@ -117,9 +130,13 @@ pip-wheel-metadata/
 wheels/
 share/python-wheels/
 
+*.egg-info/
+.eggs/
+.pybuild/
+
 
 # ==============================================================================
-# 05. BUILD OUTPUT
+# 05. BUILD OUTPUT AND COMPILER ARTIFACTS
 # ==============================================================================
 
 dist/
@@ -135,27 +152,37 @@ debug/
 
 *.tsbuildinfo
 
+.next/
+.nuxt/
+.svelte-kit/
+.angular/
+.vite/
+.tscache/
+
 
 # ==============================================================================
-# 06. TESTING AND COVERAGE
+# 06. TESTING AND COVERAGE ARTIFACTS
 # ==============================================================================
 
 coverage/
 **/coverage/
 
+.nyc_output/
 test-results/
 playwright-report/
 playwright/.cache/
+
 cypress/videos/
 cypress/screenshots/
 
 *.test.log
 *.spec.log
 
-# Test artifacts
 artifacts/
 test-artifacts/
 reports/
+
+jest-cache/
 
 
 # ==============================================================================
@@ -163,38 +190,43 @@ reports/
 # ==============================================================================
 
 logs/
-*.log
 log/
 
-tmp/
-temp/
+*.log
 *.pid
 *.seed
 
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
+tmp/
+temp/
+
+*.sock
+
+pids/
+run/
 
 
 # ==============================================================================
-# 08. UPLOADS AND USER DOCUMENTS
+# 08. USER UPLOADS AND PRIVATE DOCUMENTS
 # ==============================================================================
 
-storage/uploads/
+storage/private/
+storage/logs/
+storage/temporary/
 storage/tmp/
+storage/uploads/
 storage/backups/
 
 uploads/
 user-uploads/
 private-uploads/
-documents/
-user-documents/
 
-# Do not package real user records or uploaded identity documents.
+user-documents/
+documents/private/
+documents/uploads/
 
 
 # ==============================================================================
-# 09. DATABASE AND BACKUP FILES
+# 09. DATABASE FILES AND BACKUPS
 # ==============================================================================
 
 *.sqlite
@@ -210,6 +242,10 @@ database/backups/
 db/backups/
 backups/
 
+data/local/
+database/local/
+db/local/
+
 
 # ==============================================================================
 # 10. IDE AND OPERATING SYSTEM FILES
@@ -217,12 +253,15 @@ backups/
 
 .vscode/
 .idea/
+
 *.sublime-project
 *.sublime-workspace
 
 .DS_Store
+.DS_Store?
 .AppleDouble
 .LSOverride
+._*
 
 Thumbs.db
 Desktop.ini
@@ -235,21 +274,27 @@ Desktop.ini
 
 
 # ==============================================================================
-# 11. DOCUMENTATION AND LOCAL NOTES
+# 11. LOCAL DOCUMENTATION AND NOTES
 # ==============================================================================
 
-# Uncomment only if documentation is not needed inside the image.
-# docs/
-# documentation/
+README*
+CHANGELOG*
+CONTRIBUTING*
 
 NOTES.local.md
 TODO.local.md
+
 *.local.txt
+*.local.md
 
 
 # ==============================================================================
-# 12. DEVELOPMENT AND LOCAL COMPOSE FILES
+# 12. DOCKER AND LOCAL DEVELOPMENT OVERRIDES
 # ==============================================================================
+
+Dockerfile*
+docker-compose*
+.dockerignore
 
 docker-compose.override.yml
 docker-compose.override.yaml
@@ -257,24 +302,23 @@ docker-compose.override.yaml
 compose.override.yml
 compose.override.yaml
 
-# Local development-only configuration
 config/local/
 config/development.local.*
 
+# Preserve production deployment configuration where required.
+# Re-include specific files below if your build needs them.
+
 
 # ==============================================================================
-# 13. FRONTEND TOOLING
+# 13. FRONTEND DEVELOPMENT TOOLING
 # ==============================================================================
 
 .storybook/
-.next/
-.nuxt/
-.svelte-kit/
-.angular/
-.vite/
-.tscache/
 
-*.map
+.angular/cache/
+.next/cache/
+.nuxt/cache/
+.vite/
 
 
 # ==============================================================================
@@ -284,13 +328,9 @@ config/development.local.*
 *.tmp
 *.temp
 *.cache
-*.bak
 *.old
 
-.DS_Store?
-._*
-
-# Archives and packages
+# Archives
 *.zip
 *.tar
 *.tar.gz
@@ -307,6 +347,56 @@ gitleaks-report.json
 trivy-report.json
 security-report.json
 secret-scan-report.json
+
+.safety-report.json
+.bandit
+.semgrep/
+
+
+# ==============================================================================
+# 16. LOCAL ENVIRONMENT AND AUTOMATION STATE
+# ==============================================================================
+
+.terraform/
+.terraform.lock.hcl.local
+
+.serverless/
+.vercel/
+.netlify/
+
+deployment/.env
+deployment/secrets/
+deployment/credentials/
+
+
+# ==============================================================================
+# 17. OPTIONAL LARGE MEDIA AND DESIGN SOURCE FILES
+# ==============================================================================
+
+# Uncomment only if these assets are not required by the application.
+#
+# *.psd
+# *.ai
+# *.sketch
+# *.fig
+# *.blend
+
+
+# ==============================================================================
+# 18. ADDITIONAL PROJECT EXCLUSIONS
+# ==============================================================================
+
+# Local environment and package-manager artifacts
+.env.local
+.env.production.local
+
+# Additional generated files
+*.bundle.js
+*.min.js
+*.map
+
+# Preserve production source files and public assets.
+
 
 # ==============================================================================
 # END OF MEDORBITS DOCKERIGNORE

@@ -1,0 +1,625 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/global-directory.schema.json",
+  "title": "MedOrbits Global Directory",
+  "description": "Validation schema for the MedOrbits global directory containing institutions, courses, jobs, official resources and reference metadata.",
+  "type": "object",
+  "required": [
+    "version",
+    "updatedAt",
+    "disclaimer",
+    "colleges",
+    "courses",
+    "jobs"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "projectVersion": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "dataStatus": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "partially_verified",
+        "reference_dataset_verification_required",
+        "unverified",
+        "archived"
+      ]
+    },
+    "disclaimer": {
+      "type": "string",
+      "minLength": 10
+    },
+    "locales": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+      }
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "dataQuality": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "verificationStatuses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verificationStatus"
+      }
+    },
+    "institutionTypes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "colleges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/institution"
+      }
+    },
+    "universities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/institution"
+      }
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/course"
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/job"
+      }
+    },
+    "scholarships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/referenceRecord"
+      }
+    },
+    "admissionExaminations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/referenceRecord"
+      }
+    },
+    "careerPathways": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/referenceRecord"
+      }
+    },
+    "vacancies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/vacancy"
+      }
+    },
+    "officialResources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/officialResource"
+      }
+    },
+    "metadataFields": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "dataIntegrity": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "integer",
+          "number",
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "verificationStatus": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "partially_verified",
+        "unverified",
+        "verification_required",
+        "not_applicable",
+        "archived"
+      ]
+    },
+    "url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "keywordList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "institution": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "country": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "state": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "city": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "location": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "institutionType": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "type": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "specializations": {
+          "$ref": "#/$defs/keywordList"
+        },
+        "courses": {
+          "$ref": "#/$defs/keywordList"
+        },
+        "deliveryMode": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "officialWebsite": {
+          "$ref": "#/$defs/url"
+        },
+        "website": {
+          "$ref": "#/$defs/url"
+        },
+        "admissionUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "accreditationAuthority": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "keywords": {
+          "$ref": "#/$defs/keywordList"
+        },
+        "description": {
+          "$ref": "#/$defs/nullableString"
+        }
+      },
+      "additionalProperties": true
+    },
+    "course": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "code": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "category": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "level": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "duration": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "description": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "eligibility": {
+          "type": [
+            "string",
+            "array",
+            "object",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "additionalProperties": true
+        },
+        "entranceExamination": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "regulatoryAuthority": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "officialWebsite": {
+          "$ref": "#/$defs/url"
+        },
+        "keywords": {
+          "$ref": "#/$defs/keywordList"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "additionalProperties": true
+    },
+    "job": {
+      "type": "object",
+      "required": [
+        "id",
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2
+        },
+        "name": {
+          "type": "string"
+        },
+        "sector": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "category": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "description": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "qualification": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "experience": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "location": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "employmentType": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "vacancyStatus": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "not_listed",
+            "unknown",
+            "archived"
+          ]
+        },
+        "applicationUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "source": {
+          "$ref": "#/$defs/url"
+        },
+        "keywords": {
+          "$ref": "#/$defs/keywordList"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "additionalProperties": true
+    },
+    "officialResource": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "authority": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "website": {
+          "$ref": "#/$defs/url"
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "description": {
+          "type": "string"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "additionalProperties": true
+    },
+    "referenceRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/url"
+        },
+        "officialWebsite": {
+          "$ref": "#/$defs/url"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "additionalProperties": true
+    },
+    "vacancy": {
+      "type": "object",
+      "required": [
+        "id",
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "employer": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "employmentType": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "not_listed",
+            "unknown",
+            "archived"
+          ]
+        },
+        "applicationUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "source": {
+          "$ref": "#/$defs/url"
+        },
+        "publishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "closingAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      },
+      "additionalProperties": true
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "searchEnabled": {
+          "type": "boolean"
+        },
+        "filterEnabled": {
+          "type": "boolean"
+        },
+        "paginationEnabled": {
+          "type": "boolean"
+        },
+        "defaultPageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "maximumPageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "requireVerificationForPublication": {
+          "type": "boolean"
+        },
+        "showUnverifiedRecords": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

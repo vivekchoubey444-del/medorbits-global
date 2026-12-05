@@ -1,591 +1,589 @@
 
 #!/usr/bin/env bash
-# ==============================================================================
-# MedOrbits -- INSTALL.sh
-# File: tools/INSTALL.sh
-# Version: 1.1.0
 #
-# Purpose:
-#   Inspect and prepare the MedOrbits development environment.
-#   Dependency installation requires explicit --install consent.
+# MEDORBITS -- CONTROLLED INSTALLATION MANAGER
+# ==========================================
+#
+# File: tools/INSTALL.sh
+# Version: 2.0.0
+#
+# Requirements:
+#   Node.js >= 22.0.0
+#   npm >= 10.8.0
+#   Bash >= 4.0 recommended
+#
+# Features:
+#   - Repository root detection
+#   - Node.js and npm compatibility checks
+#   - package.json and package-lock.json validation
+#   - Lockfile consistency checks
+#   - Safe npm ci installation
+#   - Optional dependency lifecycle scripts
+#   - Optional security audit
+#   - Post-install verification
+#   - Installation logs
+#   - Check-only mode
+#
+# Safety:
+#   - No deployment
+#   - No database migration
+#   - No Git commit or push
+#   - No automatic source repair
+#   - No npm install
+#   - Lifecycle scripts disabled by default
 #
 # Usage:
 #   bash tools/INSTALL.sh
 #   bash tools/INSTALL.sh --check-only
-#   bash tools/INSTALL.sh --install
-#   bash tools/INSTALL.sh --python-only
-#   bash tools/INSTALL.sh --node-only
-#   bash tools/INSTALL.sh --install --python-only
-#   bash tools/INSTALL.sh --install --node-only
+#   bash tools/INSTALL.sh --allow-scripts
+#   bash tools/INSTALL.sh --security-audit
+#   bash tools/INSTALL.sh --full
 #
-# Safety:
-#   - Default mode does not install dependencies.
-#   - npm ci runs only with explicit --install.
-#   - Python dependencies install only inside the project virtual environment.
-#   - Existing .env files are never overwritten.
-#   - Lockfiles are never generated or modified intentionally.
-#   - No sudo, deployment, database migrations or destructive Git operations.
-#   - --check-only creates no logs, locks, or other files.
-#
-# Important:
-#   npm ci removes and recreates node_modules. Use --install only when this
-#   behavior is acceptable.
-# ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
-umask 077
 
-readonly VERSION="1.1.0"
-readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-readonly ROOT_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
-readonly LOG_DIR="${ROOT_DIR}/logs"
-readonly STATE_DIR="${ROOT_DIR}/.local-agent"
-readonly LOG_FILE="${LOG_DIR}/install.log"
-readonly LOCK_DIR="${STATE_DIR}/install.lock"
-readonly VENV_DIR="${ROOT_DIR}/.venv"
+readonly SCRIPT_VERSION="2.0.0"
+readonly MIN_NODE="22.0.0"
+readonly MIN_NPM="10.8.0"
+readonly LOG_DIRECTORY="repository-reports"
+readonly LOG_FILE="install.log"
 
-INSTALL=0
+ROOT=""
+ALLOW_SCRIPTS=0
 CHECK_ONLY=0
-PYTHON_ONLY=0
-NODE_ONLY=0
-SKIP_PYTHON=0
-SKIP_NODE=0
-VERBOSE=0
+SECURITY_AUDIT=0
+FULL_MODE=0
+QUIET=0
 
-PYTHON_CMD=""
-NODE_CMD=""
-NPM_CMD=""
-LOCK_ACQUIRED=0
-FAILURES=0
-WARNINGS=0
+START_TIME="$(date +%s)"
+FAILED_STEP=""
+TEMP_FILES=()
 
-usage() {
-    cat <<'HELP'
-MedOrbits INSTALL.sh v1.1.0
+# ------------------------------------------------------------
+# COLORS
+# ------------------------------------------------------------
 
-Usage:
-  bash tools/INSTALL.sh [options]
+if [[ -t 1 && "${NO_COLOR:-}" == "" ]]; then
+    RED=$'\033[0;31m'
+    GREEN=$'\033[0;32m'
+    YELLOW=$'\033[0;33m'
+    BLUE=$'\033[0;34m'
+    CYAN=$'\033[0;36m'
+    BOLD=$'\033[1m'
+    RESET=$'\033[0m'
+else
+    RED=""
+    GREEN=""
+    YELLOW=""
+    BLUE=""
+    CYAN=""
+    BOLD=""
+    RESET=""
+fi
 
-Options:
-  --install       Install dependencies from existing manifests and lockfiles.
-  --check-only    Perform read-only checks; create no files.
-  --python-only   Inspect or install only Python dependencies.
-  --node-only     Inspect or install only Node.js dependencies.
-  --skip-python   Skip Python checks and dependency handling.
-  --skip-node     Skip Node.js checks and dependency handling.
-  --no-install    Compatibility option; do not install dependencies.
-  --verbose       Display additional diagnostic information.
-  --help, -h      Display this help.
-
-Examples:
-  bash tools/INSTALL.sh
-  bash tools/INSTALL.sh --check-only
-  bash tools/INSTALL.sh --install
-  bash tools/INSTALL.sh --install --python-only
-  bash tools/INSTALL.sh --install --node-only
-
-Safety:
-  npm ci removes and recreates node_modules.
-  Dependency installation therefore requires explicit --install.
-  Python dependencies are installed only inside .venv.
-HELP
-}
-
-die() {
-    printf '[INSTALL] ERROR: %s\n' "$*" >&2
-    exit 1
-}
-
-info() {
-    printf '[INFO] %s\n' "$*"
-}
-
-warn() {
-    WARNINGS=$((WARNINGS + 1))
-    printf '[WARN] %s\n' "$*" >&2
-}
-
-error() {
-    FAILURES=$((FAILURES + 1))
-    printf '[ERROR] %s\n' "$*" >&2
-}
+# ------------------------------------------------------------
+# OUTPUT
+# ------------------------------------------------------------
 
 log() {
     local level="$1"
     shift
 
-    local message
-    message="[$(date -Is 2>/dev/null || date)] [$level] $*"
+    local message="$*"
+    local timestamp
 
-    printf '%s\n' "$message"
+    timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
 
-    if [[ -n "${LOG_FILE:-}" ]]; then
-        printf '%s\n' "$message" >> "$LOG_FILE"
+    case "$level" in
+        SUCCESS)
+            printf '%s[OK]%s %s\n' "$GREEN" "$RESET" "$message"
+            ;;
+        WARN)
+            printf '%s[WARN]%s %s\n' "$YELLOW" "$RESET" "$message"
+            ;;
+        ERROR)
+            printf '%s[ERROR]%s %s\n' "$RED" "$RESET" "$message" >&2
+            ;;
+        INFO)
+            [[ "$QUIET" -eq 1 ]] && return 0
+            printf '%s[INFO]%s %s\n' "$CYAN" "$RESET" "$message"
+            ;;
+        STEP)
+            printf '\n%s==> %s%s\n' "$BLUE" "$message" "$RESET"
+            ;;
+    esac
+
+    if [[ -n "$ROOT" && -d "$ROOT/$LOG_DIRECTORY" ]]; then
+        printf '[%s] [%s] %s\n' \
+            "$timestamp" "$level" "$message" \
+            >> "$ROOT/$LOG_DIRECTORY/$LOG_FILE" 2>/dev/null || true
     fi
 }
 
-run_logged() {
-    local label="$1"
-    shift
-
-    log INFO "START: ${label}"
-
-    if [[ -n "${LOG_FILE:-}" ]]; then
-        if "$@" >> "$LOG_FILE" 2>&1; then
-            log INFO "PASS: ${label}"
-            return 0
-        else
-            local status=$?
-            log ERROR "FAIL: ${label} (exit ${status})"
-            return "$status"
-        fi
-    fi
-
-    if "$@"; then
-        log INFO "PASS: ${label}"
-        return 0
-    else
-        local status=$?
-        log ERROR "FAIL: ${label} (exit ${status})"
-        return "$status"
-    fi
-}
-
-has_file() {
-    [[ -f "${ROOT_DIR}/$1" && ! -L "${ROOT_DIR}/$1" ]]
-}
-
-command_exists() {
-    command -v "$1" >/dev/null 2>&1
-}
-
-check_safe_directory() {
-    local path="$1"
-
-    [[ ! -L "$path" ]] || die "Refusing symbolic-link directory: $path"
-
-    if [[ -e "$path" && ! -d "$path" ]]; then
-        die "Expected a directory but found another file type: $path"
-    fi
-}
-
-check_safe_file() {
-    local path="$1"
-
-    [[ ! -L "$path" ]] || die "Refusing symbolic-link file: $path"
-
-    if [[ -e "$path" && ! -f "$path" ]]; then
-        die "Expected a regular file: $path"
-    fi
+die() {
+    log ERROR "$*"
+    exit 1
 }
 
 cleanup() {
-    if (( LOCK_ACQUIRED == 1 )); then
-        if [[ -d "$LOCK_DIR" && ! -L "$LOCK_DIR" ]]; then
-            rm -f -- "${LOCK_DIR}/pid"
-            rmdir -- "$LOCK_DIR" 2>/dev/null || true
-        fi
-    fi
-}
+    local file
 
-on_signal() {
-    local signal="$1"
-    local status="$2"
-
-    trap - INT TERM HUP
-    printf '\n[INSTALL] Interrupted by %s.\n' "$signal" >&2
-    exit "$status"
-}
-
-initialize_runtime() {
-    check_safe_directory "$LOG_DIR"
-    check_safe_directory "$STATE_DIR"
-    check_safe_directory "$LOCK_DIR"
-
-    mkdir -p -- "$LOG_DIR" "$STATE_DIR"
-
-    [[ ! -L "$LOG_DIR" && ! -L "$STATE_DIR" ]] ||
-        die "Runtime directory became a symbolic link."
-
-    if ! mkdir -- "$LOCK_DIR" 2>/dev/null; then
-        printf '[INSTALL] ERROR: Installer lock already exists: %s\n' \
-            "$LOCK_DIR" >&2
-
-        if [[ -f "${LOCK_DIR}/pid" && ! -L "${LOCK_DIR}/pid" ]]; then
-            printf '[INSTALL] Lock PID: ' >&2
-            cat -- "${LOCK_DIR}/pid" >&2
-        fi
-
-        printf '[INSTALL] Check whether another installer is running. Do not remove a live lock.\n' >&2
-        exit 1
-    fi
-
-    LOCK_ACQUIRED=1
-
-    printf '%s\n' "$$" > "${LOCK_DIR}/pid"
-    chmod 600 "${LOCK_DIR}/pid"
-
-    : >> "$LOG_FILE"
-    chmod 600 "$LOG_FILE"
-}
-
-parse_args() {
-    while (($#)); do
-        case "$1" in
-            --install)
-                INSTALL=1
-                ;;
-            --check-only|--no-install)
-                CHECK_ONLY=1
-                ;;
-            --python-only)
-                PYTHON_ONLY=1
-                ;;
-            --node-only)
-                NODE_ONLY=1
-                ;;
-            --skip-python)
-                SKIP_PYTHON=1
-                ;;
-            --skip-node)
-                SKIP_NODE=1
-                ;;
-            --verbose)
-                VERBOSE=1
-                ;;
-            --help|-h)
-                usage
-                exit 0
-                ;;
-            *)
-                printf 'ERROR: Unknown option: %s\n' "$1" >&2
-                usage >&2
-                exit 2
-                ;;
-        esac
-
-        shift
-    done
-
-    if (( PYTHON_ONLY && NODE_ONLY )); then
-        die "--python-only and --node-only cannot be combined."
-    fi
-
-    if (( INSTALL && CHECK_ONLY )); then
-        die "--install and --check-only cannot be combined."
-    fi
-
-    if (( PYTHON_ONLY )); then
-        SKIP_NODE=1
-    fi
-
-    if (( NODE_ONLY )); then
-        SKIP_PYTHON=1
-    fi
-
-    if (( SKIP_PYTHON && SKIP_NODE )); then
-        die "Both Python and Node.js are skipped; nothing to inspect."
-    fi
-}
-
-validate_python() {
-    if ! command_exists python3; then
-        warn "Python 3 is unavailable."
-        return 0
-    fi
-
-    PYTHON_CMD="$(command -v python3)"
-
-    local version
-    version="$(
-        "$PYTHON_CMD" -c \
-            'import sys; print(".".join(map(str, sys.version_info[:3])))'
-    )" || die "Unable to determine Python version."
-
-    local major minor
-    IFS=. read -r major minor _ <<< "$version"
-
-    if (( major < 3 || (major == 3 && minor < 10) )); then
-        die "Python 3.10 or newer is required. Detected ${version}."
-    fi
-
-    info "Python: ${version}"
-}
-
-validate_node() {
-    if ! command_exists node; then
-        warn "Node.js is unavailable."
-        return 0
-    fi
-
-    NODE_CMD="$(command -v node)"
-
-    local version major
-    version="$("$NODE_CMD" --version 2>/dev/null)" ||
-        die "Unable to determine Node.js version."
-
-    major="${version#v}"
-    major="${major%%.*}"
-
-    [[ "$major" =~ ^[0-9]+$ ]] ||
-        die "Invalid Node.js version response: ${version}"
-
-    if (( major < 20 )); then
-        die "Node.js 20 or newer is required. Detected ${version}."
-    fi
-
-    info "Node.js: ${version}"
-
-    if command_exists npm; then
-        NPM_CMD="$(command -v npm)"
-        info "npm: $("$NPM_CMD" --version 2>/dev/null || printf unknown)"
-    else
-        warn "npm is unavailable."
-    fi
-}
-
-validate_package_manifest() {
-    check_safe_file "${ROOT_DIR}/package.json"
-    check_safe_file "${ROOT_DIR}/package-lock.json"
-
-    if ! has_file "package.json"; then
-        info "No root package.json found."
-        return 0
-    fi
-
-    [[ -n "$NODE_CMD" ]] ||
-        die "package.json exists but Node.js is unavailable."
-
-    [[ -n "$NPM_CMD" ]] ||
-        die "package.json exists but npm is unavailable."
-
-    run_logged "Validate package.json" \
-        "$NODE_CMD" --input-type=module -e '
-            import fs from "node:fs";
-
-            const pkg = JSON.parse(
-                fs.readFileSync("package.json", "utf8")
-            );
-
-            if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
-                throw new Error("package.json root must be an object");
-            }
-
-            for (const key of [
-                "scripts",
-                "dependencies",
-                "devDependencies",
-                "engines"
-            ]) {
-                if (
-                    pkg[key] !== undefined &&
-                    (!pkg[key] || typeof pkg[key] !== "object" || Array.isArray(pkg[key]))
-                ) {
-                    throw new Error(`${key} must be an object`);
-                }
-            }
-
-            console.log("package.json validation passed.");
-        ' || die "package.json validation failed."
-
-    if has_file "package-lock.json"; then
-        run_logged "Validate package-lock.json syntax" \
-            "$NODE_CMD" --input-type=module -e '
-                import fs from "node:fs";
-
-                const lock = JSON.parse(
-                    fs.readFileSync("package-lock.json", "utf8")
-                );
-
-                if (!lock || typeof lock !== "object" || Array.isArray(lock)) {
-                    throw new Error("package-lock.json root must be an object");
-                }
-
-                if (![1, 2, 3].includes(lock.lockfileVersion)) {
-                    throw new Error("Unsupported or missing lockfileVersion");
-                }
-
-                console.log("package-lock.json syntax passed.");
-            ' || die "package-lock.json validation failed."
-
-        if (( INSTALL )); then
-            log INFO "npm ci will recreate node_modules."
-
-            run_logged "Install locked Node.js dependencies" \
-                "$NPM_CMD" ci --no-audit ||
-                die "npm ci failed. Review ${LOG_FILE}."
-        else
-            info "Node.js dependencies not installed. Use --install to install."
-        fi
-    else
-        warn "package-lock.json is missing."
-        info "No automatic lockfile generation will be attempted."
-    fi
-}
-
-prepare_python_environment() {
-    check_safe_file "${ROOT_DIR}/requirements.txt"
-    check_safe_directory "$VENV_DIR"
-
-    if ! has_file "requirements.txt"; then
-        info "No root requirements.txt found."
-        return 0
-    fi
-
-    [[ -n "$PYTHON_CMD" ]] ||
-        die "requirements.txt exists but Python 3 is unavailable."
-
-    if (( ! INSTALL )); then
-        info "Python dependencies not installed. Use --install to install."
-
-        if [[ -d "$VENV_DIR" ]]; then
-            info "Existing virtual environment found."
-        else
-            info "No project virtual environment found."
-        fi
-
-        return 0
-    fi
-
-    if [[ ! -d "$VENV_DIR" ]]; then
-        run_logged "Create Python virtual environment" \
-            "$PYTHON_CMD" -m venv "$VENV_DIR" ||
-            die "Could not create .venv. Check Python venv support."
-    fi
-
-    local venv_python
-
-    if [[ -x "${VENV_DIR}/bin/python" ]]; then
-        venv_python="${VENV_DIR}/bin/python"
-    elif [[ -x "${VENV_DIR}/Scripts/python.exe" ]]; then
-        venv_python="${VENV_DIR}/Scripts/python.exe"
-    else
-        die "Virtual environment Python executable is missing."
-    fi
-
-    run_logged "Verify virtual environment" \
-        "$venv_python" --version ||
-        die "Virtual environment is not usable."
-
-    run_logged "Install Python requirements" \
-        "$venv_python" -m pip install -r requirements.txt ||
-        die "Python dependency installation failed. Review ${LOG_FILE}."
-}
-
-check_environment() {
-    check_safe_file "${ROOT_DIR}/.env"
-    check_safe_file "${ROOT_DIR}/.env.example"
-
-    if has_file ".env.example"; then
-        info ".env.example exists."
-    else
-        info "No root .env.example found."
-    fi
-
-    if has_file ".env"; then
-        info ".env exists; existing configuration preserved."
-    elif has_file ".env.example"; then
-        warn ".env is missing. Create it manually and supply valid secrets."
-    fi
-
-    if [[ -n "${DATABASE_URL:-}" ]]; then
-        info "DATABASE_URL is configured; value intentionally hidden."
-    else
-        info "DATABASE_URL is not configured in the current shell."
-    fi
-}
-
-check_project_structure() {
-    local paths=(
-        "package.json"
-        "package-lock.json"
-        "requirements.txt"
-        "server.js"
-        "database/schema.sql"
-        "tools/START.sh"
-        "tools/VERIFY.sh"
-        "tools/SCHEMA-CHECK.sh"
-        "tools/SECURITY.sh"
-    )
-
-    for path in "${paths[@]}"; do
-        if [[ -f "${ROOT_DIR}/${path}" && ! -L "${ROOT_DIR}/${path}" ]]; then
-            info "FOUND: ${path}"
-        else
-            info "OPTIONAL/MISSING: ${path}"
-        fi
+    for file in "${TEMP_FILES[@]:-}"; do
+        [[ -n "$file" && -f "$file" ]] && rm -f -- "$file"
     done
 }
 
-main() {
-    parse_args "$@"
+on_error() {
+    local code=$?
+    local line="${1:-unknown}"
 
-    cd -- "$ROOT_DIR" || die "Cannot access repository root."
+    FAILED_STEP="line $line"
 
-    if (( CHECK_ONLY )); then
-        info "MedOrbits INSTALL.sh v${VERSION}"
-        info "Repository: ${ROOT_DIR}"
-        info "Read-only check mode enabled."
-    else
-        initialize_runtime
-        trap cleanup EXIT
-        trap 'on_signal INT 130' INT
-        trap 'on_signal TERM 143' TERM
-        trap 'on_signal HUP 129' HUP
+    log ERROR "Installation failed at $FAILED_STEP (exit code $code)."
+    log WARN "Review the installation log before retrying."
 
-        log INFO "MedOrbits INSTALL.sh v${VERSION}"
-        log INFO "Repository: ${ROOT_DIR}"
-        log INFO "Dependency installation enabled: ${INSTALL}"
-    fi
-
-    if (( SKIP_PYTHON == 0 )); then
-        validate_python
-    fi
-
-    if (( SKIP_NODE == 0 )); then
-        validate_node
-    fi
-
-    if (( SKIP_NODE == 0 )); then
-        validate_package_manifest
-    fi
-
-    if (( SKIP_PYTHON == 0 )); then
-        prepare_python_environment
-    fi
-
-    check_environment
-    check_project_structure
-
-    if command_exists git; then
-        info "Git: $(git --version 2>/dev/null || printf unknown)"
-    else
-        warn "Git is unavailable."
-    fi
-
-    if command_exists psql; then
-        info "PostgreSQL client: $(psql --version 2>/dev/null || printf unknown)"
-    else
-        info "psql unavailable; no database operations will be performed."
-    fi
-
-    if (( CHECK_ONLY )); then
-        info "Check-only completed. No files or dependencies were changed."
-    elif (( INSTALL )); then
-        log INFO "Dependency installation completed."
-    else
-        log INFO "Environment inspection completed. No dependencies installed."
-    fi
-
-    info "Warnings: ${WARNINGS}"
-    info "Failures: ${FAILURES}"
-
-    if [[ -n "${LOG_FILE:-}" ]]; then
-        log INFO "Log file: ${LOG_FILE}"
-    fi
-
-    (( FAILURES == 0 ))
+    exit "$code"
 }
 
-main "$@"
+trap cleanup EXIT
+trap 'on_error "$LINENO"' ERR
+
+# ------------------------------------------------------------
+# HELP
+# ------------------------------------------------------------
+
+usage() {
+    cat <<'EOF'
+MEDORBITS INSTALLATION MANAGER
+
+Usage:
+  bash tools/INSTALL.sh [options]
+
+Options:
+  --root PATH          Explicit repository root
+  --check-only         Validate environment without installing
+  --allow-scripts      Allow npm dependency lifecycle scripts
+  --security-audit     Run npm audit after installation
+  --full               Install, allow scripts and run security audit
+  --quiet              Reduce informational output
+  --help               Show help
+  --version            Show version
+
+Default behavior:
+  - Validate repository and runtime
+  - Validate package.json and package-lock.json
+  - Run npm ci --ignore-scripts
+  - Verify dependency installation
+
+Examples:
+  bash tools/INSTALL.sh
+  bash tools/INSTALL.sh --check-only
+  bash tools/INSTALL.sh --allow-scripts
+  bash tools/INSTALL.sh --security-audit
+  bash tools/INSTALL.sh --full
+
+Security note:
+  --allow-scripts permits npm lifecycle scripts from installed
+  dependencies to execute. Use it only after reviewing dependencies.
+EOF
+}
+
+# ------------------------------------------------------------
+# ARGUMENT PARSING
+# ------------------------------------------------------------
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --root)
+            [[ $# -ge 2 ]] || die "--root requires a path"
+            ROOT="$2"
+            shift 2
+            ;;
+        --check-only)
+            CHECK_ONLY=1
+            shift
+            ;;
+        --allow-scripts)
+            ALLOW_SCRIPTS=1
+            shift
+            ;;
+        --security-audit)
+            SECURITY_AUDIT=1
+            shift
+            ;;
+        --full)
+            FULL_MODE=1
+            ALLOW_SCRIPTS=1
+            SECURITY_AUDIT=1
+            shift
+            ;;
+        --quiet)
+            QUIET=1
+            shift
+            ;;
+        --version)
+            printf '%s\n' "$SCRIPT_VERSION"
+            exit 0
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            die "Unknown option: $1"
+            ;;
+    esac
+done
+
+# ------------------------------------------------------------
+# ROOT DETECTION
+# ------------------------------------------------------------
+
+resolve_script_directory() {
+    local source="${BASH_SOURCE[0]}"
+
+    while [[ -L "$source" ]]; do
+        local directory
+        directory="$(cd -P "$(dirname "$source")" >/dev/null 2>&1 && pwd)"
+        source="$(readlink "$source")"
+
+        [[ "$source" = /* ]] || source="$directory/$source"
+    done
+
+    cd -P "$(dirname "$source")" >/dev/null 2>&1 && pwd
+}
+
+if [[ -z "$ROOT" ]]; then
+    SCRIPT_DIRECTORY="$(resolve_script_directory)"
+    ROOT="$(cd "$SCRIPT_DIRECTORY/.." >/dev/null 2>&1 && pwd)"
+fi
+
+[[ -d "$ROOT" ]] || die "Repository root does not exist: $ROOT"
+
+ROOT="$(cd -P "$ROOT" >/dev/null 2>&1 && pwd)" \
+    || die "Cannot resolve repository root"
+
+[[ -f "$ROOT/package.json" ]] \
+    || die "package.json not found in repository root"
+
+[[ -f "$ROOT/package-lock.json" ]] \
+    || die "package-lock.json not found. Refusing an uncontrolled dependency install."
+
+cd "$ROOT" || die "Cannot enter repository root"
+
+# ------------------------------------------------------------
+# HEADER
+# ------------------------------------------------------------
+
+printf '\n'
+printf '%s%s' "$BOLD" "$CYAN"
+printf '============================================================\n'
+printf '             MEDORBITS INSTALLATION MANAGER\n'
+printf '============================================================\n'
+printf '%s' "$RESET"
+
+log INFO "Version: $SCRIPT_VERSION"
+log INFO "Repository: $ROOT"
+log INFO "Minimum Node.js: $MIN_NODE"
+log INFO "Minimum npm: $MIN_NPM"
+
+# ------------------------------------------------------------
+# REPORT DIRECTORY
+# ------------------------------------------------------------
+
+if [[ ! -e "$ROOT/$LOG_DIRECTORY" ]]; then
+    if [[ "$CHECK_ONLY" -eq 0 ]]; then
+        mkdir -p "$ROOT/$LOG_DIRECTORY" \
+            || die "Cannot create report directory"
+    fi
+elif [[ -L "$ROOT/$LOG_DIRECTORY" ]]; then
+    die "Report directory must not be a symbolic link"
+elif [[ ! -d "$ROOT/$LOG_DIRECTORY" ]]; then
+    die "Report destination exists but is not a directory"
+fi
+
+# ------------------------------------------------------------
+# TOOL AVAILABILITY
+# ------------------------------------------------------------
+
+log STEP "Checking required tools"
+
+for tool in node npm; do
+    command -v "$tool" >/dev/null 2>&1 \
+        || die "Required tool not found: $tool"
+done
+
+NODE_VERSION="$(node --version | sed 's/^v//')"
+NPM_VERSION="$(npm --version)"
+
+log SUCCESS "Node.js detected: $NODE_VERSION"
+log SUCCESS "npm detected: $NPM_VERSION"
+
+# ------------------------------------------------------------
+# SEMVER COMPARISON
+# ------------------------------------------------------------
+
+version_at_least() {
+    local actual="$1"
+    local required="$2"
+
+    node - "$actual" "$required" <<'NODE'
+const actual = process.argv[2];
+const required = process.argv[3];
+
+function parse(value) {
+    const match = value.match(/^(\d+)\.(\d+)\.(\d+)/);
+
+    if (!match) {
+        throw new Error(`Invalid version: ${value}`);
+    }
+
+    return match.slice(1).map(Number);
+}
+
+const a = parse(actual);
+const b = parse(required);
+
+for (let i = 0; i < 3; i++) {
+    if (a[i] > b[i]) process.exit(0);
+    if (a[i] < b[i]) process.exit(1);
+}
+
+process.exit(0);
+NODE
+}
+
+version_at_least "$NODE_VERSION" "$MIN_NODE" \
+    || die "Node.js $MIN_NODE or newer is required"
+
+version_at_least "$NPM_VERSION" "$MIN_NPM" \
+    || die "npm $MIN_NPM or newer is required"
+
+log SUCCESS "Runtime compatibility confirmed"
+
+# ------------------------------------------------------------
+# PACKAGE VALIDATION
+# ------------------------------------------------------------
+
+log STEP "Validating package configuration"
+
+node --input-type=module - <<'NODE'
+import fs from "node:fs";
+
+const manifestPath = "package.json";
+const lockPath = "package-lock.json";
+
+function fail(message) {
+    console.error(`[PACKAGE ERROR] ${message}`);
+    process.exit(1);
+}
+
+let manifest;
+let lock;
+
+try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+} catch (error) {
+    fail(`Invalid package.json: ${error.message}`);
+}
+
+try {
+    lock = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+} catch (error) {
+    fail(`Invalid package-lock.json: ${error.message}`);
+}
+
+if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    fail("package.json must contain a JSON object");
+}
+
+if (!lock || typeof lock !== "object" || Array.isArray(lock)) {
+    fail("package-lock.json must contain a JSON object");
+}
+
+if (!manifest.name || typeof manifest.name !== "string") {
+    fail("Package name is missing or invalid");
+}
+
+if (!manifest.version || typeof manifest.version !== "string") {
+    fail("Package version is missing or invalid");
+}
+
+if (![2, 3].includes(lock.lockfileVersion)) {
+    fail(`Unsupported package-lock version: ${lock.lockfileVersion}`);
+}
+
+if (
+    lock.name &&
+    lock.name !== manifest.name
+) {
+    fail("package-lock name does not match package.json");
+}
+
+if (
+    lock.version &&
+    lock.version !== manifest.version
+) {
+    fail("package-lock version does not match package.json");
+}
+
+const groups = [
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
+    "peerDependencies"
+];
+
+for (const group of groups) {
+    const value = manifest[group];
+
+    if (value !== undefined &&
+        (!value || typeof value !== "object" || Array.isArray(value))) {
+        fail(`${group} must be an object`);
+    }
+}
+
+if (
+    lock.packages &&
+    lock.packages[""] &&
+    lock.packages[""].name &&
+    lock.packages[""].name !== manifest.name
+) {
+    fail("Root lockfile package metadata does not match package.json");
+}
+
+console.log(`[PACKAGE OK] ${manifest.name}@${manifest.version}`);
+console.log(`[PACKAGE OK] Lockfile version ${lock.lockfileVersion}`);
+console.log(`[PACKAGE OK] Module type: ${manifest.type || "not declared"}`);
+console.log(`[PACKAGE OK] Declared scripts: ${Object.keys(manifest.scripts || {}).length}`);
+NODE
+
+log SUCCESS "Package files passed basic validation"
+
+# ------------------------------------------------------------
+# CHECK-ONLY MODE
+# ------------------------------------------------------------
+
+if [[ "$CHECK_ONLY" -eq 1 ]]; then
+    log SUCCESS "Environment and package checks completed"
+    log INFO "Check-only mode: no dependencies were installed"
+    exit 0
+fi
+
+# ------------------------------------------------------------
+# NODE MODULES SAFETY
+# ------------------------------------------------------------
+
+log STEP "Preparing dependency installation"
+
+if [[ -L "$ROOT/node_modules" ]]; then
+    die "node_modules is a symbolic link. Refusing installation."
+fi
+
+if [[ -e "$ROOT/node_modules" && ! -d "$ROOT/node_modules" ]]; then
+    die "node_modules exists but is not a directory"
+fi
+
+if [[ "$ALLOW_SCRIPTS" -eq 1 ]]; then
+    log WARN "Dependency lifecycle scripts are ENABLED"
+    log WARN "Only proceed with dependencies you have reviewed"
+else
+    log INFO "Dependency lifecycle scripts are DISABLED"
+fi
+
+# ------------------------------------------------------------
+# INSTALLATION
+# ------------------------------------------------------------
+
+log STEP "Installing locked dependencies"
+
+NPM_ARGS=(
+    ci
+    --no-fund
+)
+
+if [[ "$ALLOW_SCRIPTS" -eq 0 ]]; then
+    NPM_ARGS+=(--ignore-scripts)
+fi
+
+log INFO "Executing npm ${NPM_ARGS[*]}"
+
+npm "${NPM_ARGS[@]}" \
+    || die "npm ci failed"
+
+log SUCCESS "npm dependency installation completed"
+
+# ------------------------------------------------------------
+# INSTALLATION VERIFICATION
+# ------------------------------------------------------------
+
+log STEP "Verifying installed dependency tree"
+
+npm ls --depth=0 \
+    || die "npm dependency tree verification failed"
+
+log SUCCESS "Top-level dependency verification completed"
+
+# ------------------------------------------------------------
+# SECURITY AUDIT
+# ------------------------------------------------------------
+
+if [[ "$SECURITY_AUDIT" -eq 1 ]]; then
+    log STEP "Running dependency security audit"
+
+    if npm audit --audit-level=high; then
+        log SUCCESS "No high or critical dependency audit findings"
+    else
+        log WARN "npm audit reported vulnerabilities or could not complete"
+        log WARN "Review npm audit output before production use"
+    fi
+else
+    log INFO "Security audit not requested"
+fi
+
+# ------------------------------------------------------------
+# FINAL VERIFICATION
+# ------------------------------------------------------------
+
+log STEP "Final installation verification"
+
+node --version
+npm --version
+
+[[ -d "$ROOT/node_modules" ]] \
+    || die "node_modules directory is missing after installation"
+
+[[ -f "$ROOT/node_modules/.package-lock.json" ]] \
+    || log WARN "Hidden node_modules lockfile was not found"
+
+log SUCCESS "Installation verification completed"
+
+# ------------------------------------------------------------
+# SUMMARY
+# ------------------------------------------------------------
+
+END_TIME="$(date +%s)"
+DURATION=$((END_TIME - START_TIME))
+
+printf '\n'
+printf '%s%s' "$BOLD" "$GREEN"
+printf '============================================================\n'
+printf '               INSTALLATION COMPLETED\n'
+printf '============================================================\n'
+printf '%s' "$RESET"
+
+printf 'Project:       MedOrbits\n'
+printf 'Version:       %s\n' "$SCRIPT_VERSION"
+printf 'Node.js:       %s\n' "$NODE_VERSION"
+printf 'npm:           %s\n' "$NPM_VERSION"
+printf 'Duration:      %s seconds\n' "$DURATION"
+printf 'Lifecycle:     %s\n' "$([[ "$ALLOW_SCRIPTS" -eq 1 ]] && echo "Enabled" || echo "Disabled")"
+printf 'Security audit:%s\n' "$([[ "$SECURITY_AUDIT" -eq 1 ]] && echo " Requested" || echo " Not requested")"
+
+if [[ -d "$ROOT/$LOG_DIRECTORY" ]]; then
+    printf 'Log:           %s/%s\n' "$LOG_DIRECTORY" "$LOG_FILE"
+fi
+
+printf '\n'
+log SUCCESS "MedOrbits dependency installation finished"

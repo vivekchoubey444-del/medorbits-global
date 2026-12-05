@@ -1,192 +1,121 @@
 
 #!/usr/bin/env python3
-"""
-MEDORBITS AUTO BUILDER
-Unified repository generator, repair scaffold, and integration starter.
+“””
+MEDORBITS GLOBAL — AUTOMATED REPOSITORY BUILDER
+Version: 1.0.0
 
-Python: 3.10+
-Default: preserves existing files.
---overwrite: backs up and replaces generated/managed files.
---dry-run: previews changes without writing.
---install: runs npm install after generation.
-"""
+Python 3.10+
+Standard library only.
 
-from pathlib import Path
-from datetime import datetime
+Usage:
+    python MEDORBITS_AUTO_BUILDER.py
+    python MEDORBITS_AUTO_BUILDER.py —dry-run
+    python MEDORBITS_AUTO_BUILDER.py —build
+    python MEDORBITS_AUTO_BUILDER.py —build —force
+    python MEDORBITS_AUTO_BUILDER.py —build —validate
+
+Safety:
+    - Dry-run is the default.
+    - Existing files are preserved unless —force is supplied.
+    - Existing files are backed up before force replacement.
+    - Symlinks and paths outside the repository are rejected.
+    - No dependencies are installed.
+    - No database migrations are executed.
+    - No project scripts or Python files are executed.
+    - No Git operations, deployment, or network access.
+“””
+
+from __future__ import annotations
+
 import argparse
+import ast
+import hashlib
 import json
+import os
 import shutil
+import stat
 import subprocess
 import sys
-import os
+import tempfile
 
-VERSION = "2.0.0"
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
 
-EXCLUDED = {
-    ".git", "node_modules", ".venv", "venv",
-    "__pycache__", "dist", "build", "coverage"
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+VERSION = “1.0.0”
+
+SKIP_DIRS = {
+    “.git”,
+    “node_modules”,
+    “.venv”,
+    “venv”,
+    “__pycache__”,
+    “dist”,
+    “build”,
+    “coverage”,
+    “.next”,
+    “.nuxt”,
+    “.cache”,
+    “.medorbits-builder-backups”,
 }
 
-PAGES = [
-    "about", "services", "contact", "help-centre",
-    "request-guidance", "brochures", "sitemap",
-    "404", "offline"
-]
+SECRET_NAMES = {
+    “.env”,
+    “.env.local”,
+    “.env.production”,
+    “.env.development”,
+    “secrets.json”,
+    “credentials.json”,
+}
 
-EDUCATION = [
-    "courses", "colleges", "universities", "mbbs",
-    "bds", "bams", "study-abroad", "admissions",
-    "scholarships", "hostels", "entrance-exams"
-]
+TIMESTAMP = datetime.now(timezone.utc).strftime(
+    “%Y%m%dT%H%M%SZ”
+)
 
-CAREER = [
-    "jobs", "internships", "employers",
-    "recruitment", "resume-builder",
-    "interview-preparation", "career-guidance"
-]
-
-ACCOUNT = [
-    "login", "register", "forgot-password",
-    "profile", "dashboard", "applications",
-    "documents", "notifications"
-]
-
-ADMIN = [
-    "dashboard", "users", "applications",
-    "courses", "colleges", "jobs",
-    "documents", "audit-logs", "settings"
-]
-
-LEGAL = [
-    "privacy-policy", "terms", "refund-policy",
-    "disclaimer", "cookie-policy", "grievance"
-]
-
-DATA_FILES = [
-    "countries", "courses", "colleges", "universities",
-    "scholarships", "hostels", "fees",
-    "admission-process", "entrance-exams",
-    "documents", "career-options", "jobs",
-    "faqs", "news", "notifications",
-    "testimonials", "services"
-]
+# ============================================================
+# PROJECT STRUCTURE
+# ============================================================
 
 DIRECTORIES = [
-    ".github/workflows",
-    ".github/ISSUE_TEMPLATE",
-    "pages", "account", "education",
-    "career", "admin", "legal",
-    "assets/css", "assets/js", "assets/data",
-    "assets/images", "assets/icons", "assets/fonts",
-    "assets/documents/admission-guides",
-    "assets/documents/career-resources",
-    "assets/documents/checklists",
-    "assets/documents/fee-guides",
-    "assets/documents/study-abroad",
-    "public", "database/migrations",
-    "database/seeds", "database/fixtures",
-    "storage/private", "storage/temp", "storage/logs",
-    "src/config", "src/routes",
-    "src/controllers", "src/middleware",
-    "src/services", "src/models",
-    "src/repositories", "src/validators",
-    "src/policies", "src/utils",
-    "src/integrations", "src/templates",
-    "src/workers", "src/jobs",
-    "infrastructure/backup",
-    "infrastructure/monitoring",
-    "infrastructure/deployment",
-    "scripts", "tests/unit", "tests/integration",
-    "tests/api", "tests/security",
-    "tests/fixtures", "docs/api",
-    "docs/architecture", "docs/database",
-    "docs/deployment", "docs/security",
-    "java/src/main/java/in/medorbits/core",
-    "java/src/test/java/in/medorbits/core"
+    “config”,
+    “database”,
+    “database/postgresql”,
+    “database/postgresql/migrations”,
+    “docs”,
+    “reports”,
+    “scripts”,
+    “tests”,
+    “tests/python”,
+    “tests/javascript”,
+    “tools”,
+    “tools/validators”,
+    “tools/maintenance”,
+    “public”,
+    “public/assets”,
+    “public/assets/css”,
+    “public/assets/js”,
+    “public/assets/images”,
+    “api”,
+    “api/routes”,
+    “api/controllers”,
+    “api/middleware”,
+    “api/services”,
+    “api/validators”,
+    “api/config”,
 ]
 
-def json_text(value):
-    return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+# ============================================================
+# STARTER FILES
+# ============================================================
 
+STARTER_FILES: dict[str, str] = {
 
-def build_files():
-    files = {}
-
-    files["package.json"] = json_text({
-        "name": "medorbits",
-        "version": "2.0.0",
-        "private": True,
-        "description": "MedOrbits education, admissions, career and recruitment platform",
-        "engines": {"node": ">=20"},
-        "main": "server.js",
-        "scripts": {
-            "start": "node server.js",
-            "dev": "node --watch server.js",
-            "test": "node --test",
-            "check": "node --check server.js",
-            "security": "npm audit",
-            "format": "prettier --write ."
-        },
-        "dependencies": {
-            "cors": "^2.8.5",
-            "dotenv": "^16.4.7",
-            "express": "^4.21.2",
-            "express-rate-limit": "^7.5.0",
-            "helmet": "^8.0.0",
-            "mysql2": "^3.12.0"
-        },
-        "devDependencies": {
-            "prettier": "^3.4.2"
-        }
-    })
-
-    files[".nvmrc"] = "20\n"
-
-    files[".gitignore"] = """
-node_modules/
-.env
-.env.*
-!.env.example
-storage/private/*
-storage/temp/*
-storage/logs/*
-!storage/private/.gitkeep
-!storage/temp/.gitkeep
-!storage/logs/.gitkeep
-coverage/
-dist/
-build/
-*.log
-.DS_Store
-.idea/
-.vscode/
-"""
-
-    files[".dockerignore"] = """
-.git
-node_modules
-.env
-storage/private
-storage/logs
-coverage
-"""
-
-    files[".env.example"] = """
-NODE_ENV=development
-PORT=3000
-APP_NAME=MedOrbits
-APP_URL=http://localhost:3000
-CORS_ORIGIN=http://localhost:3000
-
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_NAME=medorbits
-DB_USER=medorbits_app
-DB_PASSWORD=CHANGE_ME
-DB_CONNECTION_LIMIT=10
-"""
-
-    files[".editorconfig"] = """
+    “.editorconfig”: r”””
 root = true
 
 [*]
@@ -198,881 +127,1158 @@ indent_size = 2
 
 [*.py]
 indent_size = 4
-"""
-
-    files[".prettierrc.json"] = json_text({
-        "semi": True,
-        "singleQuote": True,
-        "trailingComma": "all",
-        "printWidth": 100
-    })
-
-    files["server.js"] = """
-'use strict';
-
-require('dotenv').config();
-
-const app = require('./src/app');
-
-const PORT = Number(process.env.PORT || 3000);
-
-const server = app.listen(PORT, () => {
-  console.log(`MedOrbits running on port ${PORT}`);
-});
-
-function shutdown(signal) {
-  console.log(`${signal} received. Shutting down.`);
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(1), 10000).unref();
-}
-
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
-"""
-
-    files["src/app.js"] = """
-'use strict';
-
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const rateLimit = require('express-rate-limit');
-const path = require('node:path');
-
-const healthRoutes = require('./routes/health.routes');
-
-const app = express();
-
-app.disable('x-powered-by');
-app.use(helmet());
-
-const allowedOrigins = (process.env.CORS_ORIGIN || '')
-  .split(',')
-  .map(value => value.trim())
-  .filter(Boolean);
-
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.length === 0 ||
-        allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error('Origin not allowed'));
-  }
-}));
-
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: false, limit: '1mb' }));
-
-app.use('/api', rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 200,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false
-}));
-
-app.use('/api/health', healthRoutes);
-
-app.use(express.static(path.join(__dirname, '..', 'public')));
-
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    error: 'Resource not found'
-  });
-});
-
-app.use((err, req, res, next) => {
-  console.error(err.message);
-  res.status(err.status || 500).json({
-    success: false,
-    error: process.env.NODE_ENV === 'production'
-      ? 'Internal server error'
-      : err.message
-  });
-});
-
-module.exports = app;
-"""
-
-    files["src/routes/health.routes.js"] = """
-'use strict';
-
-const router = require('express').Router();
-
-router.get('/', (req, res) => {
-  res.json({
-    success: true,
-    application: 'MedOrbits',
-    status: 'operational',
-    timestamp: new Date().toISOString()
-  });
-});
-
-module.exports = router;
-"""
-
-    files["src/config/database.js"] = """
-'use strict';
-
-const mysql = require('mysql2/promise');
-
-let pool;
-
-function getPool() {
-  if (!pool) {
-    pool = mysql.createPool({
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT || 3306),
-      database: process.env.DB_NAME,
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      waitForConnections: true,
-      connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
-      charset: 'utf8mb4'
-    });
-  }
-  return pool;
-}
-
-async function checkDatabase() {
-  const connection = await getPool().getConnection();
-  try {
-    await connection.ping();
-  } finally {
-    connection.release();
-  }
-}
-
-async function closeDatabase() {
-  if (pool) {
-    await pool.end();
-    pool = null;
-  }
-}
-
-module.exports = { getPool, checkDatabase, closeDatabase };
-"""
-
-    files["src/controllers/base.controller.js"] = """
-'use strict';
-
-function health(req, res) {
-  res.json({ success: true });
-}
-
-module.exports = { health };
-"""
-
-    files["src/services/base.service.js"] = """
-'use strict';
-
-// Put business rules here. Keep HTTP request/response handling in controllers.
-
-async function exampleService() {
-  return { status: 'ready' };
-}
-
-module.exports = { exampleService };
-"""
-
-    files["src/repositories/base.repository.js"] = """
-'use strict';
-
-const { getPool } = require('../config/database');
-
-// Parameterized SQL only. Never concatenate user input into SQL statements.
-async function selectOne(sql, parameters = []) {
-  const [rows] = await getPool().execute(sql, parameters);
-  return rows[0] || null;
-}
-
-module.exports = { selectOne };
-"""
-
-    files["src/middleware/not-found.js"] = """
-'use strict';
-
-module.exports = function notFound(req, res) {
-  res.status(404).json({
-    success: false,
-    error: 'Endpoint not found'
-  });
-};
-"""
-
-    files["src/validators/common.js"] = """
-'use strict';
-
-function requiredString(value, fieldName) {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new TypeError(`${fieldName} is required`);
-  }
-  return value.trim();
-}
-
-module.exports = { requiredString };
-"""
-
-    files["src/policies/authorization.js"] = """
-'use strict';
-
-// Replace with verified session/token-based authorization.
-// Never trust role or user IDs supplied directly by the browser.
-
-function denyByDefault(req, res) {
-  return res.status(403).json({
-    success: false,
-    error: 'Authorization policy is not configured'
-  });
-}
-
-module.exports = { denyByDefault };
-"""
-
-    files["src/utils/logger.js"] = """
-'use strict';
-
-function info(message, metadata = {}) {
-  console.log(JSON.stringify({
-    level: 'info',
-    message,
-    timestamp: new Date().toISOString(),
-    ...metadata
-  }));
-}
-
-function error(message) {
-  console.error(JSON.stringify({
-    level: 'error',
-    message,
-    timestamp: new Date().toISOString()
-  }));
-}
-
-module.exports = { info, error };
-"""
-
-    files["assets/css/design-system.css"] = """
-:root {
-  color-scheme: light;
-  --mo-burgundy: #40172b;
-  --mo-burgundy-dark: #24101f;
-  --mo-champagne: #d8bd8a;
-  --mo-cream: #f4eee7;
-  --mo-sand: #e9dfd2;
-  --mo-sage: #dce5dc;
-  --mo-ink: #28232a;
-  --mo-muted: #716975;
-  --mo-border: rgba(64, 23, 43, .14);
-  --mo-radius: 18px;
-  --mo-shadow: 0 12px 36px rgba(36, 16, 31, .09);
-  font-family: Inter, system-ui, sans-serif;
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  color: var(--mo-ink);
-  background: linear-gradient(135deg, var(--mo-cream), var(--mo-sand));
-  line-height: 1.6;
-}
-
-a { color: var(--mo-burgundy); }
-
-button, input, select, textarea {
-  font: inherit;
-}
-
-.container {
-  width: min(1160px, calc(100% - 32px));
-  margin-inline: auto;
-}
-
-.site-header {
-  background: var(--mo-burgundy-dark);
-  color: #fff3e6;
-  padding: 18px 0;
-}
-
-.brand {
-  color: var(--mo-champagne);
-  font-weight: 800;
-  letter-spacing: .08em;
-}
-
-.card {
-  padding: 24px;
-  border: 1px solid var(--mo-border);
-  border-radius: var(--mo-radius);
-  background: #f1e9e1;
-  box-shadow: var(--mo-shadow);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 20px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--mo-burgundy);
-  color: white;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-:focus-visible {
-  outline: 3px solid var(--mo-champagne);
-  outline-offset: 3px;
-}
-
-@media (max-width: 700px) {
-  .container { width: min(100% - 24px, 1160px); }
-  .card { padding: 18px; }
-}
-"""
-
-    files["assets/js/app.js"] = """
-'use strict';
-
-document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('[data-current-year]').forEach(element => {
-    element.textContent = String(new Date().getFullYear());
-  });
-});
-"""
-
-    files["assets/js/api.js"] = """
-'use strict';
-
-const API_BASE = '/api';
-
-async function apiRequest(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers
-    }
-  });
-
-  const payload = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(payload.error || `HTTP ${response.status}`);
-  }
-
-  return payload;
-}
-
-window.MedOrbitsAPI = { apiRequest };
-"""
-
-    files["index.html"] = html_page(
-        "MedOrbits",
-        "Education, admissions, careers and recruitment guidance."
-    )
-
-    for folder, names in [
-        ("pages", PAGES),
-        ("education", EDUCATION),
-        ("career", CAREER),
-        ("account", ACCOUNT),
-        ("admin", ADMIN),
-        ("legal", LEGAL)
-    ]:
-        for name in names:
-            files[f"{folder}/{name}.html"] = html_page(
-                name.replace("-", " ").title(),
-                f"MedOrbits {name.replace('-', ' ')} information and services."
-            )
-
-    for name in DATA_FILES:
-        files[f"assets/data/{name}.json"] = json_text({
-            "version": "1.0.0",
-            "updatedAt": None,
-            "source": None,
-            "items": []
-        })
-
-    files["assets/data/schema.json"] = json_text({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://medorbits.in/schemas/catalog.schema.json",
-        "title": "MedOrbits Catalogue",
-        "type": "object",
-        "required": ["version", "items"],
-        "properties": {
-            "version": {"type": "string"},
-            "updatedAt": {"type": ["string", "null"], "format": "date-time"},
-            "source": {"type": ["string", "null"]},
-            "items": {"type": "array", "items": {"type": "object"}}
-        },
-        "additionalProperties": False
-    })
-
-    files["database/schema.sql"] = """
-CREATE DATABASE IF NOT EXISTS medorbits
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE medorbits;
-
-CREATE TABLE IF NOT EXISTS users (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  email VARCHAR(254) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,
-  status ENUM('pending','active','suspended') NOT NULL DEFAULT 'pending',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-    ON UPDATE CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS courses (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  slug VARCHAR(160) NOT NULL UNIQUE,
-  title VARCHAR(255) NOT NULL,
-  category VARCHAR(100),
-  description TEXT,
-  status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS applications (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id BIGINT UNSIGNED NOT NULL,
-  reference_code VARCHAR(64) NOT NULL UNIQUE,
-  application_type VARCHAR(100) NOT NULL,
-  status ENUM('draft','submitted','under_review','approved','rejected')
-    NOT NULL DEFAULT 'draft',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_applications_user
-    FOREIGN KEY (user_id) REFERENCES users(id)
-);
-
-CREATE TABLE IF NOT EXISTS audit_logs (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  actor_user_id BIGINT UNSIGNED NULL,
-  action VARCHAR(120) NOT NULL,
-  resource_type VARCHAR(120),
-  resource_id VARCHAR(120),
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_audit_created (created_at),
-  CONSTRAINT fk_audit_actor
-    FOREIGN KEY (actor_user_id) REFERENCES users(id)
-);
-"""
-
-    files["java/pom.xml"] = """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
- xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
- xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
- https://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>in.medorbits</groupId>
-  <artifactId>medorbits-core</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <maven.compiler.release>17</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-  </properties>
-</project>
-"""
-
-    files["java/src/main/java/in/medorbits/core/PlatformInfo.java"] = """
-package in.medorbits.core;
-
-public final class PlatformInfo {
-    private PlatformInfo() {}
-
-    public static String applicationName() {
-        return "MedOrbits";
-    }
-
-    public static String version() {
-        return "1.0.0";
-    }
-
-    public static void main(String[] args) {
-        System.out.println(applicationName() + " " + version());
-    }
-}
-"""
-
-    files["public/robots.txt"] = """
-User-agent: *
-Allow: /
-Disallow: /admin/
-Disallow: /account/
-"""
-
-    files["public/manifest.json"] = json_text({
-        "name": "MedOrbits",
-        "short_name": "MedOrbits",
-        "start_url": "/",
-        "display": "standalone",
-        "background_color": "#f4eee7",
-        "theme_color": "#40172b"
-    })
-
-    files["public/security.txt"] = """
-Contact: mailto:security@medorbits.in
-Preferred-Languages: en, hi
-"""
-
-    files["README.md"] = """
-# MedOrbits
-
-Education · Admissions · Careers · Recruitment
-
-## Technology
-
-- Frontend: HTML, CSS and JavaScript
-- Backend: Node.js and Express
-- Database: MySQL
-- Additional module: Java 17
-- Public data: JSON with JSON Schema
-- Automation: GitHub Actions
-
-## Setup
-
-1. Install Node.js 20 or later.
-2. Copy `.env.example` to `.env`.
-3. Configure database credentials.
-4. Create the MySQL database and apply `database/schema.sql`.
-5. Run `npm install`.
-6. Run `npm start`.
-
-## API
-
-Health endpoint: `/api/health`
+
+[*.md]
+trim_trailing_whitespace = false
+“””.lstrip(),
+
+    “.gitignore”: r”””
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets.json
+credentials.json
+*.pem
+*.key
+
+# Build output
+dist/
+build/
+coverage/
+.next/
+.nuxt/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Backups and reports
+.medorbits-builder-backups/
+.repository-repair-backups/
+.repair-backups/
+
+# Operating system
+.DS_Store
+Thumbs.db
+“””.lstrip(),
+
+    “config/README.md”: r”””
+# Configuration
+
+Keep non-secret application configuration in this directory.
+
+Rules:
+- Never commit credentials or API keys.
+- Read secrets from environment variables.
+- Validate required configuration during application startup.
+- Do not duplicate database configuration across services without a documented reason.
+“””.lstrip(),
+
+    “docs/BUILD-STATUS.md”: r”””
+# MedOrbits Build Status
+
+This file is generated by the repository builder.
+
+A generated scaffold does not imply that a feature is implemented.
+
+## Status definitions
+
+| Status | Meaning |
+|—|—|
+| Scaffolded | File or directory exists |
+| Integrated | Connected to application code |
+| Validated | Static checks passed |
+| Tested | Relevant tests passed |
+| Production-ready | Security and operational review completed |
+| Blocked | Outstanding issue prevents acceptance |
+
+## Architecture policy
+
+- Verify the actual application entry points before changing startup configuration.
+- PostgreSQL is the intended canonical database.
+- Do not activate legacy database implementations without an approved migration plan.
+- Payment operations must be server-authoritative.
+- Authentication and document access must be protected by server-side authorization.
+“””.lstrip(),
+
+    “docs/SECURITY-BASELINE.md”: r”””
+# MedOrbits Security Baseline
+
+## Secrets
+
+- Keep `.env` and production credentials out of Git.
+- Rotate credentials if they have been exposed.
+- Use environment variables or a managed secret store.
+- Never print credentials in logs or reports.
+
+## Application
+
+- Validate and normalize user input.
+- Enforce server-side authorization.
+- Apply rate limits to authentication and sensitive endpoints.
+- Restrict document uploads by type, size, and content.
+- Store uploaded documents outside public web directories.
+- Verify payment signatures and webhook authenticity.
+- Never trust client-supplied prices or payment status.
+
+## Database
+
+- Use parameterized queries.
+- Apply least-privilege database accounts.
+- Back up before schema migrations.
+- Test migrations against a non-production database first.
+
+## Deployment
+
+- Use HTTPS.
+- Configure secure cookies.
+- Restrict CORS to approved origins.
+- Keep production secrets outside the repository.
+- Review dependencies and lockfiles before release.
+
+This document is a baseline, not a security certification.
+“””.lstrip(),
+
+    “reports/README.md”: r”””
+# Reports
+
+Generated audit and build reports belong here.
+
+Do not put credentials, private student documents, or personal records in reports.
+“””.lstrip(),
+
+    “scripts/README.md”: r”””
+# Scripts
+
+Place reviewed maintenance and validation scripts here.
+
+Every script should document:
+- Purpose
+- Required runtime
+- Files it can modify
+- Whether it accesses external systems
+- Safe execution instructions
+“””.lstrip(),
+
+    “tests/README.md”: r”””
+# Tests
+
+Organize tests by application component.
+
+Recommended coverage:
+- Authentication and authorization
+- API validation
+- Database access
+- Payment verification
+- Document access controls
+- Frontend critical flows
+
+Do not treat a test directory scaffold as evidence that tests have passed.
+“””.lstrip(),
+
+    “tools/README.md”: r”””
+# Repository Tools
+
+Place repository inspection and maintenance utilities here.
+
+Prefer:
+- Read-only checks by default
+- Explicit allowlists for modifications
+- Backups before editing
+- Structured reports
+- No automatic deployment
+“””.lstrip(),
+
+    “database/README.md”: r”””
+# Database
+
+PostgreSQL is the intended canonical application database.
+
+Before adding migrations:
+1. Inspect the active database adapter.
+2. Confirm the current schema.
+3. Back up the target database.
+4. Review migration SQL.
+5. Test on a non-production database.
+
+This builder does not create tables or execute migrations.
+“””.lstrip(),
+
+    “api/README.md”: r”””
+# API
+
+This directory is reserved for API application code.
+
+Before implementing or connecting routes:
+- Confirm the actual API runtime and module type.
+- Confirm authentication middleware.
+- Confirm database adapter.
+- Confirm error handling and validation conventions.
+- Avoid duplicate gateway and API route implementations.
+
+This scaffold does not create or activate an API server.
+“””.lstrip(),
+
+    “public/README.md”: r”””
+# Public Assets
+
+Only files intended for public access should be placed here.
+
+Never place authentication records, private student documents,
+payment credentials, or administrative exports in public directories.
+“””.lstrip(),
+
+    “tests/python/test_builder_smoke.py”: r’’’
+“””Smoke tests for the repository builder’s safe utility functions.”””
+
+import hashlib
+import json
+import unittest
+
+
+class BuilderSmokeTests(unittest.TestCase):
+
+    def test_sha256_is_deterministic(self):
+        first = hashlib.sha256(b”medorbits”).hexdigest()
+        second = hashlib.sha256(b”medorbits”).hexdigest()
+        self.assertEqual(first, second)
+
+    def test_json_round_trip(self):
+        payload = {
+            “project”: “MedOrbits”,
+            “version”: “1.0.0”,
+        }
+        self.assertEqual(
+            json.loads(json.dumps(payload)),
+            payload,
+        )
+
+
+if __name__ == “__main__”:
+    unittest.main()
+‘’’.lstrip(),
+
+    “tests/javascript/README.md”: r”””
+# JavaScript Tests
+
+Add tests using the project’s existing test framework.
+
+Do not introduce a second test framework without reviewing package.json.
+“””.lstrip(),
+
+    “README-BUILDER.md”: r”””
+# MedOrbits Repository Builder
+
+This file describes the conservative repository scaffold builder.
+
+## Run
+
+```bash
+python MEDORBITS_AUTO_BUILDER.py —dry-run
+python MEDORBITS_AUTO_BUILDER.py —build
+python MEDORBITS_AUTO_BUILDER.py —build —validate
+```
+
+## Force replacement
+
+```bash
+python MEDORBITS_AUTO_BUILDER.py —build —force
+```
+
+Force replacement backs up existing managed files before replacing them.
 
 ## Important
 
-The generated project is a starter implementation. Authentication,
-payments, private document workflows, authorization, email delivery,
-and production integrations must be implemented and tested before use.
-
-Never commit `.env`, private applicant documents, passwords, or API keys.
-"""
-
-    files["docs/ARCHITECTURE.md"] = """
-# Architecture
-
-Browser → HTML/CSS/JavaScript → Express API → Controllers
-→ Services → Repositories → MySQL.
-
-Public catalogues are stored in assets/data.
-Private user documents belong in protected storage, never public assets.
-
-Java is scaffolded as a separate module and is not automatically
-connected to the Node.js application.
-"""
-
-    files["SECURITY.md"] = """
-# Security policy
-
-- Never commit secrets or real environment files.
-- Use parameterized database queries.
-- Require server-side authentication and authorization for private records.
-- Verify payment webhooks before processing payments.
-- Validate file type, size and ownership on uploads.
-- Keep private applicant documents outside the public web root.
-- Review dependency audit results before deployment.
-- Do not deploy scaffolded authentication or payment placeholders as production features.
-"""
-
-    files[".github/workflows/ci.yml"] = """
-name: MedOrbits CI
-
-on:
-  push:
-  pull_request:
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm install --ignore-scripts
-      - run: npm run check
-      - run: npm test
-"""
-
-    files["Dockerfile"] = """
-FROM node:20-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install --omit=dev
-COPY . .
-ENV NODE_ENV=production
-EXPOSE 3000
-CMD ["node", "server.js"]
-"""
-
-    files["docker-compose.yml"] = """
-services:
-  app:
-    build: .
-    ports:
-      - "3000:3000"
-    env_file:
-      - .env
-    depends_on:
-      - db
-
-  db:
-    image: mysql:8.4
-    restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: ${DB_NAME:-medorbits}
-      MYSQL_USER: ${DB_USER:-medorbits_app}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
-    volumes:
-      - medorbits_mysql:/var/lib/mysql
-
-volumes:
-  medorbits_mysql:
-"""
-
-    files["tests/unit/project.test.js"] = """
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-
-test('MedOrbits application identity is defined', () => {
-  assert.equal(typeof process.env.NODE_ENV, 'string');
-});
-"""
-
-    files[".gitkeep"] = ""
-
-    return files
+The builder creates missing scaffold files and directories. It does not
+implement the complete application, connect services, run migrations,
+install dependencies, or deploy the project.
+“””.lstrip(),
+}
 
 
-def html_page(title, description):
-    safe_title = title.replace("&", "&amp;").replace("<", "&lt;")
-    safe_description = description.replace("&", "&amp;").replace("<", "&lt;")
+# ============================================================
+# STATE
+# ============================================================
 
-    return f"""<!doctype html>
-<html lang="en-IN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="{safe_description}">
-  <meta name="theme-color" content="#24101f">
-  <title>{safe_title} | MedOrbits</title>
-  <link rel="stylesheet" href="/assets/css/design-system.css">
-  <script defer src="/assets/js/app.js"></script>
-</head>
-<body>
-  <header class="site-header">
-    <div class="container">
-      <a class="brand" href="/">MEDORBITS</a>
-    </div>
-  </header>
-  <main class="container" style="padding-block:48px">
-    <section class="card">
-      <p class="brand">MEDORBITS · EDUCATION · CAREERS</p>
-      <h1>{safe_title}</h1>
-      <p>{safe_description}</p>
-      <a class="button" href="/">Explore MedOrbits</a>
-    </section>
-  </main>
-  <footer class="container" style="padding-block:24px">
-    <small>© <span data-current-year></span> MedOrbits</small>
-  </footer>
-</body>
-</html>
-"""
+ROOT = Path(__file__).resolve().parent
+
+BACKUP_ROOT = ROOT / “.medorbits-builder-backups” / TIMESTAMP
+
+REPORT: dict[str, Any] = {
+    “project”: “MedOrbits”,
+    “builder_version”: VERSION,
+    “timestamp_utc”: datetime.now(timezone.utc).isoformat(),
+    “root”: str(ROOT),
+    “mode”: “dry-run”,
+    “directories_created”: [],
+    “files_created”: [],
+    “files_replaced”: [],
+    “files_preserved”: [],
+    “backups”: [],
+    “warnings”: [],
+    “errors”: [],
+    “validation”: {},
+}
 
 
-def safe_destination(root, relative):
-    path = (root / relative).resolve()
+# ============================================================
+# UTILITIES
+# ============================================================
 
-    if path != root and root not in path.parents:
-        raise ValueError(f"Unsafe path: {relative}")
-
-    return path
-
-
-def backup_file(root, source, backup_root):
-    relative = source.relative_to(root)
-    destination = backup_root / relative
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
+def log(level: str, message: str) -> None:
+    print(f”[{level}] {message}”)
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Build and expand the MedOrbits repository."
-    )
+def relative(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
 
-    parser.add_argument(
-        "--root",
-        default=str(Path(__file__).resolve().parent),
-        help="Repository root directory"
-    )
 
-    parser.add_argument(
-        "--overwrite",
-        action="store_true",
-        help="Back up and replace generated files"
-    )
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
 
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview without writing files"
-    )
+    with path.open(“rb”) as stream:
+        for chunk in iter(
+            lambda: stream.read(1024 * 1024),
+            b””,
+        ):
+            digest.update(chunk)
 
-    parser.add_argument(
-        "--install",
-        action="store_true",
-        help="Run npm install after generating files"
-    )
+    return digest.hexdigest()
 
-    args = parser.parse_args()
 
-    root = Path(args.root).expanduser().resolve()
-    root.mkdir(parents=True, exist_ok=True)
+def is_inside_root(path: Path) -> bool:
+    try:
+        path.resolve(strict=False).relative_to(ROOT)
+        return True
+    except (ValueError, OSError, RuntimeError):
+        return False
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    backup_root = root / "ROOT_BACKUPS" / timestamp
 
-    generated = build_files()
-    for data_name in DATA_FILES:
-        generated[f"assets/data/{data_name}.schema.json"] = json_text({
-            "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "title": f"{data_name.title()} catalogue",
-            "type": "object",
-            "required": ["version", "items"],
-            "properties": {
-                "version": {"type": "string"},
-                "updatedAt": {"type": ["string", "null"]},
-                "source": {"type": ["string", "null"]},
-                "items": {"type": "array", "items": {"type": "object"}}
-            }
-        })
+def has_symlink_component(path: Path) -> bool:
 
-    created = []
-    skipped = []
-    replaced = []
-    errors = []
+    try:
+        parts = path.relative_to(ROOT).parts
+    except ValueError:
+        return True
 
-    print("\nMEDORBITS AUTO BUILDER", VERSION)
-    print("ROOT:", root)
-    print("MODE:", "DRY RUN" if args.dry_run else
-          "OVERWRITE WITH BACKUP" if args.overwrite else "SAFE CREATE")
-    print("-" * 55)
+    current = ROOT
 
-    for directory in DIRECTORIES:
-        try:
-            destination = safe_destination(root, directory)
+    for part in parts:
+        current = current / part
 
-            if args.dry_run:
-                continue
+        if current.is_symlink():
+            return True
 
-            destination.mkdir(parents=True, exist_ok=True)
+    return False
 
-        except Exception as exc:
-            errors.append(f"Directory {directory}: {exc}")
 
-    for relative, content in generated.items():
-        try:
-            destination = safe_destination(root, relative)
+def safe_target(relative_path: str) -> Path:
 
-            if destination.exists():
-                if not args.overwrite:
-                    skipped.append(relative)
-                    continue
+    candidate = Path(relative_path)
 
-                if destination.is_symlink():
-                    errors.append(f"Refusing to overwrite symlink: {relative}")
-                    continue
-
-                if args.dry_run:
-                    replaced.append(relative)
-                    continue
-
-                backup_file(root, destination, backup_root)
-                replaced.append(relative)
-
-            elif args.dry_run:
-                created.append(relative)
-                continue
-            else:
-                created.append(relative)
-
-            if not args.dry_run:
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_text(content, encoding="utf-8")
-
-        except Exception as exc:
-            errors.append(f"File {relative}: {exc}")
-
-    if not args.dry_run:
-        for directory in [
-            "storage/private", "storage/temp", "storage/logs"
-        ]:
-            (root / directory / ".gitkeep").touch(exist_ok=True)
-
-        report = {
-            "builder_version": VERSION,
-            "generated_at": datetime.now().isoformat(),
-            "root": str(root),
-            "created": created,
-            "replaced": replaced,
-            "skipped": skipped,
-            "errors": errors
-        }
-
-        report_path = root / "ROOT_BUILD_REPORT.json"
-        report_path.write_text(
-            json.dumps(report, indent=2),
-            encoding="utf-8"
+    if candidate.is_absolute():
+        raise ValueError(
+            f”Absolute paths are not allowed: {relative_path}”
         )
 
-        if args.overwrite and replaced:
-            print("Backups:", backup_root)
+    if any(part in {“..”, “.”} for part in candidate.parts):
+        raise ValueError(
+            f”Unsafe relative path: {relative_path}”
+        )
 
-    print("\nBUILD SUMMARY")
-    print("Created:", len(created))
-    print("Replaced:", len(replaced))
-    print("Preserved:", len(skipped))
-    print("Errors:", len(errors))
+    target = ROOT / candidate
 
-    if errors:
-        print("\nERROR DETAILS")
-        for error in errors:
-            print("-", error)
+    if not is_inside_root(target):
+        raise ValueError(
+            f”Path escapes repository: {relative_path}”
+        )
 
-    if args.install and not args.dry_run:
-        if not (root / "package.json").exists():
-            print("Cannot install: package.json missing.")
-        else:
-            print("\nRunning npm install...")
-            result = subprocess.run(
-                ["npm", "install"],
-                cwd=root,
-                check=False
+    if has_symlink_component(target):
+        raise ValueError(
+            f”Path contains a symlink: {relative_path}”
+        )
+
+    if target.name in SECRET_NAMES:
+        raise ValueError(
+            f”Refusing to manage secret file: {relative_path}”
+        )
+
+    if target.name.startswith(“.env”) and target.name != “.env.example”:
+        raise ValueError(
+            f”Refusing to manage environment file: {relative_path}”
+        )
+
+    return target
+
+
+# ============================================================
+# BACKUPS
+# ============================================================
+
+def backup_existing_file(path: Path) -> Path:
+
+    if not path.is_file() or path.is_symlink():
+        raise ValueError(
+            f”Refusing to back up non-regular file: {path}”
+        )
+
+    if not is_inside_root(path):
+        raise ValueError(
+            “Backup source is outside repository.”
+        )
+
+    destination = (
+        BACKUP_ROOT
+        / path.relative_to(ROOT)
+    )
+
+    destination.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(
+            f”Backup already exists: {destination}”
+        )
+
+    shutil.copy2(
+        path,
+        destination,
+        follow_symlinks=False,
+    )
+
+    if sha256_file(path) != sha256_file(destination):
+        raise OSError(
+            f”Backup verification failed: {path}”
+        )
+
+    REPORT[“backups”].append({
+        “file”: relative(path),
+        “backup”: relative(destination),
+        “sha256”: sha256_file(destination),
+    })
+
+    return destination
+
+
+# ============================================================
+# ATOMIC WRITES
+# ============================================================
+
+def atomic_write(
+    target: Path,
+    content: str,
+    mode: int = 0o644,
+) -> None:
+
+    if not is_inside_root(target):
+        raise ValueError(
+            “Write target is outside repository.”
+        )
+
+    if has_symlink_component(target):
+        raise ValueError(
+            “Write target contains a symlink.”
+        )
+
+    target.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    temporary: Path | None = None
+
+    try:
+
+        with tempfile.NamedTemporaryFile(
+            mode=“w”,
+            encoding=“utf-8”,
+            newline=“”,
+            dir=target.parent,
+            prefix=f”.{target.name}.builder-“,
+            suffix=“.tmp”,
+            delete=False,
+        ) as stream:
+
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+            temporary = Path(stream.name)
+
+        os.chmod(
+            temporary,
+            mode,
+        )
+
+        if target.is_symlink():
+            raise ValueError(
+                “Target became a symlink before replacement.”
             )
+
+        os.replace(
+            temporary,
+            target,
+        )
+
+        temporary = None
+
+    finally:
+
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+# ============================================================
+# DIRECTORY CREATION
+# ============================================================
+
+def build_directories(apply: bool) -> None:
+
+    for relative_path in DIRECTORIES:
+
+        try:
+            target = safe_target(relative_path)
+        except ValueError as error:
+
+            REPORT[“errors”].append(str(error))
+            log(“ERROR”, str(error))
+            continue
+
+        if target.exists():
+
+            if not target.is_dir():
+                message = (
+                    f”Directory path is occupied by a file: {relative_path}”
+                )
+                REPORT[“errors”].append(message)
+                log(“ERROR”, message)
+
+            continue
+
+        if not apply:
+
+            log(
+                “PLAN”,
+                f”Create directory: {relative_path}”,
+            )
+            continue
+
+        try:
+
+            target.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            REPORT[“directories_created”].append(
+                relative_path
+            )
+
+            log(
+                “CREATED”,
+                f”Directory: {relative_path}”,
+            )
+
+        except OSError as error:
+
+            REPORT[“errors”].append(
+                f”{relative_path}: {error}”
+            )
+
+            log(
+                “ERROR”,
+                f”{relative_path}: {error}”,
+            )
+
+
+# ============================================================
+# FILE CREATION
+# ============================================================
+
+def build_files(
+    apply: bool,
+    force: bool,
+) -> None:
+
+    for relative_path, content in STARTER_FILES.items():
+
+        try:
+            target = safe_target(relative_path)
+        except ValueError as error:
+
+            REPORT[“errors”].append(str(error))
+            log(“ERROR”, str(error))
+            continue
+
+        if target.exists():
+
+            if not target.is_file():
+
+                message = (
+                    f”Target exists but is not a regular file: {relative_path}”
+                )
+
+                REPORT[“errors”].append(message)
+                log(“ERROR”, message)
+                continue
+
+            if not force:
+
+                REPORT[“files_preserved”].append(
+                    relative_path
+                )
+
+                log(
+                    “KEEP”,
+                    f”Existing file preserved: {relative_path}”,
+                )
+
+                continue
+
+        if not apply:
+
+            log(
+                “PLAN”,
+                (
+                    f”Replace file: {relative_path}”
+                    if target.exists()
+                    else f”Create file: {relative_path}”
+                ),
+            )
+
+            continue
+
+        try:
+
+            if target.exists():
+                backup_existing_file(target)
+
+            original_mode = (
+                stat.S_IMODE(target.stat().st_mode)
+                if target.exists()
+                else 0o644
+            )
+
+            atomic_write(
+                target,
+                content,
+                mode=original_mode,
+            )
+
+            digest = sha256_file(target)
+
+            if target.exists() and relative_path in {
+                item[“file”]
+                for item in REPORT[“backups”]
+            }:
+                REPORT[“files_replaced”].append({
+                    “file”: relative_path,
+                    “sha256”: digest,
+                })
+            else:
+                REPORT[“files_created”].append({
+                    “file”: relative_path,
+                    “sha256”: digest,
+                })
+
+            log(
+                “BUILT”,
+                relative_path,
+            )
+
+        except Exception as error:
+
+            REPORT[“errors”].append(
+                f”{relative_path}: {error}”
+            )
+
+            log(
+                “ERROR”,
+                f”{relative_path}: {error}”,
+            )
+
+
+# ============================================================
+# VALIDATION
+# ============================================================
+
+def validate_python_files() -> dict[str, Any]:
+
+    files = [
+        path
+        for path in ROOT.rglob(“*.py”)
+        if is_inside_root(path)
+        and not has_symlink_component(path)
+        and not any(
+            part in SKIP_DIRS
+            for part in path.relative_to(ROOT).parts
+        )
+        and not path.is_symlink()
+    ]
+
+    invalid: list[dict[str, str]] = []
+
+    for path in files:
+
+        try:
+
+            source = path.read_text(
+                encoding=“utf-8-sig”,
+            )
+
+            ast.parse(
+                source,
+                filename=str(path),
+            )
+
+        except (SyntaxError, OSError, UnicodeError) as error:
+
+            invalid.append({
+                “file”: relative(path),
+                “error”: str(error),
+            })
+
+    return {
+        “files”: len(files),
+        “invalid”: invalid,
+        “status”: “pass” if not invalid else “fail”,
+    }
+
+
+def validate_json_files() -> dict[str, Any]:
+
+    files = [
+        path
+        for path in ROOT.rglob(“*.json”)
+        if is_inside_root(path)
+        and not has_symlink_component(path)
+        and not any(
+            part in SKIP_DIRS
+            for part in path.relative_to(ROOT).parts
+        )
+        and not path.is_symlink()
+        and path.name not in SECRET_NAMES
+        and not path.name.startswith(“.env”)
+    ]
+
+    invalid: list[dict[str, str]] = []
+
+    for path in files:
+
+        try:
+
+            json.loads(
+                path.read_text(
+                    encoding=“utf-8-sig”,
+                )
+            )
+
+        except (json.JSONDecodeError, OSError, UnicodeError) as error:
+
+            invalid.append({
+                “file”: relative(path),
+                “error”: str(error),
+            })
+
+    return {
+        “files”: len(files),
+        “invalid”: invalid,
+        “status”: “pass” if not invalid else “fail”,
+    }
+
+
+def validate_javascript_files() -> dict[str, Any]:
+
+    node = shutil.which(“node”)
+
+    if not node:
+
+        return {
+            “files”: 0,
+            “status”: “unavailable”,
+            “message”: “Node.js not installed.”,
+        }
+
+    files = []
+
+    for extension in (“.js”, “.mjs”, “.cjs”):
+
+        files.extend(
+            path
+            for path in ROOT.rglob(f”*{extension}”)
+            if is_inside_root(path)
+            and not has_symlink_component(path)
+            and not any(
+                part in SKIP_DIRS
+                for part in path.relative_to(ROOT).parts
+            )
+            and not path.is_symlink()
+        )
+
+    invalid: list[dict[str, str]] = []
+
+    for path in sorted(set(files)):
+
+        try:
+
+            result = subprocess.run(
+                [
+                    node,
+                    “—check”,
+                    str(path),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+
             if result.returncode:
-                print("npm install failed:", result.returncode)
 
-    print("\nBuild report: ROOT_BUILD_REPORT.json")
-    print("Next: inspect generated files, configure .env,")
-    print("install dependencies and run tests.")
+                invalid.append({
+                    “file”: relative(path),
+                    “error”: (
+                        result.stderr or result.stdout
+                    )[-3000:],
+                })
 
-    return 1 if errors else 0
+        except (OSError, subprocess.TimeoutExpired) as error:
+
+            invalid.append({
+                “file”: relative(path),
+                “error”: str(error),
+            })
+
+    return {
+        “files”: len(files),
+        “invalid”: invalid,
+        “status”: “pass” if not invalid else “fail”,
+    }
 
 
-if __name__ == "__main__":
+def validate_project() -> None:
+
+    REPORT[“validation”] = {
+        “python”: validate_python_files(),
+        “json”: validate_json_files(),
+        “javascript”: validate_javascript_files(),
+    }
+
+    for name, result in REPORT[“validation”].items():
+
+        log(
+            “VALIDATE”,
+            f”{name}: {result[‘status’]}”,
+        )
+
+        if result[“status”] == “fail”:
+
+            REPORT[“errors”].append(
+                f”{name} validation failed.”
+            )
+
+
+# ============================================================
+# REPORTS
+# ============================================================
+
+def save_report() -> None:
+
+    report_dir = safe_target(“.medorbits-builder-reports”)
+
+    report_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    REPORT[“completed_at”] = (
+        datetime.now(timezone.utc).isoformat()
+    )
+
+    json_path = report_dir / “build-report.json”
+
+    markdown_path = report_dir / “build-report.md”
+
+    json_path.write_text(
+        json.dumps(
+            REPORT,
+            indent=2,
+            ensure_ascii=False,
+        ) + “\n”,
+        encoding=“utf-8”,
+    )
+
+    lines = [
+        “# MedOrbits Automated Builder Report”,
+        “”,
+        f”- Version: `{VERSION}`”,
+        f”- Mode: `{REPORT[‘mode’]}`”,
+        f”- Root: `{REPORT[‘root’]}`”,
+        f”- Started: `{REPORT[‘timestamp_utc’]}`”,
+        f”- Completed: `{REPORT[‘completed_at’]}`”,
+        “”,
+        “## Summary”,
+        “”,
+        f”- Directories created: {len(REPORT[‘directories_created’])}”,
+        f”- Files created: {len(REPORT[‘files_created’])}”,
+        f”- Files replaced: {len(REPORT[‘files_replaced’])}”,
+        f”- Files preserved: {len(REPORT[‘files_preserved’])}”,
+        f”- Backups: {len(REPORT[‘backups’])}”,
+        f”- Errors: {len(REPORT[‘errors’])}”,
+        “”,
+        “## Validation”,
+        “”,
+    ]
+
+    for name, result in REPORT[“validation”].items():
+
+        lines.append(
+            f”- **{name}:** `{result[‘status’]}`”
+        )
+
+    lines.extend([
+        “”,
+        “## Errors”,
+        “”,
+    ])
+
+    lines.extend(
+        f”- {error}”
+        for error in REPORT[“errors”]
+    )
+
+    if not REPORT[“errors”]:
+        lines.append(“- None”)
+
+    lines.extend([
+        “”,
+        “## Safety”,
+        “”,
+        “- No dependency installation.”,
+        “- No database migration.”,
+        “- No Git commit or push.”,
+        “- No deployment.”,
+        “- Existing files preserved unless force was explicitly requested.”,
+        “”,
+    ])
+
+    markdown_path.write_text(
+        “\n”.join(lines),
+        encoding=“utf-8”,
+    )
+
+    log(
+        “INFO”,
+        f”Report: {relative(json_path)}”,
+    )
+
+    log(
+        “INFO”,
+        f”Report: {relative(markdown_path)}”,
+    )
+
+
+# ============================================================
+# COMMAND LINE
+# ============================================================
+
+def parse_args() -> argparse.Namespace:
+
+    parser = argparse.ArgumentParser(
+        description=“MedOrbits automated repository builder.”,
+    )
+
+    mode = parser.add_mutually_exclusive_group()
+
+    mode.add_argument(
+        “—dry-run”,
+        action=“store_true”,
+        help=“Preview planned changes.”,
+    )
+
+    mode.add_argument(
+        “—build”,
+        action=“store_true”,
+        help=“Create missing directories and starter files.”,
+    )
+
+    parser.add_argument(
+        “—force”,
+        action=“store_true”,
+        help=“Back up and replace existing managed starter files.”,
+    )
+
+    parser.add_argument(
+        “—validate”,
+        action=“store_true”,
+        help=“Run static syntax validation after building.”,
+    )
+
+    parser.add_argument(
+        “—root”,
+        default=“.”,
+        help=“Repository root directory.”,
+    )
+
+    return parser.parse_args()
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+def main() -> int:
+
+    global ROOT
+    global BACKUP_ROOT
+
+    args = parse_args()
+
+    try:
+
+        ROOT = Path(args.root).expanduser().resolve(
+            strict=True
+        )
+
+    except (OSError, RuntimeError) as error:
+
+        log(
+            “ERROR”,
+            f”Cannot resolve repository root: {error}”,
+        )
+
+        return 2
+
+    if not ROOT.is_dir():
+
+        log(
+            “ERROR”,
+            f”Repository root does not exist: {ROOT}”,
+        )
+
+        return 2
+
+    BACKUP_ROOT = ROOT / “.medorbits-builder-backups” / TIMESTAMP
+
+    apply = bool(args.build)
+
+    REPORT[“root”] = str(ROOT)
+
+    REPORT[“mode”] = (
+        “build”
+        if apply
+        else “dry-run”
+    )
+
+    print()
+    print(“=“ * 64)
+    print(“            MEDORBITS AUTOMATED REPOSITORY BUILDER”)
+    print(“=“ * 64)
+    print(f”Version : {VERSION}”)
+    print(f”Root    : {ROOT}”)
+    print(f”Mode    : {REPORT[‘mode’]}”)
+    print(f”Force   : {bool(args.force)}”)
+    print(“=“ * 64)
+    print()
+
+    try:
+
+        build_directories(apply)
+
+        build_files(
+            apply=apply,
+            force=bool(args.force),
+        )
+
+        if args.validate:
+            validate_project()
+
+        save_report()
+
+    except KeyboardInterrupt:
+
+        log(
+            “WARNING”,
+            “Builder interrupted.”,
+        )
+
+        try:
+            save_report()
+        except Exception:
+            pass
+
+        return 130
+
+    except Exception as error:
+
+        REPORT[“errors”].append(str(error))
+
+        log(
+            “ERROR”,
+            str(error),
+        )
+
+        try:
+            save_report()
+        except Exception as report_error:
+            log(
+                “ERROR”,
+                f”Report generation failed: {report_error}”,
+            )
+
+        return 1
+
+    print()
+    print(“=“ * 64)
+    print(“                 BUILDER SUMMARY”)
+    print(“=“ * 64)
+    print(f”Directories : {len(REPORT[‘directories_created’])}”)
+    print(f”Files made  : {len(REPORT[‘files_created’])}”)
+    print(f”Files kept  : {len(REPORT[‘files_preserved’])}”)
+    print(f”Files reset : {len(REPORT[‘files_replaced’])}”)
+    print(f”Backups     : {len(REPORT[‘backups’])}”)
+    print(f”Errors      : {len(REPORT[‘errors’])}”)
+    print(“=“ * 64)
+
+    if REPORT[“backups”]:
+        print(f”Backups: {BACKUP_ROOT}”)
+
+    if REPORT[“errors”]:
+        log(
+            “WARNING”,
+            “Builder completed with errors. Review the report.”,
+        )
+        return 1
+
+    log(
+        “SUCCESS”,
+        “Builder operation completed.”,
+    )
+
+    return 0
+
+
+if __name__ == “__main__”:
     sys.exit(main())

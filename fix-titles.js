@@ -1,44 +1,43 @@
+
 #!/usr/bin/env node
 'use strict';
 
 /**
- * MedOrbits -- Test Title Quote Migration
+ * MedOrbits -- Safe Test Title Quote Migration
  * File: /fix-titles.js
- * Policy version: 3.0.0
+ * Version: 3.1.0
  *
- * Converts eligible single-quoted test titles to double quotes.
+ * Converts eligible single-quoted titles in:
+ *   it(...)
+ *   test(...)
+ *   describe(...)
  *
- * Supported examples:
- *   it('loads the homepage', () => {});
- *   test('validates user input', function () {});
+ * Supported:
+ *   it('loads homepage', () => {});
+ *   test('validates input', function () {});
  *   describe('API routes', () => {});
  *
  * Commands:
  *   node fix-titles.js
- *   node fix-titles.js --root .
  *   node fix-titles.js --check
  *   node fix-titles.js --write
  *   node fix-titles.js --write --root ./tests
  *   node fix-titles.js --verbose
- *   node fix-titles.js --help
  *
  * Safety:
- *   - Dry-run unless --write is specified.
- *   - --check never writes files.
- *   - Explicit root validation.
+ *   - Dry-run by default.
+ *   - Explicit --write required.
+ *   - No dependency installation.
+ *   - No network operations.
  *   - No symbolic-link traversal.
- *   - Skips dependency and generated directories.
- *   - Exclusive backups; existing backups are never overwritten.
- *   - Removes incomplete backups created by this process on failure.
- *   - Uses same-directory temporary files and atomic rename.
- *   - Checks original content and file identity before replacement.
- *   - Preserves file permission bits.
- *   - Rejects mixed and unsupported line endings.
- *   - Avoids obvious comment and template-literal false positives.
- *   - Conservative, line-oriented transformation; not an AST codemod.
+ *   - No overwrite of existing backups.
+ *   - Same-directory temporary files.
+ *   - Original content and file identity checked before replacement.
+ *   - Original permission bits preserved.
+ *   - No automatic line-ending normalization.
  *
  * IMPORTANT:
- *   Review dry-run output and repository changes before committing.
+ *   This is a conservative lexical migration, not a full AST codemod.
  */
 
 const fs = require('node:fs');
@@ -65,17 +64,13 @@ const SKIP_DIRS = new Set([
 ]);
 
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/i;
-const DEFAULT_ROOT = process.cwd();
-
-const TITLE_PATTERN =
-  /^(\s*(?:it|test|describe)(?:\.\w+)?\s*\(\s*)'((?:\\.|[^'\\])*)'(\s*,.*)$/;
 
 const options = {
-  root: DEFAULT_ROOT,
+  root: process.cwd(),
   write: false,
   check: false,
-  help: false,
   verbose: false,
+  help: false,
 };
 
 const stats = {
@@ -104,29 +99,30 @@ function error(message) {
 
 function showHelp() {
   console.log(`
-MedOrbits Test Title Quote Migration
+MedOrbits Safe Test Title Quote Migration
 
 Usage:
   node fix-titles.js [options]
 
 Options:
-  --root PATH   Root directory to scan. Defaults to current directory.
-  --write       Apply changes. Without this flag, the script is a dry-run.
-  --check       Exit nonzero if convertible single-quoted titles remain.
+  --root PATH   Root directory to scan.
+  --write       Apply changes. Default is dry-run.
+  --check       Exit nonzero if eligible titles remain.
   --verbose     Show additional scanning information.
-  --help, -h    Display this help message.
-
-Safety:
-  Source files are not modified without --write.
-  Existing backup files are never overwritten.
-  Symbolic links are skipped.
-  Unsupported line endings are preserved.
-  This is a conservative line-oriented migration, not an AST codemod.
+  --help, -h    Show help.
 
 Examples:
   node fix-titles.js
   node fix-titles.js --check
+  node fix-titles.js --write
   node fix-titles.js --write --root ./tests
+
+Safety:
+  - No source modifications without --write.
+  - Existing backups are never overwritten.
+  - Symbolic links are skipped.
+  - Dependency and generated directories are skipped.
+  - Mixed and unsupported line endings are rejected.
 `);
 }
 
@@ -169,7 +165,7 @@ function parseArgs(argv) {
   }
 
   if (options.write && options.check) {
-    throw new Error('--write and --check cannot be used together.');
+    throw new Error('--write and --check cannot be combined.');
   }
 }
 
@@ -187,38 +183,52 @@ function isInsideRoot(root, candidate) {
 }
 
 function validateRoot(root) {
-  const rootStat = fs.lstatSync(root);
+  const stat = fs.lstatSync(root);
 
-  if (rootStat.isSymbolicLink()) {
-    throw new Error('The selected root must not be a symbolic link.');
+  if (stat.isSymbolicLink()) {
+    throw new Error('Root cannot be a symbolic link.');
   }
 
-  if (!rootStat.isDirectory()) {
-    throw new Error(`Root is not a directory: ${root}`);
+  if (!stat.isDirectory()) {
+    throw new Error('Selected root is not a directory.');
   }
 
-  const realRoot = fs.realpathSync(root);
-
-  if (!fs.statSync(realRoot).isDirectory()) {
-    throw new Error(`Root is not a directory: ${root}`);
-  }
-
-  return realRoot;
+  return fs.realpathSync(root);
 }
 
 function isTestFile(filename) {
   return TEST_FILE.test(filename);
 }
 
+function detectLineEnding(content) {
+  const hasCRLF = content.includes('\r\n');
+  const withoutCRLF = content.replace(/\r\n/g, '');
+
+  if (withoutCRLF.includes('\r')) {
+    return {
+      safe: false,
+      reason: 'Standalone CR line endings are unsupported.',
+    };
+  }
+
+  const hasLF = withoutCRLF.includes('\n');
+
+  if (hasCRLF && hasLF) {
+    return {
+      safe: false,
+      reason: 'Mixed LF and CRLF line endings.',
+    };
+  }
+
+  return {
+    safe: true,
+    newline: hasCRLF ? '\r\n' : '\n',
+  };
+}
+
 /**
- * Convert the contents of a regular JavaScript single-quoted string
- * into equivalent double-quoted string contents.
- *
- * Escaped apostrophes become ordinary apostrophes.
- * Double quotes are escaped.
- * Other escape sequences are preserved.
- *
- * Returns null if the string ends in an incomplete escape sequence.
+ * Convert the contents of a single-quoted string to
+ * equivalent double-quoted string contents.
  */
 function convertTitle(title) {
   let output = '';
@@ -256,24 +266,24 @@ function convertTitle(title) {
 }
 
 /**
- * Identify lines whose first meaningful content is inside a comment
- * or a template literal.
+ * Conservatively identify lines that should not be modified.
  *
- * This intentionally does not implement a complete JavaScript lexer.
- * Ambiguous multiline constructs are treated conservatively.
+ * This scanner does not parse JavaScript template expressions.
+ * Ambiguous multiline constructs are skipped.
  */
 function findUnsafeLines(lines) {
   const unsafe = new Set();
 
   let inBlockComment = false;
   let inTemplate = false;
-  let inMultilineString = false;
+  let inContinuation = false;
 
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const line = lines[lineIndex];
 
     let i = 0;
-    let lineIsUnsafe = inBlockComment || inTemplate || inMultilineString;
+    let unsafeLine =
+      inBlockComment || inTemplate || inContinuation;
 
     while (i < line.length) {
       if (inBlockComment) {
@@ -300,17 +310,16 @@ function findUnsafeLines(lines) {
           continue;
         }
 
-        // Template expressions are deliberately not parsed.
         break;
       }
 
-      if (inMultilineString) {
+      if (inContinuation) {
         if (line[i] === '\\') {
           i += 2;
           continue;
         }
 
-        inMultilineString = false;
+        inContinuation = false;
         break;
       }
 
@@ -326,7 +335,7 @@ function findUnsafeLines(lines) {
 
       if (line[i] === '`') {
         inTemplate = true;
-        lineIsUnsafe = true;
+        unsafeLine = true;
         break;
       }
 
@@ -351,15 +360,9 @@ function findUnsafeLines(lines) {
           i++;
         }
 
-        if (!closed) {
-          // An ordinary JavaScript string cannot cross a newline
-          // unless the preceding line uses a continuation escape.
-          const previousChar = line[line.length - 1];
-
-          if (previousChar === '\\') {
-            inMultilineString = true;
-            lineIsUnsafe = true;
-          }
+        if (!closed && line.endsWith('\\')) {
+          inContinuation = true;
+          unsafeLine = true;
         }
 
         continue;
@@ -368,7 +371,7 @@ function findUnsafeLines(lines) {
       i++;
     }
 
-    if (lineIsUnsafe) {
+    if (unsafeLine) {
       unsafe.add(lineIndex);
     }
   }
@@ -379,19 +382,22 @@ function findUnsafeLines(lines) {
 function transformLine(line, unsafe) {
   if (unsafe) {
     return {
+      line,
       changed: false,
       skipped: false,
-      line,
     };
   }
 
-  const match = line.match(TITLE_PATTERN);
+  const pattern =
+    /^(\s*(?:it|test|describe)(?:\.\w+)?\s*\(\s*)'((?:\\.|[^'\\])*)'(\s*,.*)$/;
+
+  const match = line.match(pattern);
 
   if (!match) {
     return {
+      line,
       changed: false,
       skipped: false,
-      line,
     };
   }
 
@@ -399,56 +405,19 @@ function transformLine(line, unsafe) {
 
   if (converted === null) {
     return {
+      line,
       changed: false,
       skipped: true,
-      line,
     };
   }
 
-  const updated = `${match[1]}"${converted}"${match[3]}`;
+  const updated =
+    `${match[1]}"${converted}"${match[3]}`;
 
   return {
+    line: updated,
     changed: updated !== line,
     skipped: false,
-    line: updated,
-  };
-}
-
-/**
- * Detect line-ending style without silently normalizing content.
- *
- * Supported:
- *   LF
- *   CRLF
- *   No newline
- *
- * Mixed LF/CRLF and standalone CR are rejected.
- */
-function detectLineEnding(content) {
-  const hasCRLF = content.includes('\r\n');
-  const withoutCRLF = content.replace(/\r\n/g, '');
-
-  if (withoutCRLF.includes('\r')) {
-    return {
-      safe: false,
-      reason: 'Standalone CR line endings are unsupported.',
-      newline: null,
-    };
-  }
-
-  const hasRemainingLF = withoutCRLF.includes('\n');
-
-  if (hasCRLF && hasRemainingLF) {
-    return {
-      safe: false,
-      reason: 'Mixed LF and CRLF line endings.',
-      newline: null,
-    };
-  }
-
-  return {
-    safe: true,
-    newline: hasCRLF ? '\r\n' : '\n',
   };
 }
 
@@ -466,17 +435,17 @@ function transformContent(content) {
   }
 
   const newline = ending.newline;
-  const lines = newline === '\r\n'
-    ? content.split('\r\n')
-    : content.split('\n');
-
+  const lines = content.split(newline);
   const unsafeLines = findUnsafeLines(lines);
 
   let changedTitles = 0;
   let skippedTitles = 0;
 
   const updatedLines = lines.map((line, index) => {
-    const result = transformLine(line, unsafeLines.has(index));
+    const result = transformLine(
+      line,
+      unsafeLines.has(index)
+    );
 
     if (result.changed) {
       changedTitles++;
@@ -497,12 +466,6 @@ function transformContent(content) {
   };
 }
 
-/**
- * Create an exclusive backup.
- *
- * The .bak file must not already exist.
- * If writing fails, remove only the partial backup created here.
- */
 function createBackup(file, content) {
   const backupPath = `${file}.bak`;
 
@@ -515,6 +478,7 @@ function createBackup(file, content) {
 
     fs.writeFileSync(descriptor, content, 'utf8');
     fs.fsyncSync(descriptor);
+
     fs.closeSync(descriptor);
     descriptor = undefined;
 
@@ -526,7 +490,7 @@ function createBackup(file, content) {
       try {
         fs.closeSync(descriptor);
       } catch {
-        // Preserve the original failure.
+        // Preserve original error.
       }
     }
 
@@ -535,7 +499,7 @@ function createBackup(file, content) {
         fs.unlinkSync(backupPath);
       } catch (cleanupError) {
         warn(
-          `Could not remove incomplete backup ${backupPath}: ` +
+          `Incomplete backup could not be removed: ` +
           cleanupError.message
         );
       }
@@ -545,13 +509,6 @@ function createBackup(file, content) {
   }
 }
 
-/**
- * Replace a file through a unique temporary file in the same directory.
- *
- * The original file is checked again immediately before replacement.
- * The temporary file receives the original permission bits explicitly,
- * avoiding accidental permission changes caused by the process umask.
- */
 function atomicWrite(file, content, originalBuffer, originalStat) {
   const directory = path.dirname(file);
   const basename = path.basename(file);
@@ -559,7 +516,7 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
   const temporaryPath = path.join(
     directory,
     `.${basename}.${process.pid}.` +
-      `${crypto.randomBytes(8).toString('hex')}.tmp`
+    `${crypto.randomBytes(8).toString('hex')}.tmp`
   );
 
   let descriptor;
@@ -569,7 +526,11 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
 
     fs.writeFileSync(descriptor, content, 'utf8');
 
-    fs.fchmodSync(descriptor, originalStat.mode & 0o7777);
+    fs.fchmodSync(
+      descriptor,
+      originalStat.mode & 0o7777
+    );
+
     fs.fsyncSync(descriptor);
 
     fs.closeSync(descriptor);
@@ -577,25 +538,24 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
 
     const currentStat = fs.lstatSync(file);
 
-    if (!currentStat.isFile() || currentStat.isSymbolicLink()) {
+    if (
+      !currentStat.isFile() ||
+      currentStat.isSymbolicLink()
+    ) {
       throw new Error('Source is no longer a regular file.');
-    }
-
-    const currentBuffer = fs.readFileSync(file);
-
-    if (!currentBuffer.equals(originalBuffer)) {
-      throw new Error(
-        'File contents changed during processing; refusing to overwrite.'
-      );
     }
 
     if (
       currentStat.dev !== originalStat.dev ||
       currentStat.ino !== originalStat.ino
     ) {
-      throw new Error(
-        'File identity changed during processing; refusing to overwrite.'
-      );
+      throw new Error('Source file identity changed.');
+    }
+
+    const currentBuffer = fs.readFileSync(file);
+
+    if (!currentBuffer.equals(originalBuffer)) {
+      throw new Error('Source content changed during processing.');
     }
 
     fs.renameSync(temporaryPath, file);
@@ -604,7 +564,7 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
       try {
         fs.closeSync(descriptor);
       } catch {
-        // Preserve the original error.
+        // Preserve original error.
       }
     }
 
@@ -612,11 +572,8 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
       if (fs.existsSync(temporaryPath)) {
         fs.unlinkSync(temporaryPath);
       }
-    } catch (cleanupError) {
-      warn(
-        `Could not remove temporary file ${temporaryPath}: ` +
-        cleanupError.message
-      );
+    } catch (err) {
+      warn(`Temporary file cleanup failed: ${err.message}`);
     }
   }
 }
@@ -624,14 +581,17 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
 function processFile(file, root) {
   stats.scanned++;
 
-  let fileStat;
   let originalBuffer;
   let original;
+  let originalStat;
 
   try {
-    fileStat = fs.lstatSync(file);
+    originalStat = fs.lstatSync(file);
 
-    if (!fileStat.isFile() || fileStat.isSymbolicLink()) {
+    if (
+      !originalStat.isFile() ||
+      originalStat.isSymbolicLink()
+    ) {
       stats.skippedFiles++;
       return;
     }
@@ -639,7 +599,7 @@ function processFile(file, root) {
     const realFile = fs.realpathSync(file);
 
     if (!isInsideRoot(root, realFile)) {
-      warn(`Skipped path outside root: ${file}`);
+      warn(`File outside root skipped: ${file}`);
       stats.skippedFiles++;
       return;
     }
@@ -648,7 +608,7 @@ function processFile(file, root) {
     original = originalBuffer.toString('utf8');
 
     if (!Buffer.from(original, 'utf8').equals(originalBuffer)) {
-      warn(`Skipped ${file}: file is not valid UTF-8.`);
+      warn(`Invalid UTF-8 file skipped: ${file}`);
       stats.skippedFiles++;
       return;
     }
@@ -662,7 +622,7 @@ function processFile(file, root) {
   stats.skippedTitles += result.skippedTitles;
 
   if (!result.safe) {
-    warn(`Skipped ${file}: ${result.reason}`);
+    warn(`${file}: ${result.reason}`);
     stats.skippedFiles++;
     return;
   }
@@ -688,18 +648,17 @@ function processFile(file, root) {
     return;
   }
 
-  try {
-    const backupPath = createBackup(file, original);
+  let backupPath;
 
-    try {
-      atomicWrite(file, result.content, originalBuffer, fileStat);
-    } catch (writeError) {
-      error(
-        `Could not update ${file}: ${writeError.message}. ` +
-        `Original backup: ${backupPath}`
-      );
-      return;
-    }
+  try {
+    backupPath = createBackup(file, original);
+
+    atomicWrite(
+      file,
+      result.content,
+      originalBuffer,
+      originalStat
+    );
 
     stats.changedFiles++;
     stats.changedTitles += result.changedTitles;
@@ -710,7 +669,10 @@ function processFile(file, root) {
       `backup: ${path.basename(backupPath)}`
     );
   } catch (err) {
-    error(`Could not back up ${file}: ${err.message}`);
+    error(
+      `Could not update ${file}: ${err.message}` +
+      (backupPath ? `; original backup: ${backupPath}` : '')
+    );
   }
 }
 
@@ -722,7 +684,7 @@ function walk(directory, root) {
       withFileTypes: true,
     });
   } catch (err) {
-    error(`Cannot scan directory ${directory}: ${err.message}`);
+    error(`Cannot scan ${directory}: ${err.message}`);
     return;
   }
 
@@ -748,7 +710,7 @@ function walk(directory, root) {
       }
 
       if (!isInsideRoot(root, target)) {
-        warn(`Skipping directory outside root: ${target}`);
+        warn(`Directory outside root skipped: ${target}`);
         stats.skippedFiles++;
         continue;
       }
@@ -757,46 +719,41 @@ function walk(directory, root) {
       continue;
     }
 
-    if (!entry.isFile() || !isTestFile(entry.name)) {
-      continue;
+    if (entry.isFile() && isTestFile(entry.name)) {
+      processFile(target, root);
     }
-
-    processFile(target, root);
   }
 }
 
 function printSummary() {
   console.log('\n--- Migration Summary ---');
-  console.log(`Test files scanned:    ${stats.scanned}`);
-  console.log(`Eligible titles:       ${stats.matched}`);
-  console.log(`Files updated:         ${stats.changedFiles}`);
-  console.log(`Titles updated:        ${stats.changedTitles}`);
-  console.log(`Titles skipped:        ${stats.skippedTitles}`);
-  console.log(`Files skipped:         ${stats.skippedFiles}`);
-  console.log(`Backups created:       ${stats.backupsCreated}`);
-  console.log(`Errors:                ${stats.errors}`);
+  console.log(`Test files scanned: ${stats.scanned}`);
+  console.log(`Eligible titles: ${stats.matched}`);
+  console.log(`Files updated: ${stats.changedFiles}`);
+  console.log(`Titles updated: ${stats.changedTitles}`);
+  console.log(`Titles skipped: ${stats.skippedTitles}`);
+  console.log(`Files skipped: ${stats.skippedFiles}`);
+  console.log(`Backups created: ${stats.backupsCreated}`);
+  console.log(`Errors: ${stats.errors}`);
 
   if (options.check) {
     if (stats.matched > 0) {
-      console.log(
-        '\nCHECK FAILED: convertible single-quoted titles remain.'
-      );
-    } else if (stats.skippedTitles > 0 || stats.skippedFiles > 0) {
-      console.log(
-        '\nCHECK INCOMPLETE: some files or titles could not be assessed.'
-      );
+      console.log('\nCHECK FAILED: eligible titles remain.');
+    } else if (
+      stats.skippedTitles > 0 ||
+      stats.skippedFiles > 0
+    ) {
+      console.log('\nCHECK INCOMPLETE: some files were skipped.');
     } else {
-      console.log(
-        '\nCHECK PASSED: no convertible single-quoted titles remain.'
-      );
+      console.log('\nCHECK PASSED: no eligible titles remain.');
     }
 
     return;
   }
 
   if (!options.write) {
-    console.log('\nDry-run only: no source files were modified.');
-    console.log('Review the output, then use --write to apply changes.');
+    console.log('\nDRY RUN: no source files were modified.');
+    console.log('Use --write to apply the migration.');
   }
 }
 
@@ -813,7 +770,11 @@ function main() {
   log(`Root: ${root}`);
   log(
     `Mode: ${
-      options.check ? 'CHECK' : options.write ? 'WRITE' : 'DRY RUN'
+      options.check
+        ? 'CHECK'
+        : options.write
+          ? 'WRITE'
+          : 'DRY RUN'
     }`
   );
 

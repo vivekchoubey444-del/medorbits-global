@@ -1,62 +1,70 @@
+
 #!/usr/bin/env python3
-"""
+“””
 MedOrbits GitHub Configuration Setup
-====================================
+=====================================
 
 File: tools/setup_github_files.py
+Version: 2.0.0
 
 Creates or prepares:
     .github/SECURITY.md
     .github/dependabot.yml
     .github/workflows/repository-validation.yml
 
-Funding:
-    .github/FUNDING.yml is optional. It is not created automatically because
-    a comment-only funding file does not configure a supported funding source.
-
-Usage:
-    python tools/setup_github_files.py
-    python tools/setup_github_files.py --dry-run
-    python tools/setup_github_files.py --force
-    python tools/setup_github_files.py --force --backup
-    python tools/setup_github_files.py --root /path/to/MedOrbits
-
 Safety:
-    - Existing files are preserved unless --force is supplied.
-    - Existing files are backed up before being overwritten.
-    - Symlink targets are never overwritten.
+    - Existing files are preserved by default.
+    - —force backs up existing files before replacement.
+    - —backup backs up existing files without replacing them.
+    - Symlinked targets and parent directories are rejected.
+    - Writes use temporary files and atomic operations.
     - No files are deleted.
-    - No dependencies are installed by this script.
+    - No dependencies are installed by this setup script.
     - No GitHub changes are pushed.
     - Generated configuration must be reviewed before use.
 
+Usage:
+    python tools/setup_github_files.py
+    python tools/setup_github_files.py —dry-run
+    python tools/setup_github_files.py —check
+    python tools/setup_github_files.py —force
+    python tools/setup_github_files.py —force —backup
+    python tools/setup_github_files.py —root /path/to/MedOrbits
+
 Exit codes:
-    0 = Setup completed successfully
-    1 = One or more file operations failed
+    0 = Setup or check completed successfully
+    1 = One or more file operations or checks failed
     2 = Invalid arguments or repository configuration error
-"""
+“””
 
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import stat
 import sys
+import tempfile
+from typing import Any
 
-SCRIPT_PATH = Path(__file__).resolve()
+
+VERSION = “2.0.0”
+SCRIPT_PATH = Path(__file__).absolute()
 DEFAULT_ROOT = SCRIPT_PATH.parent.parent
 
+MAX_BACKUP_BYTES = 50 * 1024 * 1024
+
 FILES: dict[str, str] = {
-    ".github/SECURITY.md": """# MedOrbits Security Policy
+    “.github/SECURITY.md”: “””# MedOrbits Security Policy
 
 > Maintainers: complete and verify this policy before relying on it.
 
 ## Supported Versions
 
-Security fixes should prioritize versions that the maintainers actively
-support. Publish an explicit version-support policy before making claims
-about which releases receive security updates.
+Security fixes should prioritize versions that maintainers actively support.
+Publish an explicit version-support policy before making claims about which
+releases receive security updates.
 
 ## Reporting a Vulnerability
 
@@ -64,9 +72,10 @@ about which releases receive security updates.
 access tokens, private records, or sensitive production information in
 public issues.**
 
-Use the repository's verified private vulnerability-reporting channel.
-GitHub private vulnerability reporting may be used only if it is enabled
-and available for this repository.
+Use the repository’s verified private vulnerability-reporting channel.
+
+GitHub private vulnerability reporting may be used only if it is enabled and
+available for this repository.
 
 If no private reporting channel is available, do not publish sensitive
 technical details while seeking clarification from a verified maintainer
@@ -74,8 +83,8 @@ contact.
 
 When reporting privately, include relevant information such as the affected
 component, affected version, potential impact, and safe reproduction details
-that the recipient needs to assess the report. Do not include real passwords
-or unrelated personal information.
+needed to assess the report. Do not include real passwords or unrelated
+personal information.
 
 ## Coordinated Disclosure
 
@@ -91,8 +100,9 @@ is available.
 - [ ] Document a realistic response policy before publishing response-time
       commitments.
 - [ ] Review repository permissions and access to sensitive evidence.
-""",
-    ".github/dependabot.yml": """# MedOrbits Dependabot configuration.
+“””,
+
+    “.github/dependabot.yml”: “””# MedOrbits Dependabot configuration.
 # Confirm that each configured manifest exists in the repository.
 
 version: 2
@@ -115,8 +125,9 @@ updates:
     labels:
       - dependencies
       - javascript
-""",
-    ".github/workflows/repository-validation.yml": r"""name: MedOrbits Repository Validation
+“””,
+
+    “.github/workflows/repository-validation.yml”: r”””name: MedOrbits Repository Validation
 
 on:
   push:
@@ -136,7 +147,7 @@ jobs:
   validate:
     name: Validate repository files
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out repository
@@ -147,89 +158,123 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: “3.12”
           cache: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: “22”
 
       - name: Install YAML validator
-        run: python -m pip install --disable-pip-version-check PyYAML
+        run: python -m pip install —disable-pip-version-check “PyYAML>=6.0,<7”
 
-      - name: Validate JSON
+      - name: Validate repository files
         shell: bash
         run: |
-          python - <<'PY'
+          python - <<‘PY’
+          import ast
           import json
           import os
+          import subprocess
           import sys
-          from pathlib import Path
-
-          ignored = {
-              ".git", "node_modules", ".venv", "venv",
-              "__pycache__", "dist", "build", ".next", "coverage",
-              ".repair-backups",
-          }
-          errors = []
-          checked = 0
-
-          for current, directories, filenames in os.walk(
-              ".", topdown=True, followlinks=False
-          ):
-              current_path = Path(current)
-              directories[:] = sorted(
-                  name for name in directories
-                  if name not in ignored
-                  and not (current_path / name).is_symlink()
-              )
-
-              for filename in sorted(filenames):
-                  path = current_path / filename
-                  if path.is_symlink() or path.suffix.lower() != ".json":
-                      continue
-
-                  checked += 1
-                  try:
-                      with path.open(encoding="utf-8-sig") as file:
-                          json.load(file)
-                  except (OSError, UnicodeError, ValueError) as exc:
-                      errors.append(f"{path}: {exc}")
-
-          print(f"JSON files checked: {checked}")
-          if errors:
-              print("\n".join(errors))
-              sys.exit(1)
-
-          print("JSON validation passed.")
-          PY
-
-      - name: Validate YAML syntax and duplicate keys
-        shell: bash
-        run: |
-          python - <<'PY'
-          import os
-          import sys
+          import tomllib
           from pathlib import Path
 
           import yaml
           from yaml.constructor import ConstructorError
           from yaml.nodes import MappingNode
 
-          ignored = {
-              ".git", "node_modules", ".venv", "venv",
-              "__pycache__", "dist", "build", ".next", "coverage",
-              ".repair-backups",
+          MAX_FILES = 20000
+          MAX_BYTES = 10 * 1024 * 1024
+
+          IGNORED = {
+              “.git”,
+              “node_modules”,
+              “.venv”,
+              “venv”,
+              “__pycache__”,
+              “.pytest_cache”,
+              “.mypy_cache”,
+              “.ruff_cache”,
+              “.tox”,
+              “dist”,
+              “build”,
+              “.next”,
+              “.nuxt”,
+              “.turbo”,
+              “.cache”,
+              “coverage”,
+              “.repair-backups”,
           }
+
+          root = Path(“.”).resolve()
+          errors = []
+          counts = {
+              “json”: 0,
+              “yaml”: 0,
+              “toml”: 0,
+              “python”: 0,
+              “javascript”: 0,
+              “shell”: 0,
+          }
+
+          files = []
+
+          def scan_error(error):
+              errors.append(f”Repository scan error: {error}”)
+
+          def collect_files():
+              for current, directories, filenames in os.walk(
+                  root,
+                  topdown=True,
+                  followlinks=False,
+                  onerror=scan_error,
+              ):
+                  current_path = Path(current)
+
+                  directories[:] = sorted(
+                      name for name in directories
+                      if name not in IGNORED
+                      and not (current_path / name).is_symlink()
+                  )
+
+                  for filename in sorted(filenames):
+                      path = current_path / filename
+
+                      if path.is_symlink() or not path.is_file():
+                          continue
+
+                      if path.suffix.lower() not in {
+                          “.json”, “.yaml”, “.yml”, “.toml”,
+                          “.py”, “.js”, “.mjs”, “.cjs”,
+                          “.sh”, “.bash”,
+                      }:
+                          continue
+
+                      files.append(path)
+
+                      if len(files) > MAX_FILES:
+                          raise RuntimeError(
+                              f”Repository scan exceeded {MAX_FILES} files.”
+                          )
+
+          try:
+              collect_files()
+          except (OSError, RuntimeError) as exc:
+              print(f”SCAN ERROR: {exc}”, file=sys.stderr)
+              sys.exit(2)
 
           class UniqueKeyLoader(yaml.SafeLoader):
               pass
 
-          def construct_mapping(loader, node, deep=False):
+          def construct_unique_mapping(loader, node, deep=False):
               if not isinstance(node, MappingNode):
                   raise ConstructorError(
-                      None, None, "expected a mapping", node.start_mark
+                      None,
+                      None,
+                      “expected a mapping”,
+                      node.start_mark,
                   )
 
               loader.flatten_mapping(node)
@@ -242,314 +287,488 @@ jobs:
                       duplicate = key in result
                   except TypeError as exc:
                       raise ConstructorError(
-                          "while constructing a mapping",
+                          “while constructing a mapping”,
                           node.start_mark,
-                          "unhashable mapping key",
+                          “unhashable mapping key”,
                           key_node.start_mark,
                       ) from exc
 
                   if duplicate:
                       raise ConstructorError(
-                          "while constructing a mapping",
+                          “while constructing a mapping”,
                           node.start_mark,
-                          f"duplicate key {key!r}",
+                          f”duplicate key {key!r}”,
                           key_node.start_mark,
                       )
 
                   result[key] = loader.construct_object(
-                      value_node, deep=deep
+                      value_node,
+                      deep=deep,
                   )
 
               return result
 
           UniqueKeyLoader.add_constructor(
               yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
-              construct_mapping,
+              construct_unique_mapping,
           )
 
-          errors = []
-          checked = 0
+          def relative(path):
+              return path.relative_to(root).as_posix()
 
-          for current, directories, filenames in os.walk(
-              ".", topdown=True, followlinks=False
-          ):
-              current_path = Path(current)
-              directories[:] = sorted(
-                  name for name in directories
-                  if name not in ignored
-                  and not (current_path / name).is_symlink()
-              )
+          def check_size(path):
+              size = path.stat().st_size
 
-              for filename in sorted(filenames):
-                  path = current_path / filename
-                  if path.is_symlink() or path.suffix.lower() not in {
-                      ".yml", ".yaml"
-                  }:
-                      continue
+              if size > MAX_BYTES:
+                  raise ValueError(
+                      f”file exceeds {MAX_BYTES} byte limit”
+                  )
 
-                  checked += 1
-                  try:
-                      with path.open(encoding="utf-8-sig") as file:
-                          list(yaml.load_all(file, Loader=UniqueKeyLoader))
-                  except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
-                      errors.append(f"{path}: {exc}")
+          def reject_duplicate_json_keys(pairs):
+              result = {}
 
-          print(f"YAML files checked: {checked}")
-          if errors:
-              print("\n".join(errors))
-              sys.exit(1)
-
-          print("YAML syntax and duplicate-key validation passed.")
-          PY
-
-      - name: Validate TOML
-        shell: bash
-        run: |
-          python - <<'PY'
-          import os
-          import sys
-          import tomllib
-          from pathlib import Path
-
-          ignored = {
-              ".git", "node_modules", ".venv", "venv",
-              "__pycache__", "dist", "build", ".next", "coverage",
-              ".repair-backups",
-          }
-          errors = []
-          checked = 0
-
-          for current, directories, filenames in os.walk(
-              ".", topdown=True, followlinks=False
-          ):
-              current_path = Path(current)
-              directories[:] = sorted(
-                  name for name in directories
-                  if name not in ignored
-                  and not (current_path / name).is_symlink()
-              )
-
-              for filename in sorted(filenames):
-                  path = current_path / filename
-                  if path.is_symlink() or path.suffix.lower() != ".toml":
-                      continue
-
-                  checked += 1
-                  try:
-                      with path.open("rb") as file:
-                          tomllib.load(file)
-                  except (OSError, UnicodeError, ValueError) as exc:
-                      errors.append(f"{path}: {exc}")
-
-          print(f"TOML files checked: {checked}")
-          if errors:
-              print("\n".join(errors))
-              sys.exit(1)
-
-          print("TOML validation passed.")
-          PY
-
-      - name: Validate Python syntax
-        shell: bash
-        run: |
-          python - <<'PY'
-          import ast
-          import os
-          import sys
-          from pathlib import Path
-
-          ignored = {
-              ".git", "node_modules", ".venv", "venv",
-              "__pycache__", "dist", "build", ".next", "coverage",
-              ".repair-backups",
-          }
-          errors = []
-          checked = 0
-
-          for current, directories, filenames in os.walk(
-              ".", topdown=True, followlinks=False
-          ):
-              current_path = Path(current)
-              directories[:] = sorted(
-                  name for name in directories
-                  if name not in ignored
-                  and not (current_path / name).is_symlink()
-              )
-
-              for filename in sorted(filenames):
-                  path = current_path / filename
-                  if path.is_symlink() or path.suffix.lower() != ".py":
-                      continue
-
-                  checked += 1
-                  try:
-                      ast.parse(
-                          path.read_text(encoding="utf-8"),
-                          filename=path.as_posix(),
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(
+                          f”duplicate JSON object key: {key!r}”
                       )
-                  except (OSError, UnicodeError, SyntaxError, ValueError) as exc:
-                      errors.append(f"{path}: {exc}")
+                  result[key] = value
 
-          print(f"Python files checked: {checked}")
+              return result
+
+          def reject_json_constant(value):
+              raise ValueError(
+                  f”non-standard JSON constant: {value}”
+              )
+
+          def validate_json(path):
+              check_size(path)
+
+              with path.open(“r”, encoding=“utf-8-sig”) as handle:
+                  json.load(
+                      handle,
+                      object_pairs_hook=reject_duplicate_json_keys,
+                      parse_constant=reject_json_constant,
+                  )
+
+          def validate_yaml(path):
+              check_size(path)
+
+              with path.open(“r”, encoding=“utf-8-sig”) as handle:
+                  for _ in yaml.load_all(
+                      handle,
+                      Loader=UniqueKeyLoader,
+                  ):
+                      pass
+
+          def validate_toml(path):
+              check_size(path)
+
+              with path.open(“rb”) as handle:
+                  tomllib.load(handle)
+
+          def validate_python(path):
+              check_size(path)
+
+              source = path.read_text(encoding=“utf-8”)
+              ast.parse(source, filename=relative(path))
+
+          def validate_command(command, path):
+              check_size(path)
+
+              result = subprocess.run(
+                  [*command, str(path)],
+                  capture_output=True,
+                  text=True,
+                  check=False,
+                  timeout=30,
+              )
+
+              if result.returncode != 0:
+                  detail = result.stderr.strip() or result.stdout.strip()
+                  raise ValueError(
+                      detail or f”validator exited with {result.returncode}”
+                  )
+
+          for path in files:
+              suffix = path.suffix.lower()
+              name = relative(path)
+
+              try:
+                  if suffix == “.json”:
+                      validate_json(path)
+                      counts[“json”] += 1
+
+                  elif suffix in {“.yaml”, “.yml”}:
+                      validate_yaml(path)
+                      counts[“yaml”] += 1
+
+                  elif suffix == “.toml”:
+                      validate_toml(path)
+                      counts[“toml”] += 1
+
+                  elif suffix == “.py”:
+                      validate_python(path)
+                      counts[“python”] += 1
+
+                  elif suffix in {“.js”, “.mjs”, “.cjs”}:
+                      validate_command([“node”, “—check”], path)
+                      counts[“javascript”] += 1
+
+                  elif suffix in {“.sh”, “.bash”}:
+                      validate_command([“bash”, “-n”], path)
+                      counts[“shell”] += 1
+
+              except (
+                  OSError,
+                  UnicodeError,
+                  ValueError,
+                  SyntaxError,
+                  yaml.YAMLError,
+                  tomllib.TOMLDecodeError,
+                  subprocess.SubprocessError,
+              ) as exc:
+                  errors.append(f”{name}: {exc}”)
+
+          print(“MedOrbits repository validation”)
+          print(“=“ * 36)
+
+          for category, count in counts.items():
+              print(f”{category.title():14} {count}”)
+
+          print(f”{‘Total files’:14} {sum(counts.values())}”)
+
           if errors:
-              print("\n".join(errors))
+              print(“\nValidation failures:”)
+              for error in errors:
+                  print(f”ERROR: {error}”)
+
               sys.exit(1)
 
-          print("Python syntax validation passed.")
+          print(“\nAll repository syntax checks passed.”)
           PY
-
-      - name: Validate JavaScript syntax
-        shell: bash
-        run: |
-          python - <<'PY' > "$RUNNER_TEMP/js-files.txt"
-          import os
-          from pathlib import Path
-
-          ignored = {
-              ".git", "node_modules", ".venv", "venv",
-              "__pycache__", "dist", "build", ".next", "coverage",
-              ".repair-backups",
-          }
-
-          for current, directories, filenames in os.walk(
-              ".", topdown=True, followlinks=False
-          ):
-              current_path = Path(current)
-              directories[:] = sorted(
-                  name for name in directories
-                  if name not in ignored
-                  and not (current_path / name).is_symlink()
-              )
-
-              for filename in sorted(filenames):
-                  path = current_path / filename
-                  if path.is_symlink() or path.suffix.lower() != ".js":
-                      continue
-                  print(path.as_posix())
-          PY
-
-          while IFS= read -r file; do
-            [ -z "$file" ] && continue
-            echo "Checking $file"
-            node --check "$file" || exit 1
-          done < "$RUNNER_TEMP/js-files.txt"
-
-          echo "JavaScript syntax validation passed."
-
-      - name: Validate shell syntax
-        shell: bash
-        run: |
-          python - <<'PY' > "$RUNNER_TEMP/sh-files.txt"
-          import os
-          from pathlib import Path
-
-          ignored = {
-              ".git", "node_modules", ".venv", "venv",
-              "__pycache__", "dist", "build", ".next", "coverage",
-              ".repair-backups",
-          }
-
-          for current, directories, filenames in os.walk(
-              ".", topdown=True, followlinks=False
-          ):
-              current_path = Path(current)
-              directories[:] = sorted(
-                  name for name in directories
-                  if name not in ignored
-                  and not (current_path / name).is_symlink()
-              )
-
-              for filename in sorted(filenames):
-                  path = current_path / filename
-                  if path.is_symlink() or path.suffix.lower() != ".sh":
-                      continue
-                  print(path.as_posix())
-          PY
-
-          while IFS= read -r file; do
-            [ -z "$file" ] && continue
-            echo "Checking $file"
-            bash -n "$file" || exit 1
-          done < "$RUNNER_TEMP/sh-files.txt"
-
-          echo "Shell syntax validation passed."
 
       - name: Validation summary
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
-        run: echo "Repository validation job status: $JOB_STATUS"
-""",
+        run: echo “Repository validation job status: $JOB_STATUS”
+“””,
 }
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=__doc__,
+        description=“Prepare MedOrbits GitHub configuration files.”,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
+
     parser.add_argument(
-        "--root",
+        “—root”,
         type=Path,
         default=DEFAULT_ROOT,
-        help="Repository root directory.",
+        help=“Repository root directory.”,
     )
+
     parser.add_argument(
-        "--force",
-        action="store_true",
-        help="Overwrite existing regular files after creating backups.",
+        “—force”,
+        action=“store_true”,
+        help=“Back up and overwrite existing regular files.”,
     )
+
     parser.add_argument(
-        "--backup",
-        action="store_true",
-        help="Create backups even if --force is not supplied. "
-        "Existing files are still preserved without --force.",
+        “—backup”,
+        action=“store_true”,
+        help=(
+            “Back up existing files without overwriting them. “
+            “When combined with —force, backups are made before replacement.”
+        ),
     )
+
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Report planned actions without writing files.",
+        “—dry-run”,
+        action=“store_true”,
+        help=“Show planned actions without writing files or backups.”,
     )
+
+    parser.add_argument(
+        “—check”,
+        action=“store_true”,
+        help=“Check repository paths and existing target-file safety.”,
+    )
+
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”%(prog)s {VERSION}”,
+    )
+
     return parser.parse_args()
 
 
+def validate_root(root_input: Path) -> Path:
+    “””
+    Resolve the repository root without accepting a symlink as the root.
+
+    Parent components may be platform-managed symlinks, so the final
+    supplied root itself is checked explicitly.
+    “””
+    root_input = root_input.expanduser().absolute()
+
+    try:
+        root_stat = root_input.lstat()
+    except OSError as exc:
+        raise ValueError(f”Cannot inspect repository root: {exc}”) from exc
+
+    if stat.S_ISLNK(root_stat.st_mode):
+        raise ValueError(“Repository root cannot be a symbolic link.”)
+
+    if not stat.S_ISDIR(root_stat.st_mode):
+        raise ValueError(“Repository root must be a directory.”)
+
+    try:
+        root = root_input.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(f”Cannot resolve repository root: {exc}”) from exc
+
+    if not root.is_dir():
+        raise ValueError(“Resolved repository root is not a directory.”)
+
+    return root
+
+
 def is_repository_root(root: Path) -> bool:
-    git_entry = root / ".git"
-    github_dir = root / ".github"
-    return git_entry.exists() or git_entry.is_symlink() or github_dir.is_dir()
+    git_entry = root / “.git”
+    github_dir = root / “.github”
+
+    if git_entry.is_symlink() or github_dir.is_symlink():
+        return False
+
+    return (
+        git_entry.exists()
+        or github_dir.is_dir()
+    )
+
+
+def validate_relative_path(relative: str) -> Path:
+    “””Accept only safe repository-relative POSIX paths.”””
+    pure = PurePosixPath(relative)
+
+    if pure.is_absolute():
+        raise ValueError(f”Absolute target path is forbidden: {relative}”)
+
+    if not pure.parts or any(part in {“”, “.”, “..”} for part in pure.parts):
+        raise ValueError(f”Unsafe target path: {relative}”)
+
+    if “\\” in relative:
+        raise ValueError(f”Backslash is not allowed in target path: {relative}”)
+
+    return Path(*pure.parts)
+
+
+def inspect_components(root: Path, target: Path) -> None:
+    “””
+    Reject symlinks in every existing component beneath the repository root.
+    “””
+    try:
+        relative = target.relative_to(root)
+    except ValueError as exc:
+        raise ValueError(“Target escapes the repository root.”) from exc
+
+    current = root
+
+    for component in relative.parts:
+        current = current / component
+
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise ValueError(
+                f”Cannot inspect path component {current}: {exc}”
+            ) from exc
+
+        if stat.S_ISLNK(info.st_mode):
+            raise ValueError(
+                f”Symbolic link in target path is forbidden: {current}”
+            )
+
+
+def validate_target(root: Path, relative: str) -> Path:
+    relative_path = validate_relative_path(relative)
+    target = root / relative_path
+
+    inspect_components(root, target)
+
+    if target.exists():
+        info = target.lstat()
+
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(
+                f”Target is not a regular file: {relative}”
+            )
+
+    return target
+
+
+def secure_mkdirs(root: Path, directory: Path) -> None:
+    “””Create missing directories while rejecting existing symlink paths.”””
+    inspect_components(root, directory)
+
+    try:
+        relative = directory.relative_to(root)
+    except ValueError as exc:
+        raise ValueError(“Directory escapes repository root.”) from exc
+
+    current = root
+
+    for component in relative.parts:
+        current = current / component
+
+        try:
+            current.mkdir()
+        except FileExistsError:
+            pass
+
+        info = current.lstat()
+
+        if not stat.S_ISDIR(info.st_mode):
+            raise ValueError(
+                f”Unsafe directory component: {current}”
+            )
+
+
+def open_regular_file_no_follow(path: Path):
+    “””Open a regular file without following a final-component symlink.”””
+    flags = os.O_RDONLY
+
+    if hasattr(os, “O_NOFOLLOW”):
+        flags |= os.O_NOFOLLOW
+
+    descriptor = os.open(path, flags)
+
+    try:
+        info = os.fstat(descriptor)
+
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(f”Not a regular file: {path}”)
+
+        if info.st_size > MAX_BACKUP_BYTES:
+            raise ValueError(
+                f”File exceeds backup limit of {MAX_BACKUP_BYTES} bytes: {path}”
+            )
+
+        return os.fdopen(descriptor, “rb”)
+
+    except Exception:
+        os.close(descriptor)
+        raise
 
 
 def backup_file(source: Path, root: Path) -> Path:
-    """Create a timestamped backup without overwriting an existing backup."""
+    “””Create an exclusive timestamped backup.”””
     relative = source.relative_to(root)
-    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-    backup_root = root / ".repair-backups" / timestamp
+
+    timestamp = datetime.now(timezone.utc).strftime(
+        “%Y%m%dT%H%M%S%fZ”
+    )
+
+    backup_root = root / “.repair-backups” / timestamp
     destination = backup_root / relative
 
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    secure_mkdirs(root, destination.parent)
 
-    # Exclusive creation prevents accidental backup overwrites.
-    with source.open("rb") as src, destination.open("xb") as dst:
-        while True:
-            chunk = src.read(1024 * 1024)
-            if not chunk:
-                break
-            dst.write(chunk)
+    inspect_components(root, source)
+
+    with open_regular_file_no_follow(source) as src:
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+
+        if hasattr(os, “O_NOFOLLOW”):
+            flags |= os.O_NOFOLLOW
+
+        descriptor = os.open(destination, flags, 0o600)
+
+        try:
+            with os.fdopen(descriptor, “wb”) as dst:
+                while True:
+                    chunk = src.read(1024 * 1024)
+
+                    if not chunk:
+                        break
+
+                    dst.write(chunk)
+
+                dst.flush()
+                os.fsync(dst.fileno())
+
+        except Exception:
+            try:
+                destination.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
 
     return destination
 
 
-def atomic_write_new_file(target: Path, content: str) -> None:
-    """
-    Create a new file exclusively.
+def atomic_write(
+    root: Path,
+    target: Path,
+    content: str,
+    overwrite: bool,
+) -> None:
+    “””
+    Write to a same-directory temporary file and publish atomically.
 
-    This deliberately refuses to overwrite a file that appears between
-    the existence check and the write.
-    """
-    target.parent.mkdir(parents=True, exist_ok=True)
+    New files use an exclusive hard-link publication so an existing target
+    cannot be overwritten by a race. Existing files use os.replace only
+    after their target path has been checked.
+    “””
+    inspect_components(root, target)
+    secure_mkdirs(root, target.parent)
 
-    with target.open("x", encoding="utf-8", newline="\n") as file:
-        file.write(content)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f”.{target.name}.setup-“,
+        suffix=“.tmp”,
+        dir=target.parent,
+    )
+
+    temporary = Path(temporary_name)
+
+    try:
+        with os.fdopen(
+            descriptor,
+            “w”,
+            encoding=“utf-8”,
+            newline=“\n”,
+        ) as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        inspect_components(root, target)
+
+        if overwrite:
+            info = target.lstat()
+
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError(
+                    f”Refusing to replace non-regular target: {target}”
+                )
+
+            os.replace(temporary, target)
+
+        else:
+            # link() fails if the destination already exists.
+            os.link(temporary, target)
+            temporary.unlink()
+
+    finally:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def write_file(
@@ -557,92 +776,141 @@ def write_file(
     relative: str,
     content: str,
     force: bool,
+    backup_only: bool,
     dry_run: bool,
     created: list[str],
     updated: list[str],
+    backed_up: list[str],
     preserved: list[str],
     errors: list[str],
 ) -> None:
-    target = root / relative
-
-    if target.is_symlink():
-        errors.append(f"Refusing to write through symlink: {relative}")
-        return
-
-    if target.exists() and not target.is_file():
-        errors.append(f"Target exists but is not a regular file: {relative}")
-        return
-
-    if target.is_file() and not force:
-        preserved.append(relative)
-        return
-
-    if dry_run:
-        action = "Would update" if target.is_file() else "Would create"
-        print(f"DRY-RUN: {action} {relative}")
-        return
-
     try:
-        if target.is_file():
-            # Back up existing content before a forced overwrite.
-            backup = backup_file(target, root)
-            print(f"BACKUP: {backup.relative_to(root).as_posix()}")
+        target = validate_target(root, relative)
 
-            # Replace the target only after the backup succeeds.
-            temporary = target.with_name(f".{target.name}.setup-{os.getpid()}.tmp")
+        exists = target.exists()
 
-            if temporary.exists() or temporary.is_symlink():
-                errors.append(
-                    f"Temporary path already exists; refusing overwrite: "
-                    f"{temporary.relative_to(root).as_posix()}"
+        if exists and not force:
+            if backup_only:
+                if dry_run:
+                    print(f”DRY-RUN: Would back up {relative}”)
+                    return
+
+                backup = backup_file(target, root)
+                backed_up.append(relative)
+                print(
+                    “BACKUP: “
+                    f”{backup.relative_to(root).as_posix()}”
                 )
                 return
 
-            try:
-                with temporary.open("x", encoding="utf-8", newline="\n") as file:
-                    file.write(content)
+            preserved.append(relative)
+            print(f”PRESERVED: {relative}”)
+            return
 
-                os.replace(temporary, target)
-                updated.append(relative)
-            finally:
-                # Only remove the temporary file created by this invocation.
-                if temporary.is_file() and not temporary.is_symlink():
-                    temporary.unlink(missing_ok=True)
+        if dry_run:
+            action = “update” if exists else “create”
+            print(f”DRY-RUN: Would {action} {relative}”)
+            return
+
+        if exists:
+            backup = backup_file(target, root)
+
+            print(
+                “BACKUP: “
+                f”{backup.relative_to(root).as_posix()}”
+            )
+
+            # Recheck after backup before replacing the target.
+            target = validate_target(root, relative)
+
+            if not target.is_file():
+                raise ValueError(
+                    f”Target changed during setup: {relative}”
+                )
+
+            atomic_write(
+                root=root,
+                target=target,
+                content=content,
+                overwrite=True,
+            )
+
+            updated.append(relative)
 
         else:
-            atomic_write_new_file(target, content)
+            atomic_write(
+                root=root,
+                target=target,
+                content=content,
+                overwrite=False,
+            )
+
             created.append(relative)
 
     except FileExistsError:
         preserved.append(relative)
-        print(f"NOTICE: File appeared during setup; preserved {relative}")
-    except OSError as exc:
-        errors.append(f"{relative}: {exc}")
+        print(
+            f”NOTICE: Target appeared during setup; preserved {relative}”
+        )
+
+    except (OSError, ValueError, RuntimeError) as exc:
+        errors.append(f”{relative}: {exc}”)
+
+
+def check_configuration(root: Path) -> int:
+    print(“MedOrbits GitHub Configuration Check”)
+    print(“=“ * 39)
+    print(f”Repository: {root}”)
+
+    errors = []
+
+    for relative in FILES:
+        try:
+            target = validate_target(root, relative)
+
+            if target.exists():
+                print(f”EXISTS: {relative}”)
+            else:
+                print(f”MISSING: {relative}”)
+
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors.append(f”{relative}: {exc}”)
+
+    if errors:
+        for error in errors:
+            print(f”ERROR: {error}”, file=sys.stderr)
+
+        return 1
+
+    print(“\nPath-safety check passed.”)
+    print(“Missing files are reported but not created in —check mode.”)
+    return 0
 
 
 def main() -> int:
     args = parse_args()
 
     try:
-        root = args.root.expanduser().resolve()
-    except (OSError, RuntimeError, ValueError) as exc:
-        print(f"ERROR: Could not resolve repository root: {exc}", file=sys.stderr)
-        return 2
-
-    if not root.is_dir():
-        print(f"ERROR: Directory does not exist: {root}", file=sys.stderr)
+        root = validate_root(args.root)
+    except ValueError as exc:
+        print(f”ERROR: {exc}”, file=sys.stderr)
         return 2
 
     if not is_repository_root(root):
         print(
-            "ERROR: Run from the MedOrbits repository root or provide "
-            "a valid --root path containing .git or .github.",
+            “ERROR: The selected directory does not appear to be a “
+            “repository root. Expected a .git entry or a real .github “
+            “directory.”,
             file=sys.stderr,
         )
         return 2
 
+    if args.check:
+        return check_configuration(root)
+
     created: list[str] = []
     updated: list[str] = []
+    backed_up: list[str] = []
     preserved: list[str] = []
     errors: list[str] = []
 
@@ -652,59 +920,71 @@ def main() -> int:
             relative=relative,
             content=content,
             force=args.force,
+            backup_only=args.backup and not args.force,
             dry_run=args.dry_run,
             created=created,
             updated=updated,
+            backed_up=backed_up,
             preserved=preserved,
             errors=errors,
         )
 
-    print("\nMedOrbits GitHub Configuration Setup")
-    print("=" * 38)
-    print(f"Repository: {root}")
-    print(f"Created:    {len(created)}")
-    print(f"Updated:    {len(updated)}")
-    print(f"Preserved:  {len(preserved)}")
-    print(f"Errors:     {len(errors)}")
+    print(“\nMedOrbits GitHub Configuration Setup”)
+    print(“=“ * 39)
+    print(f”Version:    {VERSION}”)
+    print(f”Repository: {root}”)
+    print(f”Created:    {len(created)}”)
+    print(f”Updated:    {len(updated)}”)
+    print(f”Backed up:  {len(backed_up)}”)
+    print(f”Preserved:  {len(preserved)}”)
+    print(f”Errors:     {len(errors)}”)
 
     for path in created:
-        print(f"CREATED   {path}")
+        print(f”CREATED   {path}”)
 
     for path in updated:
-        print(f"UPDATED   {path}")
+        print(f”UPDATED   {path}”)
+
+    for path in backed_up:
+        print(f”BACKED UP {path}”)
 
     for path in preserved:
-        print(f"PRESERVED {path}")
+        print(f”PRESERVED {path}”)
 
     for error in errors:
-        print(f"ERROR     {error}", file=sys.stderr)
+        print(f”ERROR     {error}”, file=sys.stderr)
 
     if args.dry_run:
-        print("\nDRY-RUN: No files were created or overwritten.")
+        print(“\nDRY-RUN: No files or backups were written.”)
 
     if errors:
-        print("\nRESULT: FAILED -- review the errors above.")
+        print(“\nRESULT: FAILED — review the errors above.”)
         return 1
 
-    print("\nReview the generated configuration before committing.")
-    print("Suggested checks:")
-    print("  git status --short")
-    print("  git diff -- .github")
+    print(“\nReview generated configuration before committing.”)
+    print(“\nSuggested checks:”)
+    print(“  git status —short”)
+    print(“  git diff — .github”)
+    print(“  git diff —check”)
+
     print(
-        "\nNOTE: A backup is created before each forced overwrite. "
-        "If an operation fails, inspect the backup and working tree."
+        “\nSECURITY NOTICE: SECURITY.md is a starter policy. “
+        “Verify the private vulnerability-reporting channel.”
     )
+
     print(
-        "NOTE: SECURITY.md is a starter policy. Verify the private reporting "
-        "channel before relying on it."
+        “\nWORKFLOW NOTICE: The generated workflow validates syntax. “
+        “It does not establish application correctness, security, “
+        “or deployment readiness.”
     )
+
     print(
-        "NOTE: The validation workflow checks syntax; it does not prove "
-        "application correctness or deployment readiness."
+        “\nDEPENDABOT NOTICE: Confirm that package.json and package-lock.json “
+        “exist at the repository root.”
     )
 
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == “__main__”:
     raise SystemExit(main())

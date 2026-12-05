@@ -1,0 +1,696 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/document-index.schema.json",
+  "title": "MedOrbits Document Index Schema",
+  "description": "Structural validation schema for the MedOrbits document indexing and document-management configuration.",
+  "type": "object",
+  "required": [
+    "version",
+    "project",
+    "categories",
+    "accessControl",
+    "pipeline",
+    "metadataSchema",
+    "documents"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "indexing": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "storage": {
+      "$ref": "#/$defs/storage"
+    },
+    "upload": {
+      "$ref": "#/$defs/upload"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "processing": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/category"
+      }
+    },
+    "accessControl": {
+      "$ref": "#/$defs/accessControl"
+    },
+    "pipeline": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pipelineStep"
+      }
+    },
+    "metadataSchema": {
+      "$ref": "#/$defs/metadataSchema"
+    },
+    "statuses": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "retentionPolicies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/retentionPolicy"
+      }
+    },
+    "auditEvents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/auditEvent"
+      }
+    },
+    "integrations": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/document"
+      }
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "integer",
+          "number",
+          "string",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "updatedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "privateByDefault": {
+          "type": "boolean"
+        },
+        "requireAuthentication": {
+          "type": "boolean"
+        },
+        "requireAuthorization": {
+          "type": "boolean"
+        },
+        "allowPublicAccess": {
+          "type": "boolean"
+        },
+        "generateChecksums": {
+          "type": "boolean"
+        },
+        "indexAutomatically": {
+          "type": "boolean"
+        },
+        "maximumFileSizeMB": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "private",
+            "restricted",
+            "public"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "uploadDirectory": {
+          "type": "string"
+        },
+        "temporaryDirectory": {
+          "type": "string"
+        },
+        "quarantineDirectory": {
+          "type": "string"
+        },
+        "encryptionAtRest": {
+          "type": "boolean"
+        },
+        "signedUrls": {
+          "type": "boolean"
+        },
+        "signedUrlExpirySeconds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "upload": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maximumFileSizeMB": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maximumFilesPerRequest": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "allowedExtensions": {
+          "$ref": "#/$defs/stringList"
+        },
+        "allowedMimeTypes": {
+          "$ref": "#/$defs/stringList"
+        },
+        "blockedExtensions": {
+          "$ref": "#/$defs/stringList"
+        },
+        "requireMimeValidation": {
+          "type": "boolean"
+        },
+        "requireExtensionValidation": {
+          "type": "boolean"
+        },
+        "rejectExecutableFiles": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "privateByDefault": {
+          "type": "boolean"
+        },
+        "authenticationRequired": {
+          "type": "boolean"
+        },
+        "authorizationRequired": {
+          "type": "boolean"
+        },
+        "malwareScanning": {
+          "type": "boolean"
+        },
+        "quarantineEnabled": {
+          "type": "boolean"
+        },
+        "checksumVerification": {
+          "type": "boolean"
+        },
+        "encryptionAtRest": {
+          "type": "boolean"
+        },
+        "encryptionInTransit": {
+          "type": "boolean"
+        },
+        "preventDirectPublicAccess": {
+          "type": "boolean"
+        },
+        "auditLogging": {
+          "type": "boolean"
+        },
+        "virusScanner": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "category": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "description": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "parent": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "allowedRoles": {
+          "$ref": "#/$defs/stringList"
+        },
+        "allowedExtensions": {
+          "$ref": "#/$defs/stringList"
+        },
+        "allowedMimeTypes": {
+          "$ref": "#/$defs/stringList"
+        },
+        "maximumFileSizeMB": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "requiresApproval": {
+          "type": "boolean"
+        },
+        "requiresVerification": {
+          "type": "boolean"
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "retentionPolicy": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "accessControl": {
+      "type": "object",
+      "properties": {
+        "defaultRole": {
+          "type": "string"
+        },
+        "defaultAccess": {
+          "type": "string",
+          "enum": [
+            "private",
+            "restricted",
+            "public"
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/accessRole"
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/stringList"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "accessRole": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "permissions": {
+          "$ref": "#/$defs/stringList"
+        },
+        "categories": {
+          "$ref": "#/$defs/stringList"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "pipelineStep": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "failureAction": {
+          "type": "string",
+          "enum": [
+            "reject",
+            "quarantine",
+            "retry",
+            "continue",
+            "manual_review"
+          ]
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "metadataSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "required": {
+          "$ref": "#/$defs/stringList"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": [
+                  "string",
+                  "array"
+                ]
+              },
+              "description": {
+                "type": "string"
+              },
+              "enum": {
+                "type": "array"
+              },
+              "format": {
+                "type": "string"
+              },
+              "minimum": {
+                "type": "number"
+              },
+              "maximum": {
+                "type": "number"
+              },
+              "minLength": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "maxLength": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "items": {
+                "type": "object"
+              },
+              "default": {}
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "retentionPolicy": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "retentionDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "actionAfterExpiry": {
+          "type": "string",
+          "enum": [
+            "delete",
+            "archive",
+            "review",
+            "retain"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "legalHoldSupported": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "auditEvent": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "document": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "applicationId": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "originalFileName": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checksum": {
+          "type": "string"
+        },
+        "storageKey": {
+          "type": "string"
+        },
+        "storagePath": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "private",
+            "restricted",
+            "public"
+          ]
+        },
+        "uploadedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "stringList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": true
+}

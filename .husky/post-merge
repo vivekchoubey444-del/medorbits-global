@@ -4,37 +4,25 @@
 # ==============================================================================
 # MEDORBITS / GHAR
 # File: .husky/post-merge
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # Purpose:
-#   Perform safe repository diagnostics after Git merge.
+#   Perform safe, read-only diagnostics after a Git merge.
 #
 # Git arguments:
-#   $1 = 1 if merge was squash, otherwise 0
-#
-# Features:
-#   - Detect branch, commit and merge type.
-#   - Detect merged files accurately.
-#   - Detect root and nested dependency changes.
-#   - Recognize npm, pnpm, Yarn and Bun.
-#   - Detect Python dependency changes.
-#   - Validate package.json syntax.
-#   - Detect environment template changes.
-#   - Check dependency installation status.
-#   - Detect CI/CD configuration.
-#   - Report recommended follow-up commands.
+#   $1 = 1 if squash merge, otherwise 0
 #
 # Security:
-#   - No automatic dependency installation.
-#   - No automatic dependency upgrades.
+#   - Read-only diagnostics.
+#   - No dependency installation or upgrades.
 #   - No database migrations.
 #   - No deployment.
 #   - No environment-file modifications.
 #   - No destructive Git operations.
-#   - No secret values displayed.
+#   - Never displays environment variable values.
 #
 # Exit:
-#   0 = Inspection completed.
+#   Always 0. Diagnostics must not block a completed merge.
 # ==============================================================================
 
 set -u
@@ -44,21 +32,22 @@ set -u
 # ------------------------------------------------------------------------------
 
 PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-
 cd "$PROJECT_ROOT" 2>/dev/null || exit 0
 
 SQUASH_MERGE="${1:-0}"
 
 WARNINGS=0
 CHECKS=0
-DEPENDENCY_CHANGED=0
+
+NODE_CHANGED=0
 PYTHON_CHANGED=0
 ENV_CHANGED=0
-NODE_CHANGED=0
-LOCK_CHANGED=0
+DEPENDENCY_CHANGED=0
+
+CHANGED_FILES=""
 
 # ------------------------------------------------------------------------------
-# Utility functions
+# Output helpers
 # ------------------------------------------------------------------------------
 
 pass() {
@@ -76,9 +65,9 @@ info() {
 }
 
 section() {
-    printf '\n--------------------------------------------------\n'
+    printf '\n==================================================\n'
     printf ' %s\n' "$1"
-    printf '%s\n' '--------------------------------------------------'
+    printf '%s\n' '=================================================='
 }
 
 # ------------------------------------------------------------------------------
@@ -93,40 +82,35 @@ fi
 
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 
-PREVIOUS_COMMIT=$(git rev-parse --short HEAD^ 2>/dev/null || echo "unavailable")
+PREVIOUS_COMMIT=$(
+    git rev-parse --short HEAD^ 2>/dev/null ||
+    echo "unavailable"
+)
 
 # ------------------------------------------------------------------------------
-# Detect files changed by merge
+# Changed file detection
 # ------------------------------------------------------------------------------
 
 section "MERGE INFORMATION"
 
 if [ "$SQUASH_MERGE" = "1" ]; then
-
     MERGE_TYPE="SQUASH MERGE"
-
-    # Squash merges leave changes staged in the working tree.
-    CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null || true)
-
 else
+    MERGE_TYPE="STANDARD MERGE / FAST-FORWARD"
+fi
 
-    MERGE_TYPE="STANDARD MERGE"
-
-    # Compare the merge result with its first parent.
-    # This also handles fast-forward merges.
-    if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
-
-        CHANGED_FILES=$(git diff --name-only HEAD^ HEAD 2>/dev/null || true)
-
-    else
-
-        # Initial commit or unusual repository state.
-        CHANGED_FILES=$(git diff-tree \
+# For a merge commit, compare the result against its first parent.
+# For a fast-forward, HEAD^ is the previous commit.
+# For a squash merge, HEAD is normally the new squash commit.
+if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+    CHANGED_FILES=$(git diff --name-only HEAD^ HEAD 2>/dev/null || true)
+else
+    CHANGED_FILES=$(
+        git diff-tree \
             --no-commit-id \
             --name-only \
-            -r HEAD 2>/dev/null || true)
-
-    fi
+            -r HEAD 2>/dev/null || true
+    )
 fi
 
 printf '  Repository : %s\n' "$PROJECT_ROOT"
@@ -135,48 +119,57 @@ printf '  Commit     : %s\n' "$COMMIT"
 printf '  Previous   : %s\n' "$PREVIOUS_COMMIT"
 printf '  Merge type : %s\n' "$MERGE_TYPE"
 
-echo ""
-echo "Changed files:"
+printf '\nChanged files:\n'
 
 if [ -n "$CHANGED_FILES" ]; then
     printf '%s\n' "$CHANGED_FILES"
 else
-    info "No changed files detected."
+    info "No committed file changes detected."
 fi
 
 # ------------------------------------------------------------------------------
-# Detect dependency changes
+# Detect Node.js dependency changes
 # ------------------------------------------------------------------------------
 
-section "DEPENDENCY CONFIGURATION"
+section "DEPENDENCY CHANGE DETECTION"
 
 if printf '%s\n' "$CHANGED_FILES" |
     grep -Eq '(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|bun\.lockb)$'
 then
-    DEPENDENCY_CHANGED=1
     NODE_CHANGED=1
+    DEPENDENCY_CHANGED=1
 
     warn "Node.js dependency configuration changed."
+else
+    pass "No recognized Node.js dependency changes detected."
 fi
 
+# ------------------------------------------------------------------------------
+# Detect Python dependency changes
+# ------------------------------------------------------------------------------
+
 if printf '%s\n' "$CHANGED_FILES" |
-    grep -Eq '(^|/)(requirements\.txt|requirements\.in|pyproject\.toml|setup\.py|setup\.cfg|Pipfile|Pipfile\.lock|poetry\.lock|uv\.lock|environment\.yml|environment\.yaml)$'
+    grep -Eq '(^|/)(requirements[^/]*\.txt|requirements[^/]*\.in|pyproject\.toml|setup\.py|setup\.cfg|Pipfile|Pipfile\.lock|poetry\.lock|uv\.lock|environment\.ya?ml)$'
 then
-    DEPENDENCY_CHANGED=1
     PYTHON_CHANGED=1
+    DEPENDENCY_CHANGED=1
 
     warn "Python dependency configuration changed."
+else
+    pass "No recognized Python dependency changes detected."
 fi
 
+# ------------------------------------------------------------------------------
+# Detect environment template changes
+# ------------------------------------------------------------------------------
+
 if printf '%s\n' "$CHANGED_FILES" |
-    grep -Eq '(^|/)(\.env\.example|\.env\.template|\.env\.sample|\.env\.[^/]*\.example)$'
+    grep -Eq '(^|/)\.env(\.[^/]*)?(\.example|\.template|\.sample)$'
 then
     ENV_CHANGED=1
     warn "Environment template changed."
-fi
-
-if [ "$DEPENDENCY_CHANGED" -eq 0 ]; then
-    info "No recognized dependency manifest changes detected."
+else
+    pass "No recognized environment template changes detected."
 fi
 
 # ------------------------------------------------------------------------------
@@ -186,53 +179,81 @@ fi
 section "NODE.JS ENVIRONMENT"
 
 if [ -f package.json ]; then
-
     pass "Root package.json found."
 
     if command -v node >/dev/null 2>&1; then
-
         NODE_VERSION=$(node --version 2>/dev/null || echo "unknown")
-        pass "Node.js $NODE_VERSION"
+        pass "Node.js detected: $NODE_VERSION"
 
         if node -e '
-            const fs = require("fs");
-            const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const fs = require("node:fs");
 
-            if (!p || typeof p !== "object" || Array.isArray(p)) {
+            let p;
+
+            try {
+                p = JSON.parse(
+                    fs.readFileSync("package.json", "utf8")
+                );
+            } catch {
                 process.exit(1);
             }
 
-            if (p.scripts !== undefined &&
-                (!p.scripts || typeof p.scripts !== "object" ||
-                 Array.isArray(p.scripts))) {
+            if (
+                !p ||
+                typeof p !== "object" ||
+                Array.isArray(p)
+            ) {
+                process.exit(1);
+            }
+
+            if (
+                p.scripts !== undefined &&
+                (
+                    !p.scripts ||
+                    typeof p.scripts !== "object" ||
+                    Array.isArray(p.scripts)
+                )
+            ) {
+                process.exit(1);
+            }
+
+            if (
+                p.dependencies !== undefined &&
+                (
+                    !p.dependencies ||
+                    typeof p.dependencies !== "object" ||
+                    Array.isArray(p.dependencies)
+                )
+            ) {
+                process.exit(1);
+            }
+
+            if (
+                p.devDependencies !== undefined &&
+                (
+                    !p.devDependencies ||
+                    typeof p.devDependencies !== "object" ||
+                    Array.isArray(p.devDependencies)
+                )
+            ) {
                 process.exit(1);
             }
         ' >/dev/null 2>&1; then
-
-            pass "package.json JSON validation passed."
-
+            pass "Root package.json syntax and structure are valid."
         else
-
-            warn "package.json contains invalid JSON or metadata."
-
+            warn "Root package.json contains invalid JSON or metadata."
         fi
-
     else
-
-        warn "Node.js is unavailable; JSON validation skipped."
-
+        warn "Node.js unavailable; package.json validation skipped."
     fi
 
     if [ -d node_modules ]; then
-        pass "Root node_modules exists."
+        pass "Root node_modules directory exists."
     else
-        warn "Root node_modules is missing."
+        warn "Root node_modules directory is missing."
     fi
-
 else
-
     info "No root package.json found."
-
 fi
 
 # ------------------------------------------------------------------------------
@@ -241,56 +262,95 @@ fi
 
 section "PACKAGE MANAGER"
 
-if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+NPM_LOCK=0
+PNPM_LOCK=0
+YARN_LOCK=0
+BUN_LOCK=0
+LOCK_COUNT=0
 
+if [ -f npm-shrinkwrap.json ] || [ -f package-lock.json ]; then
+    NPM_LOCK=1
+    LOCK_COUNT=$((LOCK_COUNT + 1))
     pass "npm lockfile detected."
 
-    if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Recommended: npm ci"
+    if [ -f npm-shrinkwrap.json ]; then
+        info "npm-shrinkwrap.json takes precedence over package-lock.json."
     fi
 
+    if [ "$NODE_CHANGED" -eq 1 ]; then
+        info "Review npm changes; npm ci is appropriate when using npm and a valid lockfile."
+    fi
 fi
 
 if [ -f pnpm-lock.yaml ]; then
-
+    PNPM_LOCK=1
+    LOCK_COUNT=$((LOCK_COUNT + 1))
     pass "pnpm lockfile detected."
 
     if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Recommended: pnpm install --frozen-lockfile"
+        info "Review pnpm changes; consider pnpm install --frozen-lockfile."
     fi
-
 fi
 
 if [ -f yarn.lock ]; then
-
+    YARN_LOCK=1
+    LOCK_COUNT=$((LOCK_COUNT + 1))
     pass "Yarn lockfile detected."
 
     if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Review the project's Yarn version before reinstalling."
+        info "Review Yarn version and lockfile before installing."
     fi
-
 fi
 
 if [ -f bun.lock ] || [ -f bun.lockb ]; then
-
+    BUN_LOCK=1
+    LOCK_COUNT=$((LOCK_COUNT + 1))
     pass "Bun lockfile detected."
 
     if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Recommended: bun install --frozen-lockfile"
+        info "Review Bun changes; use the project's supported Bun version."
     fi
-
 fi
 
-if [ "$NODE_CHANGED" -eq 1 ] &&
-   [ ! -f package-lock.json ] &&
-   [ ! -f npm-shrinkwrap.json ] &&
-   [ ! -f pnpm-lock.yaml ] &&
-   [ ! -f yarn.lock ] &&
-   [ ! -f bun.lock ] &&
-   [ ! -f bun.lockb ]; then
+if [ "$LOCK_COUNT" -gt 1 ]; then
+    warn "Multiple package-manager lockfile types detected."
+    info "Confirm the repository's intended package manager."
+fi
 
-    warn "No recognized Node.js lockfile found."
+if [ "$NODE_CHANGED" -eq 1 ] && [ "$LOCK_COUNT" -eq 0 ]; then
+    warn "Node.js dependency changes detected without a recognized lockfile."
+fi
 
+# ------------------------------------------------------------------------------
+# Nested dependency manifests
+# ------------------------------------------------------------------------------
+
+section "NESTED DEPENDENCY CONFIGURATION"
+
+NESTED_NODE=0
+NESTED_PYTHON=0
+
+for FILE in $(printf '%s\n' "$CHANGED_FILES" | grep -E '/(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock)$' 2>/dev/null || true); do
+    case "$FILE" in
+        */package.json|*/package-lock.json|*/pnpm-lock.yaml|*/yarn.lock|*/bun.lock)
+            NESTED_NODE=1
+            ;;
+        */requirements*.txt|*/pyproject.toml|*/poetry.lock|*/uv.lock)
+            NESTED_PYTHON=1
+            ;;
+    esac
+done
+
+if [ "$NESTED_NODE" -eq 1 ]; then
+    info "Nested Node.js dependency files changed."
+fi
+
+if [ "$NESTED_PYTHON" -eq 1 ]; then
+    info "Nested Python dependency files changed."
+fi
+
+if [ "$NESTED_NODE" -eq 0 ] && [ "$NESTED_PYTHON" -eq 0 ]; then
+    info "No nested dependency manifest changes detected."
 fi
 
 # ------------------------------------------------------------------------------
@@ -300,45 +360,37 @@ fi
 section "PYTHON ENVIRONMENT"
 
 if command -v python3 >/dev/null 2>&1; then
-
     PYTHON_VERSION=$(python3 --version 2>/dev/null || echo "unknown")
     pass "$PYTHON_VERSION"
-
 elif command -v python >/dev/null 2>&1; then
-
     PYTHON_VERSION=$(python --version 2>/dev/null || echo "unknown")
     pass "$PYTHON_VERSION"
-
 else
-
     info "Python is unavailable."
-
 fi
 
 if [ -f requirements.txt ]; then
-
-    pass "requirements.txt found."
+    pass "Root requirements.txt found."
 
     if [ "$PYTHON_CHANGED" -eq 1 ]; then
-        info "Recommended: python3 -m pip install -r requirements.txt"
+        info "Review requirements changes before installing dependencies."
     fi
-
 fi
 
 if [ -f pyproject.toml ]; then
-    pass "pyproject.toml found."
+    pass "Root pyproject.toml found."
 fi
 
 if [ -f poetry.lock ]; then
-    pass "poetry.lock found."
+    pass "Root poetry.lock found."
 fi
 
 if [ -f uv.lock ]; then
-    pass "uv.lock found."
+    pass "Root uv.lock found."
 fi
 
-if [ -f .venv ] || [ -d .venv ] || [ -d venv ]; then
-    pass "Python virtual environment detected."
+if [ -d .venv ] || [ -d venv ]; then
+    pass "Root Python virtual environment detected."
 else
     info "No root Python virtual environment detected."
 fi
@@ -349,21 +401,34 @@ fi
 
 section "ENVIRONMENT CONFIGURATION"
 
-if [ -f .env.example ] || [ -f .env.template ] || [ -f .env.sample ]; then
-    pass "Environment template exists."
-else
-    info "No root environment template found."
+TEMPLATE_FOUND=0
+
+for FILE in \
+    .env.example \
+    .env.template \
+    .env.sample \
+    .env.development.example \
+    .env.production.example
+do
+    if [ -f "$FILE" ]; then
+        TEMPLATE_FOUND=1
+        pass "Environment template exists: $FILE"
+    fi
+done
+
+if [ "$TEMPLATE_FOUND" -eq 0 ]; then
+    info "No recognized root environment template found."
 fi
 
 if [ -f .env ]; then
-    pass "Local .env file exists."
+    pass "Local .env file exists; contents were not inspected."
 else
-    info "Local .env is not configured."
+    info "Local .env file is not configured."
 fi
 
 if [ "$ENV_CHANGED" -eq 1 ]; then
-    warn "Review new environment variables before restarting services."
-    info "Never copy production secrets into tracked environment templates."
+    warn "Review newly introduced environment variable names."
+    info "Never commit production secrets or copy secret values into templates."
 fi
 
 # ------------------------------------------------------------------------------
@@ -379,13 +444,11 @@ for FILE in \
     .editorconfig \
     .gitattributes
 do
-
     if [ -f "$FILE" ]; then
         pass "$FILE exists."
     else
         info "$FILE is missing."
     fi
-
 done
 
 # ------------------------------------------------------------------------------
@@ -395,30 +458,46 @@ done
 section "CI/CD CONFIGURATION"
 
 if [ -d .github/workflows ]; then
-
     WORKFLOW_COUNT=0
 
     for FILE in .github/workflows/*; do
-
         if [ -f "$FILE" ]; then
             WORKFLOW_COUNT=$((WORKFLOW_COUNT + 1))
             pass "Workflow detected: ${FILE##*/}"
         fi
-
     done
 
     if [ "$WORKFLOW_COUNT" -eq 0 ]; then
-        info "No GitHub Actions workflows found."
+        info "No workflow files detected."
     fi
-
 else
-
-    info "GitHub Actions is not configured."
-
+    info "GitHub Actions workflow directory is missing."
 fi
 
 # ------------------------------------------------------------------------------
-# Git working tree
+# Husky configuration
+# ------------------------------------------------------------------------------
+
+section "GIT HOOK CONFIGURATION"
+
+if [ -d .husky ]; then
+    pass ".husky directory exists."
+
+    for FILE in .husky/*; do
+        if [ -f "$FILE" ]; then
+            if [ -x "$FILE" ]; then
+                pass "Executable hook: ${FILE##*/}"
+            else
+                info "Hook may need executable permission: ${FILE##*/}"
+            fi
+        fi
+    done
+else
+    info ".husky directory is missing."
+fi
+
+# ------------------------------------------------------------------------------
+# Working tree
 # ------------------------------------------------------------------------------
 
 section "WORKING TREE"
@@ -426,15 +505,15 @@ section "WORKING TREE"
 if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
     pass "Working tree is clean."
 else
-    info "Working tree contains local or merge-related changes."
-    info "No existing changes were modified."
+    info "Working tree contains local changes."
+    info "Existing changes were not modified."
 fi
 
 # ------------------------------------------------------------------------------
 # Final report
 # ------------------------------------------------------------------------------
 
-section "POST MERGE SUMMARY"
+section "POST-MERGE SUMMARY"
 
 printf '  Repository : %s\n' "$PROJECT_ROOT"
 printf '  Branch     : %s\n' "$BRANCH"
@@ -442,34 +521,29 @@ printf '  Commit     : %s\n' "$COMMIT"
 printf '  Checks     : %s\n' "$CHECKS"
 printf '  Warnings   : %s\n' "$WARNINGS"
 
-echo ""
+printf '\nRECOMMENDED FOLLOW-UP:\n'
 
 if [ "$DEPENDENCY_CHANGED" -eq 1 ]; then
-
-    echo "RECOMMENDED ACTIONS:"
-    echo "  1. Review dependency manifest changes."
-    echo "  2. Install dependencies using the correct package manager."
-    echo "  3. Review environment variable changes."
-    echo "  4. Run automated tests."
+    echo "  1. Review changed dependency manifests and lockfiles."
+    echo "  2. Confirm the intended package manager."
+    echo "  3. Review environment template changes."
+    echo "  4. Run relevant automated tests."
     echo "  5. Run the production build."
-
 else
-
-    echo "RECOMMENDED ACTIONS:"
     echo "  1. Review merged source changes."
     echo "  2. Run relevant automated tests."
     echo "  3. Verify application behaviour."
-
 fi
 
 echo ""
-echo "No automatic installation was performed."
+echo "No automatic dependency installation was performed."
 echo "No migrations or deployments were executed."
 echo "No environment files were modified."
+echo "No existing working-tree changes were modified."
 
 echo ""
 echo "=================================================="
-echo " POST MERGE INSPECTION COMPLETED"
+echo " POST-MERGE INSPECTION COMPLETED"
 echo "=================================================="
 
 exit 0

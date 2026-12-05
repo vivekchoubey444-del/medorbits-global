@@ -1,34 +1,60 @@
 
 #!/usr/bin/env bash
 # ============================================================
-# MedOrbits -- Express Routes Integrity Checker
-# File: ROUTES-CHECK.sh
+# MEDORBITS -- EXPRESS ROUTES INTEGRITY CHECKER
+# File: /ROUTES-CHECK.sh
+# Version: 3.0.4
 #
 # Checks:
-#   - Git merge-conflict markers
-#   - Relative JavaScript imports and require() paths
-#   - Common Express callback and router export mistakes
-#   - Route mounting references in conventional entry points
-#   - Duplicate route declaration heuristics
-#   - JavaScript syntax using Node.js when available
+#   1. Repository and runtime
+#   2. JavaScript source discovery
+#   3. Merge-conflict markers
+#   4. Relative import and require paths
+#   5. Express route callback heuristics
+#   6. Router export heuristics
+#   7. Route mounting references
+#   8. Duplicate route declaration heuristics
+#   9. JavaScript syntax
 #
 # Safety:
-#   - Read-only; does not modify source files
-#   - Does not install dependencies
-#   - Does not commit, push, reset, or delete files
+#   - Read-only
+#   - No package installation
+#   - No network requests
+#   - No database access
+#   - No file deletion or modification
+#   - No Git commit, push, reset, or clean
+#
+# Requirements:
+#   - Bash 4+
+#   - Node.js recommended
+#   - Git optional
+#
+# Usage:
+#   bash ROUTES-CHECK.sh
 # ============================================================
 
 set -uo pipefail
+IFS=$'\n\t'
+umask 077
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)" || exit 2
-cd "$ROOT" || exit 2
+readonly SCRIPT_DIR="$(
+    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+    pwd -P
+)" || exit 2
+
+readonly ROOT="$SCRIPT_DIR"
 
 ERRORS=0
 WARNINGS=0
 CHECKS=0
+SKIPPED=0
 
-say() {
-    printf '%s\n' "$*"
+declare -a JS_FILES=()
+declare -a ROUTE_FILES=()
+declare -a ENTRY_FILES=()
+
+log() {
+    printf '[INFO] %s\n' "$*"
 }
 
 pass() {
@@ -38,42 +64,65 @@ pass() {
 
 warn() {
     WARNINGS=$((WARNINGS + 1))
-    printf '[WARN] %s\n' "$*"
+    printf '[WARN] %s\n' "$*" >&2
 }
 
 fail() {
     ERRORS=$((ERRORS + 1))
-    printf '[FAIL] %s\n' "$*"
+    printf '[FAIL] %s\n' "$*" >&2
+}
+
+skip() {
+    SKIPPED=$((SKIPPED + 1))
+    printf '[SKIP] %s\n' "$*"
 }
 
 section() {
-    printf '\n=== %s ===\n' "$*"
+    printf '\n============================================================\n'
+    printf '%s\n' "$*"
+    printf '============================================================\n'
 }
 
 has_cmd() {
     command -v "$1" >/dev/null 2>&1
 }
 
-# Find JavaScript files while excluding dependency and generated
-# directories. All discovered paths are absolute.
-declare -a JS_FILES=()
-declare -a ROUTE_FILES=()
-declare -a MOUNT_FILES=()
+relative_path() {
+    local path="$1"
+    printf '%s\n' "${path#"$ROOT"/}"
+}
 
-while IFS= read -r -d '' file; do
-    JS_FILES+=("$file")
+# ------------------------------------------------------------
+# 1. SAFE SOURCE DISCOVERY
+# ------------------------------------------------------------
 
-    base="${file##*/}"
-    lower="${base,,}"
+discover_sources() {
+    local file
+    local base
+    local lower
 
-    case "$lower" in
-        route.js|routes.js|route.cjs|routes.cjs|route.mjs|routes.mjs)
-            ROUTE_FILES+=("$file")
-            ;;
-    esac
-done < <(
-    find "$ROOT" \
-        \( \
+    JS_FILES=()
+    ROUTE_FILES=()
+
+    while IFS= read -r -d '' file; do
+        # Avoid following paths outside the repository.
+        if [[ ! -f "$file" || -L "$file" ]]; then
+            continue
+        fi
+
+        JS_FILES+=("$file")
+
+        base="${file##*/}"
+        lower="${base,,}"
+
+        case "$lower" in
+            route.js|routes.js|route.cjs|routes.cjs|route.mjs|routes.mjs)
+                ROUTE_FILES+=("$file")
+                ;;
+        esac
+
+    done < <(
+        find "$ROOT" \
             -type d \( \
                 -name .git \
                 -o -name node_modules \
@@ -85,173 +134,136 @@ done < <(
                 -o -name .venv \
                 -o -name venv \
                 -o -name .next \
+                -o -name .turbo \
             \) -prune \
-        \) -o \
-        \( \
+            -o \
             -type f \( \
                 -name '*.js' \
                 -o -name '*.cjs' \
                 -o -name '*.mjs' \
             \) -print0 \
-        \) 2>/dev/null
-)
-
-# Convert an absolute path into a repository-relative path.
-relative_path() {
-    printf '%s\n' "${1#"$ROOT"/}"
+            2>/dev/null
+    )
 }
 
-# ============================================================
-# 1. REPOSITORY AND RUNTIME
-# ============================================================
+# ------------------------------------------------------------
+# 2. REPOSITORY AND RUNTIME
+# ------------------------------------------------------------
 
-section "Repository and runtime"
+check_runtime() {
+    section "Repository and runtime"
 
-if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    pass "Git repository detected"
-else
-    warn "Git repository metadata not detected"
-fi
+    if has_cmd git &&
+        git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        pass "Git repository detected"
+    else
+        warn "Git repository metadata unavailable"
+    fi
 
-if has_cmd node; then
-    pass "Node.js available: $(node --version)"
-else
-    warn "Node.js unavailable; syntax checks will be skipped"
-fi
+    if has_cmd node; then
+        pass "Node.js available: $(node --version)"
+    else
+        warn "Node.js unavailable; JavaScript checks will be skipped"
+    fi
 
-if [[ -f "$ROOT/package.json" ]]; then
-    pass "package.json found"
-else
-    warn "package.json not found at repository root"
-fi
+    if has_cmd bash; then
+        pass "Bash available: $BASH_VERSION"
+    fi
 
-# ============================================================
-# 2. ROUTE AND CONTROLLER DISCOVERY
-# ============================================================
+    if [[ -f "$ROOT/package.json" ]]; then
+        pass "Root package.json found"
+    else
+        warn "Root package.json not found"
+    fi
 
-section "Route and controller discovery"
+    discover_sources
 
-if ((${#ROUTE_FILES[@]} > 0)); then
-    pass "Found ${#ROUTE_FILES[@]} likely route file(s)"
+    if ((${#JS_FILES[@]} > 0)); then
+        pass "Discovered ${#JS_FILES[@]} JavaScript source file(s)"
+    else
+        warn "No JavaScript source files found"
+    fi
 
-    for file in "${ROUTE_FILES[@]}"; do
-        printf '  - %s\n' "$(relative_path "$file")"
-    done
-else
-    warn "No conventional route filenames detected"
-fi
+    if ((${#ROUTE_FILES[@]} > 0)); then
+        pass "Discovered ${#ROUTE_FILES[@]} conventional route file(s)"
+    else
+        warn "No conventional route filenames detected"
+    fi
+}
 
-if ((${#JS_FILES[@]} > 0)); then
-    pass "Found ${#JS_FILES[@]} JavaScript source file(s)"
-else
-    warn "No JavaScript source files found"
-fi
-
-# ============================================================
+# ------------------------------------------------------------
 # 3. MERGE-CONFLICT MARKERS
-# ============================================================
+# ------------------------------------------------------------
 
-section "Merge-conflict marker scan"
+check_conflicts() {
+    local file
+    local found=0
+    local matches
 
-CONFLICT_FOUND=0
+    section "Merge-conflict marker scan"
 
-for file in "${JS_FILES[@]}"; do
-    if grep -nE '^(<<<<<<< |=======$|>>>>>>> )' "$file" >/dev/null 2>&1; then
-        fail "Possible merge-conflict markers in $(relative_path "$file")"
+    for file in "${JS_FILES[@]}"; do
+        matches="$(
+            grep -nE \
+                '^(<<<<<<<([[:space:]].*)?|=======$|>>>>>>>([[:space:]].*)?)$' \
+                "$file" 2>/dev/null || true
+        )"
 
-        grep -nE '^(<<<<<<< |=======$|>>>>>>> )' "$file" |
-            sed -E 's/^([0-9]+):.*/  line \1/' |
-            head -n 10
-
-        CONFLICT_FOUND=1
-    fi
-done
-
-if ((CONFLICT_FOUND == 0)); then
-    pass "No standard conflict markers found in JavaScript files"
-fi
-
-# ============================================================
-# 4. RELATIVE IMPORT AND REQUIRE PATHS
-# ============================================================
-
-section "Relative dependency path checks"
-
-PATH_CHECKS=0
-PATH_ERRORS=0
-
-# Resolve common Node.js relative module specifiers.
-# This is a heuristic and does not fully implement Node.js
-# ESM, package exports, aliases, or custom loaders.
-resolve_relative_module() {
-    local source_file="$1"
-    local spec="$2"
-    local source_dir target candidate
-
-    source_dir="$(dirname "$source_file")"
-    target="$source_dir/$spec"
-
-    if [[ -e "$target" ]]; then
-        return 0
-    fi
-
-    for candidate in \
-        "${target}.js" \
-        "${target}.cjs" \
-        "${target}.mjs" \
-        "${target}.json" \
-        "${target}.node" \
-        "${target}.ts" \
-        "${target}.cts" \
-        "${target}.mts" \
-        "${target}.tsx" \
-        "${target}.jsx" \
-        "${target}/index.js" \
-        "${target}/index.cjs" \
-        "${target}/index.mjs" \
-        "${target}/index.json" \
-        "${target}/index.ts" \
-        "${target}/index.tsx"; do
-        if [[ -e "$candidate" ]]; then
-            return 0
+        if [[ -n "$matches" ]]; then
+            fail "Possible conflict markers in $(relative_path "$file")"
+            printf '%s\n' "$matches" | head -n 10
+            found=1
         fi
     done
 
-    return 1
+    if ((found == 0)); then
+        pass "No standard conflict markers found"
+    fi
 }
 
-for file in "${JS_FILES[@]}"; do
-    # Node-based extraction handles common static import/export and
-    # require() patterns without relying on fragile shell quoting.
-    # Dynamic imports are included only when their specifier is a
-    # string literal.
+# ------------------------------------------------------------
+# 4. RELATIVE IMPORT EXTRACTION
+# ------------------------------------------------------------
+
+check_relative_imports() {
+    local file
+    local spec
+    local errors=0
+    local inspected=0
+
+    section "Relative import and require path checks"
+
     if ! has_cmd node; then
-        continue
+        skip "Node.js unavailable; import extraction skipped"
+        return
     fi
 
-    while IFS= read -r spec; do
-        [[ -n "$spec" ]] || continue
+    for file in "${JS_FILES[@]}"; do
 
-        # Only relative module specifiers are checked.
-        case "$spec" in
-            ./*|../*)
-                ;;
-            *)
-                continue
-                ;;
-        esac
+        while IFS= read -r spec; do
+            [[ -n "$spec" ]] || continue
 
-        PATH_CHECKS=$((PATH_CHECKS + 1))
+            case "$spec" in
+                ./*|../*)
+                    ;;
+                *)
+                    continue
+                    ;;
+            esac
 
-        if ! resolve_relative_module "$file" "$spec"; then
-            fail "Missing relative dependency: $(relative_path "$file") -> $spec"
-            PATH_ERRORS=$((PATH_ERRORS + 1))
-        fi
-    done < <(
-        node --input-type=module - "$file" <<'NODE'
+            inspected=$((inspected + 1))
+
+            if ! resolve_module "$file" "$spec"; then
+                fail "Unresolved relative dependency: $(relative_path "$file") -> $spec"
+                errors=$((errors + 1))
+            fi
+
+        done < <(
+            node --input-type=module - "$file" <<'NODE'
 import fs from "node:fs";
 
 const file = process.argv[2];
+
 let source;
 
 try {
@@ -279,174 +291,290 @@ for (const specifier of found) {
     console.log(specifier);
 }
 NODE
-    )
-done
+        )
+    done
 
-if ((PATH_ERRORS == 0)); then
-    pass "No missing relative dependencies detected (${PATH_CHECKS} specifier(s) inspected)"
-fi
-
-if ! has_cmd node; then
-    warn "Relative import extraction skipped because Node.js is unavailable"
-fi
-
-# ============================================================
-# 5. EXPRESS CALLBACK AND EXPORT HEURISTICS
-# ============================================================
-
-section "Express callback and export heuristics"
-
-CALLBACK_WARNINGS=0
-
-for file in "${ROUTE_FILES[@]}"; do
-    rel="$(relative_path "$file")"
-
-    if grep -nE '\.(get|post|put|patch|delete|all|use)[[:space:]]*\([^;]*(undefined|null)[[:space:]]*[,)]' \
-        "$file" >/dev/null 2>&1; then
-        warn "Possible undefined/null callback in $rel"
-
-        grep -nE '\.(get|post|put|patch|delete|all|use)[[:space:]]*\([^;]*(undefined|null)[[:space:]]*[,)]' \
-            "$file" |
-            head -n 5
-
-        CALLBACK_WARNINGS=$((CALLBACK_WARNINGS + 1))
+    if ((errors == 0)); then
+        pass "No unresolved relative dependencies detected ($inspected inspected)"
     fi
 
-    if ! grep -Eq 'Router[[:space:]]*\(|express[[:space:]]*\.[[:space:]]*Router[[:space:]]*\(' "$file"; then
-        warn "No obvious Router creation in $rel; verify manually if intentional"
-        CALLBACK_WARNINGS=$((CALLBACK_WARNINGS + 1))
+    log "Relative specifiers inspected: $inspected"
+}
+
+# Resolve a module using common Node.js extensions.
+# This is deliberately not a complete Node.js resolver.
+resolve_module() {
+    local source_file="$1"
+    local spec="$2"
+
+    local source_dir
+    local target
+    local candidate
+
+    source_dir="$(dirname "$source_file")"
+    target="$source_dir/$spec"
+
+    if [[ -e "$target" ]]; then
+        return 0
     fi
 
-    if ! grep -Eq 'module[[:space:]]*\.[[:space:]]*exports|exports[.]|export[[:space:]]+default|export[[:space:]]*\{' "$file"; then
-        warn "No obvious module export found in $rel; verify its export contract"
-        CALLBACK_WARNINGS=$((CALLBACK_WARNINGS + 1))
+    for candidate in \
+        "${target}.js" \
+        "${target}.cjs" \
+        "${target}.mjs" \
+        "${target}.json" \
+        "${target}.node" \
+        "${target}.ts" \
+        "${target}.cts" \
+        "${target}.mts" \
+        "${target}.tsx" \
+        "${target}.jsx" \
+        "${target}/index.js" \
+        "${target}/index.cjs" \
+        "${target}/index.mjs" \
+        "${target}/index.json" \
+        "${target}/index.ts" \
+        "${target}/index.tsx"; do
+
+        if [[ -e "$candidate" ]]; then
+            return 0
+        fi
+    done
+
+    return 1
+}
+
+# ------------------------------------------------------------
+# 5. EXPRESS ROUTE CALLBACK HEURISTICS
+# ------------------------------------------------------------
+
+check_route_callbacks() {
+    local file
+    local rel
+    local found=0
+    local matches
+
+    section "Express route callback heuristics"
+
+    if ((${#ROUTE_FILES[@]} == 0)); then
+        skip "No conventional route files available"
+        return
     fi
-done
 
-if ((CALLBACK_WARNINGS == 0)); then
-    pass "No obvious route callback/export issues detected"
-fi
-
-# ============================================================
-# 6. ROUTE MOUNTING REFERENCES
-# ============================================================
-
-section "Route mounting references"
-
-for candidate in \
-    "$ROOT/server.js" \
-    "$ROOT/app.js" \
-    "$ROOT/index.js" \
-    "$ROOT/legacy/src-server-reference.js" \
-    "$ROOT/src/app.js" \
-    "$ROOT/src/index.js"; do
-    [[ -f "$candidate" ]] && MOUNT_FILES+=("$candidate")
-done
-
-if ((${#MOUNT_FILES[@]} == 0)); then
-    warn "No conventional Express entry point found; inspect route loaders manually"
-else
-    for file in "${MOUNT_FILES[@]}"; do
+    for file in "${ROUTE_FILES[@]}"; do
         rel="$(relative_path "$file")"
-        printf '[INFO] Entry point: %s\n' "$rel"
 
-        if grep -Eq '\.[[:space:]]*use[[:space:]]*\(' "$file"; then
-            pass "Possible .use() mounting calls found in $rel"
+        # These checks are intentionally heuristic.
+        # They do not parse JavaScript syntax or scope.
+        matches="$(
+            grep -nE \
+                '\.(get|post|put|patch|delete|all)[[:space:]]*\([^;]*\b(undefined|null)\b' \
+                "$file" 2>/dev/null || true
+        )"
+
+        if [[ -n "$matches" ]]; then
+            warn "Possible invalid route callback in $rel"
+            printf '%s\n' "$matches" | head -n 8
+            found=1
+        fi
+
+        if ! grep -Eq \
+            'express[[:space:]]*\.[[:space:]]*Router[[:space:]]*\(|Router[[:space:]]*\(' \
+            "$file"; then
+            warn "No obvious Router creation found in $rel"
+            found=1
+        fi
+
+        if ! grep -Eq \
+            'module[[:space:]]*\.[[:space:]]*exports|exports[.]|export[[:space:]]+default|export[[:space:]]*\{' \
+            "$file"; then
+            warn "No obvious export statement found in $rel"
+            found=1
+        fi
+    done
+
+    if ((found == 0)); then
+        pass "No obvious route callback or export issues detected"
+    fi
+}
+
+# ------------------------------------------------------------
+# 6. ROUTE MOUNTING REFERENCES
+# ------------------------------------------------------------
+
+check_route_mounts() {
+    local candidate
+    local route_file
+    local entry
+    local base
+    local referenced
+    local rel
+
+    section "Route mounting references"
+
+    ENTRY_FILES=()
+
+    for candidate in \
+        "$ROOT/server.js" \
+        "$ROOT/app.js" \
+        "$ROOT/index.js" \
+        "$ROOT/src/server.js" \
+        "$ROOT/src/app.js" \
+        "$ROOT/src/index.js" \
+        "$ROOT/src/server/index.js"; do
+
+        if [[ -f "$candidate" && ! -L "$candidate" ]]; then
+            ENTRY_FILES+=("$candidate")
+        fi
+    done
+
+    if ((${#ENTRY_FILES[@]} == 0)); then
+        warn "No conventional Express entry point detected"
+        return
+    fi
+
+    for entry in "${ENTRY_FILES[@]}"; do
+        rel="$(relative_path "$entry")"
+
+        if grep -Eq '\.[[:space:]]*use[[:space:]]*\(' "$entry"; then
+            pass "Possible route mounting calls found in $rel"
         else
-            warn "No obvious .use() calls found in $rel"
-        fi
-    done
-fi
-
-for route_file in "${ROUTE_FILES[@]}"; do
-    rel="$(relative_path "$route_file")"
-    base="${route_file##*/}"
-    referenced=0
-
-    for entry in "${MOUNT_FILES[@]}"; do
-        if grep -Fq -- "$base" "$entry" || grep -Fq -- "$rel" "$entry"; then
-            referenced=1
-            break
+            warn "No obvious .use() call found in $rel"
         fi
     done
 
-    if ((referenced == 0)); then
-        warn "Route file not directly referenced by a conventional entry point: $rel"
-        printf '       Dynamic route loaders may make this valid.\n'
+    for route_file in "${ROUTE_FILES[@]}"; do
+        base="${route_file##*/}"
+        rel="$(relative_path "$route_file")"
+        referenced=0
+
+        for entry in "${ENTRY_FILES[@]}"; do
+            if grep -Fq -- "$base" "$entry" ||
+                grep -Fq -- "$rel" "$entry"; then
+                referenced=1
+                break
+            fi
+        done
+
+        if ((referenced == 0)); then
+            warn "No direct mount reference found for $rel"
+            printf '       Dynamic loaders or centralized route registries may be valid.\n'
+        fi
+    done
+}
+
+# ------------------------------------------------------------
+# 7. DUPLICATE ROUTE HEURISTICS
+# ------------------------------------------------------------
+
+check_duplicate_routes() {
+    local file
+    local duplicates
+    local count=0
+
+    section "Duplicate route declaration heuristic"
+
+    for file in "${ROUTE_FILES[@]}"; do
+        duplicates="$(
+            grep -E \
+                '^[[:space:]]*(router|app)[[:space:]]*\.[[:space:]]*(get|post|put|patch|delete|all)[[:space:]]*\(' \
+                "$file" 2>/dev/null |
+                sed -E 's/^[[:space:]]*//; s/[[:space:]]+/ /g' |
+                sort |
+                uniq -d || true
+        )"
+
+        if [[ -n "$duplicates" ]]; then
+            warn "Repeated identical route declaration text in $(relative_path "$file")"
+            printf '%s\n' "$duplicates" | head -n 10
+            count=$((count + 1))
+        fi
+    done
+
+    if ((count == 0)); then
+        pass "No identical duplicate route declaration lines detected"
     fi
-done
+}
 
-# ============================================================
-# 7. DUPLICATE ROUTE DECLARATION HEURISTIC
-# ============================================================
+# ------------------------------------------------------------
+# 8. JAVASCRIPT SYNTAX
+# ------------------------------------------------------------
 
-section "Duplicate route declaration heuristic"
+check_javascript_syntax() {
+    local file
+    local failed=0
 
-DUPLICATE_COUNT=0
+    section "JavaScript syntax validation"
 
-for file in "${ROUTE_FILES[@]}"; do
-    duplicates="$(
-        grep -E '^[[:space:]]*(router|app)[[:space:]]*\.[[:space:]]*(get|post|put|patch|delete|all)[[:space:]]*\(' \
-            "$file" 2>/dev/null |
-            sed -E 's/^[[:space:]]*//; s/[[:space:]]+/ /g' |
-            sort |
-            uniq -d
-    )"
-
-    if [[ -n "$duplicates" ]]; then
-        warn "Repeated identical route declaration text in $(relative_path "$file")"
-        printf '%s\n' "$duplicates" | head -n 10
-        DUPLICATE_COUNT=$((DUPLICATE_COUNT + 1))
+    if ! has_cmd node; then
+        skip "Node.js unavailable; syntax validation skipped"
+        return
     fi
-done
 
-if ((DUPLICATE_COUNT == 0)); then
-    pass "No identical duplicate route declaration lines detected"
-fi
-
-# ============================================================
-# 8. JAVASCRIPT SYNTAX VALIDATION
-# ============================================================
-
-section "JavaScript syntax validation"
-
-SYNTAX_ERRORS=0
-
-if has_cmd node; then
     for file in "${JS_FILES[@]}"; do
-        if ! node --check "$file" >/dev/null 2>&1; then
-            fail "JavaScript syntax check failed: $(relative_path "$file")"
-            node --check "$file" 2>&1 | head -n 12
-            SYNTAX_ERRORS=$((SYNTAX_ERRORS + 1))
+        if node --check "$file" >/dev/null 2>&1; then
+            continue
         fi
+
+        fail "Syntax check failed: $(relative_path "$file")"
+
+        node --check "$file" 2>&1 | head -n 12 || true
+
+        failed=$((failed + 1))
     done
 
-    if ((SYNTAX_ERRORS == 0)); then
-        pass "Node.js syntax check passed for ${#JS_FILES[@]} JavaScript file(s)"
+    if ((failed == 0)); then
+        pass "Node.js syntax validation passed for ${#JS_FILES[@]} file(s)"
     fi
-else
-    warn "Skipped JavaScript syntax validation because Node.js is unavailable"
-fi
+}
 
-# ============================================================
+# ------------------------------------------------------------
 # 9. SUMMARY
-# ============================================================
+# ------------------------------------------------------------
 
-section "Summary"
+show_summary() {
+    section "Final report"
 
-printf 'Checks passed: %s\n' "$CHECKS"
-printf 'Warnings:      %s\n' "$WARNINGS"
-printf 'Errors:        %s\n' "$ERRORS"
+    printf 'Checks passed: %s\n' "$CHECKS"
+    printf 'Warnings:      %s\n' "$WARNINGS"
+    printf 'Errors:        %s\n' "$ERRORS"
+    printf 'Skipped:       %s\n' "$SKIPPED"
 
-if ((ERRORS > 0)); then
-    say "RESULT: FAIL -- inspect errors before merging."
-    exit 1
-fi
+    printf '\n'
 
-if ((WARNINGS > 0)); then
-    say "RESULT: PASS WITH WARNINGS -- review warnings manually."
-    exit 0
-fi
+    if ((ERRORS > 0)); then
+        printf 'RESULT: FAIL -- inspect errors before merging.\n'
+        return 1
+    fi
 
-say "RESULT: PASS -- no issues detected by these heuristic checks."
-exit 0
+    if ((WARNINGS > 0)); then
+        printf 'RESULT: PASS WITH WARNINGS -- manual review required.\n'
+        return 0
+    fi
+
+    printf 'RESULT: PASS -- no issues detected by these checks.\n'
+    return 0
+}
+
+# ------------------------------------------------------------
+# MAIN
+# ------------------------------------------------------------
+
+main() {
+    section "MEDORBITS EXPRESS ROUTES INTEGRITY CHECKER"
+
+    log "Repository root: $ROOT"
+    log "Mode: read-only"
+
+    check_runtime
+    check_conflicts
+    check_relative_imports
+    check_route_callbacks
+    check_route_mounts
+    check_duplicate_routes
+    check_javascript_syntax
+
+    show_summary
+}
+
+main "$@"

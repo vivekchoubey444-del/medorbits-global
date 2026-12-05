@@ -1,356 +1,459 @@
+
 #!/usr/bin/env bash
 # ============================================================
-# MedOrbits Safe Cleanup Utility
+# MedOrbits -- Safe Cleanup Auditor
 # File: /CLEAN.sh
+# Version: 2.0.0
 #
 # Purpose:
-#   Inspect and optionally remove explicitly approved generated
-#   artifacts, caches, and temporary files.
+#   Identify generated artifacts and temporary files without
+#   modifying or deleting repository content.
+#
+# Commands:
+#   audit       Inspect eligible cleanup candidates (default)
+#   files       Inspect temporary and editor-generated files
+#   python      Inspect Python caches
+#   logs        Inspect log files
+#   build       Inspect common build output directories
+#   help        Display usage
+#
+# Safety:
+#   - Strictly read-only.
+#   - No deletion, renaming, or file modification.
+#   - No recursive cleanup.
+#   - No dependency installation or network access.
+#   - No Git reset, clean, checkout, or stash.
+#   - Does not print environment variable values or secrets.
+#   - Rejects symlinked repository roots.
+#   - Does not follow symlinks during discovery.
+#   - Skips protected directories.
+#   - Reports tracked and untracked status.
+#
+# Requirements:
+#   Bash 4+, find, git, realpath.
 #
 # Usage:
 #   bash CLEAN.sh
-#   bash CLEAN.sh --dry-run
-#   bash CLEAN.sh --apply
-#   bash CLEAN.sh --apply --include-logs
-#   bash CLEAN.sh --apply --include-build
-#   bash CLEAN.sh --help
-#
-# Safety:
-#   - Dry-run is the default.
-#   - Never runs git clean.
-#   - Never runs git reset.
-#   - Never deletes source files or Git history.
-#   - Never removes .env files, databases, uploads, or user data.
-#   - Never follows symbolic links for deletion.
-#   - Refuses to run outside a recognizable project root.
-#   - Refuses to delete Git-tracked files.
-#   - Requires a clean-enough path boundary under the project root.
+#   bash CLEAN.sh audit
+#   bash CLEAN.sh python
+#   bash CLEAN.sh logs
+#   bash CLEAN.sh build
 # ============================================================
+
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
+
 readonly SCRIPT_NAME="CLEAN.sh"
-readonly VERSION="1.0.0"
+readonly VERSION="2.0.0"
+
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-APPLY=0
-INCLUDE_LOGS=0
-INCLUDE_BUILD=0
-INCLUDE_PYTHON_CACHE=1
-INCLUDE_NODE_CACHE=1
+COMMAND="audit"
+STRICT=0
 QUIET=0
+
 SCANNED=0
 CANDIDATES=0
-REMOVED=0
-SKIPPED=0
+TRACKED=0
+UNTRACKED=0
+WARNINGS=0
 ERRORS=0
-declare -a CANDIDATE_PATHS=()
-declare -a CANDIDATE_REASONS=()
+
 log() {
-  if [[ "$QUIET" -eq 0 ]]; then
+    [[ "$QUIET" -eq 1 ]] && return 0
     printf '[%s] %s\n' "$SCRIPT_NAME" "$*"
-  fi
 }
+
+pass() {
+    printf '[PASS] %s\n' "$*"
+}
+
 warn() {
-  printf '[%s] WARNING: %s\n' "$SCRIPT_NAME" "$*" >&2
+    WARNINGS=$((WARNINGS + 1))
+    printf '[WARN] %s\n' "$*" >&2
 }
-error() {
-  printf '[%s] ERROR: %s\n' "$SCRIPT_NAME" "$*" >&2
+
+fail() {
+    ERRORS=$((ERRORS + 1))
+    printf '[FAIL] %s\n' "$*" >&2
 }
+
 die() {
-  error "$*"
-  exit 1
+    printf '[ERROR] %s\n' "$*" >&2
+    exit 2
 }
+
 usage() {
-  cat <<'EOF'
-MedOrbits Safe Cleanup Utility
+    cat <<'EOF'
+MedOrbits Safe Cleanup Auditor
+
 Usage:
-  bash CLEAN.sh [options]
+  bash CLEAN.sh [options] [command]
+
+Commands:
+  audit       Inspect all supported cleanup candidates (default)
+  files       Inspect temporary and editor-generated files
+  python      Inspect Python bytecode and cache directories
+  logs        Inspect log files
+  build       Inspect common generated build directories
+  help        Display help
+
 Options:
-  --dry-run             Inspect only (default).
-  --apply               Delete eligible, explicitly approved artifacts.
-  --include-logs        Also remove eligible untracked log files.
-  --include-build       Also remove recognized generated build directories.
-  --no-node-cache       Do not inspect Node.js cache directories.
-  --no-python-cache     Do not inspect Python cache directories.
-  --quiet               Reduce informational output.
-  --help                Display this help.
+  --root PATH     Specify repository root
+  --strict        Treat warnings as failures
+  --quiet         Reduce informational output
+  --help          Display help
+
 Examples:
   bash CLEAN.sh
-  bash CLEAN.sh --dry-run
-  bash CLEAN.sh --apply
-  bash CLEAN.sh --apply --include-logs
-  bash CLEAN.sh --apply --include-build
+  bash CLEAN.sh audit
+  bash CLEAN.sh python
+  bash CLEAN.sh logs
+  bash CLEAN.sh build
+  bash CLEAN.sh --strict audit
+
 Safety:
-  - This script never runs git clean or git reset.
-  - Git-tracked files are never eligible for deletion.
-  - Source files, configuration, credentials, databases, uploads,
-    and Git history are excluded.
-  - Build directories are only considered with --include-build.
-  - Review the dry-run output before using --apply.
+  This version is read-only.
+  It does not support --apply or destructive cleanup.
+  It never deletes, modifies, or moves repository files.
 EOF
 }
-while (($#)); do
-  case "$1" in
-    --dry-run)
-      APPLY=0
-      ;;
-    --apply)
-      APPLY=1
-      ;;
-    --include-logs)
-      INCLUDE_LOGS=1
-      ;;
-    --include-build)
-      INCLUDE_BUILD=1
-      ;;
-    --no-node-cache)
-      INCLUDE_NODE_CACHE=0
-      ;;
-    --no-python-cache)
-      INCLUDE_PYTHON_CACHE=0
-      ;;
-    --quiet)
-      QUIET=1
-      ;;
-    --help|-h)
-      usage
-      exit 0
-      ;;
-    *)
-      die "Unknown option: $1 (use --help)"
-      ;;
-  esac
-  shift
-done
+
+parse_args() {
+    local -a positional=()
+
+    while (($#)); do
+        case "$1" in
+            --root)
+                (($# >= 2)) || die "--root requires a directory."
+                ROOT="$2"
+                shift 2
+                ;;
+            --strict)
+                STRICT=1
+                shift
+                ;;
+            --quiet)
+                QUIET=1
+                shift
+                ;;
+            --help|-h)
+                usage
+                exit 0
+                ;;
+            audit|files|python|logs|build|help)
+                positional+=("$1")
+                shift
+                ;;
+            --apply|--delete|--force)
+                die "Destructive operations are disabled in this version."
+                ;;
+            *)
+                die "Unknown option or command: $1"
+                ;;
+        esac
+    done
+
+    ((${#positional[@]} <= 1)) ||
+        die "Specify only one command."
+
+    if ((${#positional[@]} == 1)); then
+        COMMAND="${positional[0]}"
+    fi
+}
+
 require_command() {
-  command -v "$1" >/dev/null 2>&1 ||
-    die "Required command not found: $1"
+    command -v "$1" >/dev/null 2>&1 ||
+        die "Required command not found: $1"
 }
-require_command find
-require_command git
-require_command realpath
-[[ -d "$ROOT" ]] || die "Project root does not exist: $ROOT"
-[[ -f "$ROOT/.git" || -d "$ROOT/.git" ]] ||
-  die "No Git repository metadata found at $ROOT"
-GIT_ROOT="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" ||
-  die "Cannot determine Git repository root."
-GIT_ROOT="$(cd -- "$GIT_ROOT" && pwd -P)"
-[[ "$GIT_ROOT" == "$ROOT" ]] ||
-  die "Run this script from the actual repository root: $GIT_ROOT"
-log "MedOrbits Safe Cleanup v$VERSION"
-log "Repository: $ROOT"
-log "Mode: $([[ "$APPLY" -eq 1 ]] && printf 'APPLY' || printf 'DRY RUN')"
-# Explicitly protected directories. Cleanup never traverses these.
-is_protected_path() {
-  local relative="$1"
-  local first="${relative%%/*}"
-  case "$first" in
-    .git|.github|.husky|node_modules|vendor|\
-    uploads|storage|database|databases|backups|backup|\
-    secrets|certificates|private|user-data|user_data|\
-    documents|documents-private|logs-private)
-      return 0
-      ;;
-  esac
-  case "/$relative/" in
-    */.git/*|*/node_modules/*|*/vendor/*|\
-    */uploads/*|*/storage/*|*/backups/*|\
-    */secrets/*|*/private/*)
-      return 0
-      ;;
-  esac
-  return 1
+
+canonicalize_root() {
+    [[ -d "$ROOT" ]] || die "Repository directory does not exist."
+
+    [[ ! -L "$ROOT" ]] ||
+        die "Repository root must not be a symbolic link."
+
+    ROOT="$(cd -- "$ROOT" && pwd -P)"
+
+    [[ -f "$ROOT/package.json" ]] ||
+        die "package.json not found; refusing to identify this as MedOrbits."
+
+    [[ -d "$ROOT/.git" || -f "$ROOT/.git" ]] ||
+        die "Git repository metadata not found."
+    
+    local git_root
+    git_root="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" ||
+        die "Unable to identify Git repository root."
+
+    git_root="$(cd -- "$git_root" && pwd -P)"
+
+    [[ "$git_root" == "$ROOT" ]] ||
+        die "Run this script from the actual repository root."
 }
-# Returns success if Git tracks the path.
+
+is_protected_directory() {
+    case "$1" in
+        .git|.github|.husky|\
+        node_modules|vendor|\
+        uploads|storage|\
+        database|databases|\
+        backups|backup|\
+        secrets|certificates|\
+        private|user-data|user_data|\
+        documents|documents-private|\
+        logs-private|.venv|venv)
+            return 0
+            ;;
+    esac
+
+    return 1
+}
+
 is_tracked() {
-  local relative="$1"
-  git -C "$ROOT" ls-files --error-unmatch -- "$relative" \
-    >/dev/null 2>&1
+    local relative="$1"
+
+    git -C "$ROOT" ls-files --error-unmatch -- "$relative" \
+        >/dev/null 2>&1
 }
-# Check all paths stay inside the project and are not symlinks.
-safe_candidate() {
-  local candidate="$1"
-  local relative="$2"
-  [[ -e "$candidate" || -L "$candidate" ]] || return 1
-  [[ ! -L "$candidate" ]] || return 1
-  local resolved
-  resolved="$(realpath -m -- "$candidate")" || return 1
-  case "$resolved" in
-    "$ROOT"/*) ;;
-    *) return 1 ;;
-  esac
-  [[ "$relative" != "." ]] || return 1
-  [[ "$relative" != .. && "$relative" != ../* ]] || return 1
-  is_protected_path "$relative" && return 1
-  is_tracked "$relative" && return 1
-  return 0
+
+is_safe_regular_file() {
+    local path="$1"
+
+    [[ -f "$path" ]] || return 1
+    [[ ! -L "$path" ]] || return 1
+
+    # Reject hard-linked files.
+    local links
+    links="$(stat -c '%h' "$path" 2>/dev/null)" || return 1
+
+    [[ "$links" == "1" ]]
 }
-add_candidate() {
-  local candidate="$1"
-  local reason="$2"
-  SCANNED=$((SCANNED + 1))
-  local relative="${candidate#"$ROOT"/}"
-  if ! safe_candidate "$candidate" "$relative"; then
-    SKIPPED=$((SKIPPED + 1))
-    return 0
-  fi
-  # Avoid duplicate candidate entries.
-  local existing
-  for existing in "${CANDIDATE_PATHS[@]:-}"; do
-    [[ "$existing" == "$candidate" ]] && return 0
-  done
-  CANDIDATE_PATHS+=("$candidate")
-  CANDIDATE_REASONS+=("$reason")
-  CANDIDATES=$((CANDIDATES + 1))
-  if [[ "$APPLY" -eq 0 ]]; then
-    log "WOULD REMOVE: $relative ($reason)"
-  else
-    log "ELIGIBLE: $relative ($reason)"
-  fi
-}
-# Scan only within the repository, pruning protected or expensive trees.
-scan_find() {
-  local pattern="$1"
-  local reason="$2"
-  while IFS= read -r -d '' candidate; do
-    add_candidate "$candidate" "$reason"
-  done < <(
-    find "$ROOT" \
-      \( \
-        -type d \( \
-          -name .git -o \
-          -name node_modules -o \
-          -name vendor -o \
-          -name uploads -o \
-          -name storage -o \
-          -name backups -o \
-          -name secrets -o \
-          -name private \
-        \) -prune \
-      \) -o \
-      \( -type f -name "$pattern" -print0 \) \
-      2>/dev/null
-  )
-}
-# 1. Python bytecode files.
-if [[ "$INCLUDE_PYTHON_CACHE" -eq 1 ]]; then
-  scan_find '*.pyc' "Python bytecode cache"
-  scan_find '*.pyo' "Python optimized bytecode cache"
-  while IFS= read -r -d '' candidate; do
-    add_candidate "$candidate" "Python __pycache__ directory"
-  done < <(
-    find "$ROOT" \
-      \( \
-        -type d \( \
-          -name .git -o \
-          -name node_modules -o \
-          -name vendor -o \
-          -name uploads -o \
-          -name storage -o \
-          -name backups -o \
-          -name secrets -o \
-          -name private \
-        \) -prune \
-      \) -o \
-      \( -type d -name __pycache__ -print0 \) \
-      2>/dev/null
-  )
-fi
-# 2. Common temporary editor and OS files.
-scan_find '*.tmp' "Temporary file"
-scan_find '*.temp' "Temporary file"
-scan_find '*~' "Editor backup"
-scan_find '.DS_Store' "macOS metadata"
-scan_find 'Thumbs.db' "Windows thumbnail cache"
-scan_find 'desktop.ini' "Windows folder metadata"
-# 3. Logs are excluded unless explicitly requested.
-if [[ "$INCLUDE_LOGS" -eq 1 ]]; then
-  scan_find '*.log' "Log file (explicitly enabled)"
-fi
-# 4. Build directories are opt-in because some deployments may rely on them.
-if [[ "$INCLUDE_BUILD" -eq 1 ]]; then
-  for build_name in dist build coverage .next .nuxt out; do
-    candidate="$ROOT/$build_name"
-    [[ -d "$candidate" && ! -L "$candidate" ]] || continue
-    relative="$build_name"
-    # Never remove a tracked build directory or any directory containing
-    # tracked files. This protects source-controlled deployment artifacts.
+
+report_candidate() {
+    local path="$1"
+    local reason="$2"
+    local relative="${path#"$ROOT"/}"
+
+    SCANNED=$((SCANNED + 1))
+
+    [[ "$relative" != "$path" ]] ||
+        return 0
+
+    [[ "$relative" != "." ]] ||
+        return 0
+
+    if [[ -L "$path" ]]; then
+        warn "Symlink skipped: $relative"
+        return 0
+    fi
+
+    local resolved
+    resolved="$(realpath -m -- "$path" 2>/dev/null)" || {
+        warn "Could not safely resolve: $relative"
+        return 0
+    }
+
+    case "$resolved" in
+        "$ROOT"/*)
+            ;;
+        *)
+            warn "Outside-root path skipped: $relative"
+            return 0
+            ;;
+    esac
+
+    local first="${relative%%/*}"
+
+    if is_protected_directory "$first"; then
+        return 0
+    fi
+
+    CANDIDATES=$((CANDIDATES + 1))
+
     if is_tracked "$relative"; then
-      warn "Skipping tracked build directory: $relative"
-      SKIPPED=$((SKIPPED + 1))
-      continue
-    fi
-    tracked_inside="$(
-      git -C "$ROOT" ls-files -- "$relative/" 2>/dev/null || true
-    )"
-    if [[ -n "$tracked_inside" ]]; then
-      warn "Skipping build directory containing tracked files: $relative"
-      SKIPPED=$((SKIPPED + 1))
-      continue
-    fi
-    add_candidate "$candidate" "Generated build directory (opt-in)"
-  done
-fi
-printf '\n'
-log "Scan summary:"
-log "  Paths examined: $SCANNED"
-log "  Eligible candidates: $CANDIDATES"
-log "  Skipped paths: $SKIPPED"
-if [[ "$CANDIDATES" -eq 0 ]]; then
-  log "No eligible cleanup candidates found."
-  exit 0
-fi
-if [[ "$APPLY" -eq 0 ]]; then
-  log "Dry run complete. No files were deleted."
-  log "Review the list above, then rerun with --apply if appropriate."
-  exit 0
-fi
-printf '\n'
-warn "Apply mode will remove only the listed eligible candidates."
-warn "Confirm you have a backup before continuing."
-if [[ ! -t 0 ]]; then
-  die "Interactive terminal required for --apply. Review with --dry-run first."
-fi
-printf 'Type CLEAN to continue: '
-IFS= read -r confirmation
-[[ "$confirmation" == "CLEAN" ]] ||
-  die "Confirmation did not match. No files were deleted."
-for index in "${!CANDIDATE_PATHS[@]}"; do
-  candidate="${CANDIDATE_PATHS[$index]}"
-  reason="${CANDIDATE_REASONS[$index]}"
-  relative="${candidate#"$ROOT"/}"
-  # Recheck immediately before removal.
-  if ! safe_candidate "$candidate" "$relative"; then
-    warn "Skipping changed or unsafe path: $relative"
-    SKIPPED=$((SKIPPED + 1))
-    continue
-  fi
-  if [[ -d "$candidate" ]]; then
-    # Only remove empty directories; do not recursively delete build output.
-    if rmdir -- "$candidate" 2>/dev/null; then
-      REMOVED=$((REMOVED + 1))
-      log "REMOVED empty directory: $relative"
+        TRACKED=$((TRACKED + 1))
+        log "TRACKED CANDIDATE: $relative -- $reason"
     else
-      warn "Directory is not empty; preserving it: $relative"
-      SKIPPED=$((SKIPPED + 1))
+        UNTRACKED=$((UNTRACKED + 1))
+        log "UNTRACKED CANDIDATE: $relative -- $reason"
     fi
-  elif [[ -f "$candidate" ]]; then
-    if rm -- "$candidate"; then
-      REMOVED=$((REMOVED + 1))
-      log "REMOVED: $relative ($reason)"
-    else
-      error "Failed to remove: $relative"
-      ERRORS=$((ERRORS + 1))
+}
+
+scan_files() {
+    local pattern="$1"
+    local reason="$2"
+    local path
+
+    while IFS= read -r -d '' path; do
+        report_candidate "$path" "$reason"
+    done < <(
+        find "$ROOT" \
+            -type d \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name vendor -o \
+                -name uploads -o \
+                -name storage -o \
+                -name backups -o \
+                -name secrets -o \
+                -name private -o \
+                -name .venv -o \
+                -name venv \
+            \) -prune -o \
+            -type f -name "$pattern" -print0 \
+            2>/dev/null
+    )
+}
+
+scan_python() {
+    log "Inspecting Python cache artifacts..."
+
+    scan_files '*.pyc' "Python bytecode"
+    scan_files '*.pyo' "Python optimized bytecode"
+
+    local path
+
+    while IFS= read -r -d '' path; do
+        report_candidate "$path" "Python cache directory"
+    done < <(
+        find "$ROOT" \
+            -type d \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name vendor -o \
+                -name uploads -o \
+                -name storage -o \
+                -name backups -o \
+                -name secrets -o \
+                -name private -o \
+                -name .venv -o \
+                -name venv \
+            \) -prune -o \
+            -type d -name __pycache__ -print0 \
+            2>/dev/null
+    )
+}
+
+scan_temporary_files() {
+    log "Inspecting temporary files..."
+
+    scan_files '*.tmp' "Temporary file"
+    scan_files '*.temp' "Temporary file"
+    scan_files '*~' "Editor backup"
+    scan_files '.DS_Store' "macOS metadata"
+    scan_files 'Thumbs.db' "Windows thumbnail cache"
+    scan_files 'desktop.ini' "Windows folder metadata"
+}
+
+scan_logs() {
+    log "Inspecting log files..."
+    scan_files '*.log' "Log file"
+}
+
+scan_build_directories() {
+    log "Inspecting generated build directories..."
+
+    local name
+    local path
+    local relative
+    local tracked_inside
+
+    for name in dist build coverage .next .nuxt out; do
+        path="$ROOT/$name"
+        relative="$name"
+
+        [[ -d "$path" ]] || continue
+        [[ ! -L "$path" ]] || {
+            warn "Symlinked build directory skipped: $relative"
+            continue
+        }
+
+        if is_tracked "$relative"; then
+            warn "Tracked build directory: $relative"
+            continue
+        fi
+
+        tracked_inside="$(
+            git -C "$ROOT" ls-files -- "$relative/" 2>/dev/null || true
+        )"
+
+        if [[ -n "$tracked_inside" ]]; then
+            warn "Build directory contains tracked files: $relative"
+            continue
+        fi
+
+        report_candidate "$path" "Generated build directory"
+    done
+}
+
+print_summary() {
+    printf '\n'
+    log "Cleanup audit summary"
+    log "  Paths examined: $SCANNED"
+    log "  Candidates: $CANDIDATES"
+    log "  Tracked candidates: $TRACKED"
+    log "  Untracked candidates: $UNTRACKED"
+    log "  Warnings: $WARNINGS"
+    log "  Errors: $ERRORS"
+
+    log "No files or directories were modified or deleted."
+
+    if ((ERRORS > 0)); then
+        return 1
     fi
-  else
-    warn "Skipping unsupported file type: $relative"
-    SKIPPED=$((SKIPPED + 1))
-  fi
-done
-printf '\n'
-log "Cleanup complete."
-log "  Removed: $REMOVED"
-log "  Skipped: $SKIPPED"
-log "  Errors: $ERRORS"
-[[ "$ERRORS" -eq 0 ]] || exit 1
-exit 0
+
+    if ((STRICT == 1 && WARNINGS > 0)); then
+        warn "Strict mode: warnings result in a non-zero exit."
+        return 1
+    fi
+
+    return 0
+}
+
+main() {
+    parse_args "$@"
+
+    if [[ "$COMMAND" == "help" ]]; then
+        usage
+        return 0
+    fi
+
+    require_command find
+    require_command git
+    require_command realpath
+    require_command stat
+
+    canonicalize_root
+
+    log "MedOrbits Safe Cleanup Auditor v$VERSION"
+    log "Repository: $ROOT"
+    log "Mode: READ-ONLY"
+
+    case "$COMMAND" in
+        audit)
+            scan_python
+            scan_temporary_files
+            scan_logs
+            scan_build_directories
+            ;;
+        files)
+            scan_temporary_files
+            ;;
+        python)
+            scan_python
+            ;;
+        logs)
+            scan_logs
+            ;;
+        build)
+            scan_build_directories
+            ;;
+        *)
+            die "Unsupported command: $COMMAND"
+            ;;
+    esac
+
+    print_summary
+}
+
+main "$@"

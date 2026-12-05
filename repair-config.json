@@ -1,16 +1,35 @@
 
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "configuration_name": "MedOrbits Repository Repair Policy",
+  "configuration_version": "3.2.1",
+  "project": {
+    "name": "MedOrbits",
+    "version": "3.0.0-dev.1",
+    "manifest": "/VERSION",
+    "configuration_path": "/repair-config.json"
+  },
   "execution_policy": {
     "mode": "explicit_allowlist",
+    "default_action": "deny",
     "execute_all_python_files": false,
     "execute_unlisted_scripts": false,
     "approved_python_scripts": [
       "project_health.py"
     ],
+    "approved_script_extensions": [
+      ".py"
+    ],
+    "execute_scripts_from_repository_root_only": true,
+    "reject_symbolic_link_targets": true,
+    "reject_paths_outside_repository": true,
+    "reject_unapproved_file_extensions": true,
+    "reject_path_traversal": true,
     "require_backup_before_repair": true,
     "verify_backup_before_modification": true,
     "preserve_original_file_permissions": true,
     "preserve_original_encoding": true,
+    "preserve_original_line_endings": true,
     "allow_database_mutations": false,
     "allow_database_schema_changes": false,
     "allow_database_seeding": false,
@@ -30,18 +49,121 @@
     "require_dry_run_before_write": true,
     "stop_on_first_unrecoverable_error": true,
     "rollback_on_failed_repair": true,
-    "execute_scripts_from_repository_root_only": true,
-    "reject_symbolic_link_targets": true,
-    "reject_paths_outside_repository": true,
-    "reject_unapproved_file_extensions": true
+    "maximum_files_per_repair": 20,
+    "maximum_file_size_bytes": 10485760,
+    "maximum_backup_age_days": 30,
+    "require_post_repair_validation": true,
+    "require_backup_checksum": true,
+    "require_audit_log": true
+  },
+  "path_policy": {
+    "repository_root_only": true,
+    "allow_absolute_paths": false,
+    "allow_parent_directory_references": false,
+    "allow_hidden_file_targets": false,
+    "allow_symbolic_links": false,
+    "allow_hard_link_targets": false,
+    "allow_paths_outside_repository": false,
+    "approved_target_extensions": [
+      ".py",
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".json",
+      ".yml",
+      ".yaml",
+      ".html",
+      ".css",
+      ".sh",
+      ".md",
+      ".txt"
+    ],
+    "excluded_directories": [
+      ".git",
+      "node_modules",
+      ".venv",
+      "venv",
+      "__pycache__",
+      ".pytest_cache",
+      ".mypy_cache",
+      ".ruff_cache",
+      "dist",
+      "build",
+      "coverage",
+      "backups",
+      "uploads",
+      "logs"
+    ]
+  },
+  "backup_policy": {
+    "enabled": true,
+    "backup_before_every_modification": true,
+    "backup_location": "outside_repository",
+    "verify_backup_checksum": true,
+    "checksum_algorithm": "sha256",
+    "preserve_file_permissions": true,
+    "preserve_file_encoding": true,
+    "preserve_line_endings": true,
+    "retain_failed_repair_backups": true,
+    "delete_backup_after_success": false,
+    "restore_on_validation_failure": true
+  },
+  "validation_policy": {
+    "require_dry_run": true,
+    "validate_json_before_write": true,
+    "validate_yaml_before_write": true,
+    "validate_python_syntax_before_write": true,
+    "validate_javascript_syntax_before_write": true,
+    "validate_file_permissions": true,
+    "verify_file_hash_after_write": true,
+    "verify_backup_before_rollback": true,
+    "require_post_repair_validation": true,
+    "stop_on_validation_failure": true
+  },
+  "audit_policy": {
+    "enabled": true,
+    "record_execution_attempts": true,
+    "record_approved_scripts": true,
+    "record_modified_paths": true,
+    "record_backup_locations": true,
+    "record_backup_checksums": true,
+    "record_validation_results": true,
+    "record_rollback_results": true,
+    "exclude_secrets_from_logs": true,
+    "audit_log_path": "logs/repair-audit.jsonl"
+  },
+  "restricted_operations": {
+    "database": "denied",
+    "database_schema_changes": "denied",
+    "database_seeding": "denied",
+    "deployment": "denied",
+    "remote_git_operations": "denied",
+    "force_push": "denied",
+    "network_access": "denied",
+    "dependency_installation": "denied",
+    "package_lock_modification": "denied",
+    "environment_file_modification": "denied",
+    "secret_modification": "denied",
+    "unapproved_script_execution": "denied",
+    "recursive_file_deletion": "denied"
   },
   "status": {
-    "configuration": "authorized",
+    "configuration": "active",
+    "policy_mode": "explicit_allowlist",
+    "default_action": "deny",
     "repair_execution": "authorized_for_allowlisted_scripts",
     "approved_script_count": 1,
+    "approved_scripts": [
+      "project_health.py"
+    ],
     "database_mutations": "disabled",
+    "database_schema_changes": "disabled",
     "deployment": "disabled",
     "network_access": "disabled",
-    "remote_git_operations": "disabled"
+    "remote_git_operations": "disabled",
+    "dependency_installation": "disabled",
+    "package_lock_changes": "disabled",
+    "environment_file_modification": "disabled",
+    "secret_modification": "disabled"
   }
 }

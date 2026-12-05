@@ -1,28 +1,1020 @@
+
 {
-  "updatedAt": "2026-12-05",
-  "disclaimer": "Institution, course, fee, eligibility and vacancy information can change. Verify details with the official institution or authority before applying.",
+  "$schema": "./schemas/global-directory.schema.json",
+  "version": "4.1.0",
+  "project": "MedOrbits",
+  "projectVersion": "3.0.4",
+  "directoryName": "MedOrbits Global Education and Career Directory",
+  "description": "Structured international directory of educational institutions, academic courses, career pathways, professional opportunities and official information sources.",
+  "updatedAt": "2026-12-06",
+  "lastVerifiedAt": null,
+  "dataStatus": "reference_dataset_verification_required",
+  "disclaimer": "Institution, course, qualification, accreditation, admission, fee, eligibility, scholarship, licensing and vacancy information can change. Listings are informational references, not endorsements or guarantees of admission, employment or professional recognition. Verify current details directly with the official institution, regulator, employer or government authority before making decisions.",
+  "locales": [
+    "en",
+    "hi",
+    "bn",
+    "as",
+    "ne",
+    "mr",
+    "gu",
+    "pa",
+    "ur",
+    "or",
+    "fr",
+    "de",
+    "es",
+    "zh",
+    "ar",
+    "ru"
+  ],
+  "defaultLocale": "en",
+  "supportedRegions": [
+    "India",
+    "United Kingdom",
+    "United States",
+    "Canada",
+    "Australia",
+    "New Zealand",
+    "Germany",
+    "France",
+    "Netherlands",
+    "Ireland",
+    "Poland",
+    "Italy",
+    "Spain",
+    "Switzerland",
+    "Singapore",
+    "United Arab Emirates",
+    "Malaysia",
+    "Japan",
+    "South Korea",
+    "Global"
+  ],
+  "settings": {
+    "search": {
+      "enabled": true,
+      "caseSensitive": false,
+      "searchInstitutionName": true,
+      "searchCourseName": true,
+      "searchCategory": true,
+      "searchCountry": true,
+      "searchCity": true,
+      "searchCareer": true,
+      "searchKeywords": true,
+      "minimumQueryLength": 2,
+      "defaultPageSize": 20,
+      "maximumPageSize": 100
+    },
+    "filters": {
+      "country": true,
+      "city": true,
+      "area": true,
+      "educationLevel": true,
+      "courseType": true,
+      "careerSector": true,
+      "institutionType": true,
+      "region": true,
+      "deliveryMode": true
+    },
+    "dataQuality": {
+      "requireOfficialSource": true,
+      "requireUniqueId": true,
+      "requireCountry": true,
+      "requireCategory": true,
+      "requireVerificationDateForVerifiedRecords": true,
+      "allowUnverifiedReferenceRecords": true,
+      "allowDuplicateNames": false,
+      "automaticApproval": false
+    },
+    "display": {
+      "showDisclaimer": true,
+      "showOfficialSource": true,
+      "showVerificationStatus": true,
+      "showLastVerifiedDate": true,
+      "showFeesOnlyWhenVerified": true,
+      "showRankingsOnlyWhenVerified": true,
+      "showVacanciesOnlyWhenVerified": true
+    }
+  },
+  "verificationStatuses": [
+    "unverified",
+    "pending_verification",
+    "verified",
+    "needs_update",
+    "inactive"
+  ],
+  "institutionTypes": [
+    "public_university",
+    "private_university",
+    "medical_college",
+    "dental_college",
+    "nursing_college",
+    "engineering_college",
+    "business_school",
+    "research_institute",
+    "professional_institute",
+    "other"
+  ],
+  "deliveryModes": [
+    "on_campus",
+    "online",
+    "hybrid",
+    "not_specified"
+  ],
   "colleges": [
-    {"name":"All India Institute of Medical Sciences, New Delhi","country":"India","city":"New Delhi","area":"Medical","courses":["MBBS","MD/MS","DM/MCh"],"source":"https://www.aiims.edu/","sourceLabel":"Official AIIMS website"},
-    {"name":"University of Oxford","country":"United Kingdom","city":"Oxford","area":"Medicine and Sciences","courses":["Medicine","Biomedical Sciences","Public Health"],"source":"https://www.ox.ac.uk/","sourceLabel":"Official University of Oxford website"},
-    {"name":"University of Toronto","country":"Canada","city":"Toronto","area":"Health and Sciences","courses":["MD","Biomedical Engineering","Public Health"],"source":"https://www.utoronto.ca/","sourceLabel":"Official University of Toronto website"},
-    {"name":"University of Melbourne","country":"Australia","city":"Melbourne","area":"Health and Sciences","courses":["Doctor of Medicine","Nursing","Biomedicine"],"source":"https://www.unimelb.edu.au/","sourceLabel":"Official University of Melbourne website"},
-    {"name":"Harvard University","country":"United States","city":"Cambridge","area":"Medicine and Sciences","courses":["Medical Sciences","Public Health","Life Sciences"],"source":"https://www.harvard.edu/","sourceLabel":"Official Harvard University website"},
-    {"name":"Maastricht University","country":"Netherlands","city":"Maastricht","area":"Health and Sciences","courses":["Medicine","Biomedical Sciences","Global Health"],"source":"https://www.maastrichtuniversity.nl/","sourceLabel":"Official Maastricht University website"}
+    {
+      "id": "IN-AIIMS-NEW-DELHI",
+      "slug": "aiims-new-delhi",
+      "name": "All India Institute of Medical Sciences, New Delhi",
+      "shortName": "AIIMS New Delhi",
+      "country": "India",
+      "countryCode": "IN",
+      "state": "Delhi",
+      "city": "New Delhi",
+      "area": "Medical",
+      "institutionType": "medical_college",
+      "courses": [
+        "MBBS",
+        "MD/MS",
+        "DM/MCh"
+      ],
+      "specializations": [
+        "Medicine",
+        "Surgery",
+        "Medical Sciences",
+        "Research"
+      ],
+      "deliveryModes": [
+        "on_campus"
+      ],
+      "officialWebsite": "https://www.aiims.edu/",
+      "source": "https://www.aiims.edu/",
+      "sourceLabel": "Official AIIMS website",
+      "admissionWebsite": null,
+      "accreditationAuthority": "National Medical Commission",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "AIIMS",
+        "MBBS",
+        "medical education",
+        "postgraduate medicine"
+      ]
+    },
+    {
+      "id": "UK-OXFORD",
+      "slug": "university-of-oxford",
+      "name": "University of Oxford",
+      "shortName": "Oxford",
+      "country": "United Kingdom",
+      "countryCode": "GB",
+      "state": "England",
+      "city": "Oxford",
+      "area": "Medicine and Sciences",
+      "institutionType": "public_university",
+      "courses": [
+        "Medicine",
+        "Biomedical Sciences",
+        "Public Health"
+      ],
+      "specializations": [
+        "Clinical Medicine",
+        "Biomedical Research",
+        "Public Health",
+        "Life Sciences"
+      ],
+      "deliveryModes": [
+        "on_campus"
+      ],
+      "officialWebsite": "https://www.ox.ac.uk/",
+      "source": "https://www.ox.ac.uk/",
+      "sourceLabel": "Official University of Oxford website",
+      "admissionWebsite": "https://www.ox.ac.uk/admissions",
+      "accreditationAuthority": "Relevant United Kingdom professional and higher education authorities",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "Oxford",
+        "medicine",
+        "biomedical sciences",
+        "research"
+      ]
+    },
+    {
+      "id": "CA-TORONTO",
+      "slug": "university-of-toronto",
+      "name": "University of Toronto",
+      "shortName": "Toronto",
+      "country": "Canada",
+      "countryCode": "CA",
+      "state": "Ontario",
+      "city": "Toronto",
+      "area": "Health and Sciences",
+      "institutionType": "public_university",
+      "courses": [
+        "MD",
+        "Biomedical Engineering",
+        "Public Health"
+      ],
+      "specializations": [
+        "Medicine",
+        "Biomedical Engineering",
+        "Public Health",
+        "Health Sciences"
+      ],
+      "deliveryModes": [
+        "on_campus"
+      ],
+      "officialWebsite": "https://www.utoronto.ca/",
+      "source": "https://www.utoronto.ca/",
+      "sourceLabel": "Official University of Toronto website",
+      "admissionWebsite": "https://future.utoronto.ca/",
+      "accreditationAuthority": "Applicable Canadian higher education and professional authorities",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "Toronto",
+        "medicine",
+        "health sciences",
+        "biomedical engineering"
+      ]
+    },
+    {
+      "id": "AU-MELBOURNE",
+      "slug": "university-of-melbourne",
+      "name": "University of Melbourne",
+      "shortName": "Melbourne",
+      "country": "Australia",
+      "countryCode": "AU",
+      "state": "Victoria",
+      "city": "Melbourne",
+      "area": "Health and Sciences",
+      "institutionType": "public_university",
+      "courses": [
+        "Doctor of Medicine",
+        "Nursing",
+        "Biomedicine"
+      ],
+      "specializations": [
+        "Medicine",
+        "Nursing",
+        "Biomedical Science",
+        "Health Research"
+      ],
+      "deliveryModes": [
+        "on_campus"
+      ],
+      "officialWebsite": "https://www.unimelb.edu.au/",
+      "source": "https://www.unimelb.edu.au/",
+      "sourceLabel": "Official University of Melbourne website",
+      "admissionWebsite": "https://study.unimelb.edu.au/",
+      "accreditationAuthority": "Applicable Australian higher education and professional authorities",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "Melbourne",
+        "medicine",
+        "nursing",
+        "biomedicine"
+      ]
+    },
+    {
+      "id": "US-HARVARD",
+      "slug": "harvard-university",
+      "name": "Harvard University",
+      "shortName": "Harvard",
+      "country": "United States",
+      "countryCode": "US",
+      "state": "Massachusetts",
+      "city": "Cambridge",
+      "area": "Medicine and Sciences",
+      "institutionType": "private_university",
+      "courses": [
+        "Medical Sciences",
+        "Public Health",
+        "Life Sciences"
+      ],
+      "specializations": [
+        "Medicine",
+        "Public Health",
+        "Biomedical Research",
+        "Life Sciences"
+      ],
+      "deliveryModes": [
+        "on_campus"
+      ],
+      "officialWebsite": "https://www.harvard.edu/",
+      "source": "https://www.harvard.edu/",
+      "sourceLabel": "Official Harvard University website",
+      "admissionWebsite": "https://college.harvard.edu/admissions",
+      "accreditationAuthority": "Applicable United States higher education and professional authorities",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "Harvard",
+        "medicine",
+        "public health",
+        "life sciences"
+      ]
+    },
+    {
+      "id": "NL-MAASTRICHT",
+      "slug": "maastricht-university",
+      "name": "Maastricht University",
+      "shortName": "Maastricht",
+      "country": "Netherlands",
+      "countryCode": "NL",
+      "state": "Limburg",
+      "city": "Maastricht",
+      "area": "Health and Sciences",
+      "institutionType": "public_university",
+      "courses": [
+        "Medicine",
+        "Biomedical Sciences",
+        "Global Health"
+      ],
+      "specializations": [
+        "Medicine",
+        "Biomedical Sciences",
+        "Global Health",
+        "Research"
+      ],
+      "deliveryModes": [
+        "on_campus"
+      ],
+      "officialWebsite": "https://www.maastrichtuniversity.nl/",
+      "source": "https://www.maastrichtuniversity.nl/",
+      "sourceLabel": "Official Maastricht University website",
+      "admissionWebsite": "https://www.maastrichtuniversity.nl/education",
+      "accreditationAuthority": "Applicable Dutch higher education and professional authorities",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "Maastricht",
+        "medicine",
+        "biomedical sciences",
+        "global health"
+      ]
+    }
   ],
   "courses": [
-    {"name":"MBBS","level":"Undergraduate","field":"Medical","requirements":"High secondary education, eligibility examination and official counselling rules","source":"https://www.nmc.org.in/","sourceLabel":"National Medical Commission"},
-    {"name":"BDS","level":"Undergraduate","field":"Dental","requirements":"High secondary education and applicable entrance/counselling rules","source":"https://dciindia.gov.in/","sourceLabel":"Dental Council of India"},
-    {"name":"BSc Nursing","level":"Undergraduate","field":"Nursing","requirements":"High secondary science education and institution-specific admission criteria","source":"https://www.indiannursingcouncil.org/","sourceLabel":"Indian Nursing Council"},
-    {"name":"BTech","level":"Undergraduate","field":"Engineering","requirements":"High secondary mathematics/physics and applicable examination or merit process","source":"https://www.aicte-india.org/","sourceLabel":"All India Council for Technical Education"},
-    {"name":"LLB","level":"Undergraduate","field":"Law","requirements":"Senior secondary qualification and institution or entrance examination rules","source":"https://www.bci.gov.in/","sourceLabel":"Bar Council of India"},
-    {"name":"MBA","level":"Postgraduate","field":"Management","requirements":"Bachelor degree and institution-specific entrance or selection process","source":"https://www.aicte-india.org/","sourceLabel":"All India Council for Technical Education"}
+    {
+      "id": "IN-MED-MBBS",
+      "slug": "mbbs",
+      "name": "MBBS",
+      "fullName": "Bachelor of Medicine and Bachelor of Surgery",
+      "level": "Undergraduate",
+      "field": "Medical",
+      "country": "India",
+      "duration": "As prescribed by applicable regulations",
+      "requirements": "Higher secondary education with prescribed subjects and marks, NEET-UG qualification and applicable counselling requirements.",
+      "entranceExamination": [
+        "NEET-UG"
+      ],
+      "regulatoryAuthority": "National Medical Commission",
+      "source": "https://www.nmc.org.in/",
+      "sourceLabel": "National Medical Commission",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "MBBS",
+        "medical",
+        "doctor",
+        "NEET",
+        "undergraduate medicine"
+      ]
+    },
+    {
+      "id": "IN-DENT-BDS",
+      "slug": "bds",
+      "name": "BDS",
+      "fullName": "Bachelor of Dental Surgery",
+      "level": "Undergraduate",
+      "field": "Dental",
+      "country": "India",
+      "duration": "As prescribed by applicable regulations",
+      "requirements": "Higher secondary education with prescribed subjects and marks, NEET-UG qualification and applicable counselling requirements.",
+      "entranceExamination": [
+        "NEET-UG"
+      ],
+      "regulatoryAuthority": "National Dental Commission / applicable dental regulator",
+      "source": "https://dciindia.gov.in/",
+      "sourceLabel": "Dental Council of India reference website",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "BDS",
+        "dentistry",
+        "dental",
+        "NEET"
+      ]
+    },
+    {
+      "id": "IN-NURSING-BSC",
+      "slug": "bsc-nursing",
+      "name": "BSc Nursing",
+      "fullName": "Bachelor of Science in Nursing",
+      "level": "Undergraduate",
+      "field": "Nursing",
+      "country": "India",
+      "duration": "As prescribed by the applicable nursing curriculum",
+      "requirements": "Higher secondary education with prescribed subjects, marks and institution-specific admission criteria.",
+      "entranceExamination": [],
+      "regulatoryAuthority": "Indian Nursing Council and applicable state nursing authorities",
+      "source": "https://www.indiannursingcouncil.org/",
+      "sourceLabel": "Indian Nursing Council",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "nursing",
+        "BSc Nursing",
+        "healthcare",
+        "clinical care"
+      ]
+    },
+    {
+      "id": "IN-ENG-BTECH",
+      "slug": "btech",
+      "name": "BTech",
+      "fullName": "Bachelor of Technology",
+      "level": "Undergraduate",
+      "field": "Engineering",
+      "country": "India",
+      "duration": "Typically four years, subject to programme regulations",
+      "requirements": "Higher secondary education with applicable mathematics, physics and other prescribed subjects, along with entrance or merit-based admission criteria.",
+      "entranceExamination": [
+        "JEE Main",
+        "JEE Advanced",
+        "State or institutional entrance examinations"
+      ],
+      "regulatoryAuthority": "Applicable higher education and technical education authorities",
+      "source": "https://www.aicte-india.org/",
+      "sourceLabel": "All India Council for Technical Education",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "BTech",
+        "engineering",
+        "technology",
+        "computer science"
+      ]
+    },
+    {
+      "id": "IN-LAW-LLB",
+      "slug": "llb",
+      "name": "LLB",
+      "fullName": "Bachelor of Laws",
+      "level": "Undergraduate",
+      "field": "Law",
+      "country": "India",
+      "duration": "Depends on the programme structure",
+      "requirements": "Relevant qualifying education and applicable institution or entrance examination rules.",
+      "entranceExamination": [
+        "CLAT",
+        "Institution-specific entrance examinations"
+      ],
+      "regulatoryAuthority": "Bar Council of India",
+      "source": "https://www.barcouncilofindia.org/",
+      "sourceLabel": "Bar Council of India",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "LLB",
+        "law",
+        "legal studies",
+        "lawyer"
+      ]
+    },
+    {
+      "id": "IN-MGMT-MBA",
+      "slug": "mba",
+      "name": "MBA",
+      "fullName": "Master of Business Administration",
+      "level": "Postgraduate",
+      "field": "Management",
+      "country": "India",
+      "duration": "Institution and programme dependent",
+      "requirements": "Bachelor's degree and institution-specific entrance, academic and selection requirements.",
+      "entranceExamination": [
+        "CAT",
+        "XAT",
+        "MAT",
+        "CMAT",
+        "GMAT",
+        "Institution-specific examinations"
+      ],
+      "regulatoryAuthority": "Applicable higher education authorities",
+      "source": "https://www.aicte-india.org/",
+      "sourceLabel": "All India Council for Technical Education",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "MBA",
+        "management",
+        "business",
+        "leadership"
+      ]
+    },
+    {
+      "id": "IN-AYUSH-BAMS",
+      "slug": "bams",
+      "name": "BAMS",
+      "fullName": "Bachelor of Ayurvedic Medicine and Surgery",
+      "level": "Undergraduate",
+      "field": "Ayurveda",
+      "country": "India",
+      "duration": "As prescribed by applicable regulations",
+      "requirements": "Prescribed higher secondary subjects and marks, NEET-UG qualification and applicable counselling requirements.",
+      "entranceExamination": [
+        "NEET-UG"
+      ],
+      "regulatoryAuthority": "National Commission for Indian System of Medicine",
+      "source": "https://ncismindia.org/",
+      "sourceLabel": "National Commission for Indian System of Medicine",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "BAMS",
+        "Ayurveda",
+        "AYUSH",
+        "NEET"
+      ]
+    },
+    {
+      "id": "IN-AYUSH-BUMS",
+      "slug": "bums",
+      "name": "BUMS",
+      "fullName": "Bachelor of Unani Medicine and Surgery",
+      "level": "Undergraduate",
+      "field": "Unani Medicine",
+      "country": "India",
+      "duration": "As prescribed by applicable regulations",
+      "requirements": "Prescribed higher secondary subjects and marks, NEET-UG qualification and applicable counselling requirements.",
+      "entranceExamination": [
+        "NEET-UG"
+      ],
+      "regulatoryAuthority": "National Commission for Indian System of Medicine",
+      "source": "https://ncismindia.org/",
+      "sourceLabel": "National Commission for Indian System of Medicine",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "BUMS",
+        "Unani",
+        "AYUSH",
+        "NEET"
+      ]
+    },
+    {
+      "id": "IN-HEALTH-PARAMEDICAL",
+      "slug": "paramedical",
+      "name": "Paramedical Programmes",
+      "fullName": "Allied and Healthcare Education Programmes",
+      "level": "Diploma / Undergraduate",
+      "field": "Allied Health Sciences",
+      "country": "India",
+      "duration": "Programme dependent",
+      "requirements": "Qualification, subject, age and admission requirements depend on the specific programme and institution.",
+      "entranceExamination": [],
+      "regulatoryAuthority": "Applicable allied and healthcare professional authorities",
+      "source": "https://www.mohfw.gov.in/",
+      "sourceLabel": "Ministry of Health and Family Welfare",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "paramedical",
+        "allied health",
+        "medical laboratory",
+        "radiology",
+        "physiotherapy"
+      ]
+    },
+    {
+      "id": "GLOBAL-HEALTH-MD",
+      "slug": "doctor-of-medicine",
+      "name": "Doctor of Medicine",
+      "fullName": "Doctor of Medicine",
+      "level": "Professional / Graduate Entry",
+      "field": "Medicine",
+      "country": "Global",
+      "duration": "Country and institution dependent",
+      "requirements": "Admission requirements vary significantly by country. Some systems require a prior bachelor's degree; others offer direct-entry medical programmes.",
+      "entranceExamination": [],
+      "regulatoryAuthority": "Country-specific medical education and licensing authorities",
+      "source": "https://www.who.int/",
+      "sourceLabel": "World Health Organization",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "MD",
+        "medicine",
+        "medical degree",
+        "international medical education"
+      ]
+    },
+    {
+      "id": "GLOBAL-HEALTH-PUBLIC",
+      "slug": "public-health",
+      "name": "Public Health",
+      "fullName": "Public Health Programmes",
+      "level": "Undergraduate / Postgraduate",
+      "field": "Public Health",
+      "country": "Global",
+      "duration": "Institution dependent",
+      "requirements": "Requirements depend on programme level and institution. Postgraduate programmes commonly require a relevant bachelor's degree.",
+      "entranceExamination": [],
+      "regulatoryAuthority": "Country-specific higher education authorities",
+      "source": "https://www.who.int/",
+      "sourceLabel": "World Health Organization",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "public health",
+        "MPH",
+        "epidemiology",
+        "health policy"
+      ]
+    },
+    {
+      "id": "GLOBAL-HEALTH-BIOMED",
+      "slug": "biomedical-sciences",
+      "name": "Biomedical Sciences",
+      "fullName": "Biomedical Sciences Programmes",
+      "level": "Undergraduate / Postgraduate",
+      "field": "Life Sciences",
+      "country": "Global",
+      "duration": "Institution dependent",
+      "requirements": "Relevant academic qualifications and institution-specific subject requirements.",
+      "entranceExamination": [],
+      "regulatoryAuthority": "Country-specific higher education authorities",
+      "source": "https://www.who.int/",
+      "sourceLabel": "World Health Organization",
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "keywords": [
+        "biomedical sciences",
+        "biotechnology",
+        "life sciences",
+        "research"
+      ]
+    }
   ],
   "jobs": [
-    {"title":"Medical Officer","sector":"Healthcare","requirements":"Recognised medical degree and applicable registration","region":"India","source":"https://www.nmc.org.in/","sourceLabel":"Official medical authority"},
-    {"title":"Registered Nurse","sector":"Healthcare","requirements":"Nursing qualification and applicable nursing council registration","region":"Global","source":"https://www.indiannursingcouncil.org/","sourceLabel":"Official nursing council"},
-    {"title":"Clinical Research Associate","sector":"Healthcare / Research","requirements":"Life-science or health qualification plus sponsor-specific experience","region":"Global","source":"https://ctri.nic.in/","sourceLabel":"Clinical Trials Registry India"},
-    {"title":"Software Engineer","sector":"Technology","requirements":"Computer science or relevant technical education plus required skills","region":"Global","source":"https://www.aicte-india.org/","sourceLabel":"Technical education resource"},
-    {"title":"Graduate Engineer Trainee","sector":"Engineering","requirements":"Recognised engineering degree and employer-specific eligibility","region":"India","source":"https://www.aicte-india.org/","sourceLabel":"Technical education resource"},
-    {"title":"Management Trainee","sector":"Business","requirements":"Relevant degree and employer-specific selection process","region":"Global","source":"https://www.aicte-india.org/","sourceLabel":"Management education resource"}
-  ]
+    {
+      "id": "JOB-HEALTH-MEDICAL-OFFICER",
+      "slug": "medical-officer",
+      "title": "Medical Officer",
+      "sector": "Healthcare",
+      "region": "India",
+      "requirements": "Recognised medical qualification and applicable registration with the relevant medical authority.",
+      "qualificationLevel": "Medical degree",
+      "experience": "Employer dependent",
+      "licensingRequired": true,
+      "regulatoryAuthority": "National Medical Commission and applicable state medical councils",
+      "source": "https://www.nmc.org.in/",
+      "sourceLabel": "National Medical Commission",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "doctor",
+        "medical officer",
+        "clinical",
+        "healthcare"
+      ]
+    },
+    {
+      "id": "JOB-HEALTH-REGISTERED-NURSE",
+      "slug": "registered-nurse",
+      "title": "Registered Nurse",
+      "sector": "Healthcare",
+      "region": "Global",
+      "requirements": "Recognised nursing qualification and registration or licensing required by the destination jurisdiction.",
+      "qualificationLevel": "Nursing qualification",
+      "experience": "Employer and country dependent",
+      "licensingRequired": true,
+      "regulatoryAuthority": "Applicable national or regional nursing regulator",
+      "source": "https://www.indiannursingcouncil.org/",
+      "sourceLabel": "Indian Nursing Council",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "nurse",
+        "registered nurse",
+        "clinical care",
+        "nursing"
+      ]
+    },
+    {
+      "id": "JOB-RESEARCH-CRA",
+      "slug": "clinical-research-associate",
+      "title": "Clinical Research Associate",
+      "sector": "Healthcare / Research",
+      "region": "Global",
+      "requirements": "Relevant life-science, pharmacy or healthcare qualification and employer-specific research experience.",
+      "qualificationLevel": "Relevant bachelor's or postgraduate degree",
+      "experience": "Role dependent",
+      "licensingRequired": false,
+      "regulatoryAuthority": "Applicable clinical research and ethics authorities",
+      "source": "https://ctri.nic.in/",
+      "sourceLabel": "Clinical Trials Registry India",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "clinical research",
+        "clinical trials",
+        "CRA",
+        "research"
+      ]
+    },
+    {
+      "id": "JOB-TECH-SOFTWARE",
+      "slug": "software-engineer",
+      "title": "Software Engineer",
+      "sector": "Technology",
+      "region": "Global",
+      "requirements": "Relevant computer science, engineering or equivalent technical skills and employer-specific requirements.",
+      "qualificationLevel": "Degree or equivalent demonstrated skills",
+      "experience": "Entry level to senior",
+      "licensingRequired": false,
+      "regulatoryAuthority": null,
+      "source": "https://www.aicte-india.org/",
+      "sourceLabel": "All India Council for Technical Education",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "software",
+        "programming",
+        "developer",
+        "technology"
+      ]
+    },
+    {
+      "id": "JOB-ENGINEERING-GRADUATE",
+      "slug": "graduate-engineer-trainee",
+      "title": "Graduate Engineer Trainee",
+      "sector": "Engineering",
+      "region": "India",
+      "requirements": "Recognised engineering qualification and employer-specific eligibility requirements.",
+      "qualificationLevel": "Engineering bachelor's degree",
+      "experience": "Graduate / entry level",
+      "licensingRequired": false,
+      "regulatoryAuthority": null,
+      "source": "https://www.aicte-india.org/",
+      "sourceLabel": "All India Council for Technical Education",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "engineering",
+        "graduate trainee",
+        "GET",
+        "entry level"
+      ]
+    },
+    {
+      "id": "JOB-BUSINESS-MANAGEMENT",
+      "slug": "management-trainee",
+      "title": "Management Trainee",
+      "sector": "Business",
+      "region": "Global",
+      "requirements": "Relevant degree and employer-specific academic, aptitude and selection requirements.",
+      "qualificationLevel": "Bachelor's or postgraduate degree",
+      "experience": "Graduate / entry level",
+      "licensingRequired": false,
+      "regulatoryAuthority": null,
+      "source": "https://www.aicte-india.org/",
+      "sourceLabel": "All India Council for Technical Education",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "management",
+        "business",
+        "graduate trainee",
+        "leadership"
+      ]
+    },
+    {
+      "id": "JOB-HEALTH-PHARMACIST",
+      "slug": "pharmacist",
+      "title": "Pharmacist",
+      "sector": "Healthcare",
+      "region": "Global",
+      "requirements": "Recognised pharmacy qualification and registration or licensing as required by the destination jurisdiction.",
+      "qualificationLevel": "Pharmacy qualification",
+      "experience": "Employer and country dependent",
+      "licensingRequired": true,
+      "regulatoryAuthority": "Applicable national pharmacy regulator",
+      "source": "https://pci.nic.in/",
+      "sourceLabel": "Pharmacy Council of India",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "pharmacist",
+        "pharmacy",
+        "medicines",
+        "healthcare"
+      ]
+    },
+    {
+      "id": "JOB-HEALTH-PHYSIOTHERAPIST",
+      "slug": "physiotherapist",
+      "title": "Physiotherapist",
+      "sector": "Healthcare",
+      "region": "Global",
+      "requirements": "Recognised physiotherapy qualification and any required registration or licensing in the destination jurisdiction.",
+      "qualificationLevel": "Physiotherapy degree",
+      "experience": "Employer and country dependent",
+      "licensingRequired": true,
+      "regulatoryAuthority": "Applicable national or regional professional regulator",
+      "source": "https://www.mohfw.gov.in/",
+      "sourceLabel": "Ministry of Health and Family Welfare",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "physiotherapy",
+        "rehabilitation",
+        "physical therapy",
+        "healthcare"
+      ]
+    },
+    {
+      "id": "JOB-RESEARCH-DATA",
+      "slug": "healthcare-data-analyst",
+      "title": "Healthcare Data Analyst",
+      "sector": "Healthcare / Technology",
+      "region": "Global",
+      "requirements": "Relevant analytical, statistical, data science or healthcare informatics skills.",
+      "qualificationLevel": "Relevant degree or equivalent experience",
+      "experience": "Employer dependent",
+      "licensingRequired": false,
+      "regulatoryAuthority": null,
+      "source": "https://www.who.int/",
+      "sourceLabel": "World Health Organization",
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "healthcare analytics",
+        "data science",
+        "health informatics",
+        "statistics"
+      ]
+    },
+    {
+      "id": "JOB-EDUCATION-COUNSELLOR",
+      "slug": "education-counsellor",
+      "title": "Education Counsellor",
+      "sector": "Education",
+      "region": "Global",
+      "requirements": "Relevant education, communication, student guidance and institution-specific experience requirements.",
+      "qualificationLevel": "Relevant bachelor's degree or equivalent experience",
+      "experience": "Employer dependent",
+      "licensingRequired": false,
+      "regulatoryAuthority": null,
+      "source": null,
+      "sourceLabel": null,
+      "verificationStatus": "unverified",
+      "vacancyStatus": "not_listed",
+      "keywords": [
+        "education",
+        "student counselling",
+        "admissions",
+        "career guidance"
+      ]
+    }
+  ],
+  "officialResources": [
+    {
+      "id": "RES-NMC",
+      "name": "National Medical Commission",
+      "country": "India",
+      "category": "Medical Regulation",
+      "url": "https://www.nmc.org.in/"
+    },
+    {
+      "id": "RES-DCI",
+      "name": "Dental Council of India",
+      "country": "India",
+      "category": "Dental Regulation",
+      "url": "https://dciindia.gov.in/"
+    },
+    {
+      "id": "RES-INC",
+      "name": "Indian Nursing Council",
+      "country": "India",
+      "category": "Nursing Regulation",
+      "url": "https://www.indiannursingcouncil.org/"
+    },
+    {
+      "id": "RES-AICTE",
+      "name": "All India Council for Technical Education",
+      "country": "India",
+      "category": "Technical Education",
+      "url": "https://www.aicte-india.org/"
+    },
+    {
+      "id": "RES-BCI",
+      "name": "Bar Council of India",
+      "country": "India",
+      "category": "Legal Education",
+      "url": "https://www.barcouncilofindia.org/"
+    },
+    {
+      "id": "RES-NCISM",
+      "name": "National Commission for Indian System of Medicine",
+      "country": "India",
+      "category": "AYUSH Regulation",
+      "url": "https://ncismindia.org/"
+    },
+    {
+      "id": "RES-PCI",
+      "name": "Pharmacy Council of India",
+      "country": "India",
+      "category": "Pharmacy Regulation",
+      "url": "https://pci.nic.in/"
+    },
+    {
+      "id": "RES-CTRI",
+      "name": "Clinical Trials Registry India",
+      "country": "India",
+      "category": "Clinical Research",
+      "url": "https://ctri.nic.in/"
+    },
+    {
+      "id": "RES-WHO",
+      "name": "World Health Organization",
+      "country": "Global",
+      "category": "Global Health",
+      "url": "https://www.who.int/"
+    },
+    {
+      "id": "RES-MOHFW",
+      "name": "Ministry of Health and Family Welfare",
+      "country": "India",
+      "category": "Government Health",
+      "url": "https://www.mohfw.gov.in/"
+    }
+  ],
+  "scholarships": [],
+  "universities": [],
+  "admissionExaminations": [],
+  "careerPathways": [],
+  "vacancies": [],
+  "metadataFields": {
+    "institution": [
+      "id",
+      "slug",
+      "name",
+      "country",
+      "city",
+      "area",
+      "institutionType",
+      "officialWebsite",
+      "verificationStatus"
+    ],
+    "course": [
+      "id",
+      "slug",
+      "name",
+      "level",
+      "field",
+      "country",
+      "requirements",
+      "source",
+      "verificationStatus"
+    ],
+    "job": [
+      "id",
+      "slug",
+      "title",
+      "sector",
+      "region",
+      "requirements",
+      "licensingRequired",
+      "source",
+      "verificationStatus",
+      "vacancyStatus"
+    ]
+  },
+  "dataIntegrity": {
+    "uniqueIdsRequired": true,
+    "uniqueSlugsRequired": true,
+    "officialSourceRecommended": true,
+    "verificationDateRequiredForVerifiedRecords": true,
+    "unverifiedRecordsMustBeLabelled": true,
+    "vacanciesRequireCurrentSource": true,
+    "feesRequireCurrentSource": true,
+    "rankingsRequireCurrentSource": true,
+    "lastVerifiedAtMustNotBeInvented": true,
+    "preserveHistoricalRecords": true
+  },
+  "statistics": {
+    "colleges": 6,
+    "courses": 12,
+    "jobs": 10,
+    "officialResources": 10,
+    "scholarships": 0,
+    "universities": 0,
+    "vacancies": 0,
+    "verifiedRecords": 0
+  }
 }

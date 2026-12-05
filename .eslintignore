@@ -1,103 +1,214 @@
 
 # ==============================================================================
 # MEDORBITS GLOBAL -- ESLINT IGNORE RULES
-# File: .eslintignore
+# File: /.eslintignore
+# Version: 4.1.0
+#
+# Purpose:
+#   - Exclude dependencies, generated files and build artifacts.
+#   - Avoid linting private data and external vendor code.
+#   - Preserve source files, configuration and test templates.
+#
+# Compatibility:
+#   - ESLint legacy configuration (ESLint 8).
+#   - For Flat Config, migrate these exclusions to eslint.config.js.
 # ==============================================================================
 
-# Dependencies
+
+# ==============================================================================
+# 01. DEPENDENCIES
+# ==============================================================================
+
 node_modules/
 **/node_modules/
-vendor/
 
-# Build output
+vendor/
+**/vendor/
+
+
+# ==============================================================================
+# 02. BUILD OUTPUT
+# ==============================================================================
+
 dist/
+**/dist/
+
 build/
+**/build/
+
 out/
+**/out/
+
 .next/
 .nuxt/
 .output/
+
 coverage/
 .nyc_output/
 
-# Generated assets
+
+# ==============================================================================
+# 03. GENERATED ASSETS
+# ==============================================================================
+
 public/assets/generated/
 assets/generated/
+
 generated/
+**/generated/
+
 *.min.js
 *.bundle.js
 *.chunk.js
 
-# Compiled files
+
+# ==============================================================================
+# 04. COMPILED AND GENERATED SOURCE
+# ==============================================================================
+
 *.compiled.js
 *.generated.js
+
+# Declaration files are not executable JavaScript source.
 *.d.ts
 
-# Cache
+
+# ==============================================================================
+# 05. CACHE AND TEMPORARY FILES
+# ==============================================================================
+
 .cache/
 .parcel-cache/
-.eslintcache/
+.eslintcache
 .turbo/
+
 .temp/
 .tmp/
+temp/
+tmp/
 
-# Python
+
+# ==============================================================================
+# 06. PYTHON ARTIFACTS
+# ==============================================================================
+
 __pycache__/
+**/__pycache__/
+
 *.py[cod]
+*.pyo
+
 .venv/
 venv/
+env/
 
-# Logs
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+
+# ==============================================================================
+# 07. LOGS
+# ==============================================================================
+
 logs/
+**/logs/
+
 *.log
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
-# Test artifacts
+
+# ==============================================================================
+# 08. TEST ARTIFACTS
+# ==============================================================================
+
 test-results/
 playwright-report/
+
 cypress/videos/
 cypress/screenshots/
 
-# Local environment and secrets
+.nyc_output/
+
+
+# ==============================================================================
+# 09. LOCAL ENVIRONMENT FILES
+# ==============================================================================
+
 .env
 .env.*
+
+# Keep safe example templates available for validation.
 !.env.example
 !.env.test.example
+!.env.development.example
+!.env.production.example
 
-# Private credentials
+
+# ==============================================================================
+# 10. PRIVATE CREDENTIALS AND CERTIFICATES
+# ==============================================================================
+
 secrets/
+**/secrets/
+
 private/
+**/private/
+
 certificates/
+**/certificates/
+
 credentials/
+**/credentials/
+
 *.pem
 *.key
 *.p12
 *.pfx
 
-# User-generated and private data
+
+# ==============================================================================
+# 11. USER-GENERATED AND PRIVATE DATA
+# ==============================================================================
+
 uploads/
 user-uploads/
 user-documents/
 private-documents/
+
 storage/private/
 backups/
 database/backups/
 
-# Temporary operating system files
+
+# ==============================================================================
+# 12. OPERATING SYSTEM FILES
+# ==============================================================================
+
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# IDE
+
+# ==============================================================================
+# 13. IDE FILES
+# ==============================================================================
+
 .idea/
 .vscode/
 
-# Third-party source
+
+# ==============================================================================
+# 14. THIRD-PARTY AND EXTERNAL SOURCE
+# ==============================================================================
+
 third_party/
 third-party/
 external/
 
+
 # ==============================================================================
-# END
+# END OF MEDORBITS ESLINT IGNORE RULES
 # ==============================================================================

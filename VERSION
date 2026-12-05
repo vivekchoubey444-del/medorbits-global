@@ -1,15 +1,50 @@
+
 MedOrbits
-=========
+========
 
 PROJECT VERSION MANIFEST
 ========================
 
 Project Name       : MedOrbits
 Version            : 3.0.0-dev.1
-Manifest Revision  : 3.1.0
+Manifest Revision  : 3.2.0
 Versioning Scheme  : Semantic Versioning 2.0.0
 Release Channel    : development
 Release Status     : pre-release
 Manifest Format    : Plain text
 Manifest Path      : /VERSION
-Last Updated       : 2026-11-30
+Last Updated       : 2026-12-05
+
+VERSIONING POLICY
+=================
+
+1. Follow Semantic Versioning 2.0.0.
+2. Development releases use the -dev.N suffix.
+3. Alpha releases use the -alpha.N suffix.
+4. Beta releases use the -beta.N suffix.
+5. Release candidates use the -rc.N suffix.
+6. Stable releases use MAJOR.MINOR.PATCH.
+7. Update the version consistently across project manifests.
+8. Never use this file as a substitute for package.json.
+9. Release versions must be immutable after publication.
+
+RELEASE CHANNELS
+================
+
+Development : Active development and integration.
+Alpha       : Early testing and incomplete functionality.
+Beta        : Feature-complete testing.
+Candidate   : Final pre-release verification.
+Stable      : Production release.
+
+VERSION FORMAT
+==============
+
+MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]
+
+Current Version : 3.0.0-dev.1
+Current Channel : development
+Current Status  : pre-release
+
+END OF VERSION MANIFEST
+=======================

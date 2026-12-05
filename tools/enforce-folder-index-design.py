@@ -1,239 +1,786 @@
+
 #!/usr/bin/env python3
-"""
-MedOrbits -- Folder Index Design Enforcement
-============================================
+“””
+MedOrbits - Page-Type-Aware Design Enforcement
+===============================================
 
 File:
-    /tools/enforce-folder-index-design.py
+    tools/enforce-folder-index-design.py
 
-Purpose:
-    Enforce the local folder's index.html as the structural design
-    reference for every HTML page in that folder.
+Version:
+    2.0.0
 
-Rules:
-    1. Every HTML page must follow its own folder's index.html structure.
-    2. Preserve the reference page's section order, layout patterns,
-       navigation, header, footer, responsive behaviour and components.
-    3. Page-specific colours and themes may differ when appropriate.
-    4. Use relevant images, icons and emojis for each page's subject.
-    5. Preserve page-specific content, metadata, canonical URLs and SEO.
-    6. Do not overwrite index.html or template files.
-    7. Do not remove functionality, forms, scripts, IDs or accessibility.
-    8. Create a report and backups before making changes.
-    9. Never invent a replacement reference when index.html is missing.
-   10. This tool prepares instructions and audits the repository.
-       Actual HTML restructuring requires an approved implementation agent.
+PURPOSE
+-——
+Classify HTML pages into distinct design categories and generate
+appropriate structural design requirements for each category.
 
-Usage:
-    python tools/enforce-folder-index-design.py
-    python tools/enforce-folder-index-design.py --dry-run
-    python tools/enforce-folder-index-design.py --root .
-    python tools/enforce-folder-index-design.py --strict
-"""
+PAGE TYPES
+-———
+1. landing
+2. course-college
+3. admission-application
+4. authentication
+5. dashboard
+6. career-jobs
+7. legal-policy
+8. contact-support
+9. directory-search
+10. content-article
+11. generic
+
+REFERENCE RULES
+—————
+- The nearest applicable folder index.html is the primary reference.
+- Parent-folder index.html files are used only as fallbacks.
+- The root index.html is the final fallback.
+- An HTML index.html is never treated as its own reference.
+- Missing references are reported as BLOCKED.
+- No replacement reference is invented.
+
+SAFETY
+——
+- Audit-only by default.
+- —apply explicitly enables report and instruction file creation.
+- Existing instruction files are preserved unless —force is supplied.
+- Existing files are backed up before replacement.
+- Symlinked files and directories are excluded.
+- File count and file size are bounded.
+- No HTML page is automatically redesigned.
+- No dependencies are installed.
+- No deployment, database or Git operations are performed.
+
+USAGE
+——
+python tools/enforce-folder-index-design.py
+python tools/enforce-folder-index-design.py —dry-run
+python tools/enforce-folder-index-design.py —apply
+python tools/enforce-folder-index-design.py —apply —force
+python tools/enforce-folder-index-design.py —strict
+python tools/enforce-folder-index-design.py —root .
+python tools/enforce-folder-index-design.py —max-files 10000
+
+Python:
+    3.10+
+“””
 
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import sys
+import tempfile
+from html.parser import HTMLParser
 from typing import Any
 
+
+VERSION = “2.0.0”
+
 EXCLUDED_DIRS = {
-    ".git",
-    ".github",
-    ".next",
-    ".nuxt",
-    ".cache",
-    "node_modules",
-    "vendor",
-    "dist",
-    "build",
-    "coverage",
-    "__pycache__",
-    ".venv",
-    "venv",
-    "templates",
-    "template",
-    "partials",
-    "includes",
+    “.git”,
+    “.github”,
+    “.next”,
+    “.nuxt”,
+    “.cache”,
+    “.design-audit”,
+    “.design-backups”,
+    “node_modules”,
+    “vendor”,
+    “dist”,
+    “build”,
+    “coverage”,
+    “__pycache__”,
+    “.venv”,
+    “venv”,
+    “.pytest_cache”,
+    “.mypy_cache”,
+    “.ruff_cache”,
+    “templates”,
+    “template”,
+    “partials”,
+    “includes”,
 }
 
 EXCLUDED_FILES = {
-    "404.html",
-    "offline.html",
+    “index.html”,
+    “404.html”,
+    “offline.html”,
 }
 
-REPORT_DIR = ".design-audit"
-BACKUP_DIR = ".design-backups"
+REPORT_DIR = “.design-audit”
+BACKUP_DIR = “.design-backups”
+INSTRUCTION_FILE = “tools/DESIGN-ENFORCEMENT-INSTRUCTIONS.md”
 
-# This is the canonical instruction that an implementation agent must follow.
-DESIGN_INSTRUCTION = r"""
-MEDORBITS REPOSITORY-WIDE HTML DESIGN DIRECTIVE
-================================================
+DEFAULT_MAX_FILES = 20000
+DEFAULT_MAX_BYTES = 10 * 1024 * 1024
 
-AUTHORITY AND REFERENCE SELECTION
----------------------------------
-For every HTML page, locate the nearest applicable index.html in its
-own directory. That index.html is the primary visual and structural
-reference for the page.
+# ———————————————————————
+# Page type definitions
+# ———————————————————————
 
-Examples:
-- /education/index.html governs sibling pages in /education/.
-- /education/courses/index.html governs sibling pages in
-  /education/courses/, if that folder has its own index.html.
-- /career/index.html governs sibling pages in /career/.
-- /legal/index.html governs sibling pages in /legal/, if present.
-- /index.html governs root-level HTML pages.
+PAGE_PROFILES: dict[str, dict[str, Any]] = {
+    “landing”: {
+        “label”: “Landing / Homepage”,
+        “keywords”: [
+            “home”, “index”, “landing”, “welcome”, “main”,
+            “about”, “foundation”,
+        ],
+        “required”: [
+            “header”, “navigation”, “hero”, “main”, “footer”,
+        ],
+        “recommended”: [
+            “featured sections”,
+            “service or product highlights”,
+            “primary call to action”,
+            “trust indicators”,
+            “responsive navigation”,
+        ],
+        “design”: “””
+LANDING PAGE DESIGN
+- Use a distinctive hero section with a clear value proposition.
+- Preserve the reference header, navigation and branding.
+- Present major services or categories using structured sections.
+- Use prominent but accessible calls to action.
+- Include relevant trust indicators and supporting information.
+- Maintain a clear visual hierarchy from hero to footer.
+- Avoid turning the homepage into a dense data table.
+“””,
+    },
 
-If the current directory has no index.html, search parent directories
-for the nearest index.html. Use the nearest one as the fallback
-reference and record the choice. Do not use a distant or unrelated
-index.html when a closer valid reference exists.
+    “course-college”: {
+        “label”: “Courses / Colleges / Universities”,
+        “keywords”: [
+            “course”, “courses”, “college”, “colleges”,
+            “university”, “universities”, “program”,
+            “programs”, “degree”, “degrees”,
+            “mbbs”, “bds”, “bams”, “bums”,
+            “paramedical”, “nursing”,
+        ],
+        “required”: [
+            “header”, “navigation”, “main”,
+            “information sections”, “footer”,
+        ],
+        “recommended”: [
+            “course or institution overview”,
+            “eligibility information”,
+            “fees and duration”,
+            “admission information”,
+            “relevant images”,
+            “related courses or institutions”,
+        ],
+        “design”: “””
+COURSE AND COLLEGE PAGE DESIGN
+- Use structured course or institution information.
+- Present eligibility, duration and fees in readable sections.
+- Use comparison tables only when they improve comprehension.
+- Use relevant course, campus or institution imagery.
+- Provide admission-related calls to action where applicable.
+- Preserve data sources, JSON bindings and dynamic content.
+- Avoid presenting unverified fees, rankings or admission claims.
+“””,
+    },
 
-Never use the target page itself as its own reference.
-Never overwrite a reference index.html.
-If no valid reference can be found, report the page as BLOCKED and
-request an approved reference. Do not fabricate a design.
+    “admission-application”: {
+        “label”: “Admissions / Applications”,
+        “keywords”: [
+            “admission”, “application”, “apply”,
+            “counselling”, “counseling”, “registration”,
+            “enrollment”, “enrolment”, “document-upload”,
+            “verification”, “scholarship-application”,
+        ],
+        “required”: [
+            “header”, “main”, “form or application workflow”,
+            “accessible field labels”,
+        ],
+        “recommended”: [
+            “step-by-step progress”,
+            “eligibility checklist”,
+            “document checklist”,
+            “form validation feedback”,
+            “submission confirmation”,
+            “privacy and consent information”,
+        ],
+        “design”: “””
+ADMISSION AND APPLICATION DESIGN
+- Prioritize a clear application journey.
+- Use step indicators for multi-stage workflows.
+- Group form fields into logical sections.
+- Preserve all field names, IDs and validation rules.
+- Preserve API endpoints and submission logic.
+- Make upload requirements and accepted file formats clear.
+- Provide accessible error, success and progress messages.
+- Never remove payment, document or application functionality.
+“””,
+    },
 
-NON-NEGOTIABLE STRUCTURAL CONSISTENCY
--------------------------------------
-Every target page must reproduce the reference's applicable design
-system and page architecture, including:
+    “authentication”: {
+        “label”: “Login / Registration / Authentication”,
+        “keywords”: [
+            “login”, “log-in”, “signin”, “sign-in”,
+            “register”, “registration”, “signup”,
+            “sign-up”, “forgot-password”, “reset-password”,
+            “verify-email”, “otp”, “two-factor”,
+            “authentication”, “auth”,
+        ],
+        “required”: [
+            “main”, “authentication form”,
+            “accessible labels”, “security messaging”,
+        ],
+        “recommended”: [
+            “clear login or registration heading”,
+            “password visibility control”,
+            “password recovery link”,
+            “form validation feedback”,
+            “privacy information”,
+            “mobile-friendly form layout”,
+        ],
+        “design”: “””
+AUTHENTICATION PAGE DESIGN
+- Use a focused login or registration layout.
+- Keep the authentication form visually prominent.
+- Preserve password, OTP, recovery and verification workflows.
+- Preserve CSRF protections and authentication endpoints.
+- Do not expose secrets, tokens or internal authentication data.
+- Use accessible validation and password controls.
+- Avoid unnecessary marketing sections that distract from login.
+“””,
+    },
 
-1. Document language, viewport setup and accessible page foundation.
-2. Header structure, branding, logo placement and navigation pattern.
-3. Announcement or utility strip, when present in the reference.
-4. Main container widths, spacing scale, grid system and breakpoints.
-5. Breadcrumb structure where appropriate.
-6. Hero layout, typography hierarchy, decorative elements and metadata.
-7. Section sequence and layout patterns used by the reference.
-8. Card geometry, border treatment, radii, shadows and spacing.
-9. Image presentation, icon treatment and decorative visual language.
-10. Sidebar, table of contents or secondary navigation when relevant.
-11. Calls to action and button styles.
-12. Footer structure, link groups, disclaimer and copyright treatment.
-13. Mobile menu, dropdowns, sticky elements and responsive behaviour.
-14. Keyboard accessibility, visible focus, semantic HTML and reduced motion.
-15. Shared CSS and JavaScript integration used by the reference.
+    “dashboard”: {
+        “label”: “User / Admin Dashboard”,
+        “keywords”: [
+            “dashboard”, “admin”, “panel”, “portal”,
+            “profile”, “account”, “settings”,
+            “management”, “control-center”,
+            “student-dashboard”, “recruiter-dashboard”,
+        ],
+        “required”: [
+            “main”, “dashboard navigation”,
+            “content area”,
+        ],
+        “recommended”: [
+            “sidebar or dashboard navigation”,
+            “summary cards”,
+            “tables or data lists”,
+            “filters and search”,
+            “account controls”,
+            “responsive navigation”,
+        ],
+        “design”: “””
+DASHBOARD PAGE DESIGN
+- Use a consistent dashboard shell.
+- Preserve sidebar, top navigation and account controls.
+- Present key metrics using readable summary cards.
+- Use tables or lists for operational data.
+- Preserve role-based navigation and permissions.
+- Preserve API calls, filters, sorting and pagination.
+- Make dense data usable on mobile screens.
+- Never expose administrative controls to unauthorized roles.
+“””,
+    },
 
-Do not create a completely unrelated layout for an individual page.
-Do not arbitrarily reorder, omit or replace major reference components.
-Keep the same overall visual grammar and component hierarchy.
+    “career-jobs”: {
+        “label”: “Careers / Jobs / Recruitment”,
+        “keywords”: [
+            “career”, “careers”, “job”, “jobs”,
+            “recruitment”, “vacancy”, “vacancies”,
+            “placement”, “placements”, “employer”,
+            “employers”, “resume”, “internship”,
+        ],
+        “required”: [
+            “header”, “main”, “career or job content”,
+        ],
+        “recommended”: [
+            “job or career cards”,
+            “search and filtering”,
+            “eligibility and requirements”,
+            “application actions”,
+            “employer information”,
+            “career guidance sections”,
+        ],
+        “design”: “””
+CAREER AND RECRUITMENT DESIGN
+- Use structured job or career opportunity cards.
+- Provide search and relevant filtering where available.
+- Clearly distinguish role, location and eligibility.
+- Preserve recruitment and application workflows.
+- Preserve resume upload and profile functionality.
+- Do not invent job vacancies, salaries or employer claims.
+- Use career-related imagery only when relevant.
+“””,
+    },
 
-PERMITTED PAGE-SPECIFIC ADAPTATION
-----------------------------------
-The following may adapt to the page's subject without breaking the
-reference structure:
+    “legal-policy”: {
+        “label”: “Legal / Privacy / Policies”,
+        “keywords”: [
+            “privacy”, “policy”, “terms”, “legal”,
+            “disclaimer”, “refund”, “cookie”,
+            “cookies”, “gdpr”, “compliance”,
+            “license”, “licence”, “security”,
+            “accessibility-statement”,
+        ],
+        “required”: [
+            “main”, “document heading”,
+            “readable legal content”,
+        ],
+        “recommended”: [
+            “table of contents”,
+            “section headings”,
+            “effective date”,
+            “last updated date”,
+            “related policy links”,
+            “print-friendly layout”,
+        ],
+        “design”: “””
+LEGAL AND POLICY PAGE DESIGN
+- Prioritize readability and document navigation.
+- Use a clear heading hierarchy.
+- Include effective and revision dates where applicable.
+- Use a table of contents for long documents.
+- Preserve legal wording and disclaimers.
+- Do not paraphrase legal obligations during visual redesign.
+- Avoid distracting animations and decorative elements.
+“””,
+    },
 
-- Accent colours, gradients, background shades and theme variables.
-- Page title, hero subtitle, eyebrow text and metadata.
-- Relevant photographs, illustrations, SVGs and icons.
-- Relevant emojis used sparingly as decorative enhancements.
-- Section headings, section count and page-specific content.
-- Tables, FAQs, forms, course lists, job cards and legal content.
-- Relevant calls to action and related-page links.
-- SEO title, description, canonical URL and social metadata.
+    “contact-support”: {
+        “label”: “Contact / Support / Help Centre”,
+        “keywords”: [
+            “contact”, “support”, “help”,
+            “help-center”, “help-centre”,
+            “faq”, “faqs”, “feedback”,
+            “complaint”, “ticket”, “enquiry”,
+            “inquiry”,
+        ],
+        “required”: [
+            “main”, “contact or support content”,
+        ],
+        “recommended”: [
+            “accessible contact form”,
+            “support categories”,
+            “frequently asked questions”,
+            “contact information”,
+            “submission feedback”,
+            “response expectations where verified”,
+        ],
+        “design”: “””
+CONTACT AND SUPPORT DESIGN
+- Make support options easy to find.
+- Group contact methods by purpose.
+- Use accessible forms with clear labels.
+- Preserve ticket submission and contact endpoints.
+- Provide clear validation and submission feedback.
+- Do not invent phone numbers, email addresses or response times.
+“””,
+    },
 
-A colour adaptation must retain adequate contrast, clear hierarchy
-and the reference's premium visual style. Never use a pure-white
-background or transparent-looking content section where the site's
-design system requires a visibly tinted background. Do not force
-every folder to use the same colour palette when its own index.html
-establishes a different theme.
+    “directory-search”: {
+        “label”: “Directory / Search / Listing”,
+        “keywords”: [
+            “search”, “directory”, “listing”, “listings”,
+            “catalog”, “catalogue”, “explore”,
+            “results”, “compare”, “comparison”,
+            “finder”, “browse”,
+        ],
+        “required”: [
+            “main”, “search or listing content”,
+        ],
+        “recommended”: [
+            “search field”,
+            “filters”,
+            “sorting”,
+            “result counts”,
+            “empty-state messaging”,
+            “pagination or load-more controls”,
+        ],
+        “design”: “””
+DIRECTORY AND SEARCH DESIGN
+- Prioritize search and result discovery.
+- Use consistent cards or structured result rows.
+- Provide relevant filters and sorting.
+- Preserve query parameters and search state.
+- Preserve pagination and dynamic data connections.
+- Include useful empty and error states.
+- Avoid decorative layouts that obstruct result scanning.
+“””,
+    },
 
-IMAGES AND EMOJIS
------------------
-Use images relevant to the actual page topic. Prefer existing,
-licensed project assets already present in the repository.
-Use descriptive alt text for meaningful images and empty alt text
-for purely decorative images.
+    “content-article”: {
+        “label”: “Articles / Guides / News / Educational Content”,
+        “keywords”: [
+            “article”, “articles”, “blog”, “news”,
+            “guide”, “guides”, “resources”,
+            “resource”, “tutorial”, “information”,
+            “updates”, “announcement”,
+        ],
+        “required”: [
+            “main”, “article or content heading”,
+            “readable content structure”,
+        ],
+        “recommended”: [
+            “article title”,
+            “introductory summary”,
+            “section headings”,
+            “related content”,
+            “author or publication metadata when verified”,
+            “share controls where appropriate”,
+        ],
+        “design”: “””
+ARTICLE AND EDUCATIONAL CONTENT DESIGN
+- Prioritize readable typography and content width.
+- Use a clear title, introduction and section hierarchy.
+- Preserve citations, links and source attribution.
+- Use relevant images with descriptive alternative text.
+- Provide related content when available.
+- Preserve publication dates and authorship information.
+- Avoid adding unsupported factual claims.
+“””,
+    },
 
-Do not:
-- Reuse an unrelated image merely to fill space.
-- fabricate image URLs or claim an unavailable image exists.
-- add copyrighted, unsafe or unlicensed assets without authorization.
-- use emojis as a substitute for headings, labels or accessible text.
-- let decorative imagery damage mobile layout or text contrast.
+    “generic”: {
+        “label”: “General / Unclassified”,
+        “keywords”: [],
+        “required”: [
+            “main”, “page heading”,
+        ],
+        “recommended”: [
+            “appropriate page-specific sections”,
+            “consistent navigation”,
+            “responsive layout”,
+            “accessible controls”,
+        ],
+        “design”: “””
+GENERAL PAGE DESIGN
+- Follow the nearest valid folder index.html.
+- Retain the target page’s purpose and content.
+- Use components appropriate to the page.
+- Preserve functionality and accessibility.
+- Do not invent a new reference layout.
+“””,
+    },
+}
 
-If a suitable image is unavailable, use an existing design-system
-illustration, a CSS decoration, an accessible icon, or a clearly
-identified placeholder according to project conventions.
 
-PRESERVE PAGE FUNCTIONALITY
----------------------------
-Before changing a page, identify and preserve:
-- Forms, validation, submission endpoints and field names.
-- Existing IDs, anchors and in-page navigation targets.
-- JavaScript event handlers and component initialization.
-- API endpoints, JSON data sources and data bindings.
-- Login, search, filter, pagination and application workflows.
-- Structured data, analytics and consent mechanisms.
-- Canonical links, metadata, language attributes and SEO semantics.
-- Accessibility attributes, labels and keyboard interactions.
-- Relative and absolute asset paths that currently work.
+# ———————————————————————
+# Shared design directive
+# ———————————————————————
 
-Do not silently remove functionality to make a page resemble the
-reference. Adapt the layout around the target page's real content.
+GLOBAL_DIRECTIVE = r”””
+MEDORBITS SHARED DESIGN REQUIREMENTS
+====================================
 
-CSS AND JAVASCRIPT
-------------------
-Prefer the folder's existing shared CSS and JavaScript assets.
-Do not duplicate global CSS or JavaScript unnecessarily.
-Use page-specific CSS only when required and scoped to avoid leakage.
-Avoid conflicting duplicate IDs, global selector regressions,
-inline event-handler additions and unnecessary dependencies.
+REFERENCE SELECTION
+-——————
+1. Use the nearest applicable folder index.html.
+2. Use a parent folder index.html only when the current folder has none.
+3. Use root index.html as the final fallback.
+4. Never use the target page itself as its reference.
+5. Never overwrite an index.html reference.
+6. If no valid reference exists, mark the page BLOCKED.
 
-If the reference uses shared assets, follow that architecture.
-Do not invent a stylesheet or script path without checking the
-repository and the reference page first.
+SHARED VISUAL SYSTEM
+———————
+- Preserve the reference header and navigation architecture.
+- Preserve the reference footer architecture.
+- Maintain consistent typography and spacing patterns.
+- Use the reference’s card geometry and component language.
+- Preserve responsive breakpoints and mobile navigation.
+- Adapt colors to the page theme without breaking visual consistency.
+- Use premium tinted backgrounds where appropriate.
+- Avoid pure-white backgrounds where the established design system
+  requires tinted surfaces.
+- Do not force every folder to use the same color palette.
 
-ACCESSIBILITY AND RESPONSIVENESS
--------------------------------
-Every page must:
-- Work at mobile, tablet and desktop widths.
-- Avoid horizontal overflow and clipped content.
-- Use semantic headings in logical order.
-- Provide keyboard-accessible navigation and controls.
-- Have visible focus indicators.
-- Give inputs accessible labels and useful validation feedback.
-- Use meaningful link text and image alt text.
+CONTENT AND FUNCTIONALITY
+-————————
+- Preserve page-specific text and metadata.
+- Preserve canonical URLs and SEO metadata.
+- Preserve forms, field names and IDs.
+- Preserve scripts, API endpoints and data bindings.
+- Preserve login, payment, search and application workflows.
+- Preserve accessibility attributes and keyboard behaviour.
+- Do not remove functionality to simplify visual matching.
+
+IMAGES AND ICONS
+-—————
+- Prefer relevant, licensed project assets.
+- Use descriptive alt text for meaningful images.
+- Use empty alt text for decorative images.
+- Do not invent image URLs or asset paths.
+- Do not reuse unrelated images.
+- Use emojis sparingly and never as a replacement for accessible labels.
+
+ACCESSIBILITY
+-————
+- Use semantic HTML.
+- Maintain logical heading hierarchy.
+- Provide visible keyboard focus.
+- Ensure accessible form labels.
+- Maintain sufficient contrast.
+- Avoid horizontal overflow.
 - Respect prefers-reduced-motion.
-- Maintain sufficient text/background contrast.
-- Avoid conveying important information by colour alone.
+- Do not communicate meaning through color alone.
 
-IMPLEMENTATION AND SAFETY
--------------------------
-1. Inspect the reference and target page before editing.
-2. Create a structural inventory of the reference.
-3. Map target content to the reference's components.
-4. Preserve the target's unique content and working behaviour.
-5. Apply the structure and design systematically.
-6. Validate HTML, links, asset paths, scripts and responsive behaviour.
-7. Compare the result with the reference at matching viewport sizes.
-8. Record the reference path, changes, warnings and validation results.
-9. Back up existing files before modification.
-10. Never delete files or perform destructive bulk replacements.
-11. Do not replace a page with the contents of index.html.
-12. Do not report success unless changes were actually applied and checked.
+IMPLEMENTATION SAFETY
+———————
+- Inspect the reference and target before editing.
+- Inventory the reference components.
+- Map target content to suitable components.
+- Back up files before approved modifications.
+- Never replace a target page with index.html contents.
+- Never delete existing functionality.
+- Validate HTML, scripts, links and assets after changes.
+- Report only changes that were actually applied and verified.
+“””
 
-COMPLETION CRITERIA
--------------------
-A page is compliant only when:
-- Its chosen reference is recorded and valid.
-- Its main structural patterns match the reference.
-- Its header, navigation and footer follow the reference architecture.
-- Its responsive layout and design tokens are consistent.
-- Its content remains specific to its own purpose.
-- Relevant images and emojis are used appropriately.
-- Existing functional behaviour is preserved.
-- Automated checks pass or all remaining issues are documented.
 
-The objective is consistent structure, not identical text or identical
-colour on every page.
-""".strip()
+# ———————————————————————
+# HTML inspection
+# ———————————————————————
+
+class PageInspector(HTMLParser):
+    “””Collect basic HTML structure without executing page scripts.”””
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tags: dict[str, int] = {}
+        self.ids: list[str] = []
+        self.images: list[dict[str, str | None]] = []
+        self.forms = 0
+        self.inputs = 0
+        self.buttons = 0
+        self.links = 0
+        self.title_open = False
+        self.title_text: list[str] = []
+        self.in_title = False
+        self.meta: dict[str, str] = {}
+        self.stylesheets = 0
+        self.scripts = 0
+        self.inline_style_count = 0
+
+    def handle_starttag(
+        self,
+        tag: str,
+        attrs: list[tuple[str, str | None]],
+    ) -> None:
+        tag = tag.lower()
+        self.tags[tag] = self.tags.get(tag, 0) + 1
+
+        values = dict(attrs)
+
+        if values.get(“id”):
+            self.ids.append(str(values[“id”]))
+
+        if tag == “img”:
+            self.images.append({
+                “src”: values.get(“src”),
+                “alt”: values.get(“alt”),
+            })
+
+        if tag == “form”:
+            self.forms += 1
+
+        if tag in {“input”, “textarea”, “select”}:
+            self.inputs += 1
+
+        if tag == “button”:
+            self.buttons += 1
+
+        if tag == “a”:
+            self.links += 1
+
+        if tag == “script”:
+            self.scripts += 1
+
+        if tag == “style” or values.get(“style”):
+            self.inline_style_count += 1
+
+        if tag == “link”:
+            rel = (values.get(“rel”) or “”).lower().split()
+            if “stylesheet” in rel:
+                self.stylesheets += 1
+
+        if tag == “meta”:
+            name = (values.get(“name”) or “”).lower()
+            content = values.get(“content”) or “”
+            if name:
+                self.meta[name] = content
+
+        if tag == “title”:
+            self.in_title = True
+            self.title_open = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == “title”:
+            self.in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.title_text.append(data)
+
+
+def inspect_page(path: Path, root: Path, max_bytes: int) -> dict[str, Any]:
+    source = read_regular_file(path, root, max_bytes)
+    parser = PageInspector()
+    parser.feed(source)
+    parser.close()
+
+    lower = source.lower()
+
+    duplicates = sorted({
+        value for value in parser.ids
+        if parser.ids.count(value) > 1
+    })
+
+    missing_alt = sum(
+        1 for image in parser.images
+        if image[“alt”] is None
+    )
+
+    return {
+        “path”: relative_path(path, root),
+        “bytes”: path.stat().st_size,
+        “title”: “ “.join(parser.title_text).strip() or None,
+        “has_doctype”: bool(re.search(r”<!doctype\s+html”, source, re.I)),
+        “has_viewport”: (
+            parser.meta.get(“viewport”) is not None
+        ),
+        “has_title”: parser.title_open,
+        “has_header”: parser.tags.get(“header”, 0) > 0,
+        “has_navigation”: parser.tags.get(“nav”, 0) > 0,
+        “has_main”: parser.tags.get(“main”, 0) > 0,
+        “has_footer”: parser.tags.get(“footer”, 0) > 0,
+        “has_forms”: parser.forms > 0,
+        “form_count”: parser.forms,
+        “input_count”: parser.inputs,
+        “button_count”: parser.buttons,
+        “link_count”: parser.links,
+        “image_count”: len(parser.images),
+        “images_missing_alt”: missing_alt,
+        “stylesheet_count”: parser.stylesheets,
+        “script_count”: parser.scripts,
+        “has_reduced_motion”: “prefers-reduced-motion” in lower,
+        “has_responsive_css”: “@media” in lower,
+        “has_canonical”: bool(
+            re.search(
+                r’<link\b[^>]*rel\s*=\s*[“\’]canonical’,
+                source,
+                re.I,
+            )
+        ),
+        “has_description”: “description” in parser.meta,
+        “duplicate_ids”: duplicates,
+    }
+
+
+# ———————————————————————
+# File-system safety
+# ———————————————————————
+
+def relative_path(path: Path, root: Path) -> str:
+    return path.relative_to(root).as_posix()
+
+
+def is_within(path: Path, root: Path) -> bool:
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def validate_root(root_input: Path) -> Path:
+    “””Reject a symlinked repository root before canonicalizing it.”””
+    root_input = root_input.expanduser()
+
+    try:
+        if root_input.is_symlink():
+            raise ValueError(“Repository root cannot be a symbolic link.”)
+
+        root = root_input.resolve(strict=True)
+
+        if not root.is_dir():
+            raise ValueError(“Repository root is not a directory.”)
+
+        return root
+
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(f”Cannot access repository root: {exc}”) from exc
+
+
+def safe_path(path: Path, root: Path, allow_missing: bool = False) -> bool:
+    “””Reject symlink components beneath the canonical repository root.”””
+    try:
+        absolute = path if path.is_absolute() else root / path
+        absolute = Path(os.path.abspath(absolute))
+
+        if not is_within(absolute, root):
+            return False
+
+        relative = absolute.relative_to(root)
+        current = root
+
+        for component in relative.parts:
+            current = current / component
+
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                if allow_missing:
+                    continue
+                return False
+
+            if stat.S_ISLNK(info.st_mode):
+                return False
+
+        return True
+
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
+def read_regular_file(path: Path, root: Path, max_bytes: int) -> str:
+    if not safe_path(path, root):
+        raise ValueError(f”Unsafe file path: {path}”)
+
+    flags = os.O_RDONLY
+    if hasattr(os, “O_NOFOLLOW”):
+        flags |= os.O_NOFOLLOW
+
+    descriptor = os.open(path, flags)
+
+    try:
+        info = os.fstat(descriptor)
+
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(f”Not a regular file: {path}”)
+
+        if info.st_size > max_bytes:
+            raise ValueError(f”File exceeds size limit: {path}”)
+
+        chunks: list[bytes] = []
+        total = 0
+
+        while True:
+            chunk = os.read(descriptor, min(65536, max_bytes + 1 - total))
+            if not chunk:
+                break
+
+            chunks.append(chunk)
+            total += len(chunk)
+
+            if total > max_bytes:
+                raise ValueError(f”File exceeds size limit: {path}”)
+
+        return b””.join(chunks).decode(“utf-8-sig”, errors=“strict”)
+
+    finally:
+        os.close(descriptor)
 
 
 def should_skip(path: Path, root: Path) -> bool:
@@ -242,248 +789,720 @@ def should_skip(path: Path, root: Path) -> bool:
     except ValueError:
         return True
 
-    if any(part.lower() in EXCLUDED_DIRS for part in relative.parts):
+    if any(part.lower() in EXCLUDED_DIRS for part in relative.parts[:-1]):
         return True
 
     if path.name.lower() in EXCLUDED_FILES:
         return True
 
-    if path.name.lower().endswith(".template.html"):
+    if path.name.lower().endswith(“.template.html”):
+        return True
+
+    if path.is_symlink():
         return True
 
     return False
 
 
-def discover_html(root: Path) -> list[Path]:
-    pages = []
-    for path in root.rglob("*.html"):
-        if not should_skip(path, root):
-            pages.append(path)
-    return sorted(pages)
+def discover_html(
+    root: Path,
+    max_files: int,
+) -> tuple[list[Path], bool]:
+    “””Discover HTML pages without following symlinks.”””
+    found: list[Path] = []
+    truncated = False
 
+    for current, dirs, files in os.walk(root, followlinks=False):
+        current_path = Path(current)
+
+        dirs[:] = sorted(
+            name for name in dirs
+            if name.lower() not in EXCLUDED_DIRS
+            and not (current_path / name).is_symlink()
+        )
+
+        for filename in sorted(files):
+            if not filename.lower().endswith((“.html”, “.htm”)):
+                continue
+
+            path = current_path / filename
+
+            if should_skip(path, root):
+                continue
+
+            if len(found) >= max_files:
+                truncated = True
+                break
+
+            found.append(path)
+
+        if truncated:
+            break
+
+    return sorted(found), truncated
+
+
+# ———————————————————————
+# Page classification
+# ———————————————————————
+
+def classify_page(path: Path, root: Path, source: str) -> tuple[str, str]:
+    “””
+    Classify using path and filename first, then conservative content hints.
+    “””
+    relative = relative_path(path, root).lower()
+    filename = path.stem.lower()
+    segments = relative.split(“/“)
+    haystack = “ “.join([relative, filename])
+
+    # More specific types must be evaluated before broad categories.
+    priority = [
+        “authentication”,
+        “admission-application”,
+        “dashboard”,
+        “legal-policy”,
+        “contact-support”,
+        “career-jobs”,
+        “course-college”,
+        “directory-search”,
+        “content-article”,
+        “landing”,
+    ]
+
+    for profile_name in priority:
+        profile = PAGE_PROFILES[profile_name]
+        for keyword in profile[“keywords”]:
+            if keyword in haystack:
+                return profile_name, f”path or filename matched ‘{keyword}’”
+
+    lower = source.lower()
+
+    # Content-based fallback is deliberately conservative.
+    if (
+        re.search(r”<form\b”, lower)
+        and any(term in lower for term in (“password”, “otp”, “sign in”, “login”))
+    ):
+        return “authentication”, “authentication form content detected”
+
+    if (
+        re.search(r”<form\b”, lower)
+        and any(term in lower for term in (“application”, “upload”, “admission”))
+    ):
+        return “admission-application”, “application form content detected”
+
+    if (
+        “search” in lower
+        and (“filter” in lower or “results” in lower)
+    ):
+        return “directory-search”, “search interface content detected”
+
+    if re.search(r”<article\b”, lower):
+        return “content-article”, “article element detected”
+
+    if path.name.lower() == “index.html”:
+        return “landing”, “index page default classification”
+
+    return “generic”, “no specific page type detected”
+
+
+# ———————————————————————
+# Reference selection
+# ———————————————————————
 
 def find_reference(target: Path, root: Path) -> Path | None:
-    """Find the nearest ancestor-folder index.html, excluding the target."""
+    “””Find nearest ancestor index.html without following symlinks.”””
     current = target.parent
 
-    while True:
-        candidate = current / "index.html"
-        if candidate.is_file() and candidate.resolve() != target.resolve():
+    while is_within(current, root):
+        candidate = current / “index.html”
+
+        if (
+            candidate != target
+            and candidate.is_file()
+            and not candidate.is_symlink()
+            and safe_path(candidate, root)
+        ):
             return candidate
 
-        if current.resolve() == root.resolve():
+        if current == root:
             break
 
         parent = current.parent
         if parent == current:
             break
-        try:
-            parent.resolve().relative_to(root.resolve())
-        except ValueError:
-            break
-        current = parent
 
-    root_index = root / "index.html"
-    if root_index.is_file() and root_index.resolve() != target.resolve():
-        return root_index
+        current = parent
 
     return None
 
 
-def read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        return path.read_text(encoding="utf-8", errors="replace")
+# ———————————————————————
+# Report and instruction generation
+# ———————————————————————
 
+def build_type_directive(page_type: str) -> str:
+    profile = PAGE_PROFILES[page_type]
 
-def inspect_page(path: Path) -> dict[str, Any]:
-    source = read_text(path)
-    lower = source.lower()
-
-    return {
-        "path": str(path),
-        "bytes": path.stat().st_size,
-        "has_doctype": bool(re.search(r"<!doctype\s+html", source, re.I)),
-        "has_viewport": 'name="viewport"' in lower,
-        "has_title": bool(re.search(r"<title\b[^>]*>.*?</title>", source, re.I | re.S)),
-        "has_main": bool(re.search(r"<main\b", source, re.I)),
-        "has_header": bool(re.search(r"<header\b", source, re.I)),
-        "has_footer": bool(re.search(r"<footer\b", source, re.I)),
-        "has_alt_attributes": bool(re.search(r"<img\b[^>]*\balt\s*=", source, re.I)),
-        "has_reduced_motion": "prefers-reduced-motion" in lower,
-        "has_responsive_css": "@media" in lower,
-        "external_images": len(re.findall(r"<img\b[^>]*\bsrc\s*=\s*[\"']https?://", source, re.I)),
-        "inline_scripts": len(re.findall(r"<script\b", source, re.I)),
-        "stylesheet_links": len(
-            re.findall(r"<link\b[^>]*\brel\s*=\s*[\"']stylesheet", source, re.I)
-        ),
-        "duplicate_ids": sorted(
-            {
-                item
-                for item in re.findall(r'\bid\s*=\s*["\']([^"\']+)["\']', source, re.I)
-                if len(re.findall(rf'\bid\s*=\s*["\']{re.escape(item)}["\']', source, re.I)) > 1
-            }
-        ),
-    }
-
-
-def create_instruction_file(root: Path, dry_run: bool) -> Path:
-    destination = root / "tools" / "DESIGN-ENFORCEMENT-INSTRUCTIONS.md"
-    if dry_run:
-        return destination
-
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(
-        "# MedOrbits HTML Design Enforcement Directive\n\n"
-        "Apply this directive when creating, editing, reviewing or generating "
-        "HTML pages in this repository.\n\n"
-        "## Mandatory instruction for implementation agents\n\n"
-        "```text\n" + DESIGN_INSTRUCTION + "\n```\n",
-        encoding="utf-8",
+    required = “\n”.join(
+        f”- {item}” for item in profile[“required”]
     )
-    return destination
+    recommended = “\n”.join(
+        f”- {item}” for item in profile[“recommended”]
+    )
+
+    return (
+        f”\n\n{‘=‘ * 72}\n”
+        f”{profile[‘label’].upper()}\n”
+        f”{‘=‘ * 72}\n”
+        f”{profile[‘design’].strip()}\n\n”
+        f”REQUIRED COMPONENTS\n”
+        f”{required}\n\n”
+        f”RECOMMENDED COMPONENTS\n”
+        f”{recommended}\n”
+    )
 
 
-def audit_repository(root: Path, strict: bool, dry_run: bool) -> dict[str, Any]:
-    pages = discover_html(root)
-    results = []
+def build_instruction() -> str:
+    parts = [
+        “# MedOrbits Page-Type-Aware Design Directive”,
+        “”,
+        f”Version: {VERSION}”,
+        “”,
+        “This directive defines separate structural design requirements “
+        “for different page categories.”,
+        “”,
+        GLOBAL_DIRECTIVE.strip(),
+    ]
+
+    for page_type in PAGE_PROFILES:
+        parts.append(build_type_directive(page_type))
+
+    parts.append(
+        “\n\nCLASSIFICATION RULE\n”
+        “-——————\n”
+        “Use the page classification recorded in the design audit report. “
+        “If classification is incorrect, correct the page-type mapping “
+        “before implementation. Do not force an unrelated page profile.”
+    )
+
+    return “\n”.join(parts).strip() + “\n”
+
+
+def audit_repository(
+    root: Path,
+    strict: bool,
+    max_files: int,
+    max_bytes: int,
+) -> dict[str, Any]:
+    pages, truncated = discover_html(root, max_files)
+    results: list[dict[str, Any]] = []
 
     for page in pages:
-        reference = find_reference(page, root)
-        target_info = inspect_page(page)
-
-        item = {
-            **target_info,
-            "reference": str(reference) if reference else None,
-            "status": "REFERENCE_FOUND" if reference else "BLOCKED_NO_REFERENCE",
-            "warnings": [],
-        }
-
-        if reference:
-            reference_info = inspect_page(reference)
-            item["reference_features"] = {
-                key: reference_info[key]
-                for key in (
-                    "has_header",
-                    "has_footer",
-                    "has_main",
-                    "has_responsive_css",
-                    "has_reduced_motion",
-                )
-            }
-
-            for feature in ("has_doctype", "has_viewport", "has_title", "has_main"):
-                if not target_info[feature]:
-                    item["warnings"].append(f"Missing baseline feature: {feature}")
-
-            if target_info["duplicate_ids"]:
-                item["warnings"].append(
-                    "Duplicate HTML IDs: " + ", ".join(target_info["duplicate_ids"])
-                )
-
-            if strict:
-                for feature in (
-                    "has_header",
-                    "has_footer",
-                    "has_responsive_css",
-                ):
-                    if reference_info[feature] and not target_info[feature]:
-                        item["warnings"].append(f"Reference has {feature}; target does not")
-        else:
-            item["warnings"].append(
-                "No folder or ancestor index.html found. Approve a reference "
-                "before restructuring this page."
+        try:
+            source = read_regular_file(page, root, max_bytes)
+            page_type, classification_reason = classify_page(
+                page, root, source
             )
+            target_info = inspect_page(page, root, max_bytes)
+            reference = find_reference(page, root)
 
-        results.append(item)
+            warnings: list[str] = []
+
+            if not target_info[“has_doctype”]:
+                warnings.append(“Missing HTML doctype.”)
+
+            if not target_info[“has_viewport”]:
+                warnings.append(“Missing viewport metadata.”)
+
+            if not target_info[“has_title”]:
+                warnings.append(“Missing document title.”)
+
+            if not target_info[“has_main”]:
+                warnings.append(“Missing main landmark.”)
+
+            if target_info[“duplicate_ids”]:
+                warnings.append(
+                    “Duplicate IDs: “
+                    + “, “.join(target_info[“duplicate_ids”])
+                )
+
+            if target_info[“images_missing_alt”]:
+                warnings.append(
+                    f”{target_info[‘images_missing_alt’]} image(s) “
+                    “missing alt attributes.”
+                )
+
+            profile = PAGE_PROFILES[page_type]
+
+            if page_type == “admission-application” and not target_info[“has_forms”]:
+                warnings.append(
+                    “Admission/application page has no detected form.”
+                )
+
+            if page_type == “authentication” and not target_info[“has_forms”]:
+                warnings.append(
+                    “Authentication page has no detected form.”
+                )
+
+            if page_type == “contact-support” and not target_info[“has_forms”]:
+                warnings.append(
+                    “Contact/support page has no detected form.”
+                )
+
+            if page_type == “dashboard” and not target_info[“has_navigation”]:
+                warnings.append(
+                    “Dashboard has no detected navigation landmark.”
+                )
+
+            if reference is None:
+                status = “BLOCKED_NO_REFERENCE”
+                warnings.append(
+                    “No valid nearest index.html reference found. “
+                    “Approve a reference before implementation.”
+                )
+                reference_info = None
+            else:
+                status = “REFERENCE_FOUND”
+                reference_info = inspect_page(
+                    reference, root, max_bytes
+                )
+
+                if strict:
+                    for feature in (
+                        “has_header”,
+                        “has_navigation”,
+                        “has_main”,
+                        “has_footer”,
+                    ):
+                        if reference_info[feature] and not target_info[feature]:
+                            warnings.append(
+                                f”Reference has {feature}; target does not.”
+                            )
+
+            results.append({
+                **target_info,
+                “page_type”: page_type,
+                “page_type_label”: profile[“label”],
+                “classification_reason”: classification_reason,
+                “reference”: (
+                    relative_path(reference, root)
+                    if reference else None
+                ),
+                “reference_features”: (
+                    {
+                        key: reference_info[key]
+                        for key in (
+                            “has_header”,
+                            “has_navigation”,
+                            “has_main”,
+                            “has_footer”,
+                            “has_responsive_css”,
+                            “has_reduced_motion”,
+                        )
+                    }
+                    if reference_info else None
+                ),
+                “status”: status,
+                “warnings”: warnings,
+            })
+
+        except (OSError, UnicodeError, ValueError) as exc:
+            results.append({
+                “path”: relative_path(page, root),
+                “page_type”: “unknown”,
+                “reference”: None,
+                “status”: “SCAN_ERROR”,
+                “warnings”: [str(exc)],
+            })
+
+    type_counts = {
+        name: sum(
+            1 for item in results
+            if item.get(“page_type”) == name
+        )
+        for name in PAGE_PROFILES
+    }
 
     report = {
-        "project": "MedOrbits",
-        "generated_at_utc": datetime.now(UTC).isoformat(),
-        "root": str(root),
-        "mode": "dry-run" if dry_run else "audit",
-        "strict": strict,
-        "directive": DESIGN_INSTRUCTION,
-        "pages_scanned": len(results),
-        "pages_with_reference": sum(item["reference"] is not None for item in results),
-        "pages_blocked": sum(item["reference"] is None for item in results),
-        "pages_with_warnings": sum(bool(item["warnings"]) for item in results),
-        "results": results,
+        “project”: “MedOrbits”,
+        “version”: VERSION,
+        “generated_at_utc”: datetime.now(timezone.utc).isoformat(),
+        “root”: str(root),
+        “mode”: “audit-only”,
+        “strict”: strict,
+        “scan_limit”: max_files,
+        “file_size_limit_bytes”: max_bytes,
+        “scan_truncated”: truncated,
+        “pages_scanned”: len(results),
+        “pages_with_reference”: sum(
+            item.get(“reference”) is not None for item in results
+        ),
+        “pages_blocked”: sum(
+            item.get(“status”) == “BLOCKED_NO_REFERENCE”
+            for item in results
+        ),
+        “pages_with_scan_errors”: sum(
+            item.get(“status”) == “SCAN_ERROR”
+            for item in results
+        ),
+        “pages_with_warnings”: sum(
+            bool(item.get(“warnings”)) for item in results
+        ),
+        “page_type_counts”: type_counts,
+        “page_profiles”: {
+            name: {
+                “label”: profile[“label”],
+                “required”: profile[“required”],
+                “recommended”: profile[“recommended”],
+            }
+            for name, profile in PAGE_PROFILES.items()
+        },
+        “results”: results,
     }
+
     return report
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Audit HTML pages against their nearest folder index.html."
-    )
-    parser.add_argument(
-        "--root",
-        default=".",
-        help="Repository root directory (default: current directory).",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Do not write the instruction or audit report.",
-    )
-    parser.add_argument(
-        "--strict",
-        action="store_true",
-        help="Also warn when common structural features are missing.",
-    )
-    args = parser.parse_args()
+# ———————————————————————
+# Backups and safe writes
+# ———————————————————————
 
-    root = Path(args.root).expanduser().resolve()
-    if not root.is_dir():
-        print(f"ERROR: repository root does not exist: {root}", file=sys.stderr)
-        return 2
+def backup_file(source: Path, root: Path) -> Path:
+    timestamp = datetime.now(timezone.utc).strftime(
+        “%Y%m%dT%H%M%S%fZ”
+    )
 
-    report_dir = root / REPORT_DIR
-    report_path = report_dir / "report.json"
+    relative = source.relative_to(root)
+    destination = root / BACKUP_DIR / timestamp / relative
 
-    instruction_path = create_instruction_file(root, args.dry_run)
-    report = audit_repository(root, args.strict, args.dry_run)
+    if not safe_path(source, root):
+        raise ValueError(f”Unsafe backup source: {source}”)
 
-    if not args.dry_run:
-        report_dir.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(
-            json.dumps(report, indent=2, ensure_ascii=False),
-            encoding="utf-8",
+    if not safe_path(destination, root, allow_missing=True):
+        raise ValueError(f”Unsafe backup destination: {destination}”)
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    flags = os.O_RDONLY
+    if hasattr(os, “O_NOFOLLOW”):
+        flags |= os.O_NOFOLLOW
+
+    source_fd = os.open(source, flags)
+
+    try:
+        info = os.fstat(source_fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(“Backup source is not a regular file.”)
+
+        destination_fd = os.open(
+            destination,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            0o600,
         )
 
-    print("=" * 72)
-    print("MEDORBITS -- FOLDER INDEX DESIGN AUDIT")
-    print("=" * 72)
-    print(f"Repository:          {root}")
-    print(f"HTML pages scanned:  {report['pages_scanned']}")
-    print(f"References found:    {report['pages_with_reference']}")
-    print(f"Pages blocked:       {report['pages_blocked']}")
-    print(f"Pages with warnings: {report['pages_with_warnings']}")
-    print()
-    print("IMPORTANT: This script audits and writes the directive.")
-    print("It does not automatically redesign HTML pages.")
-    print("Use an implementation agent with repository write access to")
-    print("apply the directive safely, then rerun the audit.")
-    print()
+        try:
+            while True:
+                chunk = os.read(source_fd, 65536)
+                if not chunk:
+                    break
+                os.write(destination_fd, chunk)
+        finally:
+            os.close(destination_fd)
 
-    if not args.dry_run:
-        print(f"Directive: {instruction_path}")
-        print(f"Audit report: {report_path}")
+    finally:
+        os.close(source_fd)
+
+    return destination
+
+
+def atomic_write(
+    destination: Path,
+    content: str,
+    root: Path,
+    backup_existing: bool,
+) -> None:
+    if not safe_path(destination, root, allow_missing=True):
+        raise ValueError(f”Unsafe destination: {destination}”)
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    if destination.is_symlink():
+        raise ValueError(f”Refusing symlink destination: {destination}”)
+
+    if destination.exists():
+        if not destination.is_file():
+            raise ValueError(
+                f”Destination is not a regular file: {destination}”
+            )
+
+        if backup_existing:
+            backup = backup_file(destination, root)
+            print(f”BACKUP: {relative_path(backup, root)}”)
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f”.{destination.name}.”,
+        suffix=“.tmp”,
+        dir=destination.parent,
+    )
+    temporary = Path(temporary_name)
+
+    try:
+        with os.fdopen(
+            descriptor,
+            “w”,
+            encoding=“utf-8”,
+            newline=“\n”,
+        ) as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        if not safe_path(destination, root, allow_missing=True):
+            raise ValueError(“Destination became unsafe before replacement.”)
+
+        os.replace(temporary, destination)
+
+    finally:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def apply_outputs(
+    root: Path,
+    report: dict[str, Any],
+    force: bool,
+) -> None:
+    report_dir = root / REPORT_DIR
+    report_path = report_dir / “report.json”
+    instruction_path = root / INSTRUCTION_FILE
+
+    report_content = json.dumps(
+        report,
+        indent=2,
+        ensure_ascii=False,
+    ) + “\n”
+
+    atomic_write(
+        report_path,
+        report_content,
+        root,
+        backup_existing=report_path.exists(),
+    )
+
+    instruction_content = build_instruction()
+
+    if instruction_path.exists() and not force:
+        print(
+            “PRESERVED: Existing design directive. “
+            “Use —force to replace it.”
+        )
     else:
-        print("Dry run: no files were written.")
+        atomic_write(
+            instruction_path,
+            instruction_content,
+            root,
+            backup_existing=instruction_path.exists(),
+        )
+        print(
+            “UPDATED: “ if instruction_path.exists()
+            else “CREATED: “,
+            relative_path(instruction_path, root),
+        )
 
-    for item in report["results"]:
-        if item["status"] == "BLOCKED_NO_REFERENCE" or item["warnings"]:
-            print(f"\n[{item['status']}] {item['path']}")
-            if item["reference"]:
-                print(f"  Reference: {item['reference']}")
-            for warning in item["warnings"]:
-                print(f"  WARNING: {warning}")
-
-    return 1 if args.strict and report["pages_blocked"] else 0
+    print(“CREATED/UPDATED:”, relative_path(report_path, root))
 
 
-if __name__ == "__main__":
+# ———————————————————————
+# CLI
+# ———————————————————————
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=(
+            “Classify MedOrbits HTML pages and audit them against “
+            “their nearest folder index.html.”
+        )
+    )
+
+    parser.add_argument(
+        “—root”,
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help=“Repository root directory.”,
+    )
+
+    parser.add_argument(
+        “—apply”,
+        action=“store_true”,
+        help=“Write the audit report and design directive.”,
+    )
+
+    parser.add_argument(
+        “—dry-run”,
+        action=“store_true”,
+        help=“Audit without writing files. This is the default.”,
+    )
+
+    parser.add_argument(
+        “—force”,
+        action=“store_true”,
+        help=“Replace an existing design directive after backing it up.”,
+    )
+
+    parser.add_argument(
+        “—strict”,
+        action=“store_true”,
+        help=“Report missing structural features compared with references.”,
+    )
+
+    parser.add_argument(
+        “—max-files”,
+        type=int,
+        default=DEFAULT_MAX_FILES,
+        help=f”Maximum HTML pages to scan (default: {DEFAULT_MAX_FILES}).”,
+    )
+
+    parser.add_argument(
+        “—max-bytes”,
+        type=int,
+        default=DEFAULT_MAX_BYTES,
+        help=“Maximum bytes per HTML file.”,
+    )
+
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”%(prog)s {VERSION}”,
+    )
+
+    args = parser.parse_args()
+
+    if args.max_files < 1:
+        parser.error(“—max-files must be greater than zero.”)
+
+    if args.max_bytes < 1024:
+        parser.error(“—max-bytes must be at least 1024.”)
+
+    if args.force and not args.apply:
+        parser.error(“—force requires —apply.”)
+
+    if args.apply and args.dry_run:
+        parser.error(“—apply and —dry-run cannot be used together.”)
+
+    return args
+
+
+# ———————————————————————
+# Main
+# ———————————————————————
+
+def main() -> int:
+    args = parse_args()
+
+    try:
+        root = validate_root(args.root)
+    except ValueError as exc:
+        print(f”ERROR: {exc}”, file=sys.stderr)
+        return 2
+
+    print(“=“ * 72)
+    print(“MEDORBITS - PAGE-TYPE-AWARE DESIGN AUDIT”)
+    print(“=“ * 72)
+    print(f”Version:       {VERSION}”)
+    print(f”Repository:    {root}”)
+    print(f”Apply mode:    {args.apply}”)
+    print(f”Strict mode:   {args.strict}”)
+    print(f”Max files:     {args.max_files}”)
+    print()
+
+    try:
+        report = audit_repository(
+            root=root,
+            strict=args.strict,
+            max_files=args.max_files,
+            max_bytes=args.max_bytes,
+        )
+    except (OSError, ValueError) as exc:
+        print(f”ERROR: Audit failed: {exc}”, file=sys.stderr)
+        return 2
+
+    print(“PAGE TYPE SUMMARY”)
+    print(“-“ * 72)
+
+    for name, count in report[“page_type_counts”].items():
+        if count:
+            print(
+                f”{PAGE_PROFILES[name][‘label’]:<45} {count:>6}”
+            )
+
+    print()
+    print(f”Pages scanned:       {report[‘pages_scanned’]}”)
+    print(f”References found:    {report[‘pages_with_reference’]}”)
+    print(f”Pages blocked:       {report[‘pages_blocked’]}”)
+    print(f”Pages with warnings: {report[‘pages_with_warnings’]}”)
+    print(f”Scan truncated:      {report[‘scan_truncated’]}”)
+
+    print()
+    print(“PAGE AUDIT DETAILS”)
+    print(“-“ * 72)
+
+    for item in report[“results”]:
+        if item.get(“status”) != “REFERENCE_FOUND” or item.get(“warnings”):
+            print(
+                f”\n[{item.get(‘status’)}] “
+                f”{item.get(‘path’)}”
+            )
+
+            if item.get(“page_type”):
+                print(f”  Type: {item[‘page_type’]}”)
+
+            if item.get(“reference”):
+                print(f”  Reference: {item[‘reference’]}”)
+
+            for warning in item.get(“warnings”, []):
+                print(f”  WARNING: {warning}”)
+
+    if report[“scan_truncated”]:
+        print(
+            “\nERROR: The scan reached —max-files. “
+            “Increase the limit to complete the audit.”,
+            file=sys.stderr,
+        )
+
+    if args.apply:
+        try:
+            apply_outputs(root, report, args.force)
+        except (OSError, ValueError) as exc:
+            print(f”ERROR: Could not write outputs: {exc}”, file=sys.stderr)
+            return 2
+    else:
+        print()
+        print(“AUDIT-ONLY MODE”)
+        print(“No files were created or modified.”)
+        print(“Use —apply to create the report and design directive.”)
+
+    print()
+    print(“IMPORTANT”)
+    print(“-“ * 72)
+    print(“Each page type receives its own design requirements.”)
+    print(“The nearest valid folder index.html remains its visual reference.”)
+    print(“This tool does not automatically redesign HTML pages.”)
+    print(“An implementation agent must apply and validate the requirements.”)
+
+    if report[“scan_truncated”] or report[“pages_with_scan_errors”]:
+        return 2
+
+    if args.strict and (
+        report[“pages_blocked”] > 0
+        or report[“pages_with_warnings”] > 0
+    ):
+        return 1
+
+    print(“\nRESULT: AUDIT COMPLETED.”)
+    return 0
+
+
+if __name__ == “__main__”:
     raise SystemExit(main())

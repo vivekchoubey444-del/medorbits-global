@@ -1,11 +1,10 @@
 
 #!/usr/bin/env bash
 # ==============================================================================
-# MedOrbits -- Enterprise Repository Security Audit
-# File: SECURITY.sh
-# Version: 2.0.0
-# Python: 3.10+
-# Bash: 4+
+# MEDORBITS -- ENTERPRISE REPOSITORY SECURITY AUDIT
+# File: /SECURITY.sh
+# Version: 2.1.0
+# Runtime: Bash 4+ | Python 3.10+
 #
 # Usage:
 #   bash SECURITY.sh
@@ -17,12 +16,13 @@
 #   bash SECURITY.sh --strict --audit --static
 #
 # Safety:
-#   - Read-only source/configuration inspection.
-#   - Does not print matched secret values.
+#   - Read-only source and configuration inspection by default.
+#   - Never prints matched secret values or source lines.
 #   - Does not install dependencies or execute project scripts.
 #   - Does not modify source files, Git history, or dependencies.
-#   - Optional audits invoke already-installed security tools.
-#   - JSON reports contain finding locations, never matched source lines.
+#   - Optional audits invoke only explicitly requested, installed tools.
+#   - Dependency audits may access external package registries.
+#   - JSON reports contain redacted finding locations and tool statuses.
 # ==============================================================================
 
 set -Eeuo pipefail
@@ -30,7 +30,7 @@ IFS=$'\n\t'
 umask 077
 
 readonly ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-readonly SCRIPT_VERSION="2.0.0"
+readonly SCRIPT_VERSION="2.1.0"
 
 STRICT=0
 SECRETS_ONLY=0
@@ -38,50 +38,48 @@ RUN_AUDIT=0
 RUN_STATIC=0
 REPORT_PATH=""
 
-PASS=0
-WARN=0
-FAIL=0
-
-log()  { printf '[SECURITY] %s\n' "$*"; }
-pass() { PASS=$((PASS + 1)); log "PASS: $*"; }
-warn() { WARN=$((WARN + 1)); log "WARN: $*" >&2; }
-fail() { FAIL=$((FAIL + 1)); log "FAIL: $*" >&2; }
-
-usage() {
-    cat <<'HELP'
-MedOrbits Security Audit 2.0.0
-
-Usage:
-  bash SECURITY.sh [options]
-
-Options:
-  --strict                 Fail on warnings and potential secret findings.
-  --secrets-only           Run Git conflict checks and secret scanning only.
-  --audit                  Run available dependency audit tools.
-  --static                 Run available static security analyzers.
-  --json-report PATH       Write a redacted JSON findings report.
-  --help, -h               Show this help.
-
-Audit tools (must already be installed):
-  npm audit                Requires npm and package-lock.json.
-  pip-audit                Requires pip-audit.
-  Bandit                   Requires bandit.
-  Ruff                     Requires ruff.
-
-Exit codes:
-  0  No blocking findings.
-  1  Security findings or audit failure.
-  2  Invalid arguments or missing required runtime.
-
-Safety:
-  No installation, automatic fixes, deployments, or migrations.
-  External network access may occur when --audit is enabled.
-HELP
+log() {
+    printf '[SECURITY] %s\n' "$*"
 }
 
 die() {
     printf '[SECURITY] ERROR: %s\n' "$*" >&2
     exit 2
+}
+
+usage() {
+    cat <<'HELP'
+MedOrbits Security Audit 2.1.0
+
+Usage:
+  bash SECURITY.sh [options]
+
+Options:
+  --strict                 Treat warnings as blocking findings.
+  --secrets-only           Run Git conflict and secret checks only.
+  --audit                  Run available dependency audits.
+  --static                 Run available static security analyzers.
+  --json-report PATH       Write a redacted JSON report.
+  --help, -h               Show this help.
+
+Optional tools (must already be installed):
+  npm audit                Requires npm and package-lock.json.
+  pip-audit                Requires pip-audit and requirements.txt.
+  Bandit                   Requires bandit.
+  Ruff                     Requires ruff.
+
+Safety:
+  No installations, automatic fixes, deployments, migrations,
+  database operations, or project-script execution.
+
+  --audit may access external package registries.
+  --static runs installed analysis tools without fixing files.
+
+Exit codes:
+  0  No blocking findings.
+  1  Security findings, warnings in strict mode, or audit failure.
+  2  Invalid arguments or missing required runtime.
+HELP
 }
 
 while (($#)); do
@@ -101,6 +99,7 @@ while (($#)); do
         --json-report)
             shift
             (($#)) || die "--json-report requires a path."
+            [[ -n "$1" ]] || die "Report path cannot be empty."
             REPORT_PATH="$1"
             ;;
         --help|-h)
@@ -117,68 +116,68 @@ done
 command -v python3 >/dev/null 2>&1 ||
     die "Python 3 is required."
 
-cd "$ROOT" || die "Cannot enter repository root."
+python_version="$(python3 -c 'import sys; print(sys.version_info >= (3, 10))')" ||
+    die "Unable to determine Python version."
+
+[[ "$python_version" == "True" ]] ||
+    die "Python 3.10 or newer is required."
+
+cd -- "$ROOT" || die "Cannot enter repository root."
 
 log "MedOrbits Security Audit v${SCRIPT_VERSION}"
 log "Repository: $ROOT"
 
-# Avoid accidentally overwriting the source repository through an unsafe
-# report destination. The report is written only after scanning finishes.
 if [[ -n "$REPORT_PATH" ]]; then
     case "$REPORT_PATH" in
         /*) ;;
         *) REPORT_PATH="$ROOT/$REPORT_PATH" ;;
     esac
-
-    REPORT_PARENT="$(dirname -- "$REPORT_PATH")"
-    [[ -d "$REPORT_PARENT" ]] ||
-        die "Report parent directory does not exist."
-
-    [[ ! -d "$REPORT_PATH" ]] ||
-        die "Report destination is a directory."
-
-    [[ ! -L "$REPORT_PATH" ]] ||
-        die "Refusing to write through a symbolic-link report path."
 fi
 
 export MEDORBITS_SECURITY_ROOT="$ROOT"
+export MEDORBITS_SECURITY_VERSION="$SCRIPT_VERSION"
 export MEDORBITS_SECURITY_STRICT="$STRICT"
 export MEDORBITS_SECURITY_SECRETS_ONLY="$SECRETS_ONLY"
 export MEDORBITS_SECURITY_AUDIT="$RUN_AUDIT"
 export MEDORBITS_SECURITY_STATIC="$RUN_STATIC"
+export MEDORBITS_SECURITY_REPORT="$REPORT_PATH"
 
-# The Python audit creates an in-memory findings report. It does not write
-# repository files. Optional external tools run afterward.
 if python3 <<'PY'
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-from urllib.parse import urlsplit
 
 root = Path(os.environ["MEDORBITS_SECURITY_ROOT"]).resolve()
+version = os.environ["MEDORBITS_SECURITY_VERSION"]
 strict = os.environ["MEDORBITS_SECURITY_STRICT"] == "1"
 secrets_only = os.environ["MEDORBITS_SECURITY_SECRETS_ONLY"] == "1"
+run_audit = os.environ["MEDORBITS_SECURITY_AUDIT"] == "1"
+run_static = os.environ["MEDORBITS_SECURITY_STATIC"] == "1"
+report_path_raw = os.environ.get("MEDORBITS_SECURITY_REPORT", "")
 
-excluded_dirs = {
+EXCLUDED_DIRS = {
     ".git", "node_modules", ".venv", "venv", "env",
     "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
     ".tox", ".nox", "dist", "build", "coverage", "htmlcov",
     ".next", ".nuxt", ".cache", "vendor", "site-packages",
-    "third_party", ".agent-backup",
+    "third_party", ".agent-backup", ".turbo", ".vite",
+    "storage/uploads", "storage/private", "storage/logs",
 }
 
-binary_extensions = {
+BINARY_EXTENSIONS = {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf",
     ".zip", ".gz", ".7z", ".mp4", ".mov", ".mp3", ".woff",
     ".woff2", ".ttf", ".otf", ".lock", ".sqlite", ".db",
     ".exe", ".dll", ".so", ".dylib", ".class", ".pyc",
 }
 
-text_extensions = {
+TEXT_EXTENSIONS = {
     ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
     ".json", ".jsonl", ".yaml", ".yml", ".toml", ".ini", ".cfg",
     ".env", ".sh", ".bash", ".html", ".htm", ".css", ".scss",
@@ -187,97 +186,66 @@ text_extensions = {
     ".java", ".kt", ".rb", ".ps1", ".tf", ".hcl",
 }
 
-special_names = {
+SPECIAL_NAMES = {
     "Dockerfile", "Makefile", ".npmrc", ".pypirc",
     "Procfile", "Justfile", "Caddyfile",
 }
 
-placeholder = re.compile(
-    r"(?i)(?:example|sample|placeholder|your[_ -]|change[_ -]?me|"
-    r"redacted|dummy|fake[_ -]?key|test[_ -]?key|"
-    r"os\.environ|process\.env|getenv\s*\()"
-)
-
-secret_patterns = [
-    (
-        "private-key",
-        re.compile(
-            r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"
-        ),
-    ),
-    (
-        "AWS-access-key",
-        re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-    ),
-    (
-        "GitHub-token",
-        re.compile(
-            r"\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|"
-            r"github_pat_[A-Za-z0-9_]{30,})\b"
-        ),
-    ),
-    (
-        "credential-assignment",
-        re.compile(
-            r"""(?i)\b(?:password|passwd|client_secret|api_secret|"""
-            r"""access_token|auth_token)\b\s*[:=]\s*["']?([^\s"'<>]{8,})"""
-        ),
-    ),
-    (
-        "API-key-assignment",
-        re.compile(
-            r"""(?i)\b(?:api_key|apikey|secret_key)\b"""
-            r"""\s*[:=]\s*["']?([^\s"'<>]{8,})"""
-        ),
-    ),
-    (
-        "database-connection-string",
-        re.compile(
-            r"""(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://"""
-            r"""[^/\s:@]+:[^/\s@]{6,}@"""
-        ),
-    ),
-    (
-        "high-entropy-token-assignment",
-        re.compile(
-            r"""(?i)\b(?:token|secret|private_key)\b"""
-            r"""\s*[:=]\s*["']([A-Za-z0-9_./+=-]{24,})["']"""
-        ),
-    ),
+SECRET_PATTERNS = [
+    ("private-key", re.compile(
+        r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"
+    )),
+    ("AWS-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("GitHub-token", re.compile(
+        r"\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|"
+        r"github_pat_[A-Za-z0-9_]{30,})\b"
+    )),
+    ("credential-assignment", re.compile(
+        r"""(?i)\b(?:password|passwd|client_secret|api_secret|"""
+        r"""access_token|auth_token)\b\s*[:=]\s*["']?([^\s"'<>]{8,})"""
+    )),
+    ("API-key-assignment", re.compile(
+        r"""(?i)\b(?:api_key|apikey|secret_key)\b"""
+        r"""\s*[:=]\s*["']?([^\s"'<>]{8,})"""
+    )),
+    ("database-connection-string", re.compile(
+        r"""(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://"""
+        r"""[^/\s:@]+:[^/\s@]{6,}@"""
+    )),
+    ("high-entropy-token-assignment", re.compile(
+        r"""(?i)\b(?:token|secret|private_key)\b"""
+        r"""\s*[:=]\s*["']([A-Za-z0-9_./+=-]{24,})["']"""
+    )),
 ]
 
-risky_patterns = [
+RISKY_PATTERNS = [
     ("dynamic-evaluation", re.compile(r"\beval\s*\(")),
     ("Python-exec", re.compile(r"\bexec\s*\(")),
-    (
-        "shell-command-execution",
-        re.compile(r"\bchild_process\s*\.\s*exec(?:Sync)?\s*\("),
-    ),
-    (
-        "Python-shell-true",
-        re.compile(r"\bshell\s*=\s*True\b"),
-    ),
-    (
-        "disabled-TLS-verification",
-        re.compile(
-            r"\bverify\s*=\s*False\b|"
-            r"\brejectUnauthorized\s*:\s*false\b"
-        ),
-    ),
-    (
-        "unsafe-deserialization",
-        re.compile(r"\bpickle\.loads?\s*\(|\byaml\.unsafe_load\s*\("),
-    ),
-    (
-        "SQL-string-interpolation-review",
-        re.compile(
-            r"""(?i)\b(?:execute|executemany)\s*\(\s*"""
-            r"""(?:f["']|["'][^"']*%s)"""
-        ),
-    ),
+    ("shell-command-execution", re.compile(
+        r"\bchild_process\s*\.\s*exec(?:Sync)?\s*\("
+    )),
+    ("Python-shell-true", re.compile(r"\bshell\s*=\s*True\b")),
+    ("disabled-TLS-verification", re.compile(
+        r"\bverify\s*=\s*False\b|"
+        r"\brejectUnauthorized\s*:\s*false\b"
+    )),
+    ("unsafe-deserialization", re.compile(
+        r"\bpickle\.loads?\s*\(|\byaml\.unsafe_load\s*\("
+    )),
+    ("SQL-string-interpolation-review", re.compile(
+        r"""(?i)\b(?:execute|executemany)\s*\(\s*"""
+        r"""(?:f["']|["'][^"']*%s)"""
+    )),
 ]
 
+PLACEHOLDER_VALUES = {
+    "example", "sample", "placeholder", "your_api_key",
+    "your_secret", "change_me", "changeme", "redacted",
+    "dummy", "fake_key", "test_key",
+}
+
 findings = []
+tool_results = {}
 stats = {
     "files_inspected": 0,
     "secret_matches": 0,
@@ -287,30 +255,19 @@ stats = {
 
 def relative(path):
     try:
-        return str(path.relative_to(root))
+        return path.relative_to(root).as_posix()
     except ValueError:
         return path.name
 
 def add(level, category, path=None, line=None, detail=None):
-    finding = {
-        "level": level,
-        "category": category,
-    }
+    item = {"level": level, "category": category}
     if path is not None:
-        finding["file"] = relative(path)
+        item["file"] = relative(path)
     if line is not None:
-        finding["line"] = line
+        item["line"] = line
     if detail:
-        finding["detail"] = detail
-    findings.append(finding)
-
-def run_git(*args):
-    return subprocess.run(
-        ["git", "-C", str(root), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+        item["detail"] = detail
+    findings.append(item)
 
 def is_inside(path):
     try:
@@ -319,19 +276,100 @@ def is_inside(path):
     except (OSError, ValueError, RuntimeError):
         return False
 
-git_available = False
-git_result = run_git("rev-parse", "--is-inside-work-tree")
-git_available = git_result.returncode == 0
+def run_command(args, timeout=180):
+    """Run an installed audit tool without a shell; never expose its output."""
+    try:
+        result = subprocess.run(
+            args,
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout,
+            shell=False,
+        )
+        return {
+            "status": "passed" if result.returncode == 0 else "failed",
+            "returncode": result.returncode,
+        }
+    except subprocess.TimeoutExpired:
+        return {"status": "timeout"}
+    except OSError:
+        return {"status": "execution-error"}
 
-if git_available:
-    conflicts = run_git("ls-files", "-u")
-    if conflicts.returncode == 0 and conflicts.stdout.strip():
+def placeholder_line(line):
+    """Ignore only obvious template values, not environment references."""
+    lowered = line.lower()
+    if "process.env" in lowered or "os.environ" in lowered:
+        return False
+    if "getenv(" in lowered:
+        return False
+    return any(value in lowered for value in PLACEHOLDER_VALUES)
+
+def walk_repository():
+    collected = []
+
+    for directory, dirs, names in os.walk(root, followlinks=False):
+        base = Path(directory)
+        kept_dirs = []
+
+        for name in dirs:
+            candidate = base / name
+            if name in EXCLUDED_DIRS:
+                continue
+            if candidate.is_symlink():
+                continue
+            kept_dirs.append(name)
+
+        dirs[:] = kept_dirs
+
+        for name in names:
+            path = base / name
+            if path.is_symlink() or not path.is_file():
+                continue
+            if not is_inside(path):
+                continue
+            collected.append(path)
+
+    return collected
+
+def scan_git():
+    git = shutil.which("git")
+    if not git:
+        add("WARN", "git-checks-unavailable")
+        return
+
+    inside = run_command([git, "rev-parse", "--is-inside-work-tree"], 10)
+    if inside["status"] != "passed":
+        add("WARN", "git-checks-unavailable")
+        return
+
+    conflicts = subprocess.run(
+        [git, "ls-files", "-u"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    if conflicts.returncode != 0:
+        add("WARN", "git-index-check-failed")
+    elif conflicts.stdout.strip():
         add("FAIL", "unresolved-git-index-conflicts")
     else:
         add("PASS", "git-index-conflicts-clear")
 
-    status = run_git("status", "--porcelain", "--untracked-files=all")
-    if status.returncode == 0:
+    status = subprocess.run(
+        [git, "status", "--porcelain", "--untracked-files=all"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    if status.returncode != 0:
+        add("WARN", "git-working-tree-check-failed")
+    else:
         unmerged = [
             line for line in status.stdout.splitlines()
             if line[:2] in {"UU", "AA", "DD", "AU", "UA", "DU", "UD"}
@@ -340,125 +378,291 @@ if git_available:
             add("FAIL", "unmerged-git-working-tree-paths")
         else:
             add("PASS", "git-working-tree-conflicts-clear")
-else:
-    add("WARN", "git-checks-unavailable")
 
-# Walk the entire repository, not only tracked files. Do not follow symlinks.
-files = []
-for directory, dirs, names in os.walk(root, followlinks=False):
-    base = Path(directory)
-    dirs[:] = [
-        name for name in dirs
-        if name not in excluded_dirs
-        and not (base / name).is_symlink()
-    ]
+def scan_files(files):
+    for path in files:
+        suffix = path.suffix.lower()
 
-    for name in names:
-        path = base / name
-        if path.is_symlink() or not path.is_file():
+        if suffix in BINARY_EXTENSIONS:
             continue
-        if not is_inside(path):
+        if suffix not in TEXT_EXTENSIONS and path.name not in SPECIAL_NAMES:
             continue
-        files.append(path)
 
-# Scan all candidate text files and extensionless configuration files.
-for path in files:
-    suffix = path.suffix.lower()
-    if suffix in binary_extensions:
-        continue
-    if suffix not in text_extensions and path.name not in special_names:
-        continue
-
-    try:
-        if path.stat().st_size > 2 * 1024 * 1024:
-            add("WARN", "file-skipped-size-limit", path)
+        try:
+            if path.stat().st_size > 2 * 1024 * 1024:
+                add("WARN", "file-skipped-size-limit", path)
+                continue
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            add("WARN", "file-could-not-be-read", path)
             continue
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        add("WARN", "file-could-not-be-read", path)
-        continue
 
-    stats["files_inspected"] += 1
+        stats["files_inspected"] += 1
 
-    if path.name in {
-        ".env", ".env.local", ".env.production",
-        ".env.development", ".env.production.local",
-    }:
-        if git_available:
-            tracked_check = run_git("ls-files", "--error-unmatch", relative(path))
-            if tracked_check.returncode == 0:
-                add("FAIL", "environment-file-tracked-by-git", path)
+        if path.name in {
+            ".env", ".env.local", ".env.production",
+            ".env.development", ".env.production.local",
+        }:
+            git = shutil.which("git")
+            if git:
+                tracked = subprocess.run(
+                    [git, "ls-files", "--error-unmatch", relative(path)],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if tracked.returncode == 0:
+                    add("FAIL", "environment-file-tracked-by-git", path)
+                else:
+                    add("WARN", "local-environment-file-present", path)
             else:
-                add("WARN", "local-environment-file-present", path)
-        else:
-            add("WARN", "environment-file-present-outside-git", path)
+                add("WARN", "environment-file-present-outside-git", path)
 
-    for line_number, line in enumerate(text.splitlines(), 1):
-        # A match produces only a category and location. Never output source text.
-        for category, pattern in secret_patterns:
-            match = pattern.search(line)
-            if not match:
+        for line_number, line in enumerate(content.splitlines(), 1):
+            for category, pattern in SECRET_PATTERNS:
+                if not pattern.search(line):
+                    continue
+                if placeholder_line(line):
+                    continue
+
+                add(
+                    "FAIL" if strict else "WARN",
+                    "possible-secret:" + category,
+                    path,
+                    line_number,
+                )
+                stats["secret_matches"] += 1
+                break
+
+            if secrets_only:
                 continue
 
-            # Placeholder checks reduce noise; they do not prove safety.
-            if placeholder.search(line):
-                continue
+            for category, pattern in RISKY_PATTERNS:
+                if pattern.search(line):
+                    add(
+                        "WARN",
+                        "review:" + category,
+                        path,
+                        line_number,
+                    )
+                    stats["risky_patterns"] += 1
 
-            add("FAIL" if strict else "WARN", "possible-secret:" + category,
-                path, line_number)
-            stats["secret_matches"] += 1
-            break
+def scan_permissions(files):
+    if secrets_only:
+        return
 
-        if secrets_only:
-            continue
-
-        for category, pattern in risky_patterns:
-            if pattern.search(line):
-                add("WARN", "review:" + category, path, line_number)
-                stats["risky_patterns"] += 1
-
-# File permissions: only flag world-writable files.
-if not secrets_only:
     for path in files:
         try:
             mode = path.stat().st_mode
             if stat.S_ISREG(mode) and mode & stat.S_IWOTH:
-                add("FAIL" if strict else "WARN", "world-writable-file", path)
+                add(
+                    "FAIL" if strict else "WARN",
+                    "world-writable-file",
+                    path,
+                )
                 stats["permission_findings"] += 1
         except OSError:
             add("WARN", "file-permissions-unavailable", path)
 
-# Avoid treating a broad CORS policy as a vulnerability by itself.
-# Report only potentially dangerous patterns for manual contextual review.
-if not secrets_only:
-    for path in files:
-        if path.name not in {
-            "package.json", "requirements.txt", "pyproject.toml",
-            "Pipfile", "poetry.lock", "package-lock.json",
-            "pnpm-lock.yaml", "yarn.lock", "bun.lock",
-        }:
-            continue
-        if path.name.endswith(".lock"):
-            continue
-        # Dependency versions are reviewed by the optional audit phase.
-        # Do not infer vulnerabilities from package names alone.
+def run_dependency_audits():
+    npm = shutil.which("npm")
+    pip_audit = shutil.which("pip-audit")
 
-# Summary counts and redacted JSON output are consumed by the shell.
-result = {
-    "tool": "MedOrbits Security Audit",
-    "version": "2.0.0",
-    "repository": str(root),
-    "strict": strict,
-    "secrets_only": secrets_only,
-    "stats": stats,
-    "findings": findings,
-}
+    if (root / "package-lock.json").is_file():
+        if npm:
+            result = run_command(
+                [npm, "audit", "--omit=dev", "--json"],
+                timeout=240,
+            )
+            tool_results["npm_audit"] = result
+            if result["status"] != "passed":
+                add("FAIL", "npm-dependency-audit-" + result["status"])
+        else:
+            tool_results["npm_audit"] = {"status": "not-installed"}
+            add("WARN", "npm-audit-tool-unavailable")
+    else:
+        tool_results["npm_audit"] = {"status": "skipped-no-lockfile"}
+        add("WARN", "npm-audit-skipped-no-package-lock")
 
-print(json.dumps(result, separators=(",", ":")))
+    requirements = root / "requirements.txt"
+    if requirements.is_file():
+        if pip_audit:
+            result = run_command(
+                [pip_audit, "-r", str(requirements), "--format=json"],
+                timeout=240,
+            )
+            tool_results["pip_audit"] = result
+            if result["status"] != "passed":
+                add("FAIL", "pip-audit-" + result["status"])
+        else:
+            tool_results["pip_audit"] = {"status": "not-installed"}
+            add("WARN", "pip-audit-tool-unavailable")
+    else:
+        tool_results["pip_audit"] = {"status": "skipped-no-requirements"}
+        add("WARN", "pip-audit-skipped-no-requirements")
+
+def run_static_tools():
+    bandit = shutil.which("bandit")
+    ruff = shutil.which("ruff")
+
+    if bandit:
+        result = run_command(
+            [
+                bandit, "-q", "-r", ".",
+                "-x",
+                "node_modules,.git,.venv,venv,env,dist,build,coverage,"
+                "storage,third_party",
+            ],
+            timeout=240,
+        )
+        tool_results["bandit"] = result
+        if result["status"] != "passed":
+            add("FAIL", "bandit-static-analysis-" + result["status"])
+    else:
+        tool_results["bandit"] = {"status": "not-installed"}
+        add("WARN", "bandit-tool-unavailable")
+
+    if ruff:
+        result = run_command(
+            [ruff, "check", ".", "--output-format=json"],
+            timeout=240,
+        )
+        tool_results["ruff"] = result
+        if result["status"] != "passed":
+            add("WARN", "ruff-check-" + result["status"])
+    else:
+        tool_results["ruff"] = {"status": "not-installed"}
+        add("WARN", "ruff-tool-unavailable")
+
+def write_report(report):
+    if not report_path_raw:
+        return
+
+    destination = Path(report_path_raw)
+    if not destination.is_absolute():
+        destination = root / destination
+
+    parent = destination.parent
+    if not parent.is_dir():
+        raise RuntimeError("Report parent directory does not exist.")
+
+    # Resolve the parent to prevent writing through a symlinked directory.
+    parent = parent.resolve(strict=True)
+    destination = parent / destination.name
+
+    if destination.is_symlink():
+        raise RuntimeError("Refusing to overwrite a symbolic-link report path.")
+    if destination.exists() and not destination.is_file():
+        raise RuntimeError("Report destination is not a regular file.")
+
+    # Refuse to overwrite existing reports.
+    if destination.exists():
+        raise RuntimeError("Report already exists; choose a new report path.")
+
+    payload = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=".medorbits-security-",
+        suffix=".tmp",
+        dir=parent,
+    )
+
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        # Exclusive destination creation: do not overwrite an existing file.
+        try:
+            os.link(temporary_name, destination)
+        except FileExistsError:
+            raise RuntimeError("Report destination appeared during writing.")
+        finally:
+            try:
+                os.unlink(temporary_name)
+            except FileNotFoundError:
+                pass
+    except Exception:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+        raise
+
+def main():
+    scan_git()
+
+    files = walk_repository()
+    scan_files(files)
+    scan_permissions(files)
+
+    if run_audit:
+        run_dependency_audits()
+
+    if run_static:
+        run_static_tools()
+
+    counts = {
+        "PASS": sum(f["level"] == "PASS" for f in findings),
+        "WARN": sum(f["level"] == "WARN" for f in findings),
+        "FAIL": sum(f["level"] == "FAIL" for f in findings),
+    }
+
+    report = {
+        "tool": "MedOrbits Security Audit",
+        "version": version,
+        "repository": str(root),
+        "strict": strict,
+        "secrets_only": secrets_only,
+        "stats": stats,
+        "counts": counts,
+        "tools": tool_results,
+        "findings": findings,
+    }
+
+    try:
+        write_report(report)
+    except (OSError, RuntimeError) as exc:
+        print("[SECURITY] ERROR: Unable to write JSON report: " + str(exc))
+        return 2
+
+    print("[SECURITY] Files inspected: " + str(stats["files_inspected"]))
+    print("[SECURITY] Possible secret matches: " + str(stats["secret_matches"]))
+    print("[SECURITY] Risky patterns: " + str(stats["risky_patterns"]))
+    print("[SECURITY] Permission findings: " + str(stats["permission_findings"]))
+    print("[SECURITY] PASS: " + str(counts["PASS"]))
+    print("[SECURITY] WARN: " + str(counts["WARN"]))
+    print("[SECURITY] FAIL: " + str(counts["FAIL"]))
+
+    if report_path_raw:
+        print("[SECURITY] JSON report written: " + str(report_path_raw))
+
+    for name, result in tool_results.items():
+        print(
+            "[SECURITY] TOOL " + name + ": "
+            + result.get("status", "unknown")
+        )
+
+    blocking = counts["FAIL"] > 0 or (
+        strict and counts["WARN"] > 0
+    )
+
+    if blocking:
+        print("[SECURITY] RESULT: BLOCKED")
+        return 1
+
+    print("[SECURITY] RESULT: REVIEW REQUIRED" if counts["WARN"] else
+          "[SECURITY] RESULT: PASS")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
 PY
 then
     :
 else
-    fail "Internal security scanner failed."
-    exit 1
+    status=$?
+    log "Security audit exited with status ${status}."
+    exit "$status"
 fi

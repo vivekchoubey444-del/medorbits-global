@@ -1,414 +1,734 @@
-# MedOrbits Platform - Setup & Deployment Guide
 
-## Quick Start
+# MedOrbits Platform — Setup & Deployment Guide
 
-### Prerequisites
-- Node.js 22+
-- npm 10.8+
-- MongoDB 6.0+
-- Redis 7.0+ (optional, for caching)
-- Python 3.12+ (for utility scripts)
+**Project:** MedOrbits  
+**Release:** 3.x  
+**Runtime:** Node.js 22+  
+**Package Manager:** npm 10.8+  
+**Canonical Database:** PostgreSQL  
+**Deployment Targets:** Render / Docker
 
-### Environment Setup
+—
 
-1. **Clone the repository**
+## 1. Prerequisites
+
+Install the following before setting up the project:
+
+| Requirement | Version |
+|—|—|
+| Node.js | 22.0.0 or newer |
+| npm | 10.8.0 or newer |
+| PostgreSQL | 15+ recommended |
+| Python | 3.10+ for utility scripts |
+| Git | Recent stable version |
+| Docker | Optional |
+
+Redis is optional. Configure it only if the application actually uses Redis-backed caching, queues, or sessions.
+
+Verify your installation:
+
+```bash
+node —version
+npm —version
+python3 —version
+git —version
+```
+
+—
+
+## 2. Clone the Repository
+
 ```bash
 git clone https://github.com/vivekchoubey444-del/medorbits-global.git
+
 cd medorbits-global
 ```
 
-2. **Install dependencies**
+If you already have the repository locally, open its root directory instead.
+
+—
+
+## 3. Install Dependencies
+
+Use the lockfile to install reproducible dependencies.
+
+```bash
+npm ci
+```
+
+If the repository does not contain a valid `package-lock.json`, review the package configuration before generating one:
+
 ```bash
 npm install
 ```
 
-3. **Configure environment variables**
+Do not use `npm install` as a routine replacement for `npm ci` in production deployments.
+
+—
+
+## 4. Environment Configuration
+
+Create a local environment file:
+
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` with your configuration:
+If `.env.example` does not exist, create `.env` manually using the variables required by the application.
+
+### Example development configuration
+
 ```env
-# Server
+# Application
 NODE_ENV=development
+HOST=127.0.0.1
 PORT=3000
 API_URL=http://localhost:3000
 
-# Database
-MONGODB_URI=mongodb://localhost:27017/medorbits
+# PostgreSQL
+DATABASE_URL=postgresql://medorbits_user:CHANGE_ME@localhost:5432/medorbits
 DATABASE_POOL_SIZE=10
 
 # Authentication
-JWT_SECRET=your-jwt-secret-key-min-32-chars-long
-JWT_REFRESH_SECRET=your-refresh-secret-key-min-32-chars-long
+JWT_SECRET=REPLACE_WITH_A_RANDOM_SECRET
+JWT_REFRESH_SECRET=REPLACE_WITH_ANOTHER_RANDOM_SECRET
 JWT_EXPIRY=24h
 JWT_REFRESH_EXPIRY=7d
-
-# Email (Optional - for registration/password reset)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASSWORD=your-app-password
-EMAIL_FROM=noreply@medorbits.com
-
-# Payment Gateway (Razorpay)
-RAZORPAY_KEY=your-razorpay-key
-RAZORPAY_SECRET=your-razorpay-secret
-RAZORPAY_WEBHOOK_SECRET=your-webhook-secret
+SESSION_SECRET=REPLACE_WITH_A_RANDOM_SECRET
 
 # Security
-CORS_ORIGIN=http://localhost:3000,https://medorbits.com
-API_KEY=your-api-key-for-service-calls
-ENCRYPTION_KEY=your-32-char-encryption-key
+CORS_ORIGIN=http://localhost:3000
+ENCRYPTION_KEY=REPLACE_WITH_A_VALID_32_BYTE_KEY
+
+# Email
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+EMAIL_FROM=
+
+# Razorpay
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+
+# AI integration
+OPENAI_API_KEY=
+
+# Optional integrations
+SENDGRID_API_KEY=
+REDIS_URL=
 
 # Logging
 LOG_LEVEL=info
-LOG_DIR=./logs
-
-# Session
-SESSION_SECRET=your-session-secret-key
-REDIS_URL=redis://localhost:6379
-
-# External APIs
-OPENAI_API_KEY=your-openai-key
-SENDGRID_API_KEY=your-sendgrid-key
+LOG_DIR=./storage/logs
 ```
 
-### Local Development
+**Important:**
 
-1. **Start MongoDB** (if using local)
+- This is an example configuration, not a guarantee that every variable is consumed by the current application.
+- Confirm exact environment variable names against the application configuration and startup code.
+- Never commit `.env` or production credentials.
+- Do not use example secrets in production.
+- Keep payment credentials and encryption keys private.
+- Do not expose secret values in logs or diagnostic reports.
+
+Generate random secrets locally with Python:
+
 ```bash
-# macOS with Homebrew
-brew services start mongodb-community
-
-# Docker
-docker run -d -p 27017:27017 --name mongodb mongo:latest
+python3 -c “import secrets; print(secrets.token_urlsafe(48))”
 ```
 
-2. **Start the server**
+Generate a 32-byte encryption key in hexadecimal form:
+
+```bash
+python3 -c “import secrets; print(secrets.token_hex(32))”
+```
+
+Use the encryption format required by the application’s encryption implementation.
+
+—
+
+## 5. PostgreSQL Setup
+
+PostgreSQL is the canonical application database.
+
+### Create a database and user
+
+Connect to PostgreSQL as an administrator:
+
+```bash
+psql -U postgres
+```
+
+Execute:
+
+```sql
+CREATE USER medorbits_user
+WITH PASSWORD ‘REPLACE_WITH_A_STRONG_PASSWORD’;
+
+CREATE DATABASE medorbits
+OWNER medorbits_user;
+```
+
+Exit:
+
+```sql
+\q
+```
+
+Test the connection:
+
+```bash
+psql “postgresql://medorbits_user:YOUR_PASSWORD@localhost:5432/medorbits”
+```
+
+### Database requirements
+
+- Use a dedicated application database user.
+- Grant only the permissions required by the application.
+- Use encrypted connections in production.
+- Keep database credentials outside source control.
+- Back up the database before schema changes.
+- Do not run migrations until the migration system and target database have been verified.
+
+**Migration note:** Commands such as `npm run migrate` are valid only if the corresponding scripts and migration implementation exist in `package.json`.
+
+—
+
+## 6. Local Development
+
+Start the application using the scripts actually defined in `package.json`.
+
+For a development script:
+
 ```bash
 npm run dev
 ```
 
-The server will start at `http://localhost:3000`
-
-3. **Access the application**
-- Frontend: `http://localhost:3000`
-- Login page: `http://localhost:3000/pages/login`
-- Dashboard: `http://localhost:3000/pages/dashboard`
-
-### Running Tests
+For a standard application start:
 
 ```bash
-# Run all tests
+npm start
+```
+
+If neither script exists, inspect `package.json` before attempting to start the server.
+
+Expected local address, if configured for port 3000:
+
+```text
+http://localhost:3000
+```
+
+### Application routes
+
+The following are examples of routes that may be provided by the application. Confirm that they are registered before relying on them:
+
+```text
+/
+ /pages/login
+ /pages/dashboard
+ /api
+ /health
+```
+
+—
+
+## 7. Testing and Code Quality
+
+Run the checks available in the repository.
+
+```bash
 npm test
+```
 
-# Run specific test file
-npm test tests/integration/api.integration.test.js
+If the relevant scripts are defined, additional checks may include:
 
-# Run with coverage
+```bash
 npm run test:coverage
-
-# Run security tests
 npm run test:security
-
-# Run performance tests
 npm run test:performance
 ```
 
-### Database Migrations
+Run ESLint:
 
 ```bash
-# Run all pending migrations
-npm run migrate
-
-# Check migration status
-npm run migrate:status
-
-# Rollback last migration
-npm run migrate:rollback
-
-# Create new migration
-npm run migrate:create -- --name=add_new_field
+npx eslint .
 ```
 
-## Production Deployment
+Run Prettier validation if configured:
 
-### Pre-deployment Checklist
-
-- [ ] All tests passing
-- [ ] Environment variables configured
-- [ ] Database backed up
-- [ ] SSL certificates ready
-- [ ] CDN configured
-- [ ] Email service configured
-- [ ] Payment gateway credentials verified
-- [ ] Monitoring setup complete
-
-### Deployment Steps
-
-1. **Build for production**
 ```bash
-npm run build
+npx prettier —check .
 ```
 
-2. **Run migrations**
+Run Python tests if the project uses pytest:
+
 ```bash
-NODE_ENV=production npm run migrate
+python3 -m pytest
 ```
 
-3. **Start the server**
-```bash
-NODE_ENV=production npm start
-```
+Do not interpret a missing test script as a successful test run.
 
-### Docker Deployment
+—
 
-```dockerfile
-FROM node:22-alpine
+## 8. Production Environment
 
-WORKDIR /app
+Before deployment, configure the following in the hosting provider:
 
-COPY package*.json ./
-RUN npm ci --only=production
+- `NODE_ENV=production`
+- `PORT` supplied by the hosting platform
+- `DATABASE_URL`
+- Authentication secrets
+- Session secret
+- Encryption key
+- Production CORS origins
+- Email credentials, if email features are enabled
+- Razorpay credentials, if payment features are enabled
+- AI credentials, if AI features are enabled
 
-COPY . .
+Use separate credentials and databases for staging and production.
 
-EXPOSE 3000
-CMD ["npm", "start"]
-```
+Never place production secrets inside:
 
-Build and run:
+- GitHub source files
+- Docker images
+- Dockerfiles
+- GitHub Actions YAML
+- Public configuration files
+- Frontend JavaScript
+- Client-side HTML
+
+—
+
+## 9. Docker Deployment
+
+Use the repository’s root `Dockerfile` if it is the maintained production build definition.
+
+Build:
+
 ```bash
 docker build -t medorbits:latest .
-docker run -d -p 3000:3000 --env-file .env medorbits:latest
 ```
 
-### Docker Compose
+Run:
 
 ```bash
-# Start all services
-docker-compose up -d
-
-# Stop all services
-docker-compose down
-
-# View logs
-docker-compose logs -f app
+docker run -d \
+  —name medorbits \
+  —restart unless-stopped \
+  -p 3000:3000 \
+  —env-file .env \
+  medorbits:latest
 ```
 
-## API Documentation
+Inspect logs:
 
-### Authentication Endpoints
-
-**Register User**
-```
-POST /api/auth/register
-Content-Type: application/json
-
-{
-  "email": "user@example.com",
-  "password": "SecurePass123!",
-  "firstName": "John",
-  "lastName": "Doe",
-  "phone": "9876543210"
-}
-```
-
-**Login**
-```
-POST /api/auth/login
-Content-Type: application/json
-
-{
-  "email": "user@example.com",
-  "password": "SecurePass123!"
-}
-
-Response:
-{
-  "success": true,
-  "data": {
-    "accessToken": "jwt_token",
-    "refreshToken": "refresh_token",
-    "user": { ... }
-  }
-}
-```
-
-**Get Profile**
-```
-GET /api/auth/me
-Authorization: Bearer {accessToken}
-```
-
-**Logout**
-```
-POST /api/auth/logout
-Authorization: Bearer {accessToken}
-```
-
-### Payment Endpoints
-
-**Create Order**
-```
-POST /api/payments/create-order
-Authorization: Bearer {accessToken}
-Content-Type: application/json
-
-{
-  "amount": 99900,
-  "currency": "INR",
-  "description": "Premium Subscription"
-}
-```
-
-**Verify Payment**
-```
-POST /api/payments/verify
-Authorization: Bearer {accessToken}
-Content-Type: application/json
-
-{
-  "paymentId": "razorpay_payment_id",
-  "signature": "signature_from_razorpay"
-}
-```
-
-### Subscription Endpoints
-
-**Get Plans**
-```
-GET /api/subscriptions/plans
-```
-
-**Get Current Subscription**
-```
-GET /api/subscriptions/my-subscription
-Authorization: Bearer {accessToken}
-```
-
-**Create Subscription**
-```
-POST /api/subscriptions/create
-Authorization: Bearer {accessToken}
-Content-Type: application/json
-
-{
-  "planId": "premium_annual"
-}
-```
-
-## Monitoring & Logging
-
-### View Logs
 ```bash
-# Real-time logs
-tail -f logs/app.log
-
-# Filter by level
-grep "ERROR" logs/app.log
-
-# Search by timestamp
-grep "2024-01-15" logs/app.log
+docker logs -f medorbits
 ```
 
-### Health Check
+Check container status:
+
 ```bash
-curl http://localhost:3000/health
+docker ps
 ```
 
-Expected response:
-```json
-{
-  "status": "ok",
-  "timestamp": "2024-01-15T10:30:00Z",
-  "database": {
-    "connected": true,
-    "responseTime": "2ms"
-  }
-}
-```
+Stop the container:
 
-## Security Best Practices
-
-1. **Keep secrets secure**
-   - Never commit `.env` file
-   - Use environment variables for all secrets
-   - Rotate keys regularly
-
-2. **Database Security**
-   - Enable authentication
-   - Use strong passwords
-   - Regular backups
-   - Encrypt sensitive data
-
-3. **API Security**
-   - Validate all inputs
-   - Use HTTPS in production
-   - Implement rate limiting
-   - Add CSRF protection
-
-4. **User Security**
-   - Enforce strong passwords (8+ chars, uppercase, number)
-   - Use JWT with short expiry (24h access, 7d refresh)
-   - Implement 2FA for sensitive operations
-   - Log all authentication attempts
-
-## Troubleshooting
-
-### Common Issues
-
-**Port Already in Use**
 ```bash
-# Find process using port 3000
+docker stop medorbits
+```
+
+Remove the stopped container:
+
+```bash
+docker rm medorbits
+```
+
+### Docker security
+
+- Run the application as a non-root user.
+- Use a production dependency installation.
+- Keep secrets outside the image.
+- Use a `.dockerignore` file.
+- Do not expose PostgreSQL publicly without a specific operational requirement.
+- Use persistent storage only for data that must survive container replacement.
+- Verify that the container health-check endpoint exists.
+
+—
+
+## 10. Docker Compose
+
+If the repository contains a maintained `docker-compose.yml`, use:
+
+```bash
+docker compose config
+```
+
+Start:
+
+```bash
+docker compose up -d
+```
+
+Inspect:
+
+```bash
+docker compose ps
+docker compose logs -f
+```
+
+Stop:
+
+```bash
+docker compose down
+```
+
+Do not add `-v` to the stop command unless you intentionally want to remove Compose-managed volumes. Volume deletion can destroy persistent database data.
+
+—
+
+## 11. Render Deployment
+
+MedOrbits can be deployed on Render when the repository’s application configuration is compatible with the selected service type.
+
+### Recommended configuration
+
+| Setting | Value |
+|—|—|
+| Runtime | Node.js |
+| Node version | 22+ |
+| Build command | `npm ci` |
+| Start command | `npm start` |
+| Database | PostgreSQL |
+| Environment | Production |
+
+Configure the following in Render’s environment settings:
+
+```text
+NODE_ENV
+DATABASE_URL
+JWT_SECRET
+JWT_REFRESH_SECRET
+SESSION_SECRET
+ENCRYPTION_KEY
+CORS_ORIGIN
+RAZORPAY_KEY_ID
+RAZORPAY_KEY_SECRET
+RAZORPAY_WEBHOOK_SECRET
+OPENAI_API_KEY
+```
+
+Only configure integrations used by the deployed application.
+
+### Deployment checklist
+
+- Confirm the repository’s default branch.
+- Verify the build command.
+- Verify the start command.
+- Configure production environment variables.
+- Connect the production PostgreSQL database.
+- Confirm database connectivity.
+- Verify the health endpoint.
+- Inspect deployment logs.
+- Test authentication and critical application flows.
+
+Do not run production migrations automatically unless the migration process has been reviewed and explicitly approved.
+
+—
+
+## 12. Database Migration and Backup Policy
+
+Before executing any schema change:
+
+1. Identify the migration tool used by the repository.
+2. Review the migration files.
+3. Back up the target database.
+4. Test the migration against a staging database.
+5. Obtain approval for production execution.
+6. Verify application compatibility after migration.
+
+Migration commands are project-specific. Check the available scripts:
+
+```bash
+npm run
+```
+
+Do not assume these commands exist:
+
+```bash
+npm run migrate
+npm run migrate:status
+npm run migrate:rollback
+npm run migrate:create
+```
+
+### Backup guidance
+
+Use the PostgreSQL backup tools appropriate to your database environment.
+
+Example:
+
+```bash
+pg_dump \
+  —format=custom \
+  —no-owner \
+  —file=medorbits-backup.dump \
+  “$DATABASE_URL”
+```
+
+Restore only after verifying the destination database and backup integrity:
+
+```bash
+pg_restore \
+  —no-owner \
+  —dbname=“$DATABASE_URL” \
+  medorbits-backup.dump
+```
+
+Protect backup files because they may contain personal and confidential application data.
+
+—
+
+## 13. API Documentation
+
+API routes depend on the backend route modules currently registered in the application.
+
+Inspect the route files and server bootstrap before publishing API documentation.
+
+If OpenAPI or Swagger documentation is configured, use the registered documentation route.
+
+Do not assume `/api/docs` exists unless the server actually mounts it.
+
+### Authentication
+
+Typical authentication operations include:
+
+- User registration
+- User login
+- Access-token verification
+- Refresh-token handling
+- User profile retrieval
+- Logout and session invalidation
+
+### Payments
+
+Typical payment operations include:
+
+- Payment order creation
+- Payment signature verification
+- Webhook verification
+- Payment status updates
+- Subscription activation
+
+### Payment security requirements
+
+- Create payment orders on the server.
+- Verify payment signatures on the server.
+- Verify webhook signatures using the webhook secret.
+- Never trust a client-provided payment success status.
+- Make payment processing idempotent.
+- Do not store card numbers or CVV values.
+
+These are architectural requirements, not confirmation that all endpoints are currently implemented.
+
+—
+
+## 14. Health Checks and Monitoring
+
+If the application registers `/health`, test it:
+
+```bash
+curl -i http://localhost:3000/health
+```
+
+A healthy response should indicate that the application is running.
+
+Database readiness should be checked separately from basic process liveness where the application supports it.
+
+Do not expose database credentials, internal stack traces, tokens, or other secrets in health-check responses.
+
+### Logging
+
+Use the application’s configured logging system.
+
+Recommended operational practices:
+
+- Structured logs
+- Log rotation
+- Appropriate log retention
+- Restricted access to logs
+- Secret and personal-data redaction
+- Error monitoring
+- Database connection monitoring
+
+Avoid logging passwords, authentication tokens, payment secrets, or uploaded document contents.
+
+—
+
+## 15. Security Requirements
+
+### Repository security
+
+- Never commit `.env` files.
+- Keep dependency lockfiles under version control.
+- Review dependency vulnerabilities.
+- Require code review for sensitive changes.
+- Protect production branches.
+- Use least-privilege GitHub Actions permissions.
+- Keep deployment secrets in the hosting provider’s secret store.
+
+### Authentication security
+
+- Hash passwords using a suitable password-hashing algorithm.
+- Enforce server-side input validation.
+- Use secure, HTTP-only cookies where cookie-based sessions are implemented.
+- Apply appropriate token expiration and rotation.
+- Implement rate limiting on authentication endpoints.
+- Invalidate refresh tokens during logout and account security events.
+- Consider multi-factor authentication for privileged operations.
+
+### Database security
+
+- Use a dedicated database account.
+- Apply least-privilege permissions.
+- Restrict network access.
+- Encrypt connections.
+- Back up regularly.
+- Test recovery procedures.
+
+### File and document security
+
+- Validate uploaded file types and sizes.
+- Generate server-side file names.
+- Store private documents outside public web directories.
+- Restrict access using authorization checks.
+- Scan uploads where supported.
+- Do not expose private documents through predictable public URLs.
+
+### Payment security
+
+- Keep gateway secrets on the server.
+- Verify payment signatures.
+- Verify webhooks.
+- Maintain transaction audit records.
+- Never treat a frontend redirect as proof of payment.
+
+—
+
+## 16. Troubleshooting
+
+### Port already in use
+
+Identify the process:
+
+```bash
 lsof -i :3000
-
-# Kill the process
-kill -9 <PID>
 ```
 
-**Database Connection Error**
-```bash
-# Check MongoDB is running
-mongo --version
+Stop only the process you have identified and intend to stop.
 
-# Try connecting directly
-mongo mongodb://localhost:27017/medorbits
-```
+### PostgreSQL connection failure
 
-**JWT Token Expired**
-- Use refresh token to get new access token
-- POST /api/auth/refresh with refresh token
-
-**Email Not Sending**
-- Verify SMTP credentials in .env
-- Check email service logs
-- Ensure "Less secure apps" is enabled (Gmail)
-
-## Performance Optimization
+Check PostgreSQL availability:
 
 ```bash
-# Enable compression
-npm install compression
-
-# Cache static assets
-# Configure CDN for /assets and /pages
-
-# Database indexing
-npm run migrate  # Creates necessary indexes
-
-# Monitor performance
-npm run monitor
+pg_isready
 ```
 
-## Support & Documentation
+Check the connection:
 
-- **API Docs**: `http://localhost:3000/api/docs`
-- **GitHub**: https://github.com/vivekchoubey444-del/medorbits-global
-- **Issues**: Create GitHub issue for bugs
-- **Discussions**: Use GitHub discussions for questions
+```bash
+psql “$DATABASE_URL”
+```
 
-## License
+Verify:
 
-Proprietary - MedOrbits Platform
+- Database host
+- Port
+- Database name
+- Username
+- Password
+- SSL requirements
+- Network permissions
+
+### Node dependency errors
+
+Check the runtime:
+
+```bash
+node —version
+npm —version
+```
+
+Verify lockfile consistency:
+
+```bash
+npm ci
+```
+
+Do not delete the lockfile as a routine troubleshooting step.
+
+### Missing environment variables
+
+Compare the application’s configuration requirements with `.env.example` and the deployment environment.
+
+Do not publish the contents of production environment files when requesting support.
+
+### Deployment failure
+
+Inspect:
+
+- Build logs
+- Runtime logs
+- Node version
+- Start command
+- Environment variables
+- Database connectivity
+- Route registration
+- Health-check configuration
+
+—
+
+## 17. Operational Release Checklist
+
+Before publishing a release:
+
+- [ ] Review source changes.
+- [ ] Verify package metadata.
+- [ ] Verify dependency lockfile.
+- [ ] Run ESLint.
+- [ ] Run available automated tests.
+- [ ] Run security checks.
+- [ ] Review dependency audit results.
+- [ ] Verify environment configuration.
+- [ ] Verify database compatibility.
+- [ ] Back up production data.
+- [ ] Review migrations.
+- [ ] Confirm payment integration configuration.
+- [ ] Verify authentication flows.
+- [ ] Verify private document access controls.
+- [ ] Confirm deployment health checks.
+- [ ] Review production logs after deployment.
+
+—
+
+## 18. Support and Repository
+
+**Project:** MedOrbits
+
+**Repository:**
+https://github.com/vivekchoubey444-del/medorbits-global
+
+For bugs and technical issues, use the repository’s configured issue-tracking and security-reporting channels.
+
+Do not include passwords, tokens, private documents, or production credentials in public issues.
+
+—
+
+## 19. License
+
+Proprietary — MedOrbits Platform.
+
+All rights reserved unless otherwise specified in a written license agreement.

@@ -1,10 +1,11 @@
+
 #!/usr/bin/env bash
 
 # ============================================================
 # MedOrbits -- Conservative Git Recovery and Rollback Helper
 #
 # File: /ROLLBACK.sh
-# Version: 2.1.0
+# Version: 2.2.0
 #
 # Purpose:
 # - Inspect repository state.
@@ -20,20 +21,20 @@
 #   bash ROLLBACK.sh --help
 #
 # Safety:
-# - Status is the default and makes no repository changes.
-# - Preview does not modify repository files.
+# - Status and preview do not modify repository files.
 # - Backup is created outside the repository.
-# - Backup includes working files, including untracked and
-#   ignored files, but excludes Git metadata.
-# - Backup archives may contain secrets. Protect them.
+# - Backup includes hidden, untracked and ignored working files.
+# - Git metadata is excluded from the backup.
+# - Backup archive integrity and listing are checked.
 # - Restore requires explicit typed confirmation.
 # - Restore refuses unresolved merge conflicts.
-# - Restore requires a successfully verified backup.
+# - Restore refuses detected untracked/ignored path obstructions.
+# - Restore requires a verified external backup.
 # - Restore targets tracked files only.
 # - No branch reset, history rewriting, commit or push.
 #
 # Requirements:
-# Bash 4+, Git, tar, gzip and standard Unix utilities.
+# Bash 4+, Git, GNU tar, gzip and standard Unix utilities.
 # ============================================================
 
 set -Eeuo pipefail
@@ -41,16 +42,16 @@ IFS=$'\n\t'
 umask 077
 
 readonly SCRIPT_NAME="${0##*/}"
-readonly SCRIPT_VERSION="2.1.0"
+readonly SCRIPT_VERSION="2.2.0"
 
 MODE="--status"
 REPO_ROOT=""
 BACKUP_DIR=""
 BACKUP_ARCHIVE=""
-BACKUP_CREATED=0
-
 TIMESTAMP="$(date '+%Y%m%d-%H%M%S')"
-TEMP_PATHS=()
+
+TEMP_FILES=()
+TEMP_DIRS=()
 
 # ============================================================
 # 01. LOGGING AND ERROR HANDLING
@@ -72,9 +73,15 @@ die() {
 cleanup() {
     local item
 
-    for item in "${TEMP_PATHS[@]:-}"; do
-        if [[ -n "$item" && -e "$item" ]]; then
+    for item in "${TEMP_FILES[@]}"; do
+        if [[ -n "$item" && -f "$item" ]]; then
             rm -f -- "$item" 2>/dev/null || true
+        fi
+    done
+
+    for item in "${TEMP_DIRS[@]}"; do
+        if [[ -n "$item" && -d "$item" ]]; then
+            rm -rf -- "$item" 2>/dev/null || true
         fi
     done
 }
@@ -88,7 +95,7 @@ on_error() {
 
     if [[ "$MODE" == "--restore" ]]; then
         warn "Inspect Git status before attempting another recovery."
-        warn "If restoration began, preserve the verified backup."
+        warn "Preserve the external backup if restoration began."
     fi
 
     exit "$exit_code"
@@ -131,15 +138,19 @@ Examples:
 Restore safety:
 
 1. Review --status and --preview.
-2. Back up important work externally.
+2. Preserve important working files.
 3. Resolve or separately preserve merge conflicts.
 4. Run --restore and read the confirmation prompt carefully.
+5. Keep the external backup until recovery is confirmed.
 
-The restore operation targets tracked files using the current HEAD.
+The restore operation targets tracked files using current HEAD.
 It does not reset commits, change branches, commit or push.
 
-The archive can contain credentials, private documents, .env files,
+The archive may contain credentials, private documents, .env files,
 ignored files and other sensitive data. Store it securely.
+
+The archive is checked for gzip integrity and readable tar listing.
+It is not extracted automatically.
 USAGE
 }
 
@@ -167,11 +178,13 @@ check_dependencies() {
         mv \
         rm \
         dirname \
-        basename \
         grep
     do
         require_command "$command_name"
     done
+
+    tar --version 2>/dev/null | grep -q 'GNU tar' ||
+        die "GNU tar is required. Install or use an environment with GNU tar."
 }
 
 # ============================================================
@@ -179,8 +192,6 @@ check_dependencies() {
 # ============================================================
 
 find_repo_root() {
-    require_command git
-
     git rev-parse --show-toplevel 2>/dev/null ||
         die "Run this script from inside a Git repository."
 }
@@ -293,17 +304,18 @@ preview_restore() {
     git -C "$REPO_ROOT" ls-files \
         --others --ignored --exclude-standard
 
-    printf '\n--- Restore plan ---\n'
-
     cat <<'PLAN'
+
+--- Restore plan ---
 
 1. Inspect and preserve important working files.
 2. Resolve or separately preserve merge conflicts.
-3. Create an external archive backup.
-4. Verify the archive integrity and listing.
-5. Require explicit typed confirmation.
-6. Restore tracked working-tree and index files from current HEAD.
-7. Report the final repository status.
+3. Check for untracked and ignored path obstructions.
+4. Create an external archive backup.
+5. Verify the backup archive.
+6. Require explicit typed confirmation.
+7. Restore tracked working-tree and index files from current HEAD.
+8. Report final repository status.
 
 Important:
 
@@ -311,8 +323,8 @@ Important:
 - Unstaged tracked changes will be discarded.
 - Deleted tracked files present in HEAD will be restored.
 - Untracked files are not deliberately deleted.
-- Untracked files may obstruct restoration of tracked paths.
-- Inspect the preview and backup before continuing.
+- Ignored files are not deliberately deleted.
+- Untracked or ignored files can obstruct restoration.
 - Branches, commits and remote history are not rewritten.
 
 PLAN
@@ -338,16 +350,17 @@ path_is_inside_repository() {
 prepare_backup_directory() {
     local requested_dir
 
-    requested_dir="${ROLLBACK_BACKUP_DIR:-"$(dirname "$REPO_ROOT")/rollback-backups"}"
+    requested_dir="${ROLLBACK_BACKUP_DIR:-$(dirname "$REPO_ROOT")/rollback-backups}"
 
-    # Resolve relative paths against the caller's current directory.
     if [[ "$requested_dir" != /* ]]; then
         requested_dir="$PWD/$requested_dir"
     fi
 
-    mkdir -p -- "$requested_dir"
+    mkdir -p -- "$requested_dir" ||
+        die "Cannot create backup directory."
 
-    BACKUP_DIR="$(cd "$requested_dir" && pwd -P)"
+    BACKUP_DIR="$(cd "$requested_dir" && pwd -P)" ||
+        die "Cannot resolve backup directory."
 
     if path_is_inside_repository "$BACKUP_DIR"; then
         die "Backup destination must be outside the repository: $BACKUP_DIR"
@@ -368,7 +381,6 @@ create_backup() {
     local status_file
     local head_file
     local branch_file
-
     local final_manifest
     local final_status
     local final_head
@@ -384,7 +396,7 @@ create_backup() {
         die "Backup already exists: $BACKUP_ARCHIVE"
 
     partial_archive="$(
-        mktemp "$BACKUP_DIR/.rollback-backup.XXXXXX"
+        mktemp "$BACKUP_DIR/.rollback-archive.XXXXXX"
     )"
 
     manifest_file="$(
@@ -403,7 +415,7 @@ create_backup() {
         mktemp "$BACKUP_DIR/.rollback-branch.XXXXXX"
     )"
 
-    TEMP_PATHS+=(
+    TEMP_FILES+=(
         "$partial_archive"
         "$manifest_file"
         "$status_file"
@@ -429,16 +441,19 @@ create_backup() {
         printf '\nGit status:\n'
         cat "$status_file"
         printf '\nArchive contents:\n'
-        printf 'Working files excluding Git metadata.\n'
+        printf 'Working files excluding version-control metadata.\n'
     } > "$manifest_file"
 
-    # Include tracked, untracked, ignored and hidden working files.
-    # Exclude Git metadata. Do not follow symbolic links.
-    tar -czf "$partial_archive" \
-        --exclude='./.git' \
-        --exclude='.git' \
-        --exclude='*/.git' \
-        -C "$REPO_ROOT" .
+    # Archive the working tree, including hidden, untracked and ignored
+    # files. GNU tar's --exclude-vcs excludes Git metadata.
+    #
+    # Symbolic links are archived as links; they are not followed.
+    # Close editors and avoid changing files during this operation.
+    tar \
+        --exclude-vcs \
+        -czf "$partial_archive" \
+        -C "$REPO_ROOT" \
+        .
 
     [[ -s "$partial_archive" ]] ||
         die "Backup archive is empty or missing."
@@ -452,8 +467,9 @@ create_backup() {
     chmod 600 "$partial_archive" ||
         die "Cannot restrict permissions on backup archive."
 
-    # Publish the completed archive atomically within the backup directory.
-    mv -- "$partial_archive" "$BACKUP_ARCHIVE"
+    # Publish the completed archive.
+    mv -- "$partial_archive" "$BACKUP_ARCHIVE" ||
+        die "Could not publish completed backup archive."
 
     final_manifest="${BACKUP_ARCHIVE%.tar.gz}.manifest.txt"
     final_status="${BACKUP_ARCHIVE%.tar.gz}.git-status.txt"
@@ -471,7 +487,14 @@ create_backup() {
         "$final_head" \
         "$final_branch"
 
-    BACKUP_CREATED=1
+    [[ -s "$BACKUP_ARCHIVE" ]] ||
+        die "Published backup archive is missing or empty."
+
+    gzip -t "$BACKUP_ARCHIVE" ||
+        die "Published backup archive failed verification."
+
+    tar -tzf "$BACKUP_ARCHIVE" >/dev/null ||
+        die "Published backup archive listing verification failed."
 
     log "Backup created and verified."
     log "Archive: $BACKUP_ARCHIVE"
@@ -499,13 +522,57 @@ check_restore_prerequisites() {
     log "Current HEAD: $(git -C "$REPO_ROOT" rev-parse HEAD)"
 }
 
+# Compare paths from HEAD with untracked and ignored working-tree files.
+# A path collision can prevent Git from restoring a tracked file safely.
+check_restore_obstructions() {
+    local -a tracked_paths=()
+    local -a other_paths=()
+    local tracked
+    local other
+    local collision_found=0
+
+    while IFS= read -r -d '' tracked; do
+        tracked_paths+=("$tracked")
+    done < <(
+        git -C "$REPO_ROOT" ls-tree -r --name-only -z HEAD
+    )
+
+    while IFS= read -r -d '' other; do
+        other_paths+=("$other")
+    done < <(
+        git -C "$REPO_ROOT" ls-files \
+            --others --ignored --exclude-standard -z
+    )
+
+    for tracked in "${tracked_paths[@]}"; do
+        for other in "${other_paths[@]}"; do
+            if [[ "$tracked" == "$other" ||
+                  "$tracked" == "$other/"* ||
+                  "$other" == "$tracked/"* ]]; then
+
+                warn "Potential restore obstruction:"
+                warn "  HEAD path: $tracked"
+                warn "  Other path: $other"
+
+                collision_found=1
+            fi
+        done
+    done
+
+    if [[ "$collision_found" -ne 0 ]]; then
+        die "Potential untracked/ignored path obstruction detected. Preserve or move the conflicting files manually, then run --preview again."
+    fi
+
+    log "No untracked or ignored path collisions detected."
+}
+
 confirm_restore() {
     local confirmation
 
     printf '\n'
 
     warn "This operation discards staged and unstaged tracked changes."
-    warn "Untracked paths that obstruct restoration may cause Git to fail."
+    warn "Untracked and ignored files are not deliberately deleted."
     warn "A verified external archive backup will be created first."
 
     printf '\n'
@@ -527,17 +594,24 @@ confirm_restore() {
 
 restore_tracked_files() {
     check_restore_prerequisites
+    check_restore_obstructions
 
     printf '\n--- Restore preview ---\n'
     preview_restore
 
     confirm_restore
 
-    # Back up only after explicit confirmation and before restoration.
+    # Back up after explicit confirmation and before restoration.
     create_backup
 
-    [[ "$BACKUP_CREATED" -eq 1 && -s "$BACKUP_ARCHIVE" ]] ||
-        die "No verified backup exists. Restore cancelled."
+    [[ -s "$BACKUP_ARCHIVE" ]] ||
+        die "No verified backup archive exists. Restore cancelled."
+
+    gzip -t "$BACKUP_ARCHIVE" ||
+        die "Backup integrity check failed. Restore cancelled."
+
+    tar -tzf "$BACKUP_ARCHIVE" >/dev/null ||
+        die "Backup listing check failed. Restore cancelled."
 
     log "Restoring tracked files from current HEAD..."
 
@@ -557,7 +631,8 @@ restore_tracked_files() {
 
     log "No branch reset, commit rewrite, commit or push was performed."
 
-    warn "Review final status. If anything unexpected occurred, stop and inspect the backup."
+    warn "Review final status before continuing development."
+    warn "Keep the backup until you have confirmed the recovered files."
 }
 
 # ============================================================
@@ -593,6 +668,8 @@ main() {
 
     REPO_ROOT="$(find_repo_root)"
     REPO_ROOT="$(cd "$REPO_ROOT" && pwd -P)"
+
+    ensure_worktree_available
 
     case "$MODE" in
         --status)

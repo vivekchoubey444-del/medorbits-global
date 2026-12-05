@@ -1,22 +1,24 @@
 
 #!/usr/bin/env bash
 # ==============================================================================
-# MedOrbits Repository Upgrade Utility
+# MedOrbits Repository Inspection and Upgrade Utility
 # File: tools/UPDATE.sh
-# Version: 1.2.0
+# Version: 2.0.0
 #
 # Purpose:
-#   Inspect repository tooling, validate source files, and optionally create
-#   approved baseline documentation files when they do not already exist.
+#   Inspect repository tooling, validate shell/Python/JSON files, and optionally
+#   create approved baseline documentation files.
 #
 # Safety:
 #   - Read-only inspection by default.
 #   - --dry-run never writes project files or logs.
-#   - --check-only never creates files or executes tests.
+#   - --check-only never creates files.
+#   - --test only detects and reports test commands; it never executes them.
 #   - Existing files are never overwritten or deleted.
-#   - Symlinked paths are rejected for baseline creation.
-#   - No automatic package installation or dependency upgrades.
+#   - Symlinked paths are rejected for baseline and log creation.
+#   - No dependency installation or automatic upgrades.
 #   - No deployments, migrations, cache deletion, or Git modifications.
+#   - No tests or project-defined commands are executed.
 # ==============================================================================
 
 set -Eeuo pipefail
@@ -24,9 +26,8 @@ IFS=$'\n\t'
 umask 077
 
 readonly SCRIPT_NAME="UPDATE.sh"
-readonly SCRIPT_VERSION="1.2.0"
-
-SCRIPT_DIR="$(
+readonly SCRIPT_VERSION="2.0.0"
+readonly SCRIPT_DIR="$(
     cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
     pwd -P
 )"
@@ -41,16 +42,29 @@ PROJECT_ROOT="$(
     exit 2
 }
 
+# The script must remain inside the selected project root.
+case "${SCRIPT_DIR}/" in
+    "${PROJECT_ROOT}/"*) ;;
+    *)
+        printf '[ERROR] Script is outside the selected project root.\n' >&2
+        exit 2
+        ;;
+esac
+
+readonly MAX_FILES_DEFAULT=20000
+
 DRY_RUN=0
 CHECK_ONLY=0
 CREATE_MISSING=0
-RUN_TESTS=0
+INSPECT_TESTS=0
 VERBOSE=0
+MAX_FILES="$MAX_FILES_DEFAULT"
 
 LOG_FILE=""
 ERRORS=0
 WARNINGS=0
 SKIPS=0
+FILES_SCANNED=0
 
 declare -a CREATED_FILES=()
 declare -a CHECKS=()
@@ -106,17 +120,18 @@ die() {
 
 usage() {
     cat <<'USAGE'
-MedOrbits Repository Upgrade Utility
+MedOrbits Repository Inspection and Upgrade Utility
 
 Usage:
   bash tools/UPDATE.sh [options]
 
 Options:
   --dry-run          Inspect without writing project files or logs.
-  --check-only       Run checks only; do not create files or execute tests.
+  --check-only       Run checks only; do not create baseline files.
   --create-missing   Create approved baseline files when absent.
-  --test             Run configured tests when safely detected.
-  --log FILE         Write a log file.
+  --test             Detect and report configured test commands only.
+  --log FILE         Write a log inside the repository root.
+  --max-files N      Maximum files inspected per validation category.
   --verbose          Print additional diagnostics.
   --help, -h         Display help.
   --version          Display version.
@@ -126,7 +141,11 @@ Environment:
 
 Safety:
   No automatic dependency installation, version upgrades, deployments,
-  database migrations, cache deletion, or destructive Git operations.
+  database migrations, cache deletion, destructive Git operations,
+  or automatic test execution.
+
+The --test option does NOT execute tests. It only reports configured
+test commands for manual review.
 USAGE
 }
 
@@ -149,13 +168,23 @@ while (($#)); do
             ;;
 
         --test)
-            RUN_TESTS=1
+            INSPECT_TESTS=1
             ;;
 
         --log)
             shift
             (($#)) || die "--log requires a file path."
             LOG_FILE="$1"
+            ;;
+
+        --max-files)
+            shift
+            (($#)) || die "--max-files requires a number."
+
+            [[ "$1" =~ ^[1-9][0-9]*$ ]] ||
+                die "--max-files must be a positive integer."
+
+            MAX_FILES="$1"
             ;;
 
         --verbose)
@@ -182,77 +211,16 @@ done
 
 if (( CHECK_ONLY )); then
     CREATE_MISSING=0
-    RUN_TESTS=0
 fi
 
 # ------------------------------------------------------------------------------
-# Log path validation
+# Path safety
 # ------------------------------------------------------------------------------
-
-configure_logging() {
-    if (( DRY_RUN || CHECK_ONLY )); then
-        if [[ -n "$LOG_FILE" ]]; then
-            printf '[WARN] Logging disabled in dry-run/check-only mode.\n' >&2
-        fi
-
-        LOG_FILE=""
-        return 0
-    fi
-
-    [[ -n "$LOG_FILE" ]] || return 0
-
-    local log_parent
-    local log_name
-
-    if [[ "$LOG_FILE" != /* ]]; then
-        safe_relative_path "$LOG_FILE" ||
-            die "Unsafe relative log path: $LOG_FILE"
-
-        LOG_FILE="${PROJECT_ROOT}/${LOG_FILE}"
-    fi
-
-    log_parent="$(dirname -- "$LOG_FILE")"
-    log_name="$(basename -- "$LOG_FILE")"
-
-    [[ -n "$log_name" && "$log_name" != "." && "$log_name" != ".." ]] ||
-        die "Invalid log filename."
-
-    [[ -d "$log_parent" ]] ||
-        die "Log directory must already exist: $log_parent"
-
-    [[ ! -L "$LOG_FILE" ]] ||
-        die "Refusing symlinked log file: $LOG_FILE"
-
-    [[ ! -e "$LOG_FILE" || -f "$LOG_FILE" ]] ||
-        die "Log path is not a regular file: $LOG_FILE"
-
-    if [[ ! -e "$LOG_FILE" ]]; then
-        (
-            set -o noclobber
-            : > "$LOG_FILE"
-        ) 2>/dev/null ||
-            die "Cannot create log file safely: $LOG_FILE"
-    fi
-
-    chmod 600 -- "$LOG_FILE" 2>/dev/null || true
-}
-
-# ------------------------------------------------------------------------------
-# Utilities
-# ------------------------------------------------------------------------------
-
-has_command() {
-    command -v "$1" >/dev/null 2>&1
-}
-
-relative_path() {
-    local path="$1"
-    printf '%s\n' "${path#"$PROJECT_ROOT"/}"
-}
 
 safe_relative_path() {
     local path="$1"
     local component
+    local -a components=()
 
     [[ -n "$path" ]] || return 1
     [[ "$path" != /* ]] || return 1
@@ -274,7 +242,7 @@ safe_existing_components() {
     local relative="$1"
     local current="$PROJECT_ROOT"
     local component
-    local -a components
+    local -a components=()
 
     safe_relative_path "$relative" || return 1
 
@@ -289,6 +257,96 @@ safe_existing_components() {
     done
 
     return 0
+}
+
+relative_path() {
+    local path="$1"
+
+    case "$path" in
+        "$PROJECT_ROOT"/*)
+            printf '%s\n' "${path#"$PROJECT_ROOT"/}"
+            ;;
+        *)
+            printf '%s\n' "$path"
+            ;;
+    esac
+}
+
+# ------------------------------------------------------------------------------
+# Logging configuration
+# ------------------------------------------------------------------------------
+
+configure_logging() {
+    if (( DRY_RUN )); then
+        if [[ -n "$LOG_FILE" ]]; then
+            printf '[WARN] Logging disabled in dry-run mode.\n' >&2
+        fi
+
+        LOG_FILE=""
+        return 0
+    fi
+
+    [[ -n "$LOG_FILE" ]] || return 0
+
+    local relative
+    local parent
+    local filename
+
+    case "$LOG_FILE" in
+        /*)
+            case "$LOG_FILE" in
+                "$PROJECT_ROOT"/*)
+                    relative="${LOG_FILE#"$PROJECT_ROOT"/}"
+                    ;;
+                *)
+                    die "Log file must be inside the project root."
+                    ;;
+            esac
+            ;;
+        *)
+            relative="$LOG_FILE"
+            ;;
+    esac
+
+    safe_relative_path "$relative" ||
+        die "Unsafe log path: $relative"
+
+    safe_existing_components "$relative" ||
+        die "Log path contains a symbolic link: $relative"
+
+    LOG_FILE="${PROJECT_ROOT}/${relative}"
+    parent="$(dirname -- "$LOG_FILE")"
+    filename="$(basename -- "$LOG_FILE")"
+
+    [[ -n "$filename" && "$filename" != "." && "$filename" != ".." ]] ||
+        die "Invalid log filename."
+
+    [[ -d "$parent" ]] ||
+        die "Log directory must already exist: $parent"
+
+    [[ ! -L "$LOG_FILE" ]] ||
+        die "Refusing symlinked log file."
+
+    [[ ! -e "$LOG_FILE" || -f "$LOG_FILE" ]] ||
+        die "Log path is not a regular file."
+
+    if [[ ! -e "$LOG_FILE" ]]; then
+        (
+            set -o noclobber
+            : > "$LOG_FILE"
+        ) 2>/dev/null ||
+            die "Could not create log file safely."
+    fi
+
+    chmod 600 -- "$LOG_FILE" 2>/dev/null || true
+}
+
+# ------------------------------------------------------------------------------
+# Command inspection
+# ------------------------------------------------------------------------------
+
+has_command() {
+    command -v "$1" >/dev/null 2>&1
 }
 
 check_command() {
@@ -306,6 +364,30 @@ check_command() {
     else
         skip "Optional command is missing: $cmd"
         CHECKS+=("SKIP: command $cmd")
+    fi
+}
+
+inspect_runtime() {
+    log "Checking runtime tools..."
+
+    check_command bash 1
+    check_command git 0
+    check_command python3 0
+    check_command node 0
+    check_command npm 0
+    check_command shellcheck 0
+    check_command jq 0
+
+    if has_command python3; then
+        python3 --version
+    fi
+
+    if has_command node; then
+        node --version
+    fi
+
+    if has_command npm; then
+        npm --version
     fi
 }
 
@@ -405,6 +487,9 @@ Repository utility scripts and development support tools.
 .env
 .env.*
 !.env.example
+!.env.test.example
+!.env.development.example
+!.env.production.example
 __pycache__/
 *.py[cod]
 "
@@ -463,34 +548,6 @@ inspect_git() {
 }
 
 # ------------------------------------------------------------------------------
-# Runtime inspection
-# ------------------------------------------------------------------------------
-
-inspect_runtime() {
-    log "Checking runtime tools..."
-
-    check_command bash 1
-    check_command git 0
-    check_command python3 0
-    check_command node 0
-    check_command npm 0
-    check_command shellcheck 0
-    check_command jq 0
-
-    if has_command python3; then
-        python3 --version
-    fi
-
-    if has_command node; then
-        node --version
-    fi
-
-    if has_command npm; then
-        npm --version
-    fi
-}
-
-# ------------------------------------------------------------------------------
 # Structure inspection
 # ------------------------------------------------------------------------------
 
@@ -531,6 +588,46 @@ inspect_structure() {
 }
 
 # ------------------------------------------------------------------------------
+# File discovery
+# ------------------------------------------------------------------------------
+
+find_files() {
+    local extension="$1"
+    local file
+    local count=0
+
+    while IFS= read -r -d '' file; do
+        count=$((count + 1))
+        FILES_SCANNED=$((FILES_SCANNED + 1))
+
+        if (( count > MAX_FILES )); then
+            error "File scan limit exceeded for *.${extension}: $MAX_FILES"
+            return 1
+        fi
+
+        printf '%s\0' "$file"
+
+    done < <(
+        find "$PROJECT_ROOT" \
+            \( -type d \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name .venv -o \
+                -name venv -o \
+                -name dist -o \
+                -name build -o \
+                -name coverage -o \
+                -name vendor -o \
+                -name __pycache__ \
+            \) -prune \) -o \
+            \( -type f \( \
+                -name "*.${extension}" \
+            \) -print0 \) \
+            2>/dev/null
+    )
+}
+
+# ------------------------------------------------------------------------------
 # Shell validation
 # ------------------------------------------------------------------------------
 
@@ -544,8 +641,16 @@ validate_shell_files() {
 
     local file
     local found=0
+    local count=0
 
     while IFS= read -r -d '' file; do
+        count=$((count + 1))
+
+        if (( count > MAX_FILES )); then
+            error "Shell file scan limit exceeded: $MAX_FILES"
+            break
+        fi
+
         found=1
 
         if bash -n "$file"; then
@@ -562,7 +667,9 @@ validate_shell_files() {
                 -name .venv -o \
                 -name venv -o \
                 -name dist -o \
-                -name build \
+                -name build -o \
+                -name coverage -o \
+                -name vendor \
             \) -prune \) -o \
             \( -type f \( \
                 -name '*.sh' -o \
@@ -588,8 +695,16 @@ validate_python_files() {
 
     local file
     local found=0
+    local count=0
 
     while IFS= read -r -d '' file; do
+        count=$((count + 1))
+
+        if (( count > MAX_FILES )); then
+            error "Python file scan limit exceeded: $MAX_FILES"
+            break
+        fi
+
         found=1
 
         if python3 - "$file" <<'PY'
@@ -613,7 +728,7 @@ except (OSError, UnicodeError, SyntaxError, LookupError) as exc:
 print(f"OK: {path}")
 PY
         then
-            :
+            log "Python syntax OK: $(relative_path "$file")"
         else
             error "Python syntax failure: $(relative_path "$file")"
         fi
@@ -626,7 +741,10 @@ PY
                 -name .venv -o \
                 -name venv -o \
                 -name dist -o \
-                -name build \
+                -name build -o \
+                -name coverage -o \
+                -name vendor -o \
+                -name __pycache__ \
             \) -prune \) -o \
             \( -type f -name '*.py' -print0 \) \
             2>/dev/null
@@ -636,7 +754,7 @@ PY
 }
 
 # ------------------------------------------------------------------------------
-# Strict JSON validation
+# JSON validation
 # ------------------------------------------------------------------------------
 
 validate_json_files() {
@@ -644,18 +762,20 @@ validate_json_files() {
 
     local file
     local found=0
+    local count=0
 
     while IFS= read -r -d '' file; do
+        count=$((count + 1))
+
+        if (( count > MAX_FILES )); then
+            error "JSON file scan limit exceeded: $MAX_FILES"
+            break
+        fi
+
         found=1
 
-        if has_command jq; then
-            if jq empty "$file" >/dev/null 2>&1; then
-                log "JSON OK: $(relative_path "$file")"
-            else
-                error "Invalid JSON: $(relative_path "$file")"
-            fi
-
-        elif has_command python3; then
+        # Python detects duplicate keys and non-standard constants.
+        if has_command python3; then
             if python3 - "$file" <<'PY'
 import json
 import pathlib
@@ -696,8 +816,16 @@ PY
                 error "Invalid JSON: $(relative_path "$file")"
             fi
 
+        elif has_command jq; then
+            if jq empty "$file" >/dev/null 2>&1; then
+                log "JSON syntax OK (duplicate keys not checked): $(relative_path "$file")"
+                warn "Duplicate-key validation unavailable without Python."
+            else
+                error "Invalid JSON: $(relative_path "$file")"
+            fi
+
         else
-            warn "Cannot validate JSON without jq or Python: $(relative_path "$file")"
+            warn "No JSON validator available: $(relative_path "$file")"
         fi
 
     done < <(
@@ -708,7 +836,10 @@ PY
                 -name .venv -o \
                 -name venv -o \
                 -name dist -o \
-                -name build \
+                -name build -o \
+                -name coverage -o \
+                -name vendor -o \
+                -name __pycache__ \
             \) -prune \) -o \
             \( -type f -name '*.json' -print0 \) \
             2>/dev/null
@@ -724,8 +855,8 @@ PY
 validate_node_project() {
     local package_file="${PROJECT_ROOT}/package.json"
 
-    [[ -f "$package_file" ]] || {
-        skip "No root package.json; Node project checks not applicable"
+    [[ -f "$package_file" && ! -L "$package_file" ]] || {
+        skip "No regular root package.json; Node project checks not applicable"
         return 0
     }
 
@@ -779,73 +910,59 @@ PY
 }
 
 # ------------------------------------------------------------------------------
-# Explicit test execution
+# Test command inspection -- never executes tests
 # ------------------------------------------------------------------------------
 
-run_available_tests() {
-    (( RUN_TESTS )) || return 0
+inspect_test_commands() {
+    (( INSPECT_TESTS )) || return 0
 
-    if (( CHECK_ONLY )); then
-        skip "Tests disabled by --check-only"
-        return 0
-    fi
+    log "Inspecting configured test commands (no execution)..."
 
-    log "Checking configured test commands..."
+    local package_file="${PROJECT_ROOT}/package.json"
 
-    if [[ -f "${PROJECT_ROOT}/package.json" ]]; then
-        if ! has_command npm || ! has_command node; then
-            skip "npm tests require Node.js and npm"
+    if [[ -f "$package_file" && -f "${PROJECT_ROOT}/package-lock.json" ||
+          -f "$package_file" ]]; then
 
-        elif [[ ! -d "${PROJECT_ROOT}/node_modules" ]]; then
-            skip "npm tests skipped because node_modules is absent"
-
-        elif node - "${PROJECT_ROOT}/package.json" <<'NODE'
+        if has_command node; then
+            node - "$package_file" <<'NODE'
 const fs = require("node:fs");
 
 try {
-    const packageJson = JSON.parse(
-        fs.readFileSync(process.argv[2], "utf8")
+    const pkg = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+    const scripts = pkg.scripts || {};
+
+    const names = Object.keys(scripts).filter((name) =>
+        /(^test$|^test:|:test$|^tests$)/i.test(name)
     );
 
-    process.exit(
-        packageJson.scripts &&
-        typeof packageJson.scripts.test === "string"
-            ? 0
-            : 1
-    );
-} catch {
-    process.exit(1);
+    if (names.length === 0) {
+        console.log("[INFO] No conventional test scripts detected.");
+    } else {
+        for (const name of names) {
+            console.log(`[DETECTED] npm run ${name}`);
+            console.log(`           ${scripts[name]}`);
+        }
+        console.log("[INFO] Commands were inspected, not executed.");
+    }
+} catch (error) {
+    console.error(`[ERROR] Could not inspect test scripts: ${error.message}`);
+    process.exitCode = 1;
 }
 NODE
-        then
-            if (
-                cd "$PROJECT_ROOT" &&
-                npm test
-            ); then
-                log "npm test completed successfully."
-            else
-                error "npm test failed."
+            if (($? != 0)); then
+                error "Could not inspect package.json test scripts."
             fi
-
         else
-            skip "No npm test script is configured."
+            skip "Test script inspection requires Node.js."
         fi
     fi
 
     if [[ -d "${PROJECT_ROOT}/python/tests" ]]; then
-        if has_command pytest; then
-            if (
-                cd "$PROJECT_ROOT" &&
-                pytest -q python/tests
-            ); then
-                log "Python tests completed successfully."
-            else
-                error "Python tests failed."
-            fi
-        else
-            skip "Python tests exist but pytest is unavailable."
-        fi
+        log "Python test directory detected: python/tests"
+        log "Suggested manual command: python3 -m pytest python/tests"
     fi
+
+    skip "Automatic test execution is disabled by this utility."
 }
 
 # ------------------------------------------------------------------------------
@@ -854,7 +971,7 @@ NODE
 
 print_summary() {
     printf '\n%s\n' '============================================================'
-    printf '%s\n' 'MedOrbits Upgrade Report'
+    printf '%s\n' 'MedOrbits Repository Inspection Report'
     printf '%s\n' '============================================================'
 
     printf 'Version:         %s\n' "$SCRIPT_VERSION"
@@ -862,7 +979,9 @@ print_summary() {
     printf 'Dry run:         %s\n' "$DRY_RUN"
     printf 'Check only:      %s\n' "$CHECK_ONLY"
     printf 'Create missing:  %s\n' "$CREATE_MISSING"
-    printf 'Tests requested: %s\n' "$RUN_TESTS"
+    printf 'Test inspection: %s\n' "$INSPECT_TESTS"
+    printf 'Max files/type:  %s\n' "$MAX_FILES"
+    printf 'Files scanned:   %s\n' "$FILES_SCANNED"
     printf 'Created files:   %s\n' "${#CREATED_FILES[@]}"
     printf 'Warnings:        %s\n' "$WARNINGS"
     printf 'Errors:          %s\n' "$ERRORS"
@@ -908,7 +1027,7 @@ main() {
     validate_json_files
     validate_node_project
 
-    run_available_tests
+    inspect_test_commands
 
     print_summary
 

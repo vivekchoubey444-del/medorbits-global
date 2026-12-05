@@ -1,30 +1,20 @@
 
 /**
- * MEDORBITS - ESLint Flat Configuration
- * File: /eslint.config.js
- * Version: 3.1.0
+ * MEDORBITS -- ESLint Flat Configuration
+ * File: /eslint.config.mjs
+ * Version: 3.1.1
  *
  * Requirements:
  *   Node.js >= 22
- *   ESLint >= 8.52
+ *   ESLint >= 9
  *
  * Install:
  *   npm install --save-dev eslint @eslint/js globals eslint-config-prettier
  *
- * Compatibility:
- *   - ESLint 8.52+ with flat config enabled
- *   - ESLint 9+
- *   - Node.js >= 22
- *   - package.json: "type": "module"
- *
- * Policy:
- *   - ESM is the default for JavaScript modules.
- *   - CommonJS is restricted to .cjs files.
- *   - Browser globals are scoped to browser files.
- *   - Node globals are scoped to backend files.
- *   - Test globals are explicitly scoped.
- *   - Generated files and dependencies are excluded.
- *   - Prettier controls formatting.
+ * Project:
+ *   ESM by default.
+ *   CommonJS only in .cjs files.
+ *   PostgreSQL-backed Node.js application.
  */
 
 import js from "@eslint/js";
@@ -34,14 +24,7 @@ import prettier from "eslint-config-prettier";
 const commonRules = {
     "no-undef": "error",
     "no-unreachable": "error",
-
-    "no-constant-condition": [
-        "error",
-        {
-            checkLoops: false
-        }
-    ],
-
+    "no-constant-condition": ["error", { checkLoops: false }],
     "valid-typeof": "error",
     "use-isnan": "error",
     "constructor-super": "error",
@@ -54,18 +37,8 @@ const commonRules = {
     "no-unsafe-finally": "error",
     "no-unsafe-negation": "error",
 
-    eqeqeq: [
-        "error",
-        "always",
-        {
-            null: "ignore"
-        }
-    ],
-
-    curly: [
-        "error",
-        "all"
-    ],
+    eqeqeq: ["error", "always", { null: "ignore" }],
+    curly: ["error", "all"],
 
     "default-case-last": "error",
     "dot-notation": "warn",
@@ -162,12 +135,9 @@ const browserFiles = [
 
 const testFiles = [
     "tests/**/*.{js,mjs,cjs}",
-    "src/**/*.test.{js,mjs,cjs}",
-    "src/**/*.spec.{js,mjs,cjs}",
-    "api/**/*.test.{js,mjs,cjs}",
-    "api/**/*.spec.{js,mjs,cjs}",
-    "assets/js/**/*.test.{js,mjs,cjs}",
-    "assets/js/**/*.spec.{js,mjs,cjs}",
+    "test/**/*.{js,mjs,cjs}",
+    "**/*.test.{js,mjs,cjs}",
+    "**/*.spec.{js,mjs,cjs}",
     "**/__tests__/**/*.{js,mjs,cjs}"
 ];
 
@@ -176,113 +146,89 @@ const commonLanguageOptions = {
     sourceType: "module"
 };
 
+const nodeGlobals = {
+    ...globals.node
+};
+
+const browserGlobals = {
+    ...globals.browser
+};
+
+const testGlobals = {
+    ...globals.node,
+    ...globals.jest,
+    ...globals.mocha,
+    ...globals.vitest
+};
+
 export default [
-
-    // --------------------------------------------------------
-    // GLOBAL IGNORES
-    // --------------------------------------------------------
-
+    // Global ignores
     {
         ignores: ignoredPatterns
     },
 
-    // --------------------------------------------------------
-    // BASE JAVASCRIPT CONFIGURATION
-    // --------------------------------------------------------
-
+    // Base JavaScript configuration
     {
         files: ["**/*.{js,mjs,cjs}"],
-
         languageOptions: {
             ...commonLanguageOptions
         },
-
         linterOptions: {
             reportUnusedDisableDirectives: "error"
         }
     },
 
-    // --------------------------------------------------------
-    // ESLINT RECOMMENDED RULES
-    // --------------------------------------------------------
-
+    // ESLint recommended rules
     js.configs.recommended,
 
-    // --------------------------------------------------------
-    // NODE.JS BACKEND AND TOOLING
-    // --------------------------------------------------------
-
+    // Node.js backend and tooling
     {
         files: nodeFiles,
-
         ignores: [
             "**/*.cjs",
             "**/*.test.js",
             "**/*.spec.js"
         ],
-
         languageOptions: {
             ecmaVersion: "latest",
             sourceType: "module",
-
-            globals: {
-                ...globals.node
-            }
+            globals: nodeGlobals
         },
-
         rules: {
             ...commonRules,
             "no-console": "off"
         }
     },
 
-    // --------------------------------------------------------
-    // COMMONJS FILES
-    // --------------------------------------------------------
-
+    // CommonJS files
     {
         files: ["**/*.cjs"],
-
         languageOptions: {
             ecmaVersion: "latest",
             sourceType: "commonjs",
-
-            globals: {
-                ...globals.node
-            }
+            globals: nodeGlobals
         },
-
         rules: {
             ...commonRules,
             "no-console": "off"
         }
     },
 
-    // --------------------------------------------------------
-    // BROWSER JAVASCRIPT
-    // --------------------------------------------------------
-
+    // Browser JavaScript
     {
         files: browserFiles,
-
         ignores: [
             "assets/js/modules/**/*.js",
             "**/*.test.js",
             "**/*.spec.js"
         ],
-
         languageOptions: {
             ecmaVersion: "latest",
             sourceType: "module",
-
-            globals: {
-                ...globals.browser
-            }
+            globals: browserGlobals
         },
-
         rules: {
             ...commonRules,
-
             "no-console": "warn",
             "no-alert": "warn",
             "no-eval": "error",
@@ -291,46 +237,30 @@ export default [
         }
     },
 
-    // --------------------------------------------------------
-    // TEST FILES
-    // --------------------------------------------------------
-
+    // Test files
     {
         files: testFiles,
-
         languageOptions: {
             ecmaVersion: "latest",
-
-            globals: {
-                ...globals.node
-            }
+            sourceType: "module",
+            globals: testGlobals
         },
-
         rules: {
             ...commonRules,
-
             "no-console": "off",
             "no-unused-expressions": "off"
         }
     },
 
-    // --------------------------------------------------------
-    // ESM MODULE FILES
-    // --------------------------------------------------------
-
+    // ESM files
     {
         files: ["**/*.mjs"],
-
         languageOptions: {
             ecmaVersion: "latest",
             sourceType: "module"
         }
     },
 
-    // --------------------------------------------------------
-    // PRETTIER COMPATIBILITY
-    // --------------------------------------------------------
-
+    // Prettier compatibility -- keep last
     prettier
-
 ];

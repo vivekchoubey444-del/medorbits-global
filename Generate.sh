@@ -5,22 +5,22 @@
 # MEDORBITS - COMPLETE PROJECT GENERATOR
 # File: Generate.sh
 # Project version: 3.0.0
-# Generator revision: 2.0.0
+# Generator revision: 3.0.0
 #
 # Usage:
-#   bash Generate.sh
-#   bash Generate.sh --force
+#   bash Generate.sh                  # Dry-run only
+#   bash Generate.sh --apply          # Create missing files
+#   bash Generate.sh --apply --force  # Back up and replace existing files
 #   bash Generate.sh --help
 #
-# Default: Preserve existing files.
-# --force: Back up existing regular files before replacement.
-#
 # Safety:
-#   - Restricts generated paths to the repository root.
-#   - Refuses to overwrite symbolic links and directories.
-#   - Uses atomic file replacement.
-#   - Preserves existing files when force mode is disabled.
-#   - Does not commit, push, deploy, or publish anything.
+#   - Dry-run is the default.
+#   - --apply is required for filesystem changes.
+#   - --force is required to replace existing regular files.
+#   - Existing files are backed up before replacement.
+#   - Symbolic links and non-regular file targets are rejected.
+#   - Generated files are installed using temporary files and rename.
+#   - No Git, deployment, publishing, database, or package commands run.
 # =============================================================================
 
 set -Eeuo pipefail
@@ -28,6 +28,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 cd "$ROOT"
 
+APPLY=false
 FORCE=false
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
 BACKUP_DIR="$ROOT/.generator-backups/$TIMESTAMP"
@@ -37,6 +38,7 @@ SKIPPED=0
 BACKED_UP=0
 FAILED=0
 DIRECTORIES_CREATED=0
+PLANNED=0
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
@@ -44,32 +46,81 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 RESET='\033[0m'
 
+TEMP_FILES=()
+
+cleanup() {
+    local file
+    for file in "${TEMP_FILES[@]}"; do
+        if [[ -n "$file" && -f "$file" && ! -L "$file" ]]; then
+            rm -f -- "$file" 2>/dev/null || true
+        fi
+    done
+}
+
+trap cleanup EXIT
+
+log() {
+    printf '%b\n' "$*"
+}
+
+error() {
+    log "${RED}ERROR${RESET} $*"
+    FAILED=$((FAILED + 1))
+}
+
+usage() {
+    cat <<'HELP'
+MedOrbits Project Generator
+
+Usage:
+  bash Generate.sh
+  bash Generate.sh --apply
+  bash Generate.sh --apply --force
+  bash Generate.sh --help
+
+Options:
+  --apply    Perform filesystem changes. Without this option, only preview.
+  --force    Back up and replace existing regular files.
+             Requires --apply.
+  --help     Display this help message.
+
+Behavior:
+  Default:
+    - Does not create directories or files.
+    - Reports what would be created or skipped.
+
+  --apply:
+    - Creates missing directories and files.
+    - Preserves existing files.
+
+  --apply --force:
+    - Backs up existing regular files.
+    - Replaces them with generated versions.
+    - Stores backups in .generator-backups/.
+
+This generator does not:
+  - Install dependencies.
+  - Run application scripts or tests.
+  - Modify databases.
+  - Commit or push Git changes.
+  - Deploy or publish packages.
+HELP
+}
+
 # -----------------------------------------------------------------------------
 # Argument parsing
 # -----------------------------------------------------------------------------
 
 for arg in "$@"; do
     case "$arg" in
+        --apply)
+            APPLY=true
+            ;;
         --force)
             FORCE=true
             ;;
         --help|-h)
-            cat <<'HELP'
-MedOrbits Project Generator
-
-Usage:
-  bash Generate.sh
-  bash Generate.sh --force
-  bash Generate.sh --help
-
-Options:
-  --force    Back up and replace existing generated files.
-  --help     Display this help message.
-
-Default behavior:
-  Existing files are preserved.
-  No Git commit, push, deployment, or package publishing is performed.
-HELP
+            usage
             exit 0
             ;;
         *)
@@ -79,18 +130,14 @@ HELP
     esac
 done
 
-# -----------------------------------------------------------------------------
-# General helpers
-# -----------------------------------------------------------------------------
+if [[ "$FORCE" == true && "$APPLY" != true ]]; then
+    printf '%s\n' "ERROR: --force requires --apply." >&2
+    exit 2
+fi
 
-log() {
-    printf '%b\n' "$*"
-}
-
-fail() {
-    log "${RED}ERROR${RESET} $*"
-    FAILED=$((FAILED + 1))
-}
+# -----------------------------------------------------------------------------
+# Path validation
+# -----------------------------------------------------------------------------
 
 is_safe_relative_path() {
     local path="$1"
@@ -99,23 +146,30 @@ is_safe_relative_path() {
     [[ "$path" != /* ]] || return 1
     [[ "$path" != *$'\n'* ]] || return 1
     [[ "$path" != *$'\r'* ]] || return 1
+    [[ "$path" != *'//' * ]] || return 1
 
     case "/$path/" in
-        *"/../"*|*"/./"*)
+        */../*|*/./*)
             return 1
             ;;
     esac
+
+    # Only ordinary repository path characters are accepted.
+    [[ "$path" =~ ^[A-Za-z0-9._/-]+$ ]] || return 1
 
     return 0
 }
 
 check_parent_directories() {
-    local path="$1"
-    local current="$ROOT"
+    local relative="$1"
     local parent
+    local current="$ROOT"
     local component
+    local components=()
 
-    parent="$(dirname -- "$path")"
+    parent="$(dirname -- "$relative")"
+
+    [[ "$parent" == "." ]] && return 0
 
     IFS='/' read -r -a components <<< "$parent"
 
@@ -125,12 +179,38 @@ check_parent_directories() {
         current="$current/$component"
 
         if [[ -L "$current" ]]; then
-            fail "Symbolic-link directory rejected: $current"
+            error "Symbolic-link parent rejected: $current"
             return 1
         fi
 
         if [[ -e "$current" && ! -d "$current" ]]; then
-            fail "Parent path is not a directory: $current"
+            error "Parent component is not a directory: $current"
+            return 1
+        fi
+    done
+
+    return 0
+}
+
+check_backup_path() {
+    local relative="$1"
+    local current="$ROOT"
+    local component
+    local components=()
+
+    IFS='/' read -r -a components <<< "$relative"
+
+    for component in "${components[@]}"; do
+        [[ -n "$component" ]] || continue
+        current="$current/$component"
+
+        if [[ -L "$current" ]]; then
+            error "Symbolic link in backup path rejected: $current"
+            return 1
+        fi
+
+        if [[ -e "$current" && ! -d "$current" ]]; then
+            error "Backup path component is not a directory: $current"
             return 1
         fi
     done
@@ -139,7 +219,7 @@ check_parent_directories() {
 }
 
 # -----------------------------------------------------------------------------
-# Create directory safely
+# Directory creation
 # -----------------------------------------------------------------------------
 
 make_dir() {
@@ -147,17 +227,17 @@ make_dir() {
     local target="$ROOT/$relative"
 
     if ! is_safe_relative_path "$relative"; then
-        fail "Unsafe directory path: $relative"
-        return 0
+        error "Unsafe directory path: $relative"
+        return 1
     fi
 
     if ! check_parent_directories "$relative"; then
-        return 0
+        return 1
     fi
 
     if [[ -L "$target" ]]; then
-        fail "Symbolic-link directory rejected: $relative"
-        return 0
+        error "Symbolic-link directory rejected: $relative"
+        return 1
     fi
 
     if [[ -d "$target" ]]; then
@@ -165,44 +245,68 @@ make_dir() {
     fi
 
     if [[ -e "$target" ]]; then
-        fail "Cannot create directory over existing file: $relative"
+        error "Cannot create directory over existing file: $relative"
+        return 1
+    fi
+
+    if [[ "$APPLY" != true ]]; then
+        log "${BLUE}WOULD CREATE DIRECTORY${RESET} $relative"
+        PLANNED=$((PLANNED + 1))
         return 0
     fi
 
-    if mkdir -p -- "$target"; then
-        log "${BLUE}DIR${RESET}    $relative"
+    if mkdir -- "$target"; then
+        log "${BLUE}DIR${RESET} $relative"
         DIRECTORIES_CREATED=$((DIRECTORIES_CREATED + 1))
     else
-        fail "Cannot create directory: $relative"
+        error "Cannot create directory: $relative"
+        return 1
     fi
 }
 
 # -----------------------------------------------------------------------------
-# Back up an existing file
+# Backup existing regular file
 # -----------------------------------------------------------------------------
 
 backup_file() {
     local relative="$1"
     local source="$ROOT/$relative"
     local destination="$BACKUP_DIR/$relative"
+    local destination_parent
 
     if [[ -L "$source" || ! -f "$source" ]]; then
-        fail "Only regular files can be backed up: $relative"
+        error "Only regular files can be backed up: $relative"
         return 1
     fi
 
-    if ! mkdir -p -- "$(dirname -- "$destination")"; then
-        fail "Cannot create backup directory for: $relative"
+    if ! check_backup_path ".generator-backups"; then
         return 1
     fi
 
-    if [[ -L "$BACKUP_DIR" ]]; then
-        fail "Backup directory must not be a symbolic link"
+    if ! check_backup_path ".generator-backups/$TIMESTAMP"; then
+        return 1
+    fi
+
+    destination_parent="$(dirname -- "$destination")"
+
+    if ! mkdir -p -- "$destination_parent"; then
+        error "Cannot create backup directory: $relative"
+        return 1
+    fi
+
+    if [[ -L "$destination" || -e "$destination" ]]; then
+        error "Backup destination already exists or is unsafe: $relative"
         return 1
     fi
 
     if ! cp -p -- "$source" "$destination"; then
-        fail "Backup failed: $relative"
+        error "Backup failed: $relative"
+        return 1
+    fi
+
+    # Compare source and backup content before allowing replacement.
+    if ! cmp -s -- "$source" "$destination"; then
+        error "Backup verification failed: $relative"
         return 1
     fi
 
@@ -213,81 +317,124 @@ backup_file() {
 }
 
 # -----------------------------------------------------------------------------
-# Safely write a generated file
+# Write generated file
+#
+# Usage:
+#   write_file "relative/path" "0644" <<'EOF'
+#   file contents
+#   EOF
+#
+# Modes:
+#   0644 - ordinary configuration/documentation
+#   0755 - executable shell script
 # -----------------------------------------------------------------------------
 
 write_file() {
     local relative="$1"
-    local content="$2"
+    local mode="$2"
 
     local target="$ROOT/$relative"
     local parent
     local temporary_file
 
     if ! is_safe_relative_path "$relative"; then
-        fail "Unsafe file path: $relative"
-        return 0
+        error "Unsafe file path: $relative"
+        return 1
+    fi
+
+    if [[ "$mode" != "0644" && "$mode" != "0755" ]]; then
+        error "Unsupported file permission mode: $mode"
+        return 1
     fi
 
     if ! check_parent_directories "$relative"; then
-        return 0
+        return 1
     fi
 
     parent="$(dirname -- "$target")"
 
-    if ! mkdir -p -- "$parent"; then
-        fail "Cannot create parent directory: $relative"
-        return 0
+    if [[ "$parent" != "." ]]; then
+        if [[ "$APPLY" == true ]]; then
+            if ! mkdir -p -- "$ROOT/$parent"; then
+                error "Cannot create parent directory: $parent"
+                return 1
+            fi
+        fi
     fi
 
-    # Never overwrite symlinks or directories.
     if [[ -L "$target" ]]; then
-        fail "Refusing to overwrite symbolic link: $relative"
-        return 0
+        error "Refusing to overwrite symbolic link: $relative"
+        return 1
     fi
 
     if [[ -d "$target" ]]; then
-        fail "Refusing to overwrite directory: $relative"
-        return 0
+        error "Refusing to overwrite directory: $relative"
+        return 1
     fi
 
     if [[ -e "$target" ]]; then
+        if [[ ! -f "$target" ]]; then
+            error "Refusing to overwrite non-regular file: $relative"
+            return 1
+        fi
+
         if [[ "$FORCE" != true ]]; then
-            log "${YELLOW}SKIP${RESET}   $relative (already exists)"
+            log "${YELLOW}SKIP${RESET} $relative (already exists)"
             SKIPPED=$((SKIPPED + 1))
             return 0
         fi
 
+        if [[ "$APPLY" != true ]]; then
+            error "Internal safety error: replacement without --apply"
+            return 1
+        fi
+
         if ! backup_file "$relative"; then
-            return 0
+            return 1
         fi
     fi
 
-    temporary_file="$(mktemp "$parent/.generate.XXXXXX")" || {
-        fail "Cannot create temporary file: $relative"
-        return 0
-    }
-
-    if ! printf '%s\n' "$content" > "$temporary_file"; then
-        rm -f -- "$temporary_file"
-        fail "Cannot write temporary file: $relative"
+    if [[ "$APPLY" != true ]]; then
+        log "${BLUE}WOULD GENERATE${RESET} $relative"
+        PLANNED=$((PLANNED + 1))
         return 0
     fi
 
-    if ! chmod 644 "$temporary_file"; then
-        rm -f -- "$temporary_file"
-        fail "Cannot set file permissions: $relative"
-        return 0
+    temporary_file="$(mktemp "$ROOT/$parent/.generate.XXXXXX")" || {
+        error "Cannot create temporary file: $relative"
+        return 1
+    }
+
+    TEMP_FILES+=("$temporary_file")
+
+    if ! cat > "$temporary_file"; then
+        error "Cannot write temporary file: $relative"
+        return 1
+    fi
+
+    if ! chmod "$mode" "$temporary_file"; then
+        error "Cannot set permissions: $relative"
+        return 1
+    fi
+
+    # Recheck target immediately before atomic installation.
+    if [[ -L "$target" || -d "$target" ]]; then
+        error "Target became unsafe before installation: $relative"
+        return 1
+    fi
+
+    if [[ -e "$target" && "$FORCE" != true ]]; then
+        error "Target appeared before installation: $relative"
+        return 1
     fi
 
     if ! mv -f -- "$temporary_file" "$target"; then
-        rm -f -- "$temporary_file"
-        fail "Cannot install generated file: $relative"
-        return 0
+        error "Cannot install generated file: $relative"
+        return 1
     fi
 
     CREATED=$((CREATED + 1))
-    log "${GREEN}CREATE${RESET}  $relative"
+    log "${GREEN}CREATE${RESET} $relative"
 }
 
 # =============================================================================
@@ -298,14 +445,21 @@ echo "=================================================="
 echo "          MEDORBITS PROJECT GENERATOR"
 echo "=================================================="
 echo "Root:       $ROOT"
+echo "Apply mode: $APPLY"
 echo "Force mode: $FORCE"
 echo
+
+if [[ "$APPLY" != true ]]; then
+    log "${YELLOW}DRY-RUN: No files or directories will be changed.${RESET}"
+    echo
+fi
 
 # -----------------------------------------------------------------------------
 # Project directories
 # -----------------------------------------------------------------------------
 
 DIRECTORIES=(
+    ".github"
     ".github/workflows"
     "config"
     "scripts"
@@ -327,7 +481,7 @@ DIRECTORIES=(
 )
 
 for directory in "${DIRECTORIES[@]}"; do
-    make_dir "$directory"
+    make_dir "$directory" || true
 done
 
 echo
@@ -338,7 +492,7 @@ echo
 # Environment template
 # -----------------------------------------------------------------------------
 
-write_file ".env.example" "$(cat <<'EOF'
+write_file ".env.example" "0644" <<'EOF'
 # MedOrbits Environment Template
 # Template only. Never commit real credentials.
 
@@ -350,23 +504,25 @@ APP_NAME=MedOrbits
 APP_URL=http://localhost:3000
 
 DATABASE_URL=
+DATABASE_SSL=true
 
 SESSION_SECRET=
+JWT_SECRET=
+JWT_REFRESH_SECRET=
 
 AI_API_KEY=
 AI_API_URL=
 AI_MODEL=
 
-# Configure only if an NPM publishing workflow is intentionally enabled.
+# Configure only if NPM publishing is intentionally enabled.
 NPM_TOKEN=
 EOF
-)"
 
 # -----------------------------------------------------------------------------
 # Git ignore
 # -----------------------------------------------------------------------------
 
-write_file ".gitignore" "$(cat <<'EOF'
+write_file ".gitignore" "0644" <<'EOF'
 # Dependencies
 node_modules/
 
@@ -431,13 +587,12 @@ Thumbs.db
 .idea/
 .vscode/
 EOF
-)"
 
 # -----------------------------------------------------------------------------
-# Application configuration
+# Application configuration template
 # -----------------------------------------------------------------------------
 
-write_file "config/app.example.json" "$(cat <<'EOF'
+write_file "config/app.example.json" "0644" <<'EOF'
 {
   "application": {
     "name": "MedOrbits",
@@ -457,17 +612,17 @@ write_file "config/app.example.json" "$(cat <<'EOF'
   }
 }
 EOF
-)"
 
 # -----------------------------------------------------------------------------
-# Validate Configuration
+# Configuration validator
+# Read-only: does not write reports or install dependencies.
 # -----------------------------------------------------------------------------
 
-write_file "Validate_Configuration.sh" "$(cat <<'EOF'
+write_file "Validate_Configuration.sh" "0755" <<'EOF'
 #!/usr/bin/env bash
 
 # MedOrbits Configuration Validator
-# Does not modify application configuration files.
+# Read-only validation. No installation or configuration changes.
 
 set -Eeuo pipefail
 
@@ -520,12 +675,16 @@ fi
 if [[ -f package-lock.json ]]; then
     if node --input-type=commonjs -e '
         const fs = require("node:fs");
-        JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+        const p = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+
+        if (!p.lockfileVersion || !p.packages) {
+            process.exit(1);
+        }
     '; then
-        printf 'PASS: package-lock.json valid JSON\n'
+        printf 'PASS: package-lock.json valid\n'
         PASS=$((PASS + 1))
     else
-        printf 'FAIL: package-lock.json invalid JSON\n'
+        printf 'FAIL: package-lock.json invalid\n'
         FAIL=$((FAIL + 1))
     fi
 else
@@ -535,39 +694,39 @@ fi
 
 if command -v python3 >/dev/null 2>&1; then
     if python3 -c "import yaml" >/dev/null 2>&1; then
-        if python3 - "$ROOT" <<'PY'
-import os
+        if python3 - <<'PY'
+from pathlib import Path
 import sys
 import yaml
 
-root = sys.argv[1]
 excluded = {
     ".git",
     "node_modules",
     ".venv",
     "venv",
-    ".generator-backups",
     "__pycache__",
+    ".generator-backups",
 }
 
 failed = False
 
-for base, dirs, files in os.walk(root):
-    dirs[:] = [d for d in dirs if d not in excluded]
+for path in Path(".").rglob("*"):
+    if not path.is_file() or path.is_symlink():
+        continue
 
-    for name in files:
-        if not name.endswith((".yml", ".yaml")):
-            continue
+    if excluded.intersection(path.parts):
+        continue
 
-        path = os.path.join(base, name)
+    if path.suffix not in {".yml", ".yaml"}:
+        continue
 
-        try:
-            with open(path, encoding="utf-8") as stream:
-                list(yaml.safe_load_all(stream))
-            print("PASS:", os.path.relpath(path, root))
-        except Exception as error:
-            failed = True
-            print("FAIL:", os.path.relpath(path, root), error)
+    try:
+        with path.open(encoding="utf-8") as stream:
+            list(yaml.safe_load_all(stream))
+        print("PASS:", path)
+    except Exception as error:
+        failed = True
+        print("FAIL:", path, error)
 
 sys.exit(1 if failed else 0)
 PY
@@ -579,21 +738,13 @@ PY
             FAIL=$((FAIL + 1))
         fi
     else
-        printf 'WARN: PyYAML not installed; YAML validation skipped\n'
+        printf 'WARN: PyYAML unavailable; YAML validation skipped\n'
         WARN=$((WARN + 1))
     fi
 else
     printf 'WARN: Python unavailable; YAML validation skipped\n'
     WARN=$((WARN + 1))
 fi
-
-mkdir -p reports
-report_tmp="$(mktemp reports/.config-validation.XXXXXX)"
-
-printf '{"passed":%s,"failed":%s,"warnings":%s}\n' \
-    "$PASS" "$FAIL" "$WARN" > "$report_tmp"
-
-mv -f "$report_tmp" reports/config-validation.json
 
 echo
 echo "Passed:   $PASS"
@@ -602,17 +753,17 @@ echo "Warnings: $WARN"
 
 (( FAIL == 0 ))
 EOF
-)"
 
 # -----------------------------------------------------------------------------
-# NPM publishing validation
+# NPM publishing readiness validator
+# This does not publish packages or access credentials.
 # -----------------------------------------------------------------------------
 
-write_file "npm-publish_yml.sh" "$(cat <<'EOF'
+write_file "npm-publish_yml.sh" "0755" <<'EOF'
 #!/usr/bin/env bash
 
 # MedOrbits NPM Publishing Readiness Validator
-# This script validates metadata only. It does not publish packages.
+# Read-only. Does not publish packages or access credentials.
 
 set -Eeuo pipefail
 
@@ -656,7 +807,7 @@ if [[ -f package.json ]]; then
         printf 'PASS: package metadata permits publishing\n'
         PASS=$((PASS + 1))
     else
-        printf 'FAIL: package metadata is incomplete or package is private\n'
+        printf 'FAIL: package metadata incomplete or package is private\n'
         FAIL=$((FAIL + 1))
     fi
 fi
@@ -685,13 +836,12 @@ echo "Failed: $FAIL"
 
 (( FAIL == 0 ))
 EOF
-)"
 
 # -----------------------------------------------------------------------------
 # GitHub Actions: Configuration validation
 # -----------------------------------------------------------------------------
 
-write_file ".github/workflows/validate_config.yml" "$(cat <<'EOF'
+write_file ".github/workflows/validate_config.yml" "0644" <<'EOF'
 name: MedOrbits Configuration Validation
 
 on:
@@ -728,13 +878,12 @@ jobs:
       - name: Validate configuration
         run: bash ./Validate_Configuration.sh
 EOF
-)"
 
 # -----------------------------------------------------------------------------
 # GitHub Actions: Main CI
 # -----------------------------------------------------------------------------
 
-write_file ".github/workflows/ci.yml" "$(cat <<'EOF'
+write_file ".github/workflows/ci.yml" "0644" <<'EOF'
 name: MedOrbits CI
 
 on:
@@ -762,16 +911,21 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
+      - name: Verify package files
+        run: |
+          test -f package.json
+          test -f package-lock.json
+
       - name: Install dependencies
-        if: hashFiles('package-lock.json') != ''
         run: npm ci
 
       - name: Validate package metadata
-        run: node --input-type=commonjs -e '
-          const fs = require("node:fs");
-          const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-          if (!p.name || !p.version) process.exit(1);
-        '
+        run: |
+          node --input-type=commonjs -e '
+            const fs = require("node:fs");
+            const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            if (!p.name || !p.version) process.exit(1);
+          '
 
       - name: Run tests
         run: npm test --if-present
@@ -789,11 +943,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile Python files
+      - name: Validate Python syntax
         run: |
           python - <<'PY'
+          import ast
           import pathlib
-          import py_compile
           import sys
 
           excluded = {
@@ -802,6 +956,7 @@ jobs:
               ".venv",
               "venv",
               "__pycache__",
+              ".generator-backups",
           }
 
           files = [
@@ -814,25 +969,29 @@ jobs:
 
           for path in files:
               try:
-                  py_compile.compile(str(path), doraise=True)
+                  ast.parse(
+                      path.read_text(encoding="utf-8-sig"),
+                      filename=str(path),
+                  )
                   print("PASS:", path)
-              except py_compile.PyCompileError as error:
+              except (SyntaxError, UnicodeError, OSError) as error:
                   failed = True
                   print("FAIL:", path, error)
 
           sys.exit(1 if failed else 0)
           PY
 EOF
-)"
 
 # -----------------------------------------------------------------------------
 # GitHub Actions: NPM publishing
 #
-# This workflow checks whether the package is public before publishing.
-# A package with "private": true will fail the readiness check.
+# Publishing is disabled unless the repository variable
+# NPM_PUBLISH_ENABLED is explicitly set to "true".
+#
+# The package must also be public and configured for trusted publishing.
 # -----------------------------------------------------------------------------
 
-write_file ".github/workflows/npm-publish.yml" "$(cat <<'EOF'
+write_file ".github/workflows/npm-publish.yml" "0644" <<'EOF'
 name: MedOrbits NPM Publish
 
 on:
@@ -846,6 +1005,7 @@ permissions:
 
 jobs:
   publish:
+    if: vars.NPM_PUBLISH_ENABLED == 'true'
     name: Validate and Publish Package
     runs-on: ubuntu-latest
 
@@ -883,54 +1043,66 @@ jobs:
       - name: Publish with provenance
         run: npm publish --provenance
 EOF
-)"
 
 # -----------------------------------------------------------------------------
 # Reports and logs placeholders
 # -----------------------------------------------------------------------------
 
-write_file "reports/.gitkeep" ""
-write_file "logs/.gitkeep" ""
+write_file "reports/.gitkeep" "0644" <<'EOF'
+EOF
+
+write_file "logs/.gitkeep" "0644" <<'EOF'
+EOF
 
 # -----------------------------------------------------------------------------
 # Generator documentation
 # -----------------------------------------------------------------------------
 
-write_file "GENERATOR_README.md" "$(cat <<'EOF'
+write_file "GENERATOR_README.md" "0644" <<'EOF'
 # MedOrbits Project Generator
 
-## Run
+## Preview
 
 ```bash
 bash Generate.sh
 ```
 
-## Force regeneration
+The default mode is a dry-run. It does not create or modify files.
+
+## Generate missing files
 
 ```bash
-bash Generate.sh --force
+bash Generate.sh --apply
 ```
 
-## Backup location
+Existing files are preserved.
 
-Existing generated files are backed up under:
+## Replace existing generated files
+
+```bash
+bash Generate.sh --apply --force
+```
+
+Existing regular files are backed up before replacement.
+
+## Backup location
 
 ```text
 .generator-backups/
 ```
 
-Each generation run uses a timestamped backup directory.
+Each run uses a timestamped backup directory.
 
 ## Generated components
 
 - Environment template
 - Git ignore configuration
 - Application configuration template
-- GitHub Actions configuration validation workflow
-- GitHub Actions CI workflow
-- NPM publishing workflow
 - Configuration validation script
 - NPM publishing readiness validator
+- GitHub Actions configuration validation workflow
+- GitHub Actions CI workflow
+- Gated NPM publishing workflow
 - Reports and logs placeholders
 
 ## Security
@@ -938,58 +1110,51 @@ Each generation run uses a timestamped backup directory.
 Never commit real API keys, passwords, database credentials,
 session secrets, private keys, or NPM access tokens.
 
-Configure publishing credentials only through an appropriately
-secured GitHub Actions environment.
+Configure publishing credentials through a secured GitHub
+Actions environment and use npm trusted publishing.
 
-The generated NPM publishing workflow requires a public package.
-It intentionally rejects package.json configurations with
-"private": true.
+The generated NPM workflow is disabled unless the repository
+variable `NPM_PUBLISH_ENABLED` is explicitly set to `true`.
+
+The package must also be configured as publishable and must
+not set `"private": true`.
 
 ## Limitations
 
 This generator creates starter configuration files.
-It does not verify that application routes, database connections,
-deployment settings, or external services are implemented.
+
+It does not establish that application routes, database
+connections, authentication, payment processing, deployment
+settings, or external services are implemented or tested.
+
+Review generated files before committing them.
 EOF
-)"
 
-# -----------------------------------------------------------------------------
-# Set permissions only on generated scripts.
-#
-# Existing files skipped by the generator are never chmod'ed.
-# -----------------------------------------------------------------------------
-
-for script in \
-    "Validate_Configuration.sh" \
-    "npm-publish_yml.sh"
-do
-    if [[ -f "$ROOT/$script" && ! -L "$ROOT/$script" ]]; then
-        # Only set permissions if the file was created or replaced
-        # during this invocation. Existing skipped files are untouched.
-        if [[ "$FORCE" == true ]] || [[ "$CREATED" -gt 0 ]]; then
-            chmod 755 "$ROOT/$script" || fail "Cannot set executable permission: $script"
-        fi
-    fi
-done
-
-# -----------------------------------------------------------------------------
-# Summary
-# -----------------------------------------------------------------------------
+# =============================================================================
+# SUMMARY
+# =============================================================================
 
 echo
 echo "=================================================="
 echo "          MEDORBITS GENERATION SUMMARY"
 echo "=================================================="
 
-log "${GREEN}Created:    $CREATED${RESET}"
-log "${YELLOW}Skipped:    $SKIPPED${RESET}"
-log "${BLUE}Backed up:  $BACKED_UP${RESET}"
-log "${RED}Errors:     $FAILED${RESET}"
+if [[ "$APPLY" == true ]]; then
+    log "${GREEN}Created:      $CREATED${RESET}"
+    log "${YELLOW}Skipped:      $SKIPPED${RESET}"
+    log "${BLUE}Backed up:    $BACKED_UP${RESET}"
+    log "${RED}Errors:       $FAILED${RESET}"
+    echo "Directories:  $DIRECTORIES_CREATED"
 
-if [[ "$FORCE" == true && "$BACKED_UP" -gt 0 ]]; then
-    echo
-    echo "Backup directory:"
-    echo "$BACKUP_DIR"
+    if [[ "$BACKED_UP" -gt 0 ]]; then
+        echo
+        echo "Backup directory:"
+        echo "$BACKUP_DIR"
+    fi
+else
+    echo "Planned items: $PLANNED"
+    echo "Existing files skipped: $SKIPPED"
+    echo "Errors: $FAILED"
 fi
 
 echo "=================================================="
@@ -999,14 +1164,30 @@ if (( FAILED > 0 )); then
     exit 1
 fi
 
+if [[ "$APPLY" != true ]]; then
+    echo
+    echo "DRY-RUN COMPLETED."
+    echo "Review the planned changes before applying."
+    echo
+    echo "To create missing files:"
+    echo "  bash Generate.sh --apply"
+    echo
+    echo "To back up and replace existing files:"
+    echo "  bash Generate.sh --apply --force"
+    exit 0
+fi
+
 echo "MEDORBITS GENERATION COMPLETED"
 echo
 echo "Next steps:"
 echo "1. Review all generated files."
 echo "2. Verify package.json and package-lock.json."
-echo "3. Run bash Validate_Configuration.sh."
-echo "4. Review GitHub Actions workflows."
-echo "5. Run shell syntax checks."
-echo "6. Commit changes manually after review."
+echo "3. Check the selected database architecture."
+echo "4. Run bash -n Generate.sh."
+echo "5. Run bash -n Validate_Configuration.sh."
+echo "6. Run bash -n npm-publish_yml.sh."
+echo "7. Review GitHub Actions workflows."
+echo "8. Validate the workflows before enabling them."
+echo "9. Review Git changes before committing."
 
 exit 0

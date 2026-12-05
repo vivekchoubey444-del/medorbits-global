@@ -1,315 +1,553 @@
 
 #!/usr/bin/env bash
-# /CORRECT_SYNTAX_ERROR.sh
-# MedOrbits repository syntax checker and safe repair utility.
-# Usage:
-#   bash CORRECT_SYNTAX_ERROR.sh
-#   bash CORRECT_SYNTAX_ERROR.sh --fix
-#   bash CORRECT_SYNTAX_ERROR.sh --fix --compile
-#   bash CORRECT_SYNTAX_ERROR.sh --fix --commit
+# ============================================================
+# MedOrbits Syntax Auditor
+# File: CORRECT_SYNTAX_ERROR.sh
+# Version: 3.0.0
+#
+# Read-only syntax and configuration audit.
+#
+# Supported:
+#   - Python syntax validation
+#   - JSON syntax validation
+#   - JavaScript syntax validation
+#   - YAML syntax validation (when parser exists)
+#   - Shell syntax validation
+#   - Symlink and protected-directory exclusion
+#   - Audit summary and repair recommendations
+#
+# Prohibited:
+#   - Automatic source modifications
+#   - Python compilation / __pycache__ generation
+#   - Git staging, commits, resets or pushes
+#   - Database operations
+#   - Dependency installation
+#   - Network access
+# ============================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-cd "$ROOT"
+readonly VERSION="3.0.0"
+readonly SCRIPT_PATH="${BASH_SOURCE[0]}"
 
-FIX=0
-COMPILE=0
-COMMIT=0
+ROOT=""
+STRICT=0
+QUIET=0
+CHECKED=0
 ERRORS=0
 WARNINGS=0
-FIXED=0
-CHECKED=0
+SKIPPED=0
 
-for arg in "$@"; do
-  case "$arg" in
-    --fix) FIX=1 ;;
-    --compile) COMPILE=1 ;;
-    --commit) COMMIT=1 ;;
-    -h|--help)
-      cat <<'HELP'
-MedOrbits Syntax Repair
+PYTHON_COUNT=0
+JSON_COUNT=0
+JS_COUNT=0
+YAML_COUNT=0
+SHELL_COUNT=0
+
+say() {
+    (( QUIET )) && return 0
+    printf '[INFO] %s\n' "$*"
+}
+
+warn() {
+    (( WARNINGS += 1 ))
+    (( QUIET )) && return 0
+    printf '[WARN] %s\n' "$*" >&2
+}
+
+fail() {
+    (( ERRORS += 1 ))
+    printf '[FAIL] %s\n' "$*" >&2
+}
+
+usage() {
+    cat <<'HELP'
+MedOrbits Syntax Auditor
+
+Usage:
+  bash CORRECT_SYNTAX_ERROR.sh [COMMAND] [OPTIONS]
+
+Commands:
+  audit          Run all syntax checks (default)
+  python         Check Python files
+  json           Check JSON files
+  javascript     Check JavaScript files
+  yaml           Check YAML files
+  shell          Check shell scripts
+  summary        Display audit configuration
+  help           Display help
 
 Options:
-  --fix       Apply safe repairs and back up changed files.
-  --compile   Compile all Python files after checking.
-  --commit    Create a local Git commit if repairs were made.
-  --help      Show this help.
+  --root PATH    Repository root
+  --strict       Treat skipped checks and warnings as failures
+  --quiet        Suppress informational output
+  --version      Display version
+  --help         Display help
 
 Examples:
   bash CORRECT_SYNTAX_ERROR.sh
-  bash CORRECT_SYNTAX_ERROR.sh --fix --compile
-  bash CORRECT_SYNTAX_ERROR.sh --fix --compile --commit
+  bash CORRECT_SYNTAX_ERROR.sh audit
+  bash CORRECT_SYNTAX_ERROR.sh python
+  bash CORRECT_SYNTAX_ERROR.sh json
+  bash CORRECT_SYNTAX_ERROR.sh javascript
+  bash CORRECT_SYNTAX_ERROR.sh yaml
+  bash CORRECT_SYNTAX_ERROR.sh shell
+  bash CORRECT_SYNTAX_ERROR.sh --strict audit
+  bash CORRECT_SYNTAX_ERROR.sh --root /path/to/repository audit
 
-This script does not push to a remote repository.
-It does not automatically rewrite ambiguous source code.
+Safety:
+  This version is read-only.
+
+  The following legacy options are intentionally unsupported:
+    --fix
+    --compile
+    --commit
+
+  No files are rewritten, compiled, staged, or committed.
 HELP
-      exit 0
-      ;;
-    *)
-      printf 'Unknown option: %s\n' "$arg" >&2
-      exit 2
-      ;;
-  esac
-done
-
-BACKUP_DIR=".syntax-repair-backup/$(date +%Y%m%d-%H%M%S)"
-
-say() { printf '\n==> %s\n' "$*"; }
-warn() { printf 'WARNING: %s\n' "$*" >&2; WARNINGS=$((WARNINGS + 1)); }
-fail() { printf 'ERROR: %s\n' "$*" >&2; ERRORS=$((ERRORS + 1)); }
-
-backup_file() {
-  local file="$1"
-  mkdir -p "$BACKUP_DIR/$(dirname "$file")"
-  cp -p "$file" "$BACKUP_DIR/$file"
 }
 
-is_ignored_path() {
-  case "$1" in
-    .git/*|node_modules/*|.venv/*|venv/*|__pycache__/*|\
-    .syntax-repair-backup/*|dist/*|build/*|coverage/*)
-      return 0 ;;
-    *)
-      return 1 ;;
-  esac
+has_command() {
+    command -v "$1" >/dev/null 2>&1
 }
 
-safe_fix_file() {
-  local file="$1"
-  local tmp
-  tmp="$(mktemp)"
+initialize_root() {
+    local requested="${ROOT:-$PWD}"
 
-  # Repair only common, unambiguous line-ending issues.
-  if command -v python3 >/dev/null 2>&1; then
-    if ! python3 - "$file" "$tmp" <<'PY'
-import pathlib
-import sys
-
-source = pathlib.Path(sys.argv[1])
-target = pathlib.Path(sys.argv[2])
-
-data = source.read_bytes()
-data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-target.write_bytes(data)
-PY
-    then
-      rm -f "$tmp"
-      return 1
+    if ! has_command realpath; then
+        fail "realpath is required to validate the repository root."
+        return 1
     fi
 
-    if ! cmp -s "$file" "$tmp"; then
-      backup_file "$file"
-      cat "$tmp" > "$file"
-      FIXED=$((FIXED + 1))
-      printf 'Fixed line endings: %s\n' "$file"
+    if [[ ! -d "$requested" || -L "$requested" ]]; then
+        fail "Repository root must be an existing non-symlink directory."
+        return 1
     fi
-  fi
 
-  rm -f "$tmp"
+    ROOT="$(realpath "$requested")"
+
+    if [[ ! -d "$ROOT" ]]; then
+        fail "Could not resolve repository root."
+        return 1
+    fi
+
+    if [[ -d "$ROOT/.git" || -f "$ROOT/.git" ]]; then
+        say "Git repository metadata detected."
+    else
+        warn "No Git metadata detected; continuing with directory audit."
+    fi
+}
+
+is_protected_path() {
+    local path="$1"
+    local first="${path#./}"
+    local component
+
+    IFS='/' read -r -a components <<< "$first"
+
+    for component in "${components[@]}"; do
+        case "$component" in
+            .git|node_modules|.venv|venv|__pycache__|\
+            .pytest_cache|.mypy_cache|.ruff_cache|\
+            dist|build|coverage|backups|uploads|logs|\
+            .syntax-repair-backup)
+                return 0
+                ;;
+        esac
+    done
+
+    return 1
+}
+
+is_supported_file() {
+    case "$1" in
+        *.py|*.json|*.js|*.mjs|*.cjs|*.yml|*.yaml|*.sh)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+is_safe_file() {
+    local file="$1"
+
+    [[ -f "$file" ]] || return 1
+    [[ ! -L "$file" ]] || return 1
+
+    # Avoid checking files with multiple hard links.
+    if has_command stat; then
+        local links
+        links="$(stat -c '%h' "$file" 2>/dev/null || stat -f '%l' "$file" 2>/dev/null || printf '1')"
+
+        if [[ "$links" =~ ^[0-9]+$ ]] && (( links > 1 )); then
+            return 1
+        fi
+    fi
+
+    return 0
 }
 
 check_python() {
-  local file="$1"
+    local file="$1"
 
-  if ! command -v python3 >/dev/null 2>&1; then
-    warn "python3 unavailable; skipped Python check: $file"
-    return
-  fi
+    if ! has_command python3; then
+        warn "Python 3 unavailable; skipped: $file"
+        (( SKIPPED += 1 ))
+        return 0
+    fi
 
-  CHECKED=$((CHECKED + 1))
+    CHECKED=$((CHECKED + 1))
+    PYTHON_COUNT=$((PYTHON_COUNT + 1))
 
-  # Detect JavaScript content incorrectly stored in a Python file.
-  if grep -Eq '^[[:space:]]*use strict;|^[[:space:]]*const[[:space:]]+[A-Za-z_$]|^[[:space:]]*export[[:space:]]+(default|const|function|class)|^[[:space:]]*import[[:space:]].*from[[:space:]]' "$file"; then
-    fail "Possible JavaScript saved as Python: $file"
-    printf '  Inspect this file and move JavaScript to a .js file if appropriate.\n'
-    return
-  fi
-
-  if python3 - "$file" <<'PY'
+    if python3 - "$file" <<'PY'
 import ast
 import pathlib
 import sys
 
 path = pathlib.Path(sys.argv[1])
+
 try:
-    source = path.read_text(encoding="utf-8")
+    source = path.read_text(encoding="utf-8-sig")
     ast.parse(source, filename=str(path))
-except (SyntaxError, UnicodeDecodeError, ValueError) as exc:
+except (SyntaxError, UnicodeDecodeError, ValueError, OSError) as exc:
     print(f"{path}: {exc}", file=sys.stderr)
     sys.exit(1)
 PY
-  then
-    printf 'Python OK: %s\n' "$file"
-  else
-    fail "Python syntax error: $file"
-  fi
+    then
+        say "Python OK: $file"
+    else
+        fail "Python syntax or encoding error: $file"
+    fi
 }
 
 check_json() {
-  local file="$1"
-  CHECKED=$((CHECKED + 1))
+    local file="$1"
 
-  if command -v python3 >/dev/null 2>&1; then
-    if python3 -m json.tool "$file" >/dev/null 2>&1; then
-      printf 'JSON OK: %s\n' "$file"
+    CHECKED=$((CHECKED + 1))
+    JSON_COUNT=$((JSON_COUNT + 1))
+
+    if has_command python3; then
+        if python3 - "$file" <<'PY'
+import json
+import pathlib
+import sys
+
+def reject_duplicates(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+path = pathlib.Path(sys.argv[1])
+
+try:
+    with path.open("r", encoding="utf-8-sig") as handle:
+        json.load(handle, object_pairs_hook=reject_duplicates)
+except (json.JSONDecodeError, UnicodeDecodeError, ValueError, OSError) as exc:
+    print(f"{path}: {exc}", file=sys.stderr)
+    sys.exit(1)
+PY
+        then
+            say "JSON OK: $file"
+        else
+            fail "Invalid JSON or duplicate JSON key: $file"
+        fi
+
+    elif has_command node; then
+        if node -e '
+const fs = require("fs");
+JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+' "$file" >/dev/null 2>&1; then
+            say "JSON OK: $file"
+        else
+            fail "Invalid JSON: $file"
+        fi
     else
-      fail "Invalid JSON: $file"
-      python3 -m json.tool "$file" >/dev/null 2>&1 || true
+        warn "Neither Python nor Node.js available; skipped: $file"
+        (( SKIPPED += 1 ))
     fi
-  elif command -v node >/dev/null 2>&1; then
-    if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$file"; then
-      printf 'JSON OK: %s\n' "$file"
-    else
-      fail "Invalid JSON: $file"
-    fi
-  else
-    warn "No Python or Node.js available; skipped JSON: $file"
-  fi
 }
 
 check_javascript() {
-  local file="$1"
-  CHECKED=$((CHECKED + 1))
+    local file="$1"
 
-  if command -v node >/dev/null 2>&1; then
-    if node --check "$file" >/dev/null 2>&1; then
-      printf 'JavaScript OK: %s\n' "$file"
-    else
-      fail "JavaScript syntax error: $file"
-      node --check "$file" 2>&1 || true
+    if ! has_command node; then
+        warn "Node.js unavailable; skipped: $file"
+        (( SKIPPED += 1 ))
+        return 0
     fi
-  else
-    warn "Node.js unavailable; skipped JavaScript: $file"
-  fi
+
+    CHECKED=$((CHECKED + 1))
+    JS_COUNT=$((JS_COUNT + 1))
+
+    if node --check "$file" >/dev/null 2>&1; then
+        say "JavaScript OK: $file"
+    else
+        fail "JavaScript syntax error: $file"
+        node --check "$file" 2>&1 || true
+    fi
 }
 
 check_yaml() {
-  local file="$1"
-  CHECKED=$((CHECKED + 1))
+    local file="$1"
 
-  if command -v ruby >/dev/null 2>&1; then
-    if ruby -e 'require "yaml"; YAML.parse_file(ARGV[0])' "$file" >/dev/null 2>&1; then
-      printf 'YAML OK: %s\n' "$file"
-    else
-      fail "Invalid YAML: $file"
-      ruby -e 'require "yaml"; YAML.parse_file(ARGV[0])' "$file" 2>&1 || true
-    fi
-  elif command -v python3 >/dev/null 2>&1 && python3 -c 'import yaml' >/dev/null 2>&1; then
-    if python3 - "$file" <<'PY'
+    CHECKED=$((CHECKED + 1))
+    YAML_COUNT=$((YAML_COUNT + 1))
+
+    if has_command ruby; then
+        if ruby -e '
+require "yaml"
+YAML.parse_file(ARGV.fetch(0))
+' "$file" >/dev/null 2>&1; then
+            say "YAML OK: $file"
+        else
+            fail "Invalid YAML: $file"
+            ruby -e '
+require "yaml"
+YAML.parse_file(ARGV.fetch(0))
+' "$file" 2>&1 || true
+        fi
+
+    elif has_command python3 && python3 -c 'import yaml' >/dev/null 2>&1; then
+        if python3 - "$file" <<'PY'
+import pathlib
 import sys
 import yaml
-with open(sys.argv[1], encoding="utf-8") as f:
-    list(yaml.safe_load_all(f))
+
+path = pathlib.Path(sys.argv[1])
+
+try:
+    with path.open("r", encoding="utf-8-sig") as handle:
+        list(yaml.safe_load_all(handle))
+except Exception as exc:
+    print(f"{path}: {exc}", file=sys.stderr)
+    sys.exit(1)
 PY
-    then
-      printf 'YAML OK: %s\n' "$file"
+        then
+            say "YAML OK: $file"
+        else
+            fail "Invalid YAML: $file"
+        fi
     else
-      fail "Invalid YAML: $file"
+        warn "No YAML parser available; skipped: $file"
+        (( SKIPPED += 1 ))
     fi
-  else
-    warn "No YAML parser available; skipped: $file"
-  fi
 }
 
 check_shell() {
-  local file="$1"
-  CHECKED=$((CHECKED + 1))
+    local file="$1"
 
-  if command -v bash >/dev/null 2>&1; then
-    if bash -n "$file" 2>/dev/null; then
-      printf 'Shell OK: %s\n' "$file"
-    else
-      fail "Shell syntax error: $file"
-      bash -n "$file" 2>&1 || true
+    if ! has_command bash; then
+        warn "Bash unavailable; skipped: $file"
+        (( SKIPPED += 1 ))
+        return 0
     fi
-  fi
+
+    CHECKED=$((CHECKED + 1))
+    SHELL_COUNT=$((SHELL_COUNT + 1))
+
+    if bash -n "$file" >/dev/null 2>&1; then
+        say "Shell OK: $file"
+    else
+        fail "Shell syntax error: $file"
+        bash -n "$file" 2>&1 || true
+    fi
 }
 
-say "MedOrbits syntax audit"
-printf 'Repository: %s\n' "$ROOT"
-printf 'Safe line-ending repair: %s\n' "$([[ "$FIX" == 1 ]] && echo enabled || echo disabled)"
+check_file() {
+    local file="$1"
 
-if [[ "$FIX" == 1 ]]; then
-  say "Applying safe line-ending repairs"
-  while IFS= read -r -d '' file; do
-    is_ignored_path "$file" && continue
-    safe_fix_file "$file" || warn "Could not normalize: $file"
-  done < <(find . -type f \
-    \( -name '*.py' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \
-       -o -name '*.json' -o -name '*.yml' -o -name '*.yaml' \
-       -o -name '*.sh' \) -print0)
-fi
+    is_protected_path "$file" && return 0
 
-say "Checking source files"
-
-while IFS= read -r -d '' file; do
-  is_ignored_path "$file" && continue
-
-  case "$file" in
-    *.py) check_python "$file" ;;
-    *.json) check_json "$file" ;;
-    *.js|*.mjs|*.cjs)
-      # CommonJS JavaScript is checked using Node's parser.
-      check_javascript "$file"
-      ;;
-    *.yml|*.yaml) check_yaml "$file" ;;
-    *.sh) check_shell "$file" ;;
-  esac
-done < <(find . -type f \
-  \( -name '*.py' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \
-     -o -name '*.json' -o -name '*.yml' -o -name '*.yaml' \
-     -o -name '*.sh' \) -print0)
-
-if [[ "$COMPILE" == 1 ]]; then
-  say "Compiling Python files"
-  if command -v python3 >/dev/null 2>&1; then
-    while IFS= read -r -d '' file; do
-      is_ignored_path "$file" && continue
-      if python3 -m py_compile "$file" 2>/dev/null; then
-        printf 'Compiled: %s\n' "$file"
-      else
-        fail "Python compilation failed: $file"
-      fi
-    done < <(find . -type f -name '*.py' -print0)
-  else
-    warn "python3 unavailable; compilation skipped"
-  fi
-fi
-
-if [[ "$COMMIT" == 1 ]]; then
-  say "Preparing optional local commit"
-
-  if ! command -v git >/dev/null 2>&1 || ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    fail "Git repository not found; cannot commit"
-  elif [[ "$FIXED" -eq 0 ]]; then
-    warn "No automatic repairs were made; no commit created"
-  else
-    git add -- '*.py' '*.js' '*.mjs' '*.cjs' '*.json' '*.yml' '*.yaml' '*.sh' 2>/dev/null || true
-    git add -- "$BACKUP_DIR" 2>/dev/null || true
-
-    if git diff --cached --quiet; then
-      warn "No staged changes to commit"
-    else
-      git commit -m "fix: normalize source syntax file line endings" || fail "Git commit failed"
+    if ! is_safe_file "$file"; then
+        warn "Skipped unsafe, symlinked, or hard-linked file: $file"
+        (( SKIPPED += 1 ))
+        return 0
     fi
-  fi
-fi
 
-say "Summary"
-printf 'Files checked: %s\n' "$CHECKED"
-printf 'Automatic repairs: %s\n' "$FIXED"
-printf 'Warnings: %s\n' "$WARNINGS"
-printf 'Errors: %s\n' "$ERRORS"
+    case "$file" in
+        *.py) check_python "$file" ;;
+        *.json) check_json "$file" ;;
+        *.js|*.mjs|*.cjs) check_javascript "$file" ;;
+        *.yml|*.yaml) check_yaml "$file" ;;
+        *.sh) check_shell "$file" ;;
+    esac
+}
 
-if [[ "$FIXED" -gt 0 ]]; then
-  printf 'Backups: %s\n' "$BACKUP_DIR"
-fi
+discover_files() {
+    local mode="$1"
+    local file relative
 
-if [[ "$ERRORS" -gt 0 ]]; then
-  printf '\nSome errors require manual correction. Review the first reported error in each file.\n' >&2
-  exit 1
-fi
+    while IFS= read -r -d '' file; do
+        relative="${file#"$ROOT"/}"
 
-printf '\nSyntax audit completed without detected errors.\n'
+        is_protected_path "$relative" && continue
+        is_supported_file "$relative" || continue
+
+        case "$mode" in
+            all)
+                ;;
+            python)
+                [[ "$relative" == *.py ]] || continue
+                ;;
+            json)
+                [[ "$relative" == *.json ]] || continue
+                ;;
+            javascript)
+                case "$relative" in
+                    *.js|*.mjs|*.cjs) ;;
+                    *) continue ;;
+                esac
+                ;;
+            yaml)
+                case "$relative" in
+                    *.yml|*.yaml) ;;
+                    *) continue ;;
+                esac
+                ;;
+            shell)
+                [[ "$relative" == *.sh ]] || continue
+                ;;
+        esac
+
+        check_file "$file"
+
+    done < <(
+        find "$ROOT" \
+            -type d \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name .venv -o \
+                -name venv -o \
+                -name __pycache__ -o \
+                -name .pytest_cache -o \
+                -name .mypy_cache -o \
+                -name .ruff_cache -o \
+                -name dist -o \
+                -name build -o \
+                -name coverage -o \
+                -name backups -o \
+                -name uploads -o \
+                -name logs \
+            \) -prune -o \
+            -type f -print0
+    )
+}
+
+print_summary() {
+    printf '\n'
+    printf '%s\n' '========================================'
+    printf '%s\n' 'MEDORBITS SYNTAX AUDIT SUMMARY'
+    printf '%s\n' '========================================'
+    printf 'Version:              %s\n' "$VERSION"
+    printf 'Repository:           %s\n' "$ROOT"
+    printf 'Files checked:        %s\n' "$CHECKED"
+    printf 'Files skipped:        %s\n' "$SKIPPED"
+    printf 'Errors:               %s\n' "$ERRORS"
+    printf 'Warnings:             %s\n' "$WARNINGS"
+    printf '\n'
+    printf 'Python files:         %s\n' "$PYTHON_COUNT"
+    printf 'JSON files:           %s\n' "$JSON_COUNT"
+    printf 'JavaScript files:     %s\n' "$JS_COUNT"
+    printf 'YAML files:           %s\n' "$YAML_COUNT"
+    printf 'Shell files:          %s\n' "$SHELL_COUNT"
+    printf '%s\n' '========================================'
+
+    if (( ERRORS > 0 )); then
+        printf '%s\n' 'RESULT: FAILED - syntax errors detected.'
+        return 1
+    fi
+
+    if (( STRICT == 1 && (WARNINGS > 0 || SKIPPED > 0) )); then
+        printf '%s\n' 'RESULT: FAILED - strict audit has warnings or skipped checks.'
+        return 1
+    fi
+
+    if (( WARNINGS > 0 || SKIPPED > 0 )); then
+        printf '%s\n' 'RESULT: COMPLETED WITH WARNINGS.'
+    else
+        printf '%s\n' 'RESULT: PASSED.'
+    fi
+
+    return 0
+}
+
+parse_arguments() {
+    COMMAND="audit"
+
+    while (($#)); do
+        case "$1" in
+            audit|python|json|javascript|yaml|shell|summary|help)
+                COMMAND="$1"
+                ;;
+            --root)
+                shift
+                if (($# == 0)); then
+                    printf '%s\n' 'ERROR: --root requires a path.' >&2
+                    exit 2
+                fi
+                ROOT="$1"
+                ;;
+            --strict)
+                STRICT=1
+                ;;
+            --quiet)
+                QUIET=1
+                ;;
+            --version)
+                printf '%s\n' "$VERSION"
+                exit 0
+                ;;
+            --help|-h)
+                usage
+                exit 0
+                ;;
+            --fix|--compile|--commit)
+                printf 'ERROR: %s is intentionally disabled in this read-only auditor.\n' "$1" >&2
+                printf '%s\n' 'No files were changed or compiled, and no Git operation was performed.' >&2
+                exit 2
+                ;;
+            *)
+                printf 'ERROR: Unknown option or command: %s\n' "$1" >&2
+                usage >&2
+                exit 2
+                ;;
+        esac
+        shift
+    done
+}
+
+main() {
+    parse_arguments "$@"
+
+    if [[ "$COMMAND" == "help" ]]; then
+        usage
+        return 0
+    fi
+
+    if [[ "$COMMAND" == "summary" ]]; then
+        printf 'MedOrbits Syntax Auditor %s\n' "$VERSION"
+        printf 'Mode: read-only\n'
+        printf 'Automatic repair: disabled\n'
+        printf 'Python compilation: disabled\n'
+        printf 'Git commit: disabled\n'
+        return 0
+    fi
+
+    initialize_root || return 1
+
+    say "Starting MedOrbits syntax audit."
+    say "Repository: $ROOT"
+    say "Mode: read-only"
+
+    discover_files "$COMMAND"
+
+    print_summary
+}
+
+main "$@"

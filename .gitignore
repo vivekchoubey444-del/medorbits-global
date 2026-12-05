@@ -1,48 +1,414 @@
 
-# IDE
+# =============================================================================
+# MedOrbits -- Git Ignore Configuration
+# File: /.gitignore
+# Project: MedOrbits
+# Purpose: Protect source control from secrets, generated files and local data.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 1. IDEs and editors
+# -----------------------------------------------------------------------------
+
 .idea/
 .vscode/
 *.swp
 *.swo
+*.swn
 *~
+.project
+.classpath
+.settings/
+.history/
 
-# Operating system
+
+# -----------------------------------------------------------------------------
+# 2. Operating systems
+# -----------------------------------------------------------------------------
+
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
 
-# Node.js
+
+# -----------------------------------------------------------------------------
+# 3. Node.js dependencies and package-manager artifacts
+# -----------------------------------------------------------------------------
+
 node_modules/
+jspm_packages/
+bower_components/
+
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
 *.tgz
+*.tar.gz
 
-# Keep package-lock.json tracked for reproducible builds
+# Keep lockfiles tracked for reproducible installations.
 !package-lock.json
+!npm-shrinkwrap.json
+!yarn.lock
+!pnpm-lock.yaml
 
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.venv/
-venv/
+# Do not ignore package manifests.
+!package.json
 
-# Environment and secrets
+
+# -----------------------------------------------------------------------------
+# 4. Environment variables and secrets
+# -----------------------------------------------------------------------------
+
 .env
 .env.*
 !.env.example
-*.local
+!.env.*.example
 
-# Build outputs
+*.local
+*.secret
+*.secrets
+
+secrets/
+private/
+credentials/
+certificates/
+
+# Private keys and certificates.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+
+# Cloud and service credentials.
+service-account*.json
+firebase-adminsdk*.json
+google-credentials*.json
+aws-credentials*
+credentials.json
+secrets.json
+
+# Preserve explicitly named safe examples.
+!*.example
+!*.sample
+
+
+# -----------------------------------------------------------------------------
+# 5. Build outputs and generated bundles
+# -----------------------------------------------------------------------------
+
 dist/
 build/
 out/
-coverage/
+release/
+artifacts/
+.tmp/
+temp/
 
-# Temporary files
-*.tmp
-*.log
+*.min.js
+*.min.css
+*.bundle.js
+*.bundle.css
+*.map
+
+# Preserve intentionally maintained source maps if required:
+# Remove the *.map rule above if source maps are committed as project assets.
+
+
+# -----------------------------------------------------------------------------
+# 6. Test, coverage and quality reports
+# -----------------------------------------------------------------------------
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+cypress/videos/
+cypress/screenshots/
+junit.xml
+test-report.xml
+
+.eslintcache
+.stylelintcache
+.prettier-cache
 .cache/
 
-# Framework caches
+
+# -----------------------------------------------------------------------------
+# 7. Python
+# -----------------------------------------------------------------------------
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+*.egg
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.hypothesis/
+
+.venv/
+venv/
+ENV/
+env/
+virtualenv/
+
+.python-version
+
+# Python packaging outputs.
+.Python
+develop-eggs/
+site/
+
+
+# -----------------------------------------------------------------------------
+# 8. Framework and application caches
+# -----------------------------------------------------------------------------
+
 .next/
+.nuxt/
+.output/
 .turbo/
+.svelte-kit/
+.angular/
+.parcel-cache/
+.vite/
+.webpack/
+.cache-loader/
+
+# Serverless and deployment build artifacts.
+.serverless/
+.vercel/
+.netlify/
+
+
+# -----------------------------------------------------------------------------
+# 9. Logs and temporary files
+# -----------------------------------------------------------------------------
+
+*.log
+logs/
+log/
+
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*.swp
+*.swo
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+
+# -----------------------------------------------------------------------------
+# 10. Databases and local data
+# -----------------------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+
+# Database backups and dumps.
+*.sql.bak
+*.dump
+*.backup.sql
+*.dump.sql
+
+# Local database storage.
+data/local/
+database/local/
+storage/local/
+
+# Do not ignore schema, migration or seed source files.
+
+
+# -----------------------------------------------------------------------------
+# 11. Uploads, user-generated data and runtime storage
+# -----------------------------------------------------------------------------
+
+uploads/
+storage/uploads/
+private_uploads/
+user_uploads/
+
+# Preserve explicitly maintained placeholders.
+!uploads/.gitkeep
+!storage/.gitkeep
+
+# Runtime-generated files.
+runtime/
+sessions/
+tmp/
+temp/
+
+
+# -----------------------------------------------------------------------------
+# 12. Application-specific generated files
+# -----------------------------------------------------------------------------
+
+*.pid
+*.seed
+*.pid.lock
+
+.DS_Store?
+*.stackdump
+
+# Local application configuration.
+config.local.*
+settings.local.*
+
+
+# -----------------------------------------------------------------------------
+# 13. Documentation and editor-generated files
+# -----------------------------------------------------------------------------
+
+*.docx~
+*.md~
+*.html~
+*.css~
+*.js~
+
+# Generated documentation output.
+docs/_build/
+docs/.cache/
+site-packages/
+
+
+# -----------------------------------------------------------------------------
+# 14. Docker and container artifacts
+# -----------------------------------------------------------------------------
+
+.docker/
+docker-data/
+docker-volumes/
+*.tar
+
+# Keep Dockerfile, docker-compose.yml and deployment configuration tracked.
+
+
+# -----------------------------------------------------------------------------
+# 15. Infrastructure and cloud tooling
+# -----------------------------------------------------------------------------
+
+.terraform/
+.terraform.lock.hcl.backup
+terraform.tfstate
+terraform.tfstate.*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Terraform variable files may contain secrets.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Pulumi local state.
+.pulumi/
+
+
+# -----------------------------------------------------------------------------
+# 16. Security scanning and local audit output
+# -----------------------------------------------------------------------------
+
+.security-cache/
+.secret-scan-cache/
+.gitleaks-cache/
+.bandit/
+.safety/
+
+# Generated reports only; retain security configuration and source rules.
+security-reports/
+audit-reports/
+
+
+# -----------------------------------------------------------------------------
+# 17. Mobile and PWA development artifacts
+# -----------------------------------------------------------------------------
+
+# Keep actual PWA source assets and manifests tracked.
+# Ignore only generated local browser and test data.
+.lighthouseci/
+.browser-profile/
+.pwa-cache/
+
+
+# -----------------------------------------------------------------------------
+# 18. Local working copies and patch files
+# -----------------------------------------------------------------------------
+
+*.patch.tmp
+*.diff.tmp
+working-copy/
+.local-work/
+.repair-backups/
+.repair-temp/
+
+
+# -----------------------------------------------------------------------------
+# 19. Preserve essential project configuration
+# -----------------------------------------------------------------------------
+
+!.gitignore
+!.gitattributes
+!.editorconfig
+!.npmrc
+!.nvmrc
+!.node-version
+
+!Dockerfile
+!docker-compose.yml
+!render.yaml
+
+!manifest.json
+!service-worker.js
+!pwa-register.js
+
+# Keep source-controlled configuration, schemas, workflows and documentation.
+!.github/
+!config/
+!configs/
+!database/
+!migrations/
+!schemas/
+!scripts/
+!src/
+!server.js
+!README.md
+!LICENSE
+!NOTICE
+!SECURITY.md
+!CODE_OF_CONDUCT.md
+!CONTRIBUTING.md
+
+# =============================================================================
+# End of MedOrbits .gitignore
+# =============================================================================

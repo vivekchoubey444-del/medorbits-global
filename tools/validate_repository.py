@@ -2,10 +2,10 @@
 #!/usr/bin/env python3
 “””
 MedOrbits Repository Health Checker
-===================================
+====================================
 
 File: tools/validate_repository.py
-Version: 2.2.0
+Version: 3.0.0
 
 Python: 3.10+
 Dependencies: Python standard library only
@@ -15,7 +15,8 @@ Exit codes:
     1 = Validation errors found
     2 = Execution/configuration error
 
-Read-only static validation. Never executes application code.
+Read-only static validation.
+Never imports or executes application code.
 “””
 
 from __future__ import annotations
@@ -30,15 +31,16 @@ import sys
 import tokenize
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 
-VERSION = “2.2.0”
+VERSION = “3.0.0”
 
 MAX_SOURCE_FILE_SIZE = 10 * 1024 * 1024
 DEFAULT_MAX_FILES = 20000
+READ_CHUNK_SIZE = 1024 * 1024
 
 IGNORED_DIRS = {
     “.git”,
@@ -96,7 +98,9 @@ class DuplicateJsonKeyError(ValueError):
 # =============================================================================
 
 def lexical_absolute(path: Path | str) -> Path:
-    “””Return an absolute lexical path without resolving symlinks.”””
+    “””
+    Return an absolute lexical path without resolving symlinks.
+    “””
 
     return Path(
         os.path.abspath(
@@ -106,13 +110,16 @@ def lexical_absolute(path: Path | str) -> Path:
 
 
 def contains_symlink(path: Path) -> bool:
-    “””Detect symlinks in existing path components.”””
+    “””
+    Detect symbolic links in existing path components.
+
+    Broken symbolic links are also detected.
+    “””
 
     path = lexical_absolute(path)
     current = Path(path.anchor)
 
     for component in path.parts[1:]:
-
         current = current / component
 
         try:
@@ -145,7 +152,12 @@ def is_inside_root(root: Path, target: Path) -> bool:
 
 
 def safe_path(root: Path, target: Path) -> bool:
-    “””Check containment and reject symbolic-link components.”””
+    “””
+    Check containment and reject symbolic-link components.
+
+    This is a defensive path check. Portable standard-library
+    operations cannot eliminate every filesystem race condition.
+    “””
 
     root = lexical_absolute(root)
     target = lexical_absolute(target)
@@ -223,18 +235,22 @@ def default_repository_root() -> Path:
 # =============================================================================
 
 def parse_args() -> argparse.Namespace:
+    “””Parse and validate command-line arguments.”””
 
     try:
         default_root = default_repository_root()
 
     except ValidationError as exc:
-        print(f”ERROR: {exc}”, file=sys.stderr)
+        print(
+            f”ERROR: {exc}”,
+            file=sys.stderr,
+        )
         raise SystemExit(2) from exc
 
     parser = argparse.ArgumentParser(
         description=(
-            “Validate MedOrbits repository structure, JSON “
-            “and Python syntax.”
+            “Validate MedOrbits repository structure, “
+            “JSON syntax and Python syntax.”
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -249,7 +265,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—strict”,
         action=“store_true”,
-        help=“Treat missing recommended files and incomplete scans as errors.”,
+        help=(
+            “Treat missing recommended files and incomplete “
+            “scans as errors.”
+        ),
     )
 
     parser.add_argument(
@@ -284,7 +303,12 @@ def parse_args() -> argparse.Namespace:
 # =============================================================================
 
 def is_repository_root(root: Path) -> bool:
-    “””Detect valid Git or source-archive repository roots.”””
+    “””
+    Detect valid Git or source-archive repository roots.
+
+    A .git directory, a .git worktree file, or a .github
+    directory is accepted as a repository indicator.
+    “””
 
     indicators = (
         root / “.git”,
@@ -304,7 +328,8 @@ def is_repository_root(root: Path) -> bool:
 
         except OSError as exc:
             raise ValidationError(
-                f”Cannot inspect repository indicator {candidate}: {exc}”
+                f”Cannot inspect repository indicator “
+                f”{candidate}: {exc}”
             ) from exc
 
         if candidate.name == “.git”:
@@ -328,9 +353,11 @@ def read_regular_file(
     max_size: int = MAX_SOURCE_FILE_SIZE,
 ) -> bytes:
     “””
-    Read a regular file with a size limit.
+    Read a regular file with a strict size limit.
 
-    O_NOFOLLOW protects the final component where supported.
+    O_NOFOLLOW protects the final path component on platforms
+    that support it.
+
     Intermediate-component race conditions cannot be completely
     eliminated with portable standard-library path operations.
     “””
@@ -348,7 +375,6 @@ def read_regular_file(
     descriptor: int | None = None
 
     try:
-
         descriptor = os.open(path, flags)
 
         file_stat = os.fstat(descriptor)
@@ -368,12 +394,16 @@ def read_regular_file(
 
         while True:
 
+            remaining = max_size + 1 - total
+
+            if remaining <= 0:
+                raise ValidationError(
+                    “File exceeds configured size limit.”
+                )
+
             chunk = os.read(
                 descriptor,
-                min(
-                    1024 * 1024,
-                    max_size + 1 - total,
-                ),
+                min(READ_CHUNK_SIZE, remaining),
             )
 
             if not chunk:
@@ -404,10 +434,10 @@ def read_regular_file(
 # FILE DISCOVERY
 # =============================================================================
 
-def discover_files(
-    root: Path,
-) -> Iterator[Path]:
-    “””Discover JSON and Python files without following symlinks.”””
+def discover_files(root: Path) -> Iterator[Path]:
+    “””
+    Discover JSON and Python files without following symlinks.
+    “””
 
     if not safe_path(root, root):
         raise ValidationError(
@@ -493,6 +523,7 @@ def discover_files(
 def reject_duplicate_json_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
+    “””Reject duplicate keys instead of silently overwriting them.”””
 
     result: dict[str, Any] = {}
 
@@ -509,7 +540,7 @@ def reject_duplicate_json_keys(
 
 
 def reject_nonstandard_json_constant(value: str) -> None:
-    “””Reject NaN and Infinity.”””
+    “””Reject NaN and Infinity, which are not standard JSON.”””
 
     raise ValueError(
         f”Non-standard JSON constant: {value}”
@@ -520,9 +551,9 @@ def validate_json(
     path: Path,
     root: Path,
 ) -> str | None:
+    “””Validate UTF-8 JSON syntax and duplicate keys.”””
 
     try:
-
         raw = read_regular_file(
             path,
             root,
@@ -542,7 +573,6 @@ def validate_json(
         )
 
     except json.JSONDecodeError as exc:
-
         return (
             f”line {exc.lineno}, “
             f”column {exc.colno}: {exc.msg}”
@@ -552,8 +582,8 @@ def validate_json(
         ValidationError,
         UnicodeError,
         ValueError,
+        RecursionError,
     ) as exc:
-
         return str(exc)
 
     return None
@@ -568,10 +598,13 @@ def validate_python(
     root: Path,
     relative: Path,
 ) -> str | None:
-    “””Validate Python syntax without importing or executing code.”””
+    “””
+    Validate Python syntax without importing or executing code.
+
+    ast.parse constructs an abstract syntax tree only.
+    “””
 
     try:
-
         raw = read_regular_file(
             path,
             root,
@@ -610,9 +643,8 @@ def validate_python(
         UnicodeError,
         ValueError,
         LookupError,
-        SyntaxWarning,
+        RecursionError,
     ) as exc:
-
         return str(exc)
 
     return None
@@ -628,12 +660,13 @@ def check_required_paths(
     errors: list[str],
     warnings: list[str],
 ) -> None:
-    “””Check recommended files and directories.”””
+    “””Check recommended repository files and directories.”””
 
     def report_missing(message: str) -> None:
 
         if strict:
             errors.append(message)
+
         else:
             warnings.append(message)
 
@@ -642,34 +675,27 @@ def check_required_paths(
         target = root / relative
 
         if not safe_path(root, target):
-
             report_missing(
                 f”Missing, invalid, or unsafe file: {relative}”
             )
-
             continue
 
         try:
             mode = target.lstat().st_mode
 
         except FileNotFoundError:
-
             report_missing(
                 f”Recommended file missing: {relative}”
             )
-
             continue
 
         except OSError as exc:
-
             errors.append(
                 f”Cannot inspect {relative}: {exc}”
             )
-
             continue
 
         if not stat.S_ISREG(mode):
-
             report_missing(
                 f”Invalid recommended file: {relative}”
             )
@@ -679,34 +705,27 @@ def check_required_paths(
         target = root / relative
 
         if not safe_path(root, target):
-
             report_missing(
                 f”Missing, invalid, or unsafe directory: {relative}”
             )
-
             continue
 
         try:
             mode = target.lstat().st_mode
 
         except FileNotFoundError:
-
             report_missing(
                 f”Required directory missing: {relative}”
             )
-
             continue
 
         except OSError as exc:
-
             errors.append(
                 f”Cannot inspect directory {relative}: {exc}”
             )
-
             continue
 
         if not stat.S_ISDIR(mode):
-
             report_missing(
                 f”Invalid required directory: {relative}”
             )
@@ -724,8 +743,8 @@ def print_summary(
     checked_python: int,
     errors: list[str],
     warnings: list[str],
-    quiet: bool,
 ) -> None:
+    “””Print the final validation report.”””
 
     print()
     print(“=“ * 64)
@@ -733,7 +752,10 @@ def print_summary(
     print(“=“ * 64)
 
     print(f”Version:              {VERSION}”)
-    print(f”Timestamp:            {datetime.now(UTC).isoformat()}”)
+    print(
+        “Timestamp:            “
+        f”{datetime.now(timezone.utc).isoformat()}”
+    )
     print(f”Repository:           {root}”)
     print(f”Files discovered:     {discovered_files}”)
     print(f”JSON checked:         {checked_json}”)
@@ -753,11 +775,9 @@ def print_summary(
     print(“=“ * 64)
 
     if errors:
-
         print(“[RESULT] FAILED”)
 
     else:
-
         print(“[RESULT] PASSED”)
 
         if warnings:
@@ -781,25 +801,22 @@ def validate_repository(
     quiet: bool,
     max_files: int,
 ) -> int:
+    “””Run read-only repository validation.”””
 
     try:
-
         root = resolve_repository_root(root)
 
         if not is_repository_root(root):
-
             raise ValidationError(
                 “Repository not detected. “
                 “Expected a valid .git or .github entry.”
             )
 
     except ValidationError as exc:
-
         print(
             f”ERROR: {exc}”,
             file=sys.stderr,
         )
-
         return 2
 
     errors: list[str] = []
@@ -819,7 +836,6 @@ def validate_repository(
     )
 
     try:
-
         for path in discover_files(root):
 
             if discovered_files >= max_files:
@@ -832,7 +848,6 @@ def validate_repository(
             suffix = path.suffix.lower()
 
             if not quiet:
-
                 print(
                     f”[CHECK] {relative.as_posix()}”
                 )
@@ -847,9 +862,9 @@ def validate_repository(
                 )
 
                 if problem:
-
                     errors.append(
-                        f”Invalid JSON: {relative.as_posix()}: {problem}”
+                        f”Invalid JSON: “
+                        f”{relative.as_posix()}: {problem}”
                     )
 
             elif suffix == “.py”:
@@ -863,18 +878,16 @@ def validate_repository(
                 )
 
                 if problem:
-
                     errors.append(
-                        f”Invalid Python: {relative.as_posix()}: {problem}”
+                        f”Invalid Python: “
+                        f”{relative.as_posix()}: {problem}”
                     )
 
     except ValidationError as exc:
-
         print(
             f”ERROR: Repository scan incomplete: {exc}”,
             file=sys.stderr,
         )
-
         return 2
 
     if truncated:
@@ -898,7 +911,6 @@ def validate_repository(
         checked_python=checked_python,
         errors=errors,
         warnings=warnings,
-        quiet=quiet,
     )
 
     return 1 if errors else 0
@@ -909,6 +921,7 @@ def validate_repository(
 # =============================================================================
 
 def main() -> int:
+    “””Command-line entry point.”””
 
     args = parse_args()
 

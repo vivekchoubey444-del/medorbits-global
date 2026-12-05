@@ -1,195 +1,790 @@
-// MedOrbits Main Server File
 
-require('dotenv').config();
-const express = require('express');
-const compression = require('compression');
-const path = require('path');
-const helmet = require('./modules/security/helmet');
-const cors = require('./modules/security/cors');
-const rateLimiter = require('./modules/security/rateLimiter');
-const database = require('./config/database');
-const config = require('./config/environment');
-const logger = require('./config/logger');
-const emailService = require('./modules/email/service');
-const { 
-  errorHandler, 
-  asyncHandler, 
-  notFoundHandler 
-} = require('./modules/error/handler');
-const {
-  requestLogger,
-  responseFormatter,
-  sanitizeRequest,
-  requestIdTracker,
-  apiVersion,
-} = require('./modules/middleware/api');
+/**
+ * ============================================================
+ * MEDORBITS -- MAIN APPLICATION SERVER
+ * File: /server.js
+ * Version: 3.0.4
+ *
+ * Runtime:
+ *   Node.js >= 22
+ *   npm >= 10.8
+ *   package.json: "type": "module"
+ *
+ * Start:
+ *   node server.js
+ *
+ * Safety:
+ *   - No automatic dependency installation.
+ *   - No automatic database migrations.
+ *   - No automatic deployment.
+ *   - Required route failures stop startup.
+ *   - Optional route failures are logged.
+ *   - Graceful shutdown on SIGINT and SIGTERM.
+ * ============================================================
+ */
 
-// Initialize Express app
+import 'dotenv/config';
+
+import express from 'express';
+import compression from 'compression';
+
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import fs from 'node:fs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const ROOT_DIR = __dirname;
+
+// ============================================================
+// 1. APPLICATION INITIALIZATION
+// ============================================================
+
 const app = express();
 
-// Trust proxy
-app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
-// Security middleware
-app.use(helmet);
-app.use(cors);
-app.use(compression());
+// ============================================================
+// 2. LOCAL MODULE LOADER
+// ============================================================
 
-// Rate limit API calls only. Pages, styles, scripts and images are not
-// throttled: one page view fetches dozens of files and must never be blocked.
-app.use('/api', rateLimiter.middleware());
+/**
+ * Import a local JavaScript module.
+ *
+ * This loader supports ESM modules and normalizes default exports.
+ * Local .js modules must follow the package.json module type.
+ */
+async function loadLocalModule(modulePath) {
+    const absolutePath = path.resolve(ROOT_DIR, modulePath);
 
-// Body parser middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
+    if (!absolutePath.startsWith(`${ROOT_DIR}${path.sep}`)) {
+        throw new Error(`Module path is outside the repository: ${modulePath}`);
+    }
 
-// API middleware
-app.use(requestIdTracker);
-app.use(requestLogger);
-app.use(responseFormatter);
-app.use(sanitizeRequest);
-app.use(apiVersion('v1'));
+    if (!fs.existsSync(absolutePath)) {
+        throw new Error(`Module does not exist: ${modulePath}`);
+    }
 
-// Static files. HTML is always revalidated so updates appear immediately;
-// styles, scripts, images and documents are cached for an hour and
-// revalidated cheaply with ETags afterwards.
+    return import(pathToFileURL(absolutePath).href);
+}
+
+/**
+ * Retrieve a named export or a property from the default export.
+ */
+function getExport(moduleNamespace, exportName) {
+    if (
+        moduleNamespace &&
+        Object.prototype.hasOwnProperty.call(moduleNamespace, exportName)
+    ) {
+        return moduleNamespace[exportName];
+    }
+
+    const defaultExport = moduleNamespace?.default;
+
+    if (
+        defaultExport &&
+        Object.prototype.hasOwnProperty.call(defaultExport, exportName)
+    ) {
+        return defaultExport[exportName];
+    }
+
+    return undefined;
+}
+
+/**
+ * Resolve a module's primary export.
+ */
+function getDefaultExport(moduleNamespace) {
+    if (moduleNamespace?.default !== undefined) {
+        return moduleNamespace.default;
+    }
+
+    return moduleNamespace;
+}
+
+/**
+ * Validate Express middleware.
+ */
+function requireMiddleware(value, name) {
+    if (typeof value !== 'function') {
+        throw new TypeError(`${name} must export an Express middleware function`);
+    }
+
+    return value;
+}
+
+// ============================================================
+// 3. REQUIRED MODULES
+// ============================================================
+
+let database;
+let config;
+let logger;
+let emailService;
+
+let errorHandler;
+let notFoundHandler;
+
+async function loadRequiredModules() {
+    const [
+        helmetModule,
+        corsModule,
+        rateLimiterModule,
+        databaseModule,
+        configModule,
+        loggerModule,
+        emailModule,
+        errorModule,
+        apiMiddlewareModule
+    ] = await Promise.all([
+        loadLocalModule('modules/security/helmet.js'),
+        loadLocalModule('modules/security/cors.js'),
+        loadLocalModule('modules/security/rateLimiter.js'),
+        loadLocalModule('config/database.js'),
+        loadLocalModule('config/environment.js'),
+        loadLocalModule('config/logger.js'),
+        loadLocalModule('modules/email/service.js'),
+        loadLocalModule('modules/error/handler.js'),
+        loadLocalModule('modules/middleware/api.js')
+    ]);
+
+    database = getDefaultExport(databaseModule);
+    config = getDefaultExport(configModule);
+    logger = getDefaultExport(loggerModule);
+    emailService = getDefaultExport(emailModule);
+
+    const helmet = getDefaultExport(helmetModule);
+    const cors = getDefaultExport(corsModule);
+    const rateLimiter = getDefaultExport(rateLimiterModule);
+
+    errorHandler = getExport(errorModule, 'errorHandler');
+    notFoundHandler = getExport(errorModule, 'notFoundHandler');
+
+    const requestIdTracker = getExport(
+        apiMiddlewareModule,
+        'requestIdTracker'
+    );
+
+    const requestLogger = getExport(
+        apiMiddlewareModule,
+        'requestLogger'
+    );
+
+    const responseFormatter = getExport(
+        apiMiddlewareModule,
+        'responseFormatter'
+    );
+
+    const sanitizeRequest = getExport(
+        apiMiddlewareModule,
+        'sanitizeRequest'
+    );
+
+    const apiVersion = getExport(
+        apiMiddlewareModule,
+        'apiVersion'
+    );
+
+    const modules = {
+        helmet,
+        cors,
+        rateLimiter,
+        requestIdTracker,
+        requestLogger,
+        responseFormatter,
+        sanitizeRequest,
+        errorHandler,
+        notFoundHandler
+    };
+
+    for (const [name, value] of Object.entries(modules)) {
+        if (typeof value !== 'function' && name !== 'rateLimiter') {
+            throw new TypeError(`Required module export is invalid: ${name}`);
+        }
+    }
+
+    if (typeof rateLimiter?.middleware !== 'function') {
+        throw new TypeError(
+            'rateLimiter must provide a middleware() function'
+        );
+    }
+
+    if (typeof apiVersion !== 'function') {
+        throw new TypeError('apiVersion must be a function');
+    }
+
+    if (typeof database?.connect !== 'function') {
+        throw new TypeError('database.connect() is required');
+    }
+
+    if (typeof database?.disconnect !== 'function') {
+        throw new TypeError('database.disconnect() is required');
+    }
+
+    if (typeof database?.getStatus !== 'function') {
+        throw new TypeError('database.getStatus() is required');
+    }
+
+    if (typeof emailService?.initialize !== 'function') {
+        throw new TypeError('emailService.initialize() is required');
+    }
+
+    if (typeof logger?.info !== 'function' ||
+        typeof logger?.warn !== 'function' ||
+        typeof logger?.error !== 'function') {
+        throw new TypeError('Logger must provide info(), warn(), and error()');
+    }
+
+    return {
+        helmet,
+        cors,
+        rateLimiter,
+        requestIdTracker,
+        requestLogger,
+        responseFormatter,
+        sanitizeRequest,
+        apiVersion
+    };
+}
+
+// ============================================================
+// 4. CONFIGURATION VALIDATION
+// ============================================================
+
+function getPort() {
+    const rawPort = config.PORT ?? process.env.PORT ?? 3000;
+    const port = Number(rawPort);
+
+    if (
+        !Number.isInteger(port) ||
+        port < 1 ||
+        port > 65535
+    ) {
+        throw new Error('Invalid PORT configuration');
+    }
+
+    return port;
+}
+
+function getTrustProxy() {
+    return config.TRUST_PROXY ?? 1;
+}
+
+// ============================================================
+// 5. STATIC FILE HELPERS
+// ============================================================
+
 const staticOptions = {
     maxAge: '1h',
     etag: true,
+    fallthrough: true,
+
     setHeaders(res, filePath) {
-        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+        if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+        }
     }
 };
-const serveStatic = (directory) => express.static(path.join(__dirname, directory), staticOptions);
 
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } });
-});
-app.get('/index.html', (req, res) => {
-    res.sendFile(path.join(__dirname, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } });
-});
+function serveStatic(directory) {
+    const absoluteDirectory = path.resolve(ROOT_DIR, directory);
 
-app.use(serveStatic('public'));
-app.use('/assets', serveStatic('assets'));
-app.use('/pages', serveStatic('pages'));
-app.use('/data', serveStatic('data'));
-app.use('/api', require('./routes/chat'));
-app.use('/api', require('./routes/documents'));
-app.use('/education', serveStatic('education'));
-app.use('/career', serveStatic('career'));
-app.use('/account', serveStatic('account'));
-app.use('/support', serveStatic('support'));
-app.use('/legal', serveStatic('legal'));
-app.use('/official-documents', serveStatic('official-documents'));
-app.use('/api', require('./routes/enquiry'));
+    if (!absoluteDirectory.startsWith(`${ROOT_DIR}${path.sep}`)) {
+        throw new Error(`Invalid static directory: ${directory}`);
+    }
 
-// Health check endpoint
-app.get('/health', (req, res) => {
-    const dbStatus = database.getStatus();
-    res.json({
-        status: 'ok',
-        timestamp: new Date().toISOString(),
-        database: dbStatus
+    return express.static(absoluteDirectory, staticOptions);
+}
+
+function sendHtmlFile(res, filename) {
+    const absolutePath = path.resolve(ROOT_DIR, filename);
+
+    if (!absolutePath.startsWith(`${ROOT_DIR}${path.sep}`)) {
+        return res.status(400).json({
+            error: 'Invalid file path'
+        });
+    }
+
+    return res.sendFile(
+        absolutePath,
+        {
+            headers: {
+                'Cache-Control': 'no-cache'
+            }
+        },
+        (error) => {
+            if (error && !res.headersSent) {
+                res.status(error.statusCode || 404).json({
+                    error: 'Page not found'
+                });
+            }
+        }
+    );
+}
+
+// ============================================================
+// 6. CORE MIDDLEWARE
+// ============================================================
+
+function configureMiddleware(modules) {
+    app.set('trust proxy', getTrustProxy());
+
+    app.use(requireMiddleware(modules.helmet, 'helmet'));
+    app.use(requireMiddleware(modules.cors, 'cors'));
+
+    app.use(compression());
+
+    // API-only rate limiting.
+    // Static assets are not throttled by the API limiter.
+    app.use(
+        '/api',
+        modules.rateLimiter.middleware()
+    );
+
+    app.use(express.json({
+        limit: '10mb',
+        strict: true
+    }));
+
+    app.use(express.urlencoded({
+        limit: '10mb',
+        extended: true,
+        parameterLimit: 1000
+    }));
+
+    app.use(requireMiddleware(
+        modules.requestIdTracker,
+        'requestIdTracker'
+    ));
+
+    app.use(requireMiddleware(
+        modules.requestLogger,
+        'requestLogger'
+    ));
+
+    app.use(requireMiddleware(
+        modules.responseFormatter,
+        'responseFormatter'
+    ));
+
+    app.use(requireMiddleware(
+        modules.sanitizeRequest,
+        'sanitizeRequest'
+    ));
+
+    app.use(
+        requireMiddleware(
+            modules.apiVersion('v1'),
+            'apiVersion'
+        )
+    );
+}
+
+// ============================================================
+// 7. REQUIRED API ROUTES
+// ============================================================
+
+async function mountRequiredRoute(routePath, modulePath) {
+    const routeModule = await loadLocalModule(modulePath);
+    const router = getDefaultExport(routeModule);
+
+    if (typeof router !== 'function') {
+        throw new TypeError(
+            `Route module must export an Express router: ${modulePath}`
+        );
+    }
+
+    app.use(routePath, router);
+
+    logger.info('Required API route mounted', {
+        route: routePath,
+        module: modulePath
     });
-});
+}
 
-// API Routes
-function mountOptionalRoute(routePath, modulePath) {
+// ============================================================
+// 8. OPTIONAL API ROUTES
+// ============================================================
+
+async function mountOptionalRoute(routePath, modulePath) {
     try {
-        app.use(routePath, require(modulePath));
+        const routeModule = await loadLocalModule(modulePath);
+        const router = getDefaultExport(routeModule);
+
+        if (typeof router !== 'function') {
+            throw new TypeError(
+                `Module does not provide a valid Express router: ${modulePath}`
+            );
+        }
+
+        app.use(routePath, router);
+
+        logger.info('Optional API route mounted', {
+            route: routePath,
+            module: modulePath
+        });
+
+        return true;
     } catch (error) {
-        logger.warn(`Optional API route unavailable: ${routePath}`, {
+        logger.warn('Optional API route unavailable', {
+            route: routePath,
+            module: modulePath,
             error: error.message
         });
+
+        return false;
     }
 }
 
-mountOptionalRoute('/api/auth', './modules/auth/routes');
-mountOptionalRoute('/api/payments', './modules/payment/routes');
-mountOptionalRoute('/api/subscriptions', './modules/subscription/routes');
-mountOptionalRoute('/api/cart', './modules/cart/routes');
-mountOptionalRoute('/api/wishlist', './modules/wishlist/routes');
-mountOptionalRoute('/api/referral', './modules/referral/routes');
-mountOptionalRoute('/api/notifications', './modules/notifications/routes');
+// ============================================================
+// 9. STATIC CONTENT AND FRONTEND ROUTES
+// ============================================================
 
-// Frontend routes
-app.get('/pages/:page', (req, res) => {
-    const pageName = req.params.page.replace(/\.\./, '').replace(/\//g, '');
-    const filePath = path.join(__dirname, 'pages', pageName + '.html');
-    res.sendFile(filePath, (err) => {
-        if (err) {
-            res.status(404).json({ error: 'Page not found' });
-        }
+function configureStaticRoutes() {
+    app.get('/', (req, res) => {
+        sendHtmlFile(res, 'index.html');
     });
-});
 
-const rootHtmlPages = new Set([
-    'index.html',
-    'notifications.html',
-    'official-document.html',
-    'offline.html'
-]);
+    app.get('/index.html', (req, res) => {
+        sendHtmlFile(res, 'index.html');
+    });
 
-app.get('/:page.html', (req, res) => {
-    const pageName = `${req.params.page}.html`;
-    if (!rootHtmlPages.has(pageName)) {
-        return res.status(404).json({ error: 'Page not found' });
-    }
-    res.sendFile(path.join(__dirname, pageName));
-});
+    app.use(serveStatic('public'));
 
-// 404 handler
-app.use(notFoundHandler);
+    app.use('/assets', serveStatic('assets'));
+    app.use('/pages', serveStatic('pages'));
+    app.use('/data', serveStatic('data'));
 
-// Error handling middleware (must be last)
-app.use(errorHandler);
+    app.use('/education', serveStatic('education'));
+    app.use('/career', serveStatic('career'));
+    app.use('/account', serveStatic('account'));
+    app.use('/support', serveStatic('support'));
+    app.use('/legal', serveStatic('legal'));
 
-// Database connection and server start
-async function start() {
-    try {
-        // Database and external services are optional in static deployment mode.
-        try {
-            await database.connect();
-            logger.info('Database connected');
-        } catch (databaseError) {
-            logger.warn('Database unavailable; continuing in static/API mode', {
-                error: databaseError.message
+    app.use(
+        '/official-documents',
+        serveStatic('official-documents')
+    );
+
+    app.get('/pages/:page', (req, res) => {
+        const pageName = req.params.page;
+
+        // Restrict page names to a safe filename pattern.
+        if (!/^[a-zA-Z0-9_-]{1,100}$/.test(pageName)) {
+            return res.status(400).json({
+                error: 'Invalid page name'
             });
         }
 
-        // Initialize email service
-        await emailService.initialize();
+        const pagesDirectory = path.resolve(ROOT_DIR, 'pages');
+        const filePath = path.resolve(
+            pagesDirectory,
+            `${pageName}.html`
+        );
 
-        // Start server
-        const PORT = config.PORT;
-        const server = app.listen(PORT, () => {
-            logger.info(`Server running on port ${PORT}`, { 
-                env: config.NODE_ENV,
-                url: config.API_URL
+        if (!filePath.startsWith(`${pagesDirectory}${path.sep}`)) {
+            return res.status(400).json({
+                error: 'Invalid page path'
             });
+        }
+
+        if (!fs.existsSync(filePath)) {
+            return res.status(404).json({
+                error: 'Page not found'
+            });
+        }
+
+        return res.sendFile(filePath, {
+            headers: {
+                'Cache-Control': 'no-cache'
+            }
+        });
+    });
+
+    const rootHtmlPages = new Set([
+        'index.html',
+        'notifications.html',
+        'official-document.html',
+        'offline.html'
+    ]);
+
+    app.get('/:page.html', (req, res) => {
+        const filename = `${req.params.page}.html`;
+
+        if (!rootHtmlPages.has(filename)) {
+            return res.status(404).json({
+                error: 'Page not found'
+            });
+        }
+
+        return sendHtmlFile(res, filename);
+    });
+}
+
+// ============================================================
+// 10. HEALTH CHECK
+// ============================================================
+
+function configureHealthRoute() {
+    app.get('/health', (req, res) => {
+        let databaseStatus = {
+            status: 'unknown',
+            connected: false
+        };
+
+        try {
+            const result = database.getStatus();
+
+            if (typeof result === 'string') {
+                databaseStatus.status = result;
+                databaseStatus.connected =
+                    result.toLowerCase() === 'connected';
+            } else if (result && typeof result === 'object') {
+                databaseStatus.status =
+                    typeof result.status === 'string'
+                        ? result.status
+                        : 'unknown';
+
+                databaseStatus.connected =
+                    typeof result.connected === 'boolean'
+                        ? result.connected
+                        : databaseStatus.status.toLowerCase() === 'connected';
+            }
+        } catch {
+            databaseStatus.status = 'unavailable';
+        }
+
+        res.status(200).json({
+            status: 'ok',
+            timestamp: new Date().toISOString(),
+            database: databaseStatus
+        });
+    });
+}
+
+// ============================================================
+// 11. ERROR HANDLING
+// ============================================================
+
+function configureErrorHandling() {
+    app.use(
+        requireMiddleware(notFoundHandler, 'notFoundHandler')
+    );
+
+    app.use(
+        requireMiddleware(errorHandler, 'errorHandler')
+    );
+}
+
+// ============================================================
+// 12. SERVER STATE
+// ============================================================
+
+let server = null;
+let shutdownStarted = false;
+
+function closeHttpServer() {
+    if (!server) {
+        return Promise.resolve();
+    }
+
+    return new Promise((resolve, reject) => {
+        server.close((error) => {
+            if (error) {
+                reject(error);
+            } else {
+                resolve();
+            }
         });
 
-        // Store server instance for graceful shutdown
-        global.server = server;
+        if (typeof server.closeIdleConnections === 'function') {
+            server.closeIdleConnections();
+        }
+    });
+}
+
+// ============================================================
+// 13. GRACEFUL SHUTDOWN
+// ============================================================
+
+async function shutdown(signal) {
+    if (shutdownStarted) {
+        return;
+    }
+
+    shutdownStarted = true;
+
+    logger.info('Graceful shutdown started', {
+        signal
+    });
+
+    try {
+        await closeHttpServer();
+
+        logger.info('HTTP server closed');
+
     } catch (error) {
-        logger.error('Failed to start server', { error: error.message });
+        logger.error('HTTP server shutdown error', {
+            error: error.message
+        });
+
+        process.exitCode = 1;
+    }
+
+    try {
+        await database.disconnect();
+
+        logger.info('Database disconnected');
+
+    } catch (error) {
+        logger.error('Database shutdown error', {
+            error: error.message
+        });
+
+        process.exitCode = 1;
+    }
+
+    logger.info('Graceful shutdown completed');
+}
+
+process.once('SIGINT', () => {
+    void shutdown('SIGINT');
+});
+
+process.once('SIGTERM', () => {
+    void shutdown('SIGTERM');
+});
+
+// ============================================================
+// 14. APPLICATION STARTUP
+// ============================================================
+
+async function start() {
+    try {
+        logger?.info?.('MedOrbits server initialization started');
+
+        const modules = await loadRequiredModules();
+
+        configureMiddleware(modules);
+
+        configureStaticRoutes();
+
+        // Required routes: failure stops application startup.
+        await mountRequiredRoute(
+            '/api',
+            'routes/chat.js'
+        );
+
+        await mountRequiredRoute(
+            '/api',
+            'routes/documents.js'
+        );
+
+        await mountRequiredRoute(
+            '/api',
+            'routes/enquiry.js'
+        );
+
+        // Optional API routes.
+        const optionalRoutes = [
+            ['/api/auth', 'modules/auth/routes.js'],
+            ['/api/payments', 'modules/payment/routes.js'],
+            ['/api/subscriptions', 'modules/subscription/routes.js'],
+            ['/api/cart', 'modules/cart/routes.js'],
+            ['/api/wishlist', 'modules/wishlist/routes.js'],
+            ['/api/referral', 'modules/referral/routes.js'],
+            ['/api/notifications', 'modules/notifications/routes.js']
+        ];
+
+        for (const [routePath, modulePath] of optionalRoutes) {
+            await mountOptionalRoute(routePath, modulePath);
+        }
+
+        configureHealthRoute();
+
+        configureErrorHandling();
+
+        // Database connection is allowed to fail in static/API mode.
+        try {
+            await database.connect();
+
+            logger.info('Database connected');
+        } catch (error) {
+            logger.warn(
+                'Database unavailable; continuing in limited mode',
+                {
+                    error: error.message
+                }
+            );
+        }
+
+        // Email is optional at startup.
+        try {
+            await emailService.initialize();
+
+            logger.info('Email service initialized');
+        } catch (error) {
+            logger.warn('Email service unavailable', {
+                error: error.message
+            });
+        }
+
+        const PORT = getPort();
+
+        await new Promise((resolve, reject) => {
+            const httpServer = app.listen(PORT);
+
+            httpServer.once('listening', () => {
+                server = httpServer;
+                resolve();
+            });
+
+            httpServer.once('error', reject);
+        });
+
+        logger.info('MedOrbits server started', {
+            port: PORT,
+            env: config.NODE_ENV || 'development',
+            url: config.API_URL || `http://localhost:${PORT}`
+        });
+
+        return server;
+
+    } catch (error) {
+        logger?.error?.('MedOrbits startup failed', {
+            error: error.message
+        });
+
+        try {
+            await database?.disconnect?.();
+        } catch (disconnectError) {
+            logger?.error?.('Database cleanup failed', {
+                error: disconnectError.message
+            });
+        }
+
         throw error;
     }
 }
 
-// Graceful shutdown
-process.on('SIGINT', async () => {
-    logger.info('Shutting down gracefully...');
-    await database.disconnect();
-    process.exit(0);
-});
+// ============================================================
+// 15. EXPORTS AND DIRECT EXECUTION
+// ============================================================
 
-process.on('SIGTERM', async () => {
-    logger.info('Shutting down gracefully...');
-    await database.disconnect();
-    process.exit(0);
-});
+export { app, start, shutdown };
 
-start();
+export default app;
 
-module.exports = app;
+// Start only when executed directly:
+// node server.js
+const isDirectExecution =
+    process.argv[1] &&
+    pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+
+if (isDirectExecution) {
+    start().catch((error) => {
+        console.error('[FATAL] MedOrbits startup failed:', error.message);
+        process.exitCode = 1;
+    });
+}

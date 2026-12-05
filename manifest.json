@@ -1,9 +1,9 @@
 
 {
   "id": "/",
-  "name": "MedOrbits",
+  "name": "MedOrbits -- Medical Education & Career Guidance",
   "short_name": "MedOrbits",
-  "description": "MedOrbits education, medical admissions, career guidance and consultancy services.",
+  "description": "Explore medical education, college admissions, courses, scholarships, career guidance and recruitment services with MedOrbits.",
   "lang": "en-IN",
   "dir": "ltr",
   "start_url": "/?source=pwa",
@@ -11,16 +11,18 @@
   "display": "standalone",
   "display_override": [
     "standalone",
-    "minimal-ui"
+    "minimal-ui",
+    "browser"
   ],
   "orientation": "portrait-primary",
-  "background_color": "#041321",
-  "theme_color": "#041321",
-  "prefer_related_applications": false,
+  "background_color": "#17243A",
+  "theme_color": "#173B67",
   "categories": [
     "education",
+    "medical",
     "productivity"
   ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/assets/pwa/icon-192.png",
@@ -39,6 +41,47 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Explore Courses",
+      "short_name": "Courses",
+      "description": "Explore available courses and admission pathways.",
+      "url": "/courses.html",
+      "icons": [
+        {
+          "src": "/assets/pwa/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Find Colleges",
+      "short_name": "Colleges",
+      "description": "Explore colleges and universities.",
+      "url": "/colleges.html",
+      "icons": [
+        {
+          "src": "/assets/pwa/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Request Guidance",
+      "short_name": "Guidance",
+      "description": "Request admission and career guidance.",
+      "url": "/request-guidance.html",
+      "icons": [
+        {
+          "src": "/assets/pwa/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

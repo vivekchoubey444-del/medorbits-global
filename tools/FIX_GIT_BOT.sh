@@ -1,93 +1,142 @@
 
 #!/usr/bin/env bash
 # ==============================================================================
-# MedOrbits -- Git Bot Identity Fix
-# File: tools/FIX-GIT-BOT.sh
-# Version: 1.1.0
+# MEDORBITS -- GIT BOT IDENTITY CONFIGURATION
+#
+# File: tools/FIX_GIT_BOT.sh
+# Version: 2.0.0
 #
 # Purpose:
-#   Configure the local Git author identity for the MedOrbits repository.
+#   Configure repository-local Git author identity for MedOrbits.
 #
 # Usage:
-#   bash tools/FIX-GIT-BOT.sh
-#   bash tools/FIX-GIT-BOT.sh --dry-run
-#   GIT_BOT_EMAIL=verified-email@example.com bash tools/FIX-GIT-BOT.sh
+#   bash tools/FIX_GIT_BOT.sh
+#   bash tools/FIX_GIT_BOT.sh --dry-run
+#   bash tools/FIX_GIT_BOT.sh --check
+#   GIT_BOT_EMAIL=verified-email@example.com bash tools/FIX_GIT_BOT.sh
 #
 # Options:
-#   --dry-run       Preview changes without modifying Git configuration.
+#   --dry-run       Preview configuration changes.
+#   --check         Inspect local Git identity without modifying it.
 #   --help, -h      Display help.
+#   --version       Display version.
+#
+# Environment:
+#   GIT_BOT_EMAIL   Optional verified email address.
 #
 # Safety:
 #   - Changes repository-local Git identity only.
-#   - Never prints remote URLs or credentials.
-#   - Does not rewrite existing commits.
+#   - Never changes global or system Git configuration.
+#   - Preserves existing email unless explicitly supplied.
+#   - Never prints email addresses or remote URLs.
+#   - Does not rewrite commits or modify Git history.
 #   - Does not create commits or push changes.
 #   - Does not modify branches or remotes.
-#   - Preserves existing email unless explicitly supplied.
+#   - Does not create persistent logs containing identity information.
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
 
-readonly VERSION="1.1.0"
-readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-readonly ROOT_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
-
-readonly LOG_DIR="${ROOT_DIR}/logs"
-readonly LOG_FILE="${LOG_DIR}/fix-git-bot.log"
-
+readonly VERSION="2.0.0"
+readonly SCRIPT_NAME="FIX_GIT_BOT.sh"
 readonly BOT_NAME="MedOrbits Bot"
 
+SCRIPT_DIR=""
+ROOT_DIR=""
+
 BOT_EMAIL="${GIT_BOT_EMAIL:-}"
-DRY_RUN=0
+MODE="apply"
 
-usage() {
-    cat <<'HELP'
-MedOrbits Git Bot Identity Fix v1.1.0
+# ------------------------------------------------------------------------------
+# Output
+# ------------------------------------------------------------------------------
 
-Usage:
-  bash tools/FIX-GIT-BOT.sh [options]
+info() {
+    printf '[GIT-BOT] [INFO] %s\n' "$*"
+}
 
-Options:
-  --dry-run       Preview changes without modifying Git configuration.
-  --help, -h      Display this help.
+success() {
+    printf '[GIT-BOT] [PASS] %s\n' "$*"
+}
 
-Configure a verified GitHub email:
-
-  GIT_BOT_EMAIL=your-verified-email@example.com \
-    bash tools/FIX-GIT-BOT.sh
-
-The script changes only the current repository's local Git identity.
-It does not change existing commits or push anything.
-HELP
+warn() {
+    printf '[GIT-BOT] [WARN] %s\n' "$*" >&2
 }
 
 fail() {
-    printf '[GIT-BOT] ERROR: %s\n' "$*" >&2
+    printf '[GIT-BOT] [ERROR] %s\n' "$*" >&2
     exit 1
 }
 
-log() {
-    local message
-    message="[$(date -Is 2>/dev/null || date)] $*"
+usage() {
+    cat <<'HELP'
+MedOrbits Git Bot Identity Configuration v2.0.0
 
-    printf '%s\n' "$message"
+Usage:
+  bash tools/FIX_GIT_BOT.sh [options]
 
-    if [[ -n "${LOG_FILE:-}" ]]; then
-        printf '%s\n' "$message" >> "$LOG_FILE" ||
-            printf '[GIT-BOT] WARNING: Unable to write log.\n' >&2
-    fi
+Options:
+  --dry-run       Preview changes without modifying Git configuration.
+  --check         Inspect local Git identity without modifying it.
+  --help, -h      Display help.
+  --version       Display version.
+
+Optional environment variable:
+
+  GIT_BOT_EMAIL=your-verified-email@example.com
+
+Examples:
+
+  bash tools/FIX_GIT_BOT.sh
+
+  bash tools/FIX_GIT_BOT.sh --dry-run
+
+  bash tools/FIX_GIT_BOT.sh --check
+
+  GIT_BOT_EMAIL=your-verified-email@example.com \
+    bash tools/FIX_GIT_BOT.sh
+
+Configuration behavior:
+
+  - Local Git user.name is set to "MedOrbits Bot".
+  - Existing local user.email is preserved by default.
+  - user.email is updated only when GIT_BOT_EMAIL is supplied.
+  - Global and system Git settings are not modified.
+
+Security:
+
+  - Email addresses are never printed.
+  - Remote URLs are never printed.
+  - Existing commits are never rewritten.
+  - No commit, push, branch, or remote operation is performed.
+HELP
 }
+
+# ------------------------------------------------------------------------------
+# Arguments
+# ------------------------------------------------------------------------------
 
 parse_args() {
     while (($#)); do
         case "$1" in
             --dry-run)
-                DRY_RUN=1
+                [[ "$MODE" == "apply" ]] ||
+                    fail "Only one operating mode may be selected."
+                MODE="dry-run"
+                ;;
+            --check)
+                [[ "$MODE" == "apply" ]] ||
+                    fail "Only one operating mode may be selected."
+                MODE="check"
                 ;;
             --help|-h)
                 usage
+                exit 0
+                ;;
+            --version)
+                printf '%s %s\n' "$SCRIPT_NAME" "$VERSION"
                 exit 0
                 ;;
             *)
@@ -98,153 +147,289 @@ parse_args() {
     done
 }
 
-validate_email() {
-    local email="$1"
+# ------------------------------------------------------------------------------
+# Repository resolution
+# ------------------------------------------------------------------------------
 
-    [[ -n "$email" ]] ||
-        fail "Git bot email cannot be empty."
+resolve_repository() {
+    local script_path
+    local git_root
 
-    [[ "$email" != *$'\n'* && "$email" != *$'\r'* ]] ||
-        fail "Email must not contain newline characters."
+    script_path="${BASH_SOURCE[0]}"
 
-    [[ "$email" != *[[:space:]]* ]] ||
-        fail "Email must not contain whitespace."
+    [[ -f "$script_path" && ! -L "$script_path" ]] ||
+        fail "Script must be a regular, non-symlink file."
 
-    [[ "$email" =~ ^[^@]+@[^@]+\.[^@]+$ ]] ||
-        fail "GIT_BOT_EMAIL does not look like a valid email address."
-}
+    SCRIPT_DIR="$(
+        cd -- "$(dirname -- "$script_path")" &&
+        pwd -P
+    )" || fail "Cannot resolve script directory."
 
-initialize_logging() {
-    [[ ! -L "$LOG_DIR" ]] ||
-        fail "Refusing symbolic-link log directory."
+    ROOT_DIR="$(
+        cd -- "${SCRIPT_DIR}/.." &&
+        pwd -P
+    )" || fail "Cannot resolve repository root."
 
-    [[ ! -e "$LOG_DIR" || -d "$LOG_DIR" ]] ||
-        fail "Log directory path is not a directory."
-
-    mkdir -p -- "$LOG_DIR"
-
-    [[ ! -L "$LOG_FILE" ]] ||
-        fail "Refusing symbolic-link log file."
-
-    [[ ! -e "$LOG_FILE" || -f "$LOG_FILE" ]] ||
-        fail "Log destination is not a regular file."
-
-    : >> "$LOG_FILE" ||
-        fail "Cannot write to log file."
-
-    chmod 600 "$LOG_FILE" ||
-        fail "Cannot secure log file."
-}
-
-main() {
-    parse_args "$@"
+    [[ -d "$ROOT_DIR" && ! -L "$ROOT_DIR" ]] ||
+        fail "Repository root is not a safe directory."
 
     command -v git >/dev/null 2>&1 ||
         fail "Git is not installed."
 
-    cd -- "$ROOT_DIR" ||
-        fail "Cannot access repository root."
+    git -C "$ROOT_DIR" rev-parse --show-toplevel >/dev/null 2>&1 ||
+        fail "The script directory is not inside a Git repository."
 
-    git rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
-        fail "This directory is not a Git repository."
+    git_root="$(git -C "$ROOT_DIR" rev-parse --show-toplevel)" ||
+        fail "Cannot determine Git repository root."
+
+    git_root="$(cd -- "$git_root" && pwd -P)" ||
+        fail "Cannot resolve Git repository root."
+
+    [[ "$git_root" == "$ROOT_DIR" ]] ||
+        fail "Script parent is not the Git repository root."
+
+    info "Repository: $ROOT_DIR"
+}
+
+# ------------------------------------------------------------------------------
+# Email validation
+# ------------------------------------------------------------------------------
+
+validate_email() {
+    local email="$1"
+
+    [[ -n "$email" ]] ||
+        fail "GIT_BOT_EMAIL cannot be empty."
+
+    [[ "$email" != *$'\n'* && "$email" != *$'\r'* ]] ||
+        fail "Email cannot contain newline characters."
+
+    [[ "$email" != *[[:space:]]* ]] ||
+        fail "Email cannot contain whitespace."
+
+    [[ "$email" =~ ^[^@]+@[^@]+\.[^@]+$ ]] ||
+        fail "GIT_BOT_EMAIL does not have a valid basic email format."
+
+    (( ${#email} <= 254 )) ||
+        fail "Email address exceeds the permitted length."
+}
+
+# ------------------------------------------------------------------------------
+# Git configuration access
+# ------------------------------------------------------------------------------
+
+get_local_config() {
+    local key="$1"
+
+    git -C "$ROOT_DIR" config --local --get "$key" 2>/dev/null || true
+}
+
+verify_local_config() {
+    local actual_name
+    local actual_email
+
+    actual_name="$(get_local_config user.name)"
+    actual_email="$(get_local_config user.email)"
+
+    [[ "$actual_name" == "$BOT_NAME" ]] ||
+        fail "Git user.name verification failed."
+
+    if [[ -n "$BOT_EMAIL" ]]; then
+        [[ "$actual_email" == "$BOT_EMAIL" ]] ||
+            fail "Git user.email verification failed."
+    fi
+
+    success "Repository-local Git configuration verified."
+}
+
+# ------------------------------------------------------------------------------
+# Repository inspection
+# ------------------------------------------------------------------------------
+
+inspect_repository() {
+    local current_name
+    local current_email
+    local branch
+
+    current_name="$(get_local_config user.name)"
+    current_email="$(get_local_config user.email)"
+
+    branch="$(
+        git -C "$ROOT_DIR" branch --show-current 2>/dev/null || true
+    )"
+
+    info "Current local Git name: ${current_name:-not configured}"
+
+    if [[ -n "$current_email" ]]; then
+        info "Current local Git email: configured (value hidden)"
+    else
+        info "Current local Git email: not configured"
+    fi
+
+    info "Current branch: ${branch:-detached HEAD}"
+
+    if git -C "$ROOT_DIR" remote get-url origin >/dev/null 2>&1; then
+        info "Origin remote: configured (URL hidden)"
+    else
+        warn "No origin remote configured."
+    fi
+
+    if git -C "$ROOT_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
+        info "Existing commit history detected."
+        info "Latest commit identity details are intentionally hidden."
+    else
+        info "No existing commits detected."
+    fi
+
+    if ! git -C "$ROOT_DIR" diff --quiet ||
+        ! git -C "$ROOT_DIR" diff --cached --quiet ||
+        [[ -n "$(git -C "$ROOT_DIR" ls-files --others --exclude-standard)" ]]; then
+        warn "Working tree contains changes. They will not be modified."
+    else
+        success "Working tree is clean."
+    fi
+}
+
+# ------------------------------------------------------------------------------
+# Configuration operations
+# ------------------------------------------------------------------------------
+
+configure_name() {
+    local current_name
+
+    current_name="$(get_local_config user.name)"
+
+    if [[ "$current_name" == "$BOT_NAME" ]]; then
+        success "Git bot author name is already configured."
+        return 0
+    fi
+
+    if [[ "$MODE" == "dry-run" ]]; then
+        info "DRY-RUN: Would set local user.name to '$BOT_NAME'."
+        return 0
+    fi
+
+    if [[ "$MODE" == "check" ]]; then
+        warn "Local Git author name is not configured as '$BOT_NAME'."
+        return 0
+    fi
+
+    git -C "$ROOT_DIR" config --local user.name "$BOT_NAME" ||
+        fail "Could not configure repository-local user.name."
+
+    success "Repository-local Git author name configured."
+}
+
+configure_email() {
+    local current_email
+
+    current_email="$(get_local_config user.email)"
+
+    if [[ -z "$BOT_EMAIL" ]]; then
+        info "No GIT_BOT_EMAIL supplied."
+        info "Existing repository-local email will remain unchanged."
+        return 0
+    fi
+
+    if [[ "$current_email" == "$BOT_EMAIL" ]]; then
+        success "Git bot email is already configured."
+        return 0
+    fi
+
+    if [[ "$MODE" == "dry-run" ]]; then
+        info "DRY-RUN: Would update repository-local user.email."
+        return 0
+    fi
+
+    if [[ "$MODE" == "check" ]]; then
+        warn "Configured local email differs from supplied GIT_BOT_EMAIL."
+        return 0
+    fi
+
+    git -C "$ROOT_DIR" config --local user.email "$BOT_EMAIL" ||
+        fail "Could not configure repository-local user.email."
+
+    success "Repository-local Git email configured (value hidden)."
+}
+
+# ------------------------------------------------------------------------------
+# Final verification
+# ------------------------------------------------------------------------------
+
+verify_result() {
+    local final_name
+    local final_email
+
+    final_name="$(get_local_config user.name)"
+    final_email="$(get_local_config user.email)"
+
+    if [[ "$MODE" == "dry-run" ]]; then
+        info "Dry-run completed. No Git configuration was modified."
+        return 0
+    fi
+
+    if [[ "$MODE" == "check" ]]; then
+        if [[ "$final_name" == "$BOT_NAME" ]]; then
+            success "Local Git author name check passed."
+        else
+            warn "Local Git author name check did not pass."
+        fi
+
+        if [[ -n "$BOT_EMAIL" ]]; then
+            if [[ "$final_email" == "$BOT_EMAIL" ]]; then
+                success "Supplied email check passed."
+            else
+                warn "Supplied email check did not pass."
+            fi
+        else
+            info "Email was not supplied for comparison."
+        fi
+
+        return 0
+    fi
+
+    [[ "$final_name" == "$BOT_NAME" ]] ||
+        fail "Final Git author name verification failed."
+
+    if [[ -n "$BOT_EMAIL" ]]; then
+        [[ "$final_email" == "$BOT_EMAIL" ]] ||
+            fail "Final Git email verification failed."
+    fi
+
+    success "Git bot identity configuration completed."
+}
+
+# ------------------------------------------------------------------------------
+# Main
+# ------------------------------------------------------------------------------
+
+main() {
+    parse_args "$@"
 
     if [[ -n "$BOT_EMAIL" ]]; then
         validate_email "$BOT_EMAIL"
     fi
 
-    if (( DRY_RUN == 0 )); then
-        initialize_logging
+    printf '\n'
+    info "MedOrbits Git Bot Identity Fix v${VERSION}"
+    info "Mode: ${MODE}"
+
+    resolve_repository
+    inspect_repository
+
+    configure_name
+    configure_email
+
+    if [[ "$MODE" == "apply" ]]; then
+        verify_local_config
     fi
 
-    log "MedOrbits Git Bot Identity Fix v${VERSION}"
-    log "Repository: ${ROOT_DIR}"
+    verify_result
 
-    if (( DRY_RUN )); then
-        log "Mode: DRY-RUN"
-    else
-        log "Mode: CONFIGURATION"
-    fi
+    info "Existing commits were not rewritten."
+    info "No commit, push, branch, remote, or global configuration was changed."
 
-    local current_name current_email branch
-
-    current_name="$(git config --local --get user.name || true)"
-    current_email="$(git config --local --get user.email || true)"
-    branch="$(git branch --show-current 2>/dev/null || true)"
-
-    log "Current local Git name: ${current_name:-not configured}"
-    log "Current local Git email: ${current_email:-not configured}"
-    log "Current branch: ${branch:-detached HEAD}"
-
-    if git remote get-url origin >/dev/null 2>&1; then
-        log "Origin remote: configured (URL intentionally hidden)."
-    else
-        log "WARNING: No origin remote configured."
-    fi
-
-    if [[ "$current_name" != "$BOT_NAME" ]]; then
-        if (( DRY_RUN )); then
-            log "DRY-RUN: Would set local Git user.name to ${BOT_NAME}."
-        else
-            git config --local user.name "$BOT_NAME" ||
-                fail "Could not configure local Git user.name."
-
-            log "Configured local Git author name."
-        fi
-    else
-        log "Git author name is already configured correctly."
-    fi
-
-    if [[ -n "$BOT_EMAIL" ]]; then
-        if [[ "$current_email" != "$BOT_EMAIL" ]]; then
-            if (( DRY_RUN )); then
-                log "DRY-RUN: Would update local Git author email."
-            else
-                git config --local user.email "$BOT_EMAIL" ||
-                    fail "Could not configure local Git user.email."
-
-                log "Configured local Git author email."
-            fi
-        else
-            log "Git author email is already configured."
-        fi
-    else
-        log "Email unchanged. Supply GIT_BOT_EMAIL to configure it."
-    fi
-
-    log "Latest commit identity:"
-
-    if git rev-parse --verify HEAD >/dev/null 2>&1; then
-        git log -1 \
-            --format='Author name: %an%nCommitter name: %cn' ||
-            log "WARNING: Could not inspect latest commit."
-    else
-        log "No commits available yet."
-    fi
-
-    if ! git diff --quiet ||
-       ! git diff --cached --quiet ||
-       [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
-        log "WARNING: Working tree contains changes. They were not modified."
-    else
-        log "Working tree is clean."
-    fi
-
-    if (( DRY_RUN == 0 )); then
-        log "Final local Git name: $(git config --local user.name)"
-        log "Final local Git email: configured (value hidden)."
-        log "Log file: ${LOG_FILE}"
-    fi
-
-    log "Existing commits were not rewritten."
-    log "No commit, push, remote change, or credential change was performed."
-
-    if (( DRY_RUN )); then
-        log "DRY-RUN completed. No Git configuration was changed."
-    else
-        log "Git bot identity configuration completed."
-    fi
-
-    return 0
+    printf '\n'
 }
 
 main "$@"

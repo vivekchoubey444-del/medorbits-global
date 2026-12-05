@@ -1,73 +1,227 @@
 
 #!/usr/bin/env bash
 
-# ==========================================================
-# MedOrbits - Configuration Validation
-# File: Validate_Configuration.sh
+# =============================================================================
+# MedOrbits -- Configuration Validation
+# File: /Validate_Configuration.sh
+# Project version: 3.0.0
+# Configuration revision: 3.2.0
+#
 # Purpose:
-#   1. Validate YAML syntax
-#   2. Detect duplicate YAML keys
-#   3. Check configuration files
-#   4. Report exact file and line of failure
-# ==========================================================
+#   1. Validate YAML syntax.
+#   2. Detect duplicate YAML mapping keys.
+#   3. Validate repository configuration files.
+#   4. Report exact file, line and column of failures.
+#   5. Produce a machine-readable validation summary.
+#
+# Requirements:
+#   Bash >= 4
+#   Python >= 3.12
+#   PyYAML >= 6.0
+#
+# Security:
+#   - Read-only operation.
+#   - No dependency installation.
+#   - No network access.
+#   - No file modification.
+#   - No database operations.
+#   - No Git operations.
+#   - No execution of repository scripts.
+# =============================================================================
 
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$ROOT_DIR"
+IFS=$'\n\t'
+umask 077
+
+# -----------------------------------------------------------------------------
+# 01. CONSTANTS
+# -----------------------------------------------------------------------------
+
+readonly SCRIPT_VERSION="3.2.0"
+
+readonly ROOT_DIR="$(
+    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+    pwd -P
+)"
+
+readonly EXCLUDED_DIRS=(
+    ".git"
+    "node_modules"
+    ".venv"
+    "venv"
+    "__pycache__"
+    "dist"
+    "build"
+    ".next"
+    ".pytest_cache"
+    ".mypy_cache"
+    ".ruff_cache"
+    "coverage"
+)
+
+readonly REQUIRED_PYTHON_MAJOR=3
+readonly REQUIRED_PYTHON_MINOR=12
+
+# -----------------------------------------------------------------------------
+# 02. TERMINAL COLORS
+# -----------------------------------------------------------------------------
+
+if [[ -t 1 ]]; then
+    GREEN=$'\033[0;32m'
+    RED=$'\033[0;31m'
+    YELLOW=$'\033[1;33m'
+    BLUE=$'\033[0;34m'
+    CYAN=$'\033[0;36m'
+    RESET=$'\033[0m'
+else
+    GREEN=""
+    RED=""
+    YELLOW=""
+    BLUE=""
+    CYAN=""
+    RESET=""
+fi
+
+# -----------------------------------------------------------------------------
+# 03. COUNTERS
+# -----------------------------------------------------------------------------
 
 PASS_COUNT=0
 FAIL_COUNT=0
 CHECKED_COUNT=0
+WARNING_COUNT=0
 
-GREEN='\033[0;32m'
-RED='\033[0;31m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-RESET='\033[0m'
+# -----------------------------------------------------------------------------
+# 04. LOGGING
+# -----------------------------------------------------------------------------
 
-echo "=================================================="
-echo "       MEDORBITS CONFIGURATION VALIDATION"
-echo "=================================================="
-echo "Repository: $ROOT_DIR"
-echo
+info() {
+    printf '%s[INFO]%s %s\n' "$CYAN" "$RESET" "$*"
+}
 
-# ----------------------------------------------------------
-# Check Python
-# ----------------------------------------------------------
+success() {
+    printf '%s[PASS]%s %s\n' "$GREEN" "$RESET" "$*"
+}
+
+warning() {
+    printf '%s[WARNING]%s %s\n' "$YELLOW" "$RESET" "$*" >&2
+}
+
+error() {
+    printf '%s[ERROR]%s %s\n' "$RED" "$RESET" "$*" >&2
+}
+
+# -----------------------------------------------------------------------------
+# 05. HEADER
+# -----------------------------------------------------------------------------
+
+printf '\n%s\n' "=================================================="
+printf '%s\n' "       MEDORBITS CONFIGURATION VALIDATION"
+printf '%s\n' "=================================================="
+
+printf 'Repository: %s\n' "$ROOT_DIR"
+printf 'Validator: %s\n' "$SCRIPT_VERSION"
+printf 'Mode: READ-ONLY\n'
+printf 'Network access: DISABLED\n'
+printf 'Dependency installation: DISABLED\n'
+
+printf '\n'
+
+cd -- "$ROOT_DIR" ||
+    {
+        error "Unable to enter repository root."
+        exit 1
+    }
+
+# -----------------------------------------------------------------------------
+# 06. PYTHON REQUIREMENT
+# -----------------------------------------------------------------------------
 
 if ! command -v python3 >/dev/null 2>&1; then
-    echo -e "${RED}ERROR: Python 3 is not installed.${RESET}"
+    error "Python 3 is not installed."
     exit 1
 fi
 
-# ----------------------------------------------------------
-# Check PyYAML
-# ----------------------------------------------------------
+PYTHON_VERSION="$(
+    python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))'
+)" || {
+    error "Unable to determine Python version."
+    exit 1
+}
 
-if ! python3 -c "import yaml" >/dev/null 2>&1; then
-    echo -e "${YELLOW}Installing PyYAML...${RESET}"
+info "Python version: $PYTHON_VERSION"
 
-    if ! python3 -m pip install --user PyYAML; then
-        echo -e "${RED}ERROR: Could not install PyYAML.${RESET}"
-        echo "Install it manually using: python3 -m pip install PyYAML"
-        exit 1
-    fi
+python3 - "$REQUIRED_PYTHON_MAJOR" "$REQUIRED_PYTHON_MINOR" <<'PY'
+import sys
+
+required_major = int(sys.argv[1])
+required_minor = int(sys.argv[2])
+
+actual = sys.version_info
+
+if (
+    actual.major < required_major
+    or (
+        actual.major == required_major
+        and actual.minor < required_minor
+    )
+):
+    print(
+        f"Python {required_major}.{required_minor}+ is required.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+PY
+
+PYTHON_CHECK=$?
+
+if [[ "$PYTHON_CHECK" -ne 0 ]]; then
+    error "Unsupported Python version."
+    exit 1
 fi
 
-# ----------------------------------------------------------
-# Validate YAML files
-# ----------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 07. PYYAML AVAILABILITY
+# -----------------------------------------------------------------------------
 
-echo -e "${BLUE}Checking YAML files...${RESET}"
-echo
+if ! python3 -c 'import yaml' >/dev/null 2>&1; then
+    error "PyYAML is not installed."
+    printf '\n'
+    printf '%s\n' "Install it manually in your virtual environment:"
+    printf '%s\n' "  python -m pip install -r requirements.txt"
+    printf '\n'
+    printf '%s\n' "This validator will not install dependencies automatically."
+    exit 1
+fi
 
-python3 <<'PY'
+PYYAML_VERSION="$(
+    python3 -c 'import yaml; print(yaml.__version__)'
+)" || {
+    error "Unable to determine PyYAML version."
+    exit 1
+}
+
+info "PyYAML version: $PYYAML_VERSION"
+
+# -----------------------------------------------------------------------------
+# 08. YAML VALIDATION
+# -----------------------------------------------------------------------------
+
+printf '\n'
+printf '%s\n' "=================================================="
+printf '%s\n' "                 YAML VALIDATION"
+printf '%s\n' "=================================================="
+
+VALIDATION_RESULT="$(
+    python3 - "$ROOT_DIR" <<'PY'
 import os
 import sys
+from pathlib import Path
+
 import yaml
 
-ROOT = os.getcwd()
+ROOT = Path(sys.argv[1]).resolve()
 
 EXCLUDED_DIRS = {
     ".git",
@@ -78,25 +232,14 @@ EXCLUDED_DIRS = {
     "dist",
     "build",
     ".next",
-    "coverage"
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "coverage",
 }
 
-yaml_files = []
-
-for current_dir, dirs, files in os.walk(ROOT):
-    dirs[:] = sorted(
-        d for d in dirs
-        if d not in EXCLUDED_DIRS
-    )
-
-    for filename in sorted(files):
-        if filename.lower().endswith((".yaml", ".yml")):
-            yaml_files.append(
-                os.path.join(current_dir, filename)
-            )
-
 class UniqueKeyLoader(yaml.SafeLoader):
-    pass
+    """Safe YAML loader that rejects duplicate mapping keys."""
 
 def construct_mapping(loader, node, deep=False):
     mapping = {}
@@ -106,104 +249,178 @@ def construct_mapping(loader, node, deep=False):
 
         try:
             duplicate = key in mapping
-        except TypeError:
+        except TypeError as exc:
             raise yaml.constructor.ConstructorError(
                 "while constructing a mapping",
                 node.start_mark,
-                "unhashable key",
-                key_node.start_mark
-            )
+                "unhashable mapping key",
+                key_node.start_mark,
+            ) from exc
 
         if duplicate:
             raise yaml.constructor.ConstructorError(
                 "while constructing a mapping",
                 node.start_mark,
                 f"duplicate key {key!r}",
-                key_node.start_mark
+                key_node.start_mark,
             )
 
         mapping[key] = loader.construct_object(
             value_node,
-            deep=deep
+            deep=deep,
         )
 
     return mapping
 
 UniqueKeyLoader.add_constructor(
     yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
-    construct_mapping
+    construct_mapping,
 )
+
+def find_yaml_files():
+    result = []
+
+    for current_dir, dirs, files in os.walk(
+        ROOT,
+        topdown=True,
+        followlinks=False,
+    ):
+        dirs[:] = sorted(
+            directory
+            for directory in dirs
+            if directory not in EXCLUDED_DIRS
+            and not (Path(current_dir) / directory).is_symlink()
+        )
+
+        for filename in sorted(files):
+            path = Path(current_dir) / filename
+
+            if filename.lower().endswith((".yaml", ".yml")):
+                if path.is_symlink():
+                    print(
+                        f"SKIP {path.relative_to(ROOT)} "
+                        "(symbolic link)",
+                    )
+                    continue
+
+                result.append(path)
+
+    return result
+
+files = find_yaml_files()
 
 passed = 0
 failed = 0
+warnings = 0
 
-if not yaml_files:
+if not files:
     print("WARNING: No YAML files found.")
+    warnings += 1
 
-for path in yaml_files:
-    relative_path = os.path.relpath(path, ROOT)
+for path in files:
+    relative = path.relative_to(ROOT).as_posix()
 
     try:
-        with open(path, "r", encoding="utf-8") as file:
-            content = file.read()
+        with path.open(
+            "r",
+            encoding="utf-8",
+            errors="strict",
+        ) as stream:
+            content = stream.read()
 
-        yaml.load(content, Loader=UniqueKeyLoader)
+        documents = list(
+            yaml.load_all(
+                content,
+                Loader=UniqueKeyLoader,
+            )
+        )
 
-        print(f"PASS {relative_path}")
+        print(f"PASS {relative}")
         passed += 1
 
-    except yaml.YAMLError as error:
+    except yaml.YAMLError as exc:
         failed += 1
 
-        print(f"FAIL {relative_path}")
+        print(f"FAIL {relative}")
 
-        mark = getattr(error, "problem_mark", None)
+        mark = getattr(exc, "problem_mark", None)
 
-        if mark:
+        if mark is not None:
             print(
                 f"     Line {mark.line + 1}, "
                 f"Column {mark.column + 1}"
             )
 
-        print(f"     {error}")
+        problem = getattr(exc, "problem", None)
 
-    except (OSError, UnicodeError) as error:
+        if problem:
+            print(f"     Problem: {problem}")
+        else:
+            print(f"     {exc}")
+
+    except (OSError, UnicodeError) as exc:
         failed += 1
-        print(f"FAIL {relative_path}")
-        print(f"     {error}")
+        print(f"FAIL {relative}")
+        print(f"     {type(exc).__name__}: {exc}")
 
 print()
-print(f"YAML files checked: {len(yaml_files)}")
+print(f"YAML files checked: {len(files)}")
 print(f"Passed: {passed}")
 print(f"Failures: {failed}")
+print(f"Warnings: {warnings}")
 
-with open("/tmp/medorbits_yaml_validation_status", "w") as status:
-    status.write(f"{passed} {failed} {len(yaml_files)}")
+print(
+    f"MEDORBITS_RESULT={passed} {failed} {len(files)} {warnings}"
+)
 
 sys.exit(1 if failed else 0)
 PY
+)" || YAML_EXIT_CODE=$?
 
-YAML_EXIT_CODE=$?
+YAML_EXIT_CODE="${YAML_EXIT_CODE:-0}"
 
-if [[ -f /tmp/medorbits_yaml_validation_status ]]; then
-    read -r PASS_COUNT FAIL_COUNT CHECKED_COUNT \
-        < /tmp/medorbits_yaml_validation_status
-    rm -f /tmp/medorbits_yaml_validation_status
-fi
+printf '%s\n' "$VALIDATION_RESULT"
 
-echo
-echo "=================================================="
+# -----------------------------------------------------------------------------
+# 09. EXTRACT RESULTS
+# -----------------------------------------------------------------------------
 
-if [[ "$YAML_EXIT_CODE" -eq 0 ]]; then
-    echo -e "${GREEN}CONFIGURATION VALIDATION PASSED${RESET}"
+RESULT_LINE="$(
+    printf '%s\n' "$VALIDATION_RESULT" |
+    grep '^MEDORBITS_RESULT=' |
+    tail -n 1 || true
+)"
+
+if [[ -n "$RESULT_LINE" ]]; then
+    read -r PASS_COUNT FAIL_COUNT CHECKED_COUNT WARNING_COUNT <<< \
+        "${RESULT_LINE#MEDORBITS_RESULT=}"
 else
-    echo -e "${RED}CONFIGURATION VALIDATION FAILED${RESET}"
+    error "Could not extract validation results."
+    exit 1
 fi
 
-echo "YAML files checked: $CHECKED_COUNT"
-echo "Passed: $PASS_COUNT"
-echo "Failed: $FAIL_COUNT"
+# -----------------------------------------------------------------------------
+# 10. FINAL REPORT
+# -----------------------------------------------------------------------------
 
-echo "=================================================="
+printf '\n'
+printf '%s\n' "=================================================="
+printf '%s\n' "             VALIDATION SUMMARY"
+printf '%s\n' "=================================================="
+
+printf 'YAML files checked : %s\n' "$CHECKED_COUNT"
+printf 'Passed             : %s\n' "$PASS_COUNT"
+printf 'Failed             : %s\n' "$FAIL_COUNT"
+printf 'Warnings           : %s\n' "$WARNING_COUNT"
+
+printf '\n'
+
+if [[ "$YAML_EXIT_CODE" -eq 0 && "$FAIL_COUNT" -eq 0 ]]; then
+    success "CONFIGURATION VALIDATION PASSED"
+else
+    error "CONFIGURATION VALIDATION FAILED"
+fi
+
+printf '%s\n' "=================================================="
 
 exit "$YAML_EXIT_CODE"

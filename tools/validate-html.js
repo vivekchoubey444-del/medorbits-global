@@ -1,28 +1,32 @@
+
 #!/usr/bin/env node
 
 /**
  * MedOrbits HTML Validator
  * File: tools/validate-html.js
- * Version: 2.0.0
+ * Version: 3.0.0
+ *
+ * Requirements:
+ *   Node.js >= 22
+ *
+ * Optional development dependency:
+ *   npm install --save-dev parse5
  *
  * Usage:
  *   node tools/validate-html.js
  *   node tools/validate-html.js pages
  *   node tools/validate-html.js index.html
- *
- * Options:
- *   --help
- *   --version
+ *   node tools/validate-html.js --strict
+ *   node tools/validate-html.js --max-files 5000
  *
  * Checks:
- *   - HTML parsing errors
+ *   - HTML parser errors
  *   - Missing local script, stylesheet, image and link targets
  *   - Duplicate IDs
  *   - Missing image alt attributes
  *   - Broken local HTML fragment references
- *
- * Dependency:
- *   npm install --save-dev parse5
+ *   - Local references resolved using HTML base href
+ *   - Unsafe paths and symbolic links
  *
  * Safety:
  *   - Read-only.
@@ -30,21 +34,41 @@
  *   - Does not install dependencies.
  *   - Does not follow symbolic links.
  *   - Rejects paths outside the repository.
+ *   - Limits file sizes and scan counts.
+ *
+ * Limitations:
+ *   - Does not validate external URLs.
+ *   - Does not evaluate JavaScript-generated references.
+ *   - Does not perform a complete accessibility audit.
+ *   - Does not validate CSS url() references.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { TextDecoder } from "node:util";
+
+// -----------------------------------------------------------------------------
+// CONFIGURATION
+// -----------------------------------------------------------------------------
+
+const VERSION = "3.0.0";
 
 const SCRIPT_FILE = fileURLToPath(import.meta.url);
 const SCRIPT_DIR = path.dirname(SCRIPT_FILE);
-const ROOT = path.resolve(SCRIPT_DIR, "..");
+const ROOT = fs.realpathSync(path.resolve(SCRIPT_DIR, ".."));
 
-const VERSION = "2.0.0";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const DEFAULT_MAX_FILES = 20000;
+
+const UTF8_DECODER = new TextDecoder("utf-8", {
+  fatal: true
+});
 
 const EXCLUDED_DIRS = new Set([
   ".git",
+  ".hg",
+  ".svn",
   "node_modules",
   ".venv",
   "venv",
@@ -55,8 +79,13 @@ const EXCLUDED_DIRS = new Set([
   "coverage",
   ".next",
   ".nuxt",
+  ".output",
   ".cache",
-  ".turbo"
+  ".turbo",
+  ".pytest_cache",
+  ".mypy_cache",
+  ".ruff_cache",
+  "repository-reports"
 ]);
 
 const HTML_EXTENSIONS = new Set([
@@ -79,6 +108,7 @@ const REFERENCE_ATTRIBUTES = {
 };
 
 const results = {
+  discovered: 0,
   checked: 0,
   passed: 0,
   failed: 0,
@@ -86,6 +116,13 @@ const results = {
 };
 
 const failures = [];
+const warnings = [];
+
+let strictMode = false;
+
+// -----------------------------------------------------------------------------
+// CLI
+// -----------------------------------------------------------------------------
 
 function printHelp() {
   console.log(`
@@ -98,23 +135,107 @@ Examples:
   node tools/validate-html.js
   node tools/validate-html.js pages
   node tools/validate-html.js index.html
+  node tools/validate-html.js --strict
+  node tools/validate-html.js --max-files 5000
 
 Options:
-  --help       Show help.
-  --version    Show version.
-
-Checks:
-  HTML parsing, duplicate IDs, image alt attributes,
-  local references and local HTML fragments.
+  --help, -h          Show help.
+  --version           Show version.
+  --strict            Treat skipped checks and warnings as failures.
+  --max-files N       Maximum number of HTML files to inspect.
+  --                  End option parsing.
 
 Dependency:
   npm install --save-dev parse5
+
+Checks:
+  HTML parsing, duplicate IDs, image alt attributes,
+  local references, base href and HTML fragments.
+
+Exit codes:
+  0 = All applicable checks passed.
+  1 = HTML validation errors found.
+  2 = Execution error or incomplete validation.
 `);
 }
 
-function relativePath(file) {
-  return path.relative(ROOT, file).split(path.sep).join("/");
+function parseArguments(argv) {
+  const options = {
+    targets: [],
+    maxFiles: DEFAULT_MAX_FILES,
+    strict: false
+  };
+
+  let parseOptions = true;
+
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+
+    if (parseOptions && arg === "--") {
+      parseOptions = false;
+      continue;
+    }
+
+    if (parseOptions && (arg === "--help" || arg === "-h")) {
+      printHelp();
+      process.exit(0);
+    }
+
+    if (parseOptions && arg === "--version") {
+      console.log(`MedOrbits HTML Validator v${VERSION}`);
+      process.exit(0);
+    }
+
+    if (parseOptions && arg === "--strict") {
+      options.strict = true;
+      continue;
+    }
+
+    if (parseOptions && arg === "--max-files") {
+      const value = argv[++index];
+
+      if (!value || !/^[1-9]\d*$/.test(value)) {
+        throw new Error("--max-files requires a positive integer.");
+      }
+
+      options.maxFiles = Number(value);
+
+      if (!Number.isSafeInteger(options.maxFiles)) {
+        throw new Error("--max-files is outside the supported range.");
+      }
+
+      continue;
+    }
+
+    if (parseOptions && arg.startsWith("--max-files=")) {
+      const value = arg.slice("--max-files=".length);
+
+      if (!/^[1-9]\d*$/.test(value)) {
+        throw new Error("--max-files requires a positive integer.");
+      }
+
+      options.maxFiles = Number(value);
+
+      if (!Number.isSafeInteger(options.maxFiles)) {
+        throw new Error("--max-files is outside the supported range.");
+      }
+
+      continue;
+    }
+
+    if (parseOptions && arg.startsWith("-")) {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+
+    options.targets.push(arg);
+  }
+
+  return options;
 }
+
+// -----------------------------------------------------------------------------
+// PATH SECURITY
+// -----------------------------------------------------------------------------
 
 function isInsideRoot(target) {
   const relative = path.relative(ROOT, target);
@@ -128,6 +249,57 @@ function isInsideRoot(target) {
     )
   );
 }
+
+function relativePath(file) {
+  return path.relative(ROOT, file).split(path.sep).join("/") || ".";
+}
+
+function assertSafePath(input) {
+  const absolute = path.resolve(ROOT, input);
+
+  if (!isInsideRoot(absolute)) {
+    throw new Error(`Path outside repository rejected: ${input}`);
+  }
+
+  const rootStat = fs.lstatSync(ROOT);
+
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
+    throw new Error("Repository root must be a real directory.");
+  }
+
+  const relative = path.relative(ROOT, absolute);
+  let current = ROOT;
+
+  for (const part of relative.split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+
+    let stat;
+
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        throw new Error(`Path does not exist: ${input}`);
+      }
+
+      throw error;
+    }
+
+    if (stat.isSymbolicLink()) {
+      throw new Error(`Symbolic-link path rejected: ${input}`);
+    }
+  }
+
+  return absolute;
+}
+
+function isHtmlFile(file) {
+  return HTML_EXTENSIONS.has(path.extname(file).toLowerCase());
+}
+
+// -----------------------------------------------------------------------------
+// RESULT RECORDING
+// -----------------------------------------------------------------------------
 
 function reportPass(file) {
   results.checked++;
@@ -152,97 +324,206 @@ function reportFailure(file, errors) {
 
 function reportSkip(message) {
   results.skipped++;
-  console.log(`[SKIP] ${message}`);
+  warnings.push(message);
+
+  console.warn(`[SKIP] ${message}`);
 }
 
-function collectHtmlFiles(directory, output = []) {
-  let entries;
+// -----------------------------------------------------------------------------
+// FILE DISCOVERY
+// -----------------------------------------------------------------------------
 
-  try {
-    entries = fs.readdirSync(directory, {
-      withFileTypes: true
-    });
-  } catch (error) {
+function collectHtmlFiles(directory, maxFiles, output = []) {
+  const safeDirectory = assertSafePath(directory);
+
+  const stat = fs.lstatSync(safeDirectory);
+
+  if (!stat.isDirectory()) {
     throw new Error(
-      `Cannot read directory ${relativePath(directory)}: ${error.message}`
+      `Expected a directory: ${relativePath(safeDirectory)}`
     );
   }
+
+  const entries = fs.readdirSync(safeDirectory, {
+    withFileTypes: true
+  });
 
   entries.sort((a, b) => a.name.localeCompare(b.name));
 
   for (const entry of entries) {
-    const fullPath = path.join(directory, entry.name);
+    const fullPath = path.join(safeDirectory, entry.name);
 
     if (entry.isSymbolicLink()) {
+      warnings.push(
+        `${relativePath(fullPath)}: symbolic link skipped`
+      );
       continue;
     }
 
     if (entry.isDirectory()) {
-      if (!EXCLUDED_DIRS.has(entry.name)) {
-        collectHtmlFiles(fullPath, output);
+      if (EXCLUDED_DIRS.has(entry.name)) {
+        continue;
+      }
+
+      if (
+        collectHtmlFiles(fullPath, maxFiles, output)
+      ) {
+        return true;
       }
 
       continue;
     }
 
-    if (
-      entry.isFile() &&
-      HTML_EXTENSIONS.has(path.extname(entry.name).toLowerCase())
-    ) {
+    if (entry.isFile() && isHtmlFile(fullPath)) {
+      if (output.length >= maxFiles) {
+        return true;
+      }
+
       output.push(fullPath);
     }
   }
 
-  return output;
+  return false;
 }
 
-function resolveTargets(targets) {
-  const files = [];
+function resolveTargets(targets, maxFiles) {
+  const files = new Set();
+  let truncated = false;
+
+  if (targets.length === 0) {
+    const collected = [];
+
+    truncated = collectHtmlFiles(
+      ROOT,
+      maxFiles,
+      collected
+    );
+
+    return {
+      files: collected,
+      truncated
+    };
+  }
 
   for (const input of targets) {
-    const target = path.resolve(ROOT, input);
-
-    if (!isInsideRoot(target)) {
-      throw new Error(
-        `Path outside repository rejected: ${input}`
-      );
-    }
-
-    let stat;
-
-    try {
-      stat = fs.lstatSync(target);
-    } catch (error) {
-      throw new Error(
-        `Cannot access ${input}: ${error.message}`
-      );
-    }
+    const target = assertSafePath(input);
+    const stat = fs.lstatSync(target);
 
     if (stat.isSymbolicLink()) {
-      throw new Error(
-        `Symbolic links are not permitted: ${input}`
-      );
+      throw new Error(`Symbolic links are not permitted: ${input}`);
     }
 
     if (stat.isFile()) {
-      if (!HTML_EXTENSIONS.has(path.extname(target).toLowerCase())) {
+      if (!isHtmlFile(target)) {
         throw new Error(`Not an HTML file: ${input}`);
       }
 
-      files.push(target);
+      files.add(target);
       continue;
     }
 
     if (stat.isDirectory()) {
-      files.push(...collectHtmlFiles(target));
+      const collected = [];
+      const remaining = maxFiles - files.size;
+
+      if (remaining <= 0) {
+        truncated = true;
+        break;
+      }
+
+      const wasTruncated = collectHtmlFiles(
+        target,
+        remaining,
+        collected
+      );
+
+      for (const file of collected) {
+        files.add(file);
+      }
+
+      if (wasTruncated || files.size >= maxFiles) {
+        truncated = wasTruncated;
+        break;
+      }
+
       continue;
     }
 
     throw new Error(`Unsupported path: ${input}`);
   }
 
-  return [...new Set(files)].sort();
+  return {
+    files: [...files].sort(),
+    truncated
+  };
 }
+
+// -----------------------------------------------------------------------------
+// SAFE FILE READING
+// -----------------------------------------------------------------------------
+
+function readUtf8File(file) {
+  const safeFile = assertSafePath(
+    path.relative(ROOT, file)
+  );
+
+  const noFollow = fs.constants.O_NOFOLLOW || 0;
+
+  const descriptor = fs.openSync(
+    safeFile,
+    fs.constants.O_RDONLY | noFollow
+  );
+
+  try {
+    const stat = fs.fstatSync(descriptor);
+
+    if (!stat.isFile()) {
+      throw new Error("Expected a regular file.");
+    }
+
+    if (stat.size > MAX_FILE_SIZE) {
+      throw new Error(
+        `File exceeds ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
+      );
+    }
+
+    const chunks = [];
+    const buffer = Buffer.alloc(64 * 1024);
+    let total = 0;
+
+    while (true) {
+      const bytesRead = fs.readSync(
+        descriptor,
+        buffer,
+        0,
+        buffer.length,
+        null
+      );
+
+      if (bytesRead === 0) {
+        break;
+      }
+
+      total += bytesRead;
+
+      if (total > MAX_FILE_SIZE) {
+        throw new Error(
+          `File exceeds ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
+        );
+      }
+
+      chunks.push(Buffer.from(buffer.subarray(0, bytesRead)));
+    }
+
+    return UTF8_DECODER.decode(Buffer.concat(chunks));
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// HTML TREE UTILITIES
+// -----------------------------------------------------------------------------
 
 function walk(node, callback) {
   callback(node);
@@ -256,68 +537,126 @@ function walk(node, callback) {
   }
 }
 
-function decodeEntities(value) {
-  return value
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;/gi, "'")
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
-      String.fromCodePoint(parseInt(code, 16))
-    )
-    .replace(/&#([0-9]+);/g, (_, code) =>
-      String.fromCodePoint(Number(code))
-    );
+function getAttributes(node) {
+  return Object.fromEntries(
+    (node.attrs || []).map(attribute => [
+      attribute.name.toLowerCase(),
+      attribute.value
+    ])
+  );
 }
+
+function getAttribute(node, name) {
+  const attribute = node.attrs?.find(
+    item => item.name.toLowerCase() === name.toLowerCase()
+  );
+
+  return attribute?.value;
+}
+
+function parseHtml(source, parse5) {
+  const parseErrors = [];
+
+  const document = parse5.parse(source, {
+    sourceCodeLocationInfo: true,
+
+    onParseError(error) {
+      parseErrors.push(
+        `HTML parse error at line ${error.startLine || "?"}, ` +
+        `column ${error.startCol || "?"}: ${error.code}`
+      );
+    }
+  });
+
+  return {
+    document,
+    parseErrors
+  };
+}
+
+// -----------------------------------------------------------------------------
+// URL AND REFERENCE HANDLING
+// -----------------------------------------------------------------------------
 
 function isExternalReference(value) {
   return (
     /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(value) ||
-    value.startsWith("data:") ||
-    value.startsWith("blob:") ||
-    value.startsWith("javascript:")
+    value.startsWith("//")
   );
 }
 
 function extractSrcset(value) {
-  // Simple srcset extraction. Data URLs are excluded because their
-  // embedded commas make simple comma-separated parsing unreliable.
-  if (/^\s*data:/i.test(value)) {
-    return [];
+  // A data URL may contain commas, making simple srcset splitting unsafe.
+  // Skip the entire attribute rather than generating false missing-file errors.
+  if (/\bdata:/i.test(value)) {
+    return {
+      skipped: true,
+      urls: []
+    };
   }
 
-  return value
+  const urls = value
     .split(",")
     .map(candidate => candidate.trim().split(/\s+/)[0])
     .filter(Boolean);
+
+  return {
+    skipped: false,
+    urls
+  };
 }
 
-function resolveLocalReference(raw, htmlFile) {
-  const value = decodeEntities(raw).trim();
+function resolveLocalReference(raw, htmlFile, baseDirectory) {
+  const value = String(raw).trim();
 
   if (!value || isExternalReference(value)) {
     return null;
   }
 
-  // Root-relative URLs are resolved against the repository root.
-  // Relative URLs are resolved against the HTML file's directory.
-  const isRootRelative = value.startsWith("/");
-  const withoutQueryOrHash = value.split(/[?#]/, 1)[0];
-
-  if (!withoutQueryOrHash) {
+  if (
+    value.startsWith("data:") ||
+    value.startsWith("blob:") ||
+    value.startsWith("javascript:")
+  ) {
     return null;
   }
 
-  if (/[${}]/.test(withoutQueryOrHash)) {
+  if (/[${}]/.test(value)) {
     return {
       skipped: true,
       reason: "Dynamic template reference"
     };
   }
 
+  const hashIndex = value.indexOf("#");
+  const queryIndex = value.indexOf("?");
+
+  let pathPart = value;
+
+  if (queryIndex !== -1 && (hashIndex === -1 || queryIndex < hashIndex)) {
+    pathPart = value.slice(0, queryIndex);
+  }
+
+  if (hashIndex !== -1) {
+    pathPart = pathPart.slice(0, pathPart.indexOf("#"));
+  }
+
+  const fragment = hashIndex !== -1
+    ? value.slice(hashIndex + 1).split("?")[0]
+    : "";
+
+  // An empty path means the current HTML document.
+  if (!pathPart) {
+    return {
+      target: htmlFile,
+      fragment
+    };
+  }
+
   let decodedPath;
 
   try {
-    decodedPath = decodeURIComponent(withoutQueryOrHash);
+    decodedPath = decodeURIComponent(pathPart);
   } catch {
     return {
       error: `Invalid URL encoding: ${value}`
@@ -330,9 +669,10 @@ function resolveLocalReference(raw, htmlFile) {
     };
   }
 
+  const isRootRelative = decodedPath.startsWith("/");
   const base = isRootRelative
     ? ROOT
-    : path.dirname(htmlFile);
+    : baseDirectory;
 
   const target = path.resolve(
     base,
@@ -347,9 +687,7 @@ function resolveLocalReference(raw, htmlFile) {
 
   return {
     target,
-    fragment: value.includes("#")
-      ? value.slice(value.indexOf("#") + 1)
-      : ""
+    fragment
   };
 }
 
@@ -376,15 +714,7 @@ function inspectTarget(target) {
     };
   }
 
-  let realPath;
-
-  try {
-    realPath = fs.realpathSync(target);
-  } catch (error) {
-    return {
-      error: `Cannot resolve target: ${error.message}`
-    };
-  }
+  const realPath = fs.realpathSync(target);
 
   if (!isInsideRoot(realPath)) {
     return {
@@ -399,73 +729,160 @@ function inspectTarget(target) {
   };
 }
 
-function parseHtml(source, parse5) {
-  const parseErrors = [];
+// -----------------------------------------------------------------------------
+// BASE HREF
+// -----------------------------------------------------------------------------
 
-  const document = parse5.parse(source, {
-    sourceCodeLocationInfo: true,
+function getBaseDirectory(document, htmlFile, errors) {
+  let baseNode = null;
 
-    onParseError(error) {
-      parseErrors.push(
-        `HTML parse error at line ${error.startLine || "?"}, ` +
-        `column ${error.startCol || "?"}: ${error.code}`
-      );
+  walk(document, node => {
+    if (
+      !baseNode &&
+      node.tagName === "base" &&
+      getAttribute(node, "href") !== undefined
+    ) {
+      baseNode = node;
     }
   });
 
-  return {
-    document,
-    parseErrors
-  };
+  if (!baseNode) {
+    return path.dirname(htmlFile);
+  }
+
+  const rawBase = getAttribute(baseNode, "href").trim();
+
+  if (!rawBase || isExternalReference(rawBase)) {
+    if (rawBase && isExternalReference(rawBase)) {
+      warnings.push(
+        `${relativePath(htmlFile)}: external base href; local references are not checked against that remote base`
+      );
+    }
+
+    return path.dirname(htmlFile);
+  }
+
+  const resolved = resolveLocalReference(
+    rawBase,
+    htmlFile,
+    path.dirname(htmlFile)
+  );
+
+  if (!resolved || resolved.error || resolved.skipped) {
+    errors.push(
+      `Invalid local base href: ${rawBase}`
+    );
+
+    return path.dirname(htmlFile);
+  }
+
+  const targetInfo = inspectTarget(resolved.target);
+
+  if (!targetInfo.exists) {
+    errors.push(
+      `Missing base href target: ${rawBase}`
+    );
+
+    return path.dirname(htmlFile);
+  }
+
+  if (targetInfo.isDirectory) {
+    return resolved.target;
+  }
+
+  if (targetInfo.isFile) {
+    return path.dirname(resolved.target);
+  }
+
+  errors.push(
+    `Base href does not resolve to a file or directory: ${rawBase}`
+  );
+
+  return path.dirname(htmlFile);
 }
 
-function checkHtml(file, parse5) {
-  const errors = [];
+// -----------------------------------------------------------------------------
+// FRAGMENT VALIDATION
+// -----------------------------------------------------------------------------
+
+function collectFragmentIds(document) {
   const ids = new Set();
-  const references = [];
-
-  let stat;
-
-  try {
-    stat = fs.lstatSync(file);
-  } catch (error) {
-    return [`Cannot inspect HTML file: ${error.message}`];
-  }
-
-  if (stat.isSymbolicLink() || !stat.isFile()) {
-    return ["HTML path must be a regular non-symbolic-link file."];
-  }
-
-  if (stat.size > MAX_FILE_SIZE) {
-    return [
-      `HTML file exceeds ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
-    ];
-  }
-
-  let source;
-
-  try {
-    source = fs.readFileSync(file, "utf8");
-  } catch (error) {
-    return [`Cannot read HTML file: ${error.message}`];
-  }
-
-  const { document, parseErrors } = parseHtml(source, parse5);
-
-  errors.push(...parseErrors);
 
   walk(document, node => {
     if (!node.tagName) {
       return;
     }
 
-    const attrs = Object.fromEntries(
-      (node.attrs || []).map(attribute => [
-        attribute.name.toLowerCase(),
-        attribute.value
-      ])
-    );
+    const id = getAttribute(node, "id");
 
+    if (id !== undefined) {
+      ids.add(id);
+    }
+
+    if (node.tagName === "a") {
+      const name = getAttribute(node, "name");
+
+      if (name !== undefined) {
+        ids.add(name);
+      }
+    }
+  });
+
+  return ids;
+}
+
+function getTargetFragmentIds(target, parse5, cache) {
+  if (cache.has(target)) {
+    return cache.get(target);
+  }
+
+  const source = readUtf8File(target);
+  const document = parse5.parse(source);
+  const ids = collectFragmentIds(document);
+
+  cache.set(target, ids);
+
+  return ids;
+}
+
+// -----------------------------------------------------------------------------
+// HTML VALIDATION
+// -----------------------------------------------------------------------------
+
+function checkHtml(file, parse5, fragmentCache) {
+  const errors = [];
+  const ids = new Set();
+  const references = [];
+
+  let source;
+
+  try {
+    source = readUtf8File(file);
+  } catch (error) {
+    return [
+      `Cannot read HTML file: ${error.message}`
+    ];
+  }
+
+  const {
+    document,
+    parseErrors
+  } = parseHtml(source, parse5);
+
+  errors.push(...parseErrors);
+
+  const baseDirectory = getBaseDirectory(
+    document,
+    file,
+    errors
+  );
+
+  walk(document, node => {
+    if (!node.tagName) {
+      return;
+    }
+
+    const attrs = getAttributes(node);
     const line = node.sourceCodeLocation?.startLine || "?";
 
     if (Object.hasOwn(attrs, "id")) {
@@ -497,7 +914,16 @@ function checkHtml(file, parse5) {
       }
 
       if (attribute === "srcset") {
-        for (const url of extractSrcset(value)) {
+        const parsed = extractSrcset(value);
+
+        if (parsed.skipped) {
+          warnings.push(
+            `${relativePath(file)}: srcset containing data URL skipped at line ${line}`
+          );
+          continue;
+        }
+
+        for (const url of parsed.urls) {
           references.push({
             url,
             line,
@@ -519,7 +945,8 @@ function checkHtml(file, parse5) {
   for (const reference of references) {
     const resolved = resolveLocalReference(
       reference.url,
-      file
+      file,
+      baseDirectory
     );
 
     if (!resolved) {
@@ -527,6 +954,9 @@ function checkHtml(file, parse5) {
     }
 
     if (resolved.skipped) {
+      warnings.push(
+        `${relativePath(file)}: ${resolved.reason} skipped at line ${reference.line}`
+      );
       continue;
     }
 
@@ -537,10 +967,7 @@ function checkHtml(file, parse5) {
       continue;
     }
 
-    // Fragment-only links refer to the current document.
-    const target = resolved.target;
-
-    const targetInfo = inspectTarget(target);
+    const targetInfo = inspectTarget(resolved.target);
 
     if (targetInfo.error) {
       errors.push(
@@ -559,43 +986,22 @@ function checkHtml(file, parse5) {
     if (
       resolved.fragment &&
       targetInfo.isFile &&
-      HTML_EXTENSIONS.has(path.extname(target).toLowerCase())
+      isHtmlFile(resolved.target)
     ) {
-      let targetSource;
+      let fragmentIds;
 
       try {
-        targetSource = fs.readFileSync(target, "utf8");
-      } catch {
+        fragmentIds = getTargetFragmentIds(
+          resolved.target,
+          parse5,
+          fragmentCache
+        );
+      } catch (error) {
         errors.push(
-          `Cannot read fragment target at line ${reference.line}: ${reference.url}`
+          `Cannot inspect fragment target at line ${reference.line}: ${error.message}`
         );
         continue;
       }
-
-      const fragmentIds = new Set();
-      const fragmentDocument = parse5.parse(targetSource);
-
-      walk(fragmentDocument, node => {
-        if (!node.tagName) return;
-
-        const idAttribute = node.attrs?.find(
-          attribute => attribute.name.toLowerCase() === "id"
-        );
-
-        if (idAttribute) {
-          fragmentIds.add(idAttribute.value);
-        }
-
-        if (node.tagName === "a") {
-          const nameAttribute = node.attrs?.find(
-            attribute => attribute.name.toLowerCase() === "name"
-          );
-
-          if (nameAttribute) {
-            fragmentIds.add(nameAttribute.value);
-          }
-        }
-      });
 
       let decodedFragment;
 
@@ -619,21 +1025,18 @@ function checkHtml(file, parse5) {
   return errors;
 }
 
+// -----------------------------------------------------------------------------
+// MAIN
+// -----------------------------------------------------------------------------
+
 async function main() {
-  const args = process.argv.slice(2);
+  let options;
 
-  if (args.includes("--help") || args.includes("-h")) {
-    printHelp();
-    return;
-  }
-
-  if (args.includes("--version")) {
-    console.log(`MedOrbits HTML Validator v${VERSION}`);
-    return;
-  }
-
-  if (args.some(arg => arg.startsWith("--"))) {
-    console.error("[ERROR] Unknown option.");
+  try {
+    options = parseArguments(process.argv.slice(2));
+    strictMode = options.strict;
+  } catch (error) {
+    console.error(`[ERROR] ${error.message}`);
     printHelp();
     process.exitCode = 2;
     return;
@@ -642,8 +1045,8 @@ async function main() {
   let parse5;
 
   try {
-    const module = await import("parse5");
-    parse5 = module.default ?? module;
+    const imported = await import("parse5");
+    parse5 = imported.default ?? imported;
   } catch (error) {
     if (
       error.code === "ERR_MODULE_NOT_FOUND" ||
@@ -658,22 +1061,29 @@ async function main() {
     throw error;
   }
 
-  let files;
+  let discovery;
 
   try {
-    files = args.length > 0
-      ? resolveTargets(args)
-      : collectHtmlFiles(ROOT);
+    discovery = resolveTargets(
+      options.targets,
+      options.maxFiles
+    );
   } catch (error) {
     console.error(`[ERROR] ${error.message}`);
     process.exitCode = 2;
     return;
   }
 
+  const files = discovery.files;
+
+  results.discovered = files.length;
+
   if (files.length === 0) {
-    reportSkip("No HTML files found.");
+    console.log("[INFO] No HTML files found.");
     return;
   }
+
+  const fragmentCache = new Map();
 
   console.log("============================================================");
   console.log("MedOrbits HTML Validation");
@@ -681,11 +1091,16 @@ async function main() {
   console.log(`Repository: ${ROOT}`);
   console.log(`Version:    ${VERSION}`);
   console.log(`Files:      ${files.length}`);
+  console.log(`Strict:     ${strictMode ? "ON" : "OFF"}`);
   console.log("============================================================");
 
   for (const file of files) {
     try {
-      const errors = checkHtml(file, parse5);
+      const errors = checkHtml(
+        file,
+        parse5,
+        fragmentCache
+      );
 
       if (errors.length > 0) {
         reportFailure(file, errors);
@@ -699,14 +1114,37 @@ async function main() {
     }
   }
 
+  if (discovery.truncated) {
+    warnings.push(
+      `Maximum HTML file limit reached (${options.maxFiles}). Scan is incomplete.`
+    );
+  }
+
   console.log("\n============================================================");
   console.log("MedOrbits HTML Validation Summary");
   console.log("============================================================");
-  console.log(`Checked: ${results.checked}`);
-  console.log(`Passed:  ${results.passed}`);
-  console.log(`Failed:  ${results.failed}`);
-  console.log(`Skipped: ${results.skipped}`);
+  console.log(`Discovered: ${results.discovered}`);
+  console.log(`Checked:    ${results.checked}`);
+  console.log(`Passed:     ${results.passed}`);
+  console.log(`Failed:     ${results.failed}`);
+  console.log(`Warnings:   ${warnings.length}`);
   console.log("============================================================");
+
+  if (warnings.length > 0) {
+    console.log("\nWarnings:");
+
+    for (const warning of warnings) {
+      console.log(`[WARNING] ${warning}`);
+    }
+  }
+
+  if (failures.length > 0) {
+    console.log("\nFailures:");
+
+    for (const failure of failures) {
+      console.log(`[ERROR] ${failure}`);
+    }
+  }
 
   if (results.failed > 0) {
     console.error("\n[RESULT] HTML VALIDATION FAILED");
@@ -714,9 +1152,20 @@ async function main() {
     return;
   }
 
-  console.log("\n[RESULT] All checked HTML files passed the configured checks.");
+  if (discovery.truncated || (strictMode && warnings.length > 0)) {
+    console.warn(
+      "\n[RESULT] PARTIAL VALIDATION. Review warnings and skipped checks."
+    );
+    process.exitCode = 2;
+    return;
+  }
+
   console.log(
-    "Note: this is not a complete accessibility, CSS, browser or application-runtime audit."
+    "\n[RESULT] All checked HTML files passed the configured checks."
+  );
+
+  console.log(
+    "[INFO] This is not a complete accessibility, CSS, browser or application-runtime audit."
   );
 }
 

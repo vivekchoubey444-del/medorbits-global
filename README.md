@@ -10,7 +10,7 @@
 <p>
   <img src=“https://img.shields.io/badge/Platform-Education%20%26%20Careers-153E75?style=for-the-badge&logo=google-scholar&logoColor=white” alt=“Education and careers platform”>
   <img src=“https://img.shields.io/badge/Security-Quality%20First-167D5A?style=for-the-badge&logo=github&logoColor=white” alt=“Security and quality first”>
-  <img src=“https://img.shields.io/badge/Community-Open%20to%20Growth-B7791F?style=for-the-badge&logo=githubsponsors&logoColor=white” alt=“Community”>
+  <img src=“https://img.shields.io/badge/Architecture-Modular%20Gateway-B7791F?style=for-the-badge&logo=nodedotjs&logoColor=white” alt=“Modular gateway architecture”>
 </p>
 
 **Empowering students, graduates and professionals to discover their next opportunity.**
@@ -30,6 +30,86 @@
 From medical education and international study options to professional development and recruitment resources, MedOrbits aims to make educational and career information easier to discover, understand and navigate.
 
 > 🎯 **Our mission:** Make educational information, career resources and opportunities more accessible through a reliable, transparent and user-focused digital platform.
+
+## 🚦 Current release architecture
+
+The current release architecture separates the public web gateway from the application API.
+
+<badge color=“success”>Architecture decision</badge>
+
+| Component | Architecture |
+|—|—|
+| Public web gateway | Express 5 |
+| Gateway entry point | `server.js` |
+| Application API | Express 4 |
+| API entry point | `api/app.js` |
+| API module format | CommonJS |
+| Gateway module format | ES modules, subject to package configuration |
+| Public API access | Same-origin `/api/*` requests |
+| Database | PostgreSQL 14+ |
+| Active migrations | `database/postgresql/migrations/` |
+| Legacy database code | `database/legacy/` |
+
+### Request flow
+
+```text
+                    USER / BROWSER
+                          |
+                          v
+                 PUBLIC WEB GATEWAY
+                    server.js
+                    Express 5
+                          |
+             +————+————+
+             |                         |
+             v                         v
+       Public static files       /api/* requests
+             |                         |
+             |                         v
+             |                  API PROXY LAYER
+             |                         |
+             |                         v
+             |                    API SERVER
+             |                    api/app.js
+             |                    Express 4
+             |                         |
+             |             +————+————+
+             |             |           |           |
+             |             v           v           v
+             |          Routes    Middleware   Services
+             |             |           |           |
+             |             +————+————+
+             |                         |
+             |                         v
+             |                    PostgreSQL
+             |                         |
+             +-————————+
+```
+
+The public gateway is responsible for serving explicitly allowlisted public resources and forwarding same-origin API requests to the dedicated API service.
+
+The API owns application endpoints, request processing and database-facing operations.
+
+**Important:** The gateway and API are separate application components. Do not merge their runtime configurations or assume they share the same Express version or JavaScript module system.
+
+### Database policy
+
+PostgreSQL is the canonical application database.
+
+- Active migrations belong under `database/postgresql/migrations/`.
+- Legacy MySQL code is retained under `database/legacy/`.
+- New application database work must target PostgreSQL.
+- Do not run legacy MySQL migrations against the active database.
+- Database schema changes must be reviewed and backed up before application.
+
+For the authoritative decisions and current implementation status, consult:
+
+- `README-CORRECTED.md`
+- `docs/DATABASE-DECISION.md`
+- `docs/IMPLEMENTATION-STATUS.md`
+- `reports/VALIDATION-RESULTS.md`
+
+These files should be checked in the repository before relying on their contents.
 
 ## 🧭 Explore Our World
 
@@ -51,96 +131,124 @@ From medical education and international study options to professional developme
 - ♿ **Accessibility** — Build intuitive, responsive experiences for diverse users and devices.
 - 🚀 **Continuous Improvement** — Improve usability, reliability, performance and maintainability.
 
-## 🏗️ Platform Architecture
+## 🏗️ Repository Structure
 
-MedOrbits is designed around modular application components, reusable assets, structured data and maintainable development practices.
-
-The following is a conceptual architecture overview, not a guarantee that every directory or module is currently implemented.
+The following is an architectural overview. It is not a guarantee that every listed directory or feature is currently implemented.
 
 ```text
 MedOrbits/
 │
 ├── .github/
-│   └── workflows/          # CI, security and automation
+│   └── workflows/                 # CI, security and automation
 │
 ├── api/
-│   ├── controllers/        # Request handling
-│   ├── middleware/         # Authentication and request controls
-│   ├── routes/             # API endpoints
-│   ├── schemas/            # Data validation schemas
-│   └── services/           # Application services
+│   ├── app.js                     # Express 4 API entry point
+│   ├── controllers/               # Request handlers
+│   ├── middleware/                # Authentication and request controls
+│   ├── routes/                    # API endpoints
+│   ├── schemas/                   # Input and data validation
+│   ├── services/                  # Application services
+│   └── tests/                     # API tests
 │
 ├── assets/
-│   ├── css/                # Shared styles and design system
-│   ├── js/                 # Frontend behaviour
-│   ├── images/             # Visual assets
-│   └── data/               # Structured datasets
+│   ├── css/                       # Shared styles and design system
+│   ├── js/                        # Frontend functionality
+│   ├── images/                    # Visual assets
+│   └── data/                      # Structured datasets
+│
+├── database/
+│   ├── postgresql/
+│   │   └── migrations/            # Active PostgreSQL migrations
+│   └── legacy/                    # Archived legacy database code
+│
+├── docs/
+│   ├── DATABASE-DECISION.md
+│   └── IMPLEMENTATION-STATUS.md
 │
 ├── education/
-│   ├── india/              # Indian education pathways
-│   └── abroad/             # International education pathways
+│   ├── india/                     # Indian education pathways
+│   └── abroad/                    # International education pathways
 │
-├── tools/                  # Repository utilities
-├── tests/                  # Automated tests
+├── reports/
+│   └── VALIDATION-RESULTS.md
 │
-├── LICENSE
+├── tests/                         # Repository and integration tests
+├── tools/                         # Repository utilities
+│
+├── server.js                      # Express 5 public gateway
+├── README.md
+├── README-CORRECTED.md
 ├── SECURITY.md
 ├── CONTRIBUTING.md
 ├── package.json
 ├── package-lock.json
 ├── requirements.txt
 ├── requirements-dev.txt
-├── ruff.toml
-└── README.md
+└── ruff.toml
 ```
 
-## 🛠️ Technology & Development
+Actual directory names and files may differ. Confirm the current checkout before creating, deleting or moving repository components.
 
-MedOrbits uses a combination of web technologies and repository tooling to support maintainability and quality.
+## 🛠️ Technology Stack
 
 | Technology | Purpose |
 |—|—|
 | HTML5 | Web page structure |
 | CSS3 | Responsive styling and design system |
-| JavaScript | Frontend functionality and application logic |
-| Node.js | Server-side JavaScript runtime |
-| Express.js | Web server and API framework |
-| PostgreSQL | Relational database |
+| JavaScript | Frontend functionality |
+| Node.js 22+ | Server-side JavaScript runtime |
+| Express 5 | Public web gateway |
+| Express 4 | Dedicated application API |
+| PostgreSQL 14+ | Canonical relational database |
 | Python 3.12+ | Repository utilities and validation |
 | Ruff | Python linting and formatting |
-| Pytest | Automated Python testing |
+| Pytest | Python automated testing |
 | GitHub Actions | Continuous integration and automation |
 
-Technology descriptions reflect the intended development stack; actual implementation and deployment status should be verified against the repository.
+The technology table describes the intended release architecture. Confirm actual installed versions and package dependencies in the relevant package files.
 
 ## 🔐 Security & Quality
 
-Security and reliability are important development priorities.
+Security and reliability are core development priorities.
 
-Our development practices aim to include:
+The project should follow these practices:
 
 - Secure handling of environment variables and credentials.
 - Input validation and controlled request processing.
-- Appropriate authentication and authorization controls.
+- Authentication and authorization on protected API endpoints.
+- Rate limiting and appropriate request-size limits.
 - Dependency vulnerability reviews.
 - Automated testing and code quality checks.
-- Protection of private application documents and uploads.
-- Responsible error handling and operational logging.
+- Secure handling of private documents and uploads.
+- Payment verification and server-side transaction validation.
+- Safe error handling and operational logging.
+- Restricted access to administrative operations.
+- Database backups and reviewed schema migrations.
 
-For security concerns, please refer to [SECURITY.md](SECURITY.md), if available in the repository.
+### Security documentation
+
+- [Security Policy](SECURITY.md)
+- [Contribution Guidelines](CONTRIBUTING.md)
+- [Database Decision](docs/DATABASE-DECISION.md)
+- [Implementation Status](docs/IMPLEMENTATION-STATUS.md)
+
+If a referenced document is missing from the checkout, treat that as a documentation gap rather than assuming the policy is implemented.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-| Requirement | Minimum version |
+| Requirement | Version |
 |—|—|
 | Node.js | 22+ |
 | npm | 10.8.2+ |
 | Python | 3.12+ |
+| PostgreSQL | 14+ |
 | Git | Current supported version |
 
-### Clone the repository
+The gateway and API may have different runtime configuration requirements. Review the actual package manifests and environment templates before starting either service.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/vivekchoubey366-dot/MedOrbits-global.git
@@ -148,18 +256,73 @@ git clone https://github.com/vivekchoubey366-dot/MedOrbits-global.git
 cd MedOrbits-global
 ```
 
-### Install Node.js dependencies
+### 2. Install Node.js dependencies
+
+If the repository contains a valid, synchronized `package-lock.json`:
+
+```bash
+npm ci
+```
+
+Otherwise, review the dependency configuration before using:
 
 ```bash
 npm install
 ```
 
-### Set up Python development environment
+### 3. Configure environment variables
+
+Create a local environment file using the project’s documented environment template.
+
+```bash
+cp .env.example .env
+```
+
+If `.env.example` does not exist, consult the actual configuration documentation before creating the file.
+
+Never commit `.env` or production credentials.
+
+Typical configuration categories may include:
+
+- Gateway port and API upstream URL.
+- API port and allowed origins.
+- PostgreSQL connection settings.
+- Session and authentication secrets.
+- Email provider credentials.
+- Payment provider credentials.
+- Document storage configuration.
+- Logging and monitoring settings.
+
+Use only environment variable names supported by the actual application code.
+
+### 4. Configure PostgreSQL
+
+Create or select the approved PostgreSQL database and configure its connection string.
+
+Example format:
+
+```text
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+```
+
+This is an example format, not a production credential.
+
+Before running migrations:
+
+1. Review the active migration directory.
+2. Confirm the target database.
+3. Back up existing data.
+4. Check migration ordering.
+5. Use the migration command documented by the project.
+
+Do not execute legacy MySQL migrations against PostgreSQL.
+
+### 5. Prepare Python development tools
 
 **Linux / macOS**
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 
 python -m pip install —upgrade pip
@@ -179,32 +342,77 @@ python -m pip install -r requirements.txt
 python -m pip install -r requirements-dev.txt
 ```
 
-### Run quality checks
+Install only dependencies declared by the project and permitted by your development environment.
+
+### 6. Start the applications
+
+Use the actual package scripts and service-specific startup instructions in the current checkout.
+
+The intended runtime arrangement is:
+
+```text
+Public gateway:
+    server.js
+    Express 5
+
+Application API:
+    api/app.js
+    Express 4
+```
+
+Do not assume that a single `npm start` command launches both services unless the repository explicitly configures it.
+
+## 🧪 Quality Checks
+
+Run the checks supported by the current checkout.
+
+### Node.js
 
 ```bash
-# Node.js syntax checks, if configured
+node —check server.js
+```
+
+For the CommonJS API entry point:
+
+```bash
+node —check api/app.js
+```
+
+### Project quality scripts
+
+```bash
+npm run
+```
+
+Review the available scripts before executing them.
+
+If configured:
+
+```bash
 npm run check
+npm run check:quality
+npm run check:strict
+```
 
-# Python tests
+### Python tests and linting
+
+```bash
 python -m pytest
-
-# Python linting
 python -m ruff check .
-
-# Python formatting verification
 python -m ruff format —check .
+```
 
-# Python static type checking
+### Additional security checks
+
+Run these only if their tools and configurations are present:
+
+```bash
 python -m mypy
-
-# Python security analysis
 python -m bandit -r python -x python/tests
-
-# Python dependency audit
 python -m pip_audit
 ```
 
-Run only the commands supported by the scripts and configuration present in your checkout.
+A successful syntax check does not establish that the application starts, that database integration works or that all user-facing features are functional.
 
 ## 🤝 Contribution Guidelines
 
@@ -216,28 +424,35 @@ We welcome responsible contributions that improve educational accessibility, pla
 2. Create a dedicated feature branch.
 3. Make focused and maintainable changes.
 4. Run applicable tests and quality checks.
-5. Review your changes before submission.
+5. Review the complete diff.
 6. Open a pull request with a clear description.
 
 ### Development principles
 
 - Follow the existing project architecture.
+- Keep the gateway and API responsibilities separate.
+- Respect the Express 5 gateway and Express 4 API boundary.
+- Preserve the CommonJS API module format unless an approved migration is planned.
 - Avoid unnecessary dependencies.
+- Use PostgreSQL for new active database development.
 - Never commit credentials, API keys or private documents.
 - Preserve existing functionality unless a change is intentional.
 - Document important configuration and API changes.
 - Include tests for new functionality where practical.
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md), if available, before submitting changes.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes, if it is present.
 
 ## 🗺️ Project Roadmap
 
-The following are development directions, not statements that these features are already live.
+These are development directions, not claims that every feature is already live.
 
 - [ ] Expand structured education and institution information.
 - [ ] Improve medical admission guidance resources.
 - [ ] Enhance international education information.
 - [ ] Expand career guidance and recruitment resources.
+- [ ] Improve student registration and authentication.
+- [ ] Strengthen application and document workflows.
+- [ ] Integrate and verify payment processing.
 - [ ] Improve multilingual accessibility.
 - [ ] Strengthen automated testing and security checks.
 - [ ] Improve accessibility and responsive performance.
@@ -255,9 +470,9 @@ MedOrbits does not guarantee admission, employment, scholarships, visas or any o
 
 | Resource | Link |
 |—|—|
-| 🌐 Official Website | https://medorbits.in |
-| 💻 GitHub Repository | https://github.com/vivekchoubey366-dot/MedOrbits-global |
-| 🐛 Issue Tracker | https://github.com/vivekchoubey366-dot/MedOrbits-global/issues |
+| 🌐 Official Website | [medorbits.in](https://medorbits.in) |
+| 💻 GitHub Repository | [MedOrbits-global](https://github.com/vivekchoubey366-dot/MedOrbits-global) |
+| 🐛 Issue Tracker | [Report an issue](https://github.com/vivekchoubey366-dot/MedOrbits-global/issues) |
 | 🔐 Security Policy | [SECURITY.md](SECURITY.md) |
 | 🤝 Contribution Guide | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
@@ -278,10 +493,3 @@ Please refer to the repository’s `LICENSE` file for applicable licensing terms
 [Visit MedOrbits](https://medorbits.in)
 
 </div>
-```
-
-**Before publishing:** Verify that the repository URL, directory structure, technology stack, contact links and referenced policy files match the actual repository. The README deliberately distinguishes planned architecture from implemented functionality.
-
-## Current release architecture (read this first)
-
-The corrected release uses a dedicated Express 5 public web gateway (`server.js`) and a dedicated Express 4 CommonJS API (`api/app.js`). The gateway serves only explicitly allowlisted public directories and proxies same-origin `/api/*` requests to the API. PostgreSQL 14+ is the canonical database; only `database/postgresql/migrations/` is active. MySQL code is archived under `database/legacy/`. See `README-CORRECTED.md`, `docs/DATABASE-DECISION.md`, `docs/IMPLEMENTATION-STATUS.md` and `reports/VALIDATION-RESULTS.md` before deployment.

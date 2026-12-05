@@ -1,17 +1,15 @@
 
 {
   "name": "medorbits",
-  "version": "3.0.2",
+  "version": "3.0.4",
   "private": true,
   "type": "module",
   "description": "Medical Education Platform - Connect students with colleges and career guidance",
   "main": "server.js",
-
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10.8.0"
   },
-
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
@@ -21,25 +19,43 @@
     "test:watch": "node --test --watch tests/unit",
 
     "check:syntax": "node tools/validate-javascript.js",
+    "check:syntax:strict": "node tools/validate-javascript.js --strict",
+
     "check:data": "node tools/validate-json.js",
+    "check:data:strict": "node tools/validate-json.js --strict",
+
+    "check:yaml": "node tools/validate-yaml.js",
+    "check:html": "node tools/validate-html.js",
+
+    "check:lockfiles": "node tools/validate-lockfiles.js",
+    "check:lockfiles:strict": "node tools/validate-lockfiles.js --strict",
+
+    "check:python": "python3 -m mypy --config-file mypy.ini",
+    "check:python:strict": "python3 -m mypy --strict --config-file mypy.ini",
+
     "check:security:repo": "python3 .github/scripts/check-secrets.py",
 
     "build:documents": "node scripts/build-document-index.js",
 
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:staged": "lint-staged --config lint-staged.config.js",
+
     "format": "prettier --write .",
     "format:check": "prettier --check .",
 
-    "validate": "npm run check:syntax && npm run check:data && npm run lint && npm test",
+    "validate": "npm run check:syntax && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
 
     "validate:repository": "node tools/validate-repository.js",
     "validate:strict": "node tools/validate-repository.js --strict",
+    "validate:lockfiles": "node tools/validate-lockfiles.js",
+
+    "security:audit": "npm audit",
+    "security:audit:fix": "npm audit fix",
 
     "seed": "node scripts/seed.js",
     "db:migrate": "node scripts/migrate.js"
   },
-
   "keywords": [
     "medical",
     "education",
@@ -47,12 +63,14 @@
     "colleges",
     "applications",
     "subscriptions",
-    "payment"
+    "payment",
+    "admissions",
+    "career-guidance",
+    "healthcare-education",
+    "student-portal"
   ],
-
   "author": "MedOrbits Team",
   "license": "MIT",
-
   "dependencies": {
     "express": "^4.18.2",
     "mongoose": "^8.0.0",
@@ -66,12 +84,13 @@
     "compression": "^1.7.4",
     "nodemailer": "^6.9.7"
   },
-
   "devDependencies": {
     "nodemon": "^3.0.1",
     "jest": "^29.7.0",
     "eslint": "^8.52.0",
     "eslint-config-prettier": "^9.1.0",
-    "prettier": "^3.0.3"
+    "prettier": "^3.0.3",
+    "yaml": "^2.8.1",
+    "lint-staged": "^15.5.2"
   }
 }

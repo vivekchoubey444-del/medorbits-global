@@ -1,44 +1,53 @@
 
 #!/usr/bin/env python3
-"""
+“””
 ===============================================================================
-MedOrbits -- Repository Health, Repair and Orchestration System
+MedOrbits — Repository Health Auditor
 File: /project_health.py
 Project version: 3.0.0
-Configuration revision: 3.1.0
+Configuration revision: 4.0.0
 Python: 3.12+
 
 Purpose:
-    1. Repository-wide file discovery.
-    2. Python syntax validation.
-    3. JSON validation, including duplicate-key detection.
-    4. HTML local-link and asset validation.
-    5. Missing page and asset detection.
-    6. Orphan HTML page detection.
-    7. Safe, explicitly requested automatic repairs.
-    8. Verified backups before file modifications.
-    9. JavaScript and Node.js validation when available.
-   10. Python test discovery and execution.
-   11. Explicitly approved Python script execution.
-   12. Repository health reports.
-   13. Non-destructive default operation.
+    1. Safely discover repository files.
+    2. Validate Python syntax without executing Python files.
+    3. Validate JSON, including duplicate-key detection.
+    4. Validate HTML local links and referenced assets.
+    5. Detect missing entry points and orphan HTML pages.
+    6. Inspect project configuration files.
+    7. Detect unsafe filesystem entries.
+    8. Generate optional JSON and Markdown health reports.
 
-Dependencies:
+Security:
+    - Read-only audit by default.
+    - No automatic repairs or file deletion.
+    - No subprocess execution.
+    - No network access.
+    - No dependency installation.
+    - No database operations.
+    - No deployment or Git operations.
+    - Does not execute tests or approved scripts.
+    - Does not follow symbolic links.
+    - Rejects files outside the repository.
+    - Optional reports are created exclusively; existing files are never
+      overwritten.
+
+Requirements:
     Python standard library only.
 
 Usage:
     python project_health.py
-    python project_health.py --repair
-    python project_health.py --tests
-    python project_health.py --all
-    python project_health.py --run-approved
-    python project_health.py --strict
+    python project_health.py —strict
+    python project_health.py —write-report —confirm
+    python project_health.py —strict —write-report —confirm
 
-IMPORTANT:
-    Never blindly execute every Python file in a repository.
-    Approved scripts are executable code and must be reviewed.
+Exit codes:
+    0 = Audit completed without errors.
+    1 = Audit errors found, or strict mode found warnings.
+    2 = Invalid invocation or unsupported Python version.
+    130 = Interrupted.
 ===============================================================================
-"""
+“””
 
 from __future__ import annotations
 
@@ -50,11 +59,8 @@ import html
 import json
 import os
 import re
-import shutil
 import stat
-import subprocess
 import sys
-import tempfile
 
 from collections import defaultdict
 from dataclasses import asdict, dataclass
@@ -68,82 +74,93 @@ from urllib.parse import unquote, urlsplit
 # 01. PROJECT CONFIGURATION
 # =============================================================================
 
-ROOT = Path(__file__).resolve().parent
-
-REPORT_DIR = ROOT / "repository-reports"
-BACKUP_DIR = ROOT.parent / f".{ROOT.name}.repository-backups"
-
-REPORT_JSON = REPORT_DIR / "health-report.json"
-REPORT_MD = REPORT_DIR / "health-report.md"
-
-APPROVED_CONFIG = ROOT / "repair-config.json"
+PROJECT_NAME = “MedOrbits”
+PROJECT_VERSION = “3.0.0”
+CONFIGURATION_REVISION = “4.0.0”
 
 MIN_PYTHON = (3, 12)
 
+SCRIPT_PATH = Path(__file__).absolute()
+ROOT = SCRIPT_PATH.parent.resolve(strict=True)
+
+# Reports are kept outside the repository.
+REPORT_DIR = ROOT.parent / f”.{ROOT.name}.health-reports”
+
+REPORT_JSON_NAME = “health-report.json”
+REPORT_MD_NAME = “health-report.md”
+
 MAX_FILE_SIZE = 10 * 1024 * 1024
-MAX_REPORT_OUTPUT = 15000
-MAX_SUBPROCESS_TIMEOUT = 600
+MAX_TOTAL_FILES = 100_000
+MAX_JSON_DEPTH = 100
+MAX_REPORT_OUTPUT = 15_000
 
 IGNORE_DIRS = {
-    ".git",
-    ".hg",
-    ".svn",
-    ".venv",
-    "venv",
-    "env",
-    "__pycache__",
-    "node_modules",
-    ".next",
-    ".nuxt",
-    ".cache",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".tox",
-    ".nox",
-    "dist",
-    "build",
-    "coverage",
-    "htmlcov",
-    ".repository-backups",
-    "repository-reports",
-    ".agent-backup",
-    ".wrangler",
-    ".turbo",
+    “.git”,
+    “.hg”,
+    “.svn”,
+    “.venv”,
+    “venv”,
+    “env”,
+    “__pycache__”,
+    “node_modules”,
+    “.next”,
+    “.nuxt”,
+    “.cache”,
+    “.pytest_cache”,
+    “.mypy_cache”,
+    “.ruff_cache”,
+    “.tox”,
+    “.nox”,
+    “dist”,
+    “build”,
+    “coverage”,
+    “htmlcov”,
+    “repository-reports”,
+    “backups”,
+    “uploads”,
+    “logs”,
+    “.wrangler”,
+    “.turbo”,
 }
 
 IGNORE_FILES = {
-    "package-lock.json",
-    "yarn.lock",
-    "pnpm-lock.yaml",
+    “package-lock.json”,
+    “yarn.lock”,
+    “pnpm-lock.yaml”,
 }
+
+PYTHON_EXTENSIONS = {“.py”}
 
 HTML_EXTENSIONS = {
-    ".html",
-    ".htm",
+    “.html”,
+    “.htm”,
 }
 
-JAVASCRIPT_EXTENSIONS = {
-    ".js",
-    ".mjs",
-    ".cjs",
+JSON_EXTENSIONS = {“.json”}
+
+MAX_SUBPROCESS_TIMEOUT = 600  # Reserved; no subprocesses are executed.
+
+EXTERNAL_SCHEMES = {
+    “http”,
+    “https”,
+    “mailto”,
+    “tel”,
+    “javascript”,
+    “data”,
+    “blob”,
+    “ftp”,
+    “sms”,
 }
 
 ISSUES: list[dict[str, Any]] = []
-FIXES: list[dict[str, Any]] = []
 WARNINGS: list[dict[str, Any]] = []
 CHECKS: dict[str, Any] = {}
 
-STRICT = False
-AUTO_REPAIR = False
-RUN_TESTS = False
-RUN_APPROVED = False
-
-REPO_RESOLVED = ROOT.resolve()
+DISCOVERED_FILES: list[Path] = []
 
 
 # =============================================================================
-# 02. DATA STRUCTURES AND REPORTING
+# 02. DATA STRUCTURES
 # =============================================================================
 
 @dataclass
@@ -155,9 +172,13 @@ class Issue:
     line: int | None = None
 
 
+def utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
 def relative(path: Path) -> str:
     try:
-        return path.resolve().relative_to(REPO_RESOLVED).as_posix()
+        return path.resolve(strict=False).relative_to(ROOT).as_posix()
     except (ValueError, OSError):
         return str(path)
 
@@ -184,33 +205,75 @@ def add_issue(
 
 def add_warning(category: str, message: str) -> None:
     WARNINGS.append({
-        "category": category,
-        "message": message,
-        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
-    })
-
-
-def add_fix(path: Path, message: str, backup: Path) -> None:
-    FIXES.append({
-        "file": relative(path),
-        "message": message,
-        "backup": str(backup),
-        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+        “category”: category,
+        “message”: message,
+        “timestamp”: utc_now(),
     })
 
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
 
-    with path.open("rb") as file:
-        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+    with path.open(“rb”) as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b””):
             digest.update(chunk)
 
     return digest.hexdigest()
 
 
 # =============================================================================
-# 03. SAFE FILE DISCOVERY
+# 03. PATH AND FILE SAFETY
+# =============================================================================
+
+def is_inside_repository(path: Path) -> bool:
+    try:
+        path.resolve(strict=False).relative_to(ROOT)
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+def is_safe_regular_file(path: Path) -> bool:
+    “””
+    Check that a path is a regular file inside the repository.
+
+    Symbolic links and hard-linked files are rejected.
+    “””
+
+    try:
+        if path.is_symlink():
+            return False
+
+        if not is_inside_repository(path):
+            return False
+
+        file_stat = path.lstat()
+
+        if not stat.S_ISREG(file_stat.st_mode):
+            return False
+
+        if getattr(file_stat, “st_nlink”, 1) > 1:
+            return False
+
+        if file_stat.st_size > MAX_FILE_SIZE:
+            return False
+
+        return True
+
+    except OSError:
+        return False
+
+
+def is_ignored_directory(name: str) -> bool:
+    return (
+        name in IGNORE_DIRS
+        or name.startswith(“.repository-“)
+        or name.startswith(“.agent-backup”)
+    )
+
+
+# =============================================================================
+# 04. SAFE FILE DISCOVERY
 # =============================================================================
 
 def discover_files() -> list[Path]:
@@ -218,17 +281,28 @@ def discover_files() -> list[Path]:
 
     for current, directories, filenames in os.walk(
         ROOT,
+        topdown=True,
         followlinks=False,
     ):
         current_path = Path(current)
 
-        directories[:] = sorted(
-            name
-            for name in directories
-            if name not in IGNORE_DIRS
-            and not name.startswith(".repository-")
-            and not (current_path / name).is_symlink()
-        )
+        safe_directories: list[str] = []
+
+        for name in sorted(directories):
+            directory = current_path / name
+
+            if is_ignored_directory(name):
+                continue
+
+            if directory.is_symlink():
+                continue
+
+            if not is_inside_repository(directory):
+                continue
+
+            safe_directories.append(name)
+
+        directories[:] = safe_directories
 
         for filename in sorted(filenames):
             if filename in IGNORE_FILES:
@@ -238,162 +312,76 @@ def discover_files() -> list[Path]:
 
             try:
                 if path.is_symlink():
+                    add_issue(
+                        “warning”,
+                        “filesystem”,
+                        path,
+                        “Symbolic link skipped during discovery.”,
+                    )
                     continue
 
-                if not path.is_file():
+                if not is_inside_repository(path):
+                    add_issue(
+                        “warning”,
+                        “filesystem”,
+                        path,
+                        “Path outside repository skipped.”,
+                    )
                     continue
 
-                if path.stat().st_size > MAX_FILE_SIZE:
+                file_stat = path.lstat()
+
+                if not stat.S_ISREG(file_stat.st_mode):
+                    continue
+
+                if getattr(file_stat, “st_nlink”, 1) > 1:
+                    add_issue(
+                        “warning”,
+                        “filesystem”,
+                        path,
+                        “Hard-linked file skipped for safety.”,
+                    )
+                    continue
+
+                if file_stat.st_size > MAX_FILE_SIZE:
+                    add_warning(
+                        “filesystem”,
+                        f”Skipped oversized file: {relative(path)}”,
+                    )
                     continue
 
                 files.append(path)
 
+                if len(files) > MAX_TOTAL_FILES:
+                    raise RuntimeError(
+                        f”File discovery limit exceeded: {MAX_TOTAL_FILES}”
+                    )
+
             except OSError as exc:
                 add_issue(
-                    "warning",
-                    "filesystem",
+                    “warning”,
+                    “filesystem”,
                     path,
-                    str(exc),
+                    f”Unable to inspect file: {exc}”,
                 )
 
     return sorted(files)
 
 
 # =============================================================================
-# 04. VERIFIED BACKUP SYSTEM
+# 05. SAFE TEXT READING
 # =============================================================================
 
-def prepare_backup_directory() -> Path:
-    BACKUP_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
+def read_text(path: Path) -> str:
+    if not is_safe_regular_file(path):
+        raise RuntimeError(
+            “File is not a safe regular repository file.”
+        )
+
+    return path.read_text(
+        encoding=“utf-8-sig”,
+        errors=“strict”,
     )
-
-    resolved = BACKUP_DIR.resolve()
-
-    try:
-        resolved.relative_to(REPO_RESOLVED)
-    except ValueError:
-        pass
-    else:
-        raise RuntimeError(
-            "Backup directory must be outside the repository."
-        )
-
-    if resolved.is_symlink():
-        raise RuntimeError(
-            "Backup directory must not be a symbolic link."
-        )
-
-    if os.name != "nt":
-        os.chmod(resolved, 0o700)
-
-    return resolved
-
-
-def backup_file(path: Path) -> Path:
-    resolved = path.resolve(strict=True)
-
-    try:
-        resolved.relative_to(REPO_RESOLVED)
-    except ValueError as exc:
-        raise RuntimeError(
-            "Refusing to back up a file outside the repository."
-        ) from exc
-
-    if path.is_symlink() or not path.is_file():
-        raise RuntimeError(
-            "Backup source must be a regular, non-symlink file."
-        )
-
-    backup_root = prepare_backup_directory()
-    relative_path = path.relative_to(ROOT)
-
-    destination_dir = backup_root / relative_path.parent
-    destination_dir.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    timestamp = dt.datetime.now(
-        dt.timezone.utc
-    ).strftime("%Y%m%dT%H%M%S%fZ")
-
-    destination = destination_dir / (
-        f"{relative_path.name}.{timestamp}.{os.getpid()}.bak"
-    )
-
-    original_hash = sha256_file(path)
-
-    shutil.copy2(path, destination)
-
-    if sha256_file(destination) != original_hash:
-        destination.unlink(missing_ok=True)
-        raise RuntimeError("Backup checksum verification failed.")
-
-    if os.name != "nt":
-        os.chmod(destination, 0o600)
-
-    return destination
-
-
-# =============================================================================
-# 05. ATOMIC FILE WRITES
-# =============================================================================
-
-def safe_write(path: Path, content: str) -> Path:
-    if not AUTO_REPAIR:
-        raise RuntimeError(
-            "Automatic repair has not been explicitly enabled."
-        )
-
-    if path.is_symlink() or not path.is_file():
-        raise RuntimeError(
-            "Repair target must be an existing regular file."
-        )
-
-    resolved = path.resolve(strict=True)
-
-    try:
-        resolved.relative_to(REPO_RESOLVED)
-    except ValueError as exc:
-        raise RuntimeError(
-            "Repair target escapes the repository."
-        ) from exc
-
-    backup = backup_file(path)
-
-    original_stat = path.stat()
-    temporary: Path | None = None
-
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline="",
-            dir=path.parent,
-            prefix=f".{path.name}.",
-            suffix=".repair-tmp",
-            delete=False,
-        ) as file:
-            temporary = Path(file.name)
-            file.write(content)
-            file.flush()
-            os.fsync(file.fileno())
-
-        os.chmod(
-            temporary,
-            stat.S_IMODE(original_stat.st_mode),
-        )
-
-        os.replace(temporary, path)
-        temporary = None
-
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
-
-    return backup
 
 
 # =============================================================================
@@ -401,39 +389,39 @@ def safe_write(path: Path, content: str) -> Path:
 # =============================================================================
 
 def check_python(path: Path) -> None:
-    if path.suffix.lower() != ".py":
+    if path.suffix.lower() not in PYTHON_EXTENSIONS:
         return
 
     try:
-        source = path.read_text(encoding="utf-8")
+        source = read_text(path)
 
         ast.parse(
             source,
             filename=relative(path),
-            feature_version=MIN_PYTHON,
+            feature_version=(3, 12),
         )
 
     except UnicodeDecodeError:
         add_issue(
-            "error",
-            "python",
+            “error”,
+            “python”,
             path,
-            "Python file is not valid UTF-8.",
+            “Python source is not valid UTF-8.”,
         )
 
     except SyntaxError as exc:
         add_issue(
-            "error",
-            "python",
+            “error”,
+            “python”,
             path,
             exc.msg,
             exc.lineno,
         )
 
-    except OSError as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         add_issue(
-            "error",
-            "python",
+            “error”,
+            “python”,
             path,
             str(exc),
         )
@@ -451,7 +439,7 @@ def reject_duplicate_keys(
     for key, value in pairs:
         if key in result:
             raise ValueError(
-                f"Duplicate JSON object key: {key!r}"
+                f”Duplicate JSON object key: {key!r}”
             )
 
         result[key] = value
@@ -459,19 +447,36 @@ def reject_duplicate_keys(
     return result
 
 
-def load_json(path: Path) -> Any:
-    with path.open(
-        "r",
-        encoding="utf-8",
-    ) as file:
-        return json.load(
-            file,
-            object_pairs_hook=reject_duplicate_keys,
+def validate_json_depth(value: Any, depth: int = 0) -> None:
+    if depth > MAX_JSON_DEPTH:
+        raise ValueError(
+            f”JSON nesting exceeds maximum depth of {MAX_JSON_DEPTH}.”
         )
+
+    if isinstance(value, dict):
+        for child in value.values():
+            validate_json_depth(child, depth + 1)
+
+    elif isinstance(value, list):
+        for child in value:
+            validate_json_depth(child, depth + 1)
+
+
+def load_json(path: Path) -> Any:
+    source = read_text(path)
+
+    parsed = json.loads(
+        source,
+        object_pairs_hook=reject_duplicate_keys,
+    )
+
+    validate_json_depth(parsed)
+
+    return parsed
 
 
 def check_json(path: Path) -> None:
-    if path.suffix.lower() != ".json":
+    if path.suffix.lower() not in JSON_EXTENSIONS:
         return
 
     try:
@@ -479,17 +484,17 @@ def check_json(path: Path) -> None:
 
     except json.JSONDecodeError as exc:
         add_issue(
-            "error",
-            "json",
+            “error”,
+            “json”,
             path,
-            f"{exc.msg}; column {exc.colno}",
+            f”{exc.msg}; column {exc.colno}”,
             exc.lineno,
         )
 
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
+    except (OSError, UnicodeDecodeError, RuntimeError, ValueError) as exc:
         add_issue(
-            "error",
-            "json",
+            “error”,
+            “json”,
             path,
             str(exc),
         )
@@ -500,29 +505,26 @@ def check_json(path: Path) -> None:
 # =============================================================================
 
 class LinkParser(HTMLParser):
-    """
-    Extract local resource references from HTML.
+    “””
+    Extract common local HTML resource references.
 
-    Includes:
-        href, src, poster, srcset and common SVG references.
-
-    Does not execute scripts or fetch external resources.
-    """
+    No scripts are executed and no external resources are downloaded.
+    “””
 
     RESOURCE_ATTRIBUTES = {
-        "a": {"href"},
-        "area": {"href"},
-        "link": {"href"},
-        "script": {"src"},
-        "img": {"src", "srcset"},
-        "source": {"src", "srcset"},
-        "video": {"src", "poster"},
-        "audio": {"src"},
-        "iframe": {"src"},
-        "embed": {"src"},
-        "object": {"data"},
-        "input": {"src"},
-        "use": {"href", "xlink:href"},
+        “a”: {“href”},
+        “area”: {“href”},
+        “link”: {“href”},
+        “script”: {“src”},
+        “img”: {“src”, “srcset”},
+        “source”: {“src”, “srcset”},
+        “video”: {“src”, “poster”},
+        “audio”: {“src”},
+        “iframe”: {“src”},
+        “embed”: {“src”},
+        “object”: {“data”},
+        “input”: {“src”},
+        “use”: {“href”, “xlink:href”},
     }
 
     def __init__(self) -> None:
@@ -541,26 +543,17 @@ class LinkParser(HTMLParser):
 
             if value:
                 self.links.append(
-                    (value.strip(), self.getpos()[0], attribute)
+                    (
+                        value.strip(),
+                        self.getpos()[0],
+                        attribute,
+                    )
                 )
 
 
 # =============================================================================
-# 09. LOCAL URL RESOLUTION
+# 09. URL RESOLUTION
 # =============================================================================
-
-EXTERNAL_SCHEMES = {
-    "http",
-    "https",
-    "mailto",
-    "tel",
-    "javascript",
-    "data",
-    "blob",
-    "ftp",
-    "sms",
-}
-
 
 def resolve_local_link(
     source: Path,
@@ -569,59 +562,60 @@ def resolve_local_link(
     raw_url = html.unescape(raw_url).strip()
 
     if not raw_url:
-        return None, "empty"
+        return None, “empty”
 
     try:
         parsed = urlsplit(raw_url)
     except ValueError:
-        return None, "invalid"
+        return None, “invalid”
 
-    if parsed.scheme.lower() in EXTERNAL_SCHEMES:
-        return None, "external"
+    scheme = parsed.scheme.lower()
+
+    if scheme in EXTERNAL_SCHEMES:
+        return None, “external”
+
+    if scheme:
+        return None, “unsupported-scheme”
 
     if parsed.netloc:
-        return None, "external"
+        return None, “external”
 
-    if parsed.path.startswith("//"):
-        return None, "external"
+    if parsed.path.startswith(“//“):
+        return None, “external”
 
     if not parsed.path:
-        return None, "fragment-only"
+        return None, “fragment-only”
 
     decoded = unquote(parsed.path)
 
-    if "\x00" in decoded:
-        return None, "invalid"
+    if “\x00” in decoded or “\\” in decoded:
+        return None, “invalid”
 
-    if "\\" in decoded:
-        return None, "invalid"
-
-    if decoded.startswith("/"):
-        candidate = ROOT / decoded.lstrip("/")
+    if decoded.startswith(“/“):
+        candidate = ROOT / decoded.lstrip(“/“)
     else:
         candidate = source.parent / decoded
 
     try:
         resolved = candidate.resolve(strict=False)
-        resolved.relative_to(REPO_RESOLVED)
+        resolved.relative_to(ROOT)
 
     except (ValueError, OSError):
-        return None, "outside-repository"
+        return None, “outside-repository”
 
-    return resolved, "local"
+    return resolved, “local”
 
 
 def parse_srcset(value: str) -> list[str]:
-    """
-    Conservative srcset parser.
+    “””
+    Extract ordinary srcset URLs.
 
-    Handles ordinary URL and descriptor pairs.
-    Data URLs are intentionally excluded from local-path checks.
-    """
+    Data URLs are excluded because their commas are part of the data payload.
+    “””
 
     results: list[str] = []
 
-    for candidate in re.split(r",\s*", value.strip()):
+    for candidate in re.split(r”,\s*”, value.strip()):
         candidate = candidate.strip()
 
         if not candidate:
@@ -634,7 +628,7 @@ def parse_srcset(value: str) -> list[str]:
 
         url = parts[0]
 
-        if url.startswith("data:"):
+        if url.lower().startswith(“data:”):
             continue
 
         results.append(url)
@@ -643,27 +637,27 @@ def parse_srcset(value: str) -> list[str]:
 
 
 # =============================================================================
-# 10. HTML RESOURCE VALIDATION
+# 10. HTML TARGET RESOLUTION
 # =============================================================================
 
 def resolve_html_fallback(target: Path) -> Path | None:
-    if target.is_file():
+    if target.is_file() and is_safe_regular_file(target):
         return target
 
     if target.suffix:
         return None
 
     alternatives = [
-        target.with_suffix(".html"),
-        target.with_suffix(".htm"),
-        target / "index.html",
-        target / "index.htm",
+        target.with_suffix(“.html”),
+        target.with_suffix(“.htm”),
+        target / “index.html”,
+        target / “index.htm”,
     ]
 
     matches = [
         item
         for item in alternatives
-        if item.is_file()
+        if item.is_file() and is_safe_regular_file(item)
     ]
 
     if len(matches) == 1:
@@ -671,6 +665,10 @@ def resolve_html_fallback(target: Path) -> Path | None:
 
     return None
 
+
+# =============================================================================
+# 11. HTML RESOURCE VALIDATION
+# =============================================================================
 
 def check_html_links(
     files: list[Path],
@@ -683,25 +681,25 @@ def check_html_links(
             continue
 
         try:
-            source = path.read_text(encoding="utf-8")
+            source = read_text(path)
 
             parser = LinkParser()
             parser.feed(source)
             parser.close()
 
-        except (OSError, UnicodeDecodeError, Exception) as exc:
+        except Exception as exc:
             add_issue(
-                "error",
-                "html",
+                “error”,
+                “html”,
                 path,
-                f"Unable to parse HTML: {exc}",
+                f”Unable to parse HTML: {exc}”,
             )
             continue
 
         for raw_url, line, attribute in parser.links:
             urls = (
                 parse_srcset(raw_url)
-                if attribute == "srcset"
+                if attribute == “srcset”
                 else [raw_url]
             )
 
@@ -709,18 +707,18 @@ def check_html_links(
                 target, status = resolve_local_link(path, url)
 
                 if status in {
-                    "external",
-                    "fragment-only",
-                    "empty",
+                    “external”,
+                    “fragment-only”,
+                    “empty”,
                 }:
                     continue
 
-                if status != "local" or target is None:
+                if status != “local” or target is None:
                     add_issue(
-                        "warning",
-                        "html-url",
+                        “warning”,
+                        “html-url”,
                         path,
-                        f"Unable to safely resolve URL: {url}",
+                        f”Unable to safely resolve URL ({status}): {url}”,
                         line,
                     )
                     continue
@@ -729,24 +727,25 @@ def check_html_links(
 
                 if target is None:
                     add_issue(
-                        "error",
-                        "broken-link",
+                        “error”,
+                        “broken-link”,
                         path,
-                        f"Missing local resource: {url}",
+                        f”Missing local resource: {url}”,
                         line,
                     )
                     continue
 
+                target = target.resolve(strict=False)
                 referenced.add(target)
 
                 if target.suffix.lower() in HTML_EXTENSIONS:
-                    graph[path].add(target)
+                    graph[path.resolve()].add(target)
 
     return referenced, graph
 
 
 # =============================================================================
-# 11. ORPHAN HTML PAGE DETECTION
+# 12. ORPHAN HTML PAGE DETECTION
 # =============================================================================
 
 def check_orphan_pages(
@@ -759,14 +758,14 @@ def check_orphan_pages(
         if path.suffix.lower() in HTML_EXTENSIONS
     }
 
-    entry = (ROOT / "index.html").resolve()
+    entry = (ROOT / “index.html”).resolve(strict=False)
 
     if entry not in html_files:
         add_issue(
-            "error",
-            "entry-point",
+            “error”,
+            “entry-point”,
             ROOT,
-            "Root index.html is missing.",
+            “Root index.html is missing.”,
         )
         return
 
@@ -787,776 +786,613 @@ def check_orphan_pages(
 
     for page in sorted(html_files - reachable):
         add_issue(
-            "warning",
-            "orphan-page",
+            “warning”,
+            “orphan-page”,
             page,
-            "Page is not reachable through detected local HTML links.",
+            “Page is not reachable through detected local HTML links.”,
         )
 
 
 # =============================================================================
-# 12. PROJECT CONFIGURATION VALIDATION
+# 13. PROJECT CONFIGURATION VALIDATION
 # =============================================================================
 
 def check_project_configs(files: list[Path]) -> None:
-    names = {
+    file_names = {
         path.name
         for path in files
     }
 
-    if "index.html" not in names:
+    if “index.html” not in file_names:
         add_issue(
-            "error",
-            "project-structure",
+            “error”,
+            “project-structure”,
             ROOT,
-            "Required root index.html is missing.",
+            “Required root index.html is missing.”,
         )
 
-    package = ROOT / "package.json"
+    package = ROOT / “package.json”
 
     if package.exists():
         try:
+            if not is_safe_regular_file(package):
+                raise RuntimeError(
+                    “package.json is not a safe regular file.”
+                )
+
             data = load_json(package)
 
             if not isinstance(data, dict):
                 raise ValueError(
-                    "package.json must contain a JSON object."
+                    “package.json must contain a JSON object.”
                 )
 
-            if not isinstance(data.get("name"), str):
+            if not isinstance(data.get(“name”), str):
                 raise ValueError(
-                    "package.json must define a package name."
+                    “package.json must define a string package name.”
                 )
 
-            if not isinstance(data.get("version"), str):
+            if not isinstance(data.get(“version”), str):
                 raise ValueError(
-                    "package.json must define a package version."
+                    “package.json must define a string package version.”
                 )
 
-        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            if data.get(“type”) not in {None, “module”, “commonjs”}:
+                raise ValueError(
+                    “package.json type must be ‘module’ or ‘commonjs’.”
+                )
+
+            CHECKS[“package_json”] = {
+                “status”: “passed”,
+                “name”: data[“name”],
+                “version”: data[“version”],
+                “module_type”: data.get(“type”, “commonjs”),
+            }
+
+        except (OSError, ValueError, RuntimeError, UnicodeDecodeError) as exc:
             add_issue(
-                "error",
-                "package",
+                “error”,
+                “package”,
                 package,
                 str(exc),
             )
 
+            CHECKS[“package_json”] = {
+                “status”: “failed”,
+            }
 
-# =============================================================================
-# 13. JAVASCRIPT VALIDATION
-# =============================================================================
-
-def check_javascript(files: list[Path]) -> None:
-    node = shutil.which("node")
-
-    if not node:
-        add_warning(
-            "javascript",
-            "Node.js unavailable; JavaScript syntax checks were skipped.",
-        )
-        CHECKS["javascript"] = {
-            "status": "skipped",
-            "reason": "Node.js unavailable",
-        }
-        return
-
-    checked = 0
-    failures = 0
-
-    for path in files:
-        if path.suffix.lower() not in JAVASCRIPT_EXTENSIONS:
-            continue
-
-        checked += 1
-
-        try:
-            result = subprocess.run(
-                [node, "--check", str(path)],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-
-        except subprocess.TimeoutExpired:
-            failures += 1
-            add_issue(
-                "error",
-                "javascript",
-                path,
-                "Node.js syntax check timed out.",
-            )
-            continue
-
-        except OSError as exc:
-            failures += 1
-            add_issue(
-                "error",
-                "javascript",
-                path,
-                str(exc),
-            )
-            continue
-
-        if result.returncode != 0:
-            failures += 1
-
-            add_issue(
-                "error",
-                "javascript",
-                path,
-                (result.stderr or result.stdout).strip(),
-            )
-
-    CHECKS["javascript"] = {
-        "status": "passed" if failures == 0 else "failed",
-        "files_checked": checked,
-        "failures": failures,
-    }
-
-
-# =============================================================================
-# 14. PYTHON TEST DISCOVERY AND EXECUTION
-# =============================================================================
-
-def discover_tests(files: list[Path]) -> list[Path]:
-    return [
-        path
-        for path in files
-        if path.suffix.lower() == ".py"
-        and (
-            path.name.startswith("test_")
-            or path.name.endswith("_test.py")
-        )
-    ]
-
-
-def run_python_tests(files: list[Path]) -> None:
-    tests = discover_tests(files)
-
-    if not tests:
-        add_warning(
-            "python-tests",
-            "No Python test files were discovered.",
-        )
-        CHECKS["python_tests"] = {
-            "status": "skipped",
-            "reason": "No test files discovered",
-        }
-        return
-
-    pytest = shutil.which("pytest")
-
-    if pytest:
-        command = [
-            pytest,
-            "-q",
-            "--disable-warnings",
-            "--maxfail=1",
-        ]
-        runner = "pytest"
     else:
-        command = [
-            sys.executable,
-            "-m",
-            "unittest",
-            "discover",
-            "-v",
-        ]
-        runner = "unittest"
-
         add_warning(
-            "python-tests",
-            "pytest unavailable; using unittest discovery instead.",
+            “package”,
+            “Root package.json was not found.”,
         )
 
-    try:
-        result = subprocess.run(
-            command,
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            timeout=MAX_SUBPROCESS_TIMEOUT,
-            check=False,
-        )
+    repair_config = ROOT / “repair-config.json”
 
-    except subprocess.TimeoutExpired:
-        add_issue(
-            "error",
-            "python-tests",
-            ROOT,
-            "Python test execution timed out.",
-        )
-        CHECKS["python_tests"] = {
-            "status": "failed",
-            "runner": runner,
-            "reason": "timeout",
-        }
-        return
-
-    except OSError as exc:
-        add_issue(
-            "error",
-            "python-tests",
-            ROOT,
-            str(exc),
-        )
-        return
-
-    CHECKS["python_tests"] = {
-        "status": "passed" if result.returncode == 0 else "failed",
-        "runner": runner,
-        "returncode": result.returncode,
-        "stdout": result.stdout[-MAX_REPORT_OUTPUT:],
-        "stderr": result.stderr[-MAX_REPORT_OUTPUT:],
-    }
-
-    if result.returncode != 0:
-        add_issue(
-            "error",
-            "python-tests",
-            ROOT,
-            f"{runner} test execution failed with exit code "
-            f"{result.returncode}.",
-        )
-
-
-# =============================================================================
-# 15. APPROVED SCRIPT EXECUTION
-# =============================================================================
-
-def load_approved_scripts() -> list[str]:
-    if not APPROVED_CONFIG.exists():
-        add_warning(
-            "execution-policy",
-            "repair-config.json not found; no scripts approved.",
-        )
-        return []
-
-    try:
-        data = load_json(APPROVED_CONFIG)
-
-    except (OSError, ValueError, UnicodeDecodeError) as exc:
-        add_issue(
-            "error",
-            "execution-policy",
-            APPROVED_CONFIG,
-            str(exc),
-        )
-        return []
-
-    if not isinstance(data, dict):
-        add_issue(
-            "error",
-            "execution-policy",
-            APPROVED_CONFIG,
-            "Configuration must contain a JSON object.",
-        )
-        return []
-
-    scripts = data.get("approved_python_scripts", [])
-
-    if not isinstance(scripts, list):
-        add_issue(
-            "error",
-            "execution-policy",
-            APPROVED_CONFIG,
-            "approved_python_scripts must be an array.",
-        )
-        return []
-
-    if not all(
-        isinstance(item, str) and item.strip()
-        for item in scripts
-    ):
-        add_issue(
-            "error",
-            "execution-policy",
-            APPROVED_CONFIG,
-            "Every approved script entry must be a non-empty string.",
-        )
-        return []
-
-    return scripts
-
-
-def run_approved_scripts() -> None:
-    approved = load_approved_scripts()
-    results = []
-
-    for item in approved:
-        relative_path = Path(item)
-
-        if (
-            relative_path.is_absolute()
-            or ".." in relative_path.parts
-            or relative_path.suffix.lower() != ".py"
-        ):
-            add_issue(
-                "error",
-                "execution-policy",
-                APPROVED_CONFIG,
-                f"Unsafe approved script path: {item}",
-            )
-            continue
-
-        candidate = ROOT / relative_path
-
-        if candidate.is_symlink():
-            add_issue(
-                "error",
-                "execution-policy",
-                APPROVED_CONFIG,
-                f"Symbolic-link scripts are not allowed: {item}",
-            )
-            continue
-
+    if repair_config.exists():
         try:
-            script = candidate.resolve(strict=True)
-            script.relative_to(REPO_RESOLVED)
+            policy = load_json(repair_config)
 
-        except (ValueError, OSError):
+            if not isinstance(policy, dict):
+                raise ValueError(
+                    “repair-config.json must contain a JSON object.”
+                )
+
+            execution_policy = policy.get(“execution_policy”, {})
+
+            if not isinstance(execution_policy, dict):
+                raise ValueError(
+                    “execution_policy must be an object.”
+                )
+
+            mode = execution_policy.get(“mode”)
+            default_action = execution_policy.get(“default_action”)
+
+            CHECKS[“repair_policy”] = {
+                “status”: “inspected”,
+                “mode”: mode,
+                “default_action”: default_action,
+                “scripts_are_executed”: False,
+            }
+
+            if mode != “explicit_allowlist”:
+                add_issue(
+                    “warning”,
+                    “repair-policy”,
+                    repair_config,
+                    “Execution policy is not set to explicit_allowlist.”,
+                )
+
+            if default_action != “deny”:
+                add_issue(
+                    “warning”,
+                    “repair-policy”,
+                    repair_config,
+                    “Default execution action is not deny.”,
+                )
+
+        except (OSError, ValueError, RuntimeError, UnicodeDecodeError) as exc:
             add_issue(
-                "error",
-                "execution-policy",
-                APPROVED_CONFIG,
-                f"Script does not resolve inside repository: {item}",
-            )
-            continue
-
-        if not script.is_file():
-            add_issue(
-                "error",
-                "execution-policy",
-                APPROVED_CONFIG,
-                f"Approved script is not a regular file: {item}",
-            )
-            continue
-
-        try:
-            result = subprocess.run(
-                [sys.executable, str(script)],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                timeout=300,
-                check=False,
-            )
-
-        except subprocess.TimeoutExpired:
-            add_issue(
-                "error",
-                "approved-script",
-                script,
-                "Approved script execution timed out.",
-            )
-            continue
-
-        except OSError as exc:
-            add_issue(
-                "error",
-                "approved-script",
-                script,
+                “error”,
+                “repair-policy”,
+                repair_config,
                 str(exc),
             )
-            continue
 
-        results.append({
-            "script": item,
-            "returncode": result.returncode,
-            "stdout": result.stdout[-5000:],
-            "stderr": result.stderr[-5000:],
-        })
 
-        if result.returncode != 0:
-            add_issue(
-                "error",
-                "approved-script",
-                script,
-                f"Approved script failed: {result.returncode}",
-            )
+# =============================================================================
+# 14. REPOSITORY STRUCTURE SUMMARY
+# =============================================================================
 
-    CHECKS["approved_scripts"] = {
-        "status": "completed",
-        "results": results,
+def build_structure_summary(files: list[Path]) -> dict[str, int]:
+    summary = {
+        “total_files”: len(files),
+        “python_files”: 0,
+        “javascript_files”: 0,
+        “typescript_files”: 0,
+        “html_files”: 0,
+        “css_files”: 0,
+        “json_files”: 0,
+        “yaml_files”: 0,
+        “markdown_files”: 0,
+        “shell_files”: 0,
+        “other_files”: 0,
     }
 
+    for path in files:
+        suffix = path.suffix.lower()
+
+        if suffix == “.py”:
+            summary[“python_files”] += 1
+        elif suffix in {“.js”, “.mjs”, “.cjs”}:
+            summary[“javascript_files”] += 1
+        elif suffix in {“.ts”, “.tsx”}:
+            summary[“typescript_files”] += 1
+        elif suffix in HTML_EXTENSIONS:
+            summary[“html_files”] += 1
+        elif suffix in {“.css”, “.scss”, “.less”}:
+            summary[“css_files”] += 1
+        elif suffix == “.json”:
+            summary[“json_files”] += 1
+        elif suffix in {“.yml”, “.yaml”}:
+            summary[“yaml_files”] += 1
+        elif suffix in {“.md”, “.mdx”}:
+            summary[“markdown_files”] += 1
+        elif suffix in {“.sh”, “.bash”}:
+            summary[“shell_files”] += 1
+        else:
+            summary[“other_files”] += 1
+
+    return summary
+
 
 # =============================================================================
-# 16. SAFE AUTOMATIC REPAIRS
+# 15. AUDIT EXECUTION
 # =============================================================================
 
-def repair_json_formatting(files: list[Path]) -> None:
-    """
-    Format valid JSON files only.
+def audit(files: list[Path]) -> None:
+    print(“\n[1/6] Checking filesystem safety...”)
 
-    Invalid JSON is reported separately and is never guessed or repaired.
-    Every changed file receives a verified backup first.
-    """
+    CHECKS[“filesystem”] = {
+        “status”: “completed”,
+        “symlinks_followed”: False,
+        “hardlinks_accepted”: False,
+        “maximum_file_size”: MAX_FILE_SIZE,
+    }
+
+    print(“[2/6] Validating Python syntax...”)
+
+    python_count = 0
 
     for path in files:
-        if path.suffix.lower() != ".json":
-            continue
+        if path.suffix.lower() == “.py”:
+            python_count += 1
+            check_python(path)
 
-        try:
-            original = path.read_text(encoding="utf-8")
-            parsed = json.loads(
-                original,
-                object_pairs_hook=reject_duplicate_keys,
-            )
+    CHECKS[“python”] = {
+        “status”: “completed”,
+        “files_checked”: python_count,
+        “files_executed”: 0,
+    }
 
-            formatted = (
-                json.dumps(
-                    parsed,
-                    ensure_ascii=False,
-                    indent=2,
-                )
-                + "\n"
-            )
+    print(“[3/6] Validating JSON...”)
 
-            if formatted == original:
-                continue
+    json_count = 0
 
-            backup = safe_write(path, formatted)
+    for path in files:
+        if path.suffix.lower() == “.json”:
+            json_count += 1
+            check_json(path)
 
-            add_fix(
-                path,
-                "Valid JSON formatted and atomically replaced.",
-                backup,
-            )
+    CHECKS[“json”] = {
+        “status”: “completed”,
+        “files_checked”: json_count,
+        “duplicate_keys_checked”: True,
+    }
 
-        except (OSError, ValueError, UnicodeDecodeError) as exc:
-            add_warning(
-                "json-repair",
-                f"Skipped {relative(path)}: {exc}",
-            )
+    print(“[4/6] Checking HTML resources...”)
 
+    _, graph = check_html_links(files)
 
-def run_repairs(files: list[Path]) -> None:
-    if not AUTO_REPAIR:
-        return
+    CHECKS[“html”] = {
+        “status”: “completed”,
+        “pages_checked”: sum(
+            path.suffix.lower() in HTML_EXTENSIONS
+            for path in files
+        ),
+    }
 
-    repair_json_formatting(files)
+    print(“[5/6] Checking orphan pages...”)
+
+    check_orphan_pages(files, graph)
+
+    print(“[6/6] Checking project configuration...”)
+
+    check_project_configs(files)
+
+    CHECKS[“repository_structure”] = build_structure_summary(files)
 
 
 # =============================================================================
-# 17. ATOMIC REPORT GENERATION
+# 16. REPORT CONTENT
 # =============================================================================
 
-def atomic_write(path: Path, content: str) -> None:
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    temporary: Path | None = None
-
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline="",
-            dir=path.parent,
-            prefix=f".{path.name}.",
-            suffix=".tmp",
-            delete=False,
-        ) as file:
-            temporary = Path(file.name)
-            file.write(content)
-            file.flush()
-            os.fsync(file.fileno())
-
-        os.replace(temporary, path)
-        temporary = None
-
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
-
-
-def generate_report() -> None:
-    REPORT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
+def build_report() -> dict[str, Any]:
     errors = sum(
-        issue["severity"] == "error"
+        issue[“severity”] == “error”
         for issue in ISSUES
     )
 
     warnings = sum(
-        issue["severity"] == "warning"
+        issue[“severity”] == “warning”
         for issue in ISSUES
     )
 
-    report = {
-        "project": "MedOrbits",
-        "project_version": "3.0.0",
-        "configuration_revision": "3.1.0",
-        "python_version": sys.version,
-        "root": str(ROOT),
-        "generated_at": dt.datetime.now(
-            dt.timezone.utc
-        ).isoformat(),
-        "automatic_repair": AUTO_REPAIR,
-        "summary": {
-            "errors": errors,
-            "warnings": warnings,
-            "fixes": len(FIXES),
+    return {
+        “project”: PROJECT_NAME,
+        “project_version”: PROJECT_VERSION,
+        “configuration_revision”: CONFIGURATION_REVISION,
+        “python_version”: sys.version,
+        “generated_at”: utc_now(),
+        “repository”: {
+            “root”: str(ROOT),
+            “files_discovered”: len(DISCOVERED_FILES),
         },
-        "checks": CHECKS,
-        "issues": ISSUES,
-        "fixes": FIXES,
-        "warnings": WARNINGS,
+        “execution”: {
+            “mode”: “read_only”,
+            “python_files_executed”: 0,
+            “subprocesses_executed”: 0,
+            “network_requests”: 0,
+            “automatic_repairs”: 0,
+            “database_operations”: 0,
+            “deployment_operations”: 0,
+        },
+        “summary”: {
+            “errors”: errors,
+            “warnings”: warnings,
+        },
+        “checks”: CHECKS,
+        “issues”: ISSUES,
+        “warnings”: WARNINGS,
     }
 
-    atomic_write(
-        REPORT_JSON,
+
+def build_markdown_report(report: dict[str, Any]) -> str:
+    summary = report[“summary”]
+
+    lines = [
+        f”# {PROJECT_NAME} Repository Health Report”,
+        “”,
+        f”- Project version: {PROJECT_VERSION}”,
+        f”- Configuration revision: {CONFIGURATION_REVISION}”,
+        f”- Generated: {report[‘generated_at’]}”,
+        f”- Python: {sys.version.split()[0]}”,
+        f”- Files discovered: {len(DISCOVERED_FILES)}”,
+        “”,
+        “## Execution safety”,
+        “”,
+        “- Audit mode: read-only”,
+        “- Python files executed: 0”,
+        “- Subprocesses executed: 0”,
+        “- Network requests: 0”,
+        “- Automatic repairs: 0”,
+        “- Database operations: 0”,
+        “- Deployment operations: 0”,
+        “”,
+        “## Summary”,
+        “”,
+        f”- Errors: {summary[‘errors’]}”,
+        f”- Warnings: {summary[‘warnings’]}”,
+        “”,
+        “## Repository structure”,
+        “”,
+    ]
+
+    for name, count in CHECKS.get(
+        “repository_structure”,
+        {},
+    ).items():
+        lines.append(f”- {name.replace(‘_’, ‘ ‘).title()}: {count}”)
+
+    lines.extend([
+        “”,
+        “## Issues”,
+        “”,
+    ])
+
+    if not ISSUES:
+        lines.append(“No issues detected.”)
+
+    for issue in ISSUES:
+        location = issue[“file”]
+
+        if issue.get(“line”) is not None:
+            location += f”:{issue[‘line’]}”
+
+        lines.append(
+            f”- **{issue[‘severity’].upper()}** “
+            f”`{location}` — {issue[‘message’]}”
+        )
+
+    lines.extend([
+        “”,
+        “## Additional warnings”,
+        “”,
+    ])
+
+    if not WARNINGS:
+        lines.append(“No additional warnings.”)
+
+    for warning in WARNINGS:
+        lines.append(
+            f”- **{warning[‘category’]}** — {warning[‘message’]}”
+        )
+
+    lines.extend([
+        “”,
+        “—“,
+        “”,
+        “Generated by the MedOrbits Repository Health Auditor.”,
+        “”,
+    ])
+
+    return “\n”.join(lines)
+
+
+# =============================================================================
+# 17. EXCLUSIVE REPORT WRITING
+# =============================================================================
+
+def write_new_file(path: Path, content: str) -> None:
+    “””
+    Create a new report without overwriting existing files.
+
+    Uses exclusive creation mode. If the report already exists, the operation
+    fails instead of replacing it.
+    “””
+
+    if path.exists() or path.is_symlink():
+        raise FileExistsError(
+            f”Report already exists; refusing to overwrite: {path}”
+        )
+
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+
+    if hasattr(os, “O_NOFOLLOW”):
+        flags |= os.O_NOFOLLOW
+
+    descriptor = os.open(
+        path,
+        flags,
+        0o600,
+    )
+
+    try:
+        with os.fdopen(
+            descriptor,
+            “w”,
+            encoding=“utf-8”,
+            newline=“\n”,
+        ) as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+
+    except Exception:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+        raise
+
+
+def write_reports() -> tuple[Path, Path]:
+    if not REPORT_DIR.parent.exists():
+        raise RuntimeError(
+            “Report parent directory does not exist.”
+        )
+
+    if REPORT_DIR.exists() or REPORT_DIR.is_symlink():
+        if REPORT_DIR.is_symlink():
+            raise RuntimeError(
+                “Report directory cannot be a symbolic link.”
+            )
+
+        if not REPORT_DIR.is_dir():
+            raise RuntimeError(
+                “Report destination exists but is not a directory.”
+            )
+    else:
+        REPORT_DIR.mkdir(
+            mode=0o700,
+            parents=False,
+            exist_ok=False,
+        )
+
+    json_path = REPORT_DIR / REPORT_JSON_NAME
+    markdown_path = REPORT_DIR / REPORT_MD_NAME
+
+    if json_path.exists() or markdown_path.exists():
+        raise FileExistsError(
+            “A report already exists. Existing reports will not be overwritten.”
+        )
+
+    report = build_report()
+
+    json_content = (
         json.dumps(
             report,
             ensure_ascii=False,
             indent=2,
-        ) + "\n",
+        )
+        + “\n”
     )
 
-    lines = [
-        "# MedOrbits Repository Health Report",
-        "",
-        f"Generated: {report['generated_at']}",
-        f"Python: {sys.version.split()[0]}",
-        "",
-        "## Summary",
-        "",
-        f"- Errors: {errors}",
-        f"- Warnings: {warnings}",
-        f"- Repairs: {len(FIXES)}",
-        "",
-        "## Issues",
-        "",
-    ]
+    markdown_content = build_markdown_report(report)
 
-    if not ISSUES:
-        lines.append("No detected issues.")
+    write_new_file(json_path, json_content)
 
-    for issue in ISSUES:
-        location = issue["file"]
+    try:
+        write_new_file(markdown_path, markdown_content)
+    except Exception:
+        # Remove only the newly created JSON report from this operation.
+        json_path.unlink(missing_ok=True)
+        raise
 
-        if issue.get("line") is not None:
-            location += f":{issue['line']}"
-
-        lines.append(
-            f"- **{issue['severity'].upper()}** "
-            f"`{location}` -- {issue['message']}"
-        )
-
-    lines.extend([
-        "",
-        "## Automatic repairs",
-        "",
-    ])
-
-    if not FIXES:
-        lines.append("No files were modified.")
-
-    for fix in FIXES:
-        lines.append(
-            f"- `{fix['file']}` -- {fix['message']}"
-        )
-
-    lines.extend([
-        "",
-        "## Warnings",
-        "",
-    ])
-
-    if not WARNINGS:
-        lines.append("No additional warnings.")
-
-    for warning in WARNINGS:
-        lines.append(
-            f"- **{warning['category']}** -- {warning['message']}"
-        )
-
-    atomic_write(
-        REPORT_MD,
-        "\n".join(lines) + "\n",
-    )
+    return json_path, markdown_path
 
 
 # =============================================================================
-# 18. MAIN AUDIT
-# =============================================================================
-
-def audit(files: list[Path]) -> None:
-    print("\n[1/7] Python syntax validation...")
-
-    for path in files:
-        check_python(path)
-
-    print("[2/7] JSON validation...")
-
-    for path in files:
-        check_json(path)
-
-    print("[3/7] HTML resource validation...")
-
-    _, graph = check_html_links(files)
-
-    print("[4/7] Orphan HTML page detection...")
-
-    check_orphan_pages(files, graph)
-
-    print("[5/7] Project configuration validation...")
-
-    check_project_configs(files)
-
-    print("[6/7] JavaScript syntax validation...")
-
-    check_javascript(files)
-
-    print("[7/7] Repository audit completed.")
-
-
-# =============================================================================
-# 19. COMMAND-LINE INTERFACE
+# 18. COMMAND-LINE INTERFACE
 # =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "MedOrbits repository health, repair and orchestration system."
+            “Read-only MedOrbits repository health auditor.”
         )
     )
 
     parser.add_argument(
-        "--repair",
-        action="store_true",
-        help="Back up and format valid JSON files.",
+        “—strict”,
+        action=“store_true”,
+        help=“Return failure when warnings are present.”,
     )
 
     parser.add_argument(
-        "--tests",
-        action="store_true",
-        help="Run discovered Python tests.",
+        “—write-report”,
+        action=“store_true”,
+        help=“Create JSON and Markdown reports outside the repository.”,
     )
 
     parser.add_argument(
-        "--run-approved",
-        action="store_true",
-        help="Execute reviewed scripts listed in repair-config.json.",
-    )
-
-    parser.add_argument(
-        "--all",
-        action="store_true",
-        help="Run repairs, audit, tests and approved scripts.",
-    )
-
-    parser.add_argument(
-        "--strict",
-        action="store_true",
-        help="Return failure when warnings are present.",
+        “—confirm”,
+        action=“store_true”,
+        help=“Confirm report creation when —write-report is used.”,
     )
 
     return parser.parse_args()
 
 
+# =============================================================================
+# 19. MAIN
+# =============================================================================
+
 def main() -> int:
-    global AUTO_REPAIR, STRICT, RUN_TESTS, RUN_APPROVED
+    global DISCOVERED_FILES
 
     if sys.version_info < MIN_PYTHON:
         print(
-            "ERROR: Python 3.12 or later is required.",
+            “ERROR: Python 3.12 or later is required.”,
             file=sys.stderr,
         )
         return 2
 
     args = parse_arguments()
 
-    AUTO_REPAIR = args.repair or args.all
-    STRICT = args.strict
-    RUN_TESTS = args.tests or args.all
-    RUN_APPROVED = args.run_approved or args.all
+    if args.confirm and not args.write_report:
+        print(
+            “ERROR: —confirm requires —write-report.”,
+            file=sys.stderr,
+        )
+        return 2
 
-    print("=" * 72)
-    print("MEDORBITS -- REPOSITORY HEALTH SYSTEM")
-    print("=" * 72)
+    if args.write_report and not args.confirm:
+        print(
+            “ERROR: Report creation requires both —write-report and —confirm.”,
+            file=sys.stderr,
+        )
+        return 2
 
-    print(f"Repository: {ROOT}")
-    print(f"Python: {sys.version.split()[0]}")
-    print(f"Automatic repair: {AUTO_REPAIR}")
-    print(f"Run tests: {RUN_TESTS}")
-    print(f"Run approved scripts: {RUN_APPROVED}")
+    print(“=“ * 72)
+    print(“MEDORBITS — REPOSITORY HEALTH AUDITOR”)
+    print(“=“ * 72)
 
-    files = discover_files()
+    print(f”Repository: {ROOT}”)
+    print(f”Python: {sys.version.split()[0]}”)
+    print(“Mode: READ-ONLY”)
+    print(“Automatic repairs: DISABLED”)
+    print(“Script execution: DISABLED”)
+    print(“Subprocess execution: DISABLED”)
+    print(“Network access: DISABLED”)
 
-    CHECKS["discovered_files"] = len(files)
-    CHECKS["python_files"] = sum(
-        path.suffix.lower() == ".py"
-        for path in files
-    )
-    CHECKS["html_files"] = sum(
-        path.suffix.lower() in HTML_EXTENSIONS
-        for path in files
-    )
-    CHECKS["json_files"] = sum(
-        path.suffix.lower() == ".json"
-        for path in files
-    )
+    print(“\nDiscovering repository files...”)
 
-    print(f"Discovered files: {len(files)}")
+    DISCOVERED_FILES = discover_files()
 
-    if AUTO_REPAIR:
-        print("\nRunning explicitly requested repairs...")
-        run_repairs(files)
+    print(f”Files discovered: {len(DISCOVERED_FILES)}”)
 
-        files = discover_files()
+    CHECKS[“discovery”] = {
+        “status”: “completed”,
+        “files_discovered”: len(DISCOVERED_FILES),
+        “maximum_file_size”: MAX_FILE_SIZE,
+        “maximum_files”: MAX_TOTAL_FILES,
+    }
 
-    audit(files)
-
-    if RUN_TESTS:
-        print("\nRunning Python tests...")
-        run_python_tests(files)
-
-    if RUN_APPROVED:
-        print("\nRunning explicitly approved scripts...")
-        run_approved_scripts()
-
-    generate_report()
+    audit(DISCOVERED_FILES)
 
     errors = sum(
-        issue["severity"] == "error"
+        issue[“severity”] == “error”
         for issue in ISSUES
     )
 
     warnings = sum(
-        issue["severity"] == "warning"
+        issue[“severity”] == “warning”
         for issue in ISSUES
     )
 
-    print("\n" + "=" * 72)
-    print("REPOSITORY HEALTH SUMMARY")
-    print("=" * 72)
+    print(“\n” + “=“ * 72)
+    print(“REPOSITORY HEALTH SUMMARY”)
+    print(“=“ * 72)
 
-    print(f"Files discovered : {len(files)}")
-    print(f"Errors           : {errors}")
-    print(f"Warnings         : {warnings}")
-    print(f"Repairs          : {len(FIXES)}")
+    print(f”Files discovered : {len(DISCOVERED_FILES)}”)
+    print(f”Errors           : {errors}”)
+    print(f”Warnings         : {warnings}”)
 
-    print(f"\nJSON report: {REPORT_JSON}")
-    print(f"Markdown report: {REPORT_MD}")
+    print(“\nAudit checks completed.”)
 
-    if FIXES:
-        print(f"Backup directory: {BACKUP_DIR}")
+    if args.write_report:
+        try:
+            json_path, markdown_path = write_reports()
 
-    print("=" * 72)
+            print(“\nReports created:”)
+            print(f”JSON     : {json_path}”)
+            print(f”Markdown : {markdown_path}”)
+
+        except (OSError, RuntimeError, ValueError) as exc:
+            print(
+                f”\nERROR: Unable to create reports: {exc}”,
+                file=sys.stderr,
+            )
+            return 1
+
+    print(“=“ * 72)
 
     if errors:
         return 1
 
-    if STRICT and warnings:
+    if args.strict and warnings:
         return 1
 
     return 0
@@ -1566,17 +1402,20 @@ def main() -> int:
 # 20. ENTRY POINT
 # =============================================================================
 
-if __name__ == "__main__":
+if __name__ == “__main__”:
     try:
         sys.exit(main())
 
     except KeyboardInterrupt:
-        print("\nOperation cancelled.", file=sys.stderr)
+        print(
+            “\nOperation cancelled.”,
+            file=sys.stderr,
+        )
         sys.exit(130)
 
     except Exception as exc:
         print(
-            f"\n[FATAL] {type(exc).__name__}: {exc}",
+            f”\n[FATAL] {type(exc).__name__}: {exc}”,
             file=sys.stderr,
         )
         sys.exit(1)

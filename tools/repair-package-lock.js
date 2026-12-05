@@ -1,550 +1,590 @@
-#!/usr/bin/env node
 
+#!/usr/bin/env node
 /**
- * =============================================================================
- * MedOrbits Package Lock Validator
+ * MedOrbits -- Package Lock Repair Utility
  * File: tools/repair-package-lock.js
  * Version: 2.0.0
  *
- * Purpose:
- *   Validate package.json and package-lock.json before npm ci.
+ * Requirements:
+ *   - Node.js >= 22
+ *   - npm >= 10.8.0
  *
- * Features:
- *   - Native ES module compatibility.
- *   - Supports npm lockfile versions 1, 2 and 3.
- *   - Detects missing, empty, malformed and incompatible manifests.
- *   - Checks package metadata and dependency declarations.
- *   - Rejects symbolic-link manifest files.
- *   - Provides actionable validation errors.
+ * Default:
+ *   node tools/repair-package-lock.js
+ *
+ * Repair:
+ *   node tools/repair-package-lock.js --fix
+ *
+ * Custom root:
+ *   node tools/repair-package-lock.js --root .
  *
  * Safety:
- *   - Read-only.
- *   - Does not delete files.
- *   - Does not install dependencies.
- *   - Does not generate or rewrite lockfiles.
- *   - Does not execute package scripts.
- * =============================================================================
+ *   - Default mode is read-only.
+ *   - --fix is required to regenerate package-lock.json.
+ *   - Existing lockfiles are backed up before repair.
+ *   - Dependency lifecycle scripts are disabled.
+ *   - No application code, database, deployment, or Git operations.
  */
 
 import fs from "node:fs";
 import path from "node:path";
-import process from "node:process";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-// -----------------------------------------------------------------------------
-// CONFIGURATION
-// -----------------------------------------------------------------------------
-
 const VERSION = "2.0.0";
+const MIN_NODE = [22, 0, 0];
+const MIN_NPM = [10, 8, 0];
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(SCRIPT_DIR, "..");
 
-const PACKAGE_FILE = path.join(ROOT, "package.json");
-const LOCK_FILE = path.join(ROOT, "package-lock.json");
+const EXIT = {
+  OK: 0,
+  ISSUES: 1,
+  ERROR: 2,
+};
 
-const FILES = [
-  {
-    label: "package.json",
-    path: PACKAGE_FILE
-  },
-  {
-    label: "package-lock.json",
-    path: LOCK_FILE
-  }
-];
-
-const SUPPORTED_LOCK_VERSIONS = new Set([1, 2, 3]);
-
-const DEPENDENCY_SECTIONS = [
-  "dependencies",
-  "devDependencies",
-  "optionalDependencies"
-];
-
-// -----------------------------------------------------------------------------
-// RESULT TRACKING
-// -----------------------------------------------------------------------------
-
-const errors = [];
-const warnings = [];
-
-let checksPassed = 0;
-
-function pass(message) {
-  checksPassed++;
-  console.log(`[PASS] ${message}`);
+function log(message = "") {
+  console.log(`[MedOrbits Lock Repair] ${message}`);
 }
 
 function warn(message) {
-  warnings.push(message);
-  console.warn(`[WARN] ${message}`);
+  console.warn(`[MedOrbits Lock Repair] WARNING: ${message}`);
 }
 
-function fail(message) {
-  errors.push(message);
-  console.error(`[FAIL] ${message}`);
+function fail(message, code = EXIT.ERROR) {
+  console.error(`[MedOrbits Lock Repair] ERROR: ${message}`);
+  process.exitCode = code;
 }
 
-function section(message) {
-  console.log(`\n${message}`);
-}
+function parseArgs(argv) {
+  const options = {
+    root: path.resolve(SCRIPT_DIR, ".."),
+    fix: false,
+    help: false,
+    version: false,
+  };
 
-// -----------------------------------------------------------------------------
-// HELPERS
-// -----------------------------------------------------------------------------
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
 
-function isObject(value) {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value)
-  );
-}
+    if (arg === "--fix") {
+      options.fix = true;
+    } else if (arg === "--check") {
+      options.fix = false;
+    } else if (arg === "--root") {
+      const value = argv[++i];
 
-function relativePath(file) {
-  return path.relative(ROOT, file).split(path.sep).join("/");
-}
+      if (!value) {
+        throw new Error("--root requires a directory path.");
+      }
 
-function hasOwn(object, key) {
-  return Object.prototype.hasOwnProperty.call(object, key);
-}
-
-function isNonEmptyString(value) {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-// -----------------------------------------------------------------------------
-// SAFE FILE READING
-// -----------------------------------------------------------------------------
-
-function readJson(file) {
-  const label = relativePath(file);
-
-  try {
-    const stat = fs.lstatSync(file);
-
-    if (stat.isSymbolicLink()) {
-      fail(`${label} must not be a symbolic link.`);
-      return null;
-    }
-
-    if (!stat.isFile()) {
-      fail(`${label} is not a regular file.`);
-      return null;
-    }
-
-    const content = fs.readFileSync(file, "utf8");
-
-    if (!content.trim()) {
-      fail(`${label} is empty.`);
-      return null;
-    }
-
-    // Remove a single optional UTF-8 BOM.
-    const normalized = content.replace(/^\uFEFF/, "");
-
-    let parsed;
-
-    try {
-      parsed = JSON.parse(normalized);
-    } catch (error) {
-      fail(`Invalid JSON in ${label}: ${error.message}`);
-      return null;
-    }
-
-    if (!isObject(parsed)) {
-      fail(`${label} must contain a JSON object.`);
-      return null;
-    }
-
-    pass(`${label} is readable and contains valid JSON.`);
-
-    return parsed;
-  } catch (error) {
-    if (error.code === "ENOENT") {
-      fail(`Required file is missing: ${label}`);
+      options.root = path.resolve(value);
+    } else if (arg === "--help" || arg === "-h") {
+      options.help = true;
+    } else if (arg === "--version") {
+      options.version = true;
     } else {
-      fail(`Cannot read ${label}: ${error.message}`);
+      throw new Error(`Unknown argument: ${arg}`);
     }
+  }
 
+  return options;
+}
+
+function showHelp() {
+  console.log(`
+MedOrbits Package Lock Repair Utility v${VERSION}
+
+Usage:
+  node tools/repair-package-lock.js [options]
+
+Options:
+  --check       Validate package.json and package-lock.json (default)
+  --fix         Back up and regenerate package-lock.json
+  --root PATH   Set repository root directory
+  --version     Display utility version
+  --help        Display this help
+
+Examples:
+  node tools/repair-package-lock.js
+  node tools/repair-package-lock.js --check
+  node tools/repair-package-lock.js --fix
+  node tools/repair-package-lock.js --root /path/to/MedOrbits --fix
+
+Safety:
+  --fix runs npm install --package-lock-only with --ignore-scripts.
+  npm may access the configured package registry.
+  Existing package-lock.json files are backed up before repair.
+`);
+}
+
+function parseVersion(value) {
+  const match = String(value).match(/^v?(\d+)\.(\d+)\.(\d+)/);
+
+  if (!match) {
     return null;
   }
+
+  return match.slice(1).map(Number);
 }
 
-// -----------------------------------------------------------------------------
-// PACKAGE MANIFEST VALIDATION
-// -----------------------------------------------------------------------------
+function versionAtLeast(actual, minimum) {
+  const parsed = parseVersion(actual);
 
-function validatePackageManifest(manifest) {
-  section("PACKAGE MANIFEST VALIDATION");
-
-  if (!manifest) {
+  if (!parsed) {
     return false;
   }
 
-  let valid = true;
+  for (let i = 0; i < minimum.length; i += 1) {
+    if (parsed[i] > minimum[i]) return true;
+    if (parsed[i] < minimum[i]) return false;
+  }
 
-  if (!isNonEmptyString(manifest.name)) {
-    fail('package.json requires a non-empty "name" field.');
-    valid = false;
-  } else {
-    pass(`Package name: ${manifest.name}`);
+  return true;
+}
+
+function checkRuntime() {
+  if (!versionAtLeast(process.version, MIN_NODE)) {
+    throw new Error(
+      `Node.js ${MIN_NODE.join(".")} or newer is required. Found ${process.version}.`,
+    );
+  }
+
+  const result = spawnSync("npm", ["--version"], {
+    encoding: "utf8",
+    timeout: 15000,
+    windowsHide: true,
+    shell: process.platform === "win32",
+  });
+
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `Unable to execute npm --version. ${
+        result.error?.message || result.stderr || "npm returned an error."
+      }`,
+    );
+  }
+
+  const npmVersion = result.stdout.trim();
+
+  if (!versionAtLeast(npmVersion, MIN_NPM)) {
+    throw new Error(
+      `npm ${MIN_NPM.join(".")} or newer is required. Found ${npmVersion}.`,
+    );
+  }
+
+  log(`Node.js: ${process.version}`);
+  log(`npm: ${npmVersion}`);
+}
+
+function assertSafeDirectory(directory) {
+  const resolved = path.resolve(directory);
+  const stat = fs.lstatSync(resolved);
+
+  if (stat.isSymbolicLink()) {
+    throw new Error(`Repository root must not be a symbolic link: ${resolved}`);
+  }
+
+  if (!stat.isDirectory()) {
+    throw new Error(`Repository root is not a directory: ${resolved}`);
+  }
+
+  return resolved;
+}
+
+function readJsonFile(filePath, label) {
+  let stat;
+
+  try {
+    stat = fs.lstatSync(filePath);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return null;
+    }
+
+    throw error;
+  }
+
+  if (stat.isSymbolicLink()) {
+    throw new Error(`${label} must not be a symbolic link.`);
+  }
+
+  if (!stat.isFile()) {
+    throw new Error(`${label} is not a regular file.`);
+  }
+
+  if (stat.size > 20 * 1024 * 1024) {
+    throw new Error(`${label} exceeds the 20 MB safety limit.`);
+  }
+
+  const flags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0);
+  const fd = fs.openSync(filePath, flags);
+
+  try {
+    const currentStat = fs.fstatSync(fd);
+
+    if (!currentStat.isFile()) {
+      throw new Error(`${label} is not a regular file.`);
+    }
+
+    const content = fs.readFileSync(fd, "utf8");
+
+    try {
+      return JSON.parse(content);
+    } catch (error) {
+      throw new Error(`${label} contains invalid JSON: ${error.message}`);
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function normalize(value) {
+  if (Array.isArray(value)) {
+    return value.map(normalize);
+  }
+
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, normalize(value[key])]),
+    );
+  }
+
+  return value;
+}
+
+function sameJson(a, b) {
+  return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
+}
+
+function validatePackage(packageJson) {
+  const issues = [];
+
+  if (!packageJson || typeof packageJson !== "object") {
+    return ["package.json must contain a JSON object."];
+  }
+
+  if (typeof packageJson.name !== "string" || !packageJson.name.trim()) {
+    issues.push("package.json is missing a valid name.");
   }
 
   if (
-    manifest.version !== undefined &&
-    !isNonEmptyString(manifest.version)
+    typeof packageJson.version !== "string" ||
+    !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(
+      packageJson.version,
+    )
   ) {
-    fail('package.json "version" must be a non-empty string.');
-    valid = false;
-  } else if (manifest.version) {
-    pass(`Package version: ${manifest.version}`);
+    issues.push("package.json is missing a valid semantic version.");
   }
 
-  for (const sectionName of [
-    "scripts",
-    ...DEPENDENCY_SECTIONS,
+  if (
+    packageJson.type !== undefined &&
+    !["module", "commonjs"].includes(packageJson.type)
+  ) {
+    issues.push('package.json "type" must be "module" or "commonjs".');
+  }
+
+  for (const field of [
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
     "peerDependencies",
-    "overrides",
-    "resolutions"
   ]) {
     if (
-      manifest[sectionName] !== undefined &&
-      !isObject(manifest[sectionName])
+      packageJson[field] !== undefined &&
+      (!packageJson[field] ||
+        typeof packageJson[field] !== "object" ||
+        Array.isArray(packageJson[field]))
     ) {
-      fail(`package.json "${sectionName}" must be an object.`);
-      valid = false;
+      issues.push(`package.json "${field}" must be an object.`);
     }
   }
 
-  if (manifest.engines !== undefined && !isObject(manifest.engines)) {
-    fail('package.json "engines" must be an object.');
-    valid = false;
-  }
-
-  if (manifest.packageManager !== undefined) {
-    if (!isNonEmptyString(manifest.packageManager)) {
-      fail('"packageManager" must be a non-empty string.');
-      valid = false;
-    } else {
-      pass(`Package manager: ${manifest.packageManager}`);
-    }
-  }
-
-  if (valid) {
-    pass("package.json structure is valid.");
-  }
-
-  return valid;
+  return issues;
 }
 
-// -----------------------------------------------------------------------------
-// DEPENDENCY VALIDATION
-// -----------------------------------------------------------------------------
+function validateLockfile(packageJson, lockJson) {
+  const issues = [];
 
-function validateDependencySections(manifest) {
-  let valid = true;
-
-  for (const sectionName of DEPENDENCY_SECTIONS) {
-    const sectionData = manifest[sectionName];
-
-    if (sectionData === undefined) {
-      continue;
-    }
-
-    if (!isObject(sectionData)) {
-      valid = false;
-      continue;
-    }
-
-    for (const [name, specification] of Object.entries(sectionData)) {
-      if (!isNonEmptyString(name)) {
-        fail(`Invalid dependency name in ${sectionName}.`);
-        valid = false;
-      }
-
-      if (!isNonEmptyString(specification)) {
-        fail(
-          `Invalid dependency specification: ${sectionName}.${name}`
-        );
-        valid = false;
-      }
-    }
+  if (!lockJson || typeof lockJson !== "object") {
+    return ["package-lock.json must contain a JSON object."];
   }
 
-  if (valid) {
-    pass("Dependency declarations have valid structures.");
-  }
-
-  return valid;
-}
-
-// -----------------------------------------------------------------------------
-// LOCKFILE METADATA
-// -----------------------------------------------------------------------------
-
-function validateLockMetadata(manifest, lock) {
-  section("LOCKFILE METADATA VALIDATION");
-
-  let valid = true;
-
-  const lockVersion = lock.lockfileVersion;
-
-  if (
-    !Number.isInteger(lockVersion) ||
-    !SUPPORTED_LOCK_VERSIONS.has(lockVersion)
-  ) {
-    fail(
-      `Unsupported or missing lockfileVersion: ${String(lockVersion)}. ` +
-      "Supported versions: 1, 2 and 3."
+  if (lockJson.lockfileVersion !== 2 && lockJson.lockfileVersion !== 3) {
+    issues.push(
+      `Unsupported lockfileVersion: ${String(lockJson.lockfileVersion)}. Expected 2 or 3.`,
     );
-
-    return false;
   }
 
-  pass(`Lockfile version: ${lockVersion}`);
-
-  if (
-    lock.name !== undefined &&
-    manifest.name !== undefined &&
-    lock.name !== manifest.name
-  ) {
-    fail("package.json name does not match package-lock.json name.");
-    valid = false;
+  if (lockJson.name && lockJson.name !== packageJson.name) {
+    issues.push(
+      `Lockfile name mismatch: expected "${packageJson.name}", found "${lockJson.name}".`,
+    );
   }
 
-  if (
-    lock.version !== undefined &&
-    manifest.version !== undefined &&
-    lock.version !== manifest.version
-  ) {
-    fail("package.json version does not match package-lock.json version.");
-    valid = false;
+  if (lockJson.version && lockJson.version !== packageJson.version) {
+    issues.push(
+      `Lockfile version mismatch: expected "${packageJson.version}", found "${lockJson.version}".`,
+    );
   }
 
-  if (lockVersion >= 2) {
-    if (!isObject(lock.packages)) {
-      fail('Lockfile must contain a "packages" object.');
-      return false;
-    }
+  const rootPackage = lockJson.packages?.[""];
 
-    if (!isObject(lock.packages[""])) {
-      fail('Lockfile must contain a valid packages[""] root entry.');
-      return false;
-    }
+  if (!rootPackage || typeof rootPackage !== "object") {
+    issues.push('Lockfile is missing the root "packages[\"\"]" entry.');
+    return issues;
+  }
 
-    const rootPackage = lock.packages[""];
+  if (rootPackage.name && rootPackage.name !== packageJson.name) {
+    issues.push(
+      `Root package name mismatch: expected "${packageJson.name}", found "${rootPackage.name}".`,
+    );
+  }
 
-    for (const key of ["name", "version"]) {
-      if (
-        manifest[key] !== undefined &&
-        rootPackage[key] !== undefined &&
-        manifest[key] !== rootPackage[key]
-      ) {
-        fail(
-          `package.json "${key}" does not match packages[""]."${key}".`
-        );
-        valid = false;
-      }
-    }
+  if (rootPackage.version && rootPackage.version !== packageJson.version) {
+    issues.push(
+      `Root package version mismatch: expected "${packageJson.version}", found "${rootPackage.version}".`,
+    );
+  }
 
-    if (
-      rootPackage.dependencies !== undefined &&
-      !isObject(rootPackage.dependencies)
-    ) {
-      fail('packages[""].dependencies must be an object.');
-      valid = false;
-    }
+  for (const field of [
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
+    "peerDependencies",
+  ]) {
+    const expected = packageJson[field] || {};
+    const actual = rootPackage[field] || {};
 
-    if (
-      rootPackage.devDependencies !== undefined &&
-      !isObject(rootPackage.devDependencies)
-    ) {
-      fail('packages[""].devDependencies must be an object.');
-      valid = false;
-    }
-
-    if (
-      rootPackage.optionalDependencies !== undefined &&
-      !isObject(rootPackage.optionalDependencies)
-    ) {
-      fail('packages[""].optionalDependencies must be an object.');
-      valid = false;
-    }
-
-    for (const sectionName of DEPENDENCY_SECTIONS) {
-      const declared = manifest[sectionName] || {};
-      const locked = rootPackage[sectionName] || {};
-
-      if (!isObject(locked)) {
-        continue;
-      }
-
-      for (const [name, specification] of Object.entries(declared)) {
-        if (!hasOwn(locked, name)) {
-          fail(
-            `Lockfile root entry is missing ${sectionName}.${name}.`
-          );
-          valid = false;
-          continue;
-        }
-
-        if (locked[name] !== specification) {
-          fail(
-            `Dependency specification mismatch: ${sectionName}.${name}.`
-          );
-          valid = false;
-        }
-      }
-
-      for (const name of Object.keys(locked)) {
-        if (!hasOwn(declared, name)) {
-          fail(
-            `Lockfile contains undeclared root dependency: ${sectionName}.${name}.`
-          );
-          valid = false;
-        }
-      }
-    }
-  } else {
-    // Lockfile v1 does not have the packages[""] metadata structure.
-    if (
-      lock.dependencies !== undefined &&
-      !isObject(lock.dependencies)
-    ) {
-      fail('Version 1 lockfile "dependencies" must be an object.');
-      valid = false;
-    }
-
-    if (!isObject(lock.dependencies)) {
-      warn(
-        "Version 1 lockfile has no dependency tree. " +
-        "Verify compatibility with your installed npm version."
+    if (!sameJson(expected, actual)) {
+      issues.push(
+        `Root ${field} in package-lock.json does not match package.json.`,
       );
     }
   }
 
-  if (valid) {
-    pass("Lockfile metadata is consistent with package.json.");
-  }
-
-  return valid;
+  return issues;
 }
 
-// -----------------------------------------------------------------------------
-// LOCKFILE STRUCTURE
-// -----------------------------------------------------------------------------
-
-function validateLockStructure(lock) {
-  section("LOCKFILE STRUCTURE VALIDATION");
-
-  let valid = true;
-
-  if (lock.lockfileVersion >= 2) {
-    const packages = lock.packages;
-
-    for (const [packagePath, metadata] of Object.entries(packages)) {
-      if (!isObject(metadata)) {
-        fail(`Invalid package metadata at packages["${packagePath}"].`);
-        valid = false;
-      }
-    }
-
-    if (valid) {
-      pass(`Validated ${Object.keys(packages).length} lockfile package entries.`);
-    }
+function makeBackup(lockPath) {
+  if (!fs.existsSync(lockPath)) {
+    return null;
   }
 
-  if (lock.dependencies !== undefined && !isObject(lock.dependencies)) {
-    fail('Lockfile "dependencies" must be an object.');
-    valid = false;
-  }
+  const timestamp = new Date()
+    .toISOString()
+    .replace(/[:.]/g, "-");
 
-  if (valid) {
-    pass("Lockfile structure is valid.");
-  }
+  const backupPath = `${lockPath}.backup-${timestamp}`;
 
-  return valid;
+  fs.copyFileSync(
+    lockPath,
+    backupPath,
+    fs.constants.COPYFILE_EXCL,
+  );
+
+  log(`Backup created: ${path.basename(backupPath)}`);
+
+  return backupPath;
 }
 
-// -----------------------------------------------------------------------------
-// SUMMARY
-// -----------------------------------------------------------------------------
+function runNpmRepair(root) {
+  const command = "npm";
+  const args = [
+    "install",
+    "--package-lock-only",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund",
+  ];
 
-function printSummary() {
-  section("VALIDATION SUMMARY");
+  log("Regenerating package-lock.json...");
+  log("Dependency lifecycle scripts are disabled.");
 
-  console.log(`Version: ${VERSION}`);
-  console.log(`Passed: ${checksPassed}`);
-  console.log(`Warnings: ${warnings.length}`);
-  console.log(`Errors: ${errors.length}`);
+  const result = spawnSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: "inherit",
+    timeout: 15 * 60 * 1000,
+    windowsHide: true,
+    shell: process.platform === "win32",
+    env: {
+      ...process.env,
+      npm_config_ignore_scripts: "true",
+      npm_config_audit: "false",
+      npm_config_fund: "false",
+    },
+  });
 
-  if (warnings.length > 0) {
-    console.warn("\nWarnings:");
-
-    for (const message of warnings) {
-      console.warn(`  - ${message}`);
-    }
+  if (result.error) {
+    throw new Error(`npm repair could not start: ${result.error.message}`);
   }
 
-  if (errors.length > 0) {
-    console.error("\nValidation failed:");
+  if (result.signal) {
+    throw new Error(`npm repair was interrupted by ${result.signal}.`);
+  }
 
-    for (const message of errors) {
-      console.error(`  - ${message}`);
-    }
+  if (result.status !== 0) {
+    throw new Error(`npm repair failed with exit code ${result.status}.`);
+  }
+}
 
-    console.error(
-      "\nCorrect the reported issues before running npm ci."
+function restoreBackup(backupPath, lockPath) {
+  if (!backupPath) {
+    return false;
+  }
+
+  const currentStat = fs.existsSync(lockPath)
+    ? fs.lstatSync(lockPath)
+    : null;
+
+  if (currentStat?.isSymbolicLink()) {
+    throw new Error(
+      "Cannot safely restore backup because package-lock.json became a symbolic link.",
     );
-
-    console.error("The validator did not modify either file.");
-
-    process.exitCode = 1;
-    return;
   }
 
-  console.log("\n[PASS] package.json");
-  console.log("[PASS] package-lock.json");
-  console.log("[PASS] Lockfile validation completed successfully.");
-  console.log("[INFO] No files were modified.");
-}
+  const temporaryPath = path.join(
+    path.dirname(lockPath),
+    `.package-lock.restore-${process.pid}-${Date.now()}.tmp`,
+  );
 
-// -----------------------------------------------------------------------------
-// MAIN
-// -----------------------------------------------------------------------------
+  fs.copyFileSync(backupPath, temporaryPath, fs.constants.COPYFILE_EXCL);
+  fs.renameSync(temporaryPath, lockPath);
+
+  return true;
+}
 
 function main() {
-  console.log("MedOrbits Package Lock Validator");
-  console.log(`Version: ${VERSION}`);
-  console.log(`Repository: ${ROOT}`);
+  let options;
 
-  const manifest = readJson(PACKAGE_FILE);
-  const lock = readJson(LOCK_FILE);
-
-  if (!manifest || !lock) {
-    printSummary();
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    fail(error.message);
     return;
   }
 
-  const manifestValid = validatePackageManifest(manifest);
-  const dependenciesValid = validateDependencySections(manifest);
-
-  if (!manifestValid || !dependenciesValid) {
-    printSummary();
+  if (options.help) {
+    showHelp();
     return;
   }
 
-  const metadataValid = validateLockMetadata(manifest, lock);
-  const structureValid = validateLockStructure(lock);
-
-  if (!metadataValid || !structureValid) {
-    printSummary();
+  if (options.version) {
+    console.log(VERSION);
     return;
   }
 
-  printSummary();
+  try {
+    checkRuntime();
+
+    const root = assertSafeDirectory(options.root);
+    const packagePath = path.join(root, "package.json");
+    const lockPath = path.join(root, "package-lock.json");
+
+    log(`Repository: ${root}`);
+
+    const packageJson = readJsonFile(packagePath, "package.json");
+
+    if (!packageJson) {
+      throw new Error("package.json was not found in the repository root.");
+    }
+
+    const packageIssues = validatePackage(packageJson);
+
+    if (packageIssues.length > 0) {
+      packageIssues.forEach((issue) => warn(issue));
+      fail("package.json validation failed.", EXIT.ISSUES);
+      return;
+    }
+
+    log(`Package: ${packageJson.name}`);
+    log(`Version: ${packageJson.version}`);
+
+    const lockJson = readJsonFile(lockPath, "package-lock.json");
+
+    if (!options.fix) {
+      if (!lockJson) {
+        warn("package-lock.json does not exist.");
+        warn("Run this utility with --fix to generate it.");
+        fail("Lockfile check failed.", EXIT.ISSUES);
+        return;
+      }
+
+      const issues = validateLockfile(packageJson, lockJson);
+
+      if (issues.length > 0) {
+        issues.forEach((issue) => warn(issue));
+        fail(
+          "Lockfile validation failed. Review the issues, then use --fix if regeneration is intended.",
+          EXIT.ISSUES,
+        );
+        return;
+      }
+
+      log("package.json and package-lock.json are consistent.");
+      log("No files were changed.");
+      return;
+    }
+
+    const backupPath = makeBackup(lockPath);
+
+    try {
+      runNpmRepair(root);
+
+      const repairedPackage = readJsonFile(
+        packagePath,
+        "package.json",
+      );
+
+      const repairedLock = readJsonFile(
+        lockPath,
+        "package-lock.json",
+      );
+
+      if (!repairedPackage || !repairedLock) {
+        throw new Error("Required package files are missing after repair.");
+      }
+
+      const postRepairIssues = [
+        ...validatePackage(repairedPackage),
+        ...validateLockfile(repairedPackage, repairedLock),
+      ];
+
+      if (postRepairIssues.length > 0) {
+        postRepairIssues.forEach((issue) => warn(issue));
+        throw new Error("Generated lockfile did not pass validation.");
+      }
+
+      log("Lockfile repair completed successfully.");
+      log("package.json was not intentionally modified.");
+
+      if (backupPath) {
+        log(`Original lockfile backup: ${path.basename(backupPath)}`);
+      }
+    } catch (error) {
+      warn(`Repair failed: ${error.message}`);
+
+      if (backupPath) {
+        try {
+          restoreBackup(backupPath, lockPath);
+          warn("Original package-lock.json was restored from backup.");
+        } catch (restoreError) {
+          warn(`Automatic restoration failed: ${restoreError.message}`);
+          warn(`Manual backup location: ${backupPath}`);
+        }
+      } else {
+        warn("No previous lockfile existed to restore.");
+      }
+
+      fail("Lockfile repair did not complete.", EXIT.ERROR);
+    }
+  } catch (error) {
+    fail(error.message, EXIT.ERROR);
+  }
 }
 
 main();

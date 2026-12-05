@@ -5,29 +5,28 @@
 # MedOrbits -- Root npm Lockfile Repair
 # File: /repair-lockfile.sh
 # Project version: 3.0.0
-# Configuration revision: 2.1.0
+# Configuration revision: 3.0.0
 #
 # Purpose:
-#   Safely regenerate, back up and validate the root package-lock.json.
+#   Back up, regenerate and validate the root package-lock.json safely.
 #
 # Requirements:
-#   Bash 4+
+#   Bash >= 4
 #   Node.js >= 22
 #   npm >= 10.8.2
 #
 # Safety:
-#   - Does not commit, push, reset or switch branches.
+#   - Never commits, pushes, resets or switches branches.
+#   - Never intentionally modifies package.json.
 #   - Does not execute npm lifecycle scripts.
-#   - Does not intentionally modify package.json.
-#   - Creates a verified backup outside the repository.
-#   - Restores the original lockfile if repair or validation fails.
 #   - Does not install application packages into node_modules.
-#   - Does not use npm audit or automatically apply security fixes.
+#   - Creates a verified backup outside the repository.
+#   - Restores the original lockfile after a failed repair.
+#   - Does not automatically apply security fixes.
 #
 # IMPORTANT:
-#   Regenerating a lockfile can resolve newer versions within the
-#   version ranges declared in package.json.
-#   Review the resulting lockfile diff before committing.
+#   Lockfile regeneration may resolve newer versions within declared ranges.
+#   Always review the resulting Git diff before committing.
 # =============================================================================
 
 set -Eeuo pipefail
@@ -39,26 +38,29 @@ umask 077
 # 01. CONSTANTS AND STATE
 # -----------------------------------------------------------------------------
 
-readonly SCRIPT_VERSION="2.1.0"
+readonly SCRIPT_VERSION="3.0.0"
 readonly MIN_NODE_MAJOR=22
 readonly MIN_NPM_VERSION="10.8.2"
 
-readonly LOCKFILE="package-lock.json"
 readonly PACKAGE_FILE="package.json"
+readonly LOCKFILE="package-lock.json"
 
 ROOT_DIR=""
 BACKUP_DIR=""
 BACKUP_FILE=""
-BACKUP_SHA256=""
+LOCK_DIR=""
+
 PACKAGE_SHA256=""
+BACKUP_SHA256=""
 
 ORIGINAL_LOCK_EXISTS=false
 BACKUP_CREATED=false
 REPAIR_SUCCEEDED=false
 RESTORATION_ATTEMPTED=false
+LOCK_ACQUIRED=false
 
 # -----------------------------------------------------------------------------
-# 02. LOGGING AND ERROR HANDLING
+# 02. LOGGING
 # -----------------------------------------------------------------------------
 
 info() {
@@ -81,41 +83,41 @@ fail() {
 SCRIPT_DIR="$(
     cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
     pwd -P
-)" || fail "Unable to determine script directory."
+)" || fail "Cannot determine script directory."
 
 ROOT_DIR="$SCRIPT_DIR"
 
 cd -- "$ROOT_DIR" ||
-    fail "Unable to enter repository root."
+    fail "Cannot enter repository root."
 
 [[ -f "$PACKAGE_FILE" ]] ||
-    fail "package.json was not found beside this script."
+    fail "package.json is missing."
 
 [[ ! -L "$PACKAGE_FILE" ]] ||
-    fail "Refusing to operate on a symbolic-link package.json."
+    fail "Refusing to use a symbolic-link package.json."
 
 [[ -r "$PACKAGE_FILE" && -w "$ROOT_DIR" ]] ||
-    fail "Repository files are not accessible for this operation."
+    fail "Insufficient repository permissions."
 
 if [[ -L "$LOCKFILE" ]]; then
-    fail "Refusing to operate on a symbolic-link package-lock.json."
+    fail "Refusing to use a symbolic-link package-lock.json."
 fi
 
 info "Repository: $ROOT_DIR"
 info "Script version: $SCRIPT_VERSION"
 
 # -----------------------------------------------------------------------------
-# 04. REQUIREMENTS
+# 04. TOOL REQUIREMENTS
 # -----------------------------------------------------------------------------
 
 command -v node >/dev/null 2>&1 ||
-    fail "Node.js is not installed or not on PATH."
+    fail "Node.js is not installed."
 
 command -v npm >/dev/null 2>&1 ||
-    fail "npm is not installed or not on PATH."
+    fail "npm is not installed."
 
-command -v git >/dev/null 2>&1 ||
-    warn "Git is unavailable. Git status and diff commands will not be available."
+command -v flock >/dev/null 2>&1 ||
+    warn "flock is unavailable. Concurrent execution protection is disabled."
 
 # -----------------------------------------------------------------------------
 # 05. NODE AND NPM VERSION VALIDATION
@@ -131,11 +133,11 @@ info "Node.js: $NODE_VERSION"
 info "npm: $NPM_VERSION"
 
 node - "$MIN_NODE_MAJOR" <<'NODE' ||
-const major = Number(process.versions.node.split(".")[0]);
-const minimum = Number(process.argv[2]);
+const actual = Number(process.versions.node.split(".")[0]);
+const required = Number(process.argv[2]);
 
-if (!Number.isInteger(major) || major < minimum) {
-    console.error(`Node.js ${minimum} or later is required.`);
+if (!Number.isInteger(actual) || actual < required) {
+    console.error(`Node.js ${required}+ is required.`);
     process.exit(1);
 }
 NODE
@@ -143,29 +145,30 @@ NODE
 
 node - "$NPM_VERSION" "$MIN_NPM_VERSION" <<'NODE' ||
 function parseVersion(value) {
-    const match = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(value);
+    const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
 
     if (!match) {
-        throw new Error(`Invalid semantic version: ${value}`);
+        throw new Error(`Unsupported npm version format: ${value}`);
     }
 
     return match.slice(1).map(Number);
 }
 
-function compareVersions(a, b) {
+function compare(a, b) {
     for (let i = 0; i < 3; i++) {
-        if (a[i] > b[i]) return 1;
-        if (a[i] < b[i]) return -1;
+        if (a[i] !== b[i]) {
+            return a[i] - b[i];
+        }
     }
 
     return 0;
 }
 
 const actual = parseVersion(process.argv[2]);
-const minimum = parseVersion(process.argv[3]);
+const required = parseVersion(process.argv[3]);
 
-if (compareVersions(actual, minimum) < 0) {
-    console.error(`npm ${process.argv[3]} or later is required.`);
+if (compare(actual, required) < 0) {
+    console.error(`npm ${process.argv[3]}+ is required.`);
     process.exit(1);
 }
 NODE
@@ -178,66 +181,82 @@ NODE
 info "Validating package.json."
 
 PACKAGE_SHA256="$(
-    node --input-type=commonjs -e '
-        const fs = require("node:fs");
-        const crypto = require("node:crypto");
+    node --input-type=commonjs <<'NODE'
+const fs = require("node:fs");
+const crypto = require("node:crypto");
 
-        const content = fs.readFileSync("package.json");
-        const pkg = JSON.parse(content.toString("utf8"));
+const content = fs.readFileSync("package.json");
+const pkg = JSON.parse(content.toString("utf8"));
 
-        if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
-            throw new Error("package.json must contain a JSON object.");
-        }
+if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
+    throw new Error("package.json must contain a JSON object.");
+}
 
-        if (typeof pkg.name !== "string" || !pkg.name.trim()) {
-            throw new Error("A valid package name is required.");
-        }
+if (typeof pkg.name !== "string" || !pkg.name.trim()) {
+    throw new Error("A valid package name is required.");
+}
 
-        if (typeof pkg.version !== "string" || !pkg.version.trim()) {
-            throw new Error("A valid package version is required.");
-        }
+if (typeof pkg.version !== "string" || !pkg.version.trim()) {
+    throw new Error("A valid package version is required.");
+}
 
-        for (const section of [
-            "dependencies",
-            "devDependencies",
-            "optionalDependencies",
-            "peerDependencies"
-        ]) {
-            if (
-                pkg[section] !== undefined &&
-                (
-                    !pkg[section] ||
-                    typeof pkg[section] !== "object" ||
-                    Array.isArray(pkg[section])
-                )
-            ) {
-                throw new Error(`${section} must be a JSON object.`);
-            }
-        }
+for (const section of [
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
+    "peerDependencies",
+    "peerDependenciesMeta"
+]) {
+    if (
+        pkg[section] !== undefined &&
+        (
+            !pkg[section] ||
+            typeof pkg[section] !== "object" ||
+            Array.isArray(pkg[section])
+        )
+    ) {
+        throw new Error(`${section} must be an object.`);
+    }
+}
 
-        console.log(
-            crypto.createHash("sha256").update(content).digest("hex")
-        );
+console.error(`Package: ${pkg.name}`);
+console.error(`Version: ${pkg.version}`);
 
-        console.error(`Package: ${pkg.name}`);
-        console.error(`Version: ${pkg.version}`);
+if (pkg.engines?.node) {
+    console.error(`Node requirement: ${pkg.engines.node}`);
+}
 
-        if (pkg.engines?.node) {
-            console.error(`Declared Node engine: ${pkg.engines.node}`);
-        }
+if (pkg.packageManager) {
+    console.error(`Package manager: ${pkg.packageManager}`);
+}
 
-        if (pkg.packageManager) {
-            console.error(`Package manager: ${pkg.packageManager}`);
-        }
-    '
+console.log(
+    crypto.createHash("sha256").update(content).digest("hex")
+);
+NODE
 )" || fail "package.json validation failed."
 
 # -----------------------------------------------------------------------------
-# 07. BACKUP DIRECTORY
+# 07. CONCURRENT EXECUTION PROTECTION
 # -----------------------------------------------------------------------------
 
-# Default backup location is outside the repository.
-# Override with LOCKFILE_BACKUP_DIR if required.
+if command -v flock >/dev/null 2>&1; then
+    LOCK_FILE="${TMPDIR:-/tmp}/medorbits-lockfile-repair-${UID}.lock"
+
+    exec 9>"$LOCK_FILE" ||
+        fail "Unable to create repair lock."
+
+    flock -n 9 ||
+        fail "Another lockfile repair process is running."
+
+    LOCK_ACQUIRED=true
+else
+    warn "Install flock to enable concurrent repair protection."
+fi
+
+# -----------------------------------------------------------------------------
+# 08. BACKUP DIRECTORY
+# -----------------------------------------------------------------------------
 
 if [[ -n "${LOCKFILE_BACKUP_DIR:-}" ]]; then
     BACKUP_DIR="$LOCKFILE_BACKUP_DIR"
@@ -248,6 +267,7 @@ if [[ -n "${LOCKFILE_BACKUP_DIR:-}" ]]; then
 else
     REPO_PARENT="$(dirname -- "$ROOT_DIR")"
     REPO_NAME="$(basename -- "$ROOT_DIR")"
+
     BACKUP_DIR="$REPO_PARENT/.${REPO_NAME}.lockfile-backups"
 fi
 
@@ -266,10 +286,10 @@ case "$BACKUP_DIR/" in
 esac
 
 chmod 700 "$BACKUP_DIR" ||
-    fail "Unable to secure backup directory permissions."
+    fail "Unable to secure backup directory."
 
 # -----------------------------------------------------------------------------
-# 08. ORIGINAL LOCKFILE BACKUP
+# 09. BACKUP ORIGINAL LOCKFILE
 # -----------------------------------------------------------------------------
 
 TIMESTAMP="$(date -u '+%Y%m%dT%H%M%SZ')"
@@ -278,11 +298,11 @@ BACKUP_FILE="$BACKUP_DIR/package-lock.${TIMESTAMP}.$$.json"
 
 if [[ -e "$LOCKFILE" ]]; then
     [[ -f "$LOCKFILE" ]] ||
-        fail "Existing package-lock.json is not a regular file."
+        fail "Existing lockfile is not a regular file."
 
     ORIGINAL_LOCK_EXISTS=true
 
-    info "Backing up existing package-lock.json."
+    info "Creating original lockfile backup."
 
     node --input-type=commonjs - "$LOCKFILE" "$BACKUP_FILE" <<'NODE'
 const fs = require("node:fs");
@@ -305,34 +325,34 @@ try {
 
 fs.chmodSync(destination, stat.mode & 0o777);
 
-const backup = fs.readFileSync(destination);
+const copied = fs.readFileSync(destination);
 
-if (!backup.equals(content)) {
+if (!copied.equals(content)) {
     fs.unlinkSync(destination);
     throw new Error("Backup verification failed.");
 }
 
-const hash = crypto.createHash("sha256").update(backup).digest("hex");
-
-console.log(hash);
+console.log(
+    crypto.createHash("sha256").update(copied).digest("hex")
+);
 NODE
-    BACKUP_SHA256="$(node --input-type=commonjs -e '
-        const fs = require("node:fs");
-        const crypto = require("node:crypto");
 
-        const file = process.argv[1];
+    BACKUP_SHA256="$(
+        node --input-type=commonjs - "$BACKUP_FILE" <<'NODE'
+const fs = require("node:fs");
+const crypto = require("node:crypto");
 
-        console.log(
-            crypto.createHash("sha256")
-                .update(fs.readFileSync(file))
-                .digest("hex")
-        );
-    ' "$BACKUP_FILE")" ||
-        fail "Unable to calculate backup checksum."
+console.log(
+    crypto.createHash("sha256")
+        .update(fs.readFileSync(process.argv[2]))
+        .digest("hex")
+);
+NODE
+    )" || fail "Unable to calculate backup checksum."
 
     BACKUP_CREATED=true
 
-    info "Backup verified."
+    info "Original lockfile backup verified."
     info "Backup: $BACKUP_FILE"
     info "SHA-256: $BACKUP_SHA256"
 else
@@ -340,7 +360,7 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# 09. FAILURE RECOVERY
+# 10. FAILURE RECOVERY
 # -----------------------------------------------------------------------------
 
 restore_original_lockfile() {
@@ -349,13 +369,14 @@ restore_original_lockfile() {
     if [[ "$ORIGINAL_LOCK_EXISTS" == true ]]; then
         [[ "$BACKUP_CREATED" == true && -f "$BACKUP_FILE" ]] ||
             {
-                warn "Original backup is unavailable. Manual recovery is required."
+                warn "Verified backup unavailable. Manual recovery required."
                 return 1
             }
 
         info "Restoring original package-lock.json."
 
-        node --input-type=commonjs - "$BACKUP_FILE" "$LOCKFILE" "$BACKUP_SHA256" <<'NODE'
+        node --input-type=commonjs - \
+            "$BACKUP_FILE" "$LOCKFILE" "$BACKUP_SHA256" <<'NODE'
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -365,19 +386,23 @@ const destination = process.argv[3];
 const expectedHash = process.argv[4];
 
 const content = fs.readFileSync(backup);
-const actualHash = crypto.createHash("sha256").update(content).digest("hex");
+
+const actualHash = crypto.createHash("sha256")
+    .update(content)
+    .digest("hex");
 
 if (actualHash !== expectedHash) {
-    throw new Error("Backup checksum mismatch. Refusing restoration.");
+    throw new Error("Backup checksum mismatch.");
 }
 
-const backupStat = fs.statSync(backup);
+const stat = fs.statSync(backup);
+
 const temporary = path.join(
     path.dirname(destination),
     `.package-lock.restore.${process.pid}.tmp`
 );
 
-const fd = fs.openSync(temporary, "wx", backupStat.mode & 0o777);
+const fd = fs.openSync(temporary, "wx", stat.mode & 0o777);
 
 try {
     fs.writeFileSync(fd, content);
@@ -386,8 +411,14 @@ try {
     fs.closeSync(fd);
 }
 
-fs.chmodSync(temporary, backupStat.mode & 0o777);
+fs.chmodSync(temporary, stat.mode & 0o777);
 fs.renameSync(temporary, destination);
+
+const restored = fs.readFileSync(destination);
+
+if (!restored.equals(content)) {
+    throw new Error("Restored lockfile verification failed.");
+}
 
 console.log("Original lockfile restored and verified.");
 NODE
@@ -403,11 +434,14 @@ on_exit() {
 
     trap - EXIT
 
-    if [[ "$REPAIR_SUCCEEDED" != true && "$RESTORATION_ATTEMPTED" != true ]]; then
-        warn "Repair did not complete successfully."
+    if [[ "$REPAIR_SUCCEEDED" != true &&
+          "$RESTORATION_ATTEMPTED" != true ]]; then
+
+        warn "Repair failed. Starting recovery."
 
         if ! restore_original_lockfile; then
-            warn "Automatic recovery failed. Inspect the backup manually."
+            warn "Automatic recovery failed."
+            warn "Inspect the verified backup manually."
             status=1
         fi
     fi
@@ -418,12 +452,12 @@ on_exit() {
 trap on_exit EXIT
 
 # -----------------------------------------------------------------------------
-# 10. LOCKFILE REGENERATION
+# 11. LOCKFILE REGENERATION
 # -----------------------------------------------------------------------------
 
 info "Regenerating package-lock.json."
 
-warn "npm may resolve newer versions permitted by package.json ranges."
+warn "npm may resolve newer versions within package.json ranges."
 
 npm install \
     --package-lock-only \
@@ -432,13 +466,13 @@ npm install \
     --no-audit \
     --no-fund \
     --no-progress ||
-    fail "npm failed to regenerate package-lock.json."
+    fail "npm lockfile regeneration failed."
 
 # -----------------------------------------------------------------------------
-# 11. MANIFEST INTEGRITY CHECK
+# 12. PACKAGE MANIFEST INTEGRITY
 # -----------------------------------------------------------------------------
 
-info "Checking that package.json was not modified."
+info "Verifying package.json integrity."
 
 CURRENT_PACKAGE_SHA256="$(
     node --input-type=commonjs -e '
@@ -454,13 +488,13 @@ CURRENT_PACKAGE_SHA256="$(
 )" || fail "Unable to verify package.json."
 
 [[ "$CURRENT_PACKAGE_SHA256" == "$PACKAGE_SHA256" ]] ||
-    fail "package.json changed during lockfile regeneration."
+    fail "package.json changed during repair."
 
 # -----------------------------------------------------------------------------
-# 12. LOCKFILE STRUCTURAL VALIDATION
+# 13. LOCKFILE STRUCTURAL VALIDATION
 # -----------------------------------------------------------------------------
 
-info "Validating package-lock.json."
+info "Validating package-lock.json structure."
 
 node --input-type=commonjs <<'NODE'
 const fs = require("node:fs");
@@ -476,8 +510,25 @@ function readJson(file) {
     }
 }
 
+function stable(value) {
+    if (Array.isArray(value)) {
+        return value.map(stable);
+    }
+
+    if (value && typeof value === "object") {
+        return Object.fromEntries(
+            Object.keys(value)
+                .sort()
+                .map(key => [key, stable(value[key])])
+        );
+    }
+
+    return value;
+}
+
 function equalJson(a, b) {
-    return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+    return JSON.stringify(stable(a ?? {})) ===
+        JSON.stringify(stable(b ?? {}));
 }
 
 const pkg = readJson("package.json");
@@ -490,7 +541,7 @@ if (lock.lockfileVersion !== 3) {
 }
 
 if (!lock.packages || typeof lock.packages !== "object") {
-    throw new Error('Missing or invalid lockfile "packages" object.');
+    throw new Error('Missing lockfile "packages" object.');
 }
 
 const root = lock.packages[""];
@@ -500,11 +551,11 @@ if (!root || typeof root !== "object") {
 }
 
 if (lock.name !== pkg.name || lock.version !== pkg.version) {
-    throw new Error("Lockfile top-level package metadata mismatch.");
+    throw new Error("Top-level package metadata mismatch.");
 }
 
 if (root.name !== pkg.name || root.version !== pkg.version) {
-    throw new Error("Lockfile root package metadata mismatch.");
+    throw new Error("Root package metadata mismatch.");
 }
 
 for (const section of [
@@ -515,9 +566,7 @@ for (const section of [
     "peerDependenciesMeta"
 ]) {
     if (!equalJson(pkg[section], root[section])) {
-        throw new Error(
-            `Lockfile root metadata does not match package.json: ${section}.`
-        );
+        throw new Error(`Dependency metadata mismatch: ${section}.`);
     }
 }
 
@@ -526,25 +575,28 @@ for (const section of ["engines", "os", "cpu"]) {
         pkg[section] !== undefined &&
         !equalJson(pkg[section], root[section])
     ) {
-        throw new Error(`Lockfile root metadata mismatch: ${section}.`);
+        throw new Error(`Package metadata mismatch: ${section}.`);
     }
 }
 
 for (const [entry, metadata] of Object.entries(lock.packages)) {
-    if (!metadata || typeof metadata !== "object") {
-        throw new Error(`Invalid lockfile package entry: ${entry}`);
-    }
-
-    if (entry !== "" && metadata.link === true && !metadata.resolved) {
-        throw new Error(`Linked package has no resolved target: ${entry}`);
+    if (!metadata || typeof metadata !== "object" ||
+        Array.isArray(metadata)) {
+        throw new Error(`Invalid package entry: ${entry}`);
     }
 
     if (
-        entry !== "" &&
         metadata.integrity !== undefined &&
         typeof metadata.integrity !== "string"
     ) {
         throw new Error(`Invalid integrity metadata: ${entry}`);
+    }
+
+    if (
+        metadata.resolved !== undefined &&
+        typeof metadata.resolved !== "string"
+    ) {
+        throw new Error(`Invalid resolved URL metadata: ${entry}`);
     }
 }
 
@@ -552,19 +604,19 @@ const hash = crypto.createHash("sha256")
     .update(fs.readFileSync("package-lock.json"))
     .digest("hex");
 
-console.log("PASS: package-lock.json is valid JSON.");
-console.log("PASS: lockfileVersion is 3.");
-console.log("PASS: package metadata matches.");
-console.log("PASS: root dependency declarations match.");
-console.log("PASS: package entries have valid metadata.");
+console.log("PASS: Valid JSON.");
+console.log("PASS: Lockfile version 3.");
+console.log("PASS: Package name and version match.");
+console.log("PASS: Root dependency declarations match.");
+console.log("PASS: Package entry metadata is valid.");
 console.log(`SHA-256: ${hash}`);
 NODE
 
 # -----------------------------------------------------------------------------
-# 13. NPM LOCKFILE VALIDATION
+# 14. NPM LOCKFILE VALIDATION
 # -----------------------------------------------------------------------------
 
-info "Checking npm lockfile consistency."
+info "Running npm lockfile consistency check."
 
 npm install \
     --package-lock-only \
@@ -574,10 +626,10 @@ npm install \
     --no-fund \
     --no-progress \
     --dry-run ||
-    fail "npm lockfile validation dry-run failed."
+    fail "npm lockfile consistency check failed."
 
 # -----------------------------------------------------------------------------
-# 14. FINAL MANIFEST INTEGRITY CHECK
+# 15. FINAL PACKAGE MANIFEST INTEGRITY
 # -----------------------------------------------------------------------------
 
 FINAL_PACKAGE_SHA256="$(
@@ -591,40 +643,40 @@ FINAL_PACKAGE_SHA256="$(
                 .digest("hex")
         );
     '
-)" || fail "Unable to perform final package.json verification."
+)" || fail "Final package.json verification failed."
 
 [[ "$FINAL_PACKAGE_SHA256" == "$PACKAGE_SHA256" ]] ||
-    fail "package.json integrity check failed."
+    fail "Final package.json integrity mismatch."
 
 # -----------------------------------------------------------------------------
-# 15. SUCCESS
+# 16. SUCCESS
 # -----------------------------------------------------------------------------
 
 REPAIR_SUCCEEDED=true
 
 info "Lockfile repair completed successfully."
 
-printf '\n%s\n' "Generated file:"
+printf '\nGenerated file:\n'
 printf '  %s/%s\n' "$ROOT_DIR" "$LOCKFILE"
 
 if [[ "$BACKUP_CREATED" == true ]]; then
-    printf '\n%s\n' "Verified backup:"
+    printf '\nVerified backup:\n'
     printf '  %s\n' "$BACKUP_FILE"
     printf '  SHA-256: %s\n' "$BACKUP_SHA256"
 fi
 
-printf '\n%s\n' "Review changes:"
-printf '%s\n' "  git status --short"
-printf '%s\n' "  git diff -- package.json package-lock.json"
+printf '\nReview changes manually:\n'
+printf '  git status --short\n'
+printf '  git diff -- package.json package-lock.json\n'
 
-printf '\n%s\n' "Recommended follow-up:"
-printf '%s\n' "  npm ci --ignore-scripts --no-audit --no-fund"
-printf '%s\n' "  npm test"
-printf '%s\n' "  npm audit"
+printf '\nRecommended follow-up checks:\n'
+printf '  npm ci --ignore-scripts --no-audit --no-fund\n'
+printf '  npm test\n'
+printf '  npm audit\n'
 
-printf '\n%s\n' "Commit manually only after reviewing the changes:"
-printf '%s\n' '  git add package-lock.json'
-printf '%s\n' '  git commit -m "fix: regenerate root npm lockfile"'
-printf '%s\n' "  git push"
+printf '\nCommit manually after reviewing the changes:\n'
+printf '  git add package-lock.json\n'
+printf '  git commit -m "fix: regenerate root npm lockfile"\n'
+printf '  git push\n'
 
-printf '\n%s\n' "MedOrbits lockfile repair finished."
+printf '\nMedOrbits lockfile repair finished.\n'

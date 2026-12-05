@@ -2,35 +2,42 @@
 #!/usr/bin/env sh
 
 # ==============================================================================
-# MEDORBITS / GHAR
+# MEDORBITS -- POST CHECKOUT DIAGNOSTICS
 # File: .husky/post-checkout
-# Version: 2.0.0
-#
-# Purpose:
-#   Perform lightweight repository diagnostics after Git checkout.
+# Version: 3.0.0
 #
 # Git arguments:
 #   $1 = Previous HEAD
 #   $2 = New HEAD
 #   $3 = Branch checkout flag (1 = branch, 0 = file checkout)
 #
+# Purpose:
+#   Perform safe, lightweight repository diagnostics after Git checkout.
+#
 # Features:
-#   - Detect branch, HEAD and checkout type.
-#   - Check Node.js, npm, Python and Git.
-#   - Validate package.json syntax.
-#   - Detect package managers and lockfiles.
+#   - Detect repository, branch and checkout type.
+#   - Check Node.js, npm, Python and Git availability.
+#   - Check recommended Node.js and npm minimum versions.
+#   - Validate package.json syntax and basic metadata.
+#   - Detect package manager and lockfile configuration.
 #   - Detect missing node_modules.
-#   - Check environment configuration safely.
-#   - Detect CI/CD configuration.
-#   - Detect Git submodules and Git LFS.
+#   - Check environment configuration without reading secrets.
+#   - Inspect repository configuration.
+#   - Check Husky hook files and executable permissions.
+#   - Detect GitHub Actions workflows.
+#   - Inspect Git submodule configuration.
+#   - Detect Git LFS availability.
 #   - Report working-tree status.
 #
 # Safety:
 #   - No automatic dependency installation.
-#   - No database migrations.
+#   - No arbitrary script execution.
+#   - No database operations.
+#   - No migrations.
 #   - No deployment.
-#   - No modification of tracked files.
-#   - No environment variable or secret disclosure.
+#   - No Git commits, pushes or resets.
+#   - No tracked-file modifications.
+#   - No secret disclosure.
 #   - Diagnostic failures never block checkout.
 #
 # Compatibility:
@@ -43,11 +50,11 @@ set -u
 # Configuration
 # ------------------------------------------------------------------------------
 
-PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+VERSION="3.0.0"
 
-if ! cd "$PROJECT_ROOT" 2>/dev/null; then
-    exit 0
-fi
+MIN_NODE_MAJOR=22
+MIN_NPM_MAJOR=10
+MIN_NPM_MINOR=8
 
 PREVIOUS_HEAD="${1:-unknown}"
 NEW_HEAD="${2:-unknown}"
@@ -56,8 +63,10 @@ CHECKOUT_TYPE="${3:-unknown}"
 WARNINGS=0
 CHECKS=0
 
+PROJECT_ROOT=""
+
 # ------------------------------------------------------------------------------
-# Utility functions
+# Output helpers
 # ------------------------------------------------------------------------------
 
 pass() {
@@ -75,10 +84,55 @@ info() {
 }
 
 section() {
-    printf '\n--------------------------------------------------\n'
+    printf '\n'
+    printf '%s\n' '--------------------------------------------------'
     printf ' %s\n' "$1"
     printf '%s\n' '--------------------------------------------------'
 }
+
+# ------------------------------------------------------------------------------
+# Runtime version helpers
+# ------------------------------------------------------------------------------
+
+version_numbers() {
+    VALUE=$1
+
+    VALUE=$(printf '%s' "$VALUE" | sed 's/^v//')
+
+    VERSION_MAJOR=$(printf '%s' "$VALUE" | cut -d. -f1)
+    VERSION_MINOR=$(printf '%s' "$VALUE" | cut -d. -f2)
+
+    case "$VERSION_MAJOR" in
+        '' | *[!0-9]*)
+            return 1
+            ;;
+    esac
+
+    case "$VERSION_MINOR" in
+        '' | *[!0-9]*)
+            VERSION_MINOR=0
+            ;;
+    esac
+
+    return 0
+}
+
+# ------------------------------------------------------------------------------
+# Repository detection
+# ------------------------------------------------------------------------------
+
+if command -v git >/dev/null 2>&1; then
+    PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || true)
+fi
+
+if [ -z "$PROJECT_ROOT" ]; then
+    PROJECT_ROOT=$(pwd -P 2>/dev/null || pwd)
+fi
+
+if ! cd "$PROJECT_ROOT" 2>/dev/null; then
+    # A diagnostic hook must never block checkout.
+    exit 0
+fi
 
 # ------------------------------------------------------------------------------
 # Header
@@ -86,8 +140,11 @@ section() {
 
 printf '\n'
 printf '%s\n' '=================================================='
-printf '%s\n' ' MEDORBITS / GHAR -- POST CHECKOUT DIAGNOSTICS'
+printf '%s\n' ' MEDORBITS -- POST CHECKOUT DIAGNOSTICS'
 printf '%s\n' '=================================================='
+
+printf '  Version    : %s\n' "$VERSION"
+printf '  Repository : %s\n' "$PROJECT_ROOT"
 
 # ------------------------------------------------------------------------------
 # Git information
@@ -96,22 +153,29 @@ printf '%s\n' '=================================================='
 section "GIT INFORMATION"
 
 if command -v git >/dev/null 2>&1; then
-    pass "Git is available."
+
+    GIT_VERSION=$(git --version 2>/dev/null || echo "unknown")
+    pass "$GIT_VERSION"
+
+    BRANCH=$(git branch --show-current 2>/dev/null || true)
+
+    if [ -z "$BRANCH" ]; then
+        BRANCH="DETACHED HEAD"
+    fi
+
+    COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+
+    printf '  Branch     : %s\n' "$BRANCH"
+    printf '  Commit     : %s\n' "$COMMIT"
+
 else
+
     warn "Git executable is unavailable."
+
+    BRANCH="unknown"
+    COMMIT="unknown"
+
 fi
-
-BRANCH=$(git branch --show-current 2>/dev/null || true)
-
-if [ -z "$BRANCH" ]; then
-    BRANCH="DETACHED HEAD"
-fi
-
-COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
-
-printf '  Repository : %s\n' "$PROJECT_ROOT"
-printf '  Branch     : %s\n' "$BRANCH"
-printf '  Commit     : %s\n' "$COMMIT"
 
 printf '  Previous   : %s\n' "$PREVIOUS_HEAD"
 printf '  New HEAD   : %s\n' "$NEW_HEAD"
@@ -129,37 +193,102 @@ case "$CHECKOUT_TYPE" in
 esac
 
 # ------------------------------------------------------------------------------
-# Runtime checks
+# Node.js runtime
 # ------------------------------------------------------------------------------
 
-section "RUNTIME ENVIRONMENT"
+section "NODE.JS RUNTIME"
 
 if command -v node >/dev/null 2>&1; then
+
     NODE_VERSION=$(node --version 2>/dev/null || echo "unknown")
-    pass "Node.js $NODE_VERSION"
+
+    pass "Node.js detected: $NODE_VERSION"
+
+    if version_numbers "$NODE_VERSION"; then
+
+        if [ "$VERSION_MAJOR" -ge "$MIN_NODE_MAJOR" ]; then
+            pass "Node.js meets minimum requirement: >= $MIN_NODE_MAJOR"
+        else
+            warn "Node.js $MIN_NODE_MAJOR or newer is recommended."
+        fi
+
+    else
+
+        warn "Unable to determine Node.js version."
+
+    fi
+
 else
+
     warn "Node.js is not installed."
-fi
 
-if command -v npm >/dev/null 2>&1; then
-    NPM_VERSION=$(npm --version 2>/dev/null || echo "unknown")
-    pass "npm $NPM_VERSION"
-else
-    warn "npm is not installed."
-fi
-
-if command -v python3 >/dev/null 2>&1; then
-    PYTHON_VERSION=$(python3 --version 2>/dev/null || echo "unknown")
-    pass "$PYTHON_VERSION"
-elif command -v python >/dev/null 2>&1; then
-    PYTHON_VERSION=$(python --version 2>/dev/null || echo "unknown")
-    pass "$PYTHON_VERSION"
-else
-    warn "Python is not installed."
 fi
 
 # ------------------------------------------------------------------------------
-# Node.js project checks
+# npm runtime
+# ------------------------------------------------------------------------------
+
+section "NPM RUNTIME"
+
+if command -v npm >/dev/null 2>&1; then
+
+    NPM_VERSION=$(npm --version 2>/dev/null || echo "unknown")
+
+    pass "npm detected: $NPM_VERSION"
+
+    if version_numbers "$NPM_VERSION"; then
+
+        if [ "$VERSION_MAJOR" -gt "$MIN_NPM_MAJOR" ]; then
+
+            pass "npm meets minimum requirement."
+
+        elif [ "$VERSION_MAJOR" -eq "$MIN_NPM_MAJOR" ] &&
+             [ "$VERSION_MINOR" -ge "$MIN_NPM_MINOR" ]; then
+
+            pass "npm meets minimum requirement."
+
+        else
+
+            warn "npm >= ${MIN_NPM_MAJOR}.${MIN_NPM_MINOR}.0 is recommended."
+
+        fi
+
+    else
+
+        warn "Unable to determine npm version."
+
+    fi
+
+else
+
+    warn "npm is not installed."
+
+fi
+
+# ------------------------------------------------------------------------------
+# Python runtime
+# ------------------------------------------------------------------------------
+
+section "PYTHON RUNTIME"
+
+if command -v python3 >/dev/null 2>&1; then
+
+    PYTHON_VERSION=$(python3 --version 2>/dev/null || echo "unknown")
+    pass "$PYTHON_VERSION"
+
+elif command -v python >/dev/null 2>&1; then
+
+    PYTHON_VERSION=$(python --version 2>/dev/null || echo "unknown")
+    pass "$PYTHON_VERSION"
+
+else
+
+    info "Python is not installed."
+
+fi
+
+# ------------------------------------------------------------------------------
+# Node.js project validation
 # ------------------------------------------------------------------------------
 
 section "NODE.JS PROJECT"
@@ -171,41 +300,90 @@ if [ -f package.json ]; then
     if command -v node >/dev/null 2>&1; then
 
         if node -e '
-            const fs = require("fs");
-            const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const fs = require("node:fs");
 
-            if (!p || typeof p !== "object" || Array.isArray(p)) {
-                process.exit(1);
+            const file = "package.json";
+            const packageJson = JSON.parse(
+                fs.readFileSync(file, "utf8")
+            );
+
+            if (
+                !packageJson ||
+                typeof packageJson !== "object" ||
+                Array.isArray(packageJson)
+            ) {
+                throw new Error("Root must be an object.");
             }
 
-            if (p.name !== undefined && typeof p.name !== "string") {
-                process.exit(1);
+            if (
+                typeof packageJson.name !== "string" ||
+                !packageJson.name.trim()
+            ) {
+                throw new Error("Missing package name.");
             }
 
-            if (p.scripts !== undefined &&
-                (typeof p.scripts !== "object" ||
-                 p.scripts === null ||
-                 Array.isArray(p.scripts))) {
-                process.exit(1);
+            if (
+                typeof packageJson.version !== "string" ||
+                !packageJson.version.trim()
+            ) {
+                throw new Error("Missing package version.");
             }
+
+            for (const field of [
+                "scripts",
+                "dependencies",
+                "devDependencies",
+                "optionalDependencies",
+                "peerDependencies"
+            ]) {
+                if (
+                    packageJson[field] !== undefined &&
+                    (
+                        packageJson[field] === null ||
+                        typeof packageJson[field] !== "object" ||
+                        Array.isArray(packageJson[field])
+                    )
+                ) {
+                    throw new Error(`Invalid ${field} object.`);
+                }
+            }
+
+            if (
+                packageJson.type !== undefined &&
+                !["module", "commonjs"].includes(packageJson.type)
+            ) {
+                throw new Error("Invalid package type.");
+            }
+
+            process.stdout.write(
+                `${packageJson.name}@${packageJson.version}`
+            );
         ' >/dev/null 2>&1; then
-            pass "package.json contains valid project metadata."
+
+            pass "package.json syntax and basic metadata are valid."
+
         else
+
             warn "package.json contains invalid JSON or metadata."
+
         fi
 
     else
-        info "Cannot validate package.json without Node.js."
+
+        info "Node.js unavailable; package.json validation skipped."
+
     fi
 
     if [ -d node_modules ]; then
         pass "node_modules directory exists."
     else
-        warn "node_modules is missing. Run npm ci when ready."
+        info "node_modules is missing. No installation was attempted."
     fi
 
 else
+
     info "No root package.json found."
+
 fi
 
 # ------------------------------------------------------------------------------
@@ -214,75 +392,128 @@ fi
 
 section "PACKAGE MANAGER"
 
-LOCKFILES_FOUND=0
+DECLARED_MANAGER=""
+
+if [ -f package.json ] && command -v node >/dev/null 2>&1; then
+
+    DECLARED_MANAGER=$(
+        node -e '
+            try {
+                const p = require("./package.json");
+                process.stdout.write(
+                    typeof p.packageManager === "string"
+                        ? p.packageManager
+                        : ""
+                );
+            } catch {
+                process.exit(1);
+            }
+        ' 2>/dev/null || true
+    )
+
+fi
+
+if [ -n "$DECLARED_MANAGER" ]; then
+    info "Declared package manager: $DECLARED_MANAGER"
+else
+    info "No packageManager field declared."
+fi
+
+NPM_LOCK=0
+PNPM_LOCK=0
+YARN_LOCK=0
+BUN_LOCK=0
+NPM_SHRINKWRAP=0
 
 if [ -f package-lock.json ]; then
-    pass "npm lockfile found."
-    LOCKFILES_FOUND=$((LOCKFILES_FOUND + 1))
+    NPM_LOCK=1
+    pass "package-lock.json found."
 fi
 
 if [ -f npm-shrinkwrap.json ]; then
-    pass "npm shrinkwrap found."
-    LOCKFILES_FOUND=$((LOCKFILES_FOUND + 1))
+    NPM_SHRINKWRAP=1
+    pass "npm-shrinkwrap.json found."
 fi
 
 if [ -f pnpm-lock.yaml ]; then
-    pass "pnpm lockfile found."
-    LOCKFILES_FOUND=$((LOCKFILES_FOUND + 1))
+    PNPM_LOCK=1
+    pass "pnpm-lock.yaml found."
 fi
 
 if [ -f yarn.lock ]; then
-    pass "Yarn lockfile found."
-    LOCKFILES_FOUND=$((LOCKFILES_FOUND + 1))
+    YARN_LOCK=1
+    pass "yarn.lock found."
 fi
 
 if [ -f bun.lock ] || [ -f bun.lockb ]; then
+    BUN_LOCK=1
     pass "Bun lockfile found."
-    LOCKFILES_FOUND=$((LOCKFILES_FOUND + 1))
 fi
 
-if [ "$LOCKFILES_FOUND" -eq 0 ]; then
+MANAGER_COUNT=$((NPM_LOCK + PNPM_LOCK + YARN_LOCK + BUN_LOCK))
+
+if [ "$NPM_SHRINKWRAP" -eq 1 ] && [ "$NPM_LOCK" -eq 1 ]; then
+
+    info "npm-shrinkwrap.json takes precedence over package-lock.json."
+
+fi
+
+if [ "$MANAGER_COUNT" -gt 1 ]; then
+
+    warn "Multiple package-manager lockfiles found. Verify repository policy."
+
+elif [ "$MANAGER_COUNT" -eq 0 ] &&
+     [ "$NPM_SHRINKWRAP" -eq 0 ]; then
+
     info "No recognized root package-manager lockfile found."
-elif [ "$LOCKFILES_FOUND" -gt 1 ]; then
-    warn "Multiple package-manager lockfiles found. Verify the intended package manager."
+
+else
+
+    pass "Package-manager lockfile configuration detected."
+
 fi
 
 # ------------------------------------------------------------------------------
-# Python project checks
+# Python project
 # ------------------------------------------------------------------------------
 
 section "PYTHON PROJECT"
 
-if [ -f requirements.txt ]; then
-    pass "requirements.txt found."
-fi
+PYTHON_PROJECT_FOUND=0
 
-if [ -f pyproject.toml ]; then
-    pass "pyproject.toml found."
-fi
+for FILE in \
+    requirements.txt \
+    pyproject.toml \
+    setup.py \
+    setup.cfg \
+    Pipfile \
+    poetry.lock \
+    uv.lock
+do
 
-if [ -f setup.py ]; then
-    pass "setup.py found."
-fi
+    if [ -f "$FILE" ]; then
+        pass "$FILE found."
+        PYTHON_PROJECT_FOUND=1
+    fi
 
-if [ -f Pipfile ]; then
-    pass "Pipfile found."
-fi
+done
 
-if [ -f poetry.lock ]; then
-    pass "poetry.lock found."
-fi
-
-if [ -f uv.lock ]; then
-    pass "uv.lock found."
+if [ "$PYTHON_PROJECT_FOUND" -eq 0 ]; then
+    info "No recognized root Python project configuration found."
 fi
 
 if [ -d .venv ]; then
-    pass "Python virtual environment exists."
+
+    pass ".venv directory found."
+
 elif [ -d venv ]; then
-    pass "Python virtual environment exists."
+
+    pass "venv directory found."
+
 else
+
     info "No root Python virtual environment detected."
+
 fi
 
 # ------------------------------------------------------------------------------
@@ -292,23 +523,35 @@ fi
 section "ENVIRONMENT CONFIGURATION"
 
 if [ -f .env.example ]; then
+
     pass ".env.example found."
+
 elif [ -f .env.template ]; then
+
     pass ".env.template found."
+
 elif [ -f .env.sample ]; then
+
     pass ".env.sample found."
+
 else
+
     info "No root environment template found."
+
 fi
 
 if [ -f .env ]; then
-    pass "Local .env file exists."
+
+    info "Local .env file exists. Contents were not inspected."
+
 else
+
     info "Local .env file is not configured."
+
 fi
 
 if [ -f .env.production ]; then
-    info "Production environment file exists. Verify it remains protected."
+    info "Production environment file exists. Verify access controls."
 fi
 
 if [ -f .env.development ]; then
@@ -328,43 +571,59 @@ for FILE in \
     .editorconfig \
     .gitattributes \
     .npmrc \
-    .nvmrc
+    .nvmrc \
+    .node-version
 do
+
     if [ -f "$FILE" ]; then
         pass "$FILE"
     else
         info "$FILE not found."
     fi
+
 done
 
 # ------------------------------------------------------------------------------
 # Husky configuration
 # ------------------------------------------------------------------------------
 
-section "GIT HOOKS"
+section "HUSKY GIT HOOKS"
 
 if [ -d .husky ]; then
+
     pass ".husky directory found."
 
     for HOOK in \
-        pre-commit \
-        prepare-commit-msg \
+        applypatch-msg \
         commit-msg \
         post-checkout \
+        post-commit \
         post-merge \
-        pre-push
+        post-rewrite \
+        pre-applypatch \
+        pre-commit \
+        pre-merge-commit \
+        pre-push \
+        pre-rebase \
+        prepare-commit-msg
     do
+
         if [ -f ".husky/$HOOK" ]; then
+
             if [ -x ".husky/$HOOK" ]; then
                 pass "Executable hook: $HOOK"
             else
                 warn "Hook is not executable: $HOOK"
             fi
+
         fi
+
     done
 
 else
+
     info "Husky directory not found."
+
 fi
 
 # ------------------------------------------------------------------------------
@@ -378,18 +637,24 @@ if [ -d .github/workflows ]; then
     WORKFLOW_COUNT=0
 
     for FILE in .github/workflows/*; do
+
         if [ -f "$FILE" ]; then
+
             WORKFLOW_COUNT=$((WORKFLOW_COUNT + 1))
             pass "Workflow found: ${FILE##*/}"
+
         fi
+
     done
 
     if [ "$WORKFLOW_COUNT" -eq 0 ]; then
-        warn "GitHub workflows directory is empty."
+        info "No workflow files found."
     fi
 
 else
-    info "GitHub Actions workflows not configured."
+
+    info "GitHub Actions workflows directory not found."
+
 fi
 
 # ------------------------------------------------------------------------------
@@ -399,14 +664,23 @@ fi
 section "GIT SUBMODULES"
 
 if [ -f .gitmodules ]; then
-    pass "Git submodule configuration found."
+
+    pass ".gitmodules configuration found."
 
     if command -v git >/dev/null 2>&1; then
-        git submodule status --recursive 2>/dev/null || \
+
+        if git submodule status --recursive >/dev/null 2>&1; then
+            pass "Git submodule status command completed."
+        else
             warn "Unable to inspect all Git submodules."
+        fi
+
     fi
+
 else
+
     info "No Git submodules configured."
+
 fi
 
 # ------------------------------------------------------------------------------
@@ -415,12 +689,18 @@ fi
 
 section "GIT LFS"
 
-if git lfs version >/dev/null 2>&1; then
-    pass "Git LFS is available."
-elif [ -f .gitattributes ]; then
-    info "Git LFS availability not confirmed."
+if command -v git >/dev/null 2>&1; then
+
+    if git lfs version >/dev/null 2>&1; then
+        pass "Git LFS is available."
+    else
+        info "Git LFS is not installed or unavailable."
+    fi
+
 else
-    info "Git LFS configuration not detected."
+
+    info "Git unavailable; Git LFS check skipped."
+
 fi
 
 # ------------------------------------------------------------------------------
@@ -429,19 +709,42 @@ fi
 
 section "WORKING TREE"
 
-if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
-    pass "Working tree is clean."
+if command -v git >/dev/null 2>&1; then
+
+    if git status --porcelain >/dev/null 2>&1; then
+
+        STATUS=$(git status --porcelain 2>/dev/null || true)
+
+        if [ -z "$STATUS" ]; then
+
+            pass "Working tree is clean."
+
+        else
+
+            info "Working tree contains local changes."
+            info "No local changes were modified."
+
+        fi
+
+    else
+
+        warn "Unable to inspect working-tree status."
+
+    fi
+
 else
-    info "Working tree contains local changes."
-    info "Existing changes have not been modified."
+
+    info "Git unavailable; working-tree check skipped."
+
 fi
 
 # ------------------------------------------------------------------------------
-# Final report
+# Final summary
 # ------------------------------------------------------------------------------
 
 section "DIAGNOSTIC SUMMARY"
 
+printf '  Version    : %s\n' "$VERSION"
 printf '  Repository : %s\n' "$PROJECT_ROOT"
 printf '  Branch     : %s\n' "$BRANCH"
 printf '  Commit     : %s\n' "$COMMIT"
@@ -454,19 +757,30 @@ printf '%s\n' ' POST CHECKOUT DIAGNOSTICS COMPLETED'
 printf '%s\n' '=================================================='
 
 printf '\n'
-printf '%s\n' 'No dependencies were installed.'
-printf '%s\n' 'No tracked files were modified.'
-printf '%s\n' 'No migrations or deployments were executed.'
+printf '%s\n' 'Execution summary:'
+printf '%s\n' '  No dependencies installed.'
+printf '%s\n' '  No source files modified.'
+printf '%s\n' '  No database migrations executed.'
+printf '%s\n' '  No deployment performed.'
+printf '%s\n' '  No Git history modified.'
 
 if [ "$WARNINGS" -gt 0 ]; then
+
     printf '\n'
-    printf '%s\n' 'Review the warnings when convenient.'
+    printf '%s\n' "Review recommended: $WARNINGS warning(s)."
+
 else
+
     printf '\n'
     printf '%s\n' 'No diagnostic warnings detected.'
+
 fi
 
 printf '\n'
 
-# Diagnostic hooks must not block Git checkout.
+# ------------------------------------------------------------------------------
+# Critical policy:
+# A post-checkout diagnostic must never block checkout.
+# ------------------------------------------------------------------------------
+
 exit 0

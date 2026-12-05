@@ -1,40 +1,33 @@
-
 #!/usr/bin/env bash
 # =============================================================================
 # MEDORBITS -- SAFE API CHECKER
 # File: /API-CHECK.sh
-# Policy version: 2.0.0
-# Project version: 3.0.0
-# Runtime: Node.js >=22
+# Version: 3.0.0
+# Runtime: Bash 3.2+, Node.js >=22
 #
 # PURPOSE
-#   Inspect API configuration, discover route candidates, validate JSON
-#   schema/configuration files and optionally test HTTP endpoints.
+#   Inspect project/API configuration, discover route candidates,
+#   validate JSON schema/configuration syntax and optionally test
+#   HTTP endpoints.
 #
-# USAGE
-#   bash API-CHECK.sh
-#   bash API-CHECK.sh check
-#   bash API-CHECK.sh routes
-#   bash API-CHECK.sh schemas
-#   bash API-CHECK.sh health
-#   bash API-CHECK.sh live
-#   bash API-CHECK.sh all
-#   bash API-CHECK.sh help
-#
-# ENVIRONMENT
-#   API_BASE_URL=http://127.0.0.1:3000
-#   API_HEALTH_PATH=/health
-#   API_PREFIX=/api
-#   API_TIMEOUT=8
+# COMMANDS
+#   check       Inspect project configuration.
+#   routes      Discover route/controller candidates.
+#   schemas     Validate JSON schema/configuration files.
+#   health      Test the configured health endpoint.
+#   live        Test health and API prefix endpoints.
+#   all         Run static checks only (default).
+#   help        Display usage.
 #
 # SAFETY
-#   - HTTP checks use GET requests only.
-#   - No automatic dependency installation.
-#   - No database migrations or writes.
-#   - No automatic deployment.
-#   - No destructive Git operations.
-#   - Does not read or print .env values.
-#   - Does not print application source-code lines.
+#   - HTTP requests use GET only.
+#   - No redirects are followed.
+#   - No dependency installation.
+#   - No database operations.
+#   - No deployment or Git operations.
+#   - No .env values are read or printed.
+#   - No application source code is executed.
+#   - No repository files are modified.
 #
 # EXIT CODES
 #   0 = Selected checks completed without errors.
@@ -49,10 +42,9 @@ readonly SCRIPT_DIR="$(
   cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
     pwd -P
 )"
-
 readonly ROOT_DIR="$SCRIPT_DIR"
 
-COMMAND="${1:-all}"
+readonly COMMAND="${1:-all}"
 
 API_BASE_URL="${API_BASE_URL:-http://127.0.0.1:3000}"
 API_HEALTH_PATH="${API_HEALTH_PATH:-/health}"
@@ -106,7 +98,7 @@ Usage:
   bash API-CHECK.sh [command]
 
 Commands:
-  check       Inspect project and API configuration.
+  check       Inspect project configuration.
   routes      Discover route/controller candidate files.
   schemas     Validate JSON schema/configuration syntax.
   health      Test the configured health endpoint.
@@ -115,10 +107,10 @@ Commands:
   help        Display this help.
 
 Environment variables:
-  API_BASE_URL       Base URL, default http://127.0.0.1:3000
-  API_HEALTH_PATH    Health path, default /health
-  API_PREFIX         API prefix, default /api
-  API_TIMEOUT        HTTP timeout in seconds, default 8
+  API_BASE_URL       Default: http://127.0.0.1:3000
+  API_HEALTH_PATH    Default: /health
+  API_PREFIX         Default: /api
+  API_TIMEOUT        Default: 8 seconds; maximum: 300
 
 Examples:
   bash API-CHECK.sh check
@@ -133,10 +125,12 @@ Examples:
 
 Safety:
   - HTTP checks use GET requests only.
-  - The all command does not require a running server.
-  - Live checks require curl and a reachable server.
-  - Route inspection is heuristic, not an integration test.
-  - JSON parsing does not replace JSON Schema meta-validation.
+  - Redirects are not followed.
+  - Static checks do not require a running server.
+  - No .env values are read.
+  - No files are modified.
+  - Route discovery is heuristic, not an integration test.
+  - JSON parsing does not replace JSON Schema validation.
 HELP
 }
 
@@ -149,6 +143,62 @@ require_node() {
     error "Node.js is required for this check."
     return 1
   fi
+
+  local version
+  version="$(node -p 'process.versions.node' 2>/dev/null)" || {
+    error "Unable to determine Node.js version."
+    return 1
+  }
+
+  local major="${version%%.*}"
+
+  if [[ ! "$major" =~ ^[0-9]+$ ]] || (( major < 22 )); then
+    error "Node.js >=22 is required. Detected: $version"
+    return 1
+  fi
+
+  return 0
+}
+
+# =============================================================================
+# PATH VALIDATION
+# =============================================================================
+
+validate_http_path() {
+  local path="$1"
+  local label="$2"
+
+  if [[ "$path" != /* ]]; then
+    error "$label must start with /."
+    return 1
+  fi
+
+  if [[ "$path" == *[[:space:]\?#]* ]]; then
+    error "$label cannot contain whitespace, query strings or fragments."
+    return 1
+  fi
+
+  if [[ "$path" == *'%'* ]]; then
+    error "$label cannot contain percent-encoded characters."
+    return 1
+  fi
+
+  if [[ "$path" == *'\\'* ]]; then
+    error "$label cannot contain backslashes."
+    return 1
+  fi
+
+  if [[ "$path" == *'//' * ]]; then
+    error "$label cannot contain repeated path separators."
+    return 1
+  fi
+
+  case "/$path/" in
+    *"/../"*|*"/./"*)
+      error "$label cannot contain dot-segments."
+      return 1
+      ;;
+  esac
 
   return 0
 }
@@ -174,15 +224,11 @@ validate_settings() {
     return 1
   fi
 
-  if [[ "$API_HEALTH_PATH" != /* ]] ||
-    [[ "$API_HEALTH_PATH" == *[[:space:]\?#]* ]]; then
-    error "API_HEALTH_PATH must be an absolute URL path without spaces, query strings or fragments."
+  if ! validate_http_path "$API_HEALTH_PATH" "API_HEALTH_PATH"; then
     return 1
   fi
 
-  if [[ "$API_PREFIX" != /* ]] ||
-    [[ "$API_PREFIX" == *[[:space:]\?#]* ]]; then
-    error "API_PREFIX must be an absolute URL path without spaces, query strings or fragments."
+  if ! validate_http_path "$API_PREFIX" "API_PREFIX"; then
     return 1
   fi
 
@@ -192,7 +238,8 @@ validate_settings() {
 const { URL } = require('node:url');
 
 try {
-  const url = new URL(process.argv[2]);
+  const raw = process.argv[2];
+  const url = new URL(raw);
 
   if (!['http:', 'https:'].includes(url.protocol)) {
     throw new Error('Unsupported protocol');
@@ -203,16 +250,30 @@ try {
   }
 
   if (url.username || url.password) {
-    throw new Error('Credentials are not permitted in API_BASE_URL');
+    throw new Error('Credentials are not permitted');
   }
 
   if (url.search || url.hash) {
     throw new Error('Query strings and fragments are not permitted');
   }
 
+  if (url.pathname !== '/') {
+    throw new Error('API_BASE_URL must contain only the origin');
+  }
+
+  if (url.port) {
+    const port = Number(url.port);
+
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('Invalid port');
+    }
+  }
+
   process.exit(0);
 } catch {
-  console.error('Invalid API_BASE_URL. Use a valid HTTP or HTTPS URL without credentials, query strings or fragments.');
+  console.error(
+    'Invalid API_BASE_URL. Use an HTTP/HTTPS origin without credentials, paths, query strings or fragments.'
+  );
   process.exit(1);
 }
 NODE
@@ -221,7 +282,7 @@ NODE
     return 1
   fi
 
-  success "HTTP configuration passed basic validation."
+  success "HTTP configuration passed validation."
   return 0
 }
 
@@ -234,10 +295,10 @@ check_project() {
 
   local package_file="$ROOT_DIR/package.json"
 
-  if [[ ! -f "$package_file" ]]; then
-    warn "package.json not found at repository root."
+  if [[ ! -f "$package_file" || -L "$package_file" ]]; then
+    warn "Regular root package.json not found."
   elif ! require_node; then
-    return 0
+    return 1
   elif node - "$package_file" <<'NODE'
 'use strict';
 
@@ -255,7 +316,10 @@ try {
   console.log(`Package: ${pkg.name || '(unnamed)'}`);
   console.log(`Version: ${pkg.version || '(not specified)'}`);
 
-  const scripts = pkg.scripts || {};
+  const scripts =
+    pkg.scripts && typeof pkg.scripts === 'object'
+      ? pkg.scripts
+      : {};
 
   console.log(
     `Start script: ${scripts.start ? 'available' : 'not defined'}`
@@ -281,13 +345,13 @@ NODE
     error "package.json validation failed."
   fi
 
-  if [[ -f "$ROOT_DIR/server.js" ]]; then
+  if [[ -f "$ROOT_DIR/server.js" && ! -L "$ROOT_DIR/server.js" ]]; then
     success "Root server.js found."
   else
-    warn "Root server.js not found."
+    warn "Regular root server.js not found."
   fi
 
-  if [[ -d "$ROOT_DIR/api" ]]; then
+  if [[ -d "$ROOT_DIR/api" && ! -L "$ROOT_DIR/api" ]]; then
     success "api/ directory found."
   else
     warn "api/ directory not found."
@@ -319,17 +383,20 @@ NODE
 check_routes() {
   section "API route inspection"
 
+  if ! has_command find; then
+    error "find is required for route discovery."
+    return 1
+  fi
+
   local route_count=0
   local route_file
 
   while IFS= read -r -d '' route_file; do
     route_count=$((route_count + 1))
-
     log "Candidate: ${route_file#"$ROOT_DIR"/}"
-
   done < <(
     find "$ROOT_DIR" \
-      \( -type d \( \
+      -type d \( \
         -name .git -o \
         -name node_modules -o \
         -name coverage -o \
@@ -339,9 +406,10 @@ check_routes() {
         -name .next -o \
         -name .nuxt -o \
         -name .venv -o \
+        -name venv -o \
         -name __pycache__ \
-      \) -prune \) -o \
-      \( -type f \( \
+      \) -prune -o \
+      -type f \( \
         -iname '*route*.js' -o \
         -iname '*routes*.js' -o \
         -iname '*controller*.js' -o \
@@ -353,7 +421,7 @@ check_routes() {
         -iname '*routes*.ts' -o \
         -iname '*controller*.ts' -o \
         -iname '*route*.tsx' \
-      \) -print0 \)
+      \) -print0
   )
 
   if (( route_count == 0 )); then
@@ -362,34 +430,39 @@ check_routes() {
     success "Found $route_count route/controller candidate file(s)."
   fi
 
-  if [[ -f "$ROOT_DIR/server.js" ]]; then
-    local registration_count
+  if [[ -f "$ROOT_DIR/server.js" && ! -L "$ROOT_DIR/server.js" ]]; then
+    if has_command grep; then
+      local registration_count
 
-    registration_count="$(
-      grep -Ec 'app\.use|router\.use|app\.route|app\.(get|post|put|patch|delete)' \
-        "$ROOT_DIR/server.js" || true
-    )"
+      registration_count="$(
+        grep -Ec \
+          'app\.use|router\.use|app\.route|app\.(get|post|put|patch|delete)' \
+          "$ROOT_DIR/server.js" 2>/dev/null || true
+      )"
 
-    if [[ "$registration_count" =~ ^[0-9]+$ ]] &&
-      (( registration_count > 0 )); then
-      success "Found $registration_count possible route registration(s) in server.js."
+      if [[ "$registration_count" =~ ^[0-9]+$ ]] &&
+        (( registration_count > 0 )); then
+        success "Found $registration_count possible route registration(s) in server.js."
+      else
+        warn "No common route registration patterns detected in server.js."
+      fi
     else
-      warn "No common route registration patterns detected in server.js."
+      warn "grep unavailable; server.js registration inspection skipped."
     fi
   fi
 
-  log "Route discovery does not prove that routes are mounted or reachable."
+  log "Route discovery is heuristic. It does not prove routes are mounted."
 }
 
 # =============================================================================
-# JSON SCHEMA AND CONFIGURATION VALIDATION
+# JSON SCHEMA VALIDATION
 # =============================================================================
 
 check_schemas() {
   section "JSON schema/configuration validation"
 
   if ! require_node; then
-    return 0
+    return 1
   fi
 
   local schema_count=0
@@ -409,7 +482,6 @@ try {
     fs.readFileSync(process.argv[2], 'utf8')
   );
 
-  // JSON Schema permits an object or boolean schema.
   if (
     value === null ||
     (typeof value !== 'object' && typeof value !== 'boolean')
@@ -439,7 +511,7 @@ NODE
 
   done < <(
     find "$ROOT_DIR" \
-      \( -type d \( \
+      -type d \( \
         -name .git -o \
         -name node_modules -o \
         -name coverage -o \
@@ -449,13 +521,14 @@ NODE
         -name .next -o \
         -name .nuxt -o \
         -name .venv -o \
+        -name venv -o \
         -name __pycache__ \
-      \) -prune \) -o \
-      \( -type f \( \
+      \) -prune -o \
+      -type f \( \
         -iname '*.schema.json' -o \
         -iname 'openapi.json' -o \
         -iname 'swagger.json' \
-      \) -print0 \)
+      \) -print0
   )
 
   if (( schema_count == 0 )); then
@@ -503,6 +576,11 @@ http_get() {
     return 1
   fi
 
+  if [[ ! "$status" =~ ^[0-9]{3}$ ]]; then
+    error "$label returned an invalid HTTP status."
+    return 1
+  fi
+
   case "$status" in
     2??)
       success "$label returned HTTP $status."
@@ -523,14 +601,14 @@ check_health() {
   section "API health endpoint"
 
   if ! validate_settings; then
-    return 0
+    return 1
   fi
 
   local base="${API_BASE_URL%/}"
 
   http_get \
     "${base}${API_HEALTH_PATH}" \
-    "Health endpoint" || true
+    "Health endpoint"
 }
 
 # =============================================================================
@@ -541,23 +619,32 @@ check_live() {
   section "Live API checks"
 
   if ! validate_settings; then
-    return 0
+    return 1
   fi
 
   if ! has_command curl; then
     error "curl is required for live API checks."
-    return 0
+    return 1
   fi
 
   local base="${API_BASE_URL%/}"
 
+  local health_failed=0
+  local prefix_failed=0
+
   http_get \
     "${base}${API_HEALTH_PATH}" \
-    "Health endpoint" || true
+    "Health endpoint" || health_failed=1
 
   http_get \
     "${base}${API_PREFIX}" \
-    "API prefix endpoint" || true
+    "API prefix endpoint" || prefix_failed=1
+
+  if (( health_failed || prefix_failed )); then
+    return 1
+  fi
+
+  return 0
 }
 
 # =============================================================================
@@ -567,9 +654,9 @@ check_live() {
 run_all() {
   section "MedOrbits static API checks"
 
-  check_project
-  check_routes
-  check_schemas
+  check_project || true
+  check_routes || true
+  check_schemas || true
 
   log "Static checks completed."
   log "Use 'bash API-CHECK.sh live' to test HTTP endpoints."
@@ -586,7 +673,7 @@ print_summary() {
   log "Warnings: $WARNINGS"
 
   if (( ERRORS > 0 )); then
-    error "Selected API checks completed with errors."
+    log "Selected API checks completed with errors."
     return 1
   fi
 
@@ -600,30 +687,29 @@ print_summary() {
 
 main() {
   case "$COMMAND" in
-
     help|-h|--help)
       usage
       return 0
       ;;
 
     check)
-      check_project
+      check_project || true
       ;;
 
     routes)
-      check_routes
+      check_routes || true
       ;;
 
     schemas)
-      check_schemas
+      check_schemas || true
       ;;
 
     health)
-      check_health
+      check_health || true
       ;;
 
     live)
-      check_live
+      check_live || true
       ;;
 
     all)
@@ -632,13 +718,12 @@ main() {
 
     *)
       usage
-      error "Unknown command."
+      error "Unknown command: $COMMAND"
       return 2
       ;;
-
   esac
 
   print_summary
 }
 
-main
+main "$@"

@@ -1,43 +1,52 @@
+
 #!/usr/bin/env python3
-"""
+“””
 ===============================================================================
 MedOrbits Package JSON Generator
 File: tools/generate_package_json.py
-Version: 2.0.0
+Version: 2.1.0
+Python: >=3.10
 
-Purpose:
-    Generate or safely update the root package.json.
+PURPOSE
+-——
+Generate or safely update the root package.json.
 
-Features:
-    - Preserve valid existing package metadata.
-    - Preserve dependencies, devDependencies and custom scripts.
-    - Detect project files and configure appropriate scripts.
-    - Validate the generated JSON before writing.
-    - Create exclusive timestamped backups before replacing existing files.
-    - Avoid unnecessary rewrites.
-    - Reject symbolic-link destinations and temporary-file conflicts.
-    - Warn when an existing package-lock.json may need review.
+FEATURES
+———
+- Preserve valid existing package metadata.
+- Preserve dependencies, devDependencies and custom scripts.
+- Detect project files and add applicable scripts.
+- Validate generated JSON before writing.
+- Detect duplicate JSON keys.
+- Create exclusive timestamped backups before replacement.
+- Avoid unnecessary rewrites.
+- Reject symbolic-link package files.
+- Use atomic replacement.
+- Warn when package-lock.json may need review.
 
-Safety:
-    - Does not install packages.
-    - Does not execute project scripts.
-    - Does not delete repository files.
-    - Does not overwrite existing backups.
-    - Does not silently discard malformed dependency configuration.
-    - Does not modify package-lock.json.
+SAFETY
+——
+- Does not install packages.
+- Does not execute project scripts.
+- Does not delete repository files.
+- Does not overwrite existing backups.
+- Does not modify package-lock.json.
+- Does not silently discard malformed dependency configuration.
+- Defaults to preview mode unless —apply is supplied.
 
-Usage:
-    python tools/generate_package_json.py
-    python tools/generate_package_json.py --root .
-    python tools/generate_package_json.py --force
-    python tools/generate_package_json.py --dry-run
+USAGE
+——
+python tools/generate_package_json.py —dry-run
+python tools/generate_package_json.py —apply
+python tools/generate_package_json.py —root .
+python tools/generate_package_json.py —force —apply
 ===============================================================================
-"""
+“””
 
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -47,101 +56,161 @@ import sys
 import tempfile
 from typing import Any
 
-VERSION = "2.0.0"
+
+VERSION = “2.1.0”
+
+MAX_PACKAGE_SIZE = 5 * 1024 * 1024
+MAX_BACKUP_SIZE = 5 * 1024 * 1024
 
 DEFAULT_PACKAGE: dict[str, Any] = {
-    "name": "medorbits",
-    "version": "1.0.0",
-    "private": True,
-    "description": ("MedOrbits education, medical admissions, careers and consultancy platform."),
-    "engines": {"node": ">=22.0.0"},
-    "scripts": {},
-    "dependencies": {},
-    "devDependencies": {},
+    “name”: “medorbits”,
+    “version”: “1.0.0”,
+    “private”: True,
+    “description”: (
+        “MedOrbits education, medical admissions, careers “
+        “and consultancy platform.”
+    ),
+    “engines”: {
+        “node”: “>=22.0.0”,
+        “npm”: “>=10.8.0”,
+    },
+    “scripts”: {},
+    “dependencies”: {},
+    “devDependencies”: {},
 }
 
 OBJECT_SECTIONS = (
-    "scripts",
-    "dependencies",
-    "devDependencies",
-    "optionalDependencies",
-    "peerDependencies",
-    "peerDependenciesMeta",
-    "overrides",
-    "resolutions",
-    "engines",
+    “scripts”,
+    “dependencies”,
+    “devDependencies”,
+    “optionalDependencies”,
+    “peerDependencies”,
+    “peerDependenciesMeta”,
+    “overrides”,
+    “resolutions”,
+    “engines”,
 )
 
-MAX_PACKAGE_SIZE = 5 * 1024 * 1024
+PACKAGE_NAME_PATTERN = re.compile(
+    r”^[a-z0-9][a-z0-9._-]{0,213}$”
+)
 
 
 # =============================================================================
 # LOGGING
 # =============================================================================
 
-
 def info(message: str) -> None:
-    print(f"[INFO] {message}")
+    print(f”[INFO] {message}”)
 
 
 def success(message: str) -> None:
-    print(f"[PASS] {message}")
+    print(f”[PASS] {message}”)
 
 
 def warning(message: str) -> None:
-    print(f"[WARN] {message}")
+    print(f”[WARN] {message}”)
 
 
 def error(message: str) -> None:
-    print(f"[FAIL] {message}", file=sys.stderr)
+    print(f”[FAIL] {message}”, file=sys.stderr)
 
 
 # =============================================================================
 # ARGUMENTS
 # =============================================================================
 
-
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Generate or safely update the root package.json.")
-
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=Path.cwd(),
-        help="Repository root directory.",
+    parser = argparse.ArgumentParser(
+        description=“Generate or safely update the MedOrbits package.json.”
     )
 
     parser.add_argument(
-        "--force",
-        action="store_true",
+        “—root”,
+        type=Path,
+        default=Path.cwd(),
+        help=“Repository root directory.”,
+    )
+
+    parser.add_argument(
+        “—apply”,
+        action=“store_true”,
+        help=“Apply changes. Without this option, the tool previews changes.”,
+    )
+
+    parser.add_argument(
+        “—force”,
+        action=“store_true”,
         help=(
-            "Back up and replace malformed package.json. "
-            "Does not authorize discarding other invalid configuration."
+            “Back up and replace malformed package.json. “
+            “Requires —apply.”
         ),
     )
 
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview the generated package.json without writing files.",
+        “—dry-run”,
+        action=“store_true”,
+        help=“Preview generated package.json without writing files.”,
     )
 
-    return parser.parse_args()
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”%(prog)s {VERSION}”,
+    )
+
+    args = parser.parse_args()
+
+    if args.apply and args.dry_run:
+        parser.error(“—apply and —dry-run cannot be used together.”)
+
+    if args.force and not args.apply:
+        parser.error(“—force requires —apply.”)
+
+    return args
 
 
 # =============================================================================
 # ROOT VALIDATION
 # =============================================================================
 
-
 def resolve_root(value: Path) -> Path:
+    “””
+    Resolve repository root.
+
+    Reject a root whose final path component is a symbolic link.
+    “””
+
+    candidate = value.expanduser().absolute()
+
     try:
-        root = value.expanduser().resolve(strict=True)
+        metadata = candidate.lstat()
+    except OSError as exc:
+        raise ValueError(
+            f”Cannot inspect repository root: {exc}”
+        ) from exc
+
+    if stat.S_ISLNK(metadata.st_mode):
+        raise ValueError(
+            “Symbolic-link repository roots are not permitted.”
+        )
+
+    if not stat.S_ISDIR(metadata.st_mode):
+        raise ValueError(
+            f”Repository root is not a directory: {candidate}”
+        )
+
+    try:
+        root = candidate.resolve(strict=True)
     except (OSError, RuntimeError, ValueError) as exc:
-        raise ValueError(f"Cannot resolve repository root: {exc}") from exc
+        raise ValueError(
+            f”Cannot resolve repository root: {exc}”
+        ) from exc
 
     if not root.is_dir():
-        raise ValueError(f"Repository root is not a directory: {root}")
+        raise ValueError(
+            “Resolved repository root is not a directory.”
+        )
 
     return root
 
@@ -150,55 +219,159 @@ def resolve_root(value: Path) -> Path:
 # FILESYSTEM SAFETY
 # =============================================================================
 
-
-def inspect_regular_file(path: Path) -> bool:
-    """
+def inspect_regular_file(file_path: Path) -> bool:
+    “””
     Return True for a regular non-symlink file.
 
-    Missing files return False. Other filesystem problems raise an error.
-    """
+    Missing files return False.
+    “””
 
     try:
-        metadata = path.lstat()
+        metadata = file_path.lstat()
     except FileNotFoundError:
         return False
+    except OSError as exc:
+        raise ValueError(
+            f”Cannot inspect {file_path.name}: {exc}”
+        ) from exc
 
     if stat.S_ISLNK(metadata.st_mode):
-        raise ValueError(f"Symbolic-link files are not permitted: {path}")
+        raise ValueError(
+            f”Symbolic-link files are not permitted: {file_path}”
+        )
 
     if not stat.S_ISREG(metadata.st_mode):
-        raise ValueError(f"Expected a regular file: {path}")
+        raise ValueError(
+            f”Expected a regular file: {file_path}”
+        )
 
     return True
 
 
-def read_package(path: Path) -> tuple[dict[str, Any] | None, bool]:
-    """
-    Read package.json.
+def read_regular_file(file_path: Path) -> str:
+    “””
+    Read a bounded regular file without following a final symlink.
+    “””
 
+    if not inspect_regular_file(file_path):
+        return “”
+
+    flags = os.O_RDONLY
+
+    if hasattr(os, “O_NOFOLLOW”):
+        flags |= os.O_NOFOLLOW
+
+    descriptor = None
+
+    try:
+        descriptor = os.open(file_path, flags)
+
+        metadata = os.fstat(descriptor)
+
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError(
+                “Package destination is not a regular file.”
+            )
+
+        if metadata.st_size > MAX_PACKAGE_SIZE:
+            raise ValueError(
+                “Existing package.json exceeds the 5 MiB size limit.”
+            )
+
+        chunks: list[bytes] = []
+        total = 0
+
+        while True:
+            chunk = os.read(descriptor, 64 * 1024)
+
+            if not chunk:
+                break
+
+            total += len(chunk)
+
+            if total > MAX_PACKAGE_SIZE:
+                raise ValueError(
+                    “package.json exceeded the size limit while reading.”
+                )
+
+            chunks.append(chunk)
+
+        return b””.join(chunks).decode(“utf-8-sig”)
+
+    except UnicodeDecodeError as exc:
+        raise ValueError(
+            “Existing package.json is not valid UTF-8.”
+        ) from exc
+
+    except OSError as exc:
+        raise ValueError(
+            f”Cannot read package.json safely: {exc}”
+        ) from exc
+
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
+# =============================================================================
+# DUPLICATE JSON KEY DETECTION
+# =============================================================================
+
+def reject_duplicate_keys(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(
+                f”Duplicate JSON key detected: {key}”
+            )
+
+        result[key] = value
+
+    return result
+
+
+# =============================================================================
+# PACKAGE READING
+# =============================================================================
+
+def read_package(
+    package_path: Path,
+) -> tuple[dict[str, Any] | None, bool]:
+    “””
     Returns:
         (package_data, malformed)
 
-    A missing file returns ({}, False).
-    A malformed existing file returns (None, True).
-    """
+    Missing file:
+        ({}, False)
 
-    if not inspect_regular_file(path):
+    Malformed file:
+        (None, True)
+    “””
+
+    if not inspect_regular_file(package_path):
         return {}, False
 
-    if path.stat().st_size > MAX_PACKAGE_SIZE:
-        raise ValueError("Existing package.json exceeds the 5 MiB size limit.")
-
     try:
-        content = path.read_text(encoding="utf-8-sig")
-        data = json.loads(content)
+        content = read_regular_file(package_path)
 
-    except (json.JSONDecodeError, UnicodeError) as exc:
-        error(f"Existing package.json is malformed: {exc}")
+        data = json.loads(
+            content,
+            object_pairs_hook=reject_duplicate_keys,
+        )
+
+    except (json.JSONDecodeError, UnicodeError, ValueError) as exc:
+        error(
+            f”Existing package.json is malformed: {exc}”
+        )
         return None, True
 
     if not isinstance(data, dict):
-        error("Existing package.json must contain a JSON object.")
+        error(
+            “Existing package.json must contain a JSON object.”
+        )
         return None, True
 
     return data, False
@@ -208,36 +381,61 @@ def read_package(path: Path) -> tuple[dict[str, Any] | None, bool]:
 # PACKAGE NAME
 # =============================================================================
 
-
 def valid_package_name(name: str) -> str:
-    """Normalize a basic unscoped npm package name."""
+    “””
+    Validate an unscoped npm package name.
+
+    Scoped names are preserved only if already valid.
+    “””
+
+    if not isinstance(name, str):
+        raise ValueError(“Package name must be a string.”)
 
     name = name.strip().lower()
 
-    name = re.sub(
-        r"[^a-z0-9._-]+",
-        "-",
-        name,
-    )
+    if name.startswith(“@“):
+        if (
+            name.count(“/“) != 1
+            or len(name) > 214
+            or any(
+                not PACKAGE_NAME_PATTERN.fullmatch(part)
+                for part in name[1:].split(“/“)
+            )
+        ):
+            raise ValueError(
+                f”Invalid scoped npm package name: {name}”
+            )
 
-    name = name.strip("-.")
+        return name
+
+    name = re.sub(
+        r”[^a-z0-9._-]+”,
+        “-“,
+        name,
+    ).strip(“-.”)
 
     if not name:
-        return "medorbits"
+        return “medorbits”
 
-    return name[:214]
+    name = name[:214]
+
+    if not PACKAGE_NAME_PATTERN.fullmatch(name):
+        raise ValueError(
+            f”Invalid npm package name: {name}”
+        )
+
+    return name
 
 
 # =============================================================================
 # EXISTING CONFIGURATION VALIDATION
 # =============================================================================
 
-
 def validate_existing_sections(
     package: dict[str, Any],
 ) -> list[str]:
 
-    issues = []
+    issues: list[str] = []
 
     for section in OBJECT_SECTIONS:
         if section not in package:
@@ -246,30 +444,54 @@ def validate_existing_sections(
         value = package[section]
 
         if not isinstance(value, dict):
-            issues.append(f'Existing package.json "{section}" must be an object.')
+            issues.append(
+                f’Existing package.json “{section}” must be an object.’
+            )
 
-    if "name" in package and not isinstance(package["name"], str):
-        issues.append('"name" must be a string.')
+    for field in (“name”, “version”, “description”):
+        if field in package and not isinstance(package[field], str):
+            issues.append(
+                f’”{field}” must be a string.’
+            )
 
-    if "version" in package and not isinstance(package["version"], str):
-        issues.append('"version" must be a string.')
+    if “private” in package and not isinstance(
+        package[“private”],
+        bool,
+    ):
+        issues.append(
+            ‘”private” must be a boolean.’
+        )
 
-    if "private" in package and not isinstance(package["private"], bool):
-        issues.append('"private" must be a boolean.')
+    if “type” in package and package[“type”] not in {
+        “commonjs”,
+        “module”,
+    }:
+        issues.append(
+            ‘”type” must be “commonjs” or “module”.’
+        )
+
+    scripts = package.get(“scripts”, {})
+
+    if isinstance(scripts, dict):
+        for name, command in scripts.items():
+            if not isinstance(name, str) or not isinstance(command, str):
+                issues.append(
+                    “Every script name and command must be a string.”
+                )
+                break
 
     return issues
 
 
 # =============================================================================
-# PROJECT DETECTION
+# PROJECT FILE DETECTION
 # =============================================================================
 
-
 def is_regular_file(root: Path, relative: str) -> bool:
-    path = root / relative
+    candidate = root / relative
 
     try:
-        metadata = path.lstat()
+        metadata = candidate.lstat()
     except OSError:
         return False
 
@@ -277,10 +499,10 @@ def is_regular_file(root: Path, relative: str) -> bool:
 
 
 def is_directory(root: Path, relative: str) -> bool:
-    path = root / relative
+    candidate = root / relative
 
     try:
-        metadata = path.lstat()
+        metadata = candidate.lstat()
     except OSError:
         return False
 
@@ -288,77 +510,100 @@ def is_directory(root: Path, relative: str) -> bool:
 
 
 def detect_scripts(root: Path) -> dict[str, str]:
-    """
+    “””
     Detect scripts only when their actual entry points exist.
 
-    Never creates fake successful test or lint commands.
-    """
+    Does not create fake test, lint, HTML or build commands.
+    Does not execute detected scripts.
+    “””
 
     scripts: dict[str, str] = {}
 
-    # Backend entry points.
-    for filename in ("server.js", "index.js", "app.js"):
+    # Backend entry point.
+    for filename in (
+        “server.js”,
+        “index.js”,
+        “app.js”,
+    ):
         if is_regular_file(root, filename):
-            scripts["start"] = f"node {filename}"
-            scripts["check:server"] = f"node --check {filename}"
+            scripts[“start”] = f”node {filename}”
+            scripts[“check:server”] = f”node —check {filename}”
             break
 
-    # Existing HTML entry point.
-    if is_regular_file(root, "index.html"):
-        scripts["check:html"] = (
-            ("node tools/validate-html.js")
-            if is_regular_file(root, "tools/validate-html.js")
-            else ("node --check tools/validate-package-json.js")
-            if is_regular_file(root, "tools/validate-package-json.js")
-            else ("node --version")
-        )
-
-    # Existing Vite configuration.
+    # Vite project.
     vite_configs = (
-        "vite.config.js",
-        "vite.config.mjs",
-        "vite.config.ts",
+        “vite.config.js”,
+        “vite.config.mjs”,
+        “vite.config.ts”,
     )
 
-    if any(is_regular_file(root, item) for item in vite_configs):
-        scripts.setdefault("dev", "vite")
-        scripts.setdefault("build", "vite build")
-        scripts.setdefault("preview", "vite preview")
+    if any(
+        is_regular_file(root, item)
+        for item in vite_configs
+    ):
+        scripts[“dev”] = “vite”
+        scripts[“build”] = “vite build”
+        scripts[“preview”] = “vite preview”
 
-    # Existing ESLint configuration.
+    # ESLint configuration.
     eslint_configs = (
-        "eslint.config.js",
-        "eslint.config.mjs",
-        "eslint.config.cjs",
+        “eslint.config.js”,
+        “eslint.config.mjs”,
+        “eslint.config.cjs”,
     )
 
-    if any(is_regular_file(root, item) for item in eslint_configs):
-        scripts.setdefault("lint", "eslint .")
+    if any(
+        is_regular_file(root, item)
+        for item in eslint_configs
+    ):
+        scripts[“lint”] = “eslint .”
 
     # TypeScript.
-    if is_regular_file(root, "tsconfig.json"):
-        scripts.setdefault("check:types", "tsc --noEmit")
+    if is_regular_file(root, “tsconfig.json”):
+        scripts[“check:types”] = “tsc —noEmit”
 
-    # Existing test runners only.
-    if is_regular_file(root, "vitest.config.js") or is_regular_file(root, "vitest.config.ts"):
-        scripts.setdefault("test", "vitest run")
+    # Existing test runners.
+    vitest_configs = (
+        “vitest.config.js”,
+        “vitest.config.mjs”,
+        “vitest.config.ts”,
+    )
 
-    elif is_regular_file(root, "jest.config.js") or is_regular_file(root, "jest.config.cjs"):
-        scripts.setdefault("test", "jest")
+    jest_configs = (
+        “jest.config.js”,
+        “jest.config.cjs”,
+        “jest.config.mjs”,
+    )
 
-    elif is_regular_file(root, "pytest.ini") or is_regular_file(root, "pyproject.toml"):
-        if is_directory(root, "tests"):
-            scripts.setdefault("test:python", "python -m pytest")
+    if any(
+        is_regular_file(root, item)
+        for item in vitest_configs
+    ):
+        scripts[“test”] = “vitest run”
 
-    # Existing project-specific validation scripts.
-    if is_regular_file(root, "tools/TEST.sh"):
-        scripts.setdefault("test:repository", "bash tools/TEST.sh")
+    elif any(
+        is_regular_file(root, item)
+        for item in jest_configs
+    ):
+        scripts[“test”] = “jest”
 
-    if is_regular_file(root, "tools/VERIFY.sh"):
-        scripts.setdefault("verify:repository", "bash tools/VERIFY.sh")
+    elif (
+        is_directory(root, “tests”)
+        and (
+            is_regular_file(root, “pytest.ini”)
+            or is_regular_file(root, “pyproject.toml”)
+        )
+    ):
+        scripts[“test:python”] = “python -m pytest”
 
-    if is_regular_file(root, "tools/INSTALL.sh"):
-        scripts.setdefault("setup:repository", "bash tools/INSTALL.sh")
+    # Existing project-specific scripts.
+    # These are only registered; they are never executed here.
+
+    if is_regular_file(root, “tools/TEST.sh”):
+        scripts[“test:repository”] = “bash tools/TEST.sh”
+
+    if is_regular_file(root, “tools/VERIFY.sh”):
+        scripts[“verify:repository”] = “bash tools/VERIFY.sh”
 
     return scripts
 
@@ -367,49 +612,53 @@ def detect_scripts(root: Path) -> dict[str, str]:
 # PACKAGE CONSTRUCTION
 # =============================================================================
 
-
 def build_package(
     root: Path,
     existing: dict[str, Any],
 ) -> dict[str, Any]:
 
-    # Preserve every existing top-level metadata field.
     package = {
         **DEFAULT_PACKAGE,
         **existing,
     }
 
-    package["name"] = valid_package_name(package.get("name") or root.name)
+    package[“name”] = valid_package_name(
+        package.get(“name”) or root.name
+    )
 
-    package["version"] = package.get("version") or "1.0.0"
+    package.setdefault(
+        “version”,
+        “1.0.0”,
+    )
 
-    package.setdefault("private", True)
+    package.setdefault(
+        “private”,
+        True,
+    )
 
-    # Existing engines are preserved.
-    if "engines" not in existing:
-        package["engines"] = {**DEFAULT_PACKAGE["engines"]}
+    package.setdefault(
+        “engines”,
+        dict(DEFAULT_PACKAGE[“engines”]),
+    )
 
-    if "scripts" not in existing:
-        package["scripts"] = {}
-
-    if "dependencies" not in existing:
-        package["dependencies"] = {}
-
-    if "devDependencies" not in existing:
-        package["devDependencies"] = {}
+    package.setdefault(“scripts”, {})
+    package.setdefault(“dependencies”, {})
+    package.setdefault(“devDependencies”, {})
 
     detected_scripts = detect_scripts(root)
 
     for name, command in detected_scripts.items():
-        package["scripts"].setdefault(name, command)
+        package[“scripts”].setdefault(name, command)
 
-    # Add a real package validation command.
-    package["scripts"].setdefault(
-        "check:package",
-        "node --input-type=module -e "
-        "\"import fs from 'node:fs'; "
-        "JSON.parse(fs.readFileSync('package.json', 'utf8')); "
-        "console.log('package.json is valid');\"",
+    # A genuine package JSON syntax check.
+    package[“scripts”].setdefault(
+        “check:package”,
+        (
+            ‘node —input-type=module -e ‘
+            ‘”import fs from \’node:fs\’; ‘
+            ‘JSON.parse(fs.readFileSync(\’package.json\’, \’utf8\’)); ‘
+            ‘console.log(\’package.json is valid\’);”’
+        ),
     )
 
     return package
@@ -419,122 +668,193 @@ def build_package(
 # BACKUP
 # =============================================================================
 
-
-def create_backup(path: Path) -> Path:
-    """
+def create_backup(package_path: Path) -> Path:
+    “””
     Create an exclusive timestamped backup.
 
-    Does not overwrite earlier backups.
-    Rejects symlink source files.
-    """
+    Backup permissions are restricted to the current user.
+    Existing backups are never overwritten.
+    “””
 
-    if not inspect_regular_file(path):
-        raise ValueError("Cannot back up a missing package.json.")
+    if not inspect_regular_file(package_path):
+        raise ValueError(
+            “Cannot back up a missing package.json.”
+        )
 
-    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    timestamp = datetime.now(
+        timezone.utc
+    ).strftime(“%Y%m%dT%H%M%S%fZ”)
 
-    base_name = f"{path.name}.{timestamp}.bak"
+    base_name = f”{package_path.name}.{timestamp}.bak”
     counter = 0
 
-    while True:
-        suffix = f".{counter}" if counter else ""
-        backup = path.with_name(base_name + suffix)
-
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-
-        if hasattr(os, "O_NOFOLLOW"):
-            flags |= os.O_NOFOLLOW
-
-        try:
-            descriptor = os.open(
-                backup,
-                flags,
-                0o600,
-            )
-            break
-
-        except FileExistsError:
-            counter += 1
+    source_descriptor = None
+    target_descriptor = None
+    backup_path = None
 
     try:
         source_flags = os.O_RDONLY
 
-        if hasattr(os, "O_NOFOLLOW"):
+        if hasattr(os, “O_NOFOLLOW”):
             source_flags |= os.O_NOFOLLOW
 
-        source_descriptor = os.open(path, source_flags)
+        source_descriptor = os.open(
+            package_path,
+            source_flags,
+        )
 
-        with os.fdopen(source_descriptor, "rb") as source:
-            with os.fdopen(descriptor, "wb") as target:
-                descriptor = -1
+        source_metadata = os.fstat(source_descriptor)
 
-                while True:
-                    chunk = source.read(1024 * 1024)
+        if not stat.S_ISREG(source_metadata.st_mode):
+            raise ValueError(
+                “Backup source is not a regular file.”
+            )
 
-                    if not chunk:
-                        break
+        if source_metadata.st_size > MAX_BACKUP_SIZE:
+            raise ValueError(
+                “Backup source exceeds the configured size limit.”
+            )
 
-                    target.write(chunk)
+        while True:
+            suffix = f”.{counter}” if counter else “”
 
-                target.flush()
-                os.fsync(target.fileno())
+            backup_path = package_path.with_name(
+                base_name + suffix
+            )
+
+            target_flags = (
+                os.O_WRONLY
+                | os.O_CREAT
+                | os.O_EXCL
+            )
+
+            if hasattr(os, “O_NOFOLLOW”):
+                target_flags |= os.O_NOFOLLOW
+
+            try:
+                target_descriptor = os.open(
+                    backup_path,
+                    target_flags,
+                    0o600,
+                )
+                break
+
+            except FileExistsError:
+                counter += 1
+
+        total = 0
+
+        while True:
+            chunk = os.read(
+                source_descriptor,
+                64 * 1024,
+            )
+
+            if not chunk:
+                break
+
+            total += len(chunk)
+
+            if total > MAX_BACKUP_SIZE:
+                raise ValueError(
+                    “Backup source exceeded the size limit.”
+                )
+
+            view = memoryview(chunk)
+
+            while view:
+                written = os.write(
+                    target_descriptor,
+                    view,
+                )
+
+                if written <= 0:
+                    raise OSError(
+                        “Backup write did not make progress.”
+                    )
+
+                view = view[written:]
+
+        os.fsync(target_descriptor)
+
+        os.close(target_descriptor)
+        target_descriptor = None
+
+        os.close(source_descriptor)
+        source_descriptor = None
+
+        return backup_path
 
     except Exception:
-        if descriptor >= 0:
-            os.close(descriptor)
+        if target_descriptor is not None:
+            os.close(target_descriptor)
 
-        try:
-            backup.unlink()
-        except OSError:
-            pass
+        if source_descriptor is not None:
+            os.close(source_descriptor)
+
+        if backup_path is not None:
+            try:
+                backup_path.unlink()
+            except OSError:
+                pass
 
         raise
-
-    return backup
 
 
 # =============================================================================
 # ATOMIC PACKAGE WRITING
 # =============================================================================
 
-
 def write_package(
     root: Path,
     package_path: Path,
     serialized: str,
 ) -> None:
-    """
-    Write through an exclusive temporary file and atomically replace package.
+    “””
+    Write through a same-directory temporary file and atomic replacement.
 
-    The destination must not be a symbolic link.
-    """
+    The temporary file is created exclusively.
+    “””
 
     inspect_regular_file(package_path)
+
+    existing_mode = 0o644
+
+    if package_path.exists():
+        existing_mode = stat.S_IMODE(
+            package_path.lstat().st_mode
+        )
 
     descriptor = None
     temporary_path = None
 
     try:
         descriptor, temporary_name = tempfile.mkstemp(
-            prefix=".package-json-",
-            suffix=".tmp",
+            prefix=“.package-json-“,
+            suffix=“.tmp”,
             dir=root,
         )
 
         temporary_path = Path(temporary_name)
 
+        os.fchmod(
+            descriptor,
+            existing_mode,
+        )
+
         with os.fdopen(
             descriptor,
-            "w",
-            encoding="utf-8",
-            newline="\n",
+            “w”,
+            encoding=“utf-8”,
+            newline=“\n”,
         ) as handle:
             descriptor = None
+
             handle.write(serialized)
             handle.flush()
             os.fsync(handle.fileno())
 
-        # Recheck the destination immediately before replacement.
+        # Recheck the final destination.
         inspect_regular_file(package_path)
 
         os.replace(
@@ -546,12 +866,15 @@ def write_package(
 
         # Best-effort directory synchronization.
         try:
-            directory_fd = os.open(root, os.O_RDONLY)
+            directory_descriptor = os.open(
+                root,
+                os.O_RDONLY,
+            )
 
             try:
-                os.fsync(directory_fd)
+                os.fsync(directory_descriptor)
             finally:
-                os.close(directory_fd)
+                os.close(directory_descriptor)
 
         except OSError:
             pass
@@ -571,32 +894,8 @@ def write_package(
 # MAIN
 # =============================================================================
 
-
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description=("Generate or safely update the MedOrbits root package.json.")
-    )
-
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=Path.cwd(),
-        help="Repository root directory.",
-    )
-
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="Back up and replace malformed package.json.",
-    )
-
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview changes without writing files.",
-    )
-
-    args = parser.parse_args()
+    args = parse_args()
 
     try:
         root = resolve_root(args.root)
@@ -604,27 +903,31 @@ def main() -> int:
         error(str(exc))
         return 2
 
-    package_path = root / "package.json"
-    lock_path = root / "package-lock.json"
+    package_path = root / “package.json”
+    lock_path = root / “package-lock.json”
 
-    info(f"MedOrbits Package JSON Generator v{VERSION}")
-    info(f"Repository: {root}")
+    info(f”MedOrbits Package JSON Generator v{VERSION}”)
+    info(f”Repository: {root}”)
 
     try:
         existing, malformed = read_package(package_path)
 
         if malformed and not args.force:
-            error("Existing package.json is malformed. Use --force to back it up and replace it.")
+            error(
+                “Existing package.json is malformed. “
+                “Use —force —apply to back it up and replace it.”
+            )
             return 1
 
         if malformed:
             existing = {}
-            warning("Malformed package.json will be replaced after backup.")
+            warning(
+                “Malformed package.json will be replaced after backup.”
+            )
 
         if existing is None:
             existing = {}
 
-        # Validate existing configuration before merging.
         if not malformed:
             issues = validate_existing_sections(existing)
 
@@ -633,12 +936,16 @@ def main() -> int:
                     error(issue)
 
                 error(
-                    "Existing configuration was preserved. "
-                    "Correct these fields before regenerating."
+                    “Existing configuration was preserved. “
+                    “Correct these fields before regenerating.”
                 )
+
                 return 1
 
-        package = build_package(root, existing)
+        package = build_package(
+            root,
+            existing,
+        )
 
         serialized = (
             json.dumps(
@@ -646,54 +953,68 @@ def main() -> int:
                 indent=2,
                 ensure_ascii=False,
             )
-            + "\n"
+            + “\n”
         )
 
-        # Validate the exact serialized JSON.
-        validated = json.loads(serialized)
+        if len(serialized.encode(“utf-8”)) > MAX_PACKAGE_SIZE:
+            raise ValueError(
+                “Generated package.json exceeds the 5 MiB size limit.”
+            )
+
+        # Validate the exact generated JSON.
+        validated = json.loads(
+            serialized,
+            object_pairs_hook=reject_duplicate_keys,
+        )
 
         if not isinstance(validated, dict):
-            raise ValueError("Generated package.json is not a JSON object.")
+            raise ValueError(
+                “Generated package.json is not a JSON object.”
+            )
 
-        # Check for accidental removal of existing top-level fields.
         if not malformed:
             missing_fields = set(existing) - set(validated)
 
             if missing_fields:
                 raise ValueError(
-                    "Existing metadata would be lost: " + ", ".join(sorted(missing_fields))
+                    “Existing metadata would be lost: “
+                    + “, “.join(sorted(missing_fields))
                 )
 
-        if package_path.exists():
-            current = package_path.read_text(encoding="utf-8-sig")
+        info(f”Package name: {package[‘name’]}”)
+        info(f”Package version: {package[‘version’]}”)
+        info(f”Scripts configured: {len(package[‘scripts’])}”)
+        info(f”Dependencies preserved: {len(package[‘dependencies’])}”)
+        info(
+            “Development dependencies preserved: “
+            f”{len(package[‘devDependencies’])}”
+        )
 
-            if current == serialized:
-                success("package.json is already up to date.")
-                info("No backup or file replacement was necessary.")
-                return 0
-
-        info(f"Package name: {package['name']}")
-        info(f"Package version: {package['version']}")
-        info(f"Scripts configured: {len(package['scripts'])}")
-        info(f"Dependencies preserved: {len(package['dependencies'])}")
-        info(f"Development dependencies preserved: {len(package['devDependencies'])}")
-
-        if lock_path.exists():
+        if lock_path.exists() or lock_path.is_symlink():
             warning(
-                "package-lock.json already exists. "
-                "Review its root metadata after changing package.json."
+                “package-lock.json exists. Review its root metadata “
+                “after changing package.json.”
             )
 
-        if args.dry_run:
-            print("\nDRY-RUN: Generated package.json preview\n")
+        if package_path.exists():
+            current = read_regular_file(package_path)
+
+            if current == serialized:
+                success(“package.json is already up to date.”)
+                info(“No backup or file replacement was necessary.”)
+                return 0
+
+        if not args.apply:
+            print(“\nDRY-RUN: Generated package.json preview\n”)
             print(serialized)
-            info("No files were modified.")
+            info(“No files were modified.”)
+            info(“Use —apply to write the generated manifest.”)
             return 0
 
         # Back up an existing package before replacement.
         if package_path.exists():
             backup = create_backup(package_path)
-            success(f"Backup created: {backup.name}")
+            success(f”Backup created: {backup.name}”)
 
         write_package(
             root,
@@ -701,23 +1022,24 @@ def main() -> int:
             serialized,
         )
 
-        success(f"Generated: {package_path}")
-        success("Generated JSON passed structural validation.")
+        success(f”Generated: {package_path}”)
+        success(“Generated JSON passed structural validation.”)
 
-        print("\nSafety summary:")
-        print("- Existing metadata preserved.")
-        print("- Existing dependencies preserved.")
-        print("- Existing custom scripts preserved.")
-        print("- No packages installed.")
-        print("- No project scripts executed.")
-        print("- package-lock.json was not modified.")
+        print(“\nSafety summary:”)
+        print(“- Existing top-level metadata preserved.”)
+        print(“- Existing dependencies preserved.”)
+        print(“- Existing custom scripts preserved.”)
+        print(“- No packages installed.”)
+        print(“- No project scripts executed.”)
+        print(“- package-lock.json was not modified.”)
+        print(“- No repository files were deleted.”)
 
         return 0
 
     except (OSError, ValueError, TypeError) as exc:
-        error(f"Package generation failed: {exc}")
+        error(f”Package generation failed: {exc}”)
         return 1
 
 
-if __name__ == "__main__":
+if __name__ == “__main__”:
     raise SystemExit(main())

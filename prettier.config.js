@@ -1,23 +1,36 @@
 
 /**
  * MedOrbits -- Prettier Configuration
- * Configuration revision: 2.0.0
+ * File: /prettier.config.js
+ * Configuration revision: 3.0.0
  * Project version: 3.0.0
  *
- * Purpose:
- * - Enforce consistent formatting across the repository.
- * - Keep diffs readable and predictable.
- * - Support frontend, backend, documentation, and configuration files.
- * - Avoid formatting generated files, dependencies, and build output.
+ * Requirements:
+ *   npm install --save-dev prettier
+ *
+ * Compatibility:
+ *   - Node.js >= 22
+ *   - npm >= 10.8.0
+ *   - package.json: "type": "module"
  *
  * Usage:
  *   npx prettier --check .
  *   npx prettier --write .
  *   npx prettier --check src/
+ *   npx prettier --check "**/*.{js,mjs,cjs,ts,tsx,jsx,json,yml,yaml,md,html,css,scss}"
+ *
+ * Safety:
+ *   - Formatting is not a security audit.
+ *   - --check is non-modifying.
+ *   - --write modifies files and should be reviewed before committing.
+ *   - Exclusions are managed through .prettierignore.
  */
 
-module.exports = {
+const prettierConfig = {
+  // --------------------------------------------------
   // General formatting
+  // --------------------------------------------------
+
   printWidth: 100,
   tabWidth: 2,
   useTabs: false,
@@ -30,25 +43,51 @@ module.exports = {
   arrowParens: 'always',
   endOfLine: 'lf',
 
+  // --------------------------------------------------
   // JavaScript and TypeScript
-  singleAttributePerLine: false,
+  // --------------------------------------------------
 
+  singleAttributePerLine: false,
+  jsxSingleQuote: false,
+
+  // --------------------------------------------------
   // HTML, JSX and templates
+  // --------------------------------------------------
+
   htmlWhitespaceSensitivity: 'css',
   vueIndentScriptAndStyle: false,
   embeddedLanguageFormatting: 'auto',
 
-  // Markdown
+  // --------------------------------------------------
+  // Markdown and documentation
+  // --------------------------------------------------
+
   proseWrap: 'preserve',
 
+  // --------------------------------------------------
   // JSON and configuration files
+  // --------------------------------------------------
+
   objectWrap: 'preserve',
 
+  // --------------------------------------------------
   // CSS, SCSS and Less
-  // Keep Prettier defaults for selector and declaration formatting.
+  // --------------------------------------------------
 
+  // Use Prettier's standard CSS formatting rules.
+
+  // --------------------------------------------------
   // YAML
-  // Keep Prettier defaults for YAML indentation and quoting.
+  // --------------------------------------------------
 
-  // File exclusions are managed through .prettierignore.
+  // Use Prettier's standard YAML formatting rules.
+
+  // --------------------------------------------------
+  // File exclusions
+  // --------------------------------------------------
+
+  // Keep generated files, dependencies, build output,
+  // runtime data and backups excluded in .prettierignore.
 };
+
+export default prettierConfig;

@@ -2,7 +2,7 @@
 # =============================================================================
 # MedOrbits -- Python Quality, Security and Testing Toolchain
 # File: /pyproject.toml
-# Configuration revision: 3.1.0
+# Configuration revision: 3.2.0
 # Project version: 3.0.0
 # Python target: 3.12+
 # License: BSD-3-Clause
@@ -40,8 +40,8 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 
-# Add project dependencies here only when they are genuine
-# Python runtime dependencies. Keep Node dependencies in package.json.
+# Keep Node.js dependencies in package.json.
+# Add Python runtime dependencies here only when required.
 
 
 # -----------------------------------------------------------------------------
@@ -62,11 +62,15 @@ exclude = [
     "tests.*",
     "python.tests",
     "python.tests.*",
+    "tools",
+    "tools.*",
+    "scripts",
+    "scripts.*",
 ]
 
 
 # =============================================================================
-# 03. RUFF -- CORE CONFIGURATION
+# 03. RUFF
 # =============================================================================
 
 [tool.ruff]
@@ -113,12 +117,15 @@ exclude = [
     "__pycache__",
     "htmlcov",
     ".coverage",
+    "coverage.xml",
     "storage/uploads",
+    "logs",
+    "backups",
 ]
 
 
 # -----------------------------------------------------------------------------
-# 04. RUFF -- LINTING RULES
+# 04. RUFF LINT RULES
 # -----------------------------------------------------------------------------
 
 [tool.ruff.lint]
@@ -167,7 +174,7 @@ preview = false
 
 
 # -----------------------------------------------------------------------------
-# 05. RUFF -- IMPORT SORTING
+# 05. RUFF IMPORT SORTING
 # -----------------------------------------------------------------------------
 
 [tool.ruff.lint.isort]
@@ -184,7 +191,7 @@ split-on-trailing-comma = true
 
 
 # -----------------------------------------------------------------------------
-# 06. RUFF -- BUGBEAR
+# 06. RUFF BUGBEAR
 # -----------------------------------------------------------------------------
 
 [tool.ruff.lint.flake8-bugbear]
@@ -197,7 +204,7 @@ extend-immutable-calls = [
 
 
 # -----------------------------------------------------------------------------
-# 07. RUFF -- EXCEPTION MESSAGE LENGTH
+# 07. RUFF EXCEPTION MESSAGE LENGTH
 # -----------------------------------------------------------------------------
 
 [tool.ruff.lint.flake8-errmsg]
@@ -206,7 +213,7 @@ max-string-length = 100
 
 
 # -----------------------------------------------------------------------------
-# 08. RUFF -- COMPLEXITY LIMITS
+# 08. RUFF COMPLEXITY
 # -----------------------------------------------------------------------------
 
 [tool.ruff.lint.pylint]
@@ -218,7 +225,7 @@ max-statements = 60
 
 
 # -----------------------------------------------------------------------------
-# 09. RUFF -- FILE-SPECIFIC EXCEPTIONS
+# 09. RUFF FILE-SPECIFIC EXCEPTIONS
 # -----------------------------------------------------------------------------
 
 [tool.ruff.lint.per-file-ignores]
@@ -261,7 +268,7 @@ max-statements = 60
 
 
 # -----------------------------------------------------------------------------
-# 10. RUFF -- FORMATTER
+# 10. RUFF FORMATTER
 # -----------------------------------------------------------------------------
 
 [tool.ruff.format]
@@ -276,18 +283,17 @@ preview = false
 
 
 # =============================================================================
-# 11. COVERAGE -- EXECUTION
+# 11. COVERAGE
 # =============================================================================
 
 [tool.coverage.run]
 
 branch = true
-
 source = [
     "python",
 ]
-
 relative_files = true
+parallel = false
 
 omit = [
     "python/tests/*",
@@ -300,11 +306,6 @@ omit = [
     "*/.venv/*",
     "*/venv/*",
 ]
-
-
-# -----------------------------------------------------------------------------
-# 12. COVERAGE -- REPORTING AND QUALITY GATE
-# -----------------------------------------------------------------------------
 
 [tool.coverage.report]
 
@@ -321,7 +322,7 @@ exclude_lines = [
 
 
 # =============================================================================
-# 13. MYPY -- STATIC TYPE CHECKING
+# 12. MYPY
 # =============================================================================
 
 [tool.mypy]
@@ -362,12 +363,12 @@ exclude = '(?x)(^|/)(build|dist|generated|migrations|\.venv|venv|site-packages)/
 
 
 # =============================================================================
-# 14. PYTEST -- TEST DISCOVERY AND EXECUTION
+# 13. PYTEST
 # =============================================================================
 
 [tool.pytest.ini_options]
 
-minversion = "8.0"
+minversion = "8.3"
 
 testpaths = [
     "python/tests",
@@ -410,6 +411,8 @@ norecursedirs = [
     "tools/repository-reports",
     "storage/uploads",
     "generated",
+    "logs",
+    "backups",
 ]
 
 addopts = [
@@ -443,25 +446,26 @@ markers = [
 
 
 # =============================================================================
-# 15. TOOLING POLICY
+# 14. TOOLING POLICY
 # =============================================================================
 
-# Install and pin development dependencies separately.
-#
 # Lint:
 #   python -m ruff check .
-#
-# Apply safe automatic fixes explicitly:
-#   python -m ruff check . --fix
 #
 # Check formatting:
 #   python -m ruff format --check .
 #
-# Format intentionally:
+# Apply formatting only after explicit review:
 #   python -m ruff format .
 #
-# Type-check:
+# Apply safe lint fixes only after explicit review:
+#   python -m ruff check . --fix
+#
+# Type checking:
 #   python -m mypy
+#
+# Test collection:
+#   python -m pytest --collect-only
 #
 # Run tests:
 #   python -m pytest
@@ -472,22 +476,29 @@ markers = [
 # Generate XML coverage:
 #   python -m pytest --cov=python --cov-branch --cov-report=xml:coverage.xml
 #
-# Validate package metadata:
-#   python -m pip install --dry-run .
+# Package metadata validation:
+#   python -m pip check
 #
+# Do not install dependencies automatically from this configuration.
+
+
 # =============================================================================
-# 16. QUALITY GATE POLICY
+# 15. QUALITY GATE POLICY
 # =============================================================================
-#
+
 # 1. Resolve undefined names, syntax risks and correctness issues.
 # 2. Review security findings instead of suppressing them globally.
 # 3. Keep lint and formatter checks separate.
 # 4. Improve typing incrementally.
 # 5. Keep coverage thresholds measurable and meaningful.
 # 6. Review exclusions periodically.
-# 7. Pin tooling versions for reproducible CI.
+# 7. Pin tooling versions in the dependency-management workflow.
 # 8. Reassess configuration when Python or tool versions change.
-#
+# 9. Run integration and destructive tests only against isolated resources.
+# 10. Treat test markers as labels, not security enforcement.
+# 11. Never use production credentials or production databases in tests.
+
+
 # =============================================================================
 # END OF MEDORBITS PYTHON TOOLCHAIN CONFIGURATION
 # =============================================================================

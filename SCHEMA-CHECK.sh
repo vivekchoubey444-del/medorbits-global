@@ -1,9 +1,9 @@
 
 #!/usr/bin/env bash
 # ==============================================================================
-# MEDORBITS - JSON SCHEMA VALIDATION RUNNER
+# MEDORBITS -- JSON SCHEMA VALIDATION RUNNER
 # File: /SCHEMA-CHECK.sh
-# Version: 2.0.0
+# Version: 2.1.0
 #
 # Usage:
 #   bash SCHEMA-CHECK.sh
@@ -16,11 +16,11 @@
 # Safety:
 #   - Read-only validation.
 #   - No package installation.
-#   - No file creation or deletion.
-#   - No overwriting or modification.
+#   - No file creation, deletion, or modification.
 #   - No Git operations or deployment.
-#   - Python standard library is sufficient for JSON checks.
-#   - jsonschema is optional unless --strict is selected.
+#   - Python standard library handles JSON syntax checks.
+#   - jsonschema is optional; --strict requires it.
+#   - Remote schema references are never fetched.
 #
 # Runtime: Bash + Python 3.10+
 # ==============================================================================
@@ -59,19 +59,20 @@ Options:
                         Default: 10485760 (10 MiB).
   --help, -h            Display this help.
 
-Validation:
+Checks:
   - JSON syntax and UTF-8 encoding.
   - Duplicate JSON object keys.
   - Non-standard JSON constants.
   - JSON file size limits.
-  - JSON Schema structure validation when jsonschema is installed.
-  - Local file-based $ref targets.
-  - Local JSON Pointer and anchor references.
+  - JSON Schema structural validation when jsonschema is installed.
+  - Local file-based $ref and $dynamicRef targets.
+  - JSON Pointer and anchor references.
   - Conventional adjacent schema/data validation.
 
 Security:
   - Does not follow directory symlinks.
   - Rejects paths outside the repository.
+  - Rejects symbolic-link JSON files.
   - Does not fetch remote references.
   - Does not install dependencies.
   - Does not modify files.
@@ -141,9 +142,17 @@ from urllib.parse import unquote, urldefrag
 # CONFIGURATION
 # ============================================================
 
-ROOT = Path(os.environ["MEDORBITS_SCHEMA_ROOT"]).resolve()
-TARGET_ARG = Path(os.environ["MEDORBITS_SCHEMA_TARGET"])
-STRICT = os.environ.get("MEDORBITS_SCHEMA_STRICT") == "1"
+ROOT = Path(
+    os.environ["MEDORBITS_SCHEMA_ROOT"]
+).resolve(strict=True)
+
+TARGET_ARG = Path(
+    os.environ["MEDORBITS_SCHEMA_TARGET"]
+)
+
+STRICT = (
+    os.environ.get("MEDORBITS_SCHEMA_STRICT") == "1"
+)
 
 try:
     MAX_FILE_SIZE = int(
@@ -165,48 +174,24 @@ EXCLUDED_DIRECTORIES = {
     "coverage",
     ".next",
     ".cache",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
 }
 
-SCHEMA_KEYWORDS = {
-    "$id",
-    "$defs",
-    "definitions",
-    "$ref",
-    "$dynamicRef",
-    "type",
-    "properties",
-    "patternProperties",
-    "additionalProperties",
-    "required",
-    "allOf",
-    "anyOf",
-    "oneOf",
-    "not",
-    "items",
-    "prefixItems",
-    "enum",
-    "const",
-    "if",
-    "then",
-    "else",
-    "dependentSchemas",
-    "dependentRequired",
-    "contains",
-    "propertyNames",
-    "unevaluatedProperties",
-    "unevaluatedItems",
-}
+errors: list[str] = []
+warnings: list[str] = []
 
-errors = []
-warnings = []
+parsed: dict[Path, object] = {}
+schema_files: set[Path] = set()
+json_files: list[Path] = []
 
-parsed = {}
-schema_files = set()
-json_files = []
+HAS_JSONSCHEMA = False
+jsonschema = None
 
 
 # ============================================================
-# OUTPUT HELPERS
+# OUTPUT
 # ============================================================
 
 def display_path(path: Path) -> str:
@@ -236,23 +221,59 @@ def inside_root(path: Path) -> bool:
         return False
 
 
-def resolve_target() -> Path:
-    target = (
-        TARGET_ARG
-        if TARGET_ARG.is_absolute()
-        else ROOT / TARGET_ARG
-    )
+def reject_symlink_components(path: Path) -> None:
+    """
+    Reject symlinks in every existing path component between
+    the repository root and the requested path.
+    """
 
-    if not inside_root(target):
+    try:
+        relative = path.relative_to(ROOT)
+    except ValueError:
+        raise ValueError(
+            "Path is outside the repository."
+        )
+
+    current = ROOT
+
+    if current.is_symlink():
+        raise ValueError(
+            "Repository root is a symbolic link."
+        )
+
+    for part in relative.parts:
+        current = current / part
+
+        if current.is_symlink():
+            raise ValueError(
+                f"Symbolic-link path component is not allowed: "
+                f"{display_path(current)}"
+            )
+
+
+def resolve_target() -> Path:
+    if TARGET_ARG.is_absolute():
+        candidate = TARGET_ARG
+    else:
+        candidate = ROOT / TARGET_ARG
+
+    if not inside_root(candidate):
         raise ValueError(
             "Target must remain inside the repository."
         )
 
-    resolved = target.resolve(strict=True)
+    reject_symlink_components(candidate)
+
+    resolved = candidate.resolve(strict=True)
 
     if not inside_root(resolved):
         raise ValueError(
             "Resolved target is outside the repository."
+        )
+
+    if not resolved.exists():
+        raise ValueError(
+            "Target does not exist."
         )
 
     return resolved
@@ -260,13 +281,8 @@ def resolve_target() -> Path:
 
 try:
     TARGET = resolve_target()
-except (ValueError, OSError) as exc:
-    print(f"ERROR: {exc}")
-    sys.exit(2)
-
-
-if not TARGET.exists():
-    print(f"ERROR: Target does not exist: {TARGET}")
+except (ValueError, OSError, RuntimeError) as exc:
+    print(f"ERROR: Invalid target: {exc}")
     sys.exit(2)
 
 
@@ -275,7 +291,6 @@ if not TARGET.exists():
 # ============================================================
 
 def discover_json_files(target: Path) -> list[Path]:
-
     if target.is_file():
         if target.suffix.lower() != ".json":
             return []
@@ -287,47 +302,73 @@ def discover_json_files(target: Path) -> list[Path]:
 
         return [target]
 
-    discovered = []
+    discovered: list[Path] = []
 
     for directory, dirs, names in os.walk(
         target,
-        followlinks=False
+        followlinks=False,
     ):
         base = Path(directory)
 
-        dirs[:] = [
-            name
-            for name in dirs
-            if name not in EXCLUDED_DIRECTORIES
-            and not (base / name).is_symlink()
-        ]
+        filtered_dirs = []
+
+        for name in dirs:
+            child = base / name
+
+            if name in EXCLUDED_DIRECTORIES:
+                continue
+
+            if child.is_symlink():
+                continue
+
+            if not inside_root(child):
+                add_error(
+                    f"{display_path(child)}: "
+                    "directory escapes repository."
+                )
+                continue
+
+            filtered_dirs.append(name)
+
+        dirs[:] = filtered_dirs
 
         for name in names:
             path = base / name
 
-            if path.is_symlink():
-                continue
-
             if path.suffix.lower() != ".json":
                 continue
 
-            if not path.is_file():
-                continue
-
-            if not inside_root(path):
+            if path.is_symlink():
                 add_error(
-                    f"{display_path(path)}: path escapes repository."
+                    f"{display_path(path)}: "
+                    "symbolic-link JSON file skipped."
                 )
                 continue
 
-            discovered.append(path.resolve())
+            try:
+                if not path.is_file():
+                    continue
+
+                if not inside_root(path):
+                    add_error(
+                        f"{display_path(path)}: "
+                        "path escapes repository."
+                    )
+                    continue
+
+                discovered.append(path)
+
+            except OSError as exc:
+                add_error(
+                    f"{display_path(path)}: discovery error: {exc}"
+                )
 
     return sorted(set(discovered))
 
 
 try:
     json_files = discover_json_files(TARGET)
-except (OSError, ValueError) as exc:
+except (OSError, ValueError, RuntimeError) as exc:
     print(f"ERROR: JSON discovery failed: {exc}")
     sys.exit(2)
 
@@ -342,7 +383,7 @@ def reject_duplicate_keys(pairs):
     for key, value in pairs:
         if key in result:
             raise ValueError(
-                f"duplicate JSON key: {key!r}"
+                f"duplicate JSON object key: {key!r}"
             )
 
         result[key] = value
@@ -357,6 +398,8 @@ def reject_nonstandard_constant(value):
 
 
 def load_json(path: Path):
+    reject_symlink_components(path)
+
     if not inside_root(path):
         raise ValueError(
             "JSON file is outside repository root."
@@ -367,6 +410,11 @@ def load_json(path: Path):
             "Symbolic-link JSON files are not supported."
         )
 
+    if not path.is_file():
+        raise ValueError(
+            "Expected a regular JSON file."
+        )
+
     size = path.stat().st_size
 
     if size > MAX_FILE_SIZE:
@@ -375,7 +423,10 @@ def load_json(path: Path):
             f"(maximum {MAX_FILE_SIZE})"
         )
 
-    with path.open("r", encoding="utf-8-sig") as stream:
+    with path.open(
+        "r",
+        encoding="utf-8-sig",
+    ) as stream:
         return json.load(
             stream,
             object_pairs_hook=reject_duplicate_keys,
@@ -386,25 +437,92 @@ def load_json(path: Path):
 for path in json_files:
     try:
         document = load_json(path)
-        resolved = path.resolve()
+        resolved = path.resolve(strict=True)
 
         parsed[resolved] = document
-
-        if (
-            isinstance(document, dict)
-            and SCHEMA_KEYWORDS.intersection(document.keys())
-        ):
-            schema_files.add(resolved)
 
     except (
         OSError,
         UnicodeError,
         json.JSONDecodeError,
         ValueError,
+        RuntimeError,
     ) as exc:
         add_error(
             f"{display_path(path)}: {exc}"
         )
+
+
+# ============================================================
+# JSON SCHEMA IDENTIFICATION
+# ============================================================
+
+SCHEMA_MARKERS = {
+    "$schema",
+    "$id",
+    "$ref",
+    "$dynamicRef",
+    "$anchor",
+    "$dynamicAnchor",
+    "$defs",
+    "definitions",
+    "properties",
+    "patternProperties",
+    "additionalProperties",
+    "unevaluatedProperties",
+    "required",
+    "allOf",
+    "anyOf",
+    "oneOf",
+    "not",
+    "items",
+    "prefixItems",
+    "enum",
+    "const",
+    "dependentSchemas",
+    "dependentRequired",
+    "contains",
+    "propertyNames",
+    "if",
+    "then",
+    "else",
+}
+
+
+def looks_like_schema(document) -> bool:
+    if not isinstance(document, dict):
+        return False
+
+    if "$schema" in document:
+        return True
+
+    if not SCHEMA_MARKERS.intersection(document):
+        return False
+
+    # A data document containing a field named "type"
+    # alone is not considered a schema.
+    schema_indicators = {
+        "properties",
+        "patternProperties",
+        "$ref",
+        "$defs",
+        "definitions",
+        "allOf",
+        "anyOf",
+        "oneOf",
+        "additionalProperties",
+        "prefixItems",
+        "dependentSchemas",
+    }
+
+    return bool(
+        schema_indicators.intersection(document)
+    )
+
+
+for path, document in parsed.items():
+    if looks_like_schema(document):
+        schema_files.add(path)
 
 
 # ============================================================
@@ -419,6 +537,7 @@ try:
 except ImportError:
     jsonschema = None
     HAS_JSONSCHEMA = False
+
 
 if not HAS_JSONSCHEMA:
     message = (
@@ -442,7 +561,11 @@ def decode_pointer_token(token: str) -> str:
             f"Invalid JSON Pointer escape: {token}"
         )
 
-    return token.replace("~1", "/").replace("~0", "~")
+    return (
+        token
+        .replace("~1", "/")
+        .replace("~0", "~")
+    )
 
 
 def resolve_json_pointer(document, fragment: str):
@@ -468,9 +591,9 @@ def resolve_json_pointer(document, fragment: str):
             current = current[token]
 
         elif isinstance(current, list):
-            if not token.isdigit():
+            if token == "-" or not token.isdigit():
                 raise ValueError(
-                    f"Invalid array index in JSON Pointer: {token}"
+                    f"Invalid JSON Pointer array index: {token}"
                 )
 
             index = int(token)
@@ -484,7 +607,7 @@ def resolve_json_pointer(document, fragment: str):
 
         else:
             raise ValueError(
-                f"JSON Pointer cannot traverse value at: {token}"
+                f"JSON Pointer cannot traverse value: {token}"
             )
 
     return current
@@ -528,67 +651,89 @@ def find_anchor(document, anchor: str):
 
 
 # ============================================================
-# LOCAL $REF VALIDATION
+# LOCAL REFERENCE VALIDATION
 # ============================================================
 
 def resolve_local_reference(
     source_schema: Path,
-    reference: str
+    reference: str,
 ):
     if not isinstance(reference, str):
-        raise ValueError("$ref must be a string.")
+        raise ValueError(
+            "Schema reference must be a string."
+        )
 
-    base_ref, fragment = urldefrag(reference)
+    if not reference:
+        raise ValueError(
+            "Schema reference must not be empty."
+        )
 
-    # Remote references are deliberately not fetched.
-    if base_ref.startswith(
+    # Do not retrieve remote references.
+    if reference.startswith(
         ("http://", "https://", "urn:")
     ):
+        add_warning(
+            f"{display_path(source_schema)}: "
+            f"remote reference not fetched: {reference}"
+        )
         return
+
+    base_ref, fragment = urldefrag(reference)
 
     if base_ref:
         decoded_path = unquote(base_ref)
 
         if "\\" in decoded_path:
             raise ValueError(
-                "Backslashes are not permitted in local $ref paths."
+                "Backslashes are not permitted in local references."
+            )
+
+        if "\x00" in decoded_path:
+            raise ValueError(
+                "Null byte in local reference."
             )
 
         referenced_path = (
             source_schema.parent / decoded_path
-        ).resolve(strict=False)
+        )
+
+        if not inside_root(referenced_path):
+            raise ValueError(
+                f"Reference escapes repository: {reference}"
+            )
+
+        reject_symlink_components(
+            referenced_path
+        )
+
+        referenced_path = referenced_path.resolve(
+            strict=True
+        )
 
     else:
-        referenced_path = source_schema.resolve()
+        referenced_path = source_schema.resolve(
+            strict=True
+        )
 
     if not inside_root(referenced_path):
         raise ValueError(
-            f"$ref escapes repository: {reference}"
+            f"Reference escapes repository: {reference}"
         )
 
-    if not referenced_path.exists():
-        raise FileNotFoundError(
-            f"Local $ref target does not exist: {reference}"
-        )
-
-    if referenced_path.is_dir():
+    if not referenced_path.is_file():
         raise ValueError(
-            f"$ref target is a directory: {reference}"
+            f"Reference target is not a file: {reference}"
         )
 
     if referenced_path.suffix.lower() != ".json":
         raise ValueError(
-            f"Local $ref target is not a JSON file: {reference}"
-        )
-
-    if referenced_path.is_symlink():
-        raise ValueError(
-            f"Local $ref target is a symbolic link: {reference}"
+            f"Local reference target is not JSON: {reference}"
         )
 
     if referenced_path not in parsed:
-        referenced_document = load_json(referenced_path)
-        parsed[referenced_path] = referenced_document
+        parsed[referenced_path] = load_json(
+            referenced_path
+        )
 
     referenced_document = parsed[referenced_path]
 
@@ -600,32 +745,30 @@ def resolve_local_reference(
     if decoded_fragment.startswith("/"):
         resolve_json_pointer(
             referenced_document,
-            decoded_fragment
+            decoded_fragment,
         )
     else:
         find_anchor(
             referenced_document,
-            decoded_fragment
+            decoded_fragment,
         )
 
 
 def walk_references(
     schema_path: Path,
     document,
-    pointer="$"
+    pointer="$",
 ):
     if isinstance(document, dict):
 
         for keyword in ("$ref", "$dynamicRef"):
-            reference = document.get(keyword)
-
-            if reference is None:
+            if keyword not in document:
                 continue
 
             try:
                 resolve_local_reference(
                     schema_path,
-                    reference
+                    document[keyword],
                 )
 
             except (
@@ -633,6 +776,7 @@ def walk_references(
                 ValueError,
                 KeyError,
                 IndexError,
+                RuntimeError,
             ) as exc:
                 add_error(
                     f"{display_path(schema_path)} "
@@ -643,7 +787,7 @@ def walk_references(
             walk_references(
                 schema_path,
                 child,
-                f"{pointer}/{key}"
+                f"{pointer}/{key}",
             )
 
     elif isinstance(document, list):
@@ -651,19 +795,19 @@ def walk_references(
             walk_references(
                 schema_path,
                 child,
-                f"{pointer}/{index}"
+                f"{pointer}/{index}",
             )
 
 
 for schema_path in sorted(schema_files):
     walk_references(
         schema_path,
-        parsed[schema_path]
+        parsed[schema_path],
     )
 
 
 # ============================================================
-# SCHEMA STRUCTURE VALIDATION
+# JSON SCHEMA STRUCTURE VALIDATION
 # ============================================================
 
 if HAS_JSONSCHEMA:
@@ -693,7 +837,7 @@ if HAS_JSONSCHEMA:
 
 
 # ============================================================
-# CONVENTIONAL SCHEMA/DATA VALIDATION
+# ADJACENT SCHEMA/DATA VALIDATION
 # ============================================================
 
 def matching_data_names(schema_path: Path) -> set[str]:
@@ -729,9 +873,12 @@ if HAS_JSONSCHEMA:
         except Exception:
             continue
 
-        expected_names = matching_data_names(schema_path)
+        expected_names = matching_data_names(
+            schema_path
+        )
 
         for data_path, data in sorted(parsed.items()):
+
             if data_path == schema_path:
                 continue
 
@@ -742,15 +889,23 @@ if HAS_JSONSCHEMA:
                 issues = sorted(
                     validator.iter_errors(data),
                     key=lambda issue: (
-                        list(map(str, issue.absolute_path)),
-                        issue.message
-                    )
+                        list(
+                            map(
+                                str,
+                                issue.absolute_path,
+                            )
+                        ),
+                        issue.message,
+                    ),
                 )
 
                 for issue in issues[:20]:
                     location = (
                         "/".join(
-                            map(str, issue.absolute_path)
+                            map(
+                                str,
+                                issue.absolute_path,
+                            )
                         )
                         or "$"
                     )
@@ -783,12 +938,25 @@ print()
 print("MEDORBITS JSON SCHEMA VALIDATION")
 print("--------------------------------")
 
-print(f"JSON files discovered : {len(json_files)}")
-print(f"JSON files parsed     : {len(parsed)}")
-print(f"Schema candidates     : {len(schema_files)}")
+print(
+    f"JSON files discovered : {len(json_files)}"
+)
+
+print(
+    f"JSON files parsed     : {len(parsed)}"
+)
+
+print(
+    f"Schema candidates     : {len(schema_files)}"
+)
+
 print(
     "Semantic validation  : "
-    + ("AVAILABLE" if HAS_JSONSCHEMA else "UNAVAILABLE")
+    + (
+        "AVAILABLE"
+        if HAS_JSONSCHEMA
+        else "UNAVAILABLE"
+    )
 )
 
 print()
@@ -809,8 +977,15 @@ if errors:
     print("RESULT: FAIL")
     sys.exit(1)
 
-print("RESULT: PASS")
-print("JSON syntax and available schema checks completed.")
+if warnings:
+    print("RESULT: PASS WITH WARNINGS")
+else:
+    print("RESULT: PASS")
+
+print(
+    "JSON syntax and available schema checks completed."
+)
+
 sys.exit(0)
 
 PY
