@@ -45,12 +45,12 @@ const database = require('./services/database');
 
 const {
     apiLimiter,
-} = require('./middleware/rate-limit');
+} = require('./middlerware/rate-limit');
 
 const {
     notFoundHandler,
     errorHandler,
-} = require('./middleware/error-handler');
+} = require('./middlerware/error-handler');
 
 // =============================================================================
 // CONSTANTS

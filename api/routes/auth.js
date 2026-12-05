@@ -2,8 +2,8 @@
 const express=require('express');
 const router=express.Router();
 const auth=require('../services/auth-service');
-const {authLimiter}=require('../middleware/rate-limit');
-const {requireSession}=require('../middleware/session-auth');
+const {authLimiter}=require('../middlerware/rate-limit');
+const {requireSession}=require('../middlerware/session-auth');
 function safeError(res,error) { const status=Number(error.statusCode)||500; return res.status(status).json({success:false,error:{code:error.code||'AUTH_REQUEST_FAILED',message:status<500?error.message:'The authentication service is temporarily unavailable.'}}); }
 router.post('/register',authLimiter,async(req,res)=>{try{const result=await auth.register(req.body||{});res.set('Cache-Control','no-store');return res.status(201).json({success:true,message:'Your account has been created. Check your email to verify it.',requiresEmailVerification:true, ...(result.verificationUrl?{verificationUrl:result.verificationUrl}:{}),redirectUrl:'/account/verify-email.html'});}catch(e){return safeError(res,e);}});
 router.post('/resend-verification',authLimiter,async(req,res)=>{try{const result=await auth.resendVerification(req.body&&req.body.email);return res.set('Cache-Control','no-store').json({success:true,message:'If the account needs verification, instructions will be sent to its registered email address.',...(typeof result==='string'?{verificationUrl:result}:{})});}catch(e){return safeError(res,e);}});

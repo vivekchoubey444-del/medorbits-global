@@ -2,8 +2,8 @@
 const express=require('express');
 const router=express.Router();
 const payments=require('../services/payment-service');
-const {requireSession}=require('../middleware/session-auth');
-const {sensitiveLimiter}=require('../middleware/rate-limit');
+const {requireSession}=require('../middlerware/session-auth');
+const {sensitiveLimiter}=require('../middlerware/rate-limit');
 function errorResponse(res,e) { const status=Number(e.statusCode)||500; return res.status(status).json({success:false,error:{code:e.code||'PAYMENT_REQUEST_FAILED',message:status<500?e.message:'The payment service is temporarily unavailable.'}}); }
 router.get('/history',requireSession,async(req,res)=>{try{return res.set('Cache-Control','no-store').json({success:true,payments:await payments.paymentHistory(req.user.id)});}catch(e){return errorResponse(res,e);}});
 router.get('/services',async(_req,res)=>{try{return res.set('Cache-Control','no-store').json({success:true,services:await payments.listServices()});}catch(e){return errorResponse(res,e);}});
