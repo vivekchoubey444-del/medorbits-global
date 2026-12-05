@@ -1,0 +1,169 @@
+
+name: MedOrbits - NPM Publish
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  push:
+    branches:
+      - main
+
+  release:
+    types:
+      - published
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate MedOrbits
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Verify Node and npm
+        run: |
+          node --version
+          npm --version
+
+      - name: Verify package files
+        run: |
+          test -f package.json
+          test -f package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate JavaScript syntax
+        run: npm run check:syntax
+
+      - name: Validate JSON data
+        run: npm run check:data
+
+      - name: Run repository security scanner
+        run: npm run check:security:repo
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check package metadata
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+
+            if (!pkg.name) {
+              throw new Error('Missing package name');
+            }
+
+            if (!pkg.version) {
+              throw new Error('Missing package version');
+            }
+
+            console.log('Package:', pkg.name);
+            console.log('Version:', pkg.version);
+            console.log('Private:', pkg.private === true);
+          "
+
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    needs:
+      - validate
+
+    if: github.event_name == 'release' && github.event.action == 'published'
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+
+      - name: Verify publishing configuration
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+
+            if (pkg.private === true) {
+              throw new Error(
+                'Publishing blocked: package.json has private: true. ' +
+                'Change it to false before publishing.'
+              );
+            }
+
+            if (!pkg.name || !pkg.version) {
+              throw new Error('Package name or version is missing.');
+            }
+
+            console.log('Ready to publish:', pkg.name, pkg.version);
+          "
+
+      - name: Verify release tag matches package version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          EXPECTED_TAG="v${PACKAGE_VERSION}"
+
+          if [ "$RELEASE_TAG" != "$EXPECTED_TAG" ]; then
+            echo "Release tag: $RELEASE_TAG"
+            echo "Expected tag: $EXPECTED_TAG"
+            exit 1
+          fi
+
+      - name: Install production dependencies
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      - name: Check npm authentication
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN secret is missing."
+            exit 1
+          fi
+
+      - name: Publish package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
