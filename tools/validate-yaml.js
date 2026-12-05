@@ -1,3 +1,4 @@
+
 #!/usr/bin/env node
 
 /**
@@ -5,7 +6,7 @@
  * MEDORBITS -- YAML VALIDATOR
  *
  * File: tools/validate-yaml.js
- * Version: 2.0.0
+ * Version: 3.0.0
  *
  * Requirements:
  *   - Node.js >= 22
@@ -16,31 +17,32 @@
  *
  * Usage:
  *   node tools/validate-yaml.js
+ *   node tools/validate-yaml.js --strict
  *   node tools/validate-yaml.js .github/workflows
  *   node tools/validate-yaml.js .github/workflows/ci.yml
  *   node tools/validate-yaml.js tools .github/workflows
- *
- * Features:
- *   - Native ES module compatibility.
- *   - Multiple YAML document validation.
- *   - Duplicate key detection.
- *   - Recursive directory scanning.
- *   - Symbolic-link protection.
- *   - Duplicate scan target elimination.
- *   - Parser warning reporting.
- *   - File-size protection.
- *   - Detailed validation summary.
+ *   node tools/validate-yaml.js --max-file-size 10
  *
  * Exit codes:
- *   0 = all checked YAML files are valid
- *   1 = YAML validation failures
- *   2 = setup or runtime failure
+ *   0 = all discovered YAML files passed
+ *   1 = validation failure or skipped files
+ *   2 = configuration or runtime failure
+ *
+ * Safety:
+ *   - Read-only operation.
+ *   - No shell execution.
+ *   - No dependency installation.
+ *   - No automatic formatting.
+ *   - Rejects paths outside repository root.
+ *   - Rejects explicitly supplied symbolic links.
+ *   - Does not traverse symbolic links.
  * =============================================================================
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { TextDecoder } from "node:util";
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -49,40 +51,44 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT_FILE = fileURLToPath(import.meta.url);
 const SCRIPT_DIR = path.dirname(SCRIPT_FILE);
 
-const ROOT = path.resolve(SCRIPT_DIR, '..');
+const ROOT = path.resolve(SCRIPT_DIR, "..");
 
-const SCRIPT_VERSION = '2.0.0';
+const SCRIPT_VERSION = "3.0.0";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const DEFAULT_MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const EXCLUDED_DIRS = new Set([
-  '.git',
-  'node_modules',
-  '.venv',
-  'venv',
-  'vendor',
-  '__pycache__',
-  'dist',
-  'build',
-  'coverage',
-  '.next',
-  '.cache',
-  '.turbo',
-  '.pytest_cache',
-  '.mypy_cache',
-  '.ruff_cache'
+  ".git",
+  "node_modules",
+  ".venv",
+  "venv",
+  "vendor",
+  "__pycache__",
+  "dist",
+  "build",
+  "coverage",
+  ".next",
+  ".cache",
+  ".turbo",
+  ".pytest_cache",
+  ".mypy_cache",
+  ".ruff_cache"
 ]);
 
 const YAML_EXTENSIONS = new Set([
-  '.yaml',
-  '.yml'
+  ".yaml",
+  ".yml"
 ]);
+
+const UTF8_DECODER = new TextDecoder("utf-8", {
+  fatal: true
+});
 
 // -----------------------------------------------------------------------------
 // Output
 // -----------------------------------------------------------------------------
 
-function print(message = '') {
+function print(message = "") {
   process.stdout.write(`${message}\n`);
 }
 
@@ -116,25 +122,30 @@ function showHelp() {
 MedOrbits YAML Validator v${SCRIPT_VERSION}
 
 Usage:
-  node tools/validate-yaml.js [paths...]
+  node tools/validate-yaml.js [options] [paths...]
 
 Examples:
   node tools/validate-yaml.js
+  node tools/validate-yaml.js --strict
   node tools/validate-yaml.js .github/workflows
   node tools/validate-yaml.js .github/workflows/ci.yml
   node tools/validate-yaml.js tools .github/workflows
+  node tools/validate-yaml.js --max-file-size 10
 
 Options:
-  --help, -h       Display help.
-  --version        Display version.
+  --strict                 Treat skipped files as failures.
+  --max-file-size <mb>     Maximum YAML file size (1-100 MB).
+  --help, -h               Display help.
+  --version                Display version.
 
 Validation:
-  - YAML syntax
+  - YAML 1.2 syntax
   - Multiple YAML documents
   - Duplicate mapping keys
   - Parser warnings
-  - File encoding
-  - File size limits
+  - UTF-8 encoding
+  - NUL-byte detection
+  - File-size limits
 
 Safety:
   - Read-only operation.
@@ -142,12 +153,130 @@ Safety:
   - No file modification.
   - No symbolic-link traversal.
   - No dependency installation.
+
+Exit codes:
+  0 = all discovered YAML files passed
+  1 = validation failure or skipped files
+  2 = configuration or runtime failure
 `);
+}
+
+function parseArguments(argv) {
+  const options = {
+    strict: false,
+    help: false,
+    version: false,
+    maxFileSize: DEFAULT_MAX_FILE_SIZE,
+    targets: []
+  };
+
+  const seen = new Set();
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+
+    if (argument === "--") {
+      options.targets.push(...argv.slice(index + 1));
+      break;
+    }
+
+    if (argument === "--strict") {
+      if (seen.has(argument)) {
+        throw new Error(`Duplicate option: ${argument}`);
+      }
+
+      seen.add(argument);
+      options.strict = true;
+      continue;
+    }
+
+    if (argument === "--help" || argument === "-h") {
+      if (seen.has("--help")) {
+        throw new Error("Duplicate help option.");
+      }
+
+      seen.add("--help");
+      options.help = true;
+      continue;
+    }
+
+    if (argument === "--version") {
+      if (seen.has(argument)) {
+        throw new Error("Duplicate version option.");
+      }
+
+      seen.add(argument);
+      options.version = true;
+      continue;
+    }
+
+    if (argument === "--max-file-size") {
+      if (seen.has(argument)) {
+        throw new Error("Duplicate --max-file-size option.");
+      }
+
+      seen.add(argument);
+
+      const value = argv[++index];
+
+      if (!value || !/^\d+$/.test(value)) {
+        throw new Error(
+          "--max-file-size requires a positive integer in megabytes."
+        );
+      }
+
+      const megabytes = Number(value);
+
+      if (
+        !Number.isSafeInteger(megabytes) ||
+        megabytes < 1 ||
+        megabytes > 100
+      ) {
+        throw new Error(
+          "--max-file-size must be between 1 and 100 MB."
+        );
+      }
+
+      options.maxFileSize = megabytes * 1024 * 1024;
+      continue;
+    }
+
+    if (argument.startsWith("-")) {
+      throw new Error(`Unknown option: ${argument}`);
+    }
+
+    options.targets.push(argument);
+  }
+
+  if (options.help && options.version) {
+    throw new Error("--help and --version cannot be combined.");
+  }
+
+  return options;
 }
 
 // -----------------------------------------------------------------------------
 // Path handling
 // -----------------------------------------------------------------------------
+
+function isInsideRoot(target) {
+  const relative = path.relative(ROOT, target);
+
+  return (
+    relative === "" ||
+    (
+      relative !== ".." &&
+      !relative.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relative)
+    )
+  );
+}
+
+function getRelativePath(target) {
+  return path.relative(ROOT, target)
+    .split(path.sep)
+    .join("/") || ".";
+}
 
 function isYamlFile(filePath) {
   return YAML_EXTENSIONS.has(
@@ -155,17 +284,102 @@ function isYamlFile(filePath) {
   );
 }
 
-function getRelativePath(filePath) {
-  return path.relative(ROOT, filePath) || '.';
+function inspectPathWithoutSymlinks(target) {
+  if (!isInsideRoot(target)) {
+    return {
+      ok: false,
+      reason: `Path escapes repository root: ${target}`
+    };
+  }
+
+  const relative = path.relative(ROOT, target);
+
+  let current = ROOT;
+
+  for (const component of relative.split(path.sep).filter(Boolean)) {
+    current = path.join(current, component);
+
+    let stat;
+
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        return {
+          ok: false,
+          missing: true,
+          reason: `Path does not exist: ${getRelativePath(current)}`
+        };
+      }
+
+      return {
+        ok: false,
+        reason: `Cannot inspect ${getRelativePath(current)}: ${error.message}`
+      };
+    }
+
+    if (stat.isSymbolicLink()) {
+      return {
+        ok: false,
+        reason: `Symbolic links are not permitted: ${getRelativePath(current)}`
+      };
+    }
+  }
+
+  return {
+    ok: true
+  };
 }
 
-function collectYamlFiles(target) {
+function validateRepositoryRoot() {
+  let stat;
+
+  try {
+    stat = fs.lstatSync(ROOT);
+  } catch (error) {
+    return `Cannot inspect repository root: ${error.message}`;
+  }
+
+  if (!stat.isDirectory() || stat.isSymbolicLink()) {
+    return "Repository root must be a real directory.";
+  }
+
+  try {
+    const realRoot = fs.realpathSync(ROOT);
+
+    if (path.resolve(realRoot) !== path.resolve(ROOT)) {
+      return "Repository root resolves to an unexpected location.";
+    }
+  } catch (error) {
+    return `Cannot resolve repository root: ${error.message}`;
+  }
+
+  return null;
+}
+
+// -----------------------------------------------------------------------------
+// YAML file discovery
+// -----------------------------------------------------------------------------
+
+function collectYamlFiles(target, state) {
+  const inspection = inspectPathWithoutSymlinks(target);
+
+  if (!inspection.ok) {
+    if (inspection.missing) {
+      throw new Error(inspection.reason);
+    }
+
+    throw new Error(inspection.reason);
+  }
+
   let stat;
 
   try {
     stat = fs.lstatSync(target);
-  } catch {
-    throw new Error(`Path does not exist or cannot be accessed: ${target}`);
+  } catch (error) {
+    throw new Error(
+      `Cannot inspect ${target}: ${error.message}`
+    );
   }
 
   if (stat.isSymbolicLink()) {
@@ -177,14 +391,13 @@ function collectYamlFiles(target) {
       throw new Error(`Not a YAML file: ${target}`);
     }
 
-    return [fs.realpathSync(target)];
+    state.files.push(path.resolve(target));
+    return;
   }
 
   if (!stat.isDirectory()) {
     throw new Error(`Unsupported filesystem entry: ${target}`);
   }
-
-  const files = [];
 
   let entries;
 
@@ -204,6 +417,10 @@ function collectYamlFiles(target) {
     const fullPath = path.join(target, entry.name);
 
     if (entry.isSymbolicLink()) {
+      state.symlinksSkipped += 1;
+      state.scanWarnings.push(
+        `Symbolic link skipped: ${getRelativePath(fullPath)}`
+      );
       continue;
     }
 
@@ -212,19 +429,89 @@ function collectYamlFiles(target) {
         continue;
       }
 
-      files.push(...collectYamlFiles(fullPath));
+      collectYamlFiles(fullPath, state);
       continue;
     }
 
-    if (
-      entry.isFile() &&
-      isYamlFile(entry.name)
-    ) {
-      files.push(fs.realpathSync(fullPath));
+    if (entry.isFile() && isYamlFile(entry.name)) {
+      state.files.push(path.resolve(fullPath));
     }
   }
+}
 
-  return files;
+// -----------------------------------------------------------------------------
+// Safe file reading
+// -----------------------------------------------------------------------------
+
+function readYamlSource(file, maxFileSize) {
+  const flags =
+    fs.constants.O_RDONLY |
+    (fs.constants.O_NOFOLLOW ?? 0);
+
+  let descriptor;
+
+  try {
+    descriptor = fs.openSync(file, flags);
+
+    const before = fs.fstatSync(descriptor);
+
+    if (!before.isFile()) {
+      throw new Error("Not a regular file.");
+    }
+
+    if (before.size > maxFileSize) {
+      return {
+        skipped: true,
+        reason: `File exceeds maximum size of ${maxFileSize} bytes.`
+      };
+    }
+
+    const buffer = fs.readFileSync(descriptor);
+
+    const after = fs.fstatSync(descriptor);
+
+    if (
+      before.dev !== after.dev ||
+      before.ino !== after.ino ||
+      before.size !== after.size ||
+      before.mtimeMs !== after.mtimeMs
+    ) {
+      throw new Error("File changed while being read.");
+    }
+
+    if (buffer.length > maxFileSize) {
+      return {
+        skipped: true,
+        reason: `File exceeds maximum size of ${maxFileSize} bytes.`
+      };
+    }
+
+    if (buffer.includes(0)) {
+      throw new Error("File contains NUL bytes.");
+    }
+
+    let source;
+
+    try {
+      source = UTF8_DECODER.decode(buffer);
+    } catch {
+      throw new Error("File is not valid UTF-8.");
+    }
+
+    if (source.trim() === "") {
+      throw new Error("YAML file is empty.");
+    }
+
+    return {
+      skipped: false,
+      source
+    };
+
+  } finally {
+    if (descriptor !== undefined) {
+      fs.closeSync(descriptor);
+    }
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -247,45 +534,34 @@ function formatParserError(error) {
 // YAML validation
 // -----------------------------------------------------------------------------
 
-async function validateYamlFile(YAML, file) {
+function validateYamlFile(parseAllDocuments, file, maxFileSize) {
   const relativePath = getRelativePath(file);
 
   try {
-    const stat = fs.statSync(file);
+    const readResult = readYamlSource(file, maxFileSize);
 
-    if (stat.size > MAX_FILE_SIZE) {
+    if (readResult.skipped) {
       return {
         file: relativePath,
-        status: 'skipped',
+        status: "skipped",
         errors: [],
-        warnings: [
-          `File exceeds maximum size of ${MAX_FILE_SIZE} bytes.`
-        ],
+        warnings: [readResult.reason],
         documents: 0
       };
     }
 
-    const source = fs.readFileSync(file, 'utf8');
-
-    if (source.includes('\u0000')) {
-      throw new Error('File contains NUL characters.');
-    }
-
-    if (source.trim() === '') {
-      throw new Error('YAML file is empty.');
-    }
-
-    const documents = YAML.parseAllDocuments(source, {
+    const documents = parseAllDocuments(readResult.source, {
+      version: "1.2",
       uniqueKeys: true,
       prettyErrors: true,
       strict: true,
-      version: '1.2'
+      logLevel: "warn"
     });
 
     const errors = [];
     const warnings = [];
 
-    for (let index = 0; index < documents.length; index++) {
+    for (let index = 0; index < documents.length; index += 1) {
       const document = documents[index];
 
       for (const error of document.errors) {
@@ -303,7 +579,7 @@ async function validateYamlFile(YAML, file) {
 
     return {
       file: relativePath,
-      status: errors.length > 0 ? 'failed' : 'passed',
+      status: errors.length > 0 ? "failed" : "passed",
       errors,
       warnings,
       documents: documents.length
@@ -312,7 +588,7 @@ async function validateYamlFile(YAML, file) {
   } catch (error) {
     return {
       file: relativePath,
-      status: 'failed',
+      status: "failed",
       errors: [formatParserError(error)],
       warnings: [],
       documents: 0
@@ -321,100 +597,150 @@ async function validateYamlFile(YAML, file) {
 }
 
 // -----------------------------------------------------------------------------
+// Summary
+// -----------------------------------------------------------------------------
+
+function printSummary(summary) {
+  print("");
+  print("============================================================");
+  print(" MEDORBITS YAML VALIDATION SUMMARY");
+  print("============================================================");
+
+  print(`Files discovered: ${summary.discovered}`);
+  print(`Files passed:     ${summary.passed}`);
+  print(`Files failed:     ${summary.failed}`);
+  print(`Files skipped:    ${summary.skipped}`);
+  print(`Documents parsed: ${summary.documents}`);
+  print(`Warnings:         ${summary.warnings}`);
+
+  print("============================================================");
+
+  if (summary.failed > 0) {
+    fail("YAML validation failed. Correct the reported errors.");
+  } else if (summary.skipped > 0) {
+    warn("Some YAML files were skipped. Review the scan limitations.");
+  } else {
+    pass("All discovered YAML files passed syntax validation.");
+  }
+}
+
+// -----------------------------------------------------------------------------
 // Main
 // -----------------------------------------------------------------------------
 
 async function main() {
-  const args = process.argv.slice(2);
+  const options = parseArguments(process.argv.slice(2));
 
-  if (args.includes('--help') || args.includes('-h')) {
+  if (options.help) {
     showHelp();
-    return;
+    return 0;
   }
 
-  if (args.includes('--version')) {
-    print(`${SCRIPT_VERSION}`);
-    return;
+  if (options.version) {
+    print(SCRIPT_VERSION);
+    return 0;
   }
 
-  const targets = args.filter(
-    argument => !argument.startsWith('--')
-  );
+  const rootError = validateRepositoryRoot();
 
-  let YAML;
+  if (rootError) {
+    throw new Error(rootError);
+  }
+
+  let yamlModule;
 
   try {
-    const yamlModule = await import('yaml');
-
-    YAML = yamlModule.default ?? yamlModule;
-
-    if (typeof YAML.parseAllDocuments !== 'function') {
-      throw new Error('Installed yaml package lacks parseAllDocuments().');
-    }
-
+    yamlModule = await import("yaml");
   } catch (error) {
-    fatal(
+    throw new Error(
       `Unable to load the YAML parser. Install it with: npm install --save-dev yaml. Details: ${error.message}`
     );
-    return;
   }
 
-  const inputs = targets.length > 0
-    ? targets
+  const parseAllDocuments =
+    yamlModule.parseAllDocuments ??
+    yamlModule.default?.parseAllDocuments;
+
+  if (typeof parseAllDocuments !== "function") {
+    throw new Error(
+      "Installed yaml package does not provide parseAllDocuments()."
+    );
+  }
+
+  const inputs = options.targets.length > 0
+    ? options.targets
     : [ROOT];
 
-  const files = [];
+  const state = {
+    files: [],
+    symlinksSkipped: 0,
+    scanWarnings: []
+  };
 
-  try {
-    for (const input of inputs) {
-      const absolutePath = path.resolve(ROOT, input);
+  for (const input of inputs) {
+    const absolutePath = path.resolve(ROOT, input);
 
-      files.push(...collectYamlFiles(absolutePath));
+    if (!isInsideRoot(absolutePath)) {
+      throw new Error(
+        `Input path escapes repository root: ${input}`
+      );
     }
 
-  } catch (error) {
-    fatal(error.message);
-    return;
+    collectYamlFiles(absolutePath, state);
   }
 
-  const uniqueFiles = [...new Set(files)].sort();
+  const uniqueFiles = [...new Set(state.files)].sort();
 
   if (uniqueFiles.length === 0) {
-    warn('No YAML files found.');
-    return;
+    warn("No YAML files found in the requested scan targets.");
+
+    if (options.strict) {
+      fail("Strict mode: no YAML files were available for validation.");
+      return 1;
+    }
+
+    warn("No YAML files were validated.");
+    return 0;
   }
 
   let passed = 0;
   let failed = 0;
   let skipped = 0;
-  let warningCount = 0;
+  let warningCount = state.scanWarnings.length;
   let documentCount = 0;
 
-  print('');
+  print("");
   info(`MedOrbits YAML Validator v${SCRIPT_VERSION}`);
   info(`Repository root: ${ROOT}`);
   info(`Files discovered: ${uniqueFiles.length}`);
-  print('');
+  info(`Maximum file size: ${options.maxFileSize} bytes`);
+  info(`Strict mode: ${options.strict ? "enabled" : "disabled"}`);
+  print("");
+
+  for (const message of state.scanWarnings) {
+    warn(message);
+  }
 
   for (const file of uniqueFiles) {
-    const result = await validateYamlFile(YAML, file);
+    const result = validateYamlFile(
+      parseAllDocuments,
+      file,
+      options.maxFileSize
+    );
 
     documentCount += result.documents;
     warningCount += result.warnings.length;
 
-    if (result.status === 'passed') {
-      passed++;
-
+    if (result.status === "passed") {
+      passed += 1;
       pass(result.file);
 
-    } else if (result.status === 'skipped') {
-      skipped++;
-
+    } else if (result.status === "skipped") {
+      skipped += 1;
       warn(`${result.file}: skipped`);
 
     } else {
-      failed++;
-
+      failed += 1;
       fail(result.file);
 
       for (const message of result.errors) {
@@ -427,46 +753,43 @@ async function main() {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Summary
-  // ---------------------------------------------------------------------------
+  const summary = {
+    discovered: uniqueFiles.length,
+    passed,
+    failed,
+    skipped,
+    documents: documentCount,
+    warnings: warningCount,
+    symlinksSkipped: state.symlinksSkipped
+  };
 
-  print('');
-  print('============================================================');
-  print(' MEDORBITS YAML VALIDATION SUMMARY');
-  print('============================================================');
-
-  print(`Files discovered: ${uniqueFiles.length}`);
-  print(`Files passed:     ${passed}`);
-  print(`Files failed:     ${failed}`);
-  print(`Files skipped:    ${skipped}`);
-  print(`Documents parsed: ${documentCount}`);
-  print(`Warnings:         ${warningCount}`);
-
-  print('============================================================');
+  printSummary(summary);
 
   if (failed > 0) {
-    fail('YAML validation failed. Correct the reported errors.');
-    process.exitCode = 1;
-    return;
+    return 1;
+  }
+
+  if (options.strict && skipped > 0) {
+    fail("Strict mode: skipped files are treated as validation failures.");
+    return 1;
   }
 
   if (skipped > 0) {
-    warn('Some files were skipped. Review the scan limitations.');
+    warn("Validation incomplete because one or more files were skipped.");
+    return 1;
   }
 
-  if (warningCount > 0) {
-    warn('YAML parsing completed with warnings.');
-  }
-
-  pass('All checked YAML files passed syntax validation.');
-  process.exitCode = 0;
+  return 0;
 }
 
 // -----------------------------------------------------------------------------
 // Runtime error handling
 // -----------------------------------------------------------------------------
 
-main().catch(error => {
-  fatal(error.stack || error.message || String(error));
-});
+main()
+  .then(code => {
+    process.exitCode = code;
+  })
+  .catch(error => {
+    fatal(error.stack || error.message || String(error));
+  });
