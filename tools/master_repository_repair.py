@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MEDORBITS - MASTER REPOSITORY AUDITOR
@@ -50,44 +49,81 @@ import ast
 import csv
 import datetime as dt
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
-import xml.etree.ElementTree as ET
-
-from html.parser import HTMLParser
-from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
-
+import xml.etree.ElementTree as ET
 
 VERSION = "1.1.0"
 
 SKIP_DIRS = {
-    ".git", ".venv", "venv", "node_modules",
-    "__pycache__", ".pytest_cache", ".mypy_cache",
-    ".ruff_cache", ".next", ".nuxt", ".cache",
-    "dist", "build", "coverage", ".idea", ".vscode",
-    ".repair-backups", ".turbo", "vendor", "target",
+    ".git",
+    ".venv",
+    "venv",
+    "node_modules",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".next",
+    ".nuxt",
+    ".cache",
+    "dist",
+    "build",
+    "coverage",
+    ".idea",
+    ".vscode",
+    ".repair-backups",
+    ".turbo",
+    "vendor",
+    "target",
 }
 
 SENSITIVE_NAMES = {
-    ".env", ".env.local", ".env.production",
-    "id_rsa", "id_ed25519",
-    "credentials.json", "service-account.json",
+    ".env",
+    ".env.local",
+    ".env.production",
+    "id_rsa",
+    "id_ed25519",
+    "credentials.json",
+    "service-account.json",
 }
 
 SOURCE_EXTENSIONS = {
-    ".py", ".sh", ".bash", ".js", ".mjs", ".cjs",
-    ".jsx", ".ts", ".tsx", ".json", ".jsonc",
-    ".yaml", ".yml", ".toml", ".xml",
-    ".html", ".htm", ".css", ".scss", ".sass",
-    ".sql", ".md", ".txt", ".svg", ".webmanifest",
+    ".py",
+    ".sh",
+    ".bash",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".json",
+    ".jsonc",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".xml",
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".sass",
+    ".sql",
+    ".md",
+    ".txt",
+    ".svg",
+    ".webmanifest",
 }
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -97,7 +133,7 @@ REPORT_DIRECTORY = "repository-reports"
 
 
 def now() -> str:
-    return dt.datetime.now(dt.timezone.utc).isoformat()
+    return dt.datetime.now(dt.UTC).isoformat()
 
 
 def relative(path: Path, root: Path) -> str:
@@ -204,10 +240,7 @@ def inventory(
         base = Path(current)
 
         dirs[:] = sorted(
-            name
-            for name in dirs
-            if name not in SKIP_DIRS
-            and not (base / name).is_symlink()
+            name for name in dirs if name not in SKIP_DIRS and not (base / name).is_symlink()
         )
 
         for name in sorted(names):
@@ -223,10 +256,7 @@ def inventory(
                     "type": "symlink" if is_link else "file",
                     "size_bytes": info.st_size,
                     "extension": path.suffix.lower(),
-                    "hidden": any(
-                        part.startswith(".")
-                        for part in Path(rel).parts
-                    ),
+                    "hidden": any(part.startswith(".") for part in Path(rel).parts),
                     "sensitive_name": name.lower() in SENSITIVE_NAMES,
                 }
 
@@ -244,12 +274,14 @@ def inventory(
                 records.append(record)
 
             except OSError as exc:
-                records.append({
-                    "path": relative(path, root),
-                    "type": "unknown",
-                    "status": "WARN",
-                    "error": str(exc),
-                })
+                records.append(
+                    {
+                        "path": relative(path, root),
+                        "type": "unknown",
+                        "status": "WARN",
+                        "error": str(exc),
+                    }
+                )
 
     return records, files
 
@@ -293,8 +325,12 @@ class HTMLInspector(HTMLParser):
             self.missing_alt += 1
 
         for attribute in (
-            "href", "src", "poster", "action",
-            "data-src", "data-href",
+            "href",
+            "src",
+            "poster",
+            "action",
+            "data-src",
+            "data-href",
         ):
             value = values.get(attribute)
 
@@ -327,11 +363,7 @@ def validate_css(content: str) -> list[str]:
 
     while index < len(content):
         char = content[index]
-        following = (
-            content[index + 1]
-            if index + 1 < len(content)
-            else ""
-        )
+        following = content[index + 1] if index + 1 < len(content) else ""
 
         if comment:
             if char == "*" and following == "/":
@@ -368,9 +400,7 @@ def validate_css(content: str) -> list[str]:
 
         elif char in "})]":
             if not stack or stack[-1][0] != pairs[char]:
-                errors.append(
-                    f"Unexpected closing delimiter {char} at offset {index}."
-                )
+                errors.append(f"Unexpected closing delimiter {char} at offset {index}.")
                 return errors
 
             stack.pop()
@@ -384,9 +414,7 @@ def validate_css(content: str) -> list[str]:
         errors.append("Unterminated CSS string.")
 
     if stack:
-        errors.append(
-            f"Unclosed delimiter {stack[-1][0]} at offset {stack[-1][1]}."
-        )
+        errors.append(f"Unclosed delimiter {stack[-1][0]} at offset {stack[-1][1]}.")
 
     return errors
 
@@ -404,8 +432,14 @@ def resolve_reference(
     parsed = urlsplit(reference)
 
     if parsed.scheme.lower() in {
-        "http", "https", "mailto", "tel",
-        "data", "javascript", "blob", "ftp",
+        "http",
+        "https",
+        "mailto",
+        "tel",
+        "data",
+        "javascript",
+        "blob",
+        "ftp",
     }:
         return None
 
@@ -414,11 +448,7 @@ def resolve_reference(
     if not raw_path:
         return source
 
-    target = (
-        root / raw_path.lstrip("/")
-        if raw_path.startswith("/")
-        else source.parent / raw_path
-    )
+    target = root / raw_path.lstrip("/") if raw_path.startswith("/") else source.parent / raw_path
 
     target = Path(os.path.abspath(target))
 
@@ -456,11 +486,13 @@ def classify_files(
         content = read_text(path)
 
         if content is None:
-            findings["warnings"].append({
-                "path": rel,
-                "status": "SKIP",
-                "message": "Unreadable, binary, or oversized file.",
-            })
+            findings["warnings"].append(
+                {
+                    "path": rel,
+                    "status": "SKIP",
+                    "message": "Unreadable, binary, or oversized file.",
+                }
+            )
             continue
 
         # JSON and JSONC.
@@ -468,80 +500,96 @@ def classify_files(
             try:
                 json.loads(content)
             except json.JSONDecodeError as exc:
-                findings["parse_errors"].append({
-                    "path": rel,
-                    "status": "FAIL",
-                    "line": exc.lineno,
-                    "column": exc.colno,
-                    "message": exc.msg,
-                })
+                findings["parse_errors"].append(
+                    {
+                        "path": rel,
+                        "status": "FAIL",
+                        "line": exc.lineno,
+                        "column": exc.colno,
+                        "message": exc.msg,
+                    }
+                )
 
         # JSONC is not strict JSON. Report it instead of silently treating it
         # as valid JSON.
         elif ext == ".jsonc":
-            findings["warnings"].append({
-                "path": rel,
-                "status": "REVIEW",
-                "message": "JSONC requires a JSONC-aware parser.",
-            })
+            findings["warnings"].append(
+                {
+                    "path": rel,
+                    "status": "REVIEW",
+                    "message": "JSONC requires a JSONC-aware parser.",
+                }
+            )
 
         elif ext == ".py":
             try:
                 ast.parse(content, filename=rel)
             except SyntaxError as exc:
-                findings["parse_errors"].append({
-                    "path": rel,
-                    "status": "FAIL",
-                    "line": exc.lineno,
-                    "message": exc.msg,
-                })
+                findings["parse_errors"].append(
+                    {
+                        "path": rel,
+                        "status": "FAIL",
+                        "line": exc.lineno,
+                        "message": exc.msg,
+                    }
+                )
 
         elif ext == ".toml":
             try:
                 tomllib.loads(content)
             except tomllib.TOMLDecodeError as exc:
-                findings["parse_errors"].append({
-                    "path": rel,
-                    "status": "FAIL",
-                    "message": str(exc),
-                })
+                findings["parse_errors"].append(
+                    {
+                        "path": rel,
+                        "status": "FAIL",
+                        "message": str(exc),
+                    }
+                )
 
         elif ext == ".xml":
             try:
                 ET.fromstring(content)
             except ET.ParseError as exc:
-                findings["parse_errors"].append({
-                    "path": rel,
-                    "status": "FAIL",
-                    "message": str(exc),
-                })
+                findings["parse_errors"].append(
+                    {
+                        "path": rel,
+                        "status": "FAIL",
+                        "message": str(exc),
+                    }
+                )
 
         elif ext in {".css", ".scss", ".sass"}:
             for error in validate_css(content):
-                findings["parse_errors"].append({
-                    "path": rel,
-                    "status": "FAIL",
-                    "message": error,
-                })
+                findings["parse_errors"].append(
+                    {
+                        "path": rel,
+                        "status": "FAIL",
+                        "message": error,
+                    }
+                )
 
         for match in re.finditer(
             r"^(?:<<<<<<< .+|=======|>>>>>>> .+)$",
             content,
             re.MULTILINE,
         ):
-            findings["conflict_markers"].append({
-                "path": rel,
-                "line": content.count("\n", 0, match.start()) + 1,
-                "marker": match.group(0),
-                "status": "FAIL",
-            })
+            findings["conflict_markers"].append(
+                {
+                    "path": rel,
+                    "line": content.count("\n", 0, match.start()) + 1,
+                    "marker": match.group(0),
+                    "status": "FAIL",
+                }
+            )
 
         if path.name.lower() == "index.html":
-            findings["folder_index_map"].append({
-                "directory": relative(path.parent, root) or ".",
-                "index": rel,
-                "status": "FOUND",
-            })
+            findings["folder_index_map"].append(
+                {
+                    "directory": relative(path.parent, root) or ".",
+                    "index": rel,
+                    "status": "FOUND",
+                }
+            )
 
         if ext in {".html", ".htm", ".svg", ".xml"}:
             inspector = HTMLInspector()
@@ -551,18 +599,22 @@ def classify_files(
                 inspector.close()
 
                 for identifier in sorted(inspector.duplicates):
-                    findings["duplicate_ids"].append({
-                        "path": rel,
-                        "id": identifier,
-                        "status": "WARN",
-                    })
+                    findings["duplicate_ids"].append(
+                        {
+                            "path": rel,
+                            "id": identifier,
+                            "status": "WARN",
+                        }
+                    )
 
                 if inspector.missing_alt:
-                    findings["missing_alt"].append({
-                        "path": rel,
-                        "count": inspector.missing_alt,
-                        "status": "WARN",
-                    })
+                    findings["missing_alt"].append(
+                        {
+                            "path": rel,
+                            "count": inspector.missing_alt,
+                            "status": "WARN",
+                        }
+                    )
 
                 for reference in inspector.references:
                     target = resolve_reference(path, reference, root)
@@ -573,28 +625,34 @@ def classify_files(
                     parsed = urlsplit(reference)
                     if parsed.fragment and target == path:
                         if parsed.fragment not in inspector.ids:
-                            findings["broken_references"].append({
-                                "source": rel,
-                                "target": reference,
-                                "status": "WARN",
-                                "message": "Missing same-page fragment.",
-                            })
+                            findings["broken_references"].append(
+                                {
+                                    "source": rel,
+                                    "target": reference,
+                                    "status": "WARN",
+                                    "message": "Missing same-page fragment.",
+                                }
+                            )
                         continue
 
                     if not target.exists():
-                        findings["broken_references"].append({
-                            "source": rel,
-                            "target": reference,
-                            "status": "WARN",
-                            "message": "Local reference not found.",
-                        })
+                        findings["broken_references"].append(
+                            {
+                                "source": rel,
+                                "target": reference,
+                                "status": "WARN",
+                                "message": "Local reference not found.",
+                            }
+                        )
 
             except Exception as exc:
-                findings["parse_errors"].append({
-                    "path": rel,
-                    "status": "FAIL",
-                    "message": f"HTML parsing error: {exc}",
-                })
+                findings["parse_errors"].append(
+                    {
+                        "path": rel,
+                        "status": "FAIL",
+                        "message": f"HTML parsing error: {exc}",
+                    }
+                )
 
         if ext in {".css", ".scss", ".sass"}:
             pattern = re.compile(
@@ -611,17 +669,17 @@ def classify_files(
                 target = resolve_reference(path, reference, root)
 
                 if target is not None and not target.exists():
-                    findings["broken_references"].append({
-                        "source": rel,
-                        "target": reference,
-                        "status": "WARN",
-                        "message": "CSS local asset not found.",
-                    })
+                    findings["broken_references"].append(
+                        {
+                            "source": rel,
+                            "target": reference,
+                            "status": "WARN",
+                            "message": "CSS local asset not found.",
+                        }
+                    )
 
         if ext in {".js", ".mjs", ".cjs"}:
-            pattern = re.compile(
-                r"""(?:from\s*|import\s*\(|require\s*\()\s*["']([^"']+)["']"""
-            )
+            pattern = re.compile(r"""(?:from\s*|import\s*\(|require\s*\()\s*["']([^"']+)["']""")
 
             for match in pattern.finditer(content):
                 target_name = match.group(1)
@@ -641,12 +699,14 @@ def classify_files(
                 ]
 
                 if not any(item.exists() for item in possibilities):
-                    findings["broken_references"].append({
-                        "source": rel,
-                        "target": target_name,
-                        "status": "WARN",
-                        "message": "Relative JavaScript import not found.",
-                    })
+                    findings["broken_references"].append(
+                        {
+                            "source": rel,
+                            "target": target_name,
+                            "status": "WARN",
+                            "message": "Relative JavaScript import not found.",
+                        }
+                    )
 
         if path.name in {"server.js", "app.js"}:
             route_pattern = re.compile(
@@ -654,11 +714,13 @@ def classify_files(
             )
 
             for match in route_pattern.finditer(content):
-                findings["api_routes"].append({
-                    "source": rel,
-                    "route": match.group(1),
-                    "status": "FOUND",
-                })
+                findings["api_routes"].append(
+                    {
+                        "source": rel,
+                        "route": match.group(1),
+                        "status": "FOUND",
+                    }
+                )
 
         # Duplicate content detection. Only hashes and paths are reported.
         try:
@@ -669,11 +731,13 @@ def classify_files(
 
     for digest, paths in digest_map.items():
         if len(paths) > 1:
-            findings["duplicate_files"].append({
-                "sha256": digest,
-                "paths": paths,
-                "status": "REVIEW",
-            })
+            findings["duplicate_files"].append(
+                {
+                    "sha256": digest,
+                    "paths": paths,
+                    "status": "REVIEW",
+                }
+            )
 
     return findings
 
@@ -688,20 +752,24 @@ def check_commands(root: Path, files: list[Path]) -> list[dict[str, Any]]:
         if ext == ".py":
             try:
                 compile(path.read_bytes(), str(path), "exec")
-                results.append({
-                    "path": rel,
-                    "check": "python-syntax",
-                    "status": "PASS",
-                    "exit_code": 0,
-                })
+                results.append(
+                    {
+                        "path": rel,
+                        "check": "python-syntax",
+                        "status": "PASS",
+                        "exit_code": 0,
+                    }
+                )
             except (SyntaxError, UnicodeError, OSError, ValueError) as exc:
-                results.append({
-                    "path": rel,
-                    "check": "python-syntax",
-                    "status": "FAIL",
-                    "exit_code": 1,
-                    "message": str(exc),
-                })
+                results.append(
+                    {
+                        "path": rel,
+                        "check": "python-syntax",
+                        "status": "FAIL",
+                        "exit_code": 1,
+                        "message": str(exc),
+                    }
+                )
 
         elif ext in {".sh", ".bash"}:
             result = run_command(["bash", "-n", str(path)], root)
@@ -711,12 +779,14 @@ def check_commands(root: Path, files: list[Path]) -> list[dict[str, Any]]:
 
         elif ext in {".js", ".mjs", ".cjs"}:
             if not shutil.which("node"):
-                results.append({
-                    "path": rel,
-                    "check": "javascript-syntax",
-                    "status": "SKIP",
-                    "exit_code": None,
-                })
+                results.append(
+                    {
+                        "path": rel,
+                        "check": "javascript-syntax",
+                        "status": "SKIP",
+                        "exit_code": None,
+                    }
+                )
             else:
                 result = run_command(["node", "—check", str(path)], root)
                 result["path"] = rel
@@ -742,26 +812,27 @@ def check_package(root: Path) -> list[dict[str, Any]]:
             if key in data and not isinstance(data[key], dict):
                 raise ValueError(f"package.json {key} must be an object.")
 
-        return [{
-            "path": "package.json",
-            "check": "package-json",
-            "status": "PASS",
-        }]
+        return [
+            {
+                "path": "package.json",
+                "check": "package-json",
+                "status": "PASS",
+            }
+        ]
 
     except (OSError, UnicodeError, ValueError) as exc:
-        return [{
-            "path": "package.json",
-            "check": "package-json",
-            "status": "FAIL",
-            "message": str(exc),
-        }]
+        return [
+            {
+                "path": "package.json",
+                "check": "package-json",
+                "status": "FAIL",
+                "message": str(exc),
+            }
+        ]
 
 
 def check_yaml(root: Path, files: list[Path]) -> list[dict[str, Any]]:
-    yaml_files = [
-        path for path in files
-        if path.suffix.lower() in {".yaml", ".yml"}
-    ]
+    yaml_files = [path for path in files if path.suffix.lower() in {".yaml", ".yml"}]
 
     if not yaml_files:
         return []
@@ -769,11 +840,13 @@ def check_yaml(root: Path, files: list[Path]) -> list[dict[str, Any]]:
     try:
         import yaml
     except ImportError:
-        return [{
-            "check": "yaml",
-            "status": "SKIP",
-            "message": "PyYAML is not installed.",
-        }]
+        return [
+            {
+                "check": "yaml",
+                "status": "SKIP",
+                "message": "PyYAML is not installed.",
+            }
+        ]
 
     class UniqueKeyLoader(yaml.SafeLoader):
         pass
@@ -809,19 +882,23 @@ def check_yaml(root: Path, files: list[Path]) -> list[dict[str, Any]]:
             content = path.read_text(encoding="utf-8-sig")
             list(yaml.load_all(content, Loader=UniqueKeyLoader))
 
-            results.append({
-                "path": relative(path, root),
-                "check": "yaml",
-                "status": "PASS",
-            })
+            results.append(
+                {
+                    "path": relative(path, root),
+                    "check": "yaml",
+                    "status": "PASS",
+                }
+            )
 
         except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
-            results.append({
-                "path": relative(path, root),
-                "check": "yaml",
-                "status": "FAIL",
-                "message": str(exc),
-            })
+            results.append(
+                {
+                    "path": relative(path, root),
+                    "check": "yaml",
+                    "status": "FAIL",
+                    "message": str(exc),
+                }
+            )
 
     return results
 
@@ -898,11 +975,7 @@ def write_json(path: Path, data: Any) -> None:
 
 
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
-    columns = sorted({
-        key
-        for row in rows
-        for key in row
-    })
+    columns = sorted({key for row in rows for key in row})
 
     from io import StringIO
 
@@ -916,12 +989,14 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     writer.writeheader()
 
     for row in rows:
-        writer.writerow({
-            key: json.dumps(value, ensure_ascii=False)
-            if isinstance(value, (dict, list))
-            else value
-            for key, value in row.items()
-        })
+        writer.writerow(
+            {
+                key: json.dumps(value, ensure_ascii=False)
+                if isinstance(value, (dict, list))
+                else value
+                for key, value in row.items()
+            }
+        )
 
     atomic_write(path, buffer.getvalue())
 
@@ -980,15 +1055,15 @@ def main() -> int:
 
         if args.dependencies:
             if shutil.which("npm"):
-                commands.append(
-                    run_command(["npm", "ls", "—depth=0"], root)
-                )
+                commands.append(run_command(["npm", "ls", "—depth=0"], root))
             else:
-                commands.append({
-                    "check": "npm-dependencies",
-                    "status": "SKIP",
-                    "message": "npm unavailable.",
-                })
+                commands.append(
+                    {
+                        "check": "npm-dependencies",
+                        "status": "SKIP",
+                        "message": "npm unavailable.",
+                    }
+                )
 
         sensitive = [
             {
@@ -1023,27 +1098,16 @@ def main() -> int:
             "files_inventoried": len(records),
             "validation": {
                 "total": len(commands),
-                "passed": sum(
-                    1 for item in commands
-                    if item.get("status") == "PASS"
-                ),
-                "failed": sum(
-                    1 for item in commands
-                    if item.get("status") == "FAIL"
-                ),
-                "skipped": sum(
-                    1 for item in commands
-                    if item.get("status") == "SKIP"
-                ),
+                "passed": sum(1 for item in commands if item.get("status") == "PASS"),
+                "failed": sum(1 for item in commands if item.get("status") == "FAIL"),
+                "skipped": sum(1 for item in commands if item.get("status") == "SKIP"),
             },
             "parse_errors": len(findings["parse_errors"]),
             "conflict_markers": len(findings["conflict_markers"]),
             "broken_reference_candidates": len(findings["broken_references"]),
             "warnings": warnings,
             "failures": failures,
-            "status": "FAIL" if failures else (
-                "PASS_WITH_WARNINGS" if warnings else "PASS"
-            ),
+            "status": "FAIL" if failures else ("PASS_WITH_WARNINGS" if warnings else "PASS"),
             "source_files_modified": False,
             "deployment_performed": False,
             "database_migrations_performed": False,

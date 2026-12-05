@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits GitHub Actions Workflow Validator
@@ -36,10 +35,10 @@ from __future__ import annotations
 
 import argparse
 import os
+from pathlib import Path
 import re
 import stat
 import sys
-from pathlib import Path
 from typing import Any
 
 try:
@@ -49,8 +48,7 @@ try:
     from yaml.resolver import BaseResolver
 except ImportError:
     print(
-        "ERROR: PyYAML is not installed.\n"
-        "Install it with: python -m pip install PyYAML",
+        "ERROR: PyYAML is not installed.\nInstall it with: python -m pip install PyYAML",
         file=sys.stderr,
     )
     raise SystemExit(2)
@@ -90,11 +88,7 @@ class UniqueKeySafeLoader(yaml.SafeLoader):
 # PyYAML defaults to YAML 1.1, where on/off/yes/no become booleans.
 # GitHub Actions requires the top-level "on" key to remain a string.
 UniqueKeySafeLoader.yaml_implicit_resolvers = {
-    key: [
-        (tag, regex)
-        for tag, regex in resolvers
-        if tag != "tag:yaml.org,2002:bool"
-    ]
+    key: [(tag, regex) for tag, regex in resolvers if tag != "tag:yaml.org,2002:bool"]
     for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
 }
 
@@ -229,14 +223,10 @@ def safe_repository_path(path: Path) -> Path:
     try:
         candidate.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            f"Path escapes repository root: {path}"
-        ) from exc
+        raise ValueError(f"Path escapes repository root: {path}") from exc
 
     if contains_symlink(candidate, root):
-        raise ValueError(
-            f"Symbolic-link path rejected: {path}"
-        )
+        raise ValueError(f"Symbolic-link path rejected: {path}")
 
     return candidate
 
@@ -256,9 +246,7 @@ def read_regular_file(path: Path) -> bytes:
             raise ValueError("Workflow must be a regular file")
 
         if file_stat.st_size > MAX_FILE_SIZE:
-            raise ValueError(
-                f"File exceeds the {MAX_FILE_SIZE // 1024 // 1024} MB size limit"
-            )
+            raise ValueError(f"File exceeds the {MAX_FILE_SIZE // 1024 // 1024} MB size limit")
 
         chunks: list[bytes] = []
         total = 0
@@ -276,9 +264,7 @@ def read_regular_file(path: Path) -> bytes:
             total += len(chunk)
 
             if total > MAX_FILE_SIZE:
-                raise ValueError(
-                    f"File exceeds the {MAX_FILE_SIZE // 1024 // 1024} MB size limit"
-                )
+                raise ValueError(f"File exceeds the {MAX_FILE_SIZE // 1024 // 1024} MB size limit")
 
         return b"".join(chunks)
 
@@ -291,9 +277,7 @@ def discover_workflows(directory: Path) -> list[Path]:
     directory = safe_repository_path(directory)
 
     if not directory.is_dir():
-        raise FileNotFoundError(
-            f"Workflow directory does not exist: {directory}"
-        )
+        raise FileNotFoundError(f"Workflow directory does not exist: {directory}")
 
     results: list[Path] = []
     pending = [directory]
@@ -342,9 +326,7 @@ def load_yaml(path: Path) -> Any:
     try:
         content = raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise ValueError(
-            f"Workflow is not valid UTF-8: {exc}"
-        ) from exc
+        raise ValueError(f"Workflow is not valid UTF-8: {exc}") from exc
 
     documents = list(
         yaml.load_all(
@@ -354,9 +336,7 @@ def load_yaml(path: Path) -> Any:
     )
 
     if len(documents) != 1:
-        raise ValueError(
-            f"Expected exactly one YAML document, found {len(documents)}"
-        )
+        raise ValueError(f"Expected exactly one YAML document, found {len(documents)}")
 
     return documents[0]
 
@@ -531,10 +511,7 @@ def validate_local_action(
         resolved / "Dockerfile",
     )
 
-    if not any(
-        item.is_file() and not item.is_symlink()
-        for item in action_files
-    ):
+    if not any(item.is_file() and not item.is_symlink() for item in action_files):
         add_error(
             path,
             f"{prefix} local action directory has no action.yml, "
@@ -627,11 +604,7 @@ def validate_step(
     if "timeout-minutes" in step:
         timeout = step["timeout-minutes"]
 
-        if (
-            isinstance(timeout, bool)
-            or not isinstance(timeout, (int, float))
-            or timeout <= 0
-        ):
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
             add_error(
                 path,
                 f"{prefix} timeout-minutes must be a positive number",
@@ -709,8 +682,7 @@ def validate_job(
             add_error(path, f"{prefix} with must be a mapping")
 
         if "secrets" in job and not (
-            isinstance(job["secrets"], dict)
-            or job["secrets"] == "inherit"
+            isinstance(job["secrets"], dict) or job["secrets"] == "inherit"
         ):
             add_error(
                 path,
@@ -721,15 +693,10 @@ def validate_job(
 
     runs_on = job.get("runs-on")
 
-    valid_runs_on = (
-        isinstance(runs_on, str) and bool(runs_on.strip())
-    ) or (
+    valid_runs_on = (isinstance(runs_on, str) and bool(runs_on.strip())) or (
         isinstance(runs_on, list)
         and bool(runs_on)
-        and all(
-            isinstance(item, str) and item.strip()
-            for item in runs_on
-        )
+        and all(isinstance(item, str) and item.strip() for item in runs_on)
     )
 
     if not valid_runs_on:
@@ -790,10 +757,7 @@ def validate_workflow(path: Path, strict: bool = False) -> None:
         elif isinstance(triggers, list):
             if not triggers:
                 add_error(path, "'on' trigger list must not be empty")
-            elif not all(
-                isinstance(item, str) and item.strip()
-                for item in triggers
-            ):
+            elif not all(isinstance(item, str) and item.strip() for item in triggers):
                 add_error(
                     path,
                     "'on' trigger list must contain non-empty strings",
@@ -815,11 +779,7 @@ def validate_workflow(path: Path, strict: bool = False) -> None:
         add_error(path, "missing or empty jobs mapping")
         return
 
-    job_ids = {
-        job_id
-        for job_id in jobs
-        if isinstance(job_id, str)
-    }
+    job_ids = {job_id for job_id in jobs if isinstance(job_id, str)}
 
     for job_id, job in jobs.items():
         validate_job(path, job_id, job, job_ids)
@@ -862,17 +822,12 @@ def validate_workflow(path: Path, strict: bool = False) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Validate MedOrbits GitHub Actions workflows."
-    )
+    parser = argparse.ArgumentParser(description="Validate MedOrbits GitHub Actions workflows.")
 
     parser.add_argument(
         "targets",
         nargs="*",
-        help=(
-            "Workflow YAML files or directories under "
-            ".github/workflows."
-        ),
+        help=("Workflow YAML files or directories under .github/workflows."),
     )
 
     parser.add_argument(
@@ -918,22 +873,17 @@ def main() -> int:
                 candidate = safe_repository_path(Path(target))
 
                 if not candidate.exists():
-                    raise FileNotFoundError(
-                        f"Target does not exist: {target}"
-                    )
+                    raise FileNotFoundError(f"Target does not exist: {target}")
 
                 if candidate.is_file():
                     if candidate.suffix.lower() not in WORKFLOW_SUFFIXES:
-                        raise ValueError(
-                            f"Unsupported workflow extension: {target}"
-                        )
+                        raise ValueError(f"Unsupported workflow extension: {target}")
 
                     try:
                         candidate.relative_to(workflows_dir)
                     except ValueError as exc:
                         raise ValueError(
-                            "Workflow target must be inside "
-                            f".github/workflows: {target}"
+                            f"Workflow target must be inside .github/workflows: {target}"
                         ) from exc
 
                     workflow_files.append(candidate)
@@ -943,18 +893,13 @@ def main() -> int:
                         candidate.relative_to(workflows_dir)
                     except ValueError as exc:
                         raise ValueError(
-                            "Workflow directory must be inside "
-                            f".github/workflows: {target}"
+                            f"Workflow directory must be inside .github/workflows: {target}"
                         ) from exc
 
-                    workflow_files.extend(
-                        discover_workflows(candidate)
-                    )
+                    workflow_files.extend(discover_workflows(candidate))
 
                 else:
-                    raise ValueError(
-                        f"Unsupported target type: {target}"
-                    )
+                    raise ValueError(f"Unsupported target type: {target}")
 
             workflow_files = sorted(set(workflow_files))
 
@@ -1007,9 +952,7 @@ def main() -> int:
         "NOTE: This does not validate GitHub expressions, remote action "
         "inputs, runner behavior, or actual workflow execution."
     )
-    print(
-        "RECOMMENDED: Run actionlint and review workflow permissions."
-    )
+    print("RECOMMENDED: Run actionlint and review workflow permissions.")
 
     return 0
 

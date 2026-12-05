@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ===============================================================================
@@ -36,15 +35,13 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass, field
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
-
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
-
 
 # =============================================================================
 # CONFIGURATION
@@ -85,6 +82,7 @@ EXCLUDED_FILES = {
 # DATA MODELS
 # =============================================================================
 
+
 @dataclass
 class ValidationIssue:
     """Represent a JSON validation issue."""
@@ -121,6 +119,7 @@ class ValidationReport:
 # CUSTOM JSON EXCEPTIONS
 # =============================================================================
 
+
 class DuplicateKeyError(ValueError):
     """Raised when a JSON object contains duplicate keys."""
 
@@ -137,6 +136,7 @@ class InvalidJSONConstantError(ValueError):
 # PATH SAFETY
 # =============================================================================
 
+
 def ensure_inside_repository(path: Path) -> Path:
     """Resolve a path and ensure it remains inside the repository."""
 
@@ -146,9 +146,7 @@ def ensure_inside_repository(path: Path) -> Path:
     try:
         resolved.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            "Path resolves outside the repository root."
-        ) from exc
+        raise ValueError("Path resolves outside the repository root.") from exc
 
     return resolved
 
@@ -166,9 +164,7 @@ def reject_symlink_components(path: Path) -> None:
     try:
         absolute.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            "Path is outside the repository root."
-        ) from exc
+        raise ValueError("Path is outside the repository root.") from exc
 
     relative = absolute.relative_to(root)
     current = root
@@ -177,14 +173,12 @@ def reject_symlink_components(path: Path) -> None:
         current = current / component
 
         try:
-            metadata = current.lstat()
+            current.lstat()
         except FileNotFoundError:
             break
 
         if current.is_symlink():
-            raise ValueError(
-                f"Symbolic link is not permitted: {relative_path(current)}"
-            )
+            raise ValueError(f"Symbolic link is not permitted: {relative_path(current)}")
 
 
 def relative_path(path: Path) -> str:
@@ -240,6 +234,7 @@ def validate_regular_file(
 # GIT INTEGRATION
 # =============================================================================
 
+
 def run_git(*arguments: str) -> bytes:
     """Execute Git safely without invoking a shell."""
 
@@ -286,9 +281,7 @@ def get_tracked_json_files(
         relative = Path(os.fsdecode(item))
 
         if relative.is_absolute() or ".." in relative.parts:
-            warnings.append(
-                f"Unsafe Git-tracked path skipped: {relative}"
-            )
+            warnings.append(f"Unsafe Git-tracked path skipped: {relative}")
             continue
 
         if relative.suffix.lower() != ".json":
@@ -309,9 +302,7 @@ def get_tracked_json_files(
         if valid:
             files.append(absolute)
         else:
-            warnings.append(
-                f"{relative_path(absolute)}: {message or 'Unable to validate'}"
-            )
+            warnings.append(f"{relative_path(absolute)}: {message or 'Unable to validate'}")
 
     return (
         sorted(set(files), key=lambda item: str(item).lower()),
@@ -323,6 +314,7 @@ def get_tracked_json_files(
 # FILE DISCOVERY
 # =============================================================================
 
+
 def get_working_tree_files(
     directory: Path,
     recursive: bool,
@@ -333,19 +325,13 @@ def get_working_tree_files(
     reject_symlink_components(directory)
 
     if not directory.exists():
-        raise FileNotFoundError(
-            f"Directory does not exist: {directory}"
-        )
+        raise FileNotFoundError(f"Directory does not exist: {directory}")
 
     if directory.is_symlink():
-        raise ValueError(
-            "Scan directory cannot be a symbolic link."
-        )
+        raise ValueError("Scan directory cannot be a symbolic link.")
 
     if not directory.is_dir():
-        raise NotADirectoryError(
-            f"Not a directory: {directory}"
-        )
+        raise NotADirectoryError(f"Not a directory: {directory}")
 
     files: list[Path] = []
     warnings: list[str] = []
@@ -353,9 +339,7 @@ def get_working_tree_files(
     if recursive:
 
         def on_walk_error(error: OSError) -> None:
-            warnings.append(
-                f"Directory traversal failed: {error}"
-            )
+            warnings.append(f"Directory traversal failed: {error}")
 
         for current_root, directories, filenames in os.walk(
             directory,
@@ -374,9 +358,7 @@ def get_working_tree_files(
                     continue
 
                 if child.is_symlink():
-                    warnings.append(
-                        f"Symbolic directory skipped: {relative_path(child)}"
-                    )
+                    warnings.append(f"Symbolic directory skipped: {relative_path(child)}")
                     continue
 
                 safe_directories.append(name)
@@ -397,9 +379,7 @@ def get_working_tree_files(
                 if valid:
                     files.append(path)
                 else:
-                    warnings.append(
-                        f"{relative_path(path)}: {message or 'Skipped'}"
-                    )
+                    warnings.append(f"{relative_path(path)}: {message or 'Skipped'}")
 
     else:
         try:
@@ -408,9 +388,7 @@ def get_working_tree_files(
                 key=lambda item: item.name.lower(),
             )
         except OSError as exc:
-            raise RuntimeError(
-                "Unable to list scan directory."
-            ) from exc
+            raise RuntimeError("Unable to list scan directory.") from exc
 
         for path in entries:
             if path.suffix.lower() != ".json":
@@ -424,9 +402,7 @@ def get_working_tree_files(
             if valid:
                 files.append(path)
             else:
-                warnings.append(
-                    f"{relative_path(path)}: {message or 'Skipped'}"
-                )
+                warnings.append(f"{relative_path(path)}: {message or 'Skipped'}")
 
     return (
         sorted(set(files), key=lambda item: str(item).lower()),
@@ -437,6 +413,7 @@ def get_working_tree_files(
 # =============================================================================
 # JSON PARSING
 # =============================================================================
+
 
 def reject_duplicate_keys(
     pairs: list[tuple[str, Any]],
@@ -457,9 +434,7 @@ def reject_duplicate_keys(
 def reject_nonstandard_constant(value: str) -> None:
     """Reject NaN, Infinity and -Infinity."""
 
-    raise InvalidJSONConstantError(
-        f"Non-standard JSON numeric constant: {value}"
-    )
+    raise InvalidJSONConstantError(f"Non-standard JSON numeric constant: {value}")
 
 
 def parse_json(content: str) -> Any:
@@ -475,6 +450,7 @@ def parse_json(content: str) -> Any:
 # =============================================================================
 # JSON FILE VALIDATION
 # =============================================================================
+
 
 def validate_json_file(
     path: Path,
@@ -588,6 +564,7 @@ def validate_json_file(
 # REPORTING
 # =============================================================================
 
+
 def add_issue(
     report: ValidationReport,
     path: Path,
@@ -662,6 +639,7 @@ def print_report(report: ValidationReport) -> None:
 # SCANNING ENGINE
 # =============================================================================
 
+
 def scan_json_files(
     files: list[Path],
     initial_warnings: list[str],
@@ -703,6 +681,7 @@ def scan_json_files(
 # =============================================================================
 # ARGUMENT PARSING
 # =============================================================================
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -755,6 +734,7 @@ def parse_args() -> argparse.Namespace:
 # MAIN
 # =============================================================================
 
+
 def main() -> int:
     try:
         args = parse_args()
@@ -787,9 +767,7 @@ def main() -> int:
         print(f"[INFO] Recursive: {args.recursive}")
         print(f"[INFO] Tracked only: {args.tracked_only}")
         print(f"[INFO] Strict mode: {args.strict}")
-        print(
-            f"[INFO] Maximum file size: {args.max_file_size} bytes"
-        )
+        print(f"[INFO] Maximum file size: {args.max_file_size} bytes")
 
         if args.tracked_only:
             files, warnings = get_tracked_json_files(directory)

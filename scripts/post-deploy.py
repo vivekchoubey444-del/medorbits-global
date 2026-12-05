@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MEDORBITS -- Post-Deployment Verification
@@ -34,20 +33,17 @@ Environment:
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import json
 import os
+from pathlib import Path
 import platform
-import socket
 import sys
 import time
-
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
-
 
 APP_NAME = "MEDORBITS"
 DEFAULT_TIMEOUT = 15
@@ -89,7 +85,7 @@ class PostDeployVerifier:
             "status": status,
             "message": message,
             "duration_seconds": round(duration, 3),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
 
         if details:
@@ -154,7 +150,7 @@ class PostDeployVerifier:
                 str(error),
             )
 
-        except (URLError, TimeoutError, socket.timeout, OSError) as error:
+        except (URLError, TimeoutError, OSError) as error:
             elapsed = time.perf_counter() - start
 
             return (
@@ -204,9 +200,7 @@ class PostDeployVerifier:
             if isinstance(payload, dict):
                 details["response"] = payload
 
-                health_status = str(
-                    payload.get("status", "")
-                ).lower()
+                health_status = str(payload.get("status", "")).lower()
 
                 if health_status in ("unhealthy", "error", "failed", "fail"):
                     self.add_result(
@@ -253,9 +247,7 @@ class PostDeployVerifier:
                 )
 
     def check_response_time(self, threshold: float) -> None:
-        success, status_code, elapsed, _ = self.request(
-            os.getenv("HEALTH_ENDPOINT", "/health")
-        )
+        success, status_code, elapsed, _ = self.request(os.getenv("HEALTH_ENDPOINT", "/health"))
 
         if not success:
             self.add_result(
@@ -403,9 +395,9 @@ class PostDeployVerifier:
             "target": self.base_url,
             "started_at": datetime.fromtimestamp(
                 self.started_at,
-                timezone.utc,
+                UTC,
             ).isoformat(),
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
             "duration_seconds": round(time.time() - self.started_at, 3),
             "summary": {
                 "total": len(self.results),
@@ -414,11 +406,7 @@ class PostDeployVerifier:
                 "warnings": warnings,
                 "skipped": skipped,
             },
-            "overall_status": (
-                "FAILED" if failed else
-                "WARNING" if warnings else
-                "SUCCESS"
-            ),
+            "overall_status": ("FAILED" if failed else "WARNING" if warnings else "SUCCESS"),
             "results": self.results,
         }
 
@@ -426,9 +414,7 @@ class PostDeployVerifier:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="MEDORBITS post-deployment verification."
-    )
+    parser = argparse.ArgumentParser(description="MEDORBITS post-deployment verification.")
 
     parser.add_argument(
         "--url",
@@ -491,8 +477,7 @@ def main() -> int:
 
     if not args.url:
         print(
-            "[ERROR] Missing application URL. "
-            "Set APP_URL or provide --url.",
+            "[ERROR] Missing application URL. Set APP_URL or provide --url.",
             file=sys.stderr,
         )
         return 2
@@ -504,11 +489,7 @@ def main() -> int:
         )
         return 2
 
-    endpoints = [
-        item.strip()
-        for item in args.endpoints.split(",")
-        if item.strip()
-    ]
+    endpoints = [item.strip() for item in args.endpoints.split(",") if item.strip()]
 
     verifier = PostDeployVerifier(
         base_url=args.url,

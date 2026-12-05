@@ -37,63 +37,136 @@ from __future__ import annotations
 
 import argparse
 import ast
+from collections import Counter
 import csv
+from dataclasses import asdict, dataclass
 import hashlib
 import html
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import tempfile
 import time
-
-from collections import Counter
-from dataclasses import asdict, dataclass
-from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
-
 
 VERSION = "3.0.0"
 REPORT_DIRECTORY = Path("tools") / "repository-reports"
 
 SOURCE_EXTENSIONS = {
-    ".html", ".htm", ".css", ".js", ".mjs", ".cjs",
-    ".jsx", ".ts", ".tsx", ".json", ".jsonc",
-    ".py", ".md", ".mdx", ".xml", ".svg", ".webmanifest",
-    ".yml", ".yaml", ".toml", ".ini", ".txt",
-    ".sh", ".sql", ".php", ".vue", ".svelte",
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".json",
+    ".jsonc",
+    ".py",
+    ".md",
+    ".mdx",
+    ".xml",
+    ".svg",
+    ".webmanifest",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".ini",
+    ".txt",
+    ".sh",
+    ".sql",
+    ".php",
+    ".vue",
+    ".svelte",
 }
 ASSET_EXTENSIONS = {
-    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif",
-    ".ico", ".woff", ".woff2", ".ttf", ".otf", ".eot",
-    ".mp4", ".webm", ".mp3", ".wav", ".pdf",
-    ".doc", ".docx", ".xls", ".xlsx", ".zip",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".avif",
+    ".ico",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".otf",
+    ".eot",
+    ".mp4",
+    ".webm",
+    ".mp3",
+    ".wav",
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".xls",
+    ".xlsx",
+    ".zip",
 }
 SCAN_EXTENSIONS = SOURCE_EXTENSIONS | ASSET_EXTENSIONS
 BINARY_EXTENSIONS = ASSET_EXTENSIONS - {".svg"}
 
 EXCLUDED_DIRS = {
-    ".git", ".svn", ".hg", ".idea", ".vscode",
-    "node_modules", "vendor", "__pycache__", ".pytest_cache",
-    ".mypy_cache", ".ruff_cache", ".next", ".nuxt",
-    ".turbo", ".cache", ".parcel-cache", "dist", "build",
-    "coverage", ".venv", "venv", ".tox", "playwright-report",
-    "test-results", "storage", "tmp", "temp",
+    ".git",
+    ".svn",
+    ".hg",
+    ".idea",
+    ".vscode",
+    "node_modules",
+    "vendor",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".next",
+    ".nuxt",
+    ".turbo",
+    ".cache",
+    ".parcel-cache",
+    "dist",
+    "build",
+    "coverage",
+    ".venv",
+    "venv",
+    ".tox",
+    "playwright-report",
+    "test-results",
+    "storage",
+    "tmp",
+    "temp",
 }
 REPORT_DIR_REL = REPORT_DIRECTORY.as_posix()
 
 IGNORE_URL_SCHEMES = {
-    "http", "https", "mailto", "tel", "data", "javascript",
-    "blob", "ftp", "sms", "ws", "wss", "file",
+    "http",
+    "https",
+    "mailto",
+    "tel",
+    "data",
+    "javascript",
+    "blob",
+    "ftp",
+    "sms",
+    "ws",
+    "wss",
+    "file",
 }
 DYNAMIC_PREFIXES = (
-    "{{", "{%", "${", "process.env", "import.meta.env",
-    "env(", "var(", "currentcolor",
+    "{{",
+    "{%",
+    "${",
+    "process.env",
+    "import.meta.env",
+    "env(",
+    "var(",
+    "currentcolor",
 )
-CONFLICT_MARKER_RE = re.compile(
-    r"^(?:<{7}(?:\s|$)|={7}(?:\s|$)|>{7}(?:\s|$)|\|{7}(?:\s|$))"
-)
+CONFLICT_MARKER_RE = re.compile(r"^(?:<{7}(?:\s|$)|={7}(?:\s|$)|>{7}(?:\s|$)|\|{7}(?:\s|$))")
 HTML_ATTR_RE = re.compile(
     r"""(?P<name>
         href|src|action|poster|data-src|data-href|
@@ -143,9 +216,22 @@ API_RE = re.compile(
     re.IGNORECASE | re.VERBOSE,
 )
 JSON_REF_KEYS = {
-    "src", "href", "url", "path", "file", "image", "icon",
-    "logo", "stylesheet", "script", "template", "schema",
-    "endpoint", "baseurl", "asset", "assetpath",
+    "src",
+    "href",
+    "url",
+    "path",
+    "file",
+    "image",
+    "icon",
+    "logo",
+    "stylesheet",
+    "script",
+    "template",
+    "schema",
+    "endpoint",
+    "baseurl",
+    "asset",
+    "assetpath",
 }
 
 
@@ -223,7 +309,9 @@ def path_is_report_area(path: Path, root: Path) -> bool:
         relative = path.relative_to(root)
     except ValueError:
         return True
-    return relative.as_posix() == REPORT_DIR_REL or relative.as_posix().startswith(REPORT_DIR_REL + "/")
+    return relative.as_posix() == REPORT_DIR_REL or relative.as_posix().startswith(
+        REPORT_DIR_REL + "/"
+    )
 
 
 def walk_repository(root: Path, include_hidden: bool = False) -> tuple[list[Path], list[dict]]:
@@ -231,14 +319,14 @@ def walk_repository(root: Path, include_hidden: bool = False) -> tuple[list[Path
     warnings: list[dict] = []
 
     def onerror(exc: OSError) -> None:
-        warnings.append({
-            "file": str(getattr(exc, "filename", "") or ""),
-            "error": f"Directory traversal failed: {exc}",
-        })
+        warnings.append(
+            {
+                "file": str(getattr(exc, "filename", "") or ""),
+                "error": f"Directory traversal failed: {exc}",
+            }
+        )
 
-    for current, dirs, filenames in os.walk(
-        root, topdown=True, onerror=onerror, followlinks=False
-    ):
+    for current, dirs, filenames in os.walk(root, topdown=True, onerror=onerror, followlinks=False):
         current_path = Path(current)
         safe_dirs = []
         for name in dirs:
@@ -268,10 +356,12 @@ def walk_repository(root: Path, include_hidden: bool = False) -> tuple[list[Path
                     continue
                 results.append(path)
             except (OSError, ValueError) as exc:
-                warnings.append({
-                    "file": str(path),
-                    "error": f"File inspection failed: {exc}",
-                })
+                warnings.append(
+                    {
+                        "file": str(path),
+                        "error": f"File inspection failed: {exc}",
+                    }
+                )
 
     results.sort(key=lambda p: rel(p, root).casefold())
     return results, warnings
@@ -366,7 +456,11 @@ def extract_python_refs(text: str, source: str) -> list[Reference]:
         elif isinstance(node, ast.ImportFrom) and node.module:
             refs.append(Reference(source, node.lineno, "python-import", node.module))
     for match in PATH_CANDIDATE_RE.finditer(text):
-        refs.append(Reference(source, line_number(text, match.start()), "python-file-reference", match.group(1)))
+        refs.append(
+            Reference(
+                source, line_number(text, match.start()), "python-file-reference", match.group(1)
+            )
+        )
     return refs
 
 
@@ -396,7 +490,11 @@ def extract_json_refs(text: str, source: str) -> list[Reference]:
 
     # Literal path candidates also support JSONC and malformed JSON diagnostics.
     for match in PATH_CANDIDATE_RE.finditer(text):
-        refs.append(Reference(source, line_number(text, match.start()), "json-path-candidate", match.group(1)))
+        refs.append(
+            Reference(
+                source, line_number(text, match.start()), "json-path-candidate", match.group(1)
+            )
+        )
     return refs
 
 
@@ -410,7 +508,9 @@ def extract_markdown_refs(text: str, source: str) -> list[Reference]:
     for match in pattern.finditer(text):
         target = match.group(1) or match.group(2)
         if target:
-            refs.append(Reference(source, line_number(text, match.start()), "markdown-link", target))
+            refs.append(
+                Reference(source, line_number(text, match.start()), "markdown-link", target)
+            )
     return refs
 
 
@@ -433,13 +533,15 @@ def detect_conflicts(text: str, source: str) -> list[dict]:
     findings = []
     for number, line in enumerate(text.splitlines(), 1):
         if CONFLICT_MARKER_RE.match(line):
-            findings.append({
-                "file": source,
-                "line": number,
-                "marker": line.strip()[:80],
-                "text": line[:200],
-                "action": "manual-review-required",
-            })
+            findings.append(
+                {
+                    "file": source,
+                    "line": number,
+                    "marker": line.strip()[:80],
+                    "text": line[:200],
+                    "action": "manual-review-required",
+                }
+            )
     return findings
 
 
@@ -510,7 +612,9 @@ def resolve_reference(
 
     if raw_path.startswith("/"):
         ref.status = "unresolved-root-path"
-        ref.note = "Repository-root interpretation failed; check deployment document root/base path."
+        ref.note = (
+            "Repository-root interpretation failed; check deployment document root/base path."
+        )
     else:
         ref.status = "broken-candidate"
         ref.note = "Not found at source-relative or repository-root path."
@@ -537,7 +641,8 @@ def create_html_connection_proposals(
                 existing_links.add(clean_target(match.group("value")).split("#")[0])
 
         tokens_a = {
-            token for token in re.findall(r"[a-z0-9]+", page.stem.casefold().replace("_", " "))
+            token
+            for token in re.findall(r"[a-z0-9]+", page.stem.casefold().replace("_", " "))
             if len(token) >= 4 and token not in ignored
         }
         suggestions = []
@@ -548,23 +653,28 @@ def create_html_connection_proposals(
             if href in existing_links:
                 continue
             tokens_b = {
-                token for token in re.findall(r"[a-z0-9]+", candidate.stem.casefold().replace("_", " "))
+                token
+                for token in re.findall(r"[a-z0-9]+", candidate.stem.casefold().replace("_", " "))
                 if len(token) >= 4 and token not in ignored
             }
             overlap = tokens_a & tokens_b
             if overlap:
-                suggestions.append({
-                    "target": rel(candidate, root),
-                    "href": href,
-                    "reason": "Shared filename terms: " + ", ".join(sorted(overlap)),
-                })
+                suggestions.append(
+                    {
+                        "target": rel(candidate, root),
+                        "href": href,
+                        "reason": "Shared filename terms: " + ", ".join(sorted(overlap)),
+                    }
+                )
         suggestions.sort(key=lambda item: item["target"].casefold())
         if suggestions and max_links:
-            proposals.append({
-                "source": source_rel,
-                "suggestions": suggestions[:max_links],
-                "instruction": "Advisory only; review relevance, accessibility, navigation, and page context.",
-            })
+            proposals.append(
+                {
+                    "source": source_rel,
+                    "suggestions": suggestions[:max_links],
+                    "instruction": "Advisory only; review relevance, accessibility, navigation, and page context.",
+                }
+            )
     return proposals
 
 
@@ -598,6 +708,7 @@ def write_json(path: Path, value: Any) -> None:
 
 def write_csv(path: Path, rows: list[dict], fieldnames: list[str]) -> None:
     from io import StringIO
+
     buffer = StringIO(newline="")
     writer = csv.DictWriter(buffer, fieldnames=fieldnames, extrasaction="ignore")
     writer.writeheader()
@@ -638,7 +749,11 @@ def build_reports(
 
     csv_reports = [
         ("dependency-edges.csv", dependency_edges, ["source", "target", "reference_count"]),
-        ("broken-references.csv", broken, ["source", "line", "kind", "target", "status", "resolved_path", "note"]),
+        (
+            "broken-references.csv",
+            broken,
+            ["source", "line", "kind", "target", "status", "resolved_path", "note"],
+        ),
         ("file-inventory.csv", inventory, ["path", "extension", "bytes", "sha256", "scan_status"]),
     ]
     for name, rows, fields in csv_reports:
@@ -654,18 +769,31 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--root", default=".", help="Repository root (default: current directory).")
     parser.add_argument("--dry-run", action="store_true", help="Scan without writing reports.")
-    parser.add_argument("--include-hidden", action="store_true",
-                        help="Include hidden paths except explicitly excluded directories.")
-    parser.add_argument("--show-conflicts", action="store_true",
-                        help="Print conflict-marker locations.")
-    parser.add_argument("--max-links", type=int, default=8,
-                        help="Maximum HTML suggestions per page (default: 8).")
-    parser.add_argument("--max-file-mb", type=float, default=50,
-                        help="Maximum file size to scan in MiB (default: 50).")
-    parser.add_argument("--strict", action="store_true",
-                        help="Return nonzero if broken candidates, conflicts, or scan warnings exist.")
-    parser.add_argument("--json-summary", action="store_true",
-                        help="Print the final summary as JSON.")
+    parser.add_argument(
+        "--include-hidden",
+        action="store_true",
+        help="Include hidden paths except explicitly excluded directories.",
+    )
+    parser.add_argument(
+        "--show-conflicts", action="store_true", help="Print conflict-marker locations."
+    )
+    parser.add_argument(
+        "--max-links", type=int, default=8, help="Maximum HTML suggestions per page (default: 8)."
+    )
+    parser.add_argument(
+        "--max-file-mb",
+        type=float,
+        default=50,
+        help="Maximum file size to scan in MiB (default: 50).",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Return nonzero if broken candidates, conflicts, or scan warnings exist.",
+    )
+    parser.add_argument(
+        "--json-summary", action="store_true", help="Print the final summary as JSON."
+    )
     args = parser.parse_args()
     if args.max_links < 0:
         parser.error("--max-links must be zero or greater.")
@@ -711,33 +839,47 @@ def main() -> int:
             stat = path.stat()
             size = stat.st_size
             if size > max_bytes:
-                parse_errors.append({
-                    "file": file_rel,
-                    "error": f"File exceeds scan limit ({size} bytes; limit {max_bytes} bytes).",
-                })
-                inventory.append({
-                    "path": file_rel, "extension": path.suffix.lower(),
-                    "bytes": size, "sha256": "", "scan_status": "skipped-size-limit",
-                })
+                parse_errors.append(
+                    {
+                        "file": file_rel,
+                        "error": f"File exceeds scan limit ({size} bytes; limit {max_bytes} bytes).",
+                    }
+                )
+                inventory.append(
+                    {
+                        "path": file_rel,
+                        "extension": path.suffix.lower(),
+                        "bytes": size,
+                        "sha256": "",
+                        "scan_status": "skipped-size-limit",
+                    }
+                )
                 continue
             file_hash = sha256_file(path)
         except OSError as exc:
             parse_errors.append({"file": file_rel, "error": f"Could not hash/read metadata: {exc}"})
             continue
 
-        inventory.append({
-            "path": file_rel, "extension": path.suffix.lower(),
-            "bytes": size, "sha256": file_hash, "scan_status": "inventoried",
-        })
+        inventory.append(
+            {
+                "path": file_rel,
+                "extension": path.suffix.lower(),
+                "bytes": size,
+                "sha256": file_hash,
+                "scan_status": "inventoried",
+            }
+        )
         if path.suffix.lower() in BINARY_EXTENSIONS:
             continue
 
         text = safe_text(path)
         if text is None:
-            parse_errors.append({
-                "file": file_rel,
-                "error": "Unreadable as UTF-8 text; reference scan skipped.",
-            })
+            parse_errors.append(
+                {
+                    "file": file_rel,
+                    "error": "Unreadable as UTF-8 text; reference scan skipped.",
+                }
+            )
             continue
 
         conflicts.extend(detect_conflicts(text, file_rel))
@@ -746,8 +888,7 @@ def main() -> int:
         if ext in {".html", ".htm", ".svg", ".xml", ".vue", ".svelte"}:
             references.extend(extract_html_refs(text, file_rel))
             references.extend(extract_css_refs(text, file_rel))
-            references.extend(extract_js_refs(text, file_rel)
-                              if ext in {".vue", ".svelte"} else [])
+            references.extend(extract_js_refs(text, file_rel) if ext in {".vue", ".svelte"} else [])
         if ext == ".css":
             references.extend(extract_css_refs(text, file_rel))
         if ext in {".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".vue", ".svelte"}:
@@ -760,10 +901,14 @@ def main() -> int:
             references.extend(extract_markdown_refs(text, file_rel))
         if ext in {".yml", ".yaml", ".toml", ".ini", ".sh", ".sql", ".txt"}:
             for match in PATH_CANDIDATE_RE.finditer(text):
-                references.append(Reference(
-                    file_rel, line_number(text, match.start()),
-                    "config-path-candidate", match.group(1),
-                ))
+                references.append(
+                    Reference(
+                        file_rel,
+                        line_number(text, match.start()),
+                        "config-path-candidate",
+                        match.group(1),
+                    )
+                )
 
         api_routes.extend(extract_api_routes(text, file_rel))
 
@@ -792,14 +937,20 @@ def main() -> int:
         for (source, target), count in sorted(edge_counts.items())
     ]
     broken = [
-        asdict(ref) for ref in references
+        asdict(ref)
+        for ref in references
         if ref.status in {"broken-candidate", "unresolved-root-path", "invalid-url"}
     ]
     unresolved = [
-        asdict(ref) for ref in references
-        if ref.status not in {
-            "resolved", "directory", "external-or-dynamic",
-            "fragment-only", "same-document",
+        asdict(ref)
+        for ref in references
+        if ref.status
+        not in {
+            "resolved",
+            "directory",
+            "external-or-dynamic",
+            "fragment-only",
+            "same-document",
         }
     ]
     page_suggestions = create_html_connection_proposals(root, files, args.max_links)
@@ -849,19 +1000,34 @@ def main() -> int:
     if args.dry_run:
         print("\nDRY RUN: no reports were written.")
         for name in (
-            "summary.json", "file-inventory.json", "references.json",
-            "dependency-edges.json", "broken-references.json",
-            "unresolved-references.json", "api-routes.json",
-            "conflict-markers.json", "parse-warnings.json",
-            "page-connection-suggestions.json", "dependency-edges.csv",
-            "broken-references.csv", "file-inventory.csv",
+            "summary.json",
+            "file-inventory.json",
+            "references.json",
+            "dependency-edges.json",
+            "broken-references.json",
+            "unresolved-references.json",
+            "api-routes.json",
+            "conflict-markers.json",
+            "parse-warnings.json",
+            "page-connection-suggestions.json",
+            "dependency-edges.csv",
+            "broken-references.csv",
+            "file-inventory.csv",
         ):
             print(f" - {rel(report_dir / name, root)}")
     else:
         try:
             destinations = build_reports(
-                report_dir, summary, inventory, references, dependency_edges,
-                broken, unresolved, api_routes, conflicts, parse_errors,
+                report_dir,
+                summary,
+                inventory,
+                references,
+                dependency_edges,
+                broken,
+                unresolved,
+                api_routes,
+                conflicts,
+                parse_errors,
                 page_suggestions,
             )
             print(f"\nReports written to: {rel(report_dir, root)}/")
@@ -899,7 +1065,9 @@ def main() -> int:
         print("\nJSON summary:")
         print(json.dumps(summary, indent=2, ensure_ascii=False))
 
-    print("\nFinished. No application source files were edited. No files were deleted. No Git commands were executed.")
+    print(
+        "\nFinished. No application source files were edited. No files were deleted. No Git commands were executed."
+    )
     if args.strict and (broken or conflicts or parse_errors):
         return 1
     return 0

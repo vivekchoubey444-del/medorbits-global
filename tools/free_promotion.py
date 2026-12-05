@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Free Promotion Toolkit
@@ -26,20 +25,25 @@ Usage:
     python tools/free_promotion.py all
     python tools/free_promotion.py all --output reports/free-promotion.json
 """
+
 from __future__ import annotations
+
 import argparse
+from datetime import date, timedelta
 import json
+from pathlib import Path
 import re
 import sys
-from datetime import date, timedelta
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
+
 TOOL_NAME = "MedOrbits Free Promotion Toolkit"
 DEFAULT_BRAND = "MedOrbits"
 DEFAULT_WEBSITE = "https://medorbits.in/"
 DEFAULT_OFFER = "Education, admission, and career guidance"
 PLATFORMS = ("Instagram", "Facebook", "LinkedIn", "YouTube")
+
+
 def clean_text(value: str, field: str, limit: int = 300) -> str:
     value = value.strip()
     if not value:
@@ -49,6 +53,8 @@ def clean_text(value: str, field: str, limit: int = 300) -> str:
     if "\x00" in value:
         raise ValueError(f"{field} contains an invalid character.")
     return value
+
+
 def validate_website(value: str) -> str:
     value = clean_text(value, "Website URL", 2048)
     parsed = urlsplit(value)
@@ -59,8 +65,12 @@ def validate_website(value: str) -> str:
     if any(char.isspace() for char in value):
         raise ValueError("Website URL cannot contain whitespace.")
     return value
+
+
 def slugify(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")[:70]
+
+
 def build_captions(brand: str, offer: str, website: str) -> dict[str, str]:
     """Generate platform-specific organic social drafts."""
     return {
@@ -99,6 +109,8 @@ def build_captions(brand: str, offer: str, website: str) -> dict[str, str]:
             f"Subscribe for more educational guides and useful updates."
         ),
     }
+
+
 def build_seo(brand: str, offer: str, website: str) -> dict[str, Any]:
     keywords = [
         "education guidance",
@@ -131,6 +143,8 @@ def build_seo(brand: str, offer: str, website: str) -> dict[str, Any]:
         ],
         "note": "Keyword suggestions are ideas, not rankings or traffic guarantees.",
     }
+
+
 def build_promotion_ideas(brand: str, offer: str, website: str) -> list[dict[str, str]]:
     return [
         {
@@ -199,6 +213,8 @@ def build_promotion_ideas(brand: str, offer: str, website: str) -> list[dict[str
             "cost": "Free profile; eligibility rules apply",
         },
     ]
+
+
 def build_calendar(brand: str, website: str) -> list[dict[str, str]]:
     """Build a seven-day plan starting today."""
     today = date.today()
@@ -251,6 +267,8 @@ def build_calendar(brand: str, website: str) -> list[dict[str, str]]:
         }
         for index, (title, action, channel) in enumerate(tasks)
     ]
+
+
 def build_campaign(brand: str, offer: str, website: str) -> dict[str, Any]:
     captions = build_captions(brand, offer, website)
     return {
@@ -278,6 +296,8 @@ def build_campaign(brand: str, offer: str, website: str) -> dict[str, Any]:
             "Review analytics without collecting unnecessary personal data.",
         ],
     }
+
+
 def save_json(data: dict[str, Any], output: Path) -> Path:
     """Create a new JSON file without overwriting existing work."""
     output = output.expanduser().resolve()
@@ -286,6 +306,8 @@ def save_json(data: dict[str, Any], output: Path) -> Path:
         json.dump(data, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
     return output
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=TOOL_NAME,
@@ -303,6 +325,8 @@ def parse_args() -> argparse.Namespace:
     for command in ("campaign", "captions", "seo", "calendar", "ideas", "all"):
         subparsers.add_parser(command, help=f"Generate {command} content.")
     return parser.parse_args()
+
+
 def main() -> int:
     args = parse_args()
     try:
@@ -342,6 +366,7 @@ def main() -> int:
     except (OSError, ValueError) as exc:
         print(f"{TOOL_NAME}: {exc}", file=sys.stderr)
         return 2
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
-

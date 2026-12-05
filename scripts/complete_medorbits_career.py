@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Career Pages Builder -- Production-Oriented Edition
@@ -41,17 +40,16 @@ Important:
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import html
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import tempfile
-from collections import Counter
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
-
 
 SITE_NAME = "MedOrbits"
 SITE_URL = "https://www.medorbits.in"
@@ -83,6 +81,7 @@ PHOTO_IDS = {
     "technology": "photo-1516321318423-f06f85e504b3",
     "remote": "photo-1498050108023-c5249f4df085",
 }
+
 
 def page(
     title: str,
@@ -122,26 +121,92 @@ PAGES: dict[str, dict[str, Any]] = {
         "team",
         ("Explore opportunities", "#opportunities"),
         ("Career enquiry", "application-form.html"),
-        [("Career paths", "Explore"), ("Practical guidance", "Prepare"), ("Next step", "Start today")],
         [
-            ("Find your next opportunity", "Explore resources by the kind of opportunity you are looking for.", [
-                ("Fresher jobs", "Entry-level job-search guidance for graduates and first-time applicants.", "fresher-jobs.html", "office"),
-                ("Work from home", "Explore remote-work categories and learn to evaluate listings carefully.", "work-from-home.html", "remote"),
-                ("Internships", "Build practical experience and strengthen your early-career profile.", "internships.html", "students"),
-                ("Apprenticeships", "Understand structured workplace training and skill development.", "apprenticeships.html", "training"),
-                ("Walk-in interviews", "Prepare documents and verify the details before attending a drive.", "walk-in-interviews.html", "team"),
-                ("Career application", "Prepare an enquiry about career guidance and support.", "application-form.html", "planning"),
-            ]),
-            ("Strengthen your applications", "Use clear, accurate information to demonstrate your skills.", [
-                ("Resume guide", "Build a readable resume focused on relevant skills and evidence.", "resume-guide.html", "writing"),
-                ("Interview preparation", "Practise genuine examples and prepare useful questions.", "interview-preparation.html", "meeting"),
-                ("Opportunity checks", "Verify employer identity, eligibility, terms and application routes.", "fresher-jobs.html", "support"),
-            ]),
+            ("Career paths", "Explore"),
+            ("Practical guidance", "Prepare"),
+            ("Next step", "Start today"),
         ],
         [
-            ("Does MedOrbits guarantee employment?", "No. Guidance may support your search, but selection depends on the employer and your eligibility."),
-            ("Should I pay an employer to get hired?", "Be cautious of upfront fees, deposits and guaranteed-placement payments. Independently verify the organisation before paying or sharing sensitive information."),
-            ("What should I prepare before applying?", "Prepare an accurate resume, education and experience details, relevant certificates and a professional email address."),
+            (
+                "Find your next opportunity",
+                "Explore resources by the kind of opportunity you are looking for.",
+                [
+                    (
+                        "Fresher jobs",
+                        "Entry-level job-search guidance for graduates and first-time applicants.",
+                        "fresher-jobs.html",
+                        "office",
+                    ),
+                    (
+                        "Work from home",
+                        "Explore remote-work categories and learn to evaluate listings carefully.",
+                        "work-from-home.html",
+                        "remote",
+                    ),
+                    (
+                        "Internships",
+                        "Build practical experience and strengthen your early-career profile.",
+                        "internships.html",
+                        "students",
+                    ),
+                    (
+                        "Apprenticeships",
+                        "Understand structured workplace training and skill development.",
+                        "apprenticeships.html",
+                        "training",
+                    ),
+                    (
+                        "Walk-in interviews",
+                        "Prepare documents and verify the details before attending a drive.",
+                        "walk-in-interviews.html",
+                        "team",
+                    ),
+                    (
+                        "Career application",
+                        "Prepare an enquiry about career guidance and support.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                ],
+            ),
+            (
+                "Strengthen your applications",
+                "Use clear, accurate information to demonstrate your skills.",
+                [
+                    (
+                        "Resume guide",
+                        "Build a readable resume focused on relevant skills and evidence.",
+                        "resume-guide.html",
+                        "writing",
+                    ),
+                    (
+                        "Interview preparation",
+                        "Practise genuine examples and prepare useful questions.",
+                        "interview-preparation.html",
+                        "meeting",
+                    ),
+                    (
+                        "Opportunity checks",
+                        "Verify employer identity, eligibility, terms and application routes.",
+                        "fresher-jobs.html",
+                        "support",
+                    ),
+                ],
+            ),
+        ],
+        [
+            (
+                "Does MedOrbits guarantee employment?",
+                "No. Guidance may support your search, but selection depends on the employer and your eligibility.",
+            ),
+            (
+                "Should I pay an employer to get hired?",
+                "Be cautious of upfront fees, deposits and guaranteed-placement payments. Independently verify the organisation before paying or sharing sensitive information.",
+            ),
+            (
+                "What should I prepare before applying?",
+                "Prepare an accurate resume, education and experience details, relevant certificates and a professional email address.",
+            ),
         ],
     ),
     "fresher-jobs.html": page(
@@ -155,21 +220,68 @@ PAGES: dict[str, dict[str, Any]] = {
         ("Explore internships", "internships.html"),
         [("Resume", "Tailored"), ("Skills", "Demonstrated"), ("Claims", "Verified")],
         [
-            ("A practical fresher job-search plan", "Use a repeatable process rather than applying randomly.", [
-                ("Choose target roles", "Identify roles that match your qualification, location, skills and learning goals.", "application-form.html", "planning"),
-                ("Build a focused resume", "Highlight education, projects, coursework, certifications and demonstrable skills.", "resume-guide.html", "writing"),
-                ("Track applications", "Record employer, role, application date, status and follow-up details.", "application-form.html", "meeting"),
-            ]),
-            ("Entry-level areas to explore", "These are search categories, not advertised live vacancies. Availability and eligibility vary.", [
-                ("Operations and administration", "Explore coordinator, operations assistant and office-support role categories.", "application-form.html", "team"),
-                ("Customer support", "Check communication requirements, shift patterns and language expectations.", "work-from-home.html", "support"),
-                ("Technology and digital", "Show projects, portfolio links, practical skills and evidence of learning.", "internships.html", "technology"),
-            ]),
+            (
+                "A practical fresher job-search plan",
+                "Use a repeatable process rather than applying randomly.",
+                [
+                    (
+                        "Choose target roles",
+                        "Identify roles that match your qualification, location, skills and learning goals.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                    (
+                        "Build a focused resume",
+                        "Highlight education, projects, coursework, certifications and demonstrable skills.",
+                        "resume-guide.html",
+                        "writing",
+                    ),
+                    (
+                        "Track applications",
+                        "Record employer, role, application date, status and follow-up details.",
+                        "application-form.html",
+                        "meeting",
+                    ),
+                ],
+            ),
+            (
+                "Entry-level areas to explore",
+                "These are search categories, not advertised live vacancies. Availability and eligibility vary.",
+                [
+                    (
+                        "Operations and administration",
+                        "Explore coordinator, operations assistant and office-support role categories.",
+                        "application-form.html",
+                        "team",
+                    ),
+                    (
+                        "Customer support",
+                        "Check communication requirements, shift patterns and language expectations.",
+                        "work-from-home.html",
+                        "support",
+                    ),
+                    (
+                        "Technology and digital",
+                        "Show projects, portfolio links, practical skills and evidence of learning.",
+                        "internships.html",
+                        "technology",
+                    ),
+                ],
+            ),
         ],
         [
-            ("Can I apply without experience?", "Yes, when the role accepts freshers. Highlight relevant projects, coursework, volunteering and transferable skills."),
-            ("Are these live vacancies?", "This page provides job-search guidance. Confirm active vacancies through an employer's official careers website."),
-            ("How do I avoid fake job offers?", "Verify employer contact details and the official domain. Never disclose OTPs, passwords or unnecessary identity-document information."),
+            (
+                "Can I apply without experience?",
+                "Yes, when the role accepts freshers. Highlight relevant projects, coursework, volunteering and transferable skills.",
+            ),
+            (
+                "Are these live vacancies?",
+                "This page provides job-search guidance. Confirm active vacancies through an employer's official careers website.",
+            ),
+            (
+                "How do I avoid fake job offers?",
+                "Verify employer contact details and the official domain. Never disclose OTPs, passwords or unnecessary identity-document information.",
+            ),
         ],
     ),
     "work-from-home.html": page(
@@ -183,22 +295,74 @@ PAGES: dict[str, dict[str, Any]] = {
         ("Explore fresher jobs", "fresher-jobs.html"),
         [("Role fit", "First"), ("Employer", "Verified"), ("Fees", "Questioned")],
         [
-            ("Remote-work categories", "Tasks, compensation, hours and eligibility depend on each employer.", [
-                ("Customer support", "Check shifts, language needs, equipment requirements and training.", "application-form.html", "support"),
-                ("Writing and content", "Prepare writing samples and clarify deadlines, ownership and revisions.", "resume-guide.html", "writing"),
-                ("Digital and technical", "Show projects, practical skills and a portfolio where relevant.", "internships.html", "technology"),
-                ("Virtual administration", "Review document, calendar, communication and confidentiality requirements.", "application-form.html", "planning"),
-            ]),
-            ("Remote-job safety checklist", "Pause and verify before proceeding if a listing feels rushed or unclear.", [
-                ("Verify the employer", "Check the official website, company email domain and independently sourced contact details.", "fresher-jobs.html", "meeting"),
-                ("Reject pay-to-work pressure", "Registration, security-deposit or guaranteed-job fees are warning signs requiring careful verification.", "application-form.html", "team"),
-                ("Protect your information", "Never share OTPs, passwords or full payment-card credentials with recruiters.", "application-form.html", "technology"),
-            ]),
+            (
+                "Remote-work categories",
+                "Tasks, compensation, hours and eligibility depend on each employer.",
+                [
+                    (
+                        "Customer support",
+                        "Check shifts, language needs, equipment requirements and training.",
+                        "application-form.html",
+                        "support",
+                    ),
+                    (
+                        "Writing and content",
+                        "Prepare writing samples and clarify deadlines, ownership and revisions.",
+                        "resume-guide.html",
+                        "writing",
+                    ),
+                    (
+                        "Digital and technical",
+                        "Show projects, practical skills and a portfolio where relevant.",
+                        "internships.html",
+                        "technology",
+                    ),
+                    (
+                        "Virtual administration",
+                        "Review document, calendar, communication and confidentiality requirements.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                ],
+            ),
+            (
+                "Remote-job safety checklist",
+                "Pause and verify before proceeding if a listing feels rushed or unclear.",
+                [
+                    (
+                        "Verify the employer",
+                        "Check the official website, company email domain and independently sourced contact details.",
+                        "fresher-jobs.html",
+                        "meeting",
+                    ),
+                    (
+                        "Reject pay-to-work pressure",
+                        "Registration, security-deposit or guaranteed-job fees are warning signs requiring careful verification.",
+                        "application-form.html",
+                        "team",
+                    ),
+                    (
+                        "Protect your information",
+                        "Never share OTPs, passwords or full payment-card credentials with recruiters.",
+                        "application-form.html",
+                        "technology",
+                    ),
+                ],
+            ),
         ],
         [
-            ("Does remote work always mean flexible hours?", "No. Remote roles may have fixed shifts, attendance rules, targets and location restrictions."),
-            ("Should I pay to receive remote work?", "Be highly cautious of fees connected to guaranteed employment. Verify independently before paying anything."),
-            ("How can I check a remote job?", "Cross-check the vacancy on the employer's official careers page and use independently verified contact details."),
+            (
+                "Does remote work always mean flexible hours?",
+                "No. Remote roles may have fixed shifts, attendance rules, targets and location restrictions.",
+            ),
+            (
+                "Should I pay to receive remote work?",
+                "Be highly cautious of fees connected to guaranteed employment. Verify independently before paying anything.",
+            ),
+            (
+                "How can I check a remote job?",
+                "Cross-check the vacancy on the employer's official careers page and use independently verified contact details.",
+            ),
         ],
     ),
     "internships.html": page(
@@ -210,23 +374,74 @@ PAGES: dict[str, dict[str, Any]] = {
         "students",
         ("Prepare your application", "application-form.html"),
         ("Explore apprenticeships", "apprenticeships.html"),
-        [("Learning goals", "Defined"), ("Mentorship", "Clarified"), ("Work samples", "Documented")],
         [
-            ("Choose an internship carefully", "Look for a clear learning plan and realistic responsibilities.", [
-                ("Match your interests", "Choose a field where you can build relevant, transferable skills.", "application-form.html", "technology"),
-                ("Check the learning plan", "Clarify supervision, duration, work hours, stipend and expected deliverables.", "application-form.html", "team"),
-                ("Prepare examples", "Use projects, coursework, volunteering and personal work to demonstrate your abilities.", "resume-guide.html", "writing"),
-            ]),
-            ("Before you accept", "Make sure expectations are written down and understandable.", [
-                ("Confirm the terms", "Request written details about duties, duration, location, compensation and reporting.", "application-form.html", "planning"),
-                ("Protect your work", "Understand confidentiality, ownership and portfolio-use rules before sharing work.", "application-form.html", "meeting"),
-                ("Set a learning target", "Define what you want to practise and how progress will be reviewed.", "apprenticeships.html", "training"),
-            ]),
+            ("Learning goals", "Defined"),
+            ("Mentorship", "Clarified"),
+            ("Work samples", "Documented"),
         ],
         [
-            ("Are all internships paid?", "No. Terms differ. Confirm compensation, expenses, hours and learning outcomes before accepting."),
-            ("Can an internship guarantee a permanent job?", "Not usually. Ask whether conversion is possible, but treat guarantees cautiously and get terms in writing."),
-            ("What if I have no previous experience?", "Use academic projects, volunteering, self-directed work and coursework to demonstrate interest and skills."),
+            (
+                "Choose an internship carefully",
+                "Look for a clear learning plan and realistic responsibilities.",
+                [
+                    (
+                        "Match your interests",
+                        "Choose a field where you can build relevant, transferable skills.",
+                        "application-form.html",
+                        "technology",
+                    ),
+                    (
+                        "Check the learning plan",
+                        "Clarify supervision, duration, work hours, stipend and expected deliverables.",
+                        "application-form.html",
+                        "team",
+                    ),
+                    (
+                        "Prepare examples",
+                        "Use projects, coursework, volunteering and personal work to demonstrate your abilities.",
+                        "resume-guide.html",
+                        "writing",
+                    ),
+                ],
+            ),
+            (
+                "Before you accept",
+                "Make sure expectations are written down and understandable.",
+                [
+                    (
+                        "Confirm the terms",
+                        "Request written details about duties, duration, location, compensation and reporting.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                    (
+                        "Protect your work",
+                        "Understand confidentiality, ownership and portfolio-use rules before sharing work.",
+                        "application-form.html",
+                        "meeting",
+                    ),
+                    (
+                        "Set a learning target",
+                        "Define what you want to practise and how progress will be reviewed.",
+                        "apprenticeships.html",
+                        "training",
+                    ),
+                ],
+            ),
+        ],
+        [
+            (
+                "Are all internships paid?",
+                "No. Terms differ. Confirm compensation, expenses, hours and learning outcomes before accepting.",
+            ),
+            (
+                "Can an internship guarantee a permanent job?",
+                "Not usually. Ask whether conversion is possible, but treat guarantees cautiously and get terms in writing.",
+            ),
+            (
+                "What if I have no previous experience?",
+                "Use academic projects, volunteering, self-directed work and coursework to demonstrate interest and skills.",
+            ),
         ],
     ),
     "apprenticeships.html": page(
@@ -240,21 +455,68 @@ PAGES: dict[str, dict[str, Any]] = {
         ("Explore internships", "internships.html"),
         [("Training", "Structured"), ("Terms", "Written"), ("Skills", "Practical")],
         [
-            ("What to review in an apprenticeship", "Programmes differ by occupation, employer and applicable rules.", [
-                ("Eligibility", "Check age, qualification, trade, location and programme-specific requirements.", "application-form.html", "planning"),
-                ("Training structure", "Understand practical training, classroom learning, assessments and supervision.", "internships.html", "team"),
-                ("Stipend and conditions", "Read written terms for stipend, duration, working hours, leave and safety.", "application-form.html", "meeting"),
-            ]),
-            ("Prepare before applying", "Keep your information accurate and use official channels.", [
-                ("Gather documents", "Prepare records only as requested through a verified application process.", "application-form.html", "writing"),
-                ("Use official portals", "Confirm the scheme and employer through relevant official sources before registering.", "fresher-jobs.html", "technology"),
-                ("Keep records", "Save the application reference, agreement, contact details and important communications.", "application-form.html", "planning"),
-            ]),
+            (
+                "What to review in an apprenticeship",
+                "Programmes differ by occupation, employer and applicable rules.",
+                [
+                    (
+                        "Eligibility",
+                        "Check age, qualification, trade, location and programme-specific requirements.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                    (
+                        "Training structure",
+                        "Understand practical training, classroom learning, assessments and supervision.",
+                        "internships.html",
+                        "team",
+                    ),
+                    (
+                        "Stipend and conditions",
+                        "Read written terms for stipend, duration, working hours, leave and safety.",
+                        "application-form.html",
+                        "meeting",
+                    ),
+                ],
+            ),
+            (
+                "Prepare before applying",
+                "Keep your information accurate and use official channels.",
+                [
+                    (
+                        "Gather documents",
+                        "Prepare records only as requested through a verified application process.",
+                        "application-form.html",
+                        "writing",
+                    ),
+                    (
+                        "Use official portals",
+                        "Confirm the scheme and employer through relevant official sources before registering.",
+                        "fresher-jobs.html",
+                        "technology",
+                    ),
+                    (
+                        "Keep records",
+                        "Save the application reference, agreement, contact details and important communications.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                ],
+            ),
         ],
         [
-            ("Is an apprenticeship the same as a regular job?", "Not necessarily. It is generally a structured training arrangement with defined terms and learning objectives."),
-            ("Do all apprenticeships have the same eligibility?", "No. Requirements depend on the trade, employer, scheme and applicable rules."),
-            ("Where should I confirm official details?", "Use the relevant government or programme portal and the employer's verified recruitment channel."),
+            (
+                "Is an apprenticeship the same as a regular job?",
+                "Not necessarily. It is generally a structured training arrangement with defined terms and learning objectives.",
+            ),
+            (
+                "Do all apprenticeships have the same eligibility?",
+                "No. Requirements depend on the trade, employer, scheme and applicable rules.",
+            ),
+            (
+                "Where should I confirm official details?",
+                "Use the relevant government or programme portal and the employer's verified recruitment channel.",
+            ),
         ],
     ),
     "walk-in-interviews.html": page(
@@ -268,21 +530,68 @@ PAGES: dict[str, dict[str, Any]] = {
         ("Explore fresher jobs", "fresher-jobs.html"),
         [("Role details", "Checked"), ("Documents", "Ready"), ("Travel plan", "Set")],
         [
-            ("Before you attend", "A few simple checks can help you avoid wasted travel and suspicious offers.", [
-                ("Verify the drive", "Confirm date, venue, role and organiser using the employer's official contact channel.", "fresher-jobs.html", "meeting"),
-                ("Prepare documents", "Carry relevant resume copies and requested certificates; avoid surrendering originals unnecessarily.", "application-form.html", "writing"),
-                ("Plan your arrival", "Check the route, reporting time, dress expectations and a reliable contact number.", "application-form.html", "planning"),
-            ]),
-            ("During the interview", "Communicate clearly and ask practical questions about the role.", [
-                ("Introduce yourself", "Summarise your education, relevant skills and interest in the role.", "interview-preparation.html", "team"),
-                ("Clarify the job", "Ask about responsibilities, location, hours, compensation and reporting structure.", "application-form.html", "planning"),
-                ("Watch for red flags", "Do not pay for guaranteed selection or share OTPs, passwords or banking credentials.", "work-from-home.html", "technology"),
-            ]),
+            (
+                "Before you attend",
+                "A few simple checks can help you avoid wasted travel and suspicious offers.",
+                [
+                    (
+                        "Verify the drive",
+                        "Confirm date, venue, role and organiser using the employer's official contact channel.",
+                        "fresher-jobs.html",
+                        "meeting",
+                    ),
+                    (
+                        "Prepare documents",
+                        "Carry relevant resume copies and requested certificates; avoid surrendering originals unnecessarily.",
+                        "application-form.html",
+                        "writing",
+                    ),
+                    (
+                        "Plan your arrival",
+                        "Check the route, reporting time, dress expectations and a reliable contact number.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                ],
+            ),
+            (
+                "During the interview",
+                "Communicate clearly and ask practical questions about the role.",
+                [
+                    (
+                        "Introduce yourself",
+                        "Summarise your education, relevant skills and interest in the role.",
+                        "interview-preparation.html",
+                        "team",
+                    ),
+                    (
+                        "Clarify the job",
+                        "Ask about responsibilities, location, hours, compensation and reporting structure.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                    (
+                        "Watch for red flags",
+                        "Do not pay for guaranteed selection or share OTPs, passwords or banking credentials.",
+                        "work-from-home.html",
+                        "technology",
+                    ),
+                ],
+            ),
         ],
         [
-            ("Are the walk-in details on this page current?", "No specific live drive is advertised here. Confirm current details directly with the employer."),
-            ("Should I surrender original certificates?", "Keep originals in your possession. Show them for inspection only when genuinely required and use appropriate caution."),
-            ("Is a recruitment fee normal?", "Be cautious of fees tied to guaranteed selection. Verify the recruiter and terms independently."),
+            (
+                "Are the walk-in details on this page current?",
+                "No specific live drive is advertised here. Confirm current details directly with the employer.",
+            ),
+            (
+                "Should I surrender original certificates?",
+                "Keep originals in your possession. Show them for inspection only when genuinely required and use appropriate caution.",
+            ),
+            (
+                "Is a recruitment fee normal?",
+                "Be cautious of fees tied to guaranteed selection. Verify the recruiter and terms independently.",
+            ),
         ],
     ),
     "application-form.html": page(
@@ -296,16 +605,44 @@ PAGES: dict[str, dict[str, Any]] = {
         ("Review interview tips", "interview-preparation.html"),
         [("Details", "Accurate"), ("Privacy", "Considered"), ("Next step", "Clear")],
         [
-            ("Before you submit", "Only provide information needed for your enquiry.", [
-                ("Use a professional email", "Choose an email address you can access and check regularly.", "resume-guide.html", "writing"),
-                ("Keep documents safe", "Do not include passwords, OTPs, bank details or unnecessary identity-document numbers.", "work-from-home.html", "technology"),
-                ("Describe your goal", "Tell us the role, field or kind of career support you are seeking.", "internships.html", "team"),
-            ]),
+            (
+                "Before you submit",
+                "Only provide information needed for your enquiry.",
+                [
+                    (
+                        "Use a professional email",
+                        "Choose an email address you can access and check regularly.",
+                        "resume-guide.html",
+                        "writing",
+                    ),
+                    (
+                        "Keep documents safe",
+                        "Do not include passwords, OTPs, bank details or unnecessary identity-document numbers.",
+                        "work-from-home.html",
+                        "technology",
+                    ),
+                    (
+                        "Describe your goal",
+                        "Tell us the role, field or kind of career support you are seeking.",
+                        "internships.html",
+                        "team",
+                    ),
+                ],
+            ),
         ],
         [
-            ("Does this form send my details to MedOrbits?", "No. This standalone page opens an email draft on your device. It does not transmit or store form data."),
-            ("Should I upload identity documents?", "No upload is provided. Share sensitive documents only through a verified, secure process when necessary."),
-            ("Does an enquiry guarantee placement?", "No. An enquiry is not a job offer or a guarantee of employment."),
+            (
+                "Does this form send my details to MedOrbits?",
+                "No. This standalone page opens an email draft on your device. It does not transmit or store form data.",
+            ),
+            (
+                "Should I upload identity documents?",
+                "No upload is provided. Share sensitive documents only through a verified, secure process when necessary.",
+            ),
+            (
+                "Does an enquiry guarantee placement?",
+                "No. An enquiry is not a job offer or a guarantee of employment.",
+            ),
         ],
     ),
     "resume-guide.html": page(
@@ -319,16 +656,44 @@ PAGES: dict[str, dict[str, Any]] = {
         ("Explore fresher jobs", "fresher-jobs.html"),
         [("Accuracy", "Essential"), ("Relevance", "Focused"), ("Format", "Readable")],
         [
-            ("Resume essentials", "Keep the document readable and specific to the role.", [
-                ("Contact details", "Include a professional email and phone number; omit unnecessary sensitive information.", "application-form.html", "planning"),
-                ("Skills and projects", "Show concrete examples, tools used and outcomes you can explain honestly.", "internships.html", "technology"),
-                ("Education and training", "List relevant qualifications, dates, certificates and coursework accurately.", "apprenticeships.html", "training"),
-            ]),
+            (
+                "Resume essentials",
+                "Keep the document readable and specific to the role.",
+                [
+                    (
+                        "Contact details",
+                        "Include a professional email and phone number; omit unnecessary sensitive information.",
+                        "application-form.html",
+                        "planning",
+                    ),
+                    (
+                        "Skills and projects",
+                        "Show concrete examples, tools used and outcomes you can explain honestly.",
+                        "internships.html",
+                        "technology",
+                    ),
+                    (
+                        "Education and training",
+                        "List relevant qualifications, dates, certificates and coursework accurately.",
+                        "apprenticeships.html",
+                        "training",
+                    ),
+                ],
+            ),
         ],
         [
-            ("How long should a fresher resume be?", "One page is often sufficient, but relevance and readability matter more than a strict length."),
-            ("Should I include skills I have not used?", "Only list skills you can discuss honestly and demonstrate at an appropriate level."),
-            ("Should I use one resume for every role?", "Keep a master resume and tailor the summary and relevant skills to each role."),
+            (
+                "How long should a fresher resume be?",
+                "One page is often sufficient, but relevance and readability matter more than a strict length.",
+            ),
+            (
+                "Should I include skills I have not used?",
+                "Only list skills you can discuss honestly and demonstrate at an appropriate level.",
+            ),
+            (
+                "Should I use one resume for every role?",
+                "Keep a master resume and tailor the summary and relevant skills to each role.",
+            ),
         ],
     ),
     "interview-preparation.html": page(
@@ -342,16 +707,44 @@ PAGES: dict[str, dict[str, Any]] = {
         ("Career support enquiry", "application-form.html"),
         [("Research", "Complete"), ("Examples", "Practised"), ("Questions", "Prepared")],
         [
-            ("A repeatable preparation routine", "Use a simple structure to prepare without sounding scripted.", [
-                ("Research the role", "Understand responsibilities, required skills, employer and interview format.", "fresher-jobs.html", "planning"),
-                ("Prepare real examples", "Describe the situation, your actions and the result; clarify your contribution.", "resume-guide.html", "writing"),
-                ("Ask useful questions", "Clarify success measures, training, work arrangements, compensation and next steps.", "application-form.html", "team"),
-            ]),
+            (
+                "A repeatable preparation routine",
+                "Use a simple structure to prepare without sounding scripted.",
+                [
+                    (
+                        "Research the role",
+                        "Understand responsibilities, required skills, employer and interview format.",
+                        "fresher-jobs.html",
+                        "planning",
+                    ),
+                    (
+                        "Prepare real examples",
+                        "Describe the situation, your actions and the result; clarify your contribution.",
+                        "resume-guide.html",
+                        "writing",
+                    ),
+                    (
+                        "Ask useful questions",
+                        "Clarify success measures, training, work arrangements, compensation and next steps.",
+                        "application-form.html",
+                        "team",
+                    ),
+                ],
+            ),
         ],
         [
-            ("What if I do not know an answer?", "Be honest, explain how you would approach the problem and avoid claiming experience you do not have."),
-            ("How early should I arrive?", "Follow the employer's instructions and plan enough time for travel and check-in."),
-            ("What should I ask about salary?", "Ask professionally about the compensation range, benefits, work hours and written terms when appropriate."),
+            (
+                "What if I do not know an answer?",
+                "Be honest, explain how you would approach the problem and avoid claiming experience you do not have.",
+            ),
+            (
+                "How early should I arrive?",
+                "Follow the employer's instructions and plan enough time for travel and check-in.",
+            ),
+            (
+                "What should I ask about salary?",
+                "Ask professionally about the compensation range, benefits, work hours and written terms when appropriate.",
+            ),
         ],
     ),
 }
@@ -727,19 +1120,17 @@ def nav_html() -> str:
         ("Apprenticeships", "apprenticeships.html"),
         ("Walk-In Interviews", "walk-in-interviews.html"),
     )
-    items = "".join(
-        f'<a href="{esc(href)}">{esc(label)}</a>' for label, href in links
-    )
+    items = "".join(f'<a href="{esc(href)}">{esc(label)}</a>' for label, href in links)
     return (
         '<nav class="nav wrap" aria-label="Main navigation">'
         '<a class="brand" href="../index.html" aria-label="MedOrbits home">'
         '<span class="brandmark" aria-hidden="true">M</span>'
-        '<span>MedOrbits<small>Education · Admissions · Careers</small></span></a>'
+        "<span>MedOrbits<small>Education · Admissions · Careers</small></span></a>"
         '<button class="menu-toggle" type="button" aria-expanded="false" '
         'aria-controls="primary-nav">Menu</button>'
         f'<div class="navlinks" id="primary-nav">{items}'
         '<a class="btn btn-primary" href="application-form.html">Get career support</a>'
-        '</div></nav>'
+        "</div></nav>"
     )
 
 
@@ -751,11 +1142,11 @@ def render_cards(cards: list[tuple[str, str, str, str]]) -> str:
             f'<img loading="lazy" decoding="async" src="{esc(photo_url(image))}" '
             f'alt="{esc(title)}" width="800" height="500">'
             f'<div class="card-body"><h3>{esc(title)}</h3>'
-            f'<p>{esc(description)}</p>'
+            f"<p>{esc(description)}</p>"
             f'<a class="text-link" href="{esc(href)}">Explore guide</a>'
-            '</div></article>'
+            "</div></article>"
         )
-    return '<div class="cards">' + ''.join(rendered) + '</div>'
+    return '<div class="cards">' + "".join(rendered) + "</div>"
 
 
 def render_form_section() -> str:
@@ -825,7 +1216,7 @@ def render_page(filename: str, data: dict[str, Any]) -> str:
     canonical = f"{SITE_URL}/career/{filename}"
     breadcrumb = title.split("|", 1)[0].strip()
 
-    stats_html = ''.join(
+    stats_html = "".join(
         f'<div class="stat"><strong>{esc(value)}</strong><span>{esc(label)}</span></div>'
         for value, label in data["stats"]
     )
@@ -833,32 +1224,32 @@ def render_page(filename: str, data: dict[str, Any]) -> str:
     sections_html: list[str] = []
     for index, (heading, intro, cards) in enumerate(data["sections"]):
         section_id = (
-            "opportunities"
-            if filename == "index.html" and index == 0
-            else f"section-{index + 1}"
+            "opportunities" if filename == "index.html" and index == 0 else f"section-{index + 1}"
         )
         eyebrow = "EXPLORE" if index == 0 else "YOUR NEXT STEP"
         sections_html.append(
             f'<section class="section" id="{section_id}"><div class="wrap">'
             f'<div class="section-head reveal"><span class="eyebrow">{eyebrow}</span>'
-            f'<h2>{esc(heading)}</h2><p>{esc(intro)}</p></div>'
-            f'{render_cards(cards)}</div></section>'
+            f"<h2>{esc(heading)}</h2><p>{esc(intro)}</p></div>"
+            f"{render_cards(cards)}</div></section>"
         )
 
-    faq_html = ''.join(
-        f'<details class="reveal"><summary>{esc(question)}</summary>'
-        f'<p>{esc(answer)}</p></details>'
+    faq_html = "".join(
+        f'<details class="reveal"><summary>{esc(question)}</summary><p>{esc(answer)}</p></details>'
         for question, answer in data["faqs"]
     )
 
     notes = (
-        ("Be specific", "Match your application to the role and explain your relevant skills clearly."),
+        (
+            "Be specific",
+            "Match your application to the role and explain your relevant skills clearly.",
+        ),
         ("Verify details", "Check employer identity, job terms and official application channels."),
         ("Keep records", "Save the job description, submission date and any reference number."),
     )
-    notes_html = ''.join(
+    notes_html = "".join(
         f'<article class="slide"><span class="eyebrow">CAREER NOTE 0{i + 1}</span>'
-        f'<h3>{esc(heading)}</h3><p>{esc(copy)}</p></article>'
+        f"<h3>{esc(heading)}</h3><p>{esc(copy)}</p></article>"
         for i, (heading, copy) in enumerate(notes)
     )
 
@@ -898,7 +1289,7 @@ def render_page(filename: str, data: dict[str, Any]) -> str:
     </div>
   </div>
 </section>
-{''.join(sections_html)}
+{"".join(sections_html)}
 {form_html}
 <section class="section">
   <div class="wrap split">
@@ -1203,18 +1594,22 @@ def write_report(path: Path, payload: dict[str, Any]) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Generate and validate MedOrbits career pages."
-    )
+    parser = argparse.ArgumentParser(description="Generate and validate MedOrbits career pages.")
     parser.add_argument("--root", type=Path, help="Repository root; auto-detected by default.")
-    parser.add_argument("--force", action="store_true", help="Overwrite existing generated career pages.")
+    parser.add_argument(
+        "--force", action="store_true", help="Overwrite existing generated career pages."
+    )
     parser.add_argument(
         "--force-support-files",
         action="store_true",
         help="Also overwrite generator-owned READMEs and page manifest.",
     )
-    parser.add_argument("--dry-run", action="store_true", help="Preview planned changes without writing.")
-    parser.add_argument("--validate-only", action="store_true", help="Validate existing pages without generating.")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Preview planned changes without writing."
+    )
+    parser.add_argument(
+        "--validate-only", action="store_true", help="Validate existing pages without generating."
+    )
     parser.add_argument(
         "--check-parent-links",
         action="store_true",
@@ -1389,7 +1784,9 @@ def main() -> int:
         for issue in validation_issues:
             print(f"  ERROR: {issue}")
         if not args.check_parent_links:
-            print("Tip: use --check-parent-links to check root-level links such as ../contact.html.")
+            print(
+                "Tip: use --check-parent-links to check root-level links such as ../contact.html."
+            )
 
     if write_errors:
         print("\nWrite errors:")
@@ -1426,7 +1823,9 @@ def main() -> int:
 
     print(f"\nValidation passed for {len(targets)} career pages.")
     print("The enquiry form only prepares an email draft; it does not submit data to a server.")
-    print("Before deployment, verify contact routing, canonical URLs, images and sitemap inclusion.")
+    print(
+        "Before deployment, verify contact routing, canonical URLs, images and sitemap inclusion."
+    )
     print("No files were deleted, committed, pushed or deployed.")
     return 0
 

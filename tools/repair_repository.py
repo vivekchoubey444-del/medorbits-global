@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ===============================================================================
@@ -41,12 +40,9 @@ import argparse
 import ast
 import json
 import os
+from pathlib import Path
 import stat
 import sys
-
-from pathlib import Path
-from typing import Any
-
 
 VERSION = "2.0.0"
 
@@ -112,6 +108,7 @@ MAX_SOURCE_FILE_SIZE = 10 * 1024 * 1024
 # ARGUMENTS
 # =============================================================================
 
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -135,18 +132,14 @@ def parse_args() -> argparse.Namespace:
         "--create-missing",
         action="store_true",
         help=(
-            "Create missing baseline directories and optional "
-            "placeholder files. Requires --fix."
+            "Create missing baseline directories and optional placeholder files. Requires --fix."
         ),
     )
 
     parser.add_argument(
         "--strict",
         action="store_true",
-        help=(
-            "Treat missing required directories and validation warnings "
-            "as errors."
-        ),
+        help=("Treat missing required directories and validation warnings as errors."),
     )
 
     parser.add_argument(
@@ -164,6 +157,7 @@ def parse_args() -> argparse.Namespace:
 # =============================================================================
 # LOGGING AND RESULTS
 # =============================================================================
+
 
 class Report:
     def __init__(self) -> None:
@@ -193,6 +187,7 @@ class Report:
 # REPOSITORY VALIDATION
 # =============================================================================
 
+
 def is_repository_root(root: Path) -> bool:
     """
     Verify basic repository indicators.
@@ -204,14 +199,9 @@ def is_repository_root(root: Path) -> bool:
     git_entry = root / ".git"
     github_directory = root / ".github"
 
-    git_exists = (
-        git_entry.is_file() or git_entry.is_dir()
-    ) and not git_entry.is_symlink()
+    git_exists = (git_entry.is_file() or git_entry.is_dir()) and not git_entry.is_symlink()
 
-    github_exists = (
-        github_directory.is_dir()
-        and not github_directory.is_symlink()
-    )
+    github_exists = github_directory.is_dir() and not github_directory.is_symlink()
 
     return git_exists or github_exists
 
@@ -220,19 +210,14 @@ def validate_root(value: Path) -> Path:
     try:
         root = value.expanduser().resolve(strict=True)
     except (OSError, RuntimeError, ValueError) as exc:
-        raise ValueError(
-            f"Could not resolve repository path: {exc}"
-        ) from exc
+        raise ValueError(f"Could not resolve repository path: {exc}") from exc
 
     if not root.is_dir():
-        raise ValueError(
-            f"Repository path is not a directory: {root}"
-        )
+        raise ValueError(f"Repository path is not a directory: {root}")
 
     if not is_repository_root(root):
         raise ValueError(
-            "Repository root not detected. Expected a .git entry "
-            "or a .github directory."
+            "Repository root not detected. Expected a .git entry or a .github directory."
         )
 
     return root
@@ -243,15 +228,13 @@ def relative_path(root: Path, path: Path) -> str:
 
 
 def is_ignored(relative: Path) -> bool:
-    return any(
-        part in IGNORED_DIRS
-        for part in relative.parts
-    )
+    return any(part in IGNORED_DIRS for part in relative.parts)
 
 
 # =============================================================================
 # FILESYSTEM SAFETY
 # =============================================================================
+
 
 def validate_relative_path(relative: str) -> Path:
     """
@@ -261,17 +244,13 @@ def validate_relative_path(relative: str) -> Path:
     candidate = Path(relative)
 
     if candidate.is_absolute():
-        raise ValueError(
-            f"Absolute paths are not permitted: {relative}"
-        )
+        raise ValueError(f"Absolute paths are not permitted: {relative}")
 
     if not candidate.parts:
         raise ValueError("Empty relative path is not permitted.")
 
     if any(part in {"", ".", ".."} for part in candidate.parts):
-        raise ValueError(
-            f"Unsafe relative path: {relative}"
-        )
+        raise ValueError(f"Unsafe relative path: {relative}")
 
     return candidate
 
@@ -304,9 +283,7 @@ def inspect_path_components(
         except FileNotFoundError:
             continue
         except OSError as exc:
-            raise OSError(
-                f"Cannot inspect path component {current}: {exc}"
-            ) from exc
+            raise OSError(f"Cannot inspect path component {current}: {exc}") from exc
 
         if stat.S_ISLNK(info.st_mode):
             raise ValueError(
@@ -337,6 +314,7 @@ def safe_regular_file(root: Path, path: Path) -> bool:
 # DIRECTORY CREATION
 # =============================================================================
 
+
 def create_directory(
     root: Path,
     relative: str,
@@ -355,44 +333,30 @@ def create_directory(
                 info = current.lstat()
 
                 if stat.S_ISLNK(info.st_mode):
-                    raise ValueError(
-                        f"Refusing symbolic-link directory: {current}"
-                    )
+                    raise ValueError(f"Refusing symbolic-link directory: {current}")
 
                 if not stat.S_ISDIR(info.st_mode):
-                    raise ValueError(
-                        f"Directory path conflicts with an existing file: "
-                        f"{current}"
-                    )
+                    raise ValueError(f"Directory path conflicts with an existing file: {current}")
 
             except FileNotFoundError:
                 try:
                     current.mkdir()
-                    report.repaired(
-                        f"Created directory: "
-                        f"{relative_path(root, current)}"
-                    )
+                    report.repaired(f"Created directory: {relative_path(root, current)}")
                 except FileExistsError:
                     # Another process may have created the directory.
                     info = current.lstat()
 
-                    if (
-                        stat.S_ISLNK(info.st_mode)
-                        or not stat.S_ISDIR(info.st_mode)
-                    ):
-                        raise ValueError(
-                            f"Unsafe directory creation conflict: {current}"
-                        )
+                    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                        raise ValueError(f"Unsafe directory creation conflict: {current}")
 
     except (OSError, ValueError) as exc:
-        report.error(
-            f"Could not create directory {relative}: {exc}"
-        )
+        report.error(f"Could not create directory {relative}: {exc}")
 
 
 # =============================================================================
 # PLACEHOLDER FILE CREATION
 # =============================================================================
+
 
 def create_optional_file(
     root: Path,
@@ -422,19 +386,13 @@ def create_optional_file(
             info = target.lstat()
 
             if stat.S_ISLNK(info.st_mode):
-                raise ValueError(
-                    "Destination is a symbolic link."
-                )
+                raise ValueError("Destination is a symbolic link.")
 
             if stat.S_ISREG(info.st_mode):
-                report.warning(
-                    f"Existing file preserved: {relative}"
-                )
+                report.warning(f"Existing file preserved: {relative}")
                 return
 
-            raise ValueError(
-                "Destination exists but is not a regular file."
-            )
+            raise ValueError("Destination exists but is not a regular file.")
 
         except FileNotFoundError:
             pass
@@ -458,24 +416,19 @@ def create_optional_file(
         ) as handle:
             handle.write(content)
 
-        report.repaired(
-            f"Created placeholder file: {relative}"
-        )
+        report.repaired(f"Created placeholder file: {relative}")
 
     except FileExistsError:
-        report.warning(
-            f"File appeared during creation and was preserved: {relative}"
-        )
+        report.warning(f"File appeared during creation and was preserved: {relative}")
 
     except (OSError, ValueError) as exc:
-        report.error(
-            f"Could not create placeholder {relative}: {exc}"
-        )
+        report.error(f"Could not create placeholder {relative}: {exc}")
 
 
 # =============================================================================
 # JSON VALIDATION
 # =============================================================================
+
 
 def check_json(path: Path) -> str | None:
     try:
@@ -489,9 +442,7 @@ def check_json(path: Path) -> str | None:
             json.load(handle)
 
     except json.JSONDecodeError as exc:
-        return (
-            f"line {exc.lineno}, column {exc.colno}: {exc.msg}"
-        )
+        return f"line {exc.lineno}, column {exc.colno}: {exc.msg}"
 
     except (OSError, UnicodeError, ValueError, RecursionError) as exc:
         return str(exc)
@@ -502,6 +453,7 @@ def check_json(path: Path) -> str | None:
 # =============================================================================
 # PYTHON VALIDATION
 # =============================================================================
+
 
 def check_python(path: Path, root: Path) -> str | None:
     try:
@@ -516,18 +468,12 @@ def check_python(path: Path, root: Path) -> str | None:
         )
 
     except SyntaxError as exc:
-        location = (
-            f"line {exc.lineno}"
-            if exc.lineno is not None
-            else "unknown line"
-        )
+        location = f"line {exc.lineno}" if exc.lineno is not None else "unknown line"
 
         if exc.offset is not None:
             location += f", column {exc.offset}"
 
-        return (
-            f"{location}: {exc.msg or 'invalid Python syntax'}"
-        )
+        return f"{location}: {exc.msg or 'invalid Python syntax'}"
 
     except (OSError, UnicodeError, ValueError, RecursionError) as exc:
         return str(exc)
@@ -538,6 +484,7 @@ def check_python(path: Path, root: Path) -> str | None:
 # =============================================================================
 # SOURCE FILE DISCOVERY
 # =============================================================================
+
 
 def discover_source_files(root: Path):
     """
@@ -600,6 +547,7 @@ def discover_source_files(root: Path):
 # SOURCE SCANNING
 # =============================================================================
 
+
 def scan_sources(
     root: Path,
     report: Report,
@@ -618,31 +566,21 @@ def scan_sources(
                 issue = check_json(path)
 
                 if issue:
-                    report.error(
-                        f"Invalid JSON: {relative}: {issue}"
-                    )
+                    report.error(f"Invalid JSON: {relative}: {issue}")
                 else:
-                    report.pass_check(
-                        f"Valid JSON: {relative}"
-                    )
+                    report.pass_check(f"Valid JSON: {relative}")
 
             elif path.suffix.lower() == ".py":
                 checked_python += 1
                 issue = check_python(path, root)
 
                 if issue:
-                    report.error(
-                        f"Invalid Python: {relative}: {issue}"
-                    )
+                    report.error(f"Invalid Python: {relative}: {issue}")
                 else:
-                    report.pass_check(
-                        f"Valid Python: {relative}"
-                    )
+                    report.pass_check(f"Valid Python: {relative}")
 
     except OSError as exc:
-        report.error(
-            f"Repository scan failed: {exc}"
-        )
+        report.error(f"Repository scan failed: {exc}")
 
     return scanned, checked_json, checked_python
 
@@ -650,6 +588,7 @@ def scan_sources(
 # =============================================================================
 # REQUIRED DIRECTORY CHECKS
 # =============================================================================
+
 
 def check_required_directories(
     root: Path,
@@ -665,9 +604,7 @@ def check_required_directories(
             inspect_path_components(root, candidate)
 
             if target.is_dir():
-                report.pass_check(
-                    f"Required directory exists: {relative}"
-                )
+                report.pass_check(f"Required directory exists: {relative}")
                 continue
 
             if args.fix and args.create_missing:
@@ -682,14 +619,13 @@ def check_required_directories(
                 report.warning(message)
 
         except (OSError, ValueError) as exc:
-            report.error(
-                f"Unsafe required directory {relative}: {exc}"
-            )
+            report.error(f"Unsafe required directory {relative}: {exc}")
 
 
 # =============================================================================
 # FINAL REPORT
 # =============================================================================
+
 
 def print_report(
     root: Path,
@@ -745,10 +681,7 @@ def print_report(
         for item in report.skipped:
             print(f"  [SKIP] {item}")
 
-    effective_errors = (
-        len(report.errors)
-        + (len(report.warnings) if args.strict else 0)
-    )
+    effective_errors = len(report.errors) + (len(report.warnings) if args.strict else 0)
 
     print("\n" + "=" * 44)
 
@@ -761,10 +694,7 @@ def print_report(
     print("No validation errors were detected.")
 
     if report.repairs:
-        print(
-            "Missing baseline items were created without "
-            "overwriting existing files."
-        )
+        print("Missing baseline items were created without overwriting existing files.")
 
     print(
         "This utility does not validate application behavior, "
@@ -777,6 +707,7 @@ def print_report(
 # =============================================================================
 # MAIN
 # =============================================================================
+
 
 def main() -> int:
     args = parse_args()

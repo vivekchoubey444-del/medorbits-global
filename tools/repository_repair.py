@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MEDORBITS - REPOSITORY-WIDE REPAIR ENGINE
@@ -43,22 +42,19 @@ from __future__ import annotations
 
 import argparse
 import ast
-import hashlib
+from datetime import UTC, datetime
+from html.parser import HTMLParser
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import tokenize
-
-from datetime import datetime, timezone
-from html.parser import HTMLParser
-from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
-
 
 VERSION = "2.0.0"
 
@@ -86,16 +82,36 @@ EXCLUDED_DIRS = {
 }
 
 TEXT_EXTENSIONS = {
-    ".py", ".js", ".mjs", ".cjs",
-    ".jsx", ".ts", ".tsx",
-    ".json", ".jsonc",
-    ".html", ".htm",
-    ".css", ".scss", ".sass",
-    ".xml", ".svg", ".yml", ".yaml",
-    ".toml", ".ini", ".cfg",
-    ".md", ".txt", ".sh",
-    ".bash", ".bat", ".ps1", ".sql",
-    ".webmanifest", ".gitignore",
+    ".py",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".json",
+    ".jsonc",
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".sass",
+    ".xml",
+    ".svg",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".ini",
+    ".cfg",
+    ".md",
+    ".txt",
+    ".sh",
+    ".bash",
+    ".bat",
+    ".ps1",
+    ".sql",
+    ".webmanifest",
+    ".gitignore",
     ".env.example",
 }
 
@@ -197,9 +213,7 @@ class RepositoryRepair:
         self.compare_baseline = compare_baseline
 
         self.backup_root = self.root / ".repair-backups"
-        self.timestamp = datetime.now(timezone.utc).strftime(
-            "%Y%m%dT%H%M%S%fZ"
-        )
+        self.timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
 
         self.results: list[dict[str, Any]] = []
         self.scanned = 0
@@ -258,20 +272,15 @@ class RepositoryRepair:
             current = current / component
 
             if current.is_symlink():
-                raise RepairError(
-                    f"Symbolic link is not allowed: {self.relative(current)}"
-                )
+                raise RepairError(f"Symbolic link is not allowed: {self.relative(current)}")
 
             if not current.exists() and not allow_missing:
-                raise RepairError(
-                    f"Path does not exist: {self.relative(current)}"
-                )
+                raise RepairError(f"Path does not exist: {self.relative(current)}")
 
             if index < len(relative.parts) - 1 and current.exists():
                 if not current.is_dir():
                     raise RepairError(
-                        f"Parent component is not a directory: "
-                        f"{self.relative(current)}"
+                        f"Parent component is not a directory: {self.relative(current)}"
                     )
 
         return absolute
@@ -289,8 +298,7 @@ class RepositoryRepair:
             dirs[:] = sorted(
                 name
                 for name in dirs
-                if name not in EXCLUDED_DIRS
-                and not (current / name).is_symlink()
+                if name not in EXCLUDED_DIRS and not (current / name).is_symlink()
             )
 
             for filename in sorted(filenames):
@@ -300,9 +308,7 @@ class RepositoryRepair:
                     self.skipped += 1
                     continue
 
-                if filename in SPECIAL_FILENAMES:
-                    discovered.append(path)
-                elif path.suffix.lower() in TEXT_EXTENSIONS:
+                if filename in SPECIAL_FILENAMES or path.suffix.lower() in TEXT_EXTENSIONS:
                     discovered.append(path)
 
         return sorted(discovered)
@@ -341,11 +347,7 @@ class RepositoryRepair:
             raise RepairError("Backup source is not a regular file.")
 
         relative = path.relative_to(self.root)
-        destination = (
-            self.backup_root
-            / self.timestamp
-            / relative
-        )
+        destination = self.backup_root / self.timestamp / relative
 
         self.safe_path(destination.parent, allow_missing=True)
 
@@ -636,9 +638,7 @@ class RepositoryRepair:
         )
 
         return [
-            match.group(2).strip()
-            for match in pattern.finditer(content)
-            if match.group(2).strip()
+            match.group(2).strip() for match in pattern.finditer(content) if match.group(2).strip()
         ]
 
     def extract_references(
@@ -826,17 +826,14 @@ class RepositoryRepair:
                 "engines",
             ):
                 if field in data and not isinstance(data[field], dict):
-                    raise ValueError(
-                        f"package.json {field} must be an object."
-                    )
+                    raise ValueError(f"package.json {field} must be an object.")
 
             scripts = data.get("scripts", {})
 
             for name, command in scripts.items():
                 if not isinstance(name, str) or not isinstance(command, str):
                     raise ValueError(
-                        "Every package script must have a string name "
-                        "and string command."
+                        "Every package script must have a string name and string command."
                     )
 
             self.log(
@@ -927,9 +924,7 @@ class RepositoryRepair:
 
             entries = data.get("files", [])
 
-            if not isinstance(entries, list) or not all(
-                isinstance(item, str) for item in entries
-            ):
+            if not isinstance(entries, list) or not all(isinstance(item, str) for item in entries):
                 raise ValueError("Invalid baseline file list.")
 
             return set(entries)
@@ -944,14 +939,11 @@ class RepositoryRepair:
             return set()
 
     def write_baseline(self) -> None:
-        entries = [
-            self.relative(path)
-            for path in self.files
-        ]
+        entries = [self.relative(path) for path in self.files]
 
         payload = {
             "version": VERSION,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "files": entries,
         }
 
@@ -975,10 +967,7 @@ class RepositoryRepair:
         if not previous:
             return
 
-        current = {
-            self.relative(path)
-            for path in self.files
-        }
+        current = {self.relative(path) for path in self.files}
 
         for item in sorted(current - previous):
             self.log(
@@ -1028,7 +1017,7 @@ class RepositoryRepair:
         report = {
             "project": "MedOrbits",
             "engine_version": VERSION,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "repository": str(self.root),
             "automatic_repairs": self.fix,
             "dry_run": self.dry_run,
@@ -1078,9 +1067,7 @@ class RepositoryRepair:
                 for item in self.results:
                     message = item["message"].replace("\n", " ")
                     lines.append(
-                        f"- **{item['level']}** "
-                        f"`{item['file']}` "
-                        f"({item['category']}): {message}"
+                        f"- **{item['level']}** `{item['file']}` ({item['category']}): {message}"
                     )
 
             self.write_report_file(
@@ -1185,9 +1172,7 @@ class RepositoryRepair:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="MedOrbits repository scanning and repair engine."
-    )
+    parser = argparse.ArgumentParser(description="MedOrbits repository scanning and repair engine.")
 
     parser.add_argument(
         "--root",
@@ -1250,8 +1235,7 @@ def main() -> int:
             or (root / "package.json").is_file()
         ):
             raise RepairError(
-                "Directory does not look like a repository. "
-                "Expected .git, .github or package.json."
+                "Directory does not look like a repository. Expected .git, .github or package.json."
             )
 
         engine = RepositoryRepair(

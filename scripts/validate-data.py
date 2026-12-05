@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Validate MedOrbits JSON datasets in assets/data.
 
@@ -16,11 +15,11 @@ Exit codes:
 1: Validation failed.
 """
 
+from datetime import date
 import json
+from pathlib import Path
 import re
 import sys
-from datetime import date
-from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = ROOT_DIR / "assets" / "data"
@@ -327,8 +326,7 @@ def validate_references(ids):
                         if reference not in ids[kind]:
                             err(
                                 filename,
-                                f"{field} references unknown "
-                                f"{kind} {reference!r}",
+                                f"{field} references unknown {kind} {reference!r}",
                             )
 
 
@@ -343,10 +341,7 @@ def validate_verification(filename, record):
                 f"verifiedAt/verifiedBy must be set together on {record_id}",
             )
 
-    if (
-        record.get("verificationStatus") == "verified"
-        and not record.get("verifiedAt")
-    ):
+    if record.get("verificationStatus") == "verified" and not record.get("verifiedAt"):
         err(
             filename,
             f"{record_id} is marked verified without verifiedAt",
@@ -372,8 +367,7 @@ def validate_dates(filename, record):
             except ValueError:
                 err(
                     filename,
-                    f"{key} on {record_id} is not a valid calendar date: "
-                    f"{value!r}",
+                    f"{key} on {record_id} is not a valid calendar date: {value!r}",
                 )
         elif "T" not in value:
             warn(
@@ -407,15 +401,10 @@ def validate_amounts(filename, record):
     for field in AMOUNT_FIELDS:
         amount = record.get(field)
 
-        if (
-            isinstance(amount, (int, float))
-            and not isinstance(amount, bool)
-            and amount == 0
-        ):
+        if isinstance(amount, (int, float)) and not isinstance(amount, bool) and amount == 0:
             warn(
                 filename,
-                f"{field}=0 on {record_id} "
-                "(confirm that zero means free, not unknown)",
+                f"{field}=0 on {record_id} (confirm that zero means free, not unknown)",
             )
 
 
@@ -455,11 +444,7 @@ def print_summary():
     for message in errors:
         print(f"ERROR {message}")
 
-    print(
-        f"\n{len(docs)} files loaded, "
-        f"{len(errors)} errors, "
-        f"{len(warnings)} warnings"
-    )
+    print(f"\n{len(docs)} files loaded, {len(errors)} errors, {len(warnings)} warnings")
 
     if errors:
         print("MedOrbits dataset validation FAILED.")
@@ -481,8 +466,7 @@ def main():
     if len(sys.argv) > 1:
         supplied_path = Path(sys.argv[1]).expanduser()
         DATA_DIR = (
-            supplied_path if supplied_path.is_absolute()
-            else Path.cwd() / supplied_path
+            supplied_path if supplied_path.is_absolute() else Path.cwd() / supplied_path
         ).resolve()
 
     if not DATA_DIR.is_dir():

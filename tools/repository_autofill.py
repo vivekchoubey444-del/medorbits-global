@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Repository Auto-Filler
@@ -27,24 +26,19 @@ from __future__ import annotations
 
 import argparse
 import ast
-import csv
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 import hashlib
 import html
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
 import tempfile
-import textwrap
-import time
-import xml.etree.ElementTree as ET
-
-from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
-
+import xml.etree.ElementTree as ET
 
 VERSION = "1.0.0"
 
@@ -86,22 +80,66 @@ EXCLUDED_FILES = {
 }
 
 TEXT_EXTENSIONS = {
-    ".html", ".htm", ".css", ".scss", ".sass", ".less",
-    ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx",
-    ".json", ".jsonc", ".json5", ".map",
-    ".py", ".pyi",
-    ".md", ".markdown", ".mdx", ".txt", ".rst",
-    ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf",
-    ".xml", ".xhtml", ".svg",
-    ".sql", ".sh", ".bash", ".zsh", ".fish",
-    ".bat", ".cmd", ".ps1",
-    ".gitignore", ".gitattributes", ".editorconfig",
-    ".prettierrc", ".eslintrc", ".npmrc",
-    ".properties", ".graphql", ".gql",
-    ".proto", ".tf", ".hcl",
-    ".csv", ".tsv",
-    ".webmanifest", ".robots",
-    ".lock", ".example", ".sample", ".template",
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".json",
+    ".jsonc",
+    ".json5",
+    ".map",
+    ".py",
+    ".pyi",
+    ".md",
+    ".markdown",
+    ".mdx",
+    ".txt",
+    ".rst",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".xml",
+    ".xhtml",
+    ".svg",
+    ".sql",
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".fish",
+    ".bat",
+    ".cmd",
+    ".ps1",
+    ".gitignore",
+    ".gitattributes",
+    ".editorconfig",
+    ".prettierrc",
+    ".eslintrc",
+    ".npmrc",
+    ".properties",
+    ".graphql",
+    ".gql",
+    ".proto",
+    ".tf",
+    ".hcl",
+    ".csv",
+    ".tsv",
+    ".webmanifest",
+    ".robots",
+    ".lock",
+    ".example",
+    ".sample",
+    ".template",
 }
 
 TEXT_FILENAMES = {
@@ -191,11 +229,7 @@ class RepositoryAutoFiller:
         reason: str,
         data: bytes | None = None,
     ) -> None:
-        digest = (
-            hashlib.sha256(data).hexdigest()
-            if data is not None
-            else None
-        )
+        digest = hashlib.sha256(data).hexdigest() if data is not None else None
 
         self.results.append(
             FileResult(
@@ -228,9 +262,7 @@ class RepositoryAutoFiller:
         try:
             candidate.relative_to(self.root)
         except ValueError as exc:
-            raise ValueError(
-                f"Path escapes repository root: {value}"
-            ) from exc
+            raise ValueError(f"Path escapes repository root: {value}") from exc
 
         return candidate
 
@@ -250,8 +282,7 @@ class RepositoryAutoFiller:
         return (
             path.suffix.lower() in TEXT_EXTENSIONS
             or path.name in TEXT_FILENAMES
-            or path.name.startswith(".")
-            and path.suffix.lower() in TEXT_EXTENSIONS
+            or (path.name.startswith(".") and path.suffix.lower() in TEXT_EXTENSIONS)
         )
 
     # ---------------------------------------------------------
@@ -265,9 +296,7 @@ class RepositoryAutoFiller:
             current_path = Path(current)
 
             dirs[:] = sorted(
-                d for d in dirs
-                if d not in EXCLUDED_DIRS
-                and not (current_path / d).is_symlink()
+                d for d in dirs if d not in EXCLUDED_DIRS and not (current_path / d).is_symlink()
             )
 
             for filename in sorted(files):
@@ -460,11 +489,24 @@ class RepositoryAutoFiller:
                 "properties": {},
                 "additionalProperties": True,
             }
-        elif any(word in name for word in (
-            "college", "course", "university", "job", "career",
-            "scholarship", "testimonial", "notification", "news",
-            "hostel", "faq", "service", "exam",
-        )):
+        elif any(
+            word in name
+            for word in (
+                "college",
+                "course",
+                "university",
+                "job",
+                "career",
+                "scholarship",
+                "testimonial",
+                "notification",
+                "news",
+                "hostel",
+                "faq",
+                "service",
+                "exam",
+            )
+        ):
             data = []
         else:
             data = {
@@ -560,7 +602,7 @@ if (typeof document !== "undefined") {{
   --mo-radius: 16px;
 }}
 
-.{path.stem.replace('.', '-')}-root {{
+.{path.stem.replace(".", "-")}-root {{
   color: var(--mo-text);
   background:
     radial-gradient(ellipse at 10% 0%, rgba(81, 26, 49, 0.25), transparent 40%),
@@ -634,7 +676,7 @@ if __name__ == "__main__":
         title = self.title_from_path(path)
 
         if path.name.lower().startswith("readme"):
-            return f"""# MedOrbits
+            return """# MedOrbits
 
 Education, admissions and career guidance platform.
 
@@ -782,9 +824,7 @@ main "$@"
             content = self.markdown_content(path)
         elif suffix in {".yaml", ".yml"}:
             content = self.yaml_content(path)
-        elif suffix in {".xml", ".xhtml"}:
-            content = self.xml_content(path)
-        elif suffix == ".svg":
+        elif suffix in {".xml", ".xhtml"} or suffix == ".svg":
             content = self.xml_content(path)
         elif suffix == ".sql":
             content = self.sql_content(path)
@@ -1017,7 +1057,7 @@ Thumbs.db
         payload = {
             "tool": "MedOrbits Repository Auto-Filler",
             "version": VERSION,
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "repository": str(self.root),
             "dry_run": self.settings.dry_run,
             "summary": {

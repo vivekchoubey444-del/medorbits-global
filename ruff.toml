@@ -152,6 +152,31 @@ ignore = [
     "S101",
 ]
 
+
+# Operator and repository-maintenance tooling (run by developers and CI on
+# trusted repository content; never imported by the web server or fed user input).
+# - S603/S607: git/npm/python invoked with fixed argument lists, shell=False.
+# - S310/S314/S324/S608/S110: URLs come from operator config, XML files are the
+#   repository's own sitemaps, sha1 is used for non-security fingerprints.
+# - PERF/PTH/SIM/RUF/B904: style and micro-optimisation rules for scripts.
+# Application code is not covered by these exceptions.
+"tools/**/*.py" = [
+    "S603", "S607", "S310", "S314", "S324", "S608", "S110",
+    "PERF401", "PTH100", "PTH101", "PTH105", "PTH111", "PTH123",
+    "SIM102", "SIM103", "SIM105", "SIM108", "SIM109", "SIM117",
+    "RUF001", "RUF005", "RUF012", "RUF059", "B904", "B007",
+]
+"scripts/**/*.py" = [
+    "S603", "S607", "S310", "S314", "S324", "S608", "S110",
+    "PERF401", "PTH100", "PTH101", "PTH105", "PTH111", "PTH123",
+    "SIM102", "SIM103", "SIM105", "SIM108", "SIM109", "SIM117",
+    "RUF001", "RUF005", "RUF012", "RUF059", "B904", "B007",
+]
+".github/scripts/**/*.py" = [
+    "S603", "S607", "PERF401", "PTH100", "PTH101", "PTH105", "PTH111",
+    "SIM102", "SIM103", "SIM105", "SIM108", "RUF001", "RUF005", "RUF012", "RUF059", "B904", "PTH123",
+]
+
 # Security checks remain enabled for tests.
 # Add exceptions only when a specific false positive is documented.
 

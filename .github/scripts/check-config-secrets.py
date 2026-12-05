@@ -17,10 +17,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import sys
-from pathlib import Path
 from typing import Any
 
 VERSION = "1.2.1"
@@ -163,9 +163,7 @@ def inspect_json(
                             depth=depth + 1,
                         )
                 elif isinstance(value, list):
-                    inspect_json(
-                        value, current, findings, schema_mode=True, depth=depth + 1
-                    )
+                    inspect_json(value, current, findings, schema_mode=True, depth=depth + 1)
                 continue
 
             if schema_mode and key in SCHEMA_VALUE_KEYS:
@@ -175,9 +173,7 @@ def inspect_json(
                     if isinstance(item, str):
                         inspect_string(item, item_location, findings)
                         if child_sensitive and item.strip() and not is_placeholder(item):
-                            findings.append(
-                                f"{item_location}: populated sensitive schema value"
-                            )
+                            findings.append(f"{item_location}: populated sensitive schema value")
                     elif isinstance(item, (dict, list)):
                         inspect_json(
                             item,
@@ -206,9 +202,7 @@ def inspect_json(
                     and value.strip()
                     and not is_placeholder(value)
                 ):
-                    findings.append(
-                        f"{current}: populated sensitive configuration value"
-                    )
+                    findings.append(f"{current}: populated sensitive configuration value")
 
     elif isinstance(node, list):
         for index, value in enumerate(node):
@@ -222,12 +216,7 @@ def inspect_json(
             )
     elif isinstance(node, str):
         inspect_string(node, location, findings)
-        if (
-            sensitive_context
-            and not schema_mode
-            and node.strip()
-            and not is_placeholder(node)
-        ):
+        if sensitive_context and not schema_mode and node.strip() and not is_placeholder(node):
             findings.append(f"{location}: populated sensitive configuration value")
 
 
@@ -289,17 +278,11 @@ def validate_file(path: Path, max_bytes: int) -> list[str]:
                 f"Invalid JSON at line {exc.lineno}, column {exc.colno}."
             ) from exc
 
-        is_schema = (
-            isinstance(parsed, dict)
-            and (
-                "$schema" in parsed
-                or "$defs" in parsed
-                or "definitions" in parsed
-                or (
-                    "properties" in parsed
-                    and isinstance(parsed.get("properties"), dict)
-                )
-            )
+        is_schema = isinstance(parsed, dict) and (
+            "$schema" in parsed
+            or "$defs" in parsed
+            or "definitions" in parsed
+            or ("properties" in parsed and isinstance(parsed.get("properties"), dict))
         )
 
         findings: list[str] = []
@@ -307,9 +290,7 @@ def validate_file(path: Path, max_bytes: int) -> list[str]:
         return sorted(set(findings))
 
     except RecursionError as exc:
-        raise ValidationError(
-            "JSON nesting exceeds the supported recursion depth."
-        ) from exc
+        raise ValidationError("JSON nesting exceeds the supported recursion depth.") from exc
 
 
 def collect_json_files(paths: list[Path], recursive: bool) -> list[Path]:

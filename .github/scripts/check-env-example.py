@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Environment Example & JSON Configuration Secret Validator
@@ -30,11 +29,10 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import Any
-
 
 VERSION = "1.1.0"
 
@@ -73,9 +71,7 @@ PLACEHOLDER_PATTERN = re.compile(
 KNOWN_SECRET_PATTERNS = [
     (
         "PEM private key",
-        re.compile(
-            r"----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY----"
-        ),
+        re.compile(r"----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY----"),
     ),
     (
         "AWS access key",
@@ -186,12 +182,10 @@ def inspect_schema_value(
     """Inspect actual JSON Schema default and example values."""
 
     if isinstance(value, str):
-
         for reason in inspect_string(value):
             findings.append((location, reason))
 
     elif isinstance(value, list):
-
         for index, item in enumerate(value):
             inspect_schema_value(
                 item,
@@ -200,7 +194,6 @@ def inspect_schema_value(
             )
 
     elif isinstance(value, dict):
-
         for key, item in value.items():
             inspect_schema_value(
                 item,
@@ -217,11 +210,8 @@ def inspect_schema(
     """Inspect JSON Schema without treating property names as secrets."""
 
     if isinstance(node, dict):
-
         for keyword in SCHEMA_VALUE_KEYWORDS:
-
             if keyword in node:
-
                 inspect_schema_value(
                     node[keyword],
                     f"{location}.{keyword}",
@@ -229,14 +219,11 @@ def inspect_schema(
                 )
 
         for keyword, value in node.items():
-
             if keyword in SCHEMA_VALUE_KEYWORDS:
                 continue
 
             if keyword in SCHEMA_CHILD_KEYWORDS:
-
                 if isinstance(value, (dict, list)):
-
                     inspect_schema(
                         value,
                         f"{location}.{keyword}",
@@ -244,19 +231,13 @@ def inspect_schema(
                     )
 
             elif isinstance(value, str):
-
                 # Schema annotations are scanned only for recognizable
                 # credential formats, not for sensitive field names.
                 for reason in inspect_string(value):
-
-                    findings.append(
-                        (f"{location}.{keyword}", reason)
-                    )
+                    findings.append((f"{location}.{keyword}", reason))
 
     elif isinstance(node, list):
-
         for index, item in enumerate(node):
-
             inspect_schema(
                 item,
                 f"{location}[{index}]",
@@ -273,32 +254,21 @@ def inspect_configuration(
     """Inspect ordinary JSON configuration values."""
 
     if isinstance(node, dict):
-
         for key, value in node.items():
-
             current = f"{location}.{key}"
 
-            sensitive = (
-                sensitive_context
-                or bool(SECRET_KEY_PATTERN.search(key))
-            )
+            sensitive = sensitive_context or bool(SECRET_KEY_PATTERN.search(key))
 
             if isinstance(value, str):
-
                 reasons = inspect_string(value)
 
                 if sensitive and not is_placeholder(value):
-
-                    reasons.append(
-                        "Populated sensitive configuration field"
-                    )
+                    reasons.append("Populated sensitive configuration field")
 
                 for reason in sorted(set(reasons)):
-
                     findings.append((current, reason))
 
             else:
-
                 inspect_configuration(
                     value,
                     current,
@@ -307,9 +277,7 @@ def inspect_configuration(
                 )
 
     elif isinstance(node, list):
-
         for index, item in enumerate(node):
-
             inspect_configuration(
                 item,
                 f"{location}[{index}]",
@@ -318,9 +286,7 @@ def inspect_configuration(
             )
 
     elif isinstance(node, str):
-
         for reason in inspect_string(node):
-
             findings.append((location, reason))
 
 
@@ -330,12 +296,8 @@ def is_json_schema(data: Any) -> bool:
     if not isinstance(data, dict):
         return False
 
-    return (
-        "$schema" in data
-        or (
-            data.get("type") == "object"
-            and isinstance(data.get("properties"), dict)
-        )
+    return "$schema" in data or (
+        data.get("type") == "object" and isinstance(data.get("properties"), dict)
     )
 
 
@@ -347,8 +309,7 @@ def clean_env_value(value: str) -> str:
     if not value:
         return ""
 
-    if value.startswith(("\"", "'")):
-
+    if value.startswith(('"', "'")):
         quote = value[0]
 
         if value.endswith(quote) and len(value) >= 2:
@@ -372,7 +333,6 @@ def inspect_env_file(
         content.splitlines(),
         start=1,
     ):
-
         stripped = line.strip()
 
         if not stripped or stripped.startswith("#"):
@@ -393,27 +353,19 @@ def inspect_env_file(
         reasons = inspect_string(value)
 
         if SECRET_KEY_PATTERN.search(key):
-
-            reasons.append(
-                "Populated sensitive environment variable"
-            )
+            reasons.append("Populated sensitive environment variable")
 
         for reason in sorted(set(reasons)):
-
-            findings.append(
-                (f"line {line_number} ({key})", reason)
-            )
+            findings.append((f"line {line_number} ({key})", reason))
 
 
 def validate_file(
     file_path: Path,
     root: Path,
 ) -> tuple[list[tuple[str, str]], str | None]:
-
     """Safely validate a JSON or environment example file."""
 
     try:
-
         if file_path.is_symlink():
             return [], "Symbolic links are not permitted."
 
@@ -439,24 +391,18 @@ def validate_file(
         suffix = file_path.suffix.lower()
         filename = file_path.name.lower()
 
-        is_env_file = (
-            filename.startswith(".env")
-            or suffix == ".env"
-        )
+        is_env_file = filename.startswith(".env") or suffix == ".env"
 
         if is_env_file:
-
             inspect_env_file(
                 content,
                 findings,
             )
 
         elif suffix == ".json":
-
             data = json.loads(content)
 
             if is_json_schema(data):
-
                 inspect_schema(
                     data,
                     "$",
@@ -464,7 +410,6 @@ def validate_file(
                 )
 
             else:
-
                 inspect_configuration(
                     data,
                     "$",
@@ -472,31 +417,20 @@ def validate_file(
                 )
 
         else:
-
-            return [], (
-                "Unsupported file type. "
-                "Supported formats: JSON and .env files."
-            )
+            return [], ("Unsupported file type. Supported formats: JSON and .env files.")
 
         return sorted(set(findings)), None
 
     except FileNotFoundError:
-
         return [], "File does not exist."
 
     except UnicodeDecodeError:
-
         return [], "File is not valid UTF-8."
 
     except json.JSONDecodeError as error:
-
-        return [], (
-            f"Invalid JSON at line {error.lineno}, "
-            f"column {error.colno}."
-        )
+        return [], (f"Invalid JSON at line {error.lineno}, column {error.colno}.")
 
     except (OSError, ValueError) as error:
-
         return [], str(error)
 
 
@@ -504,10 +438,7 @@ def main() -> int:
     global MAX_FILE_SIZE
 
     parser = argparse.ArgumentParser(
-        description=(
-            "MedOrbits environment example and "
-            "JSON configuration secret validator."
-        )
+        description=("MedOrbits environment example and JSON configuration secret validator.")
     )
 
     parser.add_argument(
@@ -533,7 +464,6 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.max_file_size <= 0:
-
         print(
             "ERROR: Maximum file size must be positive.",
             file=sys.stderr,
@@ -556,39 +486,26 @@ def main() -> int:
     print("=" * 65)
 
     for file_path in files:
-
         findings, error = validate_file(
             file_path,
             root,
         )
 
         if error:
-
             errors += 1
 
-            print(
-                f"ERROR: {file_path}: {error}"
-            )
+            print(f"ERROR: {file_path}: {error}")
 
             continue
 
         if findings:
-
             failures += len(findings)
 
             for location, reason in findings:
-
-                print(
-                    f"FAIL: {file_path}: "
-                    f"{location}: {reason}"
-                )
+                print(f"FAIL: {file_path}: {location}: {reason}")
 
         else:
-
-            print(
-                f"PASS: {file_path}: "
-                "no embedded secrets detected"
-            )
+            print(f"PASS: {file_path}: no embedded secrets detected")
 
     print("=" * 65)
     print(f"Potential findings: {failures}")

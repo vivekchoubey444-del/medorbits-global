@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits -- Folder Index Design Enforcement
@@ -35,19 +34,31 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import json
+from pathlib import Path
 import re
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
-
 EXCLUDED_DIRS = {
-    ".git", ".github", ".next", ".nuxt", ".cache",
-    "node_modules", "vendor", "dist", "build",
-    "coverage", "__pycache__", ".venv", "venv",
-    "templates", "template", "partials", "includes",
+    ".git",
+    ".github",
+    ".next",
+    ".nuxt",
+    ".cache",
+    "node_modules",
+    "vendor",
+    "dist",
+    "build",
+    "coverage",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "templates",
+    "template",
+    "partials",
+    "includes",
 }
 
 EXCLUDED_FILES = {
@@ -304,15 +315,16 @@ def inspect_page(path: Path) -> dict[str, Any]:
         "has_responsive_css": "@media" in lower,
         "external_images": len(re.findall(r"<img\b[^>]*\bsrc\s*=\s*[\"']https?://", source, re.I)),
         "inline_scripts": len(re.findall(r"<script\b", source, re.I)),
-        "stylesheet_links": len(re.findall(r"<link\b[^>]*\brel\s*=\s*[\"']stylesheet", source, re.I)),
-        "duplicate_ids": sorted({
-            item for item in re.findall(
-                r'\bid\s*=\s*["\']([^"\']+)["\']', source, re.I
-            )
-            if len(re.findall(
-                rf'\bid\s*=\s*["\']{re.escape(item)}["\']', source, re.I
-            )) > 1
-        }),
+        "stylesheet_links": len(
+            re.findall(r"<link\b[^>]*\brel\s*=\s*[\"']stylesheet", source, re.I)
+        ),
+        "duplicate_ids": sorted(
+            {
+                item
+                for item in re.findall(r'\bid\s*=\s*["\']([^"\']+)["\']', source, re.I)
+                if len(re.findall(rf'\bid\s*=\s*["\']{re.escape(item)}["\']', source, re.I)) > 1
+            }
+        ),
     }
 
 
@@ -327,9 +339,7 @@ def create_instruction_file(root: Path, dry_run: bool) -> Path:
         "Apply this directive when creating, editing, reviewing or generating "
         "HTML pages in this repository.\n\n"
         "## Mandatory instruction for implementation agents\n\n"
-        "```text\n"
-        + DESIGN_INSTRUCTION
-        + "\n```\n",
+        "```text\n" + DESIGN_INSTRUCTION + "\n```\n",
         encoding="utf-8",
     )
     return destination
@@ -355,8 +365,11 @@ def audit_repository(root: Path, strict: bool, dry_run: bool) -> dict[str, Any]:
             item["reference_features"] = {
                 key: reference_info[key]
                 for key in (
-                    "has_header", "has_footer", "has_main",
-                    "has_responsive_css", "has_reduced_motion",
+                    "has_header",
+                    "has_footer",
+                    "has_main",
+                    "has_responsive_css",
+                    "has_reduced_motion",
                 )
             }
 
@@ -371,12 +384,12 @@ def audit_repository(root: Path, strict: bool, dry_run: bool) -> dict[str, Any]:
 
             if strict:
                 for feature in (
-                    "has_header", "has_footer", "has_responsive_css",
+                    "has_header",
+                    "has_footer",
+                    "has_responsive_css",
                 ):
                     if reference_info[feature] and not target_info[feature]:
-                        item["warnings"].append(
-                            f"Reference has {feature}; target does not"
-                        )
+                        item["warnings"].append(f"Reference has {feature}; target does not")
         else:
             item["warnings"].append(
                 "No folder or ancestor index.html found. Approve a reference "
@@ -387,18 +400,14 @@ def audit_repository(root: Path, strict: bool, dry_run: bool) -> dict[str, Any]:
 
     report = {
         "project": "MedOrbits",
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "root": str(root),
         "mode": "dry-run" if dry_run else "audit",
         "strict": strict,
         "directive": DESIGN_INSTRUCTION,
         "pages_scanned": len(results),
-        "pages_with_reference": sum(
-            item["reference"] is not None for item in results
-        ),
-        "pages_blocked": sum(
-            item["reference"] is None for item in results
-        ),
+        "pages_with_reference": sum(item["reference"] is not None for item in results),
+        "pages_blocked": sum(item["reference"] is None for item in results),
         "pages_with_warnings": sum(bool(item["warnings"]) for item in results),
         "results": results,
     }

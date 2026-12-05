@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Repository-Wide Page Design Synchronizer
@@ -41,16 +40,15 @@ Examples:
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 import hashlib
 import json
 import os
+from pathlib import Path
 import stat
 import sys
 import tempfile
-
-from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit, urlunsplit
 
@@ -259,8 +257,9 @@ class PageResult:
 # General helpers
 # =============================================================================
 
+
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def sha256(data: bytes) -> str:
@@ -379,9 +378,7 @@ def resolve_repo_input(
     candidate = lexical_absolute(supplied, root)
 
     if not safe_path(candidate, root, allow_missing=not must_exist):
-        raise ValueError(
-            f"Path is outside the repository or contains a symlink: {supplied}"
-        )
+        raise ValueError(f"Path is outside the repository or contains a symlink: {supplied}")
 
     if must_exist and not candidate.exists():
         raise FileNotFoundError(f"Path does not exist: {supplied}")
@@ -392,6 +389,7 @@ def resolve_repo_input(
 # =============================================================================
 # Discovery
 # =============================================================================
+
 
 def discover_html(
     root: Path,
@@ -471,6 +469,7 @@ def discover_html(
 # =============================================================================
 # Asset resolution
 # =============================================================================
+
 
 def local_candidate(
     raw_path: str,
@@ -556,9 +555,7 @@ def read_reference_pages(
     reference_dir: Path,
 ) -> tuple[list[AssetReference], list[dict[str, str]]]:
     if not reference_dir.is_dir():
-        raise FileNotFoundError(
-            f"Reference directory does not exist: {reference_dir}"
-        )
+        raise FileNotFoundError(f"Reference directory does not exist: {reference_dir}")
 
     if not safe_path(reference_dir, root, allow_missing=False):
         raise RuntimeError("Reference directory contains an unsafe path.")
@@ -608,11 +605,13 @@ def read_reference_pages(
             data = read_regular_file(page, MAX_HTML_SIZE)
             raw = data.decode("utf-8-sig")
         except (OSError, UnicodeError) as exc:
-            diagnostics.append({
-                "page": relative(root, page),
-                "severity": "error",
-                "message": f"Cannot read reference HTML: {exc}",
-            })
+            diagnostics.append(
+                {
+                    "page": relative(root, page),
+                    "severity": "error",
+                    "message": f"Cannot read reference HTML: {exc}",
+                }
+            )
             continue
 
         soup = BeautifulSoup(raw, "html.parser")
@@ -700,11 +699,13 @@ def read_reference_pages(
         unique.append(ref)
 
     if not unique:
-        diagnostics.append({
-            "page": relative(root, reference_dir),
-            "severity": "warning",
-            "message": "No eligible CSS or JavaScript references were found.",
-        })
+        diagnostics.append(
+            {
+                "page": relative(root, reference_dir),
+                "severity": "warning",
+                "message": "No eligible CSS or JavaScript references were found.",
+            }
+        )
 
     return unique, diagnostics
 
@@ -712,6 +713,7 @@ def read_reference_pages(
 # =============================================================================
 # HTML synchronization
 # =============================================================================
+
 
 def ensure_html_structure(soup: BeautifulSoup) -> tuple[Tag, Tag]:
     html = soup.find("html")
@@ -764,13 +766,15 @@ def local_url_for_target(
 
     parsed = urlsplit(ref.source_url)
 
-    return urlunsplit((
-        "",
-        "",
-        relative_url,
-        parsed.query,
-        parsed.fragment,
-    ))
+    return urlunsplit(
+        (
+            "",
+            "",
+            relative_url,
+            parsed.query,
+            parsed.fragment,
+        )
+    )
 
 
 def same_asset_url(
@@ -785,23 +789,14 @@ def same_asset_url(
     actual = urlsplit(actual_url)
     expected = urlsplit(expected_url)
 
-    if (
-        actual.scheme
-        or actual.netloc
-        or expected.scheme
-        or expected.netloc
-    ):
+    if actual.scheme or actual.netloc or expected.scheme or expected.netloc:
         return actual_url == expected_url
 
     if not actual.path or not expected.path:
         return False
 
-    actual_path = lexical_absolute(
-        target.parent / unquote(actual.path)
-    )
-    expected_path = lexical_absolute(
-        target.parent / unquote(expected.path)
-    )
+    actual_path = lexical_absolute(target.parent / unquote(actual.path))
+    expected_path = lexical_absolute(target.parent / unquote(expected.path))
 
     if not is_within(actual_path, root):
         return False
@@ -825,14 +820,8 @@ def same_asset_url(
 def remove_managed_tags(soup: BeautifulSoup, kind: str) -> int:
     removed = 0
 
-    for tag in list(
-        soup.find_all(attrs={MANAGED_ATTRIBUTE: MANAGED_VALUE})
-    ):
-        if kind == "css" and tag.name == "link":
-            tag.extract()
-            removed += 1
-
-        elif kind == "js" and tag.name == "script":
+    for tag in list(soup.find_all(attrs={MANAGED_ATTRIBUTE: MANAGED_VALUE})):
+        if (kind == "css" and tag.name == "link") or (kind == "js" and tag.name == "script"):
             tag.extract()
             removed += 1
 
@@ -845,9 +834,7 @@ def is_stylesheet(tag: Tag) -> bool:
     if isinstance(rel, str):
         rel = rel.split()
 
-    return "stylesheet" in {
-        str(value).lower() for value in rel
-    }
+    return "stylesheet" in {str(value).lower() for value in rel}
 
 
 def inject_references(
@@ -966,6 +953,7 @@ def inject_references(
 # Asset validation
 # =============================================================================
 
+
 def validate_local_assets(
     refs: list[AssetReference],
     root: Path,
@@ -1007,6 +995,7 @@ def validate_local_assets(
 # Safe filesystem writes
 # =============================================================================
 
+
 def create_parent_directories(path: Path, root: Path) -> None:
     if not safe_path(path.parent, root, allow_missing=True):
         raise OSError("Destination parent contains an unsafe path.")
@@ -1031,9 +1020,7 @@ def write_atomic(
     destination is not replaced.
     """
     if not safe_path(path, root, allow_missing=True):
-        raise OSError(
-            "Destination is outside the repository or contains a symlink."
-        )
+        raise OSError("Destination is outside the repository or contains a symlink.")
 
     create_parent_directories(path, root)
 
@@ -1061,9 +1048,7 @@ def write_atomic(
 
         if overwrite:
             if not safe_path(path, root, allow_missing=True):
-                raise OSError(
-                    "Destination became unsafe before replacement."
-                )
+                raise OSError("Destination became unsafe before replacement.")
 
             os.replace(temporary, path)
 
@@ -1092,17 +1077,11 @@ def backup_file(
     create_parent_directories(destination, root)
 
     if destination.exists() or destination.is_symlink():
-        timestamp = datetime.now(timezone.utc).strftime(
-            "%Y%m%dT%H%M%S%fZ"
-        )
-        destination = destination.with_name(
-            destination.name + f".{timestamp}.bak"
-        )
+        timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        destination = destination.with_name(destination.name + f".{timestamp}.bak")
 
     if destination.exists() or destination.is_symlink():
-        raise FileExistsError(
-            f"Backup destination already exists: {destination}"
-        )
+        raise FileExistsError(f"Backup destination already exists: {destination}")
 
     source_data = read_regular_file(path, MAX_HTML_SIZE)
 
@@ -1119,6 +1098,7 @@ def backup_file(
 # =============================================================================
 # Page processing
 # =============================================================================
+
 
 def sync_page(
     path: Path,
@@ -1160,9 +1140,7 @@ def sync_page(
 
     except Exception as exc:
         result.status = "failed"
-        result.reason = (
-            f"HTML processing failed: {type(exc).__name__}: {exc}"
-        )
+        result.reason = f"HTML processing failed: {type(exc).__name__}: {exc}"
         return result
 
     result.references_added = added
@@ -1188,9 +1166,7 @@ def sync_page(
         current_bytes = read_regular_file(path, MAX_HTML_SIZE)
 
         if sha256(current_bytes) != result.before_sha256:
-            raise RuntimeError(
-                "Page changed during synchronization; refusing replacement."
-            )
+            raise RuntimeError("Page changed during synchronization; refusing replacement.")
 
         original_mode = path.stat().st_mode
 
@@ -1213,9 +1189,7 @@ def sync_page(
 
     except Exception as exc:
         result.status = "failed"
-        result.reason = (
-            f"Could not save page: {type(exc).__name__}: {exc}"
-        )
+        result.reason = f"Could not save page: {type(exc).__name__}: {exc}"
 
     return result
 
@@ -1223,6 +1197,7 @@ def sync_page(
 # =============================================================================
 # Optional scaffold creation
 # =============================================================================
+
 
 def create_scaffold_assets(
     root: Path,
@@ -1239,27 +1214,33 @@ def create_scaffold_assets(
         path = root / relative_path
 
         if not safe_path(path, root, allow_missing=True):
-            outcomes.append({
-                "path": relative_path.as_posix(),
-                "status": "rejected",
-                "reason": "Destination contains an unsafe path.",
-            })
+            outcomes.append(
+                {
+                    "path": relative_path.as_posix(),
+                    "status": "rejected",
+                    "reason": "Destination contains an unsafe path.",
+                }
+            )
             continue
 
         if path.exists() or path.is_symlink():
-            outcomes.append({
-                "path": relative_path.as_posix(),
-                "status": "existing",
-                "reason": "Existing file preserved.",
-            })
+            outcomes.append(
+                {
+                    "path": relative_path.as_posix(),
+                    "status": "existing",
+                    "reason": "Existing file preserved.",
+                }
+            )
             continue
 
         if not apply:
-            outcomes.append({
-                "path": relative_path.as_posix(),
-                "status": "planned",
-                "reason": "Would create optional scaffold file.",
-            })
+            outcomes.append(
+                {
+                    "path": relative_path.as_posix(),
+                    "status": "planned",
+                    "reason": "Would create optional scaffold file.",
+                }
+            )
             continue
 
         try:
@@ -1271,25 +1252,31 @@ def create_scaffold_assets(
                 overwrite=False,
             )
 
-            outcomes.append({
-                "path": relative_path.as_posix(),
-                "status": "created",
-                "reason": "Scaffold file created.",
-            })
+            outcomes.append(
+                {
+                    "path": relative_path.as_posix(),
+                    "status": "created",
+                    "reason": "Scaffold file created.",
+                }
+            )
 
         except FileExistsError:
-            outcomes.append({
-                "path": relative_path.as_posix(),
-                "status": "existing",
-                "reason": "File appeared during creation; preserved.",
-            })
+            outcomes.append(
+                {
+                    "path": relative_path.as_posix(),
+                    "status": "existing",
+                    "reason": "File appeared during creation; preserved.",
+                }
+            )
 
         except OSError as exc:
-            outcomes.append({
-                "path": relative_path.as_posix(),
-                "status": "failed",
-                "reason": str(exc),
-            })
+            outcomes.append(
+                {
+                    "path": relative_path.as_posix(),
+                    "status": "failed",
+                    "reason": str(exc),
+                }
+            )
 
     return outcomes
 
@@ -1297,6 +1284,7 @@ def create_scaffold_assets(
 # =============================================================================
 # Report handling
 # =============================================================================
+
 
 def validate_report_destination(
     report_path: Path,
@@ -1341,7 +1329,8 @@ def save_report(
             report,
             indent=2,
             ensure_ascii=False,
-        ) + "\n"
+        )
+        + "\n"
     ).encode("utf-8")
 
     if len(data) > MAX_REPORT_SIZE:
@@ -1360,6 +1349,7 @@ def save_report(
 # CLI
 # =============================================================================
 
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
@@ -1371,7 +1361,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "—root",
         type=Path,
-        default=Path("."),
+        default=Path(),
         help="Repository root.",
     )
 
@@ -1521,19 +1511,13 @@ def main() -> int:
     print(f"Missing local reference assets: {len(missing_assets)}")
 
     if args.replace_assets:
-        print(
-            "Managed replacement enabled: only synchronizer-managed "
-            "references can be removed."
-        )
+        print("Managed replacement enabled: only synchronizer-managed references can be removed.")
 
     for item in missing_assets:
         print(f"WARNING: Missing local asset: {item}")
 
     for item in diagnostics:
-        print(
-            f"{item['severity'].upper()}: "
-            f"{item['page']}: {item['message']}"
-        )
+        print(f"{item['severity'].upper()}: {item['page']}: {item['message']}")
 
     print()
 
@@ -1553,16 +1537,10 @@ def main() -> int:
 
         results.append(result)
 
-        print(
-            f"[{index}/{len(pages)}] "
-            f"{result.status.upper():9} {result.path}"
-        )
+        print(f"[{index}/{len(pages)}] {result.status.upper():9} {result.path}")
 
         if result.references_added or result.references_removed:
-            print(
-                f"    Added: {result.references_added}; "
-                f"removed: {result.references_removed}"
-            )
+            print(f"    Added: {result.references_added}; removed: {result.references_removed}")
 
         if result.reason:
             print(f"    {result.reason}")
@@ -1570,17 +1548,10 @@ def main() -> int:
         if result.backup:
             print(f"    Backup: {result.backup}")
 
-    scaffold_results = (
-        create_scaffold_assets(root, args.apply)
-        if args.create_scaffold
-        else []
-    )
+    scaffold_results = create_scaffold_assets(root, args.apply) if args.create_scaffold else []
 
     for item in scaffold_results:
-        print(
-            f"[{item['status'].upper()}] "
-            f"{item['path']}: {item['reason']}"
-        )
+        print(f"[{item['status'].upper()}] {item['path']}: {item['reason']}")
 
     summary = {
         "target_pages": len(pages),
@@ -1592,8 +1563,7 @@ def main() -> int:
         "missing_assets": len(missing_assets),
         "diagnostics": len(diagnostics),
         "scaffold_failures": sum(
-            item["status"] in {"failed", "rejected"}
-            for item in scaffold_results
+            item["status"] in {"failed", "rejected"} for item in scaffold_results
         ),
     }
 
@@ -1638,10 +1608,7 @@ def main() -> int:
             )
 
     else:
-        print(
-            "\nDry run completed. HTML pages and scaffold files "
-            "were not written."
-        )
+        print("\nDry run completed. HTML pages and scaffold files were not written.")
         print(f"Planned audit report: {report_path}")
         print("Use —apply to write changes and persist the report.")
 
@@ -1651,25 +1618,11 @@ def main() -> int:
     for key, value in summary.items():
         print(f"{key.replace('_', ' ').title():22}: {value}")
 
-    failures = (
-        summary["failed"]
-        + summary["scaffold_failures"]
-        + (1 if report_save_error else 0)
-    )
+    failures = summary["failed"] + summary["scaffold_failures"] + (1 if report_save_error else 0)
 
-    strict_failure = (
-        args.strict
-        and (
-            bool(missing_assets)
-            or bool(diagnostics)
-            or failures > 0
-        )
-    )
+    strict_failure = args.strict and (bool(missing_assets) or bool(diagnostics) or failures > 0)
 
-    missing_failure = (
-        args.strict_missing_assets
-        and bool(missing_assets)
-    )
+    missing_failure = args.strict_missing_assets and bool(missing_assets)
 
     if failures or strict_failure or missing_failure:
         return 1

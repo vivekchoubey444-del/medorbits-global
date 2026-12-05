@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MEDORBITS -- Pre-Deployment Validation
@@ -32,18 +31,16 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import time
-
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
-
 
 APP_NAME = "MEDORBITS"
 ROOT = Path(__file__).resolve().parent.parent
@@ -120,7 +117,7 @@ class PreDeployValidator:
             "name": name,
             "status": status,
             "message": message,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
 
         if details:
@@ -152,11 +149,7 @@ class PreDeployValidator:
                 check=False,
             )
 
-            output = (
-                result.stdout.strip()
-                + "\n"
-                + result.stderr.strip()
-            ).strip()
+            output = (result.stdout.strip() + "\n" + result.stderr.strip()).strip()
 
             return result.returncode == 0, output[-5000:]
 
@@ -198,9 +191,7 @@ class PreDeployValidator:
             )
 
         missing_recommended = [
-            filename
-            for filename in RECOMMENDED_FILES
-            if not (ROOT / filename).is_file()
+            filename for filename in RECOMMENDED_FILES if not (ROOT / filename).is_file()
         ]
 
         if missing_recommended:
@@ -224,9 +215,7 @@ class PreDeployValidator:
             return None
 
         try:
-            package = json.loads(
-                package_file.read_text(encoding="utf-8")
-            )
+            package = json.loads(package_file.read_text(encoding="utf-8"))
 
             if not isinstance(package, dict):
                 raise ValueError("package.json must contain a JSON object.")
@@ -268,11 +257,7 @@ class PreDeployValidator:
 
         required_scripts = ["start"]
 
-        missing_scripts = [
-            script
-            for script in required_scripts
-            if not scripts.get(script)
-        ]
+        missing_scripts = [script for script in required_scripts if not scripts.get(script)]
 
         if missing_scripts:
             self.add(
@@ -421,8 +406,7 @@ class PreDeployValidator:
         self.add(
             "Dependency installation",
             "PASS" if success else "FAIL",
-            "npm ci completed successfully."
-            if success else "npm ci failed.",
+            "npm ci completed successfully." if success else "npm ci failed.",
             {"output": output},
         )
 
@@ -447,11 +431,7 @@ class PreDeployValidator:
                 )
             )
 
-            missing = [
-                name
-                for name in REQUIRED_ENV_VARS
-                if name not in declared
-            ]
+            missing = [name for name in REQUIRED_ENV_VARS if name not in declared]
 
             if missing:
                 self.add(
@@ -476,11 +456,7 @@ class PreDeployValidator:
 
         # Do not require production secrets on a developer's local machine
         # or in a generic CI validation job.
-        missing_runtime = [
-            name
-            for name in REQUIRED_ENV_VARS
-            if not os.getenv(name)
-        ]
+        missing_runtime = [name for name in REQUIRED_ENV_VARS if not os.getenv(name)]
 
         if missing_runtime:
             self.add(
@@ -511,10 +487,12 @@ class PreDeployValidator:
             try:
                 json.loads(path.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, OSError) as error:
-                invalid.append({
-                    "file": str(path.relative_to(ROOT)),
-                    "error": str(error),
-                })
+                invalid.append(
+                    {
+                        "file": str(path.relative_to(ROOT)),
+                        "error": str(error),
+                    }
+                )
 
         if invalid:
             self.add(
@@ -567,10 +545,12 @@ class PreDeployValidator:
             )
 
             if not success:
-                failures.append({
-                    "file": str(path.relative_to(ROOT)),
-                    "error": output,
-                })
+                failures.append(
+                    {
+                        "file": str(path.relative_to(ROOT)),
+                        "error": output,
+                    }
+                )
 
         if failures:
             self.add(
@@ -614,10 +594,12 @@ class PreDeployValidator:
                     "exec",
                 )
             except (SyntaxError, UnicodeDecodeError, OSError) as error:
-                failures.append({
-                    "file": str(path.relative_to(ROOT)),
-                    "error": str(error),
-                })
+                failures.append(
+                    {
+                        "file": str(path.relative_to(ROOT)),
+                        "error": str(error),
+                    }
+                )
 
         if failures:
             self.add(
@@ -693,7 +675,13 @@ class PreDeployValidator:
                     continue
 
                 if path.suffix.lower() not in {
-                    ".js", ".cjs", ".mjs", ".py", ".json", ".yml", ".yaml"
+                    ".js",
+                    ".cjs",
+                    ".mjs",
+                    ".py",
+                    ".json",
+                    ".yml",
+                    ".yaml",
                 }:
                     continue
 
@@ -710,9 +698,7 @@ class PreDeployValidator:
 
                 for pattern in SENSITIVE_PATTERNS:
                     if pattern.search(content):
-                        exposed.append(
-                            str(path.relative_to(ROOT))
-                        )
+                        exposed.append(str(path.relative_to(ROOT)))
                         break
 
         if exposed:
@@ -796,9 +782,7 @@ class PreDeployValidator:
             )
             return
 
-        success, branch = self.run_command(
-            ["git", "branch", "--show-current"]
-        )
+        success, branch = self.run_command(["git", "branch", "--show-current"])
 
         if success:
             self.add(
@@ -813,9 +797,7 @@ class PreDeployValidator:
                 "Could not determine the current Git branch.",
             )
 
-        success, commit = self.run_command(
-            ["git", "rev-parse", "HEAD"]
-        )
+        success, commit = self.run_command(["git", "rev-parse", "HEAD"])
 
         if success:
             self.add(
@@ -830,9 +812,7 @@ class PreDeployValidator:
                 "Could not determine the current commit.",
             )
 
-        success, changes = self.run_command(
-            ["git", "status", "--porcelain"]
-        )
+        success, changes = self.run_command(["git", "status", "--porcelain"])
 
         if success:
             if changes:
@@ -892,17 +872,14 @@ class PreDeployValidator:
                 env=environment,
             )
 
-            output = (
-                result.stdout.strip()
-                + "\n"
-                + result.stderr.strip()
-            ).strip()
+            output = (result.stdout.strip() + "\n" + result.stderr.strip()).strip()
 
             self.add(
                 "Automated tests",
                 "PASS" if result.returncode == 0 else "FAIL",
                 "Test suite completed successfully."
-                if result.returncode == 0 else "Test suite failed.",
+                if result.returncode == 0
+                else "Test suite failed.",
                 {"output": output[-5000:]},
             )
 
@@ -934,9 +911,9 @@ class PreDeployValidator:
             "project_root": str(ROOT),
             "started_at": datetime.fromtimestamp(
                 self.started_at,
-                timezone.utc,
+                UTC,
             ).isoformat(),
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
             "duration_seconds": round(
                 time.time() - self.started_at,
                 3,
@@ -948,11 +925,7 @@ class PreDeployValidator:
                 "warnings": warnings,
                 "skipped": skipped,
             },
-            "overall_status": (
-                "FAILED"
-                if failed or blocking_warnings
-                else "SUCCESS"
-            ),
+            "overall_status": ("FAILED" if failed or blocking_warnings else "SUCCESS"),
             "strict_mode": self.strict,
             "results": self.results,
         }
@@ -982,9 +955,7 @@ class PreDeployValidator:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="MEDORBITS pre-deployment validation."
-    )
+    parser = argparse.ArgumentParser(description="MEDORBITS pre-deployment validation.")
 
     parser.add_argument(
         "--strict",

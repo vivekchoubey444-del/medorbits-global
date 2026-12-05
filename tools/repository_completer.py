@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ===============================================================================
@@ -49,24 +48,21 @@ from __future__ import annotations
 
 import argparse
 import ast
-import csv
 import datetime as dt
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
-
-from html.parser import HTMLParser
-from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
-
+import xml.etree.ElementTree as ET
 
 VERSION = "2.0.0"
 
@@ -132,17 +128,42 @@ IGNORED_SUFFIXES = {
 }
 
 TEXT_SUFFIXES = {
-    ".py", ".pyi",
-    ".js", ".mjs", ".cjs", ".jsx",
-    ".ts", ".tsx",
-    ".html", ".htm",
-    ".css", ".scss", ".sass", ".less",
-    ".json", ".toml", ".yaml", ".yml",
-    ".xml", ".svg",
-    ".md", ".rst", ".txt",
-    ".sh", ".bash", ".ps1", ".bat", ".cmd",
-    ".sql", ".ini", ".cfg", ".conf",
-    ".sample", ".properties", ".graphql", ".proto",
+    ".py",
+    ".pyi",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".json",
+    ".toml",
+    ".yaml",
+    ".yml",
+    ".xml",
+    ".svg",
+    ".md",
+    ".rst",
+    ".txt",
+    ".sh",
+    ".bash",
+    ".ps1",
+    ".bat",
+    ".cmd",
+    ".sql",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".sample",
+    ".properties",
+    ".graphql",
+    ".proto",
 }
 
 SPECIAL_TEXT_FILES = {
@@ -247,8 +268,8 @@ before deploying changes.
 # REPORT MODEL
 # =============================================================================
 
-class AuditReport:
 
+class AuditReport:
     def __init__(self, root: Path, mode: str) -> None:
         self.data: dict[str, Any] = {
             "tool": "MedOrbits Repository Completer",
@@ -269,7 +290,7 @@ class AuditReport:
 
     @staticmethod
     def now() -> str:
-        return dt.datetime.now(dt.timezone.utc).isoformat()
+        return dt.datetime.now(dt.UTC).isoformat()
 
     def finish(self) -> None:
         self.data["finished_at"] = self.now()
@@ -278,6 +299,7 @@ class AuditReport:
 # =============================================================================
 # FILESYSTEM SAFETY
 # =============================================================================
+
 
 def reject_symlink(path: Path) -> None:
     try:
@@ -308,9 +330,7 @@ def verify_directory_path(root: Path, directory: Path) -> None:
     try:
         relative = directory.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            f"Directory is outside repository: {directory}"
-        ) from exc
+        raise ValueError(f"Directory is outside repository: {directory}") from exc
 
     current = root
 
@@ -323,14 +343,10 @@ def verify_directory_path(root: Path, directory: Path) -> None:
             continue
 
         if stat.S_ISLNK(metadata.st_mode):
-            raise ValueError(
-                f"Symbolic-link directory component rejected: {current}"
-            )
+            raise ValueError(f"Symbolic-link directory component rejected: {current}")
 
         if not stat.S_ISDIR(metadata.st_mode):
-            raise ValueError(
-                f"Directory component is not a directory: {current}"
-            )
+            raise ValueError(f"Directory component is not a directory: {current}")
 
 
 def resolve_root(value: str) -> Path:
@@ -349,6 +365,7 @@ def relative_path(path: Path, root: Path) -> str:
 # =============================================================================
 # FILE CLASSIFICATION
 # =============================================================================
+
 
 def is_ignored(path: Path, root: Path) -> bool:
     try:
@@ -432,14 +449,13 @@ def classify_file(path: Path, root: Path) -> str:
 # FILE READING AND HASHING
 # =============================================================================
 
+
 def read_text(path: Path) -> str:
     if not verify_regular_file(path):
         raise ValueError(f"Not a regular file: {path}")
 
     if path.stat().st_size > MAX_FILE_BYTES:
-        raise ValueError(
-            f"File exceeds {MAX_FILE_BYTES} byte scan limit."
-        )
+        raise ValueError(f"File exceeds {MAX_FILE_BYTES} byte scan limit.")
 
     return path.read_text(
         encoding="utf-8-sig",
@@ -467,6 +483,7 @@ def sha256_file(path: Path) -> str:
 # DISCOVERY
 # =============================================================================
 
+
 def discover_files(
     root: Path,
     report_path: Path,
@@ -481,11 +498,13 @@ def discover_files(
         raise ValueError("Report path must be inside repository.")
 
     def on_error(exc: OSError) -> None:
-        report.data["warnings"].append({
-            "category": "filesystem",
-            "path": str(exc.filename or ""),
-            "message": str(exc),
-        })
+        report.data["warnings"].append(
+            {
+                "category": "filesystem",
+                "path": str(exc.filename or ""),
+                "message": str(exc),
+            }
+        )
 
     for current, directories, filenames in os.walk(
         root,
@@ -506,19 +525,23 @@ def discover_files(
             try:
                 metadata = candidate.lstat()
             except OSError as exc:
-                report.data["warnings"].append({
-                    "category": "filesystem",
-                    "path": str(candidate),
-                    "message": str(exc),
-                })
+                report.data["warnings"].append(
+                    {
+                        "category": "filesystem",
+                        "path": str(candidate),
+                        "message": str(exc),
+                    }
+                )
                 continue
 
             if stat.S_ISLNK(metadata.st_mode):
-                report.data["warnings"].append({
-                    "category": "symlink",
-                    "path": relative_path(candidate, root),
-                    "message": "Symbolic-link directory skipped.",
-                })
+                report.data["warnings"].append(
+                    {
+                        "category": "symlink",
+                        "path": relative_path(candidate, root),
+                        "message": "Symbolic-link directory skipped.",
+                    }
+                )
                 continue
 
             if stat.S_ISDIR(metadata.st_mode):
@@ -538,19 +561,23 @@ def discover_files(
             try:
                 metadata = path.lstat()
             except OSError as exc:
-                report.data["warnings"].append({
-                    "category": "filesystem",
-                    "path": str(path),
-                    "message": str(exc),
-                })
+                report.data["warnings"].append(
+                    {
+                        "category": "filesystem",
+                        "path": str(path),
+                        "message": str(exc),
+                    }
+                )
                 continue
 
             if stat.S_ISLNK(metadata.st_mode):
-                report.data["warnings"].append({
-                    "category": "symlink",
-                    "path": relative_path(path, root),
-                    "message": "Symbolic-link file skipped.",
-                })
+                report.data["warnings"].append(
+                    {
+                        "category": "symlink",
+                        "path": relative_path(path, root),
+                        "message": "Symbolic-link file skipped.",
+                    }
+                )
                 continue
 
             if not stat.S_ISREG(metadata.st_mode):
@@ -569,6 +596,7 @@ def discover_files(
 # SUSPICIOUS CONTENT
 # =============================================================================
 
+
 def detect_suspicious_content(
     path: Path,
     content: str,
@@ -584,8 +612,17 @@ def detect_suspicious_content(
         return findings
 
     if size <= 16 and suffix in {
-        ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx",
-        ".html", ".css", ".json", ".yaml", ".yml",
+        ".py",
+        ".js",
+        ".mjs",
+        ".cjs",
+        ".ts",
+        ".tsx",
+        ".html",
+        ".css",
+        ".json",
+        ".yaml",
+        ".yml",
     }:
         findings.append("suspiciously_small_file")
 
@@ -632,13 +669,8 @@ def detect_suspicious_content(
             ):
                 body = body[1:]
 
-            if not body or all(
-                isinstance(node, ast.Pass)
-                for node in body
-            ):
-                findings.append(
-                    "python_module_without_implementation"
-                )
+            if not body or all(isinstance(node, ast.Pass) for node in body):
+                findings.append("python_module_without_implementation")
 
     if suffix in {".html", ".htm"}:
         if re.search(
@@ -670,14 +702,13 @@ def detect_suspicious_content(
 # VALIDATION
 # =============================================================================
 
+
 def validate_python(content: str, filename: str) -> list[str]:
     try:
         ast.parse(content, filename=filename)
         return []
     except SyntaxError as exc:
-        return [
-            f"Python syntax error at line {exc.lineno}: {exc.msg}"
-        ]
+        return [f"Python syntax error at line {exc.lineno}: {exc.msg}"]
 
 
 def validate_json(content: str) -> list[str]:
@@ -685,10 +716,7 @@ def validate_json(content: str) -> list[str]:
         json.loads(content)
         return []
     except json.JSONDecodeError as exc:
-        return [
-            f"JSON error at line {exc.lineno}, "
-            f"column {exc.colno}: {exc.msg}"
-        ]
+        return [f"JSON error at line {exc.lineno}, column {exc.colno}: {exc.msg}"]
 
 
 def validate_toml(content: str) -> list[str]:
@@ -698,9 +726,7 @@ def validate_toml(content: str) -> list[str]:
         try:
             import tomli
         except ImportError:
-            return [
-                "TOML validation skipped: install tomli for Python 3.10."
-            ]
+            return ["TOML validation skipped: install tomli for Python 3.10."]
         parser = tomli
     else:
         parser = tomllib
@@ -716,9 +742,7 @@ def validate_yaml(content: str) -> list[str]:
     try:
         import yaml
     except ImportError:
-        return [
-            "YAML validation skipped: PyYAML is not installed."
-        ]
+        return ["YAML validation skipped: PyYAML is not installed."]
 
     try:
         yaml.safe_load(content)
@@ -735,9 +759,7 @@ class HTMLStructureParser(HTMLParser):
         self.errors: list[str] = []
 
     def unknown_decl(self, data: str) -> None:
-        self.errors.append(
-            f"Unrecognized declaration: {data[:100]}"
-        )
+        self.errors.append(f"Unrecognized declaration: {data[:100]}")
 
 
 def validate_html(content: str) -> list[str]:
@@ -858,19 +880,23 @@ def validate_file(
         )
 
     elif suffix in {".ps1"}:
-        tool_checks.append({
-            "file": relative,
-            "status": "skipped",
-            "message": "PowerShell syntax validation is not configured.",
-        })
+        tool_checks.append(
+            {
+                "file": relative,
+                "status": "skipped",
+                "message": "PowerShell syntax validation is not configured.",
+            }
+        )
 
     if validate_python_flag and suffix in {".py", ".pyi"}:
         # AST parsing above validates syntax without generating .pyc files.
-        tool_checks.append({
-            "file": relative,
-            "status": "passed" if not errors else "failed",
-            "message": "Python AST validation.",
-        })
+        tool_checks.append(
+            {
+                "file": relative,
+                "status": "passed" if not errors else "failed",
+                "message": "Python AST validation.",
+            }
+        )
 
     return errors, tool_checks
 
@@ -879,8 +905,8 @@ def validate_file(
 # HTML INTERNAL REFERENCES
 # =============================================================================
 
-class HTMLLinkParser(HTMLParser):
 
+class HTMLLinkParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.links: list[tuple[str, int]] = []
@@ -923,29 +949,33 @@ def check_internal_html_links(
         if not target:
             continue
 
-        if target.startswith((
-            "#",
-            "?",
-            "//",
-            "http://",
-            "https://",
-            "mailto:",
-            "tel:",
-            "data:",
-            "blob:",
-            "javascript:",
-        )):
+        if target.startswith(
+            (
+                "#",
+                "?",
+                "//",
+                "http://",
+                "https://",
+                "mailto:",
+                "tel:",
+                "data:",
+                "blob:",
+                "javascript:",
+            )
+        ):
             continue
 
         try:
             parsed = urlsplit(target)
         except ValueError:
-            issues.append({
-                "file": relative_path(html_path, root),
-                "target": target,
-                "line": line,
-                "problem": "invalid_url",
-            })
+            issues.append(
+                {
+                    "file": relative_path(html_path, root),
+                    "target": target,
+                    "line": line,
+                    "problem": "invalid_url",
+                }
+            )
             continue
 
         if parsed.scheme or parsed.netloc:
@@ -957,12 +987,14 @@ def check_internal_html_links(
             continue
 
         if "\\" in local_target or "\x00" in local_target:
-            issues.append({
-                "file": relative_path(html_path, root),
-                "target": target,
-                "line": line,
-                "problem": "unsafe_reference",
-            })
+            issues.append(
+                {
+                    "file": relative_path(html_path, root),
+                    "target": target,
+                    "line": line,
+                    "problem": "unsafe_reference",
+                }
+            )
             continue
 
         if local_target.startswith("/"):
@@ -974,21 +1006,25 @@ def check_internal_html_links(
             resolved = candidate.resolve(strict=False)
             resolved.relative_to(root)
         except (OSError, ValueError, RuntimeError):
-            issues.append({
-                "file": relative_path(html_path, root),
-                "target": target,
-                "line": line,
-                "problem": "reference_outside_repository",
-            })
+            issues.append(
+                {
+                    "file": relative_path(html_path, root),
+                    "target": target,
+                    "line": line,
+                    "problem": "reference_outside_repository",
+                }
+            )
             continue
 
         if not resolved.exists():
-            issues.append({
-                "file": relative_path(html_path, root),
-                "target": target,
-                "line": line,
-                "problem": "missing_internal_reference",
-            })
+            issues.append(
+                {
+                    "file": relative_path(html_path, root),
+                    "target": target,
+                    "line": line,
+                    "problem": "missing_internal_reference",
+                }
+            )
             continue
 
         # Do not silently accept a symlinked target.
@@ -1009,12 +1045,14 @@ def check_internal_html_links(
                     break
 
             if symlink_found:
-                issues.append({
-                    "file": relative_path(html_path, root),
-                    "target": target,
-                    "line": line,
-                    "problem": "symlink_reference",
-                })
+                issues.append(
+                    {
+                        "file": relative_path(html_path, root),
+                        "target": target,
+                        "line": line,
+                        "problem": "symlink_reference",
+                    }
+                )
 
         except OSError:
             pass
@@ -1025,6 +1063,7 @@ def check_internal_html_links(
 # =============================================================================
 # BACKUPS AND ATOMIC WRITES
 # =============================================================================
+
 
 def backup_file(path: Path, root: Path) -> Path:
     if not verify_regular_file(path):
@@ -1091,9 +1130,7 @@ def atomic_write(
     try:
         path.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            f"Refusing to write outside repository: {path}"
-        ) from exc
+        raise ValueError(f"Refusing to write outside repository: {path}") from exc
 
     verify_directory_path(root, path.parent)
 
@@ -1145,6 +1182,7 @@ def atomic_write(
 # DEFAULT FILES
 # =============================================================================
 
+
 def create_default_files(root: Path) -> dict[str, str]:
     defaults = dict(SAFE_DEFAULTS)
 
@@ -1172,10 +1210,12 @@ def apply_default_files(
 
             if destination.exists():
                 if not destination.is_file():
-                    report.data["errors"].append({
-                        "file": relative,
-                        "error": "Expected a regular file.",
-                    })
+                    report.data["errors"].append(
+                        {
+                            "file": relative,
+                            "error": "Expected a regular file.",
+                        }
+                    )
                     continue
 
                 if destination.stat().st_size > 0:
@@ -1183,60 +1223,70 @@ def apply_default_files(
 
                 if relative == "README.md":
                     # Do not invent README content for an existing blank file.
-                    report.data["warnings"].append({
-                        "file": relative,
-                        "message": "Existing empty README preserved for review.",
-                    })
+                    report.data["warnings"].append(
+                        {
+                            "file": relative,
+                            "message": "Existing empty README preserved for review.",
+                        }
+                    )
                     continue
 
                 if dry_run:
-                    report.data["modified_files"].append({
-                        "file": relative,
-                        "action": "would_fill_empty_support_file",
-                    })
+                    report.data["modified_files"].append(
+                        {
+                            "file": relative,
+                            "action": "would_fill_empty_support_file",
+                        }
+                    )
                     changed += 1
                     continue
 
                 backup = backup_file(destination, root)
 
-                report.data["backups"].append(
-                    relative_path(backup, root)
-                )
+                report.data["backups"].append(relative_path(backup, root))
 
                 atomic_write(destination, content, root)
 
-                report.data["modified_files"].append({
-                    "file": relative,
-                    "action": "filled_empty_support_file",
-                })
+                report.data["modified_files"].append(
+                    {
+                        "file": relative,
+                        "action": "filled_empty_support_file",
+                    }
+                )
 
                 changed += 1
                 print(f"REPAIRED {relative}")
                 continue
 
             if dry_run:
-                report.data["created_files"].append({
-                    "file": relative,
-                    "action": "would_create",
-                })
+                report.data["created_files"].append(
+                    {
+                        "file": relative,
+                        "action": "would_create",
+                    }
+                )
                 changed += 1
                 continue
 
             atomic_write(destination, content, root)
 
-            report.data["created_files"].append({
-                "file": relative,
-                "action": "created",
-            })
+            report.data["created_files"].append(
+                {
+                    "file": relative,
+                    "action": "created",
+                }
+            )
 
             changed += 1
             print(f"CREATED  {relative}")
 
         except (OSError, ValueError) as exc:
-            report.data["errors"].append({
-                "file": relative,
-                "error": str(exc),
-            })
+            report.data["errors"].append(
+                {
+                    "file": relative,
+                    "error": str(exc),
+                }
+            )
 
     return changed
 
@@ -1244,6 +1294,7 @@ def apply_default_files(
 # =============================================================================
 # REPORT WRITING
 # =============================================================================
+
 
 def write_report(
     root: Path,
@@ -1254,9 +1305,7 @@ def write_report(
     try:
         report_path.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            "Report path must remain inside the repository."
-        ) from exc
+        raise ValueError("Report path must remain inside the repository.") from exc
 
     verify_directory_path(root, report_path.parent)
 
@@ -1265,11 +1314,14 @@ def write_report(
     else:
         reject_symlink(report_path)
 
-    content = json.dumps(
-        report.data,
-        indent=2,
-        ensure_ascii=False,
-    ) + "\n"
+    content = (
+        json.dumps(
+            report.data,
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n"
+    )
 
     atomic_write(report_path, content, root)
 
@@ -1277,6 +1329,7 @@ def write_report(
 # =============================================================================
 # AUDIT
 # =============================================================================
+
 
 def audit_repository(
     root: Path,
@@ -1321,10 +1374,12 @@ def audit_repository(
             entry["findings"].append("read_error")
             entry["validation_errors"].append(str(exc))
 
-            report.data["errors"].append({
-                "file": relative,
-                "error": str(exc),
-            })
+            report.data["errors"].append(
+                {
+                    "file": relative,
+                    "error": str(exc),
+                }
+            )
 
             report.data["files"].append(entry)
             continue
@@ -1348,8 +1403,7 @@ def audit_repository(
 
         if tool_checks:
             report.data["validation_skips"].extend(
-                item for item in tool_checks
-                if item["status"] in {"skipped", "timeout", "error"}
+                item for item in tool_checks if item["status"] in {"skipped", "timeout", "error"}
             )
 
             for check in tool_checks:
@@ -1370,14 +1424,13 @@ def audit_repository(
         report.data["files"].append(entry)
 
         if path.suffix.lower() in {".html", ".htm"}:
-            report.data["link_issues"].extend(
-                check_internal_html_links(root, path)
-            )
+            report.data["link_issues"].extend(check_internal_html_links(root, path))
 
 
 # =============================================================================
 # SUMMARY
 # =============================================================================
+
 
 def build_summary(
     report: AuditReport,
@@ -1386,29 +1439,18 @@ def build_summary(
 
     files = report.data["files"]
 
-    empty_files = sum(
-        "empty_file" in item["findings"]
-        for item in files
-    )
+    empty_files = sum("empty_file" in item["findings"] for item in files)
 
-    suspicious_files = sum(
-        bool(item["findings"])
-        for item in files
-    )
+    suspicious_files = sum(bool(item["findings"]) for item in files)
 
-    validation_errors = sum(
-        len(item["validation_errors"])
-        for item in files
-    )
+    validation_errors = sum(len(item["validation_errors"]) for item in files)
 
     report.data["summary"] = {
         "scanned_text_files": len(files),
         "empty_files_detected": empty_files,
         "files_with_findings": suspicious_files,
         "validation_errors": validation_errors,
-        "missing_or_unsafe_internal_links": len(
-            report.data["link_issues"]
-        ),
+        "missing_or_unsafe_internal_links": len(report.data["link_issues"]),
         "created_files": len(report.data["created_files"]),
         "modified_files": len(report.data["modified_files"]),
         "backups_created": len(report.data["backups"]),
@@ -1421,6 +1463,7 @@ def build_summary(
 # =============================================================================
 # CLI
 # =============================================================================
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -1489,17 +1532,9 @@ def main() -> int:
         try:
             report_path.relative_to(root)
         except ValueError:
-            raise ValueError(
-                "Report output must be inside the repository."
-            )
+            raise ValueError("Report output must be inside the repository.")
 
-        mode = (
-            "apply"
-            if args.apply
-            else "dry-run"
-            if args.dry_run
-            else "audit"
-        )
+        mode = "apply" if args.apply else "dry-run" if args.dry_run else "audit"
 
         report = AuditReport(root, mode)
 

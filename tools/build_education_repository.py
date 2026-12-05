@@ -26,15 +26,10 @@ Run from the repository root:
 
 from __future__ import annotations
 
-import argparse
+from datetime import date
 import json
-import re
-import sys
-from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
-
 
 SCRIPT_VERSION = "1.0.0"
 DEFAULT_ROOT = Path(__file__).resolve().parent
@@ -910,6 +905,7 @@ EDUCATION_JS = r"""
 # HTML generation
 # ---------------------------------------------------------------------------
 
+
 def e(value: Any) -> str:
     """Escape basic HTML text and attribute content."""
     text = str(value)
@@ -1148,9 +1144,7 @@ def card_html(
     meta: str = "",
     link_label: str = "Explore details",
 ) -> str:
-    search_value = " ".join(
-        [title, description, category, state, search, meta]
-    ).lower()
+    search_value = " ".join([title, description, category, state, search, meta]).lower()
 
     return f"""
 <article class="directory-card"
@@ -1162,7 +1156,7 @@ def card_html(
   <span class="badge badge-blue">{e(label)}</span>
   <h3>{e(title)}</h3>
   <p>{e(description)}</p>
-  {f'<div class="card-meta"><span class="badge badge-muted">{e(meta)}</span></div>' if meta else ''}
+  {f'<div class="card-meta"><span class="badge badge-muted">{e(meta)}</span></div>' if meta else ""}
   <a class="card-link" href="{e(href)}">{e(link_label)} ↗</a>
 </article>
 """
@@ -1184,8 +1178,7 @@ def directory_controls(
     state_control = ""
     if include_state:
         options = "".join(
-            f'<option value="{e(state)}">{e(state)}</option>'
-            for state in (states or [])
+            f'<option value="{e(state)}">{e(state)}</option>' for state in (states or [])
         )
         state_control = (
             '<label class="filter-label" for="stateFilter">'
@@ -1256,12 +1249,42 @@ def notice_section(title: str, message: str) -> str:
 
 def official_sources_section() -> str:
     sources = [
-        ("🇮🇳", "University Grants Commission (UGC)", "Official higher-education regulator resources.", "https://www.ugc.gov.in/"),
-        ("⚙️", "All India Council for Technical Education", "Consult official technical education information.", "https://www.aicte-india.org/"),
-        ("🩺", "National Medical Commission", "Consult official medical education regulatory information.", "https://www.nmc.org.in/"),
-        ("📚", "Ministry of Education", "Explore official national education information.", "https://www.education.gov.in/"),
-        ("📝", "National Testing Agency", "Find examination notices and official examination services.", "https://nta.ac.in/"),
-        ("💰", "National Scholarship Portal", "Check scholarship scheme information and portal notices.", "https://scholarships.gov.in/"),
+        (
+            "🇮🇳",
+            "University Grants Commission (UGC)",
+            "Official higher-education regulator resources.",
+            "https://www.ugc.gov.in/",
+        ),
+        (
+            "⚙️",
+            "All India Council for Technical Education",
+            "Consult official technical education information.",
+            "https://www.aicte-india.org/",
+        ),
+        (
+            "🩺",
+            "National Medical Commission",
+            "Consult official medical education regulatory information.",
+            "https://www.nmc.org.in/",
+        ),
+        (
+            "📚",
+            "Ministry of Education",
+            "Explore official national education information.",
+            "https://www.education.gov.in/",
+        ),
+        (
+            "📝",
+            "National Testing Agency",
+            "Find examination notices and official examination services.",
+            "https://nta.ac.in/",
+        ),
+        (
+            "💰",
+            "National Scholarship Portal",
+            "Check scholarship scheme information and portal notices.",
+            "https://scholarships.gov.in/",
+        ),
     ]
 
     items = "".join(
@@ -1593,12 +1616,42 @@ def make_colleges_page() -> str:
 
 def make_exams_page() -> str:
     exam_items = [
-        ("🩺", "NEET UG", "Medical undergraduate entrance examination information.", "https://exams.nta.ac.in/NEET/"),
-        ("📝", "CUET", "Check the current Common University Entrance Test notices and participating-institution information.", "https://exams.nta.ac.in/"),
-        ("⚙️", "JEE Main", "Consult the official examination authority for engineering entrance notices.", "https://jeemain.nta.nic.in/"),
-        ("📊", "CAT", "Use the official Common Admission Test website for current information.", "https://iimcat.ac.in/"),
-        ("🏛️", "University-specific exams", "Some institutions publish their own programme-specific admission and selection procedures.", "https://www.ugc.gov.in/"),
-        ("🌍", "International tests", "Verify language tests and other requirements with the destination institution and relevant test provider.", "https://www.education.gov.in/"),
+        (
+            "🩺",
+            "NEET UG",
+            "Medical undergraduate entrance examination information.",
+            "https://exams.nta.ac.in/NEET/",
+        ),
+        (
+            "📝",
+            "CUET",
+            "Check the current Common University Entrance Test notices and participating-institution information.",
+            "https://exams.nta.ac.in/",
+        ),
+        (
+            "⚙️",
+            "JEE Main",
+            "Consult the official examination authority for engineering entrance notices.",
+            "https://jeemain.nta.nic.in/",
+        ),
+        (
+            "📊",
+            "CAT",
+            "Use the official Common Admission Test website for current information.",
+            "https://iimcat.ac.in/",
+        ),
+        (
+            "🏛️",
+            "University-specific exams",
+            "Some institutions publish their own programme-specific admission and selection procedures.",
+            "https://www.ugc.gov.in/",
+        ),
+        (
+            "🌍",
+            "International tests",
+            "Verify language tests and other requirements with the destination institution and relevant test provider.",
+            "https://www.education.gov.in/",
+        ),
     ]
 
     cards = "".join(
@@ -1652,6 +1705,7 @@ def make_exams_page() -> str:
 # ---------------------------------------------------------------------------
 # Generate page catalog
 # ---------------------------------------------------------------------------
+
 
 def make_education_home() -> str:
     cards = "".join(
@@ -1748,12 +1802,36 @@ def make_education_home() -> str:
 
 def make_documents_page() -> str:
     document_types = [
-        ("📄", "Academic certificates", "Review marksheets, passing certificates, transcripts, and qualification proof."),
-        ("🩺", "Entrance examination records", "Check registration confirmations, admit cards, scorecards, and official result notices."),
-        ("🪪", "Identity and address proof", "Confirm which identity and address documents are accepted for your application."),
-        ("📜", "Category and domicile certificates", "Check the issuing authority, format, date, and validity requirements."),
-        ("💰", "Scholarship records", "Prepare the academic and financial evidence requested by the relevant scheme."),
-        ("🌍", "International applications", "Research passport, visa, financial, language, and translation requirements."),
+        (
+            "📄",
+            "Academic certificates",
+            "Review marksheets, passing certificates, transcripts, and qualification proof.",
+        ),
+        (
+            "🩺",
+            "Entrance examination records",
+            "Check registration confirmations, admit cards, scorecards, and official result notices.",
+        ),
+        (
+            "🪪",
+            "Identity and address proof",
+            "Confirm which identity and address documents are accepted for your application.",
+        ),
+        (
+            "📜",
+            "Category and domicile certificates",
+            "Check the issuing authority, format, date, and validity requirements.",
+        ),
+        (
+            "💰",
+            "Scholarship records",
+            "Prepare the academic and financial evidence requested by the relevant scheme.",
+        ),
+        (
+            "🌍",
+            "International applications",
+            "Research passport, visa, financial, language, and translation requirements.",
+        ),
     ]
 
     cards = "".join(
@@ -1805,59 +1883,85 @@ def make_documents_page() -> str:
 # Supporting files
 # ---------------------------------------------------------------------------
 
+
 def add_data_files() -> None:
-    add_file("education/data/universities.json", json_text({
-        "schema_version": "1.0.0",
-        "generated_by": "MedOrbits Education Repository Builder",
-        "updated_date": date.today().isoformat(),
-        "notice": (
-            "Starter discovery catalog. Not exhaustive. Verify institution "
-            "details and programme recognition through official authorities."
+    add_file(
+        "education/data/universities.json",
+        json_text(
+            {
+                "schema_version": "1.0.0",
+                "generated_by": "MedOrbits Education Repository Builder",
+                "updated_date": date.today().isoformat(),
+                "notice": (
+                    "Starter discovery catalog. Not exhaustive. Verify institution "
+                    "details and programme recognition through official authorities."
+                ),
+                "universities": UNIVERSITIES,
+            }
         ),
-        "universities": UNIVERSITIES,
-    }))
+    )
 
-    add_file("education/data/courses.json", json_text({
-        "schema_version": "1.0.0",
-        "generated_by": "MedOrbits Education Repository Builder",
-        "updated_date": date.today().isoformat(),
-        "notice": (
-            "Starter course catalog. Availability, eligibility and regulation "
-            "must be confirmed with the relevant institution and authority."
+    add_file(
+        "education/data/courses.json",
+        json_text(
+            {
+                "schema_version": "1.0.0",
+                "generated_by": "MedOrbits Education Repository Builder",
+                "updated_date": date.today().isoformat(),
+                "notice": (
+                    "Starter course catalog. Availability, eligibility and regulation "
+                    "must be confirmed with the relevant institution and authority."
+                ),
+                "courses": COURSES,
+            }
         ),
-        "courses": COURSES,
-    }))
+    )
 
-    add_file("education/data/categories.json", json_text({
-        "schema_version": "1.0.0",
-        "categories": RESOURCE_CATEGORIES,
-    }))
+    add_file(
+        "education/data/categories.json",
+        json_text(
+            {
+                "schema_version": "1.0.0",
+                "categories": RESOURCE_CATEGORIES,
+            }
+        ),
+    )
 
-    add_file("education/data/faqs.json", json_text({
-        "schema_version": "1.0.0",
-        "faqs": FAQS,
-    }))
+    add_file(
+        "education/data/faqs.json",
+        json_text(
+            {
+                "schema_version": "1.0.0",
+                "faqs": FAQS,
+            }
+        ),
+    )
 
-    add_file("education/data/education-config.json", json_text({
-        "site_name": "MedOrbits",
-        "base_url": SITE_URL,
-        "education_base_url": EDUCATION_URL,
-        "default_language": "en-IN",
-        "theme": "sapphire-blue-champagne",
-        "directories": {
-            "universities": "data/universities.json",
-            "courses": "data/courses.json",
-            "categories": "data/categories.json",
-            "faqs": "data/faqs.json",
-        },
-        "features": {
-            "client_side_search": True,
-            "category_filtering": True,
-            "state_filtering": True,
-            "responsive_layout": True,
-            "reduced_motion_support": True,
-        },
-    }))
+    add_file(
+        "education/data/education-config.json",
+        json_text(
+            {
+                "site_name": "MedOrbits",
+                "base_url": SITE_URL,
+                "education_base_url": EDUCATION_URL,
+                "default_language": "en-IN",
+                "theme": "sapphire-blue-champagne",
+                "directories": {
+                    "universities": "data/universities.json",
+                    "courses": "data/courses.json",
+                    "categories": "data/categories.json",
+                    "faqs": "data/faqs.json",
+                },
+                "features": {
+                    "client_side_search": True,
+                    "category_filtering": True,
+                    "state_filtering": True,
+                    "responsive_layout": True,
+                    "reduced_motion_support": True,
+                },
+            }
+        ),
+    )
 
     university_schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1873,8 +1977,13 @@ def add_data_files() -> None:
                 "items": {
                     "type": "object",
                     "required": [
-                        "id", "name", "state", "type", "website",
-                        "description", "categories",
+                        "id",
+                        "name",
+                        "state",
+                        "type",
+                        "website",
+                        "description",
+                        "categories",
                     ],
                     "properties": {
                         "id": {"type": "string"},
@@ -1899,38 +2008,50 @@ def add_data_files() -> None:
 
     add_file("education/schemas/universities.schema.json", json_text(university_schema))
 
-    add_file("education/schemas/courses.schema.json", json_text({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "MedOrbits Courses Catalog",
-        "type": "object",
-        "required": ["schema_version", "courses"],
-        "properties": {
-            "schema_version": {"type": "string"},
-            "courses": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "required": [
-                        "id", "name", "category", "level", "description",
-                        "url", "official_source",
-                    ],
-                    "properties": {
-                        "id": {"type": "string"},
-                        "name": {"type": "string"},
-                        "category": {"type": "string"},
-                        "level": {"type": "string"},
-                        "description": {"type": "string"},
-                        "url": {"type": "string"},
-                        "official_source": {"type": "string", "format": "uri"},
+    add_file(
+        "education/schemas/courses.schema.json",
+        json_text(
+            {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "title": "MedOrbits Courses Catalog",
+                "type": "object",
+                "required": ["schema_version", "courses"],
+                "properties": {
+                    "schema_version": {"type": "string"},
+                    "courses": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "id",
+                                "name",
+                                "category",
+                                "level",
+                                "description",
+                                "url",
+                                "official_source",
+                            ],
+                            "properties": {
+                                "id": {"type": "string"},
+                                "name": {"type": "string"},
+                                "category": {"type": "string"},
+                                "level": {"type": "string"},
+                                "description": {"type": "string"},
+                                "url": {"type": "string"},
+                                "official_source": {"type": "string", "format": "uri"},
+                            },
+                        },
                     },
                 },
-            },
-        },
-    }))
+            }
+        ),
+    )
 
 
 def add_documentation() -> None:
-    add_file("education/README.md", r"""
+    add_file(
+        "education/README.md",
+        r"""
 # MedOrbits Education Directory
 
 This directory contains static education pages, shared presentation assets,
@@ -1981,4 +2102,5 @@ From the repository root:
 ```bash
 python build_education_repository.py
 python build_education_repository.py --validate
-""")
+""",
+    )

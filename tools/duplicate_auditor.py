@@ -21,16 +21,19 @@ Exit codes:
     1: Audit completed; duplicate candidates detected.
     2: Audit could not complete.
 """
+
 from __future__ import annotations
+
 import argparse
+from collections import defaultdict
+from collections.abc import Iterable
+from datetime import UTC, datetime
 import hashlib
 import json
-import os
-import sys
-from collections import defaultdict
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+import sys
+from typing import Any
+
 TOOL_NAME = "MedOrbits Duplicate Auditor"
 DEFAULT_EXCLUDED_DIRS = {
     ".git",
@@ -45,17 +48,35 @@ DEFAULT_EXCLUDED_DIRS = {
     ".cache",
 }
 SOURCE_EXTENSIONS = {
-    ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
-    ".html", ".css", ".scss", ".json", ".yml", ".yaml",
-    ".sh", ".sql", ".md",
+    ".py",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".ts",
+    ".tsx",
+    ".jsx",
+    ".html",
+    ".css",
+    ".scss",
+    ".json",
+    ".yml",
+    ".yaml",
+    ".sh",
+    ".sql",
+    ".md",
 }
 CHUNK_SIZE = 1024 * 1024
 MAX_NORMALIZED_SOURCE_BYTES = 2 * 1024 * 1024
+
+
 class AuditError(RuntimeError):
     """Raised when the audit cannot safely proceed."""
+
+
 def discover_repository(start: Path | None = None) -> Path:
     """Find the Git root without changing repository state."""
     import subprocess
+
     candidate = (start or Path.cwd()).expanduser().resolve()
     try:
         result = subprocess.run(
@@ -69,18 +90,26 @@ def discover_repository(start: Path | None = None) -> Path:
         raise AuditError("Git is not installed or unavailable on PATH.") from exc
     if result.returncode != 0:
         raise AuditError(
-            f"No Git repository found at or above {candidate}. "
-            "Use --repo to specify a repository."
+            f"No Git repository found at or above {candidate}. Use --repo to specify a repository."
         )
     return Path(result.stdout.strip()).resolve()
+
+
 def git_file_paths(repo: Path, include_untracked: bool) -> list[str]:
     """Get tracked paths, optionally including non-ignored untracked paths."""
     import subprocess
+
     args = ["git", "-C", str(repo), "ls-files", "-z"]
     if include_untracked:
         args = [
-            "git", "-C", str(repo),
-            "ls-files", "-z", "--cached", "--others", "--exclude-standard",
+            "git",
+            "-C",
+            str(repo),
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
         ]
     result = subprocess.run(
         args,
@@ -92,15 +121,15 @@ def git_file_paths(repo: Path, include_untracked: bool) -> list[str]:
         message = result.stderr.decode("utf-8", errors="replace").strip()
         raise AuditError(message or "Could not list repository files.")
     paths = result.stdout.split(b"\0")
-    decoded = [
-        item.decode("utf-8", errors="surrogateescape")
-        for item in paths
-        if item
-    ]
+    decoded = [item.decode("utf-8", errors="surrogateescape") for item in paths if item]
     # Deduplicate while preserving order.
     return list(dict.fromkeys(decoded))
+
+
 def is_excluded(relative: Path, excluded_dirs: set[str]) -> bool:
     return any(part in excluded_dirs for part in relative.parts)
+
+
 def iter_audit_files(
     repo: Path,
     paths: Iterable[str],
@@ -123,6 +152,8 @@ def iter_audit_files(
         except (OSError, ValueError):
             continue
         yield relative.as_posix(), resolved
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -132,6 +163,8 @@ def sha256_file(path: Path) -> str:
                 break
             digest.update(chunk)
     return digest.hexdigest()
+
+
 def normalize_source(path: Path) -> str | None:
     """
     Return whitespace-normalized UTF-8 text for approximate duplicate checks.
@@ -146,6 +179,8 @@ def normalize_source(path: Path) -> str | None:
         return None
     lines = [line.strip() for line in content.splitlines() if line.strip()]
     return "\n".join(lines)
+
+
 def group_by_key(
     records: list[dict[str, Any]],
     key_name: str,
@@ -165,6 +200,8 @@ def group_by_key(
         )
         if len(items) > 1
     ]
+
+
 def audit(
     repo: Path,
     *,
@@ -189,9 +226,7 @@ def audit(
             size = absolute_path.stat().st_size
             digest = sha256_file(absolute_path)
         except OSError as exc:
-            unreadable_files.append(
-                {"path": relative_name, "error": str(exc)}
-            )
+            unreadable_files.append({"path": relative_name, "error": str(exc)})
             continue
         record = {
             "path": relative_name,
@@ -205,9 +240,7 @@ def audit(
         if normalized_source and Path(relative_name).suffix.lower() in SOURCE_EXTENSIONS:
             normalized = normalize_source(absolute_path)
             if normalized:
-                normalized_digest = hashlib.sha256(
-                    normalized.encode("utf-8")
-                ).hexdigest()
+                normalized_digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
                 normalized_groups[normalized_digest].append(relative_name)
     identical_groups = [
         {
@@ -215,9 +248,7 @@ def audit(
             "count": len(files),
             "files": sorted(files),
             "size_bytes": next(
-                record["size_bytes"]
-                for record in file_records
-                if record["path"] == files[0]
+                record["size_bytes"] for record in file_records if record["path"] == files[0]
             ),
         }
         for digest, files in sorted(hash_groups.items())
@@ -247,7 +278,7 @@ def audit(
     ]
     return {
         "tool": TOOL_NAME,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "repository": str(repo),
         "mode": {
             "include_untracked": include_untracked,
@@ -269,6 +300,8 @@ def audit(
         "modifies_repository": False,
         "automatic_deletion_enabled": False,
     }
+
+
 def print_summary(report: dict[str, Any]) -> None:
     summary = report["summary"]
     print(TOOL_NAME)
@@ -298,6 +331,8 @@ def print_summary(report: dict[str, Any]) -> None:
                 print(f"  - {filename}")
             print(f"    {group['warning']}")
     print("\nNo files were deleted, moved, or modified.")
+
+
 def save_report(report: dict[str, Any], output: Path) -> Path:
     """Write a new report file without overwriting an existing report."""
     output = output.expanduser().resolve()
@@ -306,6 +341,8 @@ def save_report(report: dict[str, Any], output: Path) -> Path:
         json.dump(report, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
     return output
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=TOOL_NAME,
@@ -337,15 +374,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write a JSON report to a new file; existing files are not overwritten.",
     )
     return parser
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     try:
-        repo = (
-            args.repo.expanduser().resolve()
-            if args.repo
-            else Path.cwd().resolve()
-        )
+        repo = args.repo.expanduser().resolve() if args.repo else Path.cwd().resolve()
         # discover_repository verifies that the supplied path is a repository
         # and returns its canonical root.
         repo = discover_repository(repo)
@@ -372,5 +407,7 @@ def main() -> int:
     except (AuditError, OSError, ValueError) as exc:
         print(f"{TOOL_NAME}: {exc}", file=sys.stderr)
         return 2
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

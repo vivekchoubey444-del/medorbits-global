@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits -- Real Data Importer, Exporter and Compilation Validator
@@ -56,21 +55,18 @@ Safety:
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 import csv
+from datetime import UTC, datetime
 import hashlib
 import io
 import json
 import os
+from pathlib import Path
 import shutil
 import sys
 import tempfile
-import time
-
-from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
-
 
 SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = SCRIPT_PATH.parent.parent
@@ -89,7 +85,7 @@ class DataToolError(Exception):
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def log(message: str) -> None:
@@ -113,9 +109,7 @@ def emit_json(value: Any) -> None:
 
 def validate_repository() -> None:
     if not REPO_ROOT.is_dir():
-        raise DataToolError(
-            f"Repository root does not exist: {REPO_ROOT}"
-        )
+        raise DataToolError(f"Repository root does not exist: {REPO_ROOT}")
 
 
 def resolve_repo_path(
@@ -138,31 +132,23 @@ def resolve_repo_path(
     try:
         candidate.relative_to(REPO_ROOT)
     except ValueError as exc:
-        raise DataToolError(
-            f"Path is outside the repository: {value}"
-        ) from exc
+        raise DataToolError(f"Path is outside the repository: {value}") from exc
 
     if candidate == REPO_ROOT and not allow_repo_root:
-        raise DataToolError(
-            "The repository root itself is not a valid file path."
-        )
+        raise DataToolError("The repository root itself is not a valid file path.")
 
     current = REPO_ROOT
 
     try:
         relative = candidate.relative_to(REPO_ROOT)
     except ValueError as exc:
-        raise DataToolError(
-            f"Path is outside the repository: {value}"
-        ) from exc
+        raise DataToolError(f"Path is outside the repository: {value}") from exc
 
     for part in relative.parts:
         current = current / part
 
         if current.is_symlink():
-            raise DataToolError(
-                f"Symbolic links are not permitted: {current}"
-            )
+            raise DataToolError(f"Symbolic links are not permitted: {current}")
 
     if must_exist and not candidate.exists():
         raise DataToolError(f"File does not exist: {candidate}")
@@ -174,9 +160,7 @@ def resolve_repo_path(
         try:
             candidate.resolve(strict=True).relative_to(REPO_ROOT)
         except (ValueError, OSError) as exc:
-            raise DataToolError(
-                f"File resolves outside the repository: {candidate}"
-            ) from exc
+            raise DataToolError(f"File resolves outside the repository: {candidate}") from exc
 
     return candidate
 
@@ -185,26 +169,18 @@ def read_input(path: Path) -> bytes:
     try:
         size = path.stat().st_size
     except OSError as exc:
-        raise DataToolError(
-            f"Cannot inspect input file: {exc}"
-        ) from exc
+        raise DataToolError(f"Cannot inspect input file: {exc}") from exc
 
     if size > MAX_INPUT_BYTES:
-        raise DataToolError(
-            f"Input exceeds the {MAX_INPUT_BYTES}-byte size limit."
-        )
+        raise DataToolError(f"Input exceeds the {MAX_INPUT_BYTES}-byte size limit.")
 
     try:
         data = path.read_bytes()
     except OSError as exc:
-        raise DataToolError(
-            f"Cannot read input file: {exc}"
-        ) from exc
+        raise DataToolError(f"Cannot read input file: {exc}") from exc
 
     if len(data) > MAX_INPUT_BYTES:
-        raise DataToolError(
-            "Input grew beyond the permitted size while being read."
-        )
+        raise DataToolError("Input grew beyond the permitted size while being read.")
 
     return data
 
@@ -214,9 +190,7 @@ def decode_text(data: bytes, source: Path) -> str:
         # Accept a UTF-8 BOM commonly found in exported spreadsheets.
         return data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise DataToolError(
-            f"{source} is not valid UTF-8 text."
-        ) from exc
+        raise DataToolError(f"{source} is not valid UTF-8 text.") from exc
 
 
 def parse_json(text: str, source: Path) -> Any:
@@ -224,8 +198,7 @@ def parse_json(text: str, source: Path) -> Any:
         return json.loads(text)
     except json.JSONDecodeError as exc:
         raise DataToolError(
-            f"Invalid JSON in {source}: "
-            f"line {exc.lineno}, column {exc.colno}: {exc.msg}"
+            f"Invalid JSON in {source}: line {exc.lineno}, column {exc.colno}: {exc.msg}"
         ) from exc
 
 
@@ -241,13 +214,10 @@ def parse_json_strict(text: str, source: Path) -> Any:
         )
     except json.JSONDecodeError as exc:
         raise DataToolError(
-            f"Invalid JSON in {source}: "
-            f"line {exc.lineno}, column {exc.colno}: {exc.msg}"
+            f"Invalid JSON in {source}: line {exc.lineno}, column {exc.colno}: {exc.msg}"
         ) from exc
     except ValueError as exc:
-        raise DataToolError(
-            f"Invalid JSON in {source}: {exc}"
-        ) from exc
+        raise DataToolError(f"Invalid JSON in {source}: {exc}") from exc
 
 
 def parse_jsonl(text: str, source: Path) -> list[Any]:
@@ -263,9 +233,7 @@ def parse_jsonl(text: str, source: Path) -> list[Any]:
                 parse_constant=reject_nonstandard_json_constant,
             )
         except (json.JSONDecodeError, ValueError) as exc:
-            raise DataToolError(
-                f"Invalid JSONL in {source}, line {line_number}: {exc}"
-            ) from exc
+            raise DataToolError(f"Invalid JSONL in {source}, line {line_number}: {exc}") from exc
 
         records.append(value)
 
@@ -279,43 +247,31 @@ def parse_csv(text: str, source: Path) -> list[dict[str, str]]:
         reader = csv.DictReader(stream, strict=True)
 
         if not reader.fieldnames:
-            raise DataToolError(
-                f"CSV file has no header row: {source}"
-            )
+            raise DataToolError(f"CSV file has no header row: {source}")
 
         headers = reader.fieldnames
 
         if any(header is None or not header.strip() for header in headers):
-            raise DataToolError(
-                f"CSV contains an empty column name: {source}"
-            )
+            raise DataToolError(f"CSV contains an empty column name: {source}")
 
         if len(set(headers)) != len(headers):
-            raise DataToolError(
-                f"CSV contains duplicate column names: {source}"
-            )
+            raise DataToolError(f"CSV contains duplicate column names: {source}")
 
         rows: list[dict[str, str]] = []
 
         for line_number, row in enumerate(reader, start=2):
             if None in row:
-                raise DataToolError(
-                    f"CSV row {line_number} has more columns than the header."
-                )
+                raise DataToolError(f"CSV row {line_number} has more columns than the header.")
 
             if any(value is None for value in row.values()):
-                raise DataToolError(
-                    f"CSV row {line_number} has fewer columns than the header."
-                )
+                raise DataToolError(f"CSV row {line_number} has fewer columns than the header.")
 
             rows.append(dict(row))
 
         return rows
 
     except csv.Error as exc:
-        raise DataToolError(
-            f"Invalid CSV in {source}: {exc}"
-        ) from exc
+        raise DataToolError(f"Invalid CSV in {source}: {exc}") from exc
 
 
 def load_data(path: Path) -> Any:
@@ -358,9 +314,7 @@ def validate_data(data: Any) -> dict[str, Any]:
             warnings.append("Dataset is empty.")
 
         non_object_indices = [
-            index
-            for index, item in enumerate(data)
-            if not isinstance(item, Mapping)
+            index for index, item in enumerate(data) if not isinstance(item, Mapping)
         ]
 
         if non_object_indices:
@@ -369,9 +323,7 @@ def validate_data(data: Any) -> dict[str, Any]:
                 f"indices: {non_object_indices[:20]}"
             )
 
-        object_records = [
-            item for item in data if isinstance(item, Mapping)
-        ]
+        object_records = [item for item in data if isinstance(item, Mapping)]
 
         if object_records:
             first_keys = set(object_records[0].keys())
@@ -391,9 +343,7 @@ def validate_data(data: Any) -> dict[str, Any]:
 
     else:
         record_count = 0
-        errors.append(
-            "Top-level data must be a JSON object or an array of records."
-        )
+        errors.append("Top-level data must be a JSON object or an array of records.")
 
     return {
         "valid": not errors,
@@ -406,9 +356,7 @@ def validate_data(data: Any) -> dict[str, Any]:
 def normalize_for_records(data: Any) -> list[dict[str, Any]]:
     if isinstance(data, list):
         if not all(isinstance(item, Mapping) for item in data):
-            raise DataToolError(
-                "CSV export requires an array of JSON objects."
-            )
+            raise DataToolError("CSV export requires an array of JSON objects.")
 
         return [dict(item) for item in data]
 
@@ -416,19 +364,20 @@ def normalize_for_records(data: Any) -> list[dict[str, Any]]:
         # Export a single object as one CSV row.
         return [dict(data)]
 
-    raise DataToolError(
-        "Export requires a JSON object or an array of JSON objects."
-    )
+    raise DataToolError("Export requires a JSON object or an array of JSON objects.")
 
 
 def serialize_data(data: Any, extension: str) -> bytes:
     if extension == ".json":
-        text = json.dumps(
-            data,
-            ensure_ascii=False,
-            indent=2,
-            allow_nan=False,
-        ) + "\n"
+        text = (
+            json.dumps(
+                data,
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
+            )
+            + "\n"
+        )
 
         return text.encode("utf-8")
 
@@ -441,7 +390,8 @@ def serialize_data(data: Any, extension: str) -> bytes:
                 ensure_ascii=False,
                 allow_nan=False,
                 separators=(",", ":"),
-            ) + "\n"
+            )
+            + "\n"
             for record in records
         )
 
@@ -449,18 +399,14 @@ def serialize_data(data: Any, extension: str) -> bytes:
 
     if extension == ".csv":
         if not records:
-            raise DataToolError(
-                "Cannot infer CSV column names from an empty dataset."
-            )
+            raise DataToolError("Cannot infer CSV column names from an empty dataset.")
 
         headers: list[str] = []
 
         for record in records:
             for key in record:
                 if not isinstance(key, str):
-                    raise DataToolError(
-                        "CSV column names must be strings."
-                    )
+                    raise DataToolError("CSV column names must be strings.")
 
                 if key not in headers:
                     headers.append(key)
@@ -497,9 +443,7 @@ def serialize_data(data: Any, extension: str) -> bytes:
 
         return stream.getvalue().encode("utf-8")
 
-    raise DataToolError(
-        f"Unsupported output format: {extension}"
-    )
+    raise DataToolError(f"Unsupported output format: {extension}")
 
 
 def make_backup(path: Path) -> Path:
@@ -507,23 +451,20 @@ def make_backup(path: Path) -> Path:
     Copy an existing destination to a unique backup without overwriting
     any previous backup.
     """
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     base = path.with_name(f"{path.name}.{timestamp}.bak")
     backup = base
     counter = 1
 
     while backup.exists():
-        backup = path.with_name(
-            f"{path.name}.{timestamp}.{counter}.bak"
-        )
+        backup = path.with_name(f"{path.name}.{timestamp}.{counter}.bak")
         counter += 1
 
     try:
-        with path.open("rb") as source:
-            with backup.open("xb") as target:
-                shutil.copyfileobj(source, target)
-                target.flush()
-                os.fsync(target.fileno())
+        with path.open("rb") as source, backup.open("xb") as target:
+            shutil.copyfileobj(source, target)
+            target.flush()
+            os.fsync(target.fileno())
     except OSError as exc:
         try:
             if backup.exists():
@@ -531,9 +472,7 @@ def make_backup(path: Path) -> Path:
         except OSError:
             pass
 
-        raise DataToolError(
-            f"Failed to create destination backup: {exc}"
-        ) from exc
+        raise DataToolError(f"Failed to create destination backup: {exc}") from exc
 
     return backup
 
@@ -549,14 +488,10 @@ def atomic_write(
         raise DataToolError("Destination cannot be the repository root.")
 
     if destination.exists() and not destination.is_file():
-        raise DataToolError(
-            f"Destination exists but is not a regular file: {destination}"
-        )
+        raise DataToolError(f"Destination exists but is not a regular file: {destination}")
 
     if destination.is_symlink():
-        raise DataToolError(
-            f"Symbolic-link destinations are not allowed: {destination}"
-        )
+        raise DataToolError(f"Symbolic-link destinations are not allowed: {destination}")
 
     if destination.exists() and not force:
         raise DataToolError(
@@ -588,9 +523,7 @@ def atomic_write(
     )
 
     if destination.exists() and not force:
-        raise DataToolError(
-            f"Destination appeared during operation: {destination}"
-        )
+        raise DataToolError(f"Destination appeared during operation: {destination}")
 
     backup: Path | None = None
 
@@ -617,15 +550,11 @@ def atomic_write(
 
         # Ensure the generated file is readable and byte-for-byte correct.
         if temp_path.read_bytes() != content:
-            raise DataToolError(
-                "Temporary output verification failed."
-            )
+            raise DataToolError("Temporary output verification failed.")
 
         # Avoid silently replacing a destination created concurrently.
         if destination.exists() and backup is None:
-            raise DataToolError(
-                "Destination appeared during operation; refusing to overwrite."
-            )
+            raise DataToolError("Destination appeared during operation; refusing to overwrite.")
 
         os.replace(temp_path, destination)
         temp_path = None
@@ -637,9 +566,7 @@ def atomic_write(
     except DataToolError:
         raise
     except OSError as exc:
-        raise DataToolError(
-            f"Failed to write output: {exc}"
-        ) from exc
+        raise DataToolError(f"Failed to write output: {exc}") from exc
     finally:
         if fd >= 0:
             os.close(fd)
@@ -678,9 +605,7 @@ def command_import(args: argparse.Namespace) -> int:
     )
 
     if source == destination:
-        raise DataToolError(
-            "Source and destination must be different files."
-        )
+        raise DataToolError("Source and destination must be different files.")
 
     source_data = read_input(source)
     data = load_data(source)
@@ -716,9 +641,7 @@ def command_import(args: argparse.Namespace) -> int:
             check_validation = validate_data(check_data)
 
             if not check_validation["valid"]:
-                raise DataToolError(
-                    "Serialized output did not pass structural validation."
-                )
+                raise DataToolError("Serialized output did not pass structural validation.")
     finally:
         check_path.unlink(missing_ok=True)
 
@@ -751,18 +674,13 @@ def command_export(args: argparse.Namespace) -> int:
     )
 
     if source == destination:
-        raise DataToolError(
-            "Source and destination must be different files."
-        )
+        raise DataToolError("Source and destination must be different files.")
 
     data = load_data(source)
     validation = validate_data(data)
 
     if not validation["valid"]:
-        raise DataToolError(
-            "Source data failed validation: "
-            + "; ".join(validation["errors"])
-        )
+        raise DataToolError("Source data failed validation: " + "; ".join(validation["errors"]))
 
     output = serialize_data(data, destination.suffix.lower())
 
@@ -803,9 +721,7 @@ def iter_python_files(paths: list[str]) -> list[Path]:
             if path.suffix == ".py":
                 files.add(path)
             else:
-                raise DataToolError(
-                    f"Compilation target is not a Python file: {path}"
-                )
+                raise DataToolError(f"Compilation target is not a Python file: {path}")
             continue
 
         for candidate in path.rglob("*.py"):
@@ -871,8 +787,7 @@ def command_compile(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Safely import, export, validate, and compile-check "
-            "MedOrbits repository data."
+            "Safely import, export, validate, and compile-check MedOrbits repository data."
         )
     )
 

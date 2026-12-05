@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Tool Factory
@@ -37,14 +36,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+from datetime import UTC, datetime
 import json
 import keyword
 import os
+from pathlib import Path
 import re
 import stat
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 VERSION = "2.1.0"
@@ -208,7 +207,7 @@ and legal facts before publication.
 
 def utc_now() -> str:
     """Return an ISO-8601 UTC timestamp."""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def absolute_path(path: Path | str) -> Path:
@@ -445,16 +444,12 @@ def discover_tools(
 
             if candidate.is_symlink():
                 errors.append(
-                    f"Skipped symlinked directory: "
-                    f"{candidate.relative_to(root).as_posix()}"
+                    f"Skipped symlinked directory: {candidate.relative_to(root).as_posix()}"
                 )
                 continue
 
             if not safe_components(candidate, root):
-                errors.append(
-                    f"Skipped unsafe directory: "
-                    f"{candidate.relative_to(root).as_posix()}"
-                )
+                errors.append(f"Skipped unsafe directory: {candidate.relative_to(root).as_posix()}")
                 continue
 
             kept_dirs.append(name)
@@ -471,17 +466,11 @@ def discover_tools(
                 continue
 
             if path.is_symlink():
-                errors.append(
-                    f"Skipped symlinked file: "
-                    f"{path.relative_to(root).as_posix()}"
-                )
+                errors.append(f"Skipped symlinked file: {path.relative_to(root).as_posix()}")
                 continue
 
             if not safe_components(path, root):
-                errors.append(
-                    f"Skipped unsafe file: "
-                    f"{path.relative_to(root).as_posix()}"
-                )
+                errors.append(f"Skipped unsafe file: {path.relative_to(root).as_posix()}")
                 continue
 
             try:
@@ -522,18 +511,14 @@ def audit_file(path: Path, root: Path) -> dict[str, Any]:
     }
 
     if not safe_components(path, root):
-        result["findings"].append(
-            "Unsafe path: outside repository or contains a symlink."
-        )
+        result["findings"].append("Unsafe path: outside repository or contains a symlink.")
         return result
 
     try:
         file_stat = path.lstat()
 
         if not stat.S_ISREG(file_stat.st_mode):
-            result["findings"].append(
-                "Not a regular non-symlink file."
-            )
+            result["findings"].append("Not a regular non-symlink file.")
             return result
 
         result["bytes"] = file_stat.st_size
@@ -549,17 +534,13 @@ def audit_file(path: Path, root: Path) -> dict[str, Any]:
             raw = handle.read(MAX_AUDIT_FILE_SIZE + 1)
 
         if len(raw) > MAX_AUDIT_FILE_SIZE:
-            result["findings"].append(
-                "File exceeds audit size limit while being read."
-            )
+            result["findings"].append("File exceeds audit size limit while being read.")
             return result
 
         source = raw.decode("utf-8-sig")
 
     except UnicodeDecodeError as exc:
-        result["findings"].append(
-            f"File is not valid UTF-8 (byte offset {exc.start})."
-        )
+        result["findings"].append(f"File is not valid UTF-8 (byte offset {exc.start}).")
         return result
 
     except OSError as exc:
@@ -575,9 +556,7 @@ def audit_file(path: Path, root: Path) -> dict[str, Any]:
         result["syntax_valid"] = True
     except SyntaxError as exc:
         result["syntax_valid"] = False
-        result["findings"].append(
-            f"Syntax error at line {exc.lineno}: {exc.msg}"
-        )
+        result["findings"].append(f"Syntax error at line {exc.lineno}: {exc.msg}")
         return result
 
     result["has_docstring"] = bool(ast.get_docstring(tree))
@@ -603,10 +582,7 @@ def audit_file(path: Path, root: Path) -> dict[str, Any]:
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            imports.update(
-                alias.name.split(".")[0]
-                for alias in node.names
-            )
+            imports.update(alias.name.split(".")[0] for alias in node.names)
 
         elif isinstance(node, ast.ImportFrom) and node.module:
             imports.add(node.module.split(".")[0])
@@ -634,9 +610,7 @@ def audit_file(path: Path, root: Path) -> dict[str, Any]:
     )
 
     if not result["has_entry_point"]:
-        result["findings"].append(
-            "Missing standard __main__ entry point."
-        )
+        result["findings"].append("Missing standard __main__ entry point.")
 
     suspicious_patterns = {
         "Dynamic code execution pattern": r"\b(?:eval|exec)\s*\(",
@@ -644,9 +618,7 @@ def audit_file(path: Path, root: Path) -> dict[str, Any]:
             r"\bsubprocess\.(?:run|Popen|call|check_call|check_output)\s*\("
         ),
         "Shell command pattern": r"\bos\.system\s*\(",
-        "Potential network access": (
-            r"\b(?:requests\.(?:get|post|put|delete)|urlopen)\s*\("
-        ),
+        "Potential network access": (r"\b(?:requests\.(?:get|post|put|delete)|urlopen)\s*\("),
         "Potential embedded secret": (
             r"""(?i)\b(?:api[_-]?key|secret|password|access[_-]?token)"""
             r"""\s*=\s*["'][^"']{8,}["']"""
@@ -655,9 +627,7 @@ def audit_file(path: Path, root: Path) -> dict[str, Any]:
 
     for label, pattern in suspicious_patterns.items():
         if re.search(pattern, source):
-            result["findings"].append(
-                label + ": manual review recommended."
-            )
+            result["findings"].append(label + ": manual review recommended.")
 
     return result
 
@@ -674,13 +644,15 @@ def build_registry(
     for path in existing:
         relative = path.relative_to(root).as_posix()
 
-        entries.append({
-            "name": path.stem,
-            "path": relative,
-            "type": "python",
-            "status": "existing",
-            "managed_by": "manual_or_tool_factory",
-        })
+        entries.append(
+            {
+                "name": path.stem,
+                "path": relative,
+                "type": "python",
+                "status": "existing",
+                "managed_by": "manual_or_tool_factory",
+            }
+        )
 
         seen_paths.add(relative)
 
@@ -690,13 +662,15 @@ def build_registry(
         if relative in seen_paths:
             continue
 
-        entries.append({
-            "name": name,
-            "path": relative,
-            "type": "python",
-            "status": "planned",
-            "managed_by": "tool_factory_scaffold",
-        })
+        entries.append(
+            {
+                "name": name,
+                "path": relative,
+                "type": "python",
+                "status": "planned",
+                "managed_by": "tool_factory_scaffold",
+            }
+        )
 
     entries.sort(key=lambda item: (item["name"], item["path"]))
 
@@ -778,10 +752,7 @@ def create_exclusive(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description=(
-            "Initialize, scaffold, and statically audit "
-            "MedOrbits repository tools."
-        )
+        description=("Initialize, scaffold, and statically audit MedOrbits repository tools.")
     )
 
     parser.add_argument(
@@ -859,16 +830,8 @@ def main() -> int:
     if not args.description.strip():
         parser.error("—description must not be empty")
 
-    if not (
-        args.init
-        or args.audit
-        or args.recommend
-        or args.scaffold
-    ):
-        print(
-            "No operation selected. Use —init, —audit, "
-            "—recommend, or —scaffold NAME."
-        )
+    if not (args.init or args.audit or args.recommend or args.scaffold):
+        print("No operation selected. Use —init, —audit, —recommend, or —scaffold NAME.")
         return 0
 
     try:
@@ -923,11 +886,7 @@ def main() -> int:
         args.max_files,
     )
 
-    audits = (
-        [audit_file(path, root) for path in existing]
-        if args.audit
-        else []
-    )
+    audits = [audit_file(path, root) for path in existing] if args.audit else []
 
     planned: dict[Path, tuple[str, bool]] = {}
     planned_names: set[str] = set()
@@ -936,9 +895,7 @@ def main() -> int:
         planned[tools_dir / "README.md"] = (README, False)
         planned[tools_dir / "TOOLING_GUIDE.md"] = (GUIDE, False)
 
-        template_path = (
-            tools_dir / "templates" / "tool_template.py"
-        )
+        template_path = tools_dir / "templates" / "tool_template.py"
 
         planned[template_path] = (
             make_scaffold(
@@ -977,7 +934,8 @@ def main() -> int:
                 registry,
                 indent=2,
                 ensure_ascii=False,
-            ) + "\n",
+            )
+            + "\n",
             False,
         )
 
@@ -987,27 +945,33 @@ def main() -> int:
         relative = path.relative_to(root).as_posix()
 
         if not safe_components(path, root):
-            actions.append({
-                "path": relative,
-                "status": "rejected",
-                "reason": "Path is outside repository or contains a symlink.",
-            })
+            actions.append(
+                {
+                    "path": relative,
+                    "status": "rejected",
+                    "reason": "Path is outside repository or contains a symlink.",
+                }
+            )
             continue
 
         if path.exists() or path.is_symlink():
-            actions.append({
-                "path": relative,
-                "status": "skipped",
-                "reason": "Existing filesystem entry preserved.",
-            })
+            actions.append(
+                {
+                    "path": relative,
+                    "status": "skipped",
+                    "reason": "Existing filesystem entry preserved.",
+                }
+            )
             continue
 
         if not args.apply:
-            actions.append({
-                "path": relative,
-                "status": "would_create",
-                "bytes": len(body.encode("utf-8")),
-            })
+            actions.append(
+                {
+                    "path": relative,
+                    "status": "would_create",
+                    "bytes": len(body.encode("utf-8")),
+                }
+            )
             continue
 
         status, message = create_exclusive(
@@ -1017,32 +981,20 @@ def main() -> int:
             executable,
         )
 
-        actions.append({
-            "path": relative,
-            "status": status,
-            "message": message,
-            "bytes": (
-                len(body.encode("utf-8"))
-                if status == "created"
-                else 0
-            ),
-        })
+        actions.append(
+            {
+                "path": relative,
+                "status": status,
+                "message": message,
+                "bytes": (len(body.encode("utf-8")) if status == "created" else 0),
+            }
+        )
 
-    flagged = [
-        item
-        for item in audits
-        if item["findings"]
-    ]
+    flagged = [item for item in audits if item["findings"]]
 
-    syntax_errors = sum(
-        item["syntax_valid"] is False
-        for item in audits
-    )
+    syntax_errors = sum(item["syntax_valid"] is False for item in audits)
 
-    action_errors = any(
-        item["status"] in {"error", "rejected"}
-        for item in actions
-    )
+    action_errors = any(item["status"] in {"error", "rejected"} for item in actions)
 
     report = {
         "tool": "MedOrbits Tool Factory",
@@ -1098,10 +1050,7 @@ def main() -> int:
             print("\nFile actions:")
 
             for action in actions:
-                print(
-                    f"  {action['status'].upper():12} "
-                    f"{action['path']}"
-                )
+                print(f"  {action['status'].upper():12} {action['path']}")
 
                 if action.get("reason"):
                     print("               " + action["reason"])
@@ -1126,29 +1075,17 @@ def main() -> int:
             print("\nRecommended tools:")
 
             for item in CATALOG:
-                print(
-                    f"  [{item['priority'].upper():6}] "
-                    f"{item['name']}: {item['purpose']}"
-                )
+                print(f"  [{item['priority'].upper():6}] {item['name']}: {item['purpose']}")
 
         if not args.apply and actions:
-            print(
-                "\nDRY RUN: no files were created. "
-                "Add —apply to create missing files."
-            )
+            print("\nDRY RUN: no files were created. Add —apply to create missing files.")
 
-        print(
-            "\nExisting files are never overwritten or deleted."
-        )
+        print("\nExisting files are never overwritten or deleted.")
 
     if action_errors:
         return 2
 
-    if args.strict and (
-        flagged
-        or truncated
-        or scan_errors
-    ):
+    if args.strict and (flagged or truncated or scan_errors):
         return 1
 
     return 0

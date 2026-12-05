@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ===============================================================================
@@ -37,15 +36,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict, dataclass
 import ipaddress
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import sys
-
-from dataclasses import asdict, dataclass
-from pathlib import Path
 from typing import Any
 from urllib.parse import (
     parse_qsl,
@@ -53,7 +51,6 @@ from urllib.parse import (
     urlsplit,
     urlunsplit,
 )
-
 
 TOOL_NAME = "MedOrbits Meta Ad Creator"
 VERSION = "2.0.0"
@@ -82,12 +79,9 @@ CTA_OPTIONS = {
 }
 
 DEFAULT_AUDIENCE = {
-    "locations": [
-        "Select eligible locations in Meta Ads Manager."
-    ],
+    "locations": ["Select eligible locations in Meta Ads Manager."],
     "age_range": (
-        "Configure an age range appropriate to the service "
-        "and applicable advertising rules."
+        "Configure an age range appropriate to the service and applicable advertising rules."
     ),
     "interests": [
         "Education",
@@ -118,6 +112,7 @@ SENSITIVE_TARGETING_TERMS = {
 # DATA MODEL
 # —————————————————————————
 
+
 @dataclass
 class CampaignDraft:
     schema_version: str
@@ -138,6 +133,7 @@ class CampaignDraft:
 # TEXT VALIDATION
 # —————————————————————————
 
+
 def clean_text(
     value: str,
     field_name: str,
@@ -154,17 +150,10 @@ def clean_text(
         raise ValueError(f"{field_name} cannot be empty.")
 
     if len(value) > max_length:
-        raise ValueError(
-            f"{field_name} must not exceed {max_length} characters."
-        )
+        raise ValueError(f"{field_name} must not exceed {max_length} characters.")
 
-    if any(
-        ord(char) < 32 and char not in "\t\n\r"
-        for char in value
-    ):
-        raise ValueError(
-            f"{field_name} contains invalid control characters."
-        )
+    if any(ord(char) < 32 and char not in "\t\n\r" for char in value):
+        raise ValueError(f"{field_name} contains invalid control characters.")
 
     return value
 
@@ -180,6 +169,7 @@ def is_nonempty_string(value: Any) -> bool:
 # —————————————————————————
 # URL VALIDATION
 # —————————————————————————
+
 
 def validate_http_url(
     value: str,
@@ -207,48 +197,32 @@ def validate_http_url(
     )
 
     if any(char.isspace() for char in value):
-        raise ValueError(
-            "Destination URL cannot contain whitespace."
-        )
+        raise ValueError("Destination URL cannot contain whitespace.")
 
     if "\\" in value:
-        raise ValueError(
-            "Destination URL cannot contain backslashes."
-        )
+        raise ValueError("Destination URL cannot contain backslashes.")
 
     try:
         parts = urlsplit(value)
         hostname = parts.hostname
         port = parts.port
     except ValueError as exc:
-        raise ValueError(
-            f"Malformed destination URL: {exc}"
-        ) from exc
+        raise ValueError(f"Malformed destination URL: {exc}") from exc
 
     if parts.scheme.lower() not in {"http", "https"}:
-        raise ValueError(
-            "Destination URL must use HTTP or HTTPS."
-        )
+        raise ValueError("Destination URL must use HTTP or HTTPS.")
 
     if not parts.netloc or not hostname:
-        raise ValueError(
-            "Destination URL must contain a hostname."
-        )
+        raise ValueError("Destination URL must contain a hostname.")
 
     if parts.username is not None or parts.password is not None:
-        raise ValueError(
-            "Embedded URL credentials are not permitted."
-        )
+        raise ValueError("Embedded URL credentials are not permitted.")
 
     if port is not None and not 1 <= port <= 65535:
-        raise ValueError(
-            "Destination URL contains an invalid port."
-        )
+        raise ValueError("Destination URL contains an invalid port.")
 
     if "%" in hostname:
-        raise ValueError(
-            "Percent-encoded hostnames are not permitted."
-        )
+        raise ValueError("Percent-encoded hostnames are not permitted.")
 
     hostname = hostname.rstrip(".").lower()
 
@@ -268,9 +242,7 @@ def validate_http_url(
     )
 
     if hostname == "localhost" or hostname.endswith(local_suffixes):
-        raise ValueError(
-            "Local or reserved hostnames are not permitted."
-        )
+        raise ValueError("Local or reserved hostnames are not permitted.")
 
     try:
         address = ipaddress.ip_address(hostname)
@@ -279,9 +251,7 @@ def validate_http_url(
 
     if address is not None:
         if not address.is_global:
-            raise ValueError(
-                "Destination IP address must be globally routable."
-            )
+            raise ValueError("Destination IP address must be globally routable.")
 
         return value
 
@@ -289,9 +259,7 @@ def validate_http_url(
     try:
         ascii_hostname = hostname.encode("idna").decode("ascii")
     except UnicodeError as exc:
-        raise ValueError(
-            "Destination hostname is not a valid internationalized domain."
-        ) from exc
+        raise ValueError("Destination hostname is not a valid internationalized domain.") from exc
 
     if len(ascii_hostname) > 253:
         raise ValueError("Destination hostname is too long.")
@@ -299,9 +267,7 @@ def validate_http_url(
     labels = ascii_hostname.split(".")
 
     if len(labels) < 2:
-        raise ValueError(
-            "Destination must use a fully qualified hostname."
-        )
+        raise ValueError("Destination must use a fully qualified hostname.")
 
     for label in labels:
         if (
@@ -311,15 +277,11 @@ def validate_http_url(
             or label.endswith("-")
             or not re.fullmatch(r"[a-z0-9-]+", label)
         ):
-            raise ValueError(
-                "Destination hostname is malformed."
-            )
+            raise ValueError("Destination hostname is malformed.")
 
     if labels[-1].startswith("xn—") is False:
         if not re.fullmatch(r"[a-z]{2,63}", labels[-1]):
-            raise ValueError(
-                "Destination hostname has an invalid final label."
-            )
+            raise ValueError("Destination hostname has an invalid final label.")
 
     return value
 
@@ -327,6 +289,7 @@ def validate_http_url(
 # —————————————————————————
 # UTM TRACKING
 # —————————————————————————
+
 
 def add_utm_parameters(
     destination_url: str,
@@ -357,10 +320,7 @@ def add_utm_parameters(
         keep_blank_values=True,
     )
 
-    existing_keys = {
-        key.lower()
-        for key, _ in query_items
-    }
+    existing_keys = {key.lower() for key, _ in query_items}
 
     additions = {
         "utm_source": source,
@@ -399,6 +359,7 @@ def campaign_slug(value: str) -> str:
 # TARGETING SAFETY
 # —————————————————————————
 
+
 def find_sensitive_targeting_terms(
     audience: dict[str, Any],
 ) -> list[str]:
@@ -426,20 +387,14 @@ def find_sensitive_targeting_terms(
             text_parts.append(value)
 
         elif isinstance(value, list):
-            text_parts.extend(
-                item for item in value if isinstance(item, str)
-            )
+            text_parts.extend(item for item in value if isinstance(item, str))
 
     combined = " ".join(text_parts).casefold()
 
     detected = []
 
     for term in sorted(SENSITIVE_TARGETING_TERMS):
-        pattern = (
-            r"(?<!\w)"
-            + re.escape(term)
-            + r"(?!\w)"
-        )
+        pattern = r"(?<!\w)" + re.escape(term) + r"(?!\w)"
 
         if re.search(pattern, combined):
             detected.append(term)
@@ -450,6 +405,7 @@ def find_sensitive_targeting_terms(
 # —————————————————————————
 # CREATIVE GENERATION
 # —————————————————————————
+
 
 def build_creative(
     brand: str,
@@ -469,10 +425,7 @@ def build_creative(
     )
 
     if cta_key not in CTA_OPTIONS:
-        raise ValueError(
-            f"Unsupported CTA: {cta_key}. "
-            f"Choose: {', '.join(CTA_OPTIONS)}"
-        )
+        raise ValueError(f"Unsupported CTA: {cta_key}. Choose: {', '.join(CTA_OPTIONS)}")
 
     destination_url = validate_http_url(destination_url)
 
@@ -488,16 +441,12 @@ def build_creative(
         "format": "single_image_or_video",
         "primary_text": primary_text,
         "headline": f"Explore {product}",
-        "description": (
-            "Get clear information and explore your next steps."
-        ),
+        "description": ("Get clear information and explore your next steps."),
         "call_to_action": CTA_OPTIONS[cta_key],
         "destination_url": destination_url,
         "creative_asset": {
             "status": "not_attached",
-            "note": (
-                "Attach an approved image or video in Meta Ads Manager."
-            ),
+            "note": ("Attach an approved image or video in Meta Ads Manager."),
         },
         "review_notes": [
             "Verify factual claims and service descriptions.",
@@ -509,14 +458,8 @@ def build_creative(
                 "Use only images, music, logos, and testimonials "
                 "for which appropriate rights are available."
             ),
-            (
-                "Check landing-page accuracy, privacy disclosures, "
-                "and consent flows."
-            ),
-            (
-                "Review current advertising policies applicable "
-                "to education and regulated services."
-            ),
+            ("Check landing-page accuracy, privacy disclosures, and consent flows."),
+            ("Review current advertising policies applicable to education and regulated services."),
         ],
     }
 
@@ -535,13 +478,10 @@ def create_campaign(args: argparse.Namespace) -> CampaignDraft:
     destination = validate_http_url(args.url)
 
     if args.objective not in OBJECTIVES:
-        raise ValueError(
-            f"Unsupported objective: {args.objective}"
-        )
+        raise ValueError(f"Unsupported objective: {args.objective}")
 
     name = clean_text(
-        args.campaign_name
-        or f"{brand}-{args.objective}-{product}",
+        args.campaign_name or f"{brand}-{args.objective}-{product}",
         "Campaign name",
         120,
     )
@@ -556,9 +496,7 @@ def create_campaign(args: argparse.Namespace) -> CampaignDraft:
     audience = {
         **DEFAULT_AUDIENCE,
         "audience_description": audience_description,
-        "targeting_mode": (
-            "Draft suggestion; configure and review in Meta Ads Manager."
-        ),
+        "targeting_mode": ("Draft suggestion; configure and review in Meta Ads Manager."),
     }
 
     detected_terms = find_sensitive_targeting_terms(audience)
@@ -602,6 +540,7 @@ def create_campaign(args: argparse.Namespace) -> CampaignDraft:
 # SAFE FILE OUTPUT
 # —————————————————————————
 
+
 def write_json(data: Any, output: Path) -> Path:
     """
     Create a new JSON file without overwriting an existing file.
@@ -616,11 +555,7 @@ def write_json(data: Any, output: Path) -> Path:
         exist_ok=True,
     )
 
-    payload = (
-        asdict(data)
-        if hasattr(data, "__dataclass_fields__")
-        else data
-    )
+    payload = asdict(data) if hasattr(data, "__dataclass_fields__") else data
 
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
 
@@ -654,9 +589,7 @@ def write_json(data: Any, output: Path) -> Path:
             handle.write("\n")
 
     except FileExistsError as exc:
-        raise FileExistsError(
-            f"Output already exists; refusing to overwrite: {output}"
-        ) from exc
+        raise FileExistsError(f"Output already exists; refusing to overwrite: {output}") from exc
 
     except Exception:
         if descriptor is not None:
@@ -670,6 +603,7 @@ def write_json(data: Any, output: Path) -> Path:
 # —————————————————————————
 # CAMPAIGN VALIDATION
 # —————————————————————————
+
 
 def validate_campaign_data(data: Any) -> list[str]:
 
@@ -696,9 +630,7 @@ def validate_campaign_data(data: Any) -> list[str]:
     missing = sorted(required - data.keys())
 
     if missing:
-        return [
-            "Missing required fields: " + ", ".join(missing)
-        ]
+        return ["Missing required fields: " + ", ".join(missing)]
 
     for field in (
         "schema_version",
@@ -709,14 +641,10 @@ def validate_campaign_data(data: Any) -> list[str]:
         "objective",
     ):
         if not is_nonempty_string(data.get(field)):
-            errors.append(
-                f"Field '{field}' must be a non-empty string."
-            )
+            errors.append(f"Field '{field}' must be a non-empty string.")
 
     if data.get("schema_version") != SCHEMA_VERSION:
-        errors.append(
-            f"schema_version must be '{SCHEMA_VERSION}'."
-        )
+        errors.append(f"schema_version must be '{SCHEMA_VERSION}'.")
 
     if data.get("status") != "draft":
         errors.append("status must be 'draft'.")
@@ -741,12 +669,8 @@ def validate_campaign_data(data: Any) -> list[str]:
     if not is_object(audience):
         errors.append("'audience' must be an object.")
     else:
-        if not is_nonempty_string(
-            audience.get("audience_description")
-        ):
-            errors.append(
-                "audience.audience_description is required."
-            )
+        if not is_nonempty_string(audience.get("audience_description")):
+            errors.append("audience.audience_description is required.")
 
         if not is_nonempty_string(audience.get("age_range")):
             errors.append("audience.age_range is required.")
@@ -754,22 +678,15 @@ def validate_campaign_data(data: Any) -> list[str]:
         for field in ("locations", "interests", "exclusions"):
             values = audience.get(field)
 
-            if (
-                not isinstance(values, list)
-                or not all(is_nonempty_string(item) for item in values)
-            ):
-                errors.append(
-                    f"audience.{field} must be a list "
-                    "of non-empty strings."
-                )
+            if not isinstance(values, list) or not all(is_nonempty_string(item) for item in values):
+                errors.append(f"audience.{field} must be a list of non-empty strings.")
 
         if is_object(audience):
             sensitive_terms = find_sensitive_targeting_terms(audience)
 
             if sensitive_terms:
                 errors.append(
-                    "Sensitive targeting language detected: "
-                    + ", ".join(sensitive_terms)
+                    "Sensitive targeting language detected: " + ", ".join(sensitive_terms)
                 )
 
     # Creative.
@@ -787,26 +704,20 @@ def validate_campaign_data(data: Any) -> list[str]:
             "destination_url",
         ):
             if not is_nonempty_string(creative.get(field)):
-                errors.append(
-                    f"creative.{field} must be a non-empty string."
-                )
+                errors.append(f"creative.{field} must be a non-empty string.")
 
         if creative.get("call_to_action") not in CTA_OPTIONS.values():
             errors.append("Creative CTA is not supported.")
 
         try:
-            creative_url = validate_http_url(
-                creative.get("destination_url")
-            )
+            creative_url = validate_http_url(creative.get("destination_url"))
         except (ValueError, TypeError) as exc:
             errors.append(f"Invalid creative destination URL: {exc}")
             creative_url = None
 
         if isinstance(creative_url, str):
             if creative_url != data.get("destination_url"):
-                errors.append(
-                    "Creative and campaign destination URLs do not match."
-                )
+                errors.append("Creative and campaign destination URLs do not match.")
 
         asset = creative.get("creative_asset")
 
@@ -816,20 +727,14 @@ def validate_campaign_data(data: Any) -> list[str]:
             "not_attached",
             "attached",
         }:
-            errors.append(
-                "creative_asset.status must be 'not_attached' "
-                "or 'attached'."
-            )
+            errors.append("creative_asset.status must be 'not_attached' or 'attached'.")
 
         review_notes = creative.get("review_notes")
 
-        if (
-            not isinstance(review_notes, list)
-            or not all(is_nonempty_string(item) for item in review_notes)
+        if not isinstance(review_notes, list) or not all(
+            is_nonempty_string(item) for item in review_notes
         ):
-            errors.append(
-                "creative.review_notes must be a list of non-empty strings."
-            )
+            errors.append("creative.review_notes must be a list of non-empty strings.")
 
     # Tracking.
     tracking = data.get("tracking")
@@ -843,9 +748,7 @@ def validate_campaign_data(data: Any) -> list[str]:
             "utm_campaign",
         ):
             if not is_nonempty_string(tracking.get(field)):
-                errors.append(
-                    f"tracking.{field} must be a non-empty string."
-                )
+                errors.append(f"tracking.{field} must be a non-empty string.")
 
         try:
             parts = urlsplit(data.get("destination_url", ""))
@@ -902,21 +805,15 @@ def validate_campaign_file(path: Path) -> int:
             file_stat = os.fstat(handle.fileno())
 
             if not stat.S_ISREG(file_stat.st_mode):
-                raise ValueError(
-                    "Campaign input must be a regular file."
-                )
+                raise ValueError("Campaign input must be a regular file.")
 
             if file_stat.st_size > MAX_CAMPAIGN_FILE_SIZE:
-                raise ValueError(
-                    "Campaign file exceeds the permitted size."
-                )
+                raise ValueError("Campaign file exceeds the permitted size.")
 
             raw = handle.read(MAX_CAMPAIGN_FILE_SIZE + 1)
 
         if len(raw) > MAX_CAMPAIGN_FILE_SIZE:
-            raise ValueError(
-                "Campaign file exceeds the permitted size."
-            )
+            raise ValueError("Campaign file exceeds the permitted size.")
 
         data = json.loads(raw.decode("utf-8-sig"))
 
@@ -953,14 +850,13 @@ def validate_campaign_file(path: Path) -> int:
 # EXAMPLE
 # —————————————————————————
 
+
 def build_example() -> dict[str, Any]:
 
     args = argparse.Namespace(
         brand="MedOrbits",
         offer="Education and admission guidance",
-        audience=(
-            "students and families researching education options"
-        ),
+        audience=("students and families researching education options"),
         url="https://medorbits.in/",
         objective="traffic",
         cta="learn_more",
@@ -973,6 +869,7 @@ def build_example() -> dict[str, Any]:
 # —————————————————————————
 # CLI
 # —————————————————————————
+
 
 def build_parser() -> argparse.ArgumentParser:
 
@@ -999,9 +896,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     create.add_argument(
         "—audience",
-        default=(
-            "students and families researching education options"
-        ),
+        default=("students and families researching education options"),
     )
 
     create.add_argument(
@@ -1048,6 +943,7 @@ def build_parser() -> argparse.ArgumentParser:
 # MAIN
 # —————————————————————————
 
+
 def main() -> int:
 
     parser = build_parser()
@@ -1055,7 +951,6 @@ def main() -> int:
 
     try:
         if args.command == "create":
-
             campaign = create_campaign(args)
             output = write_json(campaign, args.output)
 

@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MEDORBITS -- Rollback Readiness Checker
@@ -44,21 +43,19 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import time
-
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
-
 
 APP_NAME = "MEDORBITS"
 ROOT = Path(__file__).resolve().parent.parent
@@ -103,14 +100,8 @@ class RollbackChecker:
         strict: bool = False,
     ) -> None:
         self.app_url = app_url.rstrip("/")
-        self.previous_commit = (
-            previous_commit
-            or os.getenv("PREVIOUS_GIT_COMMIT", "")
-        )
-        self.backup_path = (
-            backup_path
-            or os.getenv("BACKUP_PATH", "")
-        )
+        self.previous_commit = previous_commit or os.getenv("PREVIOUS_GIT_COMMIT", "")
+        self.backup_path = backup_path or os.getenv("BACKUP_PATH", "")
         self.timeout = timeout
         self.strict = strict
 
@@ -128,7 +119,7 @@ class RollbackChecker:
             "name": name,
             "status": status,
             "message": message,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
 
         if details:
@@ -160,11 +151,7 @@ class RollbackChecker:
                 check=False,
             )
 
-            output = (
-                result.stdout.strip()
-                + "\n"
-                + result.stderr.strip()
-            ).strip()
+            output = (result.stdout.strip() + "\n" + result.stderr.strip()).strip()
 
             return result.returncode == 0, output[-4000:]
 
@@ -250,9 +237,7 @@ class RollbackChecker:
                     payload = json.loads(body)
 
                     if isinstance(payload, dict):
-                        status = str(
-                            payload.get("status", "")
-                        ).lower()
+                        status = str(payload.get("status", "")).lower()
 
                         if status in (
                             "unhealthy",
@@ -335,9 +320,7 @@ class RollbackChecker:
             )
             return
 
-        success, current = self.run_command(
-            ["git", "rev-parse", "HEAD"]
-        )
+        success, current = self.run_command(["git", "rev-parse", "HEAD"])
 
         if not success:
             self.add(
@@ -407,25 +390,17 @@ class RollbackChecker:
             found = True
 
             try:
-                metadata = json.loads(
-                    path.read_text(encoding="utf-8")
-                )
+                metadata = json.loads(path.read_text(encoding="utf-8"))
 
                 if not isinstance(metadata, dict):
-                    raise ValueError(
-                        "Rollback metadata must be a JSON object."
-                    )
+                    raise ValueError("Rollback metadata must be a JSON object.")
 
                 required = [
                     "previous_release",
                     "database_compatibility",
                 ]
 
-                missing = [
-                    field
-                    for field in required
-                    if field not in metadata
-                ]
+                missing = [field for field in required if field not in metadata]
 
                 if missing:
                     self.add(
@@ -489,7 +464,7 @@ class RollbackChecker:
                     "size_bytes": path.stat().st_size,
                     "modified_at": datetime.fromtimestamp(
                         path.stat().st_mtime,
-                        timezone.utc,
+                        UTC,
                     ).isoformat(),
                 },
             )
@@ -506,7 +481,8 @@ class RollbackChecker:
             for path in directory.rglob("*"):
                 if (
                     path.is_file()
-                    and path.suffix.lower() in {
+                    and path.suffix.lower()
+                    in {
                         ".sql",
                         ".dump",
                         ".backup",
@@ -540,11 +516,7 @@ class RollbackChecker:
             )
 
     def check_migrations(self) -> None:
-        directories = [
-            ROOT / item
-            for item in MIGRATION_DIRECTORIES
-            if (ROOT / item).is_dir()
-        ]
+        directories = [ROOT / item for item in MIGRATION_DIRECTORIES if (ROOT / item).is_dir()]
 
         if not directories:
             self.add(
@@ -558,16 +530,13 @@ class RollbackChecker:
 
         for directory in directories:
             for path in directory.rglob("*"):
-                if (
-                    path.is_file()
-                    and path.suffix.lower() in {
-                        ".sql",
-                        ".js",
-                        ".cjs",
-                        ".mjs",
-                        ".py",
-                    }
-                ):
+                if path.is_file() and path.suffix.lower() in {
+                    ".sql",
+                    ".js",
+                    ".cjs",
+                    ".mjs",
+                    ".py",
+                }:
                     migration_files.append(path)
 
         if migration_files:
@@ -577,10 +546,7 @@ class RollbackChecker:
                 f"Found {len(migration_files)} migration file(s). "
                 "Their rollback compatibility requires manual verification.",
                 {
-                    "directories": [
-                        str(path.relative_to(ROOT))
-                        for path in directories
-                    ],
+                    "directories": [str(path.relative_to(ROOT)) for path in directories],
                 },
             )
         else:
@@ -608,10 +574,14 @@ class RollbackChecker:
         )
 
     def check_database_type(self) -> None:
-        database_type = os.getenv(
-            "DATABASE_TYPE",
-            "",
-        ).strip().lower()
+        database_type = (
+            os.getenv(
+                "DATABASE_TYPE",
+                "",
+            )
+            .strip()
+            .lower()
+        )
 
         if database_type in ("mysql", "postgresql", "postgres"):
             self.add(
@@ -633,29 +603,15 @@ class RollbackChecker:
             )
 
     def build_report(self) -> dict[str, Any]:
-        passed = sum(
-            item["status"] == "PASS"
-            for item in self.results
-        )
+        passed = sum(item["status"] == "PASS" for item in self.results)
 
-        failed = sum(
-            item["status"] == "FAIL"
-            for item in self.results
-        )
+        failed = sum(item["status"] == "FAIL" for item in self.results)
 
-        warnings = sum(
-            item["status"] == "WARN"
-            for item in self.results
-        )
+        warnings = sum(item["status"] == "WARN" for item in self.results)
 
-        skipped = sum(
-            item["status"] == "SKIP"
-            for item in self.results
-        )
+        skipped = sum(item["status"] == "SKIP" for item in self.results)
 
-        blocked = failed > 0 or (
-            self.strict and warnings > 0
-        )
+        blocked = failed > 0 or (self.strict and warnings > 0)
 
         return {
             "application": APP_NAME,
@@ -663,9 +619,9 @@ class RollbackChecker:
             "project_root": str(ROOT),
             "started_at": datetime.fromtimestamp(
                 self.started_at,
-                timezone.utc,
+                UTC,
             ).isoformat(),
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
             "duration_seconds": round(
                 time.time() - self.started_at,
                 3,
@@ -679,9 +635,7 @@ class RollbackChecker:
             },
             "rollback_ready": not blocked,
             "overall_status": (
-                "BLOCKED" if blocked else
-                "READY_WITH_WARNINGS" if warnings else
-                "READY"
+                "BLOCKED" if blocked else "READY_WITH_WARNINGS" if warnings else "READY"
             ),
             "strict_mode": self.strict,
             "execution_performed": False,
@@ -709,9 +663,7 @@ class RollbackChecker:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="MEDORBITS rollback-readiness verification."
-    )
+    parser = argparse.ArgumentParser(description="MEDORBITS rollback-readiness verification.")
 
     parser.add_argument(
         "--url",

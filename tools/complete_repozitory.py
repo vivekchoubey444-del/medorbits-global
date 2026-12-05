@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Adaptive Repository Completer & Website Expander
@@ -57,30 +56,49 @@ Choose repository:
 from __future__ import annotations
 
 import argparse
-import json
-import os
-import re
-import sys
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import escape
 from html.parser import HTMLParser
+import json
+import os
 from pathlib import Path
+import re
+import sys
 from urllib.parse import unquote, urlsplit
-
 
 VERSION = "2.0.0"
 
 IGNORED_DIRS = {
-    ".git", ".next", ".nuxt", ".venv", "venv",
-    "node_modules", "dist", "build", "coverage",
-    "__pycache__", "vendor", ".repository-autofill-backups",
+    ".git",
+    ".next",
+    ".nuxt",
+    ".venv",
+    "venv",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    "__pycache__",
+    "vendor",
+    ".repository-autofill-backups",
 }
 
 TEXT_EXTENSIONS = {
-    ".html", ".htm", ".css", ".js", ".mjs", ".cjs",
-    ".json", ".md", ".txt", ".xml", ".yaml", ".yml",
-    ".py", ".sh", ".toml",
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".json",
+    ".md",
+    ".txt",
+    ".xml",
+    ".yaml",
+    ".yml",
+    ".py",
+    ".sh",
+    ".toml",
 }
 
 HTML_EXTENSIONS = {".html", ".htm"}
@@ -263,7 +281,7 @@ class HTMLInspector(HTMLParser):
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def inside(path: Path, root: Path) -> bool:
@@ -327,9 +345,7 @@ def discover_files(root: Path) -> list[Path]:
     for directory, dirs, filenames in os.walk(root, followlinks=False):
         current = Path(directory)
         dirs[:] = [
-            name for name in dirs
-            if name not in IGNORED_DIRS
-            and not (current / name).is_symlink()
+            name for name in dirs if name not in IGNORED_DIRS and not (current / name).is_symlink()
         ]
 
         for filename in filenames:
@@ -376,9 +392,7 @@ def nearest_index(
 
     return min(
         indexes,
-        key=lambda item: len(
-            Path(os.path.relpath(target.parent, item.parent)).parts
-        ),
+        key=lambda item: len(Path(os.path.relpath(target.parent, item.parent)).parts),
     )
 
 
@@ -433,10 +447,7 @@ def matching_catalog_items(index: Path, root: Path) -> list[dict]:
         return RELATED_PAGE_CATALOG.copy()
 
     for item in RELATED_PAGE_CATALOG:
-        score = sum(
-            1 for keyword in item["keywords"]
-            if keyword.lower() in context
-        )
+        score = sum(1 for keyword in item["keywords"] if keyword.lower() in context)
         if score >= 1:
             matches.append((score, item))
 
@@ -447,10 +458,7 @@ def matching_catalog_items(index: Path, root: Path) -> list[dict]:
 def make_page(target: Path, root: Path, index: Path | None) -> str:
     title = page_title(target, root)
     relative = target.relative_to(root).as_posix()
-    description = (
-        f"Explore {title} resources, guidance and related information "
-        "from MedOrbits."
-    )
+    description = f"Explore {title} resources, guidance and related information from MedOrbits."
 
     parent_index = index
     breadcrumbs = [
@@ -460,12 +468,10 @@ def make_page(target: Path, root: Path, index: Path | None) -> str:
     if parent_index and parent_index != target:
         breadcrumbs.append(
             f'<a href="{escape(relative_href(target.parent, parent_index), quote=True)}">'
-            f'{escape(page_title(parent_index, root))}</a>'
+            f"{escape(page_title(parent_index, root))}</a>"
         )
 
-    breadcrumb_html = "\n      <span aria-hidden=\"true\"> / </span>\n      ".join(
-        breadcrumbs
-    )
+    breadcrumb_html = '\n      <span aria-hidden="true"> / </span>\n      '.join(breadcrumbs)
 
     # Reuse a stylesheet only when a safe, existing local CSS file is found.
     stylesheet = ""
@@ -583,12 +589,12 @@ def make_related_hub(
     items = []
 
     for page in sorted(set(pages)):
-        if page == hub or not page.exists() and page not in pages:
+        if page == hub or (not page.exists() and page not in pages):
             continue
         href = relative_href(hub.parent, page)
         items.append(
             f'        <li><a href="{escape(href, quote=True)}">'
-            f'{escape(page_title(page, root))}</a></li>'
+            f"{escape(page_title(page, root))}</a></li>"
         )
 
     listing = "\n".join(items) or "        <li>Resources will be added after review.</li>"
@@ -683,22 +689,35 @@ def main() -> int:
         description="Safely expand and audit the MedOrbits repository."
     )
     parser.add_argument("--root", default=".", help="Repository root.")
-    parser.add_argument("--apply", action="store_true",
-                        help="Create missing pages and proposal files.")
-    parser.add_argument("--report", action="store_true",
-                        help="Print a JSON report.")
-    parser.add_argument("--expand-related", action="store_true",
-                        help="Discover related pages from the built-in catalog.")
-    parser.add_argument("--upgrade-thin", action="store_true",
-                        help="Create separate .proposed.html files for thin pages.")
-    parser.add_argument("--min-bytes", type=int, default=80,
-                        help="Report files smaller than this size.")
-    parser.add_argument("--thin-html-bytes", type=int, default=700,
-                        help="Treat HTML files below this size as thin.")
-    parser.add_argument("--max-create", type=int, default=200,
-                        help="Maximum new pages to create per run.")
-    parser.add_argument("--max-related-per-index", type=int, default=12,
-                        help="Maximum related catalog pages selected per index.")
+    parser.add_argument(
+        "--apply", action="store_true", help="Create missing pages and proposal files."
+    )
+    parser.add_argument("--report", action="store_true", help="Print a JSON report.")
+    parser.add_argument(
+        "--expand-related",
+        action="store_true",
+        help="Discover related pages from the built-in catalog.",
+    )
+    parser.add_argument(
+        "--upgrade-thin",
+        action="store_true",
+        help="Create separate .proposed.html files for thin pages.",
+    )
+    parser.add_argument(
+        "--min-bytes", type=int, default=80, help="Report files smaller than this size."
+    )
+    parser.add_argument(
+        "--thin-html-bytes", type=int, default=700, help="Treat HTML files below this size as thin."
+    )
+    parser.add_argument(
+        "--max-create", type=int, default=200, help="Maximum new pages to create per run."
+    )
+    parser.add_argument(
+        "--max-related-per-index",
+        type=int,
+        default=12,
+        help="Maximum related catalog pages selected per index.",
+    )
     args = parser.parse_args()
 
     if args.min_bytes < 0 or args.thin_html_bytes < 0:
@@ -727,11 +746,13 @@ def main() -> int:
             continue
 
         if size < args.min_bytes:
-            small_files.append({
-                "file": source.relative_to(root).as_posix(),
-                "bytes": size,
-                "action": "review_only",
-            })
+            small_files.append(
+                {
+                    "file": source.relative_to(root).as_posix(),
+                    "bytes": size,
+                    "action": "review_only",
+                }
+            )
 
         if source.suffix.lower() not in HTML_EXTENSIONS:
             continue
@@ -746,11 +767,13 @@ def main() -> int:
 
             context = nearest_index(target, root, indexes)
             if context is None:
-                broken_links.append({
-                    "source": source.relative_to(root).as_posix(),
-                    "target": target.relative_to(root).as_posix(),
-                    "reason": "missing local HTML target; no index context found",
-                })
+                broken_links.append(
+                    {
+                        "source": source.relative_to(root).as_posix(),
+                        "target": target.relative_to(root).as_posix(),
+                        "reason": "missing local HTML target; no index context found",
+                    }
+                )
             else:
                 missing.setdefault(target, context)
 
@@ -760,7 +783,7 @@ def main() -> int:
     if args.expand_related:
         for index in indexes:
             items = matching_catalog_items(index, root)
-            items = items[:args.max_related_per_index]
+            items = items[: args.max_related_per_index]
             chosen = []
 
             for item in items:
@@ -783,11 +806,10 @@ def main() -> int:
     candidates = sorted(missing.items(), key=lambda pair: pair[0])
     if len(candidates) > args.max_create:
         print(
-            f"WARNING: limiting candidates from "
-            f"{len(candidates)} to {args.max_create}.",
+            f"WARNING: limiting candidates from {len(candidates)} to {args.max_create}.",
             file=sys.stderr,
         )
-        candidates = candidates[:args.max_create]
+        candidates = candidates[: args.max_create]
 
     created: list[str] = []
     skipped: list[str] = []
@@ -848,8 +870,7 @@ def main() -> int:
             except FileExistsError:
                 skipped.append(proposal.relative_to(root).as_posix())
             except OSError as exc:
-                print(f"WARNING: could not create proposal for {source}: {exc}",
-                      file=sys.stderr)
+                print(f"WARNING: could not create proposal for {source}: {exc}", file=sys.stderr)
 
     # A central hub is generated only when related expansion was requested.
     hub = root / "related-resources.html"
@@ -862,8 +883,7 @@ def main() -> int:
             hub_candidate = True
             if args.apply:
                 page_targets = [
-                    target for target, _ in candidates
-                    if target.suffix.lower() in HTML_EXTENSIONS
+                    target for target, _ in candidates if target.suffix.lower() in HTML_EXTENSIONS
                 ]
                 try:
                     with hub.open("x", encoding="utf-8", newline="\n") as handle:
@@ -872,8 +892,9 @@ def main() -> int:
                 except FileExistsError:
                     skipped.append(hub.relative_to(root).as_posix())
                 except OSError as exc:
-                    print(f"WARNING: could not create related-resources.html: {exc}",
-                          file=sys.stderr)
+                    print(
+                        f"WARNING: could not create related-resources.html: {exc}", file=sys.stderr
+                    )
 
     report = {
         "tool": "MedOrbits Adaptive Repository Completer & Website Expander",
@@ -887,9 +908,7 @@ def main() -> int:
         "missing_page_candidates": [
             {
                 "target": target.relative_to(root).as_posix(),
-                "context_index": (
-                    context.relative_to(root).as_posix() if context else None
-                ),
+                "context_index": (context.relative_to(root).as_posix() if context else None),
             }
             for target, context in candidates
         ],
@@ -900,14 +919,10 @@ def main() -> int:
             "created": hub_created,
         },
         "small_files_review_only": small_files,
-        "thin_html_pages": [
-            p.relative_to(root).as_posix() for p in thin_pages
-        ],
+        "thin_html_pages": [p.relative_to(root).as_posix() for p in thin_pages],
         "upgrade_proposals": {
             "requested": args.upgrade_thin,
-            "candidate_sources": [
-                p.relative_to(root).as_posix() for p in proposal_candidates
-            ],
+            "candidate_sources": [p.relative_to(root).as_posix() for p in proposal_candidates],
             "created": proposals_created,
         },
         "unresolved_links_without_index_context": broken_links,
@@ -935,7 +950,7 @@ def main() -> int:
         print(f"Unresolved links without index context: {len(broken_links)}")
 
         if args.expand_related:
-            print(f"Related-page discovery: enabled")
+            print("Related-page discovery: enabled")
             print(f"Related hub candidate: {hub_candidate}")
 
         if args.apply:
@@ -950,10 +965,7 @@ def main() -> int:
             if args.upgrade_thin:
                 for source in proposal_candidates:
                     proposal = source.with_name(source.stem + ".proposed.html")
-                    print(
-                        "  WOULD CREATE PROPOSAL "
-                        f"{proposal.relative_to(root).as_posix()}"
-                    )
+                    print(f"  WOULD CREATE PROPOSAL {proposal.relative_to(root).as_posix()}")
 
         print("\nExisting pages are not overwritten.")
         print("Generated content must be reviewed before publication.")

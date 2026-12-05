@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Repository Manager
@@ -53,26 +52,24 @@ from __future__ import annotations
 
 import argparse
 import ast
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass, field
 import hashlib
 import html
 import html.parser
 import json
-import mimetypes
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from typing import Any
 import urllib.error
 import urllib.parse
 import urllib.request
-
-from dataclasses import asdict, dataclass, field
-from pathlib import Path
-from typing import Any, Iterable
-
 
 VERSION = "2.0.0"
 
@@ -83,14 +80,33 @@ MAX_DOWNLOAD_BYTES_DEFAULT = 20 * 1024 * 1024
 ALLOWED_DOWNLOAD_SCHEMES = {"https", "http"}
 
 DEFAULT_SKIP_DIRS = {
-    ".git", ".hg", ".svn", "node_modules", ".venv", "venv",
-    "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
-    "dist", "build", "coverage", ".next", ".cache",
-    ".idea", ".vscode", "vendor", "third_party", "generated",
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "dist",
+    "build",
+    "coverage",
+    ".next",
+    ".cache",
+    ".idea",
+    ".vscode",
+    "vendor",
+    "third_party",
+    "generated",
 }
 
 PAGE_SKIP_DIRS = DEFAULT_SKIP_DIRS | {
-    ".vercel", ".netlify", "playwright-report", "test-results",
+    ".vercel",
+    ".netlify",
+    "playwright-report",
+    "test-results",
 }
 
 EXTENSION_TARGETS = {
@@ -127,9 +143,21 @@ EXTENSION_TARGETS = {
 }
 
 BINARY_EXTENSIONS = {
-    ".pdf", ".doc", ".docx", ".odt", ".rtf",
-    ".xlsx", ".xls", ".ods", ".jpg", ".jpeg",
-    ".png", ".webp", ".gif", ".avif", ".ico",
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".odt",
+    ".rtf",
+    ".xlsx",
+    ".xls",
+    ".ods",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".gif",
+    ".avif",
+    ".ico",
 }
 
 PAGE_EXTENSIONS = {".html", ".htm"}
@@ -155,6 +183,7 @@ PAGE_DEFAULTS = {
 # REPORTING
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class Issue:
     severity: str
@@ -179,15 +208,11 @@ class Report:
         message: str,
     ) -> None:
         try:
-            shown = str(
-                Path(path).resolve().relative_to(Path(self.root).resolve())
-            )
+            shown = str(Path(path).resolve().relative_to(Path(self.root).resolve()))
         except (ValueError, OSError):
             shown = str(path)
 
-        self.issues.append(
-            Issue(severity, code, shown, message)
-        )
+        self.issues.append(Issue(severity, code, shown, message))
 
     @property
     def error_count(self) -> int:
@@ -207,15 +232,9 @@ def print_report(report: Report) -> None:
         print(f"[ACTION] {action}")
 
     for issue in report.issues:
-        print(
-            f"[{issue.severity}] {issue.code} "
-            f"{issue.path}: {issue.message}"
-        )
+        print(f"[{issue.severity}] {issue.code} {issue.path}: {issue.message}")
 
-    print(
-        f"\nSummary: {report.error_count} error(s), "
-        f"{report.warning_count} warning(s)."
-    )
+    print(f"\nSummary: {report.error_count} error(s), {report.warning_count} warning(s).")
 
 
 def write_report(report: Report, path: Path) -> None:
@@ -240,6 +259,7 @@ def write_report(report: Report, path: Path) -> None:
 # PATH SAFETY AND FILE UTILITIES
 # ---------------------------------------------------------------------------
 
+
 def safe_relative_path(value: str) -> Path:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Path must be a non-empty string.")
@@ -255,9 +275,7 @@ def safe_relative_path(value: str) -> Path:
     candidate = Path(raw)
 
     if any(part in {"..", "."} for part in candidate.parts):
-        raise ValueError(
-            f"Path traversal and dot segments are not allowed: {value}"
-        )
+        raise ValueError(f"Path traversal and dot segments are not allowed: {value}")
 
     return candidate
 
@@ -269,9 +287,7 @@ def contained_path(root: Path, relative: str | Path) -> Path:
     try:
         candidate.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            f"Path escapes repository root: {relative}"
-        ) from exc
+        raise ValueError(f"Path escapes repository root: {relative}") from exc
 
     return candidate
 
@@ -284,10 +300,7 @@ def iter_files(
 
     for current, dirs, filenames in os.walk(root, followlinks=False):
         dirs[:] = sorted(
-            name
-            for name in dirs
-            if name not in skipped
-            and not (Path(current) / name).is_symlink()
+            name for name in dirs if name not in skipped and not (Path(current) / name).is_symlink()
         )
 
         for filename in sorted(filenames):
@@ -335,8 +348,7 @@ def load_manifest(path: Path) -> dict[str, Any]:
         raise ValueError(f"Manifest not found: {path}") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(
-            f"Invalid manifest JSON at line {exc.lineno}, "
-            f"column {exc.colno}: {exc.msg}"
+            f"Invalid manifest JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
         ) from exc
 
     if not isinstance(data, dict):
@@ -380,9 +392,7 @@ def backup_file(root: Path, target: Path) -> Path:
     counter = 1
 
     while candidate.exists():
-        candidate = backup.with_name(
-            f"{backup.name}.{counter}"
-        )
+        candidate = backup.with_name(f"{backup.name}.{counter}")
         counter += 1
 
     shutil.copy2(target, candidate)
@@ -392,6 +402,7 @@ def backup_file(root: Path, target: Path) -> Path:
 # ---------------------------------------------------------------------------
 # HTML PARSING AND VALIDATION
 # ---------------------------------------------------------------------------
+
 
 class HTMLReferenceParser(html.parser.HTMLParser):
     def __init__(self) -> None:
@@ -495,10 +506,16 @@ def is_external_reference(value: str) -> bool:
 
     return (
         not stripped
-        or stripped.startswith((
-            "#", "data:", "mailto:", "tel:",
-            "javascript:", "blob:",
-        ))
+        or stripped.startswith(
+            (
+                "#",
+                "data:",
+                "mailto:",
+                "tel:",
+                "javascript:",
+                "blob:",
+            )
+        )
         or bool(urllib.parse.urlparse(stripped).scheme)
         or stripped.startswith("//")
     )
@@ -509,9 +526,7 @@ def resolve_local_reference(
     value: str,
     root: Path,
 ) -> Path | None:
-    clean = urllib.parse.unquote(
-        value.split("#", 1)[0].split("?", 1)[0]
-    ).strip()
+    clean = urllib.parse.unquote(value.split("#", 1)[0].split("?", 1)[0]).strip()
 
     if is_external_reference(clean) or not clean:
         return None
@@ -524,9 +539,7 @@ def resolve_local_reference(
     try:
         candidate.relative_to(root.resolve())
     except ValueError as exc:
-        raise ValueError(
-            f"Reference escapes repository root: {value}"
-        ) from exc
+        raise ValueError(f"Reference escapes repository root: {value}") from exc
 
     return candidate
 
@@ -553,14 +566,18 @@ def check_html(path: Path, root: Path, report: Report) -> None:
             target = resolve_local_reference(path, value, root)
         except ValueError as exc:
             report.add(
-                "WARN", "HTML_UNSAFE_REFERENCE", path,
+                "WARN",
+                "HTML_UNSAFE_REFERENCE",
+                path,
                 f"{attr}={value!r}: {exc}",
             )
             continue
 
         if target is not None and not target.exists():
             report.add(
-                "WARN", "HTML_BROKEN_REFERENCE", path,
+                "WARN",
+                "HTML_BROKEN_REFERENCE",
+                path,
                 f"Missing local {attr}: {value}",
             )
 
@@ -575,13 +592,17 @@ def check_html(path: Path, root: Path, report: Report) -> None:
 
     if not parser.has_viewport:
         report.add(
-            "WARN", "HTML_NO_VIEWPORT", path,
+            "WARN",
+            "HTML_NO_VIEWPORT",
+            path,
             "Missing responsive viewport metadata.",
         )
 
     if not parser.has_description:
         report.add(
-            "WARN", "HTML_NO_DESCRIPTION", path,
+            "WARN",
+            "HTML_NO_DESCRIPTION",
+            path,
             "Missing meta description.",
         )
 
@@ -603,20 +624,26 @@ def check_css(path: Path, report: Report) -> None:
 
     if stripped.count("{") != stripped.count("}"):
         report.add(
-            "ERROR", "CSS_BRACES", path,
+            "ERROR",
+            "CSS_BRACES",
+            path,
             "Unbalanced CSS opening and closing braces.",
         )
 
     if stripped.count("(") != stripped.count(")"):
         report.add(
-            "WARN", "CSS_PARENTHESES", path,
+            "WARN",
+            "CSS_PARENTHESES",
+            path,
             "Possible unbalanced CSS parentheses.",
         )
 
     if "/*" in stripped:
         report.add(
-            "WARN", "CSS_COMMENT",
-            path, "Possible unclosed CSS comment.",
+            "WARN",
+            "CSS_COMMENT",
+            path,
+            "Possible unclosed CSS comment.",
         )
 
 
@@ -625,7 +652,9 @@ def check_javascript(path: Path, report: Report) -> None:
 
     if not node:
         report.add(
-            "WARN", "JS_CHECK_UNAVAILABLE", path,
+            "WARN",
+            "JS_CHECK_UNAVAILABLE",
+            path,
             "Node.js unavailable; JavaScript syntax was not checked.",
         )
         return
@@ -646,7 +675,9 @@ def check_javascript(path: Path, report: Report) -> None:
         detail = (result.stderr or result.stdout).strip().splitlines()
 
         report.add(
-            "ERROR", "JS_SYNTAX", path,
+            "ERROR",
+            "JS_SYNTAX",
+            path,
             " ".join(detail[-3:])[:700],
         )
 
@@ -657,7 +688,9 @@ def check_python(path: Path, report: Report) -> None:
         ast.parse(source, filename=str(path))
     except SyntaxError as exc:
         report.add(
-            "ERROR", "PYTHON_SYNTAX", path,
+            "ERROR",
+            "PYTHON_SYNTAX",
+            path,
             f"Line {exc.lineno}, column {exc.offset}: {exc.msg}",
         )
     except (OSError, UnicodeError) as exc:
@@ -669,7 +702,9 @@ def check_json(path: Path, report: Report) -> None:
         json.loads(path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
         report.add(
-            "ERROR", "JSON_SYNTAX", path,
+            "ERROR",
+            "JSON_SYNTAX",
+            path,
             f"Line {exc.lineno}, column {exc.colno}: {exc.msg}",
         )
     except (OSError, UnicodeError) as exc:
@@ -692,7 +727,9 @@ def check_sql(path: Path, report: Report) -> None:
         flags=re.I,
     ):
         report.add(
-            "WARN", "SQL_DESTRUCTIVE_STATEMENT", path,
+            "WARN",
+            "SQL_DESTRUCTIVE_STATEMENT",
+            path,
             "Potentially destructive SQL found. It was not executed.",
         )
 
@@ -712,16 +749,14 @@ def validate_repository(root: Path, report: Report) -> None:
 
         elif suffix == ".jsonl":
             try:
-                for number, line in enumerate(
-                    path.read_text(encoding="utf-8").splitlines(), 1
-                ):
+                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                     if line.strip():
                         json.loads(line)
-            except (
-                OSError, UnicodeError, json.JSONDecodeError
-            ) as exc:
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
                 report.add(
-                    "ERROR", "JSONL_SYNTAX", path,
+                    "ERROR",
+                    "JSONL_SYNTAX",
+                    path,
                     f"Invalid JSONL: {exc}",
                 )
 
@@ -737,14 +772,13 @@ def validate_repository(root: Path, report: Report) -> None:
         elif suffix == ".sql":
             check_sql(path, report)
 
-    report.actions.append(
-        f"Validated {len(files)} files without executing project code."
-    )
+    report.actions.append(f"Validated {len(files)} files without executing project code.")
 
 
 # ---------------------------------------------------------------------------
 # INSPECT AND ORGANIZE
 # ---------------------------------------------------------------------------
+
 
 def inspect_repository(root: Path, report: Report) -> None:
     counts: dict[str, int] = {}
@@ -769,8 +803,14 @@ def organize_repository(
     proposals: list[tuple[Path, Path]] = []
 
     excluded = {
-        ".html", ".htm", ".py", ".js", ".mjs",
-        ".css", ".json", ".sql",
+        ".html",
+        ".htm",
+        ".py",
+        ".js",
+        ".mjs",
+        ".css",
+        ".json",
+        ".sql",
     }
 
     for source in iter_files(root):
@@ -786,7 +826,11 @@ def organize_repository(
             continue
 
         if relative.parts[0] in {
-            "assets", "docs", "data", "config", "database",
+            "assets",
+            "docs",
+            "data",
+            "config",
+            "database",
         }:
             continue
 
@@ -794,7 +838,9 @@ def organize_repository(
 
         if target.exists():
             report.add(
-                "WARN", "ORGANIZE_COLLISION", source,
+                "WARN",
+                "ORGANIZE_COLLISION",
+                source,
                 f"Target exists: {relative_display(target, root)}",
             )
             continue
@@ -809,8 +855,7 @@ def organize_repository(
         verb = "MOVE" if apply else "WOULD MOVE"
 
         report.actions.append(
-            f"{verb}: {relative_display(source, root)} -> "
-            f"{relative_display(target, root)}"
+            f"{verb}: {relative_display(source, root)} -> {relative_display(target, root)}"
         )
 
         if not apply:
@@ -820,7 +865,9 @@ def organize_repository(
 
         if target.exists():
             report.add(
-                "WARN", "ORGANIZE_RACE", source,
+                "WARN",
+                "ORGANIZE_RACE",
+                source,
                 "Target appeared during operation; skipped.",
             )
             continue
@@ -828,14 +875,13 @@ def organize_repository(
         shutil.move(str(source), str(target))
 
     if apply:
-        report.actions.append(
-            "Moves applied. Check references and review Git diff."
-        )
+        report.actions.append("Moves applied. Check references and review Git diff.")
 
 
 # ---------------------------------------------------------------------------
 # MANIFEST-BASED FILE CREATION
 # ---------------------------------------------------------------------------
+
 
 def create_from_manifest(
     root: Path,
@@ -852,7 +898,9 @@ def create_from_manifest(
     for entry in entries:
         if not isinstance(entry, dict):
             report.add(
-                "ERROR", "MANIFEST_ENTRY", manifest_path,
+                "ERROR",
+                "MANIFEST_ENTRY",
+                manifest_path,
                 "Each file entry must be an object.",
             )
             continue
@@ -868,28 +916,32 @@ def create_from_manifest(
 
         if not isinstance(content, str):
             report.add(
-                "ERROR", "MANIFEST_CONTENT", relative,
+                "ERROR",
+                "MANIFEST_CONTENT",
+                relative,
                 "File content must be a string.",
             )
             continue
 
         if target.exists() or target.is_symlink():
             report.add(
-                "WARN", "CREATE_EXISTS", relative,
+                "WARN",
+                "CREATE_EXISTS",
+                relative,
                 "Existing path preserved.",
             )
             continue
 
-        report.actions.append(
-            f"{'CREATE' if apply else 'WOULD CREATE'}: {relative}"
-        )
+        report.actions.append(f"{'CREATE' if apply else 'WOULD CREATE'}: {relative}")
 
         if apply:
             try:
                 write_new_file(target, content)
             except FileExistsError:
                 report.add(
-                    "WARN", "CREATE_RACE", relative,
+                    "WARN",
+                    "CREATE_RACE",
+                    relative,
                     "Path appeared during creation.",
                 )
 
@@ -897,6 +949,7 @@ def create_from_manifest(
 # ---------------------------------------------------------------------------
 # MANIFEST-BASED DOWNLOADS
 # ---------------------------------------------------------------------------
+
 
 def download_from_manifest(
     root: Path,
@@ -918,7 +971,9 @@ def download_from_manifest(
     for entry in entries:
         if not isinstance(entry, dict):
             report.add(
-                "ERROR", "DOWNLOAD_ENTRY", manifest_path,
+                "ERROR",
+                "DOWNLOAD_ENTRY",
+                manifest_path,
                 "Each download entry must be an object.",
             )
             continue
@@ -928,7 +983,9 @@ def download_from_manifest(
 
         if not isinstance(url, str) or not isinstance(relative_value, str):
             report.add(
-                "ERROR", "DOWNLOAD_FIELDS", manifest_path,
+                "ERROR",
+                "DOWNLOAD_FIELDS",
+                manifest_path,
                 "Each download needs string 'url' and 'path'.",
             )
             continue
@@ -937,9 +994,7 @@ def download_from_manifest(
             relative = safe_relative_path(relative_value)
             target = contained_path(root, relative)
         except ValueError as exc:
-            report.add(
-                "ERROR", "DOWNLOAD_PATH", manifest_path, str(exc)
-            )
+            report.add("ERROR", "DOWNLOAD_PATH", manifest_path, str(exc))
             continue
 
         parsed = urllib.parse.urlparse(url)
@@ -947,36 +1002,41 @@ def download_from_manifest(
 
         if parsed.scheme != "https" or not hostname:
             report.add(
-                "ERROR", "DOWNLOAD_URL", relative,
+                "ERROR",
+                "DOWNLOAD_URL",
+                relative,
                 "Only HTTPS download URLs are permitted.",
             )
             continue
 
         if parsed.username or parsed.password:
             report.add(
-                "ERROR", "DOWNLOAD_URL_CREDENTIALS", relative,
+                "ERROR",
+                "DOWNLOAD_URL_CREDENTIALS",
+                relative,
                 "Embedded URL credentials are rejected.",
             )
             continue
 
         if hostname not in allowed_hosts:
             report.add(
-                "ERROR", "DOWNLOAD_HOST", relative,
+                "ERROR",
+                "DOWNLOAD_HOST",
+                relative,
                 f"Host '{hostname}' is not allowlisted.",
             )
             continue
 
         if target.exists() or target.is_symlink():
             report.add(
-                "WARN", "DOWNLOAD_EXISTS", relative,
+                "WARN",
+                "DOWNLOAD_EXISTS",
+                relative,
                 "Existing target preserved.",
             )
             continue
 
-        report.actions.append(
-            f"{'DOWNLOAD' if apply else 'WOULD DOWNLOAD'}: "
-            f"{url} -> {relative}"
-        )
+        report.actions.append(f"{'DOWNLOAD' if apply else 'WOULD DOWNLOAD'}: {url} -> {relative}")
 
         if not apply:
             continue
@@ -994,9 +1054,7 @@ def download_from_manifest(
                 final_host = (final.hostname or "").lower()
 
                 if final.scheme != "https" or final_host not in allowed_hosts:
-                    raise ValueError(
-                        "Redirect target violates the HTTPS host allowlist."
-                    )
+                    raise ValueError("Redirect target violates the HTTPS host allowlist.")
 
                 length = response.headers.get("Content-Length")
 
@@ -1034,8 +1092,7 @@ def download_from_manifest(
             temporary = None
 
             report.actions.append(
-                f"DOWNLOADED: {relative} ({size} bytes; "
-                f"sha256={sha256_file(target)})"
+                f"DOWNLOADED: {relative} ({size} bytes; sha256={sha256_file(target)})"
             )
 
         except (
@@ -1044,9 +1101,7 @@ def download_from_manifest(
             OSError,
             ValueError,
         ) as exc:
-            report.add(
-                "ERROR", "DOWNLOAD_FAILED", relative, str(exc)
-            )
+            report.add("ERROR", "DOWNLOAD_FAILED", relative, str(exc))
 
         finally:
             if temporary is not None:
@@ -1056,6 +1111,7 @@ def download_from_manifest(
 # ---------------------------------------------------------------------------
 # PAGE MANIFEST
 # ---------------------------------------------------------------------------
+
 
 def default_page_manifest() -> dict[str, Any]:
     return {
@@ -1159,8 +1215,7 @@ def default_page_manifest() -> dict[str, Any]:
                 "title": "Colleges and Universities",
                 "category": "education",
                 "intro": (
-                    "Research colleges, universities, programmes "
-                    "and admission requirements."
+                    "Research colleges, universities, programmes and admission requirements."
                 ),
                 "sections": [
                     "College directory",
@@ -1202,8 +1257,7 @@ def default_page_manifest() -> dict[str, Any]:
                 "title": "BDS Admission Guide",
                 "category": "admissions",
                 "intro": (
-                    "Explore dental education, eligibility and "
-                    "admission-planning considerations."
+                    "Explore dental education, eligibility and admission-planning considerations."
                 ),
                 "sections": [
                     "Course overview",
@@ -1244,8 +1298,7 @@ def default_page_manifest() -> dict[str, Any]:
                 "title": "Paramedical and Allied Health Courses",
                 "category": "education",
                 "intro": (
-                    "Compare allied health course categories, "
-                    "eligibility and career opportunities."
+                    "Compare allied health course categories, eligibility and career opportunities."
                 ),
                 "sections": [
                     "Course categories",
@@ -1385,9 +1438,7 @@ def load_page_manifest(path: Path) -> dict[str, Any]:
         relative = safe_relative_path(page.get("path", ""))
 
         if relative.suffix.lower() not in PAGE_EXTENSIONS:
-            raise ValueError(
-                f"Page path must end in .html or .htm: {relative}"
-            )
+            raise ValueError(f"Page path must end in .html or .htm: {relative}")
 
         key = relative.as_posix().lower()
 
@@ -1400,20 +1451,15 @@ def load_page_manifest(path: Path) -> dict[str, Any]:
             value = page.get(field_name)
 
             if value is not None and not isinstance(value, str):
-                raise ValueError(
-                    f"Page field '{field_name}' must be a string."
-                )
+                raise ValueError(f"Page field '{field_name}' must be a string.")
 
         for field_name in ("sections", "related", "keywords"):
             value = page.get(field_name)
 
             if value is not None and (
-                not isinstance(value, list)
-                or not all(isinstance(item, str) for item in value)
+                not isinstance(value, list) or not all(isinstance(item, str) for item in value)
             ):
-                raise ValueError(
-                    f"Page field '{field_name}' must be a list of strings."
-                )
+                raise ValueError(f"Page field '{field_name}' must be a list of strings.")
 
         for related in page.get("related", []):
             safe_relative_path(related)
@@ -1442,6 +1488,7 @@ def page_manifest_index(
 # PAGE DISCOVERY
 # ---------------------------------------------------------------------------
 
+
 def discover_page_links(
     root: Path,
     report: Report,
@@ -1457,35 +1504,34 @@ def discover_page_links(
         try:
             source, parser = parse_html(path)
         except Exception as exc:
-            report.add(
-                "WARN", "PAGE_DISCOVERY_READ", path, str(exc)
-            )
+            report.add("WARN", "PAGE_DISCOVERY_READ", path, str(exc))
             continue
 
         relative = relative_display(path, root)
 
-        discovered.append({
-            "path": relative,
-            "title": "".join(parser.title_parts).strip()
-                     or page_title_from_path(path),
-            "source": source,
-            "parser": parser,
-        })
+        discovered.append(
+            {
+                "path": relative,
+                "title": "".join(parser.title_parts).strip() or page_title_from_path(path),
+                "source": source,
+                "parser": parser,
+            }
+        )
 
         for href in parser.links:
             try:
                 target = resolve_local_reference(path, href, root)
             except ValueError as exc:
                 report.add(
-                    "WARN", "PAGE_LINK_UNSAFE", path,
+                    "WARN",
+                    "PAGE_LINK_UNSAFE",
+                    path,
                     f"Link {href!r}: {exc}",
                 )
                 continue
 
             if target is not None and target.suffix.lower() in PAGE_EXTENSIONS:
-                linked_paths.add(
-                    relative_display(target, root).lower()
-                )
+                linked_paths.add(relative_display(target, root).lower())
 
     discovered.sort(key=lambda item: item["path"].lower())
 
@@ -1533,13 +1579,12 @@ def infer_related_pages(
         seen.add(key)
         definition = page_index.get(key, {})
 
-        candidates.append({
-            "path": relative,
-            "title": str(
-                definition.get("title")
-                or page_title_from_path(Path(relative))
-            ),
-        })
+        candidates.append(
+            {
+                "path": relative,
+                "title": str(definition.get("title") or page_title_from_path(Path(relative))),
+            }
+        )
 
     for path in current.get("related", []):
         add(path)
@@ -1598,6 +1643,7 @@ def shared_asset_path(
 # COMPLETE HTML PAGE GENERATION
 # ---------------------------------------------------------------------------
 
+
 def render_page_navigation(
     page_path: str,
     pages: list[dict[str, Any]],
@@ -1611,10 +1657,7 @@ def render_page_navigation(
 
         href = relative_url(page_path, item["path"])
 
-        links.append(
-            f'<a href="{page_escape(href)}">'
-            f'{page_escape(item["title"])}</a>'
-        )
+        links.append(f'<a href="{page_escape(href)}">{page_escape(item["title"])}</a>')
 
         if len(links) >= limit:
             break
@@ -1655,13 +1698,9 @@ def render_page(
     settings = {**PAGE_DEFAULTS, **manifest.get("settings", {})}
 
     title = definition.get("title") or page_title_from_path(Path(page_path))
-    description = (
-        definition.get("description")
-        or settings["description"]
-    )
+    description = definition.get("description") or settings["description"]
     intro = definition.get("intro") or (
-        f"Explore {title.lower()} and review the information "
-        "needed to plan your next steps."
+        f"Explore {title.lower()} and review the information needed to plan your next steps."
     )
 
     brand = settings["brand"]
@@ -1677,9 +1716,7 @@ def render_page(
 
     for color in (primary, secondary, accent, background):
         if not isinstance(color, str) or not color_pattern.fullmatch(color):
-            raise ValueError(
-                f"Invalid hexadecimal theme color for {page_path}: {color!r}"
-            )
+            raise ValueError(f"Invalid hexadecimal theme color for {page_path}: {color!r}")
 
     sections = definition.get("sections", [])
 
@@ -1692,9 +1729,7 @@ def render_page(
         ]
 
     if not all(isinstance(item, str) and item.strip() for item in sections):
-        raise ValueError(
-            f"Sections must contain non-empty strings: {page_path}"
-        )
+        raise ValueError(f"Sections must contain non-empty strings: {page_path}")
 
     related = infer_related_pages(
         page_path,
@@ -1709,14 +1744,13 @@ def render_page(
             + page_escape(relative_url(page_path, item["path"]))
             + '">'
             + page_escape(item["title"])
-            + '</a></li>'
+            + "</a></li>"
         )
         for item in related
     )
 
     sections_html = "\n\n".join(
-        render_section(section, number, definition)
-        for number, section in enumerate(sections, 1)
+        render_section(section, number, definition) for number, section in enumerate(sections, 1)
     )
 
     css_href = shared_asset_path(
@@ -1742,17 +1776,9 @@ def render_page(
         ),
     )
 
-    css_tag = (
-        f'<link rel="stylesheet" href="{page_escape(css_href)}">'
-        if css_href
-        else ""
-    )
+    css_tag = f'<link rel="stylesheet" href="{page_escape(css_href)}">' if css_href else ""
 
-    js_tag = (
-        f'<script src="{page_escape(js_href)}" defer></script>'
-        if js_href
-        else ""
-    )
+    js_tag = f'<script src="{page_escape(js_href)}" defer></script>' if js_href else ""
 
     # If shared assets do not exist, provide a complete self-contained page.
     inline_css = ""
@@ -1886,7 +1912,7 @@ h2 {{ line-height: 1.25; font-size: clamp(1.45rem, 3vw, 2.2rem); }}
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="{page_escape(relative_url(page_path, 'index.html'))}"
+      <a class="brand" href="{page_escape(relative_url(page_path, "index.html"))}"
          aria-label="{page_escape(brand)} home">
         {page_escape(brand)}
       </a>
@@ -1935,7 +1961,7 @@ h2 {{ line-height: 1.25; font-size: clamp(1.45rem, 3vw, 2.2rem); }}
           verified, published communication channels.
         </p>
         <a class="button"
-           href="{page_escape(relative_url(page_path, 'pages/contact.html'))}">
+           href="{page_escape(relative_url(page_path, "pages/contact.html"))}">
           Contact MedOrbits
         </a>
       </section>
@@ -1954,17 +1980,17 @@ h2 {{ line-height: 1.25; font-size: clamp(1.45rem, 3vw, 2.2rem); }}
         <section>
           <h2>Explore</h2>
           <p>
-            <a href="{page_escape(relative_url(page_path, 'pages/courses.html'))}">
+            <a href="{page_escape(relative_url(page_path, "pages/courses.html"))}">
               Courses
             </a>
           </p>
           <p>
-            <a href="{page_escape(relative_url(page_path, 'pages/colleges.html'))}">
+            <a href="{page_escape(relative_url(page_path, "pages/colleges.html"))}">
               Colleges
             </a>
           </p>
           <p>
-            <a href="{page_escape(relative_url(page_path, 'pages/careers.html'))}">
+            <a href="{page_escape(relative_url(page_path, "pages/careers.html"))}">
               Careers
             </a>
           </p>
@@ -1972,12 +1998,12 @@ h2 {{ line-height: 1.25; font-size: clamp(1.45rem, 3vw, 2.2rem); }}
         <section>
           <h2>Support</h2>
           <p>
-            <a href="{page_escape(relative_url(page_path, 'pages/faqs.html'))}">
+            <a href="{page_escape(relative_url(page_path, "pages/faqs.html"))}">
               FAQs
             </a>
           </p>
           <p>
-            <a href="{page_escape(relative_url(page_path, 'pages/contact.html'))}">
+            <a href="{page_escape(relative_url(page_path, "pages/contact.html"))}">
               Contact
             </a>
           </p>
@@ -1999,6 +2025,7 @@ h2 {{ line-height: 1.25; font-size: clamp(1.45rem, 3vw, 2.2rem); }}
 # ---------------------------------------------------------------------------
 # PAGE COMPLETENESS AND IMPROVEMENT
 # ---------------------------------------------------------------------------
+
 
 def page_completeness(
     source: str,
@@ -2039,12 +2066,12 @@ def discover_missing_pages(
         relative = safe_relative_path(definition["path"]).as_posix()
 
         if relative.lower() not in existing:
-            missing.append({
-                "path": relative,
-                "title": definition.get("title") or page_title_from_path(
-                    Path(relative)
-                ),
-            })
+            missing.append(
+                {
+                    "path": relative,
+                    "title": definition.get("title") or page_title_from_path(Path(relative)),
+                }
+            )
 
     return missing
 
@@ -2057,28 +2084,29 @@ def audit_pages(root: Path, report: Report) -> None:
         parser = item["parser"]
         score, missing = page_completeness(item["source"], parser)
 
-        report.actions.append(
-            f"PAGE {item['path']}: completeness={score}%"
-        )
+        report.actions.append(f"PAGE {item['path']}: completeness={score}%")
 
         if missing:
             report.add(
-                "WARN", "PAGE_INCOMPLETE", item["path"],
+                "WARN",
+                "PAGE_INCOMPLETE",
+                item["path"],
                 "Missing: " + ", ".join(missing),
             )
 
         if item["path"].lower() not in linked_paths:
             if Path(item["path"]).name.lower() not in {
-                "index.html", "index.htm",
+                "index.html",
+                "index.htm",
             }:
                 report.add(
-                    "WARN", "PAGE_ORPHAN", item["path"],
+                    "WARN",
+                    "PAGE_ORPHAN",
+                    item["path"],
                     "No local HTML page links to this page.",
                 )
 
-    report.actions.append(
-        f"Discovered {len(discovered)} HTML pages."
-    )
+    report.actions.append(f"Discovered {len(discovered)} HTML pages.")
 
 
 def create_page_manifest(
@@ -2087,21 +2115,14 @@ def create_page_manifest(
     apply: bool,
     report: Report,
 ) -> None:
-    content = (
-        json.dumps(default_page_manifest(), indent=2, ensure_ascii=False)
-        + "\n"
-    )
+    content = json.dumps(default_page_manifest(), indent=2, ensure_ascii=False) + "\n"
 
     if manifest_path.exists():
-        report.actions.append(
-            f"Manifest already exists: {manifest_path.relative_to(root)}"
-        )
+        report.actions.append(f"Manifest already exists: {manifest_path.relative_to(root)}")
         return
 
     relative = manifest_path.relative_to(root)
-    report.actions.append(
-        f"{'CREATE' if apply else 'WOULD CREATE'} page manifest: {relative}"
-    )
+    report.actions.append(f"{'CREATE' if apply else 'WOULD CREATE'} page manifest: {relative}")
 
     if apply:
         write_new_file(manifest_path, content)
@@ -2121,17 +2142,13 @@ def pages_command(
     try:
         manifest_path.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            "Page manifest must be inside the repository root."
-        ) from exc
+        raise ValueError("Page manifest must be inside the repository root.") from exc
 
     if not manifest_path.exists():
         create_page_manifest(root, manifest_path, apply, report)
 
         if not apply:
-            report.actions.append(
-                "Re-run with --apply to create the default manifest."
-            )
+            report.actions.append("Re-run with --apply to create the default manifest.")
             return
 
     manifest = load_page_manifest(manifest_path)
@@ -2148,34 +2165,25 @@ def pages_command(
             parser = item["parser"]
             score, missing = page_completeness(item["source"], parser)
 
-            report.actions.append(
-                f"DISCOVERED {item['path']}: {score}% complete"
-            )
+            report.actions.append(f"DISCOVERED {item['path']}: {score}% complete")
 
             if missing:
-                report.actions.append(
-                    f"  Missing features: {', '.join(missing)}"
-                )
+                report.actions.append(f"  Missing features: {', '.join(missing)}")
 
-            if (
-                item["path"].lower() not in linked
-                and Path(item["path"]).name.lower()
-                not in {"index.html", "index.htm"}
-            ):
-                report.actions.append(
-                    f"  Review navigation: {item['path']}"
-                )
+            if item["path"].lower() not in linked and Path(item["path"]).name.lower() not in {
+                "index.html",
+                "index.htm",
+            }:
+                report.actions.append(f"  Review navigation: {item['path']}")
 
         for definition in manifest.get("pages", []):
             relative = safe_relative_path(definition["path"]).as_posix()
 
             if relative.lower() not in existing:
-                report.actions.append(
-                    f"DISCOVERED MISSING PAGE: {relative}"
-                )
+                report.actions.append(f"DISCOVERED MISSING PAGE: {relative}")
 
     all_pages, _ = discover_page_links(root, report)
-    index = page_manifest_index(manifest)
+    page_manifest_index(manifest)
 
     for definition in manifest.get("pages", []):
         relative = safe_relative_path(definition["path"]).as_posix()
@@ -2183,7 +2191,9 @@ def pages_command(
 
         if target.is_symlink():
             report.add(
-                "ERROR", "PAGE_SYMLINK", relative,
+                "ERROR",
+                "PAGE_SYMLINK",
+                relative,
                 "Page target is a symbolic link; skipped.",
             )
             continue
@@ -2192,9 +2202,7 @@ def pages_command(
             try:
                 source, parser = parse_html(target)
             except Exception as exc:
-                report.add(
-                    "ERROR", "PAGE_READ", relative, str(exc)
-                )
+                report.add("ERROR", "PAGE_READ", relative, str(exc))
                 continue
 
             score, missing = page_completeness(source, parser)
@@ -2202,10 +2210,7 @@ def pages_command(
             if not update:
                 report.actions.append(
                     f"PRESERVE {relative}: {score}% complete"
-                    + (
-                        f"; missing {', '.join(missing)}"
-                        if missing else ""
-                    )
+                    + (f"; missing {', '.join(missing)}" if missing else "")
                 )
                 continue
 
@@ -2218,38 +2223,26 @@ def pages_command(
                     manifest,
                 )
             except (ValueError, OSError) as exc:
-                report.add(
-                    "ERROR", "PAGE_RENDER", relative, str(exc)
-                )
+                report.add("ERROR", "PAGE_RENDER", relative, str(exc))
                 continue
 
             if source == new_content:
-                report.actions.append(
-                    f"UNCHANGED {relative}: generated content matches."
-                )
+                report.actions.append(f"UNCHANGED {relative}: generated content matches.")
                 continue
 
-            report.actions.append(
-                f"{'UPDATE' if apply else 'WOULD UPDATE'} {relative}"
-            )
+            report.actions.append(f"{'UPDATE' if apply else 'WOULD UPDATE'} {relative}")
 
             if apply:
                 try:
                     backup = backup_file(root, target)
 
-                    with target.open(
-                        "w", encoding="utf-8", newline="\n"
-                    ) as stream:
+                    with target.open("w", encoding="utf-8", newline="\n") as stream:
                         stream.write(new_content)
 
-                    report.actions.append(
-                        f"BACKUP {relative_display(backup, root)}"
-                    )
+                    report.actions.append(f"BACKUP {relative_display(backup, root)}")
 
                 except OSError as exc:
-                    report.add(
-                        "ERROR", "PAGE_UPDATE_FAILED", relative, str(exc)
-                    )
+                    report.add("ERROR", "PAGE_UPDATE_FAILED", relative, str(exc))
 
             continue
 
@@ -2265,38 +2258,36 @@ def pages_command(
             report.add("ERROR", "PAGE_RENDER", relative, str(exc))
             continue
 
-        report.actions.append(
-            f"{'CREATE' if apply else 'WOULD CREATE'} {relative}"
-        )
+        report.actions.append(f"{'CREATE' if apply else 'WOULD CREATE'} {relative}")
 
         if apply:
             try:
                 write_new_file(target, new_content)
-                all_pages.append({
-                    "path": relative,
-                    "title": definition.get("title")
-                             or page_title_from_path(Path(relative)),
-                    "source": new_content,
-                    "parser": HTMLReferenceParser(),
-                })
+                all_pages.append(
+                    {
+                        "path": relative,
+                        "title": definition.get("title") or page_title_from_path(Path(relative)),
+                        "source": new_content,
+                        "parser": HTMLReferenceParser(),
+                    }
+                )
             except FileExistsError:
                 report.add(
-                    "WARN", "PAGE_CREATE_RACE", relative,
+                    "WARN",
+                    "PAGE_CREATE_RACE",
+                    relative,
                     "Page appeared during generation; preserved.",
                 )
             except OSError as exc:
-                report.add(
-                    "ERROR", "PAGE_CREATE_FAILED", relative, str(exc)
-                )
+                report.add("ERROR", "PAGE_CREATE_FAILED", relative, str(exc))
 
-    report.actions.append(
-        "Page generation finished. Run validate and audit-pages next."
-    )
+    report.actions.append("Page generation finished. Run validate and audit-pages next.")
 
 
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -2437,11 +2428,7 @@ def main(argv: list[str] | None = None) -> int:
 
     script_path = Path(__file__).resolve()
 
-    root = (
-        Path(args.root).resolve()
-        if args.root
-        else script_path.parent.parent.resolve()
-    )
+    root = Path(args.root).resolve() if args.root else script_path.parent.parent.resolve()
 
     if not root.exists() or not root.is_dir():
         print(
@@ -2463,9 +2450,7 @@ def main(argv: list[str] | None = None) -> int:
             organize_repository(root, args.apply, report)
 
         elif args.command == "create":
-            manifest_path = resolve_manifest_path(
-                root, args.manifest
-            )
+            manifest_path = resolve_manifest_path(root, args.manifest)
 
             create_from_manifest(
                 root,
@@ -2475,9 +2460,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
         elif args.command == "download":
-            manifest_path = resolve_manifest_path(
-                root, args.manifest
-            )
+            manifest_path = resolve_manifest_path(root, args.manifest)
 
             manifest = load_manifest(manifest_path)
 
@@ -2508,9 +2491,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
         elif args.command == "pages":
-            manifest_path = resolve_manifest_path(
-                root, args.manifest
-            )
+            manifest_path = resolve_manifest_path(root, args.manifest)
 
             pages_command(
                 root,
@@ -2525,9 +2506,7 @@ def main(argv: list[str] | None = None) -> int:
             audit_pages(root, report)
 
             if args.manifest:
-                manifest_path = resolve_manifest_path(
-                    root, args.manifest
-                )
+                manifest_path = resolve_manifest_path(root, args.manifest)
 
                 manifest = load_page_manifest(manifest_path)
 
@@ -2539,10 +2518,10 @@ def main(argv: list[str] | None = None) -> int:
 
                 for item in missing:
                     report.add(
-                        "WARN", "PAGE_MANIFEST_MISSING",
+                        "WARN",
+                        "PAGE_MANIFEST_MISSING",
                         item["path"],
-                        f"Page '{item['title']}' is listed in the manifest "
-                        "but does not exist.",
+                        f"Page '{item['title']}' is listed in the manifest but does not exist.",
                     )
 
     except (ValueError, OSError, json.JSONDecodeError) as exc:
@@ -2552,9 +2531,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json_report:
         try:
-            report_path = resolve_manifest_path(
-                root, args.json_report
-            )
+            report_path = resolve_manifest_path(root, args.json_report)
 
             write_report(report, report_path)
             print(f"JSON report: {report_path}")

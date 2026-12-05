@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 MedOrbits Animated Catalog & Hero Enhancement Tool
@@ -37,26 +36,21 @@ Safety:
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
-import time
-
-from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
-from urllib.parse import urlsplit
 
 try:
     from bs4 import BeautifulSoup, Tag
 except ImportError:
     print(
-        "Missing dependency: beautifulsoup4\n"
-        "Install it with: python -m pip install beautifulsoup4",
+        "Missing dependency: beautifulsoup4\nInstall it with: python -m pip install beautifulsoup4",
         file=sys.stderr,
     )
     raise SystemExit(2)
@@ -150,7 +144,8 @@ REPORT_PATH = Path("reports/catalog-enhancement-report.json")
 BACKUP_DIRECTORY = Path(".medorbits-backups")
 
 
-CSS_CONTENT = r"""
+CSS_CONTENT = (
+    r"""
 /* MedOrbits Animated Catalog System -- 2.0.0 */
 
 :root {
@@ -554,10 +549,13 @@ CSS_CONTENT = r"""
     transition: none !important;
   }
 }
-""".strip() + "\n"
+""".strip()
+    + "\n"
+)
 
 
-JS_CONTENT = r"""
+JS_CONTENT = (
+    r"""
 /* MedOrbits Animated Catalog System -- 2.0.0 */
 (() => {
   "use strict";
@@ -736,7 +734,9 @@ JS_CONTENT = r"""
     init();
   }
 })();
-""".strip() + "\n"
+""".strip()
+    + "\n"
+)
 
 
 @dataclass
@@ -937,8 +937,7 @@ def choose_cards(section: Tag) -> list[Tag]:
 
     for candidate in candidates:
         nested_in_selected = any(
-            candidate is ancestor or ancestor in candidate.parents
-            for ancestor in selected
+            candidate is ancestor or ancestor in candidate.parents for ancestor in selected
         )
 
         if nested_in_selected:
@@ -997,21 +996,15 @@ def get_section_description(section: Tag) -> str | None:
 
 
 def has_meaningful_content(tag: Tag) -> bool:
-    return bool(
-        tag.find(["h2", "h3", "h4", "h5", "img", "picture", "a", "button"])
-    )
+    return bool(tag.find(["h2", "h3", "h4", "h5", "img", "picture", "a", "button"]))
 
 
 def prepare_card(card: Tag) -> Tag:
-    card["class"] = list(dict.fromkeys(
-        list(card.get("class", [])) + ["mo-catalog-card"]
-    ))
+    card["class"] = list(dict.fromkeys(list(card.get("class", [])) + ["mo-catalog-card"]))
 
     if card.name == "a":
         if not card.get("href"):
-            card["aria-label"] = (
-                card.get_text(" ", strip=True) or "Catalog item"
-            )
+            card["aria-label"] = card.get_text(" ", strip=True) or "Catalog item"
 
     # Retain meaningful original text and images.
     # Only wrap content when it is not already wrapped.
@@ -1020,9 +1013,7 @@ def prepare_card(card: Tag) -> Tag:
         content["class"] = ["mo-catalog-card-content"]
 
         for child in list(card.contents):
-            if isinstance(child, Tag) and child.name in {
-                "img", "picture", "video", "source"
-            }:
+            if isinstance(child, Tag) and child.name in {"img", "picture", "video", "source"}:
                 continue
 
             if isinstance(child, Tag) and child.name == "script":
@@ -1037,9 +1028,7 @@ def prepare_card(card: Tag) -> Tag:
         icon["class"] = ["mo-card-icon"]
         icon["aria-hidden"] = "true"
 
-        seed = hashlib.sha256(
-            card.get_text(" ", strip=True).encode("utf-8")
-        ).digest()[0]
+        seed = hashlib.sha256(card.get_text(" ", strip=True).encode("utf-8")).digest()[0]
 
         icon.string = EMOJIS[seed % len(EMOJIS)]
 
@@ -1076,9 +1065,7 @@ def enhance_catalog(
     description = get_section_description(section)
 
     # Preserve the existing section and its semantic identity.
-    section["class"] = list(dict.fromkeys(
-        list(section.get("class", [])) + ["mo-catalog-enhanced"]
-    ))
+    section["class"] = list(dict.fromkeys(list(section.get("class", [])) + ["mo-catalog-enhanced"]))
     section["data-mo-catalog"] = "true"
     section["data-mo-auto-slide"] = "true" if auto_slide else "false"
     section["data-mo-interval"] = str(interval_ms)
@@ -1088,15 +1075,12 @@ def enhance_catalog(
     heading_id = section.get("id")
 
     if not heading_id:
-        heading_id = "mo-catalog-" + hashlib.sha1(
-            heading_text.encode("utf-8")
-        ).hexdigest()[:10]
+        heading_id = "mo-catalog-" + hashlib.sha1(heading_text.encode("utf-8")).hexdigest()[:10]
         section["id"] = heading_id
 
     section["aria-labelledby"] = (
         section.find(["h2", "h3"]).get("id")
-        if section.find(["h2", "h3"]) and
-        section.find(["h2", "h3"]).get("id")
+        if section.find(["h2", "h3"]) and section.find(["h2", "h3"]).get("id")
         else heading_id + "-heading"
     )
 
@@ -1113,9 +1097,9 @@ def enhance_catalog(
     heading = section.find(id=section["aria-labelledby"])
 
     if heading:
-        heading["class"] = list(dict.fromkeys(
-            list(heading.get("class", [])) + ["mo-catalog-title"]
-        ))
+        heading["class"] = list(
+            dict.fromkeys(list(heading.get("class", [])) + ["mo-catalog-title"])
+        )
 
     # Build a new carousel around the existing card elements.
     # Keep non-card content, headings, and descriptive paragraphs intact.
@@ -1128,16 +1112,13 @@ def enhance_catalog(
     track["class"] = ["mo-catalog-track"]
 
     for start in range(0, len(cards), 4):
-        page_cards = cards[start:start + 4]
+        page_cards = cards[start : start + 4]
 
         page = soup.new_tag("div")
         page["class"] = ["mo-catalog-page"]
         page["role"] = "group"
         page["aria-roledescription"] = "slide"
-        page["aria-label"] = (
-            f"Items {start + 1} through {start + len(page_cards)} "
-            f"of {len(cards)}"
-        )
+        page["aria-label"] = f"Items {start + 1} through {start + len(page_cards)} of {len(cards)}"
 
         grid = soup.new_tag("div")
         grid["class"] = ["mo-catalog-grid"]
@@ -1165,12 +1146,8 @@ def enhance_catalog(
     controls["class"] = ["mo-catalog-controls"]
     controls["aria-label"] = "Catalog navigation"
 
-    previous = make_button(
-        soup, "←", "Previous catalog page", "data-mo-previous"
-    )
-    next_button = make_button(
-        soup, "→", "Next catalog page", "data-mo-next"
-    )
+    previous = make_button(soup, "←", "Previous catalog page", "data-mo-previous")
+    next_button = make_button(soup, "→", "Next catalog page", "data-mo-next")
 
     dots = soup.new_tag("div")
     dots["class"] = ["mo-catalog-dots"]
@@ -1211,9 +1188,7 @@ def enhance_hero(hero: Tag | None) -> bool:
     classes = hero.get("class", [])
 
     if "mo-hero-enhanced" not in classes:
-        hero["class"] = list(dict.fromkeys(
-            list(classes) + ["mo-hero-enhanced"]
-        ))
+        hero["class"] = list(dict.fromkeys(list(classes) + ["mo-hero-enhanced"]))
 
     if hero.get("data-mo-hero") == "true":
         return True
@@ -1236,8 +1211,7 @@ def enhance_hero(hero: Tag | None) -> bool:
         element["class"] = ["mo-hero-emoji"]
         element["aria-hidden"] = "true"
         element["style"] = (
-            f"--mo-emoji-top: {16 + index * 23}%; "
-            f"--mo-emoji-left: {76 - index * 17}%;"
+            f"--mo-emoji-top: {16 + index * 23}%; --mo-emoji-left: {76 - index * 17}%;"
         )
         element.string = emoji
         hero.append(element)
@@ -1256,8 +1230,8 @@ def inject_asset_links(
     html_path: Path,
     root: Path,
 ) -> None:
-    css_path = root / CSS_ASSET
-    js_path = root / JS_ASSET
+    root / CSS_ASSET
+    root / JS_ASSET
 
     css_url = relative_asset_url(html_path, CSS_ASSET)
     js_url = relative_asset_url(html_path, JS_ASSET)
@@ -1285,10 +1259,7 @@ def inject_asset_links(
 
         href = str(link.get("href", ""))
 
-        if "stylesheet" in rel and (
-            "catalog-motion.css" in href
-            or href == css_url
-        ):
+        if "stylesheet" in rel and ("catalog-motion.css" in href or href == css_url):
             existing_css = True
             break
 
@@ -1330,10 +1301,8 @@ def safe_backup(
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     if destination.exists():
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        destination = destination.with_name(
-            destination.name + "." + timestamp + ".bak"
-        )
+        timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        destination = destination.with_name(destination.name + "." + timestamp + ".bak")
 
     shutil.copy2(original, destination)
     return destination
@@ -1387,9 +1356,7 @@ def transform_page(
             )
         except Exception as exc:
             result.status = "failed"
-            result.reason = (
-                f"Could not safely enhance catalog section: {exc}"
-            )
+            result.reason = f"Could not safely enhance catalog section: {exc}"
             return result
 
         result.catalogs_enhanced += 1
@@ -1398,9 +1365,7 @@ def transform_page(
     result.hero_enhanced = enhance_hero(hero)
 
     if result.catalogs_enhanced == 0 and not result.hero_enhanced:
-        result.reason = (
-            "No safe transformation found; no source changes proposed."
-        )
+        result.reason = "No safe transformation found; no source changes proposed."
         return result
 
     inject_asset_links(soup, path, root)
@@ -1477,9 +1442,7 @@ def write_assets(root: Path, apply: bool) -> list[str]:
             try:
                 existing = path.read_text(encoding="utf-8")
             except (OSError, UnicodeError):
-                raise RuntimeError(
-                    f"Cannot safely inspect existing asset: {path}"
-                )
+                raise RuntimeError(f"Cannot safely inspect existing asset: {path}")
 
             if existing == content:
                 continue
@@ -1510,15 +1473,13 @@ def write_assets(root: Path, apply: bool) -> list[str]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=(
-            "Safely enhance MedOrbits HTML catalogs and hero sections."
-        )
+        description=("Safely enhance MedOrbits HTML catalogs and hero sections.")
     )
 
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path("."),
+        default=Path(),
         help="Repository root directory (default: current directory).",
     )
 
@@ -1557,10 +1518,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--include-hidden",
         action="store_true",
-        help=(
-            "Include hidden directories other than excluded dependency/"
-            "template directories."
-        ),
+        help=("Include hidden directories other than excluded dependency/template directories."),
     )
 
     parser.add_argument(
@@ -1601,9 +1559,7 @@ def main() -> int:
     global EXCLUDED_DIRECTORY_NAMES
     EXCLUDED_DIRECTORY_NAMES = set(EXCLUDED_DIRECTORY_NAMES) | {
         BACKUP_DIRECTORY.name.lower(),
-        report_path.parent.name.lower()
-        if report_path.parent != root
-        else "__report_output__",
+        report_path.parent.name.lower() if report_path.parent != root else "__report_output__",
     }
 
     html_files = discover_html(root)
@@ -1640,35 +1596,24 @@ def main() -> int:
         if result.status == "failed":
             failures += 1
 
-        print(
-            f"[{index}/{len(html_files)}] "
-            f"{result.status.upper():9} {result.path}"
-        )
+        print(f"[{index}/{len(html_files)}] {result.status.upper():9} {result.path}")
 
         if result.reason:
             print(f"    {result.reason}")
 
         if result.catalogs_enhanced:
-            print(
-                f"    Catalogs: {result.catalogs_enhanced}; "
-                f"cards: {result.cards_found}"
-            )
+            print(f"    Catalogs: {result.catalogs_enhanced}; cards: {result.cards_found}")
 
     planned_assets: list[str] = []
 
-    changed_results = [
-        item for item in results
-        if item.status in {"updated", "dry-run"}
-    ]
+    changed_results = [item for item in results if item.status in {"updated", "dry-run"}]
 
     if changed_results:
         try:
             planned_assets = write_assets(root, args.apply)
 
             for asset in planned_assets:
-                print(
-                    f"[{'READY' if args.apply else 'PLANNED'}] {asset}"
-                )
+                print(f"[{'READY' if args.apply else 'PLANNED'}] {asset}")
 
         except (OSError, RuntimeError) as exc:
             failures += 1
@@ -1677,7 +1622,7 @@ def main() -> int:
     report = {
         "tool": "MedOrbits Animated Catalog Enhancer",
         "version": VERSION,
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "timestamp_utc": datetime.now(UTC).isoformat(),
         "repository_root": str(root),
         "mode": "apply" if args.apply else "dry-run",
         "auto_slide": not args.no_auto_slide,
@@ -1699,14 +1644,10 @@ def main() -> int:
         if args.apply:
             report_path.parent.mkdir(parents=True, exist_ok=True)
 
-            temporary = report_path.with_name(
-                report_path.name + ".medorbits-tmp"
-            )
+            temporary = report_path.with_name(report_path.name + ".medorbits-tmp")
 
             try:
-                with temporary.open(
-                    "w", encoding="utf-8", newline="\n"
-                ) as stream:
+                with temporary.open("w", encoding="utf-8", newline="\n") as stream:
                     json.dump(report, stream, indent=2, ensure_ascii=False)
                     stream.write("\n")
                     stream.flush()

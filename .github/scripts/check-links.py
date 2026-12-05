@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ===============================================================================
@@ -46,16 +45,14 @@ Limitations:
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
-
-from dataclasses import dataclass, field
-from html.parser import HTMLParser
-from pathlib import Path
 from urllib.parse import unquote, urlsplit
-
 
 VERSION = "3.1.0"
 ROOT = Path(__file__).resolve().parents[2]
@@ -121,9 +118,7 @@ HTML_COMMENT_PATTERN = re.compile(
     re.DOTALL,
 )
 
-INLINE_CODE_PATTERN = re.compile(
-    r"(?<!`)`+[^`\n]*`+(?!`)"
-)
+INLINE_CODE_PATTERN = re.compile(r"(?<!`)`+[^`\n]*`+(?!`)")
 
 MARKDOWN_INLINE_LINK_PATTERN = re.compile(
     r"""
@@ -189,14 +184,13 @@ ATX_HEADING_PATTERN = re.compile(
     re.MULTILINE,
 )
 
-SETEXT_HEADING_PATTERN = re.compile(
-    r"(?m)^(.+)\n[ \t]*(?:={3,}|-{3,})[ \t]*$"
-)
+SETEXT_HEADING_PATTERN = re.compile(r"(?m)^(.+)\n[ \t]*(?:={3,}|-{3,})[ \t]*$")
 
 
 # =============================================================================
 # DATA MODELS
 # =============================================================================
+
 
 @dataclass
 class LinkFinding:
@@ -233,6 +227,7 @@ class ScanReport:
 # =============================================================================
 # HTML PARSER
 # =============================================================================
+
 
 class RepositoryHTMLParser(HTMLParser):
     """Extract HTML links and anchor identifiers."""
@@ -282,6 +277,7 @@ class RepositoryHTMLParser(HTMLParser):
 # PATH SAFETY
 # =============================================================================
 
+
 def ensure_inside_repository(path: Path) -> Path:
     """Resolve a path and reject paths outside the repository."""
 
@@ -291,9 +287,7 @@ def ensure_inside_repository(path: Path) -> Path:
     try:
         resolved.relative_to(root)
     except ValueError as exc:
-        raise ValueError(
-            "Path resolves outside the repository root."
-        ) from exc
+        raise ValueError("Path resolves outside the repository root.") from exc
 
     return resolved
 
@@ -340,6 +334,7 @@ def validate_regular_file(path: Path) -> tuple[bool, str | None]:
 # =============================================================================
 # GIT AND FILE DISCOVERY
 # =============================================================================
+
 
 def run_git(*arguments: str) -> bytes:
     try:
@@ -398,17 +393,13 @@ def get_all_files(directory: Path) -> list[Path]:
     directory = ensure_inside_repository(directory)
 
     if not directory.exists():
-        raise FileNotFoundError(
-            f"Directory does not exist: {directory}"
-        )
+        raise FileNotFoundError(f"Directory does not exist: {directory}")
 
     if directory.is_symlink():
         raise ValueError("Scan directory cannot be a symbolic link.")
 
     if not directory.is_dir():
-        raise NotADirectoryError(
-            f"Not a directory: {directory}"
-        )
+        raise NotADirectoryError(f"Not a directory: {directory}")
 
     files: list[Path] = []
 
@@ -426,10 +417,7 @@ def get_all_files(directory: Path) -> list[Path]:
         directories[:] = [
             name
             for name in directories
-            if (
-                name not in EXCLUDED_DIRECTORIES
-                and not (current / name).is_symlink()
-            )
+            if (name not in EXCLUDED_DIRECTORIES and not (current / name).is_symlink())
         ]
 
         for filename in filenames:
@@ -455,6 +443,7 @@ def get_all_files(directory: Path) -> list[Path]:
 # =============================================================================
 # DOCUMENT CLEANING
 # =============================================================================
+
 
 def mask_matches(content: str, pattern: re.Pattern) -> str:
     """Replace matched content while preserving newlines."""
@@ -483,6 +472,7 @@ def clean_document(content: str) -> str:
 # MARKDOWN REFERENCE LINKS
 # =============================================================================
 
+
 def normalize_reference_label(label: str) -> str:
     return " ".join(label.strip().split()).casefold()
 
@@ -501,9 +491,7 @@ def extract_reference_definitions(
 
         if label and target:
             definitions.setdefault(label, target)
-            definition_lines.add(
-                content.count("\n", 0, match.start()) + 1
-            )
+            definition_lines.add(content.count("\n", 0, match.start()) + 1)
 
     return definitions, definition_lines
 
@@ -513,9 +501,7 @@ def extract_markdown_links(content: str) -> list[ExtractedLink]:
 
     links: list[ExtractedLink] = []
 
-    definitions, definition_lines = extract_reference_definitions(
-        content
-    )
+    definitions, definition_lines = extract_reference_definitions(content)
 
     # Inline links and images.
     for match in MARKDOWN_INLINE_LINK_PATTERN.finditer(content):
@@ -572,6 +558,7 @@ def extract_markdown_links(content: str) -> list[ExtractedLink]:
 # HTML EXTRACTION
 # =============================================================================
 
+
 def extract_html_data(
     content: str,
 ) -> tuple[list[ExtractedLink], set[str]]:
@@ -592,6 +579,7 @@ def extract_html_data(
 # =============================================================================
 # ANCHOR EXTRACTION
 # =============================================================================
+
 
 def slugify_heading(heading: str) -> str:
     """Generate a GitHub-style heading slug."""
@@ -657,6 +645,7 @@ def extract_anchors(
 # DOCUMENT CACHE
 # =============================================================================
 
+
 @dataclass
 class DocumentData:
     content: str
@@ -704,6 +693,7 @@ def read_document(
 # URL VALIDATION
 # =============================================================================
 
+
 def validate_external_url(
     target: str,
     scheme: str,
@@ -722,9 +712,7 @@ def validate_external_url(
             return "External URL has an invalid hostname."
 
     try:
-        if parsed.port is not None and not (
-            1 <= parsed.port <= 65535
-        ):
+        if parsed.port is not None and not (1 <= parsed.port <= 65535):
             return "External URL has an invalid port."
 
     except ValueError:
@@ -769,6 +757,7 @@ def resolve_local_target(
 # =============================================================================
 # LINK VALIDATION
 # =============================================================================
+
 
 def validate_target(
     source_file: Path,
@@ -829,10 +818,7 @@ def validate_target(
 
     if anchor:
         if resolved.suffix.lower() not in SUPPORTED_EXTENSIONS:
-            return (
-                "Anchor validation is supported only for "
-                "Markdown and HTML files."
-            )
+            return "Anchor validation is supported only for Markdown and HTML files."
 
         try:
             document = read_document(
@@ -853,6 +839,7 @@ def validate_target(
 # FILE SCANNING
 # =============================================================================
 
+
 def scan_file(
     path: Path,
     document_cache: dict[Path, DocumentData],
@@ -865,17 +852,14 @@ def scan_file(
 
     if not valid:
         report.files_skipped += 1
-        report.warnings.append(
-            f"{relative_path(path)}: {error or 'Invalid file.'}"
-        )
+        report.warnings.append(f"{relative_path(path)}: {error or 'Invalid file.'}")
         return
 
     try:
         if path.stat().st_size > max_file_size:
             report.files_skipped += 1
             report.warnings.append(
-                f"{relative_path(path)}: exceeds "
-                f"the {max_file_size}-byte file-size limit."
+                f"{relative_path(path)}: exceeds the {max_file_size}-byte file-size limit."
             )
             return
 
@@ -883,16 +867,12 @@ def scan_file(
 
     except UnicodeDecodeError:
         report.files_skipped += 1
-        report.warnings.append(
-            f"{relative_path(path)}: invalid UTF-8 encoding."
-        )
+        report.warnings.append(f"{relative_path(path)}: invalid UTF-8 encoding.")
         return
 
     except OSError:
         report.files_skipped += 1
-        report.warnings.append(
-            f"{relative_path(path)}: unable to read file."
-        )
+        report.warnings.append(f"{relative_path(path)}: unable to read file.")
         return
 
     report.files_scanned += 1
@@ -905,9 +885,7 @@ def scan_file(
 
     except ValueError as exc:
         report.files_skipped += 1
-        report.warnings.append(
-            f"{relative_path(path)}: {exc}"
-        )
+        report.warnings.append(f"{relative_path(path)}: {exc}")
         return
 
     document_cache[path.resolve()] = DocumentData(
@@ -948,6 +926,7 @@ def scan_file(
 # REPOSITORY SCANNING
 # =============================================================================
 
+
 def scan_repository(
     all_files: bool = False,
     directory: Path = DEFAULT_DIRECTORY,
@@ -957,11 +936,7 @@ def scan_repository(
 
     report = ScanReport()
 
-    files = (
-        get_all_files(directory)
-        if all_files
-        else get_tracked_files()
-    )
+    files = get_all_files(directory) if all_files else get_tracked_files()
 
     report.files_discovered = len(files)
 
@@ -983,6 +958,7 @@ def scan_repository(
 # =============================================================================
 # REPORTING
 # =============================================================================
+
 
 def print_report(report: ScanReport) -> None:
     """Display repository link validation results."""
@@ -1026,6 +1002,7 @@ def print_report(report: ScanReport) -> None:
 # =============================================================================
 # ARGUMENT PARSING
 # =============================================================================
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -1071,6 +1048,7 @@ def parse_args() -> argparse.Namespace:
 # =============================================================================
 # MAIN
 # =============================================================================
+
 
 def main() -> int:
     try:

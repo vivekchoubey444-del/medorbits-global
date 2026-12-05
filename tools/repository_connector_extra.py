@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ===============================================================================
@@ -50,22 +49,20 @@ USAGE
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 import csv
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
+from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
-
-from collections import defaultdict
-from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
-from html.parser import HTMLParser
-from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import unquote, urlsplit
-
 
 VERSION = "1.0.1"
 
@@ -175,9 +172,7 @@ PYTHON_REFERENCE_PATTERN = re.compile(
     re.VERBOSE,
 )
 
-MARKDOWN_REFERENCE_PATTERN = re.compile(
-    r"!?\[[^\]]*\]\(([^)]+)\)"
-)
+MARKDOWN_REFERENCE_PATTERN = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
 CSS_REFERENCE_PATTERN = re.compile(
     r"""
@@ -218,6 +213,7 @@ API_ROUTE_PATTERN = re.compile(
 # =============================================================================
 # DATA MODELS
 # =============================================================================
+
 
 @dataclass
 class InventoryItem:
@@ -269,8 +265,8 @@ class Finding:
 # LOGGING
 # =============================================================================
 
-class Logger:
 
+class Logger:
     def __init__(self, quiet: bool = False) -> None:
         self.quiet = quiet
 
@@ -294,8 +290,8 @@ class Logger:
 # HTML REFERENCE EXTRACTION
 # =============================================================================
 
-class HTMLReferenceParser(HTMLParser):
 
+class HTMLReferenceParser(HTMLParser):
     ATTRIBUTES = {
         "href": "html-href",
         "src": "html-src",
@@ -337,22 +333,18 @@ class HTMLReferenceParser(HTMLParser):
 
                     target = candidate.split()[0]
 
-                    self.references.append(
-                        ("html-srcset", target, line)
-                    )
+                    self.references.append(("html-srcset", target, line))
 
             elif attribute in self.ATTRIBUTES:
-                self.references.append(
-                    (self.ATTRIBUTES[attribute], value.strip(), line)
-                )
+                self.references.append((self.ATTRIBUTES[attribute], value.strip(), line))
 
 
 # =============================================================================
 # REPOSITORY CONNECTOR
 # =============================================================================
 
-class RepositoryConnectorExtra:
 
+class RepositoryConnectorExtra:
     def __init__(
         self,
         root: Path,
@@ -383,9 +375,7 @@ class RepositoryConnectorExtra:
         self.skipped_files = 0
         self.read_errors = 0
 
-        self.timestamp = datetime.now(
-            timezone.utc
-        ).strftime("%Y%m%dT%H%M%SZ")
+        self.timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
     # =========================================================================
     # PATH HELPERS
@@ -398,10 +388,7 @@ class RepositoryConnectorExtra:
         if self.include_hidden:
             return False
 
-        return any(
-            part.startswith(".")
-            for part in path.relative_to(self.root).parts
-        )
+        return any(part.startswith(".") for part in path.relative_to(self.root).parts)
 
     def safe_source_path(self, path: Path) -> bool:
         try:
@@ -480,9 +467,7 @@ class RepositoryConnectorExtra:
                 if stat.S_ISDIR(metadata.st_mode):
                     filtered_dirs.append(directory)
 
-                    self.known_directories.add(
-                        self.relative(candidate)
-                    )
+                    self.known_directories.add(self.relative(candidate))
 
             dirs[:] = filtered_dirs
 
@@ -704,11 +689,7 @@ class RepositoryConnectorExtra:
 
     def extract_css(self, path: Path, content: str) -> None:
         for match in CSS_REFERENCE_PATTERN.finditer(content):
-            target = (
-                match.group("quoted")
-                or match.group("plain")
-                or match.group("imported")
-            )
+            target = match.group("quoted") or match.group("plain") or match.group("imported")
 
             if target:
                 line = content.count("\n", 0, match.start()) + 1
@@ -722,10 +703,7 @@ class RepositoryConnectorExtra:
 
     def extract_javascript(self, path: Path, content: str) -> None:
         for match in JS_REFERENCE_PATTERN.finditer(content):
-            target = (
-                match.group("target")
-                or match.group("dynamic_target")
-            )
+            target = match.group("target") or match.group("dynamic_target")
 
             if target:
                 line = content.count("\n", 0, match.start()) + 1
@@ -778,18 +756,10 @@ class RepositoryConnectorExtra:
 
             # Keep route selection explicit and compatible with the
             # earlier connector's four-group extraction convention.
-            path_value = (
-                groups[3]
-                or groups[4]
-                or ""
-            )
+            groups[3] or groups[4] or ""
 
             # Named-group extraction is authoritative for this version.
-            route_path = (
-                match.group("literal")
-                or match.group("dynamic")
-                or ""
-            )
+            route_path = match.group("literal") or match.group("dynamic") or ""
 
             if not route_path:
                 continue
@@ -860,9 +830,7 @@ class RepositoryConnectorExtra:
         elif extension == ".css":
             self.extract_css(path, content)
 
-        elif extension in {
-            ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"
-        }:
+        elif extension in {".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"}:
             self.extract_javascript(path, content)
             self.extract_api_routes(path, content)
 
@@ -893,10 +861,7 @@ class RepositoryConnectorExtra:
         except ValueError:
             return False
 
-        return bool(
-            parsed.scheme
-            or parsed.netloc
-        )
+        return bool(parsed.scheme or parsed.netloc)
 
     @staticmethod
     def has_dynamic_reference(target: str) -> bool:
@@ -971,7 +936,6 @@ class RepositoryConnectorExtra:
 
     def resolve_references(self) -> None:
         for reference in self.references:
-
             if self.is_external_reference(reference.target):
                 reference.status = "external"
                 continue
@@ -990,11 +954,7 @@ class RepositoryConnectorExtra:
                 continue
 
             matched = next(
-                (
-                    candidate
-                    for candidate in candidates
-                    if candidate in self.known_files
-                ),
+                (candidate for candidate in candidates if candidate in self.known_files),
                 None,
             )
 
@@ -1004,11 +964,7 @@ class RepositoryConnectorExtra:
                 continue
 
             directory_match = next(
-                (
-                    candidate
-                    for candidate in candidates
-                    if candidate in self.known_directories
-                ),
+                (candidate for candidate in candidates if candidate in self.known_directories),
                 None,
             )
 
@@ -1045,8 +1001,7 @@ class RepositoryConnectorExtra:
                     "line": reference.line,
                     "missing_target": reference.target,
                     "suggestion": (
-                        "Verify the target path, filename, extension "
-                        "and deployment base path."
+                        "Verify the target path, filename, extension and deployment base path."
                     ),
                     "automatic_change": False,
                 }
@@ -1063,9 +1018,7 @@ class RepositoryConnectorExtra:
 
         files = self.discover()
 
-        self.logger.info(
-            f"Discovered {len(files)} regular files."
-        )
+        self.logger.info(f"Discovered {len(files)} regular files.")
 
         for path in files:
             self.inventory_file(path)
@@ -1093,7 +1046,8 @@ class RepositoryConnectorExtra:
         return [
             asdict(item)
             for item in self.references
-            if item.status in {
+            if item.status
+            in {
                 "broken",
                 "unsafe-or-invalid",
                 "directory-only",
@@ -1104,7 +1058,8 @@ class RepositoryConnectorExtra:
         return [
             asdict(item)
             for item in self.references
-            if item.status in {
+            if item.status
+            in {
                 "dynamic",
                 "directory-only",
                 "unsafe-or-invalid",
@@ -1120,9 +1075,7 @@ class RepositoryConnectorExtra:
         return {
             "connector": "MedOrbits Extra Repository Connector",
             "version": VERSION,
-            "generated_at": datetime.now(
-                timezone.utc
-            ).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "repository": str(self.root),
             "files_discovered": len(self.known_files),
             "files_scanned": self.scanned_files,
@@ -1133,10 +1086,7 @@ class RepositoryConnectorExtra:
             "api_routes": len(self.routes),
             "conflict_markers": len(self.conflicts),
             "findings": len(self.findings),
-            "broken_references": sum(
-                1 for item in self.references
-                if item.status == "broken"
-            ),
+            "broken_references": sum(1 for item in self.references if item.status == "broken"),
         }
 
     # =========================================================================
@@ -1157,19 +1107,13 @@ class RepositoryConnectorExtra:
                 continue
 
             if stat.S_ISLNK(metadata.st_mode):
-                raise ValueError(
-                    f"Report path contains a symbolic link: {current}"
-                )
+                raise ValueError(f"Report path contains a symbolic link: {current}")
 
             if current != directory and not stat.S_ISDIR(metadata.st_mode):
-                raise ValueError(
-                    f"Report parent is not a directory: {current}"
-                )
+                raise ValueError(f"Report parent is not a directory: {current}")
 
             if current == directory and not stat.S_ISDIR(metadata.st_mode):
-                raise ValueError(
-                    f"Report destination is not a directory: {current}"
-                )
+                raise ValueError(f"Report destination is not a directory: {current}")
 
         directory.mkdir(
             parents=True,
@@ -1177,9 +1121,7 @@ class RepositoryConnectorExtra:
         )
 
         if directory.is_symlink() or not directory.is_dir():
-            raise ValueError(
-                "Report destination is not a safe directory."
-            )
+            raise ValueError("Report destination is not a safe directory.")
 
         return directory
 
@@ -1207,9 +1149,7 @@ class RepositoryConnectorExtra:
                 os.fsync(handle.fileno())
 
             if path.is_symlink():
-                raise ValueError(
-                    f"Refusing to overwrite symbolic link: {path}"
-                )
+                raise ValueError(f"Refusing to overwrite symbolic link: {path}")
 
             os.replace(temporary, path)
 
@@ -1228,11 +1168,14 @@ class RepositoryConnectorExtra:
 
         path = directory / name
 
-        content = json.dumps(
-            data,
-            indent=2,
-            ensure_ascii=False,
-        ) + "\n"
+        content = (
+            json.dumps(
+                data,
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
 
         self.atomic_write(path, content)
 
@@ -1322,9 +1265,7 @@ class RepositoryConnectorExtra:
         written = []
 
         for name, data in reports:
-            written.append(
-                self.write_json(directory, name, data)
-            )
+            written.append(self.write_json(directory, name, data))
 
         csv_reports = [
             (
@@ -1346,9 +1287,7 @@ class RepositoryConnectorExtra:
         ]
 
         for name, rows in csv_reports:
-            written.append(
-                self.write_csv(directory, name, rows)
-            )
+            written.append(self.write_csv(directory, name, rows))
 
         return written
 
@@ -1357,20 +1296,11 @@ class RepositoryConnectorExtra:
     # =========================================================================
 
     def has_strict_failures(self) -> bool:
-        broken = any(
-            item.status == "broken"
-            for item in self.references
-        )
+        broken = any(item.status == "broken" for item in self.references)
 
-        invalid = any(
-            item.status == "unsafe-or-invalid"
-            for item in self.references
-        )
+        invalid = any(item.status == "unsafe-or-invalid" for item in self.references)
 
-        errors = any(
-            item.severity == "error"
-            for item in self.findings
-        )
+        errors = any(item.severity == "error" for item in self.findings)
 
         return broken or invalid or errors
 
@@ -1379,10 +1309,9 @@ class RepositoryConnectorExtra:
 # CLI
 # =============================================================================
 
+
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Extended read-only MedOrbits repository scanner."
-    )
+    parser = argparse.ArgumentParser(description="Extended read-only MedOrbits repository scanner.")
 
     parser.add_argument(
         "—root",
@@ -1494,20 +1423,12 @@ def main() -> int:
         else:
             reports = connector.write_reports()
 
-            print(
-                f"\nReports generated: {len(reports)}"
-            )
+            print(f"\nReports generated: {len(reports)}")
 
-            print(
-                "Report directory: "
-                f"{root / REPORT_DIRECTORY}"
-            )
+            print(f"Report directory: {root / REPORT_DIRECTORY}")
 
         if args.strict and connector.has_strict_failures():
-            print(
-                "\nSTRICT CHECK FAILED: "
-                "Broken references or errors were detected."
-            )
+            print("\nSTRICT CHECK FAILED: Broken references or errors were detected.")
             return 1
 
         print("\nConnector completed.")

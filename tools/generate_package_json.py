@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ===============================================================================
@@ -38,17 +37,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import sys
 import tempfile
-
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
-
 
 VERSION = "2.0.0"
 
@@ -56,13 +53,8 @@ DEFAULT_PACKAGE: dict[str, Any] = {
     "name": "medorbits",
     "version": "1.0.0",
     "private": True,
-    "description": (
-        "MedOrbits education, medical admissions, careers "
-        "and consultancy platform."
-    ),
-    "engines": {
-        "node": ">=22.0.0"
-    },
+    "description": ("MedOrbits education, medical admissions, careers and consultancy platform."),
+    "engines": {"node": ">=22.0.0"},
     "scripts": {},
     "dependencies": {},
     "devDependencies": {},
@@ -87,6 +79,7 @@ MAX_PACKAGE_SIZE = 5 * 1024 * 1024
 # LOGGING
 # =============================================================================
 
+
 def info(message: str) -> None:
     print(f"[INFO] {message}")
 
@@ -107,10 +100,9 @@ def error(message: str) -> None:
 # ARGUMENTS
 # =============================================================================
 
+
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Generate or safely update the root package.json."
-    )
+    parser = argparse.ArgumentParser(description="Generate or safely update the root package.json.")
 
     parser.add_argument(
         "--root",
@@ -141,18 +133,15 @@ def parse_args() -> argparse.Namespace:
 # ROOT VALIDATION
 # =============================================================================
 
+
 def resolve_root(value: Path) -> Path:
     try:
         root = value.expanduser().resolve(strict=True)
     except (OSError, RuntimeError, ValueError) as exc:
-        raise ValueError(
-            f"Cannot resolve repository root: {exc}"
-        ) from exc
+        raise ValueError(f"Cannot resolve repository root: {exc}") from exc
 
     if not root.is_dir():
-        raise ValueError(
-            f"Repository root is not a directory: {root}"
-        )
+        raise ValueError(f"Repository root is not a directory: {root}")
 
     return root
 
@@ -160,6 +149,7 @@ def resolve_root(value: Path) -> Path:
 # =============================================================================
 # FILESYSTEM SAFETY
 # =============================================================================
+
 
 def inspect_regular_file(path: Path) -> bool:
     """
@@ -174,14 +164,10 @@ def inspect_regular_file(path: Path) -> bool:
         return False
 
     if stat.S_ISLNK(metadata.st_mode):
-        raise ValueError(
-            f"Symbolic-link files are not permitted: {path}"
-        )
+        raise ValueError(f"Symbolic-link files are not permitted: {path}")
 
     if not stat.S_ISREG(metadata.st_mode):
-        raise ValueError(
-            f"Expected a regular file: {path}"
-        )
+        raise ValueError(f"Expected a regular file: {path}")
 
     return True
 
@@ -201,9 +187,7 @@ def read_package(path: Path) -> tuple[dict[str, Any] | None, bool]:
         return {}, False
 
     if path.stat().st_size > MAX_PACKAGE_SIZE:
-        raise ValueError(
-            "Existing package.json exceeds the 5 MiB size limit."
-        )
+        raise ValueError("Existing package.json exceeds the 5 MiB size limit.")
 
     try:
         content = path.read_text(encoding="utf-8-sig")
@@ -223,6 +207,7 @@ def read_package(path: Path) -> tuple[dict[str, Any] | None, bool]:
 # =============================================================================
 # PACKAGE NAME
 # =============================================================================
+
 
 def valid_package_name(name: str) -> str:
     """Normalize a basic unscoped npm package name."""
@@ -247,6 +232,7 @@ def valid_package_name(name: str) -> str:
 # EXISTING CONFIGURATION VALIDATION
 # =============================================================================
 
+
 def validate_existing_sections(
     package: dict[str, Any],
 ) -> list[str]:
@@ -260,9 +246,7 @@ def validate_existing_sections(
         value = package[section]
 
         if not isinstance(value, dict):
-            issues.append(
-                f'Existing package.json "{section}" must be an object.'
-            )
+            issues.append(f'Existing package.json "{section}" must be an object.')
 
     if "name" in package and not isinstance(package["name"], str):
         issues.append('"name" must be a string.')
@@ -279,6 +263,7 @@ def validate_existing_sections(
 # =============================================================================
 # PROJECT DETECTION
 # =============================================================================
+
 
 def is_regular_file(root: Path, relative: str) -> bool:
     path = root / relative
@@ -321,11 +306,11 @@ def detect_scripts(root: Path) -> dict[str, str]:
     # Existing HTML entry point.
     if is_regular_file(root, "index.html"):
         scripts["check:html"] = (
-            "node tools/validate-html.js"
-        ) if is_regular_file(root, "tools/validate-html.js") else (
-            "node --check tools/validate-package-json.js"
-        ) if is_regular_file(root, "tools/validate-package-json.js") else (
-            "node --version"
+            ("node tools/validate-html.js")
+            if is_regular_file(root, "tools/validate-html.js")
+            else ("node --check tools/validate-package-json.js")
+            if is_regular_file(root, "tools/validate-package-json.js")
+            else ("node --version")
         )
 
     # Existing Vite configuration.
@@ -355,19 +340,13 @@ def detect_scripts(root: Path) -> dict[str, str]:
         scripts.setdefault("check:types", "tsc --noEmit")
 
     # Existing test runners only.
-    if is_regular_file(root, "vitest.config.js") or is_regular_file(
-        root, "vitest.config.ts"
-    ):
+    if is_regular_file(root, "vitest.config.js") or is_regular_file(root, "vitest.config.ts"):
         scripts.setdefault("test", "vitest run")
 
-    elif is_regular_file(root, "jest.config.js") or is_regular_file(
-        root, "jest.config.cjs"
-    ):
+    elif is_regular_file(root, "jest.config.js") or is_regular_file(root, "jest.config.cjs"):
         scripts.setdefault("test", "jest")
 
-    elif is_regular_file(root, "pytest.ini") or is_regular_file(
-        root, "pyproject.toml"
-    ):
+    elif is_regular_file(root, "pytest.ini") or is_regular_file(root, "pyproject.toml"):
         if is_directory(root, "tests"):
             scripts.setdefault("test:python", "python -m pytest")
 
@@ -388,6 +367,7 @@ def detect_scripts(root: Path) -> dict[str, str]:
 # PACKAGE CONSTRUCTION
 # =============================================================================
 
+
 def build_package(
     root: Path,
     existing: dict[str, Any],
@@ -399,21 +379,15 @@ def build_package(
         **existing,
     }
 
-    package["name"] = valid_package_name(
-        package.get("name") or root.name
-    )
+    package["name"] = valid_package_name(package.get("name") or root.name)
 
-    package["version"] = (
-        package.get("version") or "1.0.0"
-    )
+    package["version"] = package.get("version") or "1.0.0"
 
     package.setdefault("private", True)
 
     # Existing engines are preserved.
     if "engines" not in existing:
-        package["engines"] = {
-            **DEFAULT_PACKAGE["engines"]
-        }
+        package["engines"] = {**DEFAULT_PACKAGE["engines"]}
 
     if "scripts" not in existing:
         package["scripts"] = {}
@@ -445,6 +419,7 @@ def build_package(
 # BACKUP
 # =============================================================================
 
+
 def create_backup(path: Path) -> Path:
     """
     Create an exclusive timestamped backup.
@@ -454,13 +429,9 @@ def create_backup(path: Path) -> Path:
     """
 
     if not inspect_regular_file(path):
-        raise ValueError(
-            "Cannot back up a missing package.json."
-        )
+        raise ValueError("Cannot back up a missing package.json.")
 
-    timestamp = datetime.now(timezone.utc).strftime(
-        "%Y%m%dT%H%M%S%fZ"
-    )
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
 
     base_name = f"{path.name}.{timestamp}.bak"
     counter = 0
@@ -525,6 +496,7 @@ def create_backup(path: Path) -> Path:
 # =============================================================================
 # ATOMIC PACKAGE WRITING
 # =============================================================================
+
 
 def write_package(
     root: Path,
@@ -599,11 +571,10 @@ def write_package(
 # MAIN
 # =============================================================================
 
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description=(
-            "Generate or safely update the MedOrbits root package.json."
-        )
+        description=("Generate or safely update the MedOrbits root package.json.")
     )
 
     parser.add_argument(
@@ -643,17 +614,12 @@ def main() -> int:
         existing, malformed = read_package(package_path)
 
         if malformed and not args.force:
-            error(
-                "Existing package.json is malformed. "
-                "Use --force to back it up and replace it."
-            )
+            error("Existing package.json is malformed. Use --force to back it up and replace it.")
             return 1
 
         if malformed:
             existing = {}
-            warning(
-                "Malformed package.json will be replaced after backup."
-            )
+            warning("Malformed package.json will be replaced after backup.")
 
         if existing is None:
             existing = {}
@@ -674,19 +640,20 @@ def main() -> int:
 
         package = build_package(root, existing)
 
-        serialized = json.dumps(
-            package,
-            indent=2,
-            ensure_ascii=False,
-        ) + "\n"
+        serialized = (
+            json.dumps(
+                package,
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
 
         # Validate the exact serialized JSON.
         validated = json.loads(serialized)
 
         if not isinstance(validated, dict):
-            raise ValueError(
-                "Generated package.json is not a JSON object."
-            )
+            raise ValueError("Generated package.json is not a JSON object.")
 
         # Check for accidental removal of existing top-level fields.
         if not malformed:
@@ -694,14 +661,11 @@ def main() -> int:
 
             if missing_fields:
                 raise ValueError(
-                    "Existing metadata would be lost: "
-                    + ", ".join(sorted(missing_fields))
+                    "Existing metadata would be lost: " + ", ".join(sorted(missing_fields))
                 )
 
         if package_path.exists():
-            current = package_path.read_text(
-                encoding="utf-8-sig"
-            )
+            current = package_path.read_text(encoding="utf-8-sig")
 
             if current == serialized:
                 success("package.json is already up to date.")
@@ -711,14 +675,8 @@ def main() -> int:
         info(f"Package name: {package['name']}")
         info(f"Package version: {package['version']}")
         info(f"Scripts configured: {len(package['scripts'])}")
-        info(
-            "Dependencies preserved: "
-            f"{len(package['dependencies'])}"
-        )
-        info(
-            "Development dependencies preserved: "
-            f"{len(package['devDependencies'])}"
-        )
+        info(f"Dependencies preserved: {len(package['dependencies'])}")
+        info(f"Development dependencies preserved: {len(package['devDependencies'])}")
 
         if lock_path.exists():
             warning(
