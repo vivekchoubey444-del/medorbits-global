@@ -1,426 +1,48 @@
 
-# ==============================================================================
-# MEDORBITS GLOBAL -- GIT IGNORE CONFIGURATION
-# File: .gitignore
-# Version: 4.0.0
-#
-# Stack:
-# Node.js | Express 5 | PostgreSQL | Python | Docker | Render
-#
-# SECURITY:
-# Never commit production credentials, private documents,
-# database backups, private keys, or real user records.
-# ==============================================================================
-
-
-# ==============================================================================
-# 01. ENVIRONMENT FILES AND SECRETS
-# ==============================================================================
-
-.env
-.env.*
-!.env.example
-!.env.test.example
-
-.env.local
-.env.development
-.env.production
-.env.staging
-.env.test.local
-
-*.pem
-*.key
-*.p12
-*.pfx
-*.crt
-*.cer
-*.der
-
-secrets/
-private/
-credentials/
-certificates/
-
-# Cloud provider credentials
-.aws/
-.azure/
-.gcloud/
-.google/
-
-# SSH credentials
-.ssh/
-id_rsa
-id_ed25519
-known_hosts
-
-# Authentication and signing material
-*.jks
-*.keystore
-*.secret
-*.token
-
-
-# ==============================================================================
-# 02. NODE.JS AND NPM
-# ==============================================================================
-
-node_modules/
-**/node_modules/
-
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-.npm/
-.npm-cache/
-
-.npmrc.local
-
-# Keep package manifests and lockfiles tracked.
-# package.json
-# package-lock.json
-
-
-# ==============================================================================
-# 03. PYTHON
-# ==============================================================================
-
-__pycache__/
-**/__pycache__/
-
-# Local backups created by repair tools
-.repair-backups/
-.syntax-repair-backup/
-.repository-repair-backups/
-
-*.py[cod]
-*$py.class
-
-.venv/
-venv/
-env/
-ENV/
-
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.tox/
-.nox/
-
-.coverage
-.coverage.*
-htmlcov/
-
-pip-wheel-metadata/
-wheels/
-
-.pytype/
-.dmypy.json
-
-# Python packaging
-*.egg
-*.egg-info/
-dist/
-build/
-
-
-# ==============================================================================
-# 04. BUILD OUTPUT AND FRAMEWORK ARTIFACTS
-# ==============================================================================
-
-dist/
-build/
-out/
-target/
-release/
-debug/
-
-.next/
-.nuxt/
-.svelte-kit/
-.angular/
-.vite/
-.parcel-cache/
-.turbo/
-
-coverage/
-*.tsbuildinfo
-
-
-# ==============================================================================
-# 05. LOGS AND RUNTIME FILES
-# ==============================================================================
-
-logs/
-log/
-*.log
-
-tmp/
-temp/
-*.tmp
-*.temp
-
-*.pid
-*.seed
-
-pids/
-*.pid.lock
-
-
-# ==============================================================================
-# 06. DATABASES AND BACKUPS
-# ==============================================================================
-
-*.sqlite
-*.sqlite3
-*.db
-
-*.dump
-*.backup
-*.bak
-*.sql.gz
-
-database/backups/
-db/backups/
-backups/
-
-# Keep database migration files tracked.
-# migrations/
-# database/migrations/
-
-
-# ==============================================================================
-# 07. USER UPLOADS AND PRIVATE DOCUMENTS
-# ==============================================================================
-
-storage/uploads/
-storage/tmp/
-storage/backups/
-storage/enquiries/
-
-uploads/
-user-uploads/
-private-uploads/
-user-documents/
-
-# Never commit real identity documents or private user records.
-*.aadhaar
-*.pan
-*.passport
-*.medical-record
-
-
-# ==============================================================================
-# 08. GENERATED AND TEMPORARY DATA
-# ==============================================================================
-
-.cache/
-.cache-loader/
-
-*.generated.*
-*.min.js
-*.min.css
-
-# Generated reports
-reports/generated/
-artifacts/
-test-artifacts/
-
-# Preserve manually maintained report templates if needed.
-
-
-# ==============================================================================
-# 09. TESTING AND AUTOMATION
-# ==============================================================================
-
-test-results/
-playwright-report/
-playwright/.cache/
-
-cypress/videos/
-cypress/screenshots/
-
-*.test.log
-*.spec.log
-
-# Temporary test databases
-*.test.sqlite
-*.test.db
-
-
-# ==============================================================================
-# 10. SECURITY SCAN OUTPUT
-# ==============================================================================
-
-gitleaks-report.json
-trivy-report.json
-secret-scan-report.json
-security-report.json
-
-dependency-audit-report.json
-npm-audit-report.json
-
-# Keep security configuration and scripts tracked.
-
-
-# ==============================================================================
-# 11. IDE AND EDITOR FILES
-# ==============================================================================
-
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-!.vscode/launch.json
-!.vscode/tasks.json
-!.vscode/medorbits.code-snippets
-
+# IDE
 .idea/
-*.sublime-project
-*.sublime-workspace
-
+.vscode/
 *.swp
 *.swo
 *~
-*.orig
-*.rej
 
-
-# ==============================================================================
-# 12. OPERATING SYSTEM FILES
-# ==============================================================================
-
+# Operating system
 .DS_Store
-.AppleDouble
-.LSOverride
-
 Thumbs.db
-Desktop.ini
 
-._*
-.Spotlight-V100
-.Trashes
-
-
-# ==============================================================================
-# 13. DOCKER AND CONTAINER ARTIFACTS
-# ==============================================================================
-
-.docker/
-.docker-cache/
-
-docker-compose.override.yml
-docker-compose.override.yaml
-
-compose.override.yml
-compose.override.yaml
-
-# Keep these tracked:
-# Dockerfile
-# .dockerignore
-# deployment/docker-compose.yml
-
-
-# ==============================================================================
-# 14. LOCAL CONFIGURATION
-# ==============================================================================
-
-*.local
-*.local.*
-config/local/
-config/*.local.json
-
-# Preserve shared configuration templates and schemas.
-
-
-# ==============================================================================
-# 15. ARCHIVES AND PACKAGES
-# ==============================================================================
-
-*.zip
-*.tar
-*.tar.gz
+# Node.js
+node_modules/
+npm-debug.log*
 *.tgz
-*.rar
-*.7z
 
-*.war
-*.ear
+# Keep package-lock.json tracked for reproducible builds
+!package-lock.json
 
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
 
-# ==============================================================================
-# 16. DOCUMENTS AND LOCAL NOTES
-# ==============================================================================
-
-NOTES.local.md
-TODO.local.md
-*.local.txt
-
-# Uncomment only if these are not part of the application.
-# docs/generated/
-# documentation/generated/
-
-
-# ==============================================================================
-# 17. FRONTEND AND TOOLING
-# ==============================================================================
-
-.storybook/
-.tscache/
-
-.eslintcache
-.stylelintcache
-.prettier-cache
-
-# Keep source maps in development if required.
-# *.map
-
-
-# ==============================================================================
-# 18. ENVIRONMENT AND DEPLOYMENT TEMPORARIES
-# ==============================================================================
-
-.render/
-.vercel/
-.netlify/
-
-*.tfstate
-*.tfstate.*
-.terraform/
-
-# Local deployment credentials
-deployment/*.secret
-deployment/*.credentials
-
-
-# ==============================================================================
-# 19. GENERATED APPLICATION DATA
-# ==============================================================================
-
-generated/
-runtime/
-sessions/
-queues/
-
-# Preserve application source directories where applicable.
-
-
-# ==============================================================================
-# 20. KEEP IMPORTANT PROJECT FILES TRACKED
-# ==============================================================================
-
-!.gitkeep
-!.editorconfig
-!.dockerignore
+# Environment and secrets
+.env
+.env.*
 !.env.example
-!.env.test.example
+*.local
 
-# GitHub workflows and repository scripts must remain tracked.
-!.github/
-!.github/workflows/
-!.github/scripts/
+# Build outputs
+dist/
+build/
+out/
+coverage/
 
+# Temporary files
+*.tmp
+*.log
+.cache/
 
-# ==============================================================================
-# END OF MEDORBITS GIT IGNORE CONFIGURATION
-# ==============================================================================
+# Framework caches
+.next/
+.turbo/
