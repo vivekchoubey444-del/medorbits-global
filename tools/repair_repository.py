@@ -1,10 +1,10 @@
 
 #!/usr/bin/env python3
 “””
-MedOrbits — Controlled Repository Repair Utility
+MedOrbits - Controlled Repository Repair Utility
 =================================================
 File: tools/repair_repository.py
-Version: 3.0.0
+Version: 3.1.0
 Python: >= 3.10
 Dependencies: Python standard library only
 
@@ -15,21 +15,22 @@ Read-only repository audit.
 SAFE REPAIR
 ————
 Only explicitly selected JSON files can be reformatted.
-The repair process:
-  1. Requires —apply.
+
+A repair:
+  1. Requires —apply to modify a file.
   2. Requires —fix-json with an explicit relative path.
   3. Rejects paths outside the repository.
   4. Rejects symbolic links.
-  5. Validates JSON before modifying it.
-  6. Creates a timestamped backup.
+  5. Rejects invalid JSON and duplicate object keys.
+  6. Creates an exclusive timestamped backup.
   7. Writes atomically.
   8. Revalidates the result.
 
 This tool DOES NOT:
-  - Execute other repository scripts.
+  - Execute repository scripts.
   - Run npm, pip, Git, shell commands or applications.
   - Install or update dependencies.
-  - Modify package manifests or lockfiles automatically.
+  - Automatically modify package manifests or lockfiles.
   - Modify environment files or secrets.
   - Run database migrations.
   - Deploy applications.
@@ -45,7 +46,7 @@ Examples:
 
 Exit codes:
   0 = Audit passed / repair successful
-  1 = Repository issues found
+  1 = Repository issues found / incomplete audit
   2 = Execution or configuration error
 “””
 
@@ -69,11 +70,12 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “3.0.0”
+VERSION = “3.1.0”
 
 MAX_FILES = 20000
 MAX_FILE_SIZE = 20 * 1024 * 1024
 MAX_TOTAL_SIZE = 1024 * 1024 * 1024
+MAX_REPORT_SIZE = 50 * 1024 * 1024
 
 SKIP_DIRECTORIES = {
     “.git”,
@@ -155,7 +157,7 @@ SECRET_PATTERNS = [
         “Possible hardcoded API token”,
         re.compile(
             r”””(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret)
-            \s*[:=]\s*[“’][A-Za-z0-9_\-./+=]{20,}[“’]”””,
+            \s*[:=]\s*[‘”][A-Za-z0-9_\-./+=]{20,}[‘”]”””,
             re.VERBOSE,
         ),
     ),
@@ -163,7 +165,7 @@ SECRET_PATTERNS = [
         “Possible hardcoded password”,
         re.compile(
             r”””(?i)\b(?:password|passwd|secret)
-            \s*[:=]\s*[“’][^”’\s]{8,}[“’]”””,
+            \s*[:=]\s*[‘”][^’”\s]{8,}[‘”]”””,
             re.VERBOSE,
         ),
     ),
@@ -178,6 +180,61 @@ CONFLICT_PATTERNS = [
 
 class RepositoryError(Exception):
     “””Raised for unsafe or invalid repository operations.”””
+
+
+def log(message: str) -> None:
+    print(f”[MedOrbits] {message}”)
+
+
+def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    “””Build a JSON object while rejecting duplicate keys.”””
+    result: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f”Duplicate JSON object key: {key!r}”)
+        result[key] = value
+
+    return result
+
+
+def load_json_strict(text: str) -> Any:
+    “””Parse JSON and reject duplicate object keys.”””
+    return json.loads(
+        text,
+        object_pairs_hook=reject_duplicate_keys,
+    )
+
+
+def fsync_directory(directory: Path) -> None:
+    “””Best-effort directory fsync for durable metadata updates.”””
+    if not hasattr(os, “O_DIRECTORY”):
+        return
+
+    try:
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        return
+
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def write_all(fd: int, content: bytes) -> None:
+    “””Write all bytes, handling partial os.write operations.”””
+    view = memoryview(content)
+
+    while view:
+        written = os.write(fd, view)
+
+        if written <= 0:
+            raise OSError(“Unable to complete file write.”)
+
+        view = view[written:]
 
 
 class RepositoryAuditor:
@@ -202,6 +259,7 @@ class RepositoryAuditor:
         self.json_files: list[Path] = []
 
         self.truncated = False
+        self.scan_incomplete = False
 
     @staticmethod
     def resolve_root(root: Path) -> Path:
@@ -315,6 +373,14 @@ class RepositoryAuditor:
                     f”File exceeds size limit: {self.relative(path)}”
                 )
 
+            if (
+                opened.st_dev != info.st_dev
+                or opened.st_ino != info.st_ino
+            ):
+                raise RepositoryError(
+                    f”File changed during inspection: {self.relative(path)}”
+                )
+
             with os.fdopen(fd, “rb”, closefd=False) as handle:
                 content = handle.read(self.max_file_size + 1)
 
@@ -330,14 +396,24 @@ class RepositoryAuditor:
     def walk(self) -> list[Path]:
         collected: list[Path] = []
 
+        def on_walk_error(exc: OSError) -> None:
+            self.scan_incomplete = True
+            failed_path = Path(exc.filename) if exc.filename else self.root
+
+            self.add_warning(
+                “filesystem”,
+                failed_path,
+                f”Directory scan failed: {exc}”,
+            )
+
         for current, directories, filenames in os.walk(
             self.root,
             topdown=True,
             followlinks=False,
+            onerror=on_walk_error,
         ):
             current_path = Path(current)
-
-            safe_directories = []
+            safe_directories: list[str] = []
 
             for directory in directories:
                 candidate = current_path / directory
@@ -347,11 +423,12 @@ class RepositoryAuditor:
 
                 try:
                     info = candidate.lstat()
-                except OSError:
+                except OSError as exc:
+                    self.scan_incomplete = True
                     self.add_warning(
                         “filesystem”,
                         candidate,
-                        “Unable to inspect directory.”,
+                        f”Unable to inspect directory: {exc}”,
                     )
                     continue
 
@@ -378,6 +455,7 @@ class RepositoryAuditor:
                 try:
                     info = candidate.lstat()
                 except OSError as exc:
+                    self.scan_incomplete = True
                     self.add_warning(
                         “filesystem”,
                         candidate,
@@ -404,12 +482,11 @@ class RepositoryAuditor:
                     )
                     continue
 
-                self.total_bytes += info.st_size
-
-                if self.total_bytes > MAX_TOTAL_SIZE:
+                if self.total_bytes + info.st_size > self.max_total_size:
                     self.truncated = True
                     break
 
+                self.total_bytes += info.st_size
                 collected.append(candidate)
 
             if self.truncated:
@@ -419,13 +496,13 @@ class RepositoryAuditor:
 
     def inspect_file(self, path: Path) -> None:
         self.files_scanned += 1
-
         relative = self.relative(path)
         name = path.name.lower()
 
         try:
             content = self.read_bytes(path)
         except RepositoryError as exc:
+            self.scan_incomplete = True
             self.add_warning(“read”, path, str(exc))
             return
 
@@ -446,24 +523,19 @@ class RepositoryAuditor:
                 “Potentially sensitive file exists in repository.”,
             )
 
-        if path.suffix.lower() == “.json”:
+        suffix = path.suffix.lower()
+
+        if suffix == “.json”:
             self.json_files.append(path)
             self.inspect_json(path, content)
 
-        if path.suffix.lower() == “.py”:
+        if suffix == “.py”:
             self.inspect_python(path, content)
 
-        if path.suffix.lower() in {
-            “.js”,
-            “.mjs”,
-            “.cjs”,
-            “.ts”,
-            “.tsx”,
-            “.jsx”,
-        }:
+        if suffix in {“.js”, “.mjs”, “.cjs”, “.ts”, “.tsx”, “.jsx”}:
             self.inspect_javascript_text(path, content)
 
-        if path.suffix.lower() in TEXT_EXTENSIONS or name in {
+        if suffix in TEXT_EXTENSIONS or name in {
             “.gitignore”,
             “.gitattributes”,
             “.editorconfig”,
@@ -472,7 +544,7 @@ class RepositoryAuditor:
 
     def inspect_json(self, path: Path, content: bytes) -> None:
         try:
-            text = content.decode(“utf-8-sig”)
+            source = content.decode(“utf-8-sig”)
         except UnicodeDecodeError:
             self.add_issue(
                 “json-encoding”,
@@ -482,12 +554,18 @@ class RepositoryAuditor:
             return
 
         try:
-            json.loads(text)
+            load_json_strict(source)
         except json.JSONDecodeError as exc:
             self.add_issue(
                 “json-syntax”,
                 path,
                 f”Invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}”,
+            )
+        except ValueError as exc:
+            self.add_issue(
+                “json-duplicate-key”,
+                path,
+                str(exc),
             )
 
     def inspect_python(self, path: Path, content: bytes) -> None:
@@ -502,10 +580,7 @@ class RepositoryAuditor:
             return
 
         try:
-            ast.parse(
-                source,
-                filename=self.relative(path),
-            )
+            ast.parse(source, filename=self.relative(path))
         except SyntaxError as exc:
             self.add_issue(
                 “python-syntax”,
@@ -536,8 +611,8 @@ class RepositoryAuditor:
             )
 
         # This utility deliberately does not invoke Node or another runtime.
-        # Full JavaScript/TypeScript syntax validation belongs to the
-        # project’s dedicated lint and validation tools.
+        # Full JavaScript/TypeScript syntax validation belongs to dedicated
+        # project lint and validation tools.
 
     def inspect_text(self, path: Path, content: bytes) -> None:
         try:
@@ -566,7 +641,7 @@ class RepositoryAuditor:
         package_path = self.root / “package.json”
         lock_path = self.root / “package-lock.json”
 
-        if not package_path.exists():
+        if not package_path.exists() and not package_path.is_symlink():
             self.add_warning(
                 “package”,
                 package_path,
@@ -575,10 +650,15 @@ class RepositoryAuditor:
             return
 
         try:
-            package = json.loads(
+            package = load_json_strict(
                 self.read_bytes(package_path).decode(“utf-8-sig”)
             )
-        except (RepositoryError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except (
+            RepositoryError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ValueError,
+        ) as exc:
             self.add_issue(
                 “package”,
                 package_path,
@@ -608,7 +688,7 @@ class RepositoryAuditor:
                 “package.json is missing a version string.”,
             )
 
-        if not lock_path.exists():
+        if not lock_path.exists() and not lock_path.is_symlink():
             self.add_warning(
                 “package-lock”,
                 lock_path,
@@ -617,10 +697,15 @@ class RepositoryAuditor:
             return
 
         try:
-            lock = json.loads(
+            lock = load_json_strict(
                 self.read_bytes(lock_path).decode(“utf-8-sig”)
             )
-        except (RepositoryError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except (
+            RepositoryError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ValueError,
+        ) as exc:
             self.add_issue(
                 “package-lock”,
                 lock_path,
@@ -640,17 +725,27 @@ class RepositoryAuditor:
             self.add_issue(
                 “package-lock”,
                 lock_path,
-                “package name does not match package-lock.json.”,
+                “Package name does not match package-lock.json.”,
             )
 
         if lock.get(“version”) and lock[“version”] != package.get(“version”):
             self.add_issue(
                 “package-lock”,
                 lock_path,
-                “package version does not match package-lock.json.”,
+                “Package version does not match package-lock.json.”,
             )
 
-        root_entry = lock.get(“packages”, {}).get(“”)
+        packages = lock.get(“packages”, {})
+
+        if not isinstance(packages, dict):
+            self.add_issue(
+                “package-lock”,
+                lock_path,
+                “Lockfile packages field must be an object.”,
+            )
+            return
+
+        root_entry = packages.get(“”)
 
         if not isinstance(root_entry, dict):
             self.add_warning(
@@ -694,6 +789,13 @@ class RepositoryAuditor:
                 “Scan stopped after reaching a configured safety limit. Audit is incomplete.”,
             )
 
+        if self.scan_incomplete and not self.truncated:
+            self.add_warning(
+                “scan-incomplete”,
+                self.root,
+                “One or more files or directories could not be inspected.”,
+            )
+
     def summary(self) -> dict[str, Any]:
         return {
             “tool”: “MedOrbits Repository Repair Utility”,
@@ -705,6 +807,7 @@ class RepositoryAuditor:
             “files_scanned”: self.files_scanned,
             “bytes_scanned”: self.total_bytes,
             “truncated”: self.truncated,
+            “scan_incomplete”: self.scan_incomplete,
             “issue_count”: len(self.issues),
             “warning_count”: len(self.warnings),
             “issues_by_category”: dict(
@@ -726,7 +829,7 @@ class RepositoryAuditor:
         print(f”Bytes scanned : {self.total_bytes:,}”)
         print(f”Issues        : {len(self.issues)}”)
         print(f”Warnings      : {len(self.warnings)}”)
-        print(f”Scan complete : {‘No’ if self.truncated else ‘Yes’}”)
+        print(f”Scan complete : {‘No’ if self.truncated or self.scan_incomplete else ‘Yes’}”)
 
         if self.issues:
             print(“\nISSUES”)
@@ -752,7 +855,7 @@ class RepositoryAuditor:
 
         if self.issues:
             print(“RESULT: REVIEW REQUIRED”)
-        elif self.truncated:
+        elif self.truncated or self.scan_incomplete:
             print(“RESULT: INCOMPLETE AUDIT”)
         else:
             print(“RESULT: NO AUTOMATICALLY DETECTED ERRORS”)
@@ -763,22 +866,28 @@ class RepositoryAuditor:
 def safe_target(root: Path, relative: str) -> Path:
     candidate = Path(relative)
 
-    if candidate.is_absolute():
+    if not relative or candidate.is_absolute():
         raise RepositoryError(
             “—fix-json requires a relative path inside the repository.”
         )
+
+    if “\x00” in relative:
+        raise RepositoryError(“NUL characters are not allowed in paths.”)
 
     if “..” in candidate.parts:
         raise RepositoryError(
             “Parent-directory traversal is not allowed.”
         )
 
-    target = root / candidate
+    if candidate == Path(“.”):
+        raise RepositoryError(“A JSON file path must be specified.”)
 
-    # Inspect every existing path component for symlinks.
     current = root
 
     for part in candidate.parts:
+        if part in {“”, “.”}:
+            continue
+
         current = current / part
 
         try:
@@ -787,13 +896,17 @@ def safe_target(root: Path, relative: str) -> Path:
             raise RepositoryError(
                 f”Target does not exist: {relative}”
             ) from exc
+        except OSError as exc:
+            raise RepositoryError(
+                f”Cannot inspect target path: {exc}”
+            ) from exc
 
         if stat.S_ISLNK(info.st_mode):
             raise RepositoryError(
                 f”Symbolic links are not allowed: {relative}”
             )
 
-    resolved = target.resolve(strict=True)
+    resolved = (root / candidate).resolve(strict=True)
 
     try:
         resolved.relative_to(root)
@@ -802,7 +915,14 @@ def safe_target(root: Path, relative: str) -> Path:
             “Target resolves outside the repository.”
         ) from exc
 
-    if not resolved.is_file():
+    try:
+        info = resolved.lstat()
+    except OSError as exc:
+        raise RepositoryError(
+            f”Cannot inspect selected target: {exc}”
+        ) from exc
+
+    if not stat.S_ISREG(info.st_mode):
         raise RepositoryError(
             “Selected target is not a regular file.”
         )
@@ -816,36 +936,69 @@ def safe_target(root: Path, relative: str) -> Path:
 
 
 def backup_file(target: Path, content: bytes) -> Path:
+    if len(content) > MAX_FILE_SIZE:
+        raise RepositoryError(“Backup content exceeds the file size limit.”)
+
     timestamp = datetime.now(timezone.utc).strftime(
         “%Y%m%dT%H%M%SZ”
     )
 
-    backup = target.with_name(
+    base = target.with_name(
         f”{target.name}.backup-{timestamp}”
     )
 
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    flags |= getattr(os, “O_NOFOLLOW”, 0)
+    backup = base
+    counter = 1
 
-    fd = os.open(
-        backup,
-        flags,
-        0o600,
-    )
+    while True:
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        flags |= getattr(os, “O_NOFOLLOW”, 0)
+
+        try:
+            fd = os.open(backup, flags, 0o600)
+            break
+        except FileExistsError:
+            backup = target.with_name(
+                f”{target.name}.backup-{timestamp}-{counter}”
+            )
+            counter += 1
+        except OSError as exc:
+            raise RepositoryError(
+                f”Cannot create backup: {exc}”
+            ) from exc
 
     try:
-        with os.fdopen(fd, “wb”, closefd=False) as handle:
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-    finally:
+        write_all(fd, content)
+        os.fsync(fd)
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+        try:
+            backup.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+        raise
+    else:
         os.close(fd)
 
+    fsync_directory(target.parent)
     return backup
 
 
 def atomic_write(target: Path, content: bytes) -> None:
-    original_stat = target.lstat()
+    if len(content) > MAX_FILE_SIZE:
+        raise RepositoryError(“Replacement content exceeds the file size limit.”)
+
+    try:
+        original_stat = target.lstat()
+    except OSError as exc:
+        raise RepositoryError(
+            f”Cannot inspect target before writing: {exc}”
+        ) from exc
 
     if stat.S_ISLNK(original_stat.st_mode):
         raise RepositoryError(
@@ -876,7 +1029,6 @@ def atomic_write(target: Path, content: bytes) -> None:
             stat.S_IMODE(original_stat.st_mode),
         )
 
-        # Recheck immediately before replacement.
         current_stat = target.lstat()
 
         if stat.S_ISLNK(current_stat.st_mode):
@@ -889,7 +1041,16 @@ def atomic_write(target: Path, content: bytes) -> None:
                 “Target changed type before replacement.”
             )
 
+        if (
+            current_stat.st_dev != original_stat.st_dev
+            or current_stat.st_ino != original_stat.st_ino
+        ):
+            raise RepositoryError(
+                “Target changed during repair. Replacement cancelled.”
+            )
+
         os.replace(temporary, target)
+        fsync_directory(target.parent)
 
     finally:
         try:
@@ -906,16 +1067,26 @@ def repair_json(
     target = safe_target(root, relative_path)
 
     flags = os.O_RDONLY | getattr(os, “O_NOFOLLOW”, 0)
-    fd = os.open(target, flags)
+
+    try:
+        fd = os.open(target, flags)
+    except OSError as exc:
+        raise RepositoryError(
+            f”Cannot safely open selected JSON file: {exc}”
+        ) from exc
 
     try:
         opened_stat = os.fstat(fd)
 
         if not stat.S_ISREG(opened_stat.st_mode):
-            raise RepositoryError(“Selected JSON target is not regular.”)
+            raise RepositoryError(
+                “Selected JSON target is not a regular file.”
+            )
 
         if opened_stat.st_size > MAX_FILE_SIZE:
-            raise RepositoryError(“Selected JSON file exceeds size limit.”)
+            raise RepositoryError(
+                “Selected JSON file exceeds size limit.”
+            )
 
         with os.fdopen(fd, “rb”, closefd=False) as handle:
             original = handle.read(MAX_FILE_SIZE + 1)
@@ -923,11 +1094,13 @@ def repair_json(
         os.close(fd)
 
     if len(original) > MAX_FILE_SIZE:
-        raise RepositoryError(“Selected JSON file exceeds size limit.”)
+        raise RepositoryError(
+            “Selected JSON file exceeds size limit.”
+        )
 
     try:
         text = original.decode(“utf-8-sig”)
-        data = json.loads(text)
+        data = load_json_strict(text)
     except UnicodeDecodeError as exc:
         raise RepositoryError(
             f”JSON is not valid UTF-8: {exc}”
@@ -937,17 +1110,26 @@ def repair_json(
             “JSON syntax is invalid. Formatting cannot repair invalid JSON: “
             f”line {exc.lineno}, column {exc.colno}: {exc.msg}”
         ) from exc
+    except ValueError as exc:
+        raise RepositoryError(
+            f”JSON contains duplicate keys: {exc}”
+        ) from exc
 
     repaired_text = (
         json.dumps(
             data,
             indent=2,
             ensure_ascii=False,
+            allow_nan=False,
         )
         + “\n”
     )
 
     repaired = repaired_text.encode(“utf-8”)
+
+    # Preserve an existing UTF-8 BOM.
+    if original.startswith(b”\xef\xbb\xbf”):
+        repaired = b”\xef\xbb\xbf” + repaired
 
     if repaired == original:
         print(f”UNCHANGED: {relative_path}”)
@@ -965,23 +1147,74 @@ def repair_json(
 
     atomic_write(target, repaired)
 
-    # Verify written file.
     try:
-        verification = json.loads(
-            target.read_text(encoding=“utf-8”)
-        )
-    except (OSError, json.JSONDecodeError) as exc:
+        verification_bytes = target.read_bytes()
+
+        if len(verification_bytes) > MAX_FILE_SIZE:
+            raise RepositoryError(
+                “Post-write file exceeds size limit.”
+            )
+
+        verification_text = verification_bytes.decode(“utf-8-sig”)
+        verification = load_json_strict(verification_text)
+
+    except (
+        OSError,
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        ValueError,
+    ) as exc:
         raise RepositoryError(
-            f”Post-write JSON verification failed: {exc}”
+            f”Post-write JSON verification failed: {exc}. “
+            f”Original backup: {backup.name}”
         ) from exc
 
     if verification != data:
         raise RepositoryError(
-            “Post-write JSON content differs from original data.”
+            “Post-write JSON content differs from original data. “
+            f”Original backup: {backup.name}”
         )
 
     print(f”REPAIRED: {relative_path}”)
     return True
+
+
+def create_exclusive_report(
+    path: Path,
+    content: bytes,
+) -> None:
+    if len(content) > MAX_REPORT_SIZE:
+        raise RepositoryError(
+            f”Report exceeds the {MAX_REPORT_SIZE} byte limit.”
+        )
+
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags |= getattr(os, “O_NOFOLLOW”, 0)
+
+    try:
+        fd = os.open(path, flags, 0o600)
+    except OSError as exc:
+        raise RepositoryError(
+            f”Cannot create report {path.name}: {exc}”
+        ) from exc
+
+    try:
+        write_all(fd, content)
+        os.fsync(fd)
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+        raise
+    else:
+        os.close(fd)
 
 
 def write_reports(
@@ -989,7 +1222,7 @@ def write_reports(
 ) -> tuple[Path, Path]:
     report_directory = auditor.root / “repository-reports”
 
-    if report_directory.exists():
+    if report_directory.exists() or report_directory.is_symlink():
         info = report_directory.lstat()
 
         if stat.S_ISLNK(info.st_mode):
@@ -1012,32 +1245,35 @@ def write_reports(
         “%Y%m%dT%H%M%SZ”
     )
 
-    json_path = report_directory / f”audit-{timestamp}.json”
-    csv_path = report_directory / f”audit-{timestamp}.csv”
+    suffix = f”{timestamp}-{os.getpid()}”
 
-    payload = json.dumps(
-        auditor.summary(),
-        indent=2,
-        ensure_ascii=False,
-    ) + “\n”
+    json_path = report_directory / f”audit-{suffix}.json”
+    csv_path = report_directory / f”audit-{suffix}.csv”
 
-    json_path.write_text(
-        payload,
-        encoding=“utf-8”,
-    )
+    payload = (
+        json.dumps(
+            auditor.summary(),
+            indent=2,
+            ensure_ascii=False,
+        )
+        + “\n”
+    ).encode(“utf-8”)
 
-    with csv_path.open(
-        “w”,
-        newline=“”,
-        encoding=“utf-8”,
-    ) as handle:
+    create_exclusive_report(json_path, payload)
+
+    try:
+        import io
+
+        buffer = io.StringIO(newline=“”)
+
         writer = csv.DictWriter(
-            handle,
+            buffer,
             fieldnames=[
                 “type”,
                 “category”,
                 “path”,
                 “message”,
+                “severity”,
             ],
         )
 
@@ -1059,6 +1295,17 @@ def write_reports(
                 }
             )
 
+        csv_content = buffer.getvalue().encode(“utf-8”)
+        create_exclusive_report(csv_path, csv_content)
+
+    except Exception:
+        try:
+            json_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+    fsync_directory(report_directory)
     return json_path, csv_path
 
 
@@ -1148,7 +1395,6 @@ def main() -> int:
                 relative_path=args.fix_json,
                 apply=args.apply,
             )
-
             return 0
 
         auditor.run()
@@ -1161,7 +1407,7 @@ def main() -> int:
             print(f”JSON: {json_report}”)
             print(f”CSV : {csv_report}”)
 
-        if auditor.issues or auditor.truncated:
+        if auditor.issues or auditor.truncated or auditor.scan_incomplete:
             return 1
 
         return 0

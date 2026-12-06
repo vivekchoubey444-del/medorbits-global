@@ -5,48 +5,38 @@ MedOrbits Free Promotion Toolkit
 ================================
 
 File: tools/free_promotion.py
-Version: 2.0.0
+Version: 2.1.0
 Python: >=3.10
 
-PURPOSE
--——
-Generate organic marketing assets for MedOrbits without paid advertising.
+Requirements:
+    Python standard library only.
 
-FEATURES
-———
-- Instagram, Facebook, LinkedIn and YouTube captions.
-- SEO metadata and keyword suggestions.
-- Organic promotion and community outreach ideas.
-- Seven-day organic marketing calendar.
-- Referral and content repurposing strategies.
-- Campaign planning JSON export.
-- Custom brand, offer, website and campaign start date.
-- Optional Markdown campaign report.
-- Bounded and safe output handling.
+Usage:
+    python tools/free_promotion.py campaign
+    python tools/free_promotion.py captions
+    python tools/free_promotion.py seo
+    python tools/free_promotion.py calendar
+    python tools/free_promotion.py ideas
+    python tools/free_promotion.py referrals
+    python tools/free_promotion.py repurpose
+    python tools/free_promotion.py all
 
-SAFETY
-——
-- No paid advertising or spending.
-- No automated posting.
-- No scraping or unsolicited bulk messaging.
-- No fabricated testimonials, rankings or statistics.
-- No guaranteed admission, employment or visa claims.
-- No collection of personal information.
-- Existing reports are never overwritten.
-- Drafts require human review before publication.
+    python tools/free_promotion.py all —output reports/free-promotion.json
+    python tools/free_promotion.py all —format markdown
+    python tools/free_promotion.py all —output reports/campaign.md —format markdown
+    python tools/free_promotion.py —brand MedOrbits captions
+    python tools/free_promotion.py all —start-date 2026-12-07
 
-USAGE
-——
-python tools/free_promotion.py campaign
-python tools/free_promotion.py captions
-python tools/free_promotion.py seo
-python tools/free_promotion.py calendar
-python tools/free_promotion.py ideas
-python tools/free_promotion.py referrals
-python tools/free_promotion.py repurpose
-python tools/free_promotion.py all
-python tools/free_promotion.py all —output reports/free-promotion.json
-python tools/free_promotion.py all —format markdown
+Safety:
+    - Organic promotion content only.
+    - No paid advertising or spending.
+    - No automated posting or messaging.
+    - No scraping or unsolicited bulk messaging.
+    - No fabricated testimonials, rankings, or statistics.
+    - No guaranteed admission, employment, or visa claims.
+    - No collection of personal information.
+    - Existing reports are never overwritten.
+    - Drafts require human review before publication.
 “””
 
 from __future__ import annotations
@@ -63,19 +53,16 @@ from typing import Any
 from urllib.parse import urlsplit
 
 
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
 TOOL_NAME = “MedOrbits Free Promotion Toolkit”
-VERSION = “2.0.0”
+VERSION = “2.1.0”
 
 DEFAULT_BRAND = “MedOrbits”
 DEFAULT_WEBSITE = “https://medorbits.in/“
 DEFAULT_OFFER = “Education, admission, and career guidance”
-
-PLATFORMS = (
-    “Instagram”,
-    “Facebook”,
-    “LinkedIn”,
-    “YouTube”,
-)
 
 MAX_OUTPUT_BYTES = 5 * 1024 * 1024
 MAX_BRAND_LENGTH = 100
@@ -83,18 +70,29 @@ MAX_OFFER_LENGTH = 200
 MAX_URL_LENGTH = 2048
 MAX_CAMPAIGN_DAYS = 30
 
-INVALID_FILENAME_PATTERN = re.compile(r”[^a-zA-Z0-9._-]+”)
+COMMANDS = (
+    “campaign”,
+    “captions”,
+    “seo”,
+    “calendar”,
+    “ideas”,
+    “referrals”,
+    “repurpose”,
+    “all”,
+)
 
 
-# —————————————————————————
-# Input validation
-# —————————————————————————
+# ============================================================
+# INPUT VALIDATION
+# ============================================================
 
 def clean_text(
     value: str,
     field: str,
     limit: int = 300,
 ) -> str:
+    “””Validate and normalize ordinary text input.”””
+
     if not isinstance(value, str):
         raise ValueError(f”{field} must be text.”)
 
@@ -108,7 +106,10 @@ def clean_text(
             f”{field} cannot exceed {limit} characters.”
         )
 
-    if any(ord(char) < 32 and char not in “\t\n\r” for char in value):
+    if any(
+        ord(char) < 32 and char not in “\t\n\r”
+        for char in value
+    ):
         raise ValueError(
             f”{field} contains invalid control characters.”
         )
@@ -122,6 +123,8 @@ def clean_text(
 
 
 def validate_website(value: str) -> str:
+    “””Validate an HTTP or HTTPS website URL.”””
+
     value = clean_text(
         value,
         “Website URL”,
@@ -135,7 +138,6 @@ def validate_website(value: str) -> str:
 
     try:
         parsed = urlsplit(value)
-
         hostname = parsed.hostname
         port = parsed.port
     except ValueError as exc:
@@ -143,7 +145,7 @@ def validate_website(value: str) -> str:
             “Website URL is malformed.”
         ) from exc
 
-    if parsed.scheme not in {“https”, “http”}:
+    if parsed.scheme.lower() not in {“https”, “http”}:
         raise ValueError(
             “Website must use HTTP or HTTPS.”
         )
@@ -168,10 +170,17 @@ def validate_website(value: str) -> str:
             “Website URL contains an invalid port.”
         )
 
+    if any(char in value for char in (“\r”, “\n”, “\x00”)):
+        raise ValueError(
+            “Website URL contains invalid characters.”
+        )
+
     return value
 
 
 def slugify(value: str) -> str:
+    “””Create a filesystem-friendly campaign identifier.”””
+
     result = re.sub(
         r”[^a-z0-9]+”,
         “-“,
@@ -182,17 +191,26 @@ def slugify(value: str) -> str:
 
 
 def validate_start_date(value: str) -> date:
+    “””Parse an ISO date.”””
+
     try:
-        return date.fromisoformat(value)
+        parsed = date.fromisoformat(value)
     except ValueError as exc:
         raise ValueError(
             “Start date must use YYYY-MM-DD format.”
         ) from exc
 
+    if parsed.isoformat() != value:
+        raise ValueError(
+            “Start date must use YYYY-MM-DD format.”
+        )
 
-# —————————————————————————
-# Social media captions
-# —————————————————————————
+    return parsed
+
+
+# ============================================================
+# SOCIAL MEDIA CAPTIONS
+# ============================================================
 
 def build_captions(
     brand: str,
@@ -203,52 +221,51 @@ def build_captions(
 
     return {
         “Instagram”: (
-            f”Planning your next education or career step? 🎓\n\n”
+            “Planning your next education or career step? 🎓\n\n”
             f”Explore useful information and guidance with {brand}.\n\n”
-            f”Research your options, understand eligibility, “
-            f”and verify requirements with official institutions “
-            f”before making a decision.\n\n”
+            “Research your options, understand eligibility, “
+            “and verify requirements with official institutions “
+            “before making a decision.\n\n”
             f”Explore more: {website}\n\n”
-            f”#Education #CareerGuidance #Admissions “
-            f”#StudentResources #MedOrbits”
+            “#Education #CareerGuidance #Admissions “
+            “#StudentResources #MedOrbits”
         ),
 
         “Facebook”: (
-            f”Looking for information about your next step?\n\n”
+            “Looking for information about your next step?\n\n”
             f”{brand} brings together resources related to “
             f”{offer.lower()}.\n\n”
-            f”Compare available options, review eligibility, “
-            f”and verify important details with official sources.\n\n”
+            “Compare available options, review eligibility, “
+            “and verify important details with official sources.\n\n”
             f”Visit: {website}\n\n”
-            f”Share this resource with someone who may find it useful.”
+            “Share this resource with someone who may find it useful.”
         ),
 
         “LinkedIn”: (
-            f”Making an informed education or career decision “
-            f”starts with good research.\n\n”
-            f”{brand} shares resources related to “
-            f”{offer.lower()}.\n\n”
-            f”Review entry requirements, timelines, and official “
-            f”sources before taking action.\n\n”
+            “Making an informed education or career decision “
+            “starts with good research.\n\n”
+            f”{brand} shares resources related to {offer.lower()}.\n\n”
+            “Review entry requirements, timelines, and official “
+            “sources before taking action.\n\n”
             f”Explore the resources: {website}\n\n”
-            f”#Education #CareerDevelopment #StudentResources”
+            “#Education #CareerDevelopment #StudentResources”
         ),
 
         “YouTube”: (
             f”Explore education and career resources with {brand}.\n\n”
             f”In this video, we discuss {offer.lower()}.\n\n”
-            f”Always confirm eligibility, deadlines, fees, and “
-            f”admission requirements with the relevant official “
-            f”institution.\n\n”
+            “Always confirm eligibility, deadlines, fees, and “
+            “admission requirements with the relevant official “
+            “institution.\n\n”
             f”More resources: {website}\n\n”
-            f”Subscribe for more educational guides and useful updates.”
+            “Subscribe for more educational guides and useful updates.”
         ),
     }
 
 
-# —————————————————————————
-# Platform-specific content suggestions
-# —————————————————————————
+# ============================================================
+# PLATFORM STRATEGY
+# ============================================================
 
 def build_platform_strategy() -> list[dict[str, Any]]:
     return [
@@ -319,9 +336,9 @@ def build_platform_strategy() -> list[dict[str, Any]]:
     ]
 
 
-# —————————————————————————
-# SEO recommendations
-# —————————————————————————
+# ============================================================
+# SEO RECOMMENDATIONS
+# ============================================================
 
 def build_seo(
     brand: str,
@@ -352,13 +369,9 @@ def build_seo(
 
     return {
         “website”: website,
-
         “suggested_title”: title[:60],
-
         “suggested_meta_description”: description[:160],
-
         “keyword_ideas”: keywords,
-
         “on_page_actions”: [
             “Give every important page a unique title and meta description.”,
             “Use headings that accurately describe page content.”,
@@ -373,7 +386,6 @@ def build_seo(
             “Avoid keyword stuffing and misleading page titles.”,
             “Cite official sources for admission and regulatory information.”,
         ],
-
         “content_ideas”: [
             “How to research a college before applying”,
             “Understanding admission eligibility”,
@@ -383,7 +395,6 @@ def build_seo(
             “How to verify official admission notifications”,
             “Career planning after graduation”,
         ],
-
         “note”: (
             “Keyword suggestions are ideas, not verified search volumes, “
             “rankings, or traffic guarantees.”
@@ -391,9 +402,9 @@ def build_seo(
     }
 
 
-# —————————————————————————
-# Organic promotion ideas
-# —————————————————————————
+# ============================================================
+# ORGANIC PROMOTION IDEAS
+# ============================================================
 
 def build_promotion_ideas(
     brand: str,
@@ -479,9 +490,9 @@ def build_promotion_ideas(
     ]
 
 
-# —————————————————————————
-# Referral strategy
-# —————————————————————————
+# ============================================================
+# REFERRAL STRATEGY
+# ============================================================
 
 def build_referral_ideas(
     brand: str,
@@ -532,9 +543,9 @@ def build_referral_ideas(
     ]
 
 
-# —————————————————————————
-# Content repurposing
-# —————————————————————————
+# ============================================================
+# CONTENT REPURPOSING
+# ============================================================
 
 def build_repurposing_ideas() -> list[dict[str, Any]]:
 
@@ -580,9 +591,9 @@ def build_repurposing_ideas() -> list[dict[str, Any]]:
     ]
 
 
-# —————————————————————————
-# Seven-day calendar
-# —————————————————————————
+# ============================================================
+# SEVEN-DAY CALENDAR
+# ============================================================
 
 def build_calendar(
     brand: str,
@@ -590,12 +601,15 @@ def build_calendar(
     start_date: date | None = None,
 ) -> list[dict[str, str]]:
 
-    today = start_date or date.today()
+    first_day = start_date or date.today()
 
     tasks = [
         (
             “Educational carousel”,
-            “Explain one common admission or career question using verified facts.”,
+            (
+                “Explain one common admission or career question “
+                “using verified facts.”
+            ),
             “Instagram and Facebook”,
         ),
         (
@@ -633,30 +647,23 @@ def build_calendar(
     return [
         {
             “date”: (
-                today + timedelta(days=index)
+                first_day + timedelta(days=index)
             ).isoformat(),
-
             “day”: f”Day {index + 1}”,
-
             “brand”: brand,
-
             “content”: title,
-
             “action”: action,
-
             “channel”: channel,
-
             “destination”: website,
-
             “status”: “planned”,
         }
         for index, (title, action, channel) in enumerate(tasks)
     ]
 
 
-# —————————————————————————
-# Campaign builder
-# —————————————————————————
+# ============================================================
+# CAMPAIGN BUILDER
+# ============================================================
 
 def build_campaign(
     brand: str,
@@ -665,76 +672,57 @@ def build_campaign(
     start_date: date | None = None,
 ) -> dict[str, Any]:
 
+    campaign_date = start_date or date.today()
+
     return {
         “tool”: TOOL_NAME,
         “version”: VERSION,
-        “schema_version”: “2.0”,
-
+        “schema_version”: “2.1”,
         “generated_at”: datetime.now().astimezone().isoformat(),
-
-        “campaign_name”: (
-            f”{slugify(brand)}-organic-promotion”
-        ),
-
+        “campaign_name”: f”{slugify(brand)}-organic-promotion”,
+        “campaign_start_date”: campaign_date.isoformat(),
+        “campaign_duration_days”: 7,
         “status”: “draft”,
-
         “promotion_type”: “organic”,
-
         “paid_ad_spend”: 0,
-
         “brand”: brand,
-
         “offer”: offer,
-
         “website”: website,
-
         “target_audience”: [
             “Students researching education options”,
             “Applicants seeking admission information”,
             “People exploring career development resources”,
         ],
-
         “captions”: build_captions(
             brand,
             offer,
             website,
         ),
-
         “platform_strategy”: build_platform_strategy(),
-
         “seo”: build_seo(
             brand,
             offer,
             website,
         ),
-
         “promotion_ideas”: build_promotion_ideas(
             brand,
             offer,
             website,
         ),
-
         “referral_ideas”: build_referral_ideas(
             brand,
             website,
         ),
-
         “content_repurposing”: build_repurposing_ideas(),
-
         “calendar”: build_calendar(
             brand,
             website,
-            start_date,
+            campaign_date,
         ),
-
         “publishing_enabled”: False,
-
         “automation_enabled”: False,
-
         “personal_data_collection”: False,
-
         “safety_review_required”: True,
-
         “review_checklist”: [
             “Verify facts, fees, deadlines, eligibility and links.”,
             “Check platform rules and community promotion policies.”,
@@ -749,12 +737,14 @@ def build_campaign(
     }
 
 
-# —————————————————————————
-# Markdown export
-# —————————————————————————
+# ============================================================
+# MARKDOWN EXPORT
+# ============================================================
 
-def markdown_escape(value: str) -> str:
-    return value.replace(“|”, “\\|”).replace(“\n”, “ “)
+def markdown_escape(value: Any) -> str:
+    “””Escape basic Markdown table separators.”””
+
+    return str(value).replace(“|”, r”\|”).replace(“\n”, “ “)
 
 
 def build_markdown_report(
@@ -767,6 +757,7 @@ def build_markdown_report(
         f”**Campaign:** {campaign[‘campaign_name’]}”,
         f”**Website:** {campaign[‘website’]}”,
         f”**Offer:** {campaign[‘offer’]}”,
+        f”**Start date:** {campaign[‘campaign_start_date’]}”,
         “**Status:** Draft”,
         “**Paid advertising spend:** 0”,
         “”,
@@ -782,18 +773,20 @@ def build_markdown_report(
             “”,
         ])
 
+    seo = campaign[“seo”]
+
     lines.extend([
         “## SEO Recommendations”,
         “”,
-        f”**Suggested title:** {campaign[‘seo’][‘suggested_title’]}”,
+        f”**Suggested title:** {seo[‘suggested_title’]}”,
         “”,
-        f”**Meta description:** {campaign[‘seo’][‘suggested_meta_description’]}”,
+        f”**Meta description:** {seo[‘suggested_meta_description’]}”,
         “”,
         “**Keyword ideas:**”,
         “”,
     ])
 
-    for keyword in campaign[“seo”][“keyword_ideas”]:
+    for keyword in seo[“keyword_ideas”]:
         lines.append(f”- {markdown_escape(keyword)}”)
 
     lines.extend([
@@ -805,16 +798,14 @@ def build_markdown_report(
     ])
 
     for item in campaign[“calendar”]:
-        lines.append(
-            “| “
-            + “ | “.join([
-                markdown_escape(item[“date”]),
-                markdown_escape(item[“day”]),
-                markdown_escape(item[“content”]),
-                markdown_escape(item[“channel”]),
-            ])
-            + “ |”
-        )
+        cells = [
+            markdown_escape(item[“date”]),
+            markdown_escape(item[“day”]),
+            markdown_escape(item[“content”]),
+            markdown_escape(item[“channel”]),
+        ]
+
+        lines.append(“| “ + “ | “.join(cells) + “ |”)
 
     lines.extend([
         “”,
@@ -834,12 +825,43 @@ def build_markdown_report(
         ])
 
     lines.extend([
+        “## Referral Ideas”,
+        “”,
+    ])
+
+    for item in campaign[“referral_ideas”]:
+        lines.extend([
+            f”### {item[‘idea’]}”,
+            “”,
+            item[“action”],
+            “”,
+            f”**Safety:** {item[‘safety’]}”,
+            “”,
+        ])
+
+    lines.extend([
+        “## Content Repurposing”,
+        “”,
+    ])
+
+    for item in campaign[“content_repurposing”]:
+        lines.extend([
+            f”### {item[‘source’]}”,
+            “”,
+        ])
+
+        for asset in item[“repurposed_assets”]:
+            lines.append(f”- {markdown_escape(asset)}”)
+
+        lines.append(“”)
+
+    lines.extend([
         “## Publication Review”,
         “”,
     ])
 
     for item in campaign[“review_checklist”]:
-        lines.append(f”- [ ] {item}”)
+        lines.append(f”- [ ] {markdown_escape(item)}”)
 
     lines.extend([
         “”,
@@ -852,74 +874,78 @@ def build_markdown_report(
     return “\n”.join(lines)
 
 
-# —————————————————————————
-# Safe output handling
-# —————————————————————————
+# ============================================================
+# SAFE OUTPUT HANDLING
+# ============================================================
 
-def validate_output_path(output: Path) -> Path:
+def prepare_output_path(output: Path) -> Path:
+    “””
+    Prepare an output path.
+
+    Rejects symbolic-link components and does not overwrite files.
+    Creates missing parent directories when necessary.
+    “””
 
     output = output.expanduser()
 
     if not output.is_absolute():
         output = Path.cwd() / output
 
+    output = Path(os.path.abspath(os.fspath(output)))
+
+    if output.name in {“”, “.”, “..”}:
+        raise ValueError(“Invalid output filename.”)
+
+    if len(output.name) > 180:
+        raise ValueError(“Output filename is too long.”)
+
     parent = output.parent
+    current = Path(parent.anchor)
 
-    if not parent.exists():
-        parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+    for part in parent.parts[1:]:
+        current = current / part
 
-    resolved_parent = parent.resolve(strict=True)
+        try:
+            if current.is_symlink():
+                raise ValueError(
+                    f”Symbolic-link output directory rejected: {current}”
+                )
 
-    if not resolved_parent.is_dir():
-        raise ValueError(
-            “Output parent must be a directory.”
-        )
+            if current.exists():
+                if not current.is_dir():
+                    raise ValueError(
+                        f”Output parent component is not a directory: {current}”
+                    )
+            else:
+                current.mkdir()
 
-    destination = resolved_parent / output.name
+        except OSError as exc:
+            raise ValueError(
+                f”Cannot prepare output directory {current}: {exc}”
+            ) from exc
 
-    if destination.exists() or destination.is_symlink():
+    if output.exists() or output.is_symlink():
         raise FileExistsError(
-            “Output already exists. Choose a different filename.”
+            f”Output already exists; refusing to overwrite: {output}”
         )
 
-    if len(destination.name) > 180:
-        raise ValueError(
-            “Output filename is too long.”
-        )
-
-    if destination.name in {“”, “.”, “..”}:
-        raise ValueError(
-            “Invalid output filename.”
-        )
-
-    return destination
+    return output
 
 
-def save_json(
-    data: dict[str, Any],
+def write_new_file(
     output: Path,
+    content: str,
 ) -> Path:
-
-    destination = validate_output_path(output)
-
-    content = (
-        json.dumps(
-            data,
-            indent=2,
-            ensure_ascii=False,
-        )
-        + “\n”
-    )
+    “””Create a new UTF-8 file without overwriting an existing file.”””
 
     encoded = content.encode(“utf-8”)
 
     if len(encoded) > MAX_OUTPUT_BYTES:
         raise ValueError(
-            “Generated JSON exceeds the output size limit.”
+            “Generated output exceeds the 5 MB size limit.”
         )
+
+    destination = prepare_output_path(output)
 
     flags = (
         os.O_WRONLY
@@ -951,6 +977,27 @@ def save_json(
             os.close(descriptor)
 
     return destination
+
+
+def save_json(
+    data: Any,
+    output: Path,
+) -> Path:
+
+    content = (
+        json.dumps(
+            data,
+            indent=2,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        + “\n”
+    )
+
+    return write_new_file(
+        output,
+        content,
+    )
 
 
 def save_markdown(
@@ -958,94 +1005,76 @@ def save_markdown(
     output: Path,
 ) -> Path:
 
-    destination = validate_output_path(output)
-
-    encoded = content.encode(“utf-8”)
-
-    if len(encoded) > MAX_OUTPUT_BYTES:
-        raise ValueError(
-            “Generated Markdown exceeds the output size limit.”
-        )
-
-    flags = (
-        os.O_WRONLY
-        | os.O_CREAT
-        | os.O_EXCL
-        | getattr(os, “O_NOFOLLOW”, 0)
+    return write_new_file(
+        output,
+        content,
     )
 
-    descriptor = os.open(
-        destination,
-        flags,
-        stat.S_IRUSR | stat.S_IWUSR,
-    )
 
-    try:
-        with os.fdopen(
-            descriptor,
-            “w”,
-            encoding=“utf-8”,
-            newline=“\n”,
-        ) as handle:
-            descriptor = -1
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
+# ============================================================
+# COMMAND-LINE ARGUMENTS
+# ============================================================
 
-    finally:
-        if descriptor >= 0:
-            os.close(descriptor)
-
-    return destination
-
-
-# —————————————————————————
-# CLI
-# —————————————————————————
-
-def parse_args() -> argparse.Namespace:
-
-    parser = argparse.ArgumentParser(
-        description=TOOL_NAME,
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-    )
+def add_common_arguments(
+    parser: argparse.ArgumentParser,
+    suppress_defaults: bool = False,
+) -> None:
+    default = argparse.SUPPRESS if suppress_defaults else None
 
     parser.add_argument(
         “—brand”,
-        default=DEFAULT_BRAND,
+        default=default if suppress_defaults else DEFAULT_BRAND,
         help=“Brand name.”,
     )
 
     parser.add_argument(
         “—offer”,
-        default=DEFAULT_OFFER,
+        default=default if suppress_defaults else DEFAULT_OFFER,
         help=“Description of the service or offer.”,
     )
 
     parser.add_argument(
         “—website”,
-        default=DEFAULT_WEBSITE,
+        default=default if suppress_defaults else DEFAULT_WEBSITE,
         help=“Public website URL.”,
     )
 
     parser.add_argument(
         “—start-date”,
-        default=None,
+        default=default,
         help=“Campaign start date in YYYY-MM-DD format.”,
     )
 
     parser.add_argument(
         “—output”,
         type=Path,
-        default=Path(“reports/free-promotion.json”),
-        help=“Output path. Existing files are never overwritten.”,
+        default=default,
+        help=(
+            “Output file path. Existing files are never overwritten. “
+            “Defaults to reports/free-promotion.json for campaign/all.”
+        ),
     )
 
     parser.add_argument(
         “—format”,
         choices=(“json”, “markdown”),
-        default=“json”,
-        help=“Export format for campaign and all commands.”,
+        default=default if suppress_defaults else “json”,
+        help=“Output format.”,
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=TOOL_NAME,
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+
+    add_common_arguments(parser)
+
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”{TOOL_NAME} {VERSION}”,
     )
 
     subparsers = parser.add_subparsers(
@@ -1053,33 +1082,58 @@ def parse_args() -> argparse.Namespace:
         required=True,
     )
 
-    commands = (
-        “campaign”,
-        “captions”,
-        “seo”,
-        “calendar”,
-        “ideas”,
-        “referrals”,
-        “repurpose”,
-        “all”,
-    )
-
-    for command in commands:
-        subparsers.add_parser(
+    for command in COMMANDS:
+        subparser = subparsers.add_parser(
             command,
             help=f”Generate {command} content.”,
         )
 
-    return parser.parse_args()
+        # Allow common options either before or after the subcommand.
+        add_common_arguments(
+            subparser,
+            suppress_defaults=True,
+        )
+
+    return parser
 
 
-# —————————————————————————
-# Command execution
-# —————————————————————————
+# ============================================================
+# COMMAND EXECUTION
+# ============================================================
+
+def generate_result(
+    command: str,
+    campaign: dict[str, Any],
+) -> Any:
+    “””Return the requested campaign component.”””
+
+    if command in {“campaign”, “all”}:
+        return campaign
+
+    if command == “captions”:
+        return campaign[“captions”]
+
+    if command == “seo”:
+        return campaign[“seo”]
+
+    if command == “calendar”:
+        return campaign[“calendar”]
+
+    if command == “ideas”:
+        return campaign[“promotion_ideas”]
+
+    if command == “referrals”:
+        return campaign[“referral_ideas”]
+
+    if command == “repurpose”:
+        return campaign[“content_repurposing”]
+
+    raise ValueError(f”Unsupported command: {command}”)
+
 
 def main() -> int:
-
-    args = parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
 
     try:
         brand = clean_text(
@@ -1096,11 +1150,15 @@ def main() -> int:
 
         website = validate_website(args.website)
 
-        start_date = (
-            validate_start_date(args.start_date)
-            if args.start_date
-            else date.today()
-        )
+        if args.start_date:
+            start_date = validate_start_date(args.start_date)
+        else:
+            start_date = date.today()
+
+        if start_date.year < 2000 or start_date.year > 9998:
+            raise ValueError(
+                “Start date year must be between 2000 and 9998.”
+            )
 
         campaign = build_campaign(
             brand,
@@ -1109,66 +1167,46 @@ def main() -> int:
             start_date,
         )
 
-        if args.command == “campaign”:
+        result = generate_result(
+            args.command,
+            campaign,
+        )
 
-            result = {
-                “tool”: TOOL_NAME,
-                “version”: VERSION,
-                “campaign_name”: campaign[“campaign_name”],
-                “brand”: brand,
-                “offer”: offer,
-                “website”: website,
-                “promotion_type”: “organic”,
-                “paid_ad_spend”: 0,
-                “publishing_enabled”: False,
-                “review_checklist”: campaign[“review_checklist”],
-            }
+        if args.format == “markdown”:
+            if args.command not in {“campaign”, “all”}:
+                raise ValueError(
+                    “Markdown format is available only for campaign and all commands.”
+                )
 
-        elif args.command == “captions”:
-            result = campaign[“captions”]
-
-        elif args.command == “seo”:
-            result = campaign[“seo”]
-
-        elif args.command == “calendar”:
-            result = campaign[“calendar”]
-
-        elif args.command == “ideas”:
-            result = campaign[“promotion_ideas”]
-
-        elif args.command == “referrals”:
-            result = campaign[“referral_ideas”]
-
-        elif args.command == “repurpose”:
-            result = campaign[“content_repurposing”]
-
-        elif args.command == “all”:
-            result = campaign
-
-        else:
-            raise ValueError(
-                “Unsupported command.”
+            output = args.output or Path(
+                “reports/free-promotion.md”
             )
 
-        if args.command in {“campaign”, “all”}:
+            if output.suffix.lower() != “.md”:
+                output = output.with_suffix(“.md”)
 
-            if args.format == “markdown”:
-                content = build_markdown_report(result)
+            saved = save_markdown(
+                build_markdown_report(campaign),
+                output,
+            )
 
-                output = args.output.with_suffix(“.md”)
+            print(f”Markdown campaign report saved to: {saved}”)
 
-                saved = save_markdown(
-                    content,
-                    output,
-                )
+        elif args.output is not None:
+            saved = save_json(
+                result,
+                args.output,
+            )
 
-            else:
-                saved = save_json(
-                    result,
-                    args.output,
-                )
+            print(f”JSON output saved to: {saved}”)
 
-            print(f”Draft saved to: {saved}”)
+        elif args.command in {“campaign”, “all”}:
+            saved = save_json(
+                result,
+                Path(“reports/free-promotion.json”),
+            )
+
+            print(f”JSON campaign report saved to: {saved}”)
 
         else:
             print(
@@ -1176,6 +1214,7 @@ def main() -> int:
                     result,
                     indent=2,
                     ensure_ascii=False,
+                    allow_nan=False,
                 )
             )
 
@@ -1187,12 +1226,10 @@ def main() -> int:
         return 0
 
     except (OSError, ValueError) as exc:
-
         print(
             f”{TOOL_NAME}: {exc}”,
             file=sys.stderr,
         )
-
         return 2
 
 

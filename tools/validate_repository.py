@@ -5,7 +5,7 @@ MedOrbits Repository Health Checker
 ====================================
 
 File: tools/validate_repository.py
-Version: 3.0.0
+Version: 3.0.1
 
 Python: 3.10+
 Dependencies: Python standard library only
@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “3.0.0”
+VERSION = “3.0.1”
 
 MAX_SOURCE_FILE_SIZE = 10 * 1024 * 1024
 DEFAULT_MAX_FILES = 20000
@@ -98,9 +98,7 @@ class DuplicateJsonKeyError(ValueError):
 # =============================================================================
 
 def lexical_absolute(path: Path | str) -> Path:
-    “””
-    Return an absolute lexical path without resolving symlinks.
-    “””
+    “””Return an absolute lexical path without resolving symlinks.”””
 
     return Path(
         os.path.abspath(
@@ -110,11 +108,7 @@ def lexical_absolute(path: Path | str) -> Path:
 
 
 def contains_symlink(path: Path) -> bool:
-    “””
-    Detect symbolic links in existing path components.
-
-    Broken symbolic links are also detected.
-    “””
+    “””Detect symbolic links in existing path components.”””
 
     path = lexical_absolute(path)
     current = Path(path.anchor)
@@ -155,8 +149,8 @@ def safe_path(root: Path, target: Path) -> bool:
     “””
     Check containment and reject symbolic-link components.
 
-    This is a defensive path check. Portable standard-library
-    operations cannot eliminate every filesystem race condition.
+    Portable standard-library operations cannot eliminate
+    every possible filesystem race condition.
     “””
 
     root = lexical_absolute(root)
@@ -357,9 +351,6 @@ def read_regular_file(
 
     O_NOFOLLOW protects the final path component on platforms
     that support it.
-
-    Intermediate-component race conditions cannot be completely
-    eliminated with portable standard-library path operations.
     “””
 
     if not safe_path(root, path):
@@ -435,9 +426,7 @@ def read_regular_file(
 # =============================================================================
 
 def discover_files(root: Path) -> Iterator[Path]:
-    “””
-    Discover JSON and Python files without following symlinks.
-    “””
+    “””Discover JSON and Python files without following symlinks.”””
 
     if not safe_path(root, root):
         raise ValidationError(

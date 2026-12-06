@@ -5,7 +5,7 @@ MedOrbits GitHub Actions Workflow Validator
 ===========================================
 
 File: tools/validate_workflows.py
-Version: 3.0.0
+Version: 3.0.1
 
 Requirements:
     Python >= 3.10
@@ -24,14 +24,14 @@ Run:
 Exit codes:
     0 = Validation passed
     1 = Workflow validation failed
-    2 = Configuration, dependency, or incomplete scan
+    2 = Configuration or incomplete scan
 
 Safety:
     - Read-only.
     - Does not install dependencies.
     - Does not execute workflows or application code.
-    - Does not follow symbolic links.
-    - Rejects paths outside .github/workflows.
+    - Does not follow symbolic links during discovery.
+    - Rejects paths outside the repository/workflow boundaries.
     - Limits file size and discovery count.
     - Does not access remote URLs.
 “””
@@ -60,14 +60,14 @@ except ImportError:
     raise SystemExit(2)
 
 
-# —————————————————————————
+# ============================================================
 # CONFIGURATION
-# —————————————————————————
+# ============================================================
 
-VERSION = “3.0.0”
+VERSION = “3.0.1”
 
 SCRIPT_PATH = Path(__file__).absolute()
-ROOT = SCRIPT_PATH.parent.parent
+ROOT = Path(os.path.abspath(SCRIPT_PATH.parent.parent))
 WORKFLOWS_DIR = ROOT / “.github” / “workflows”
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
@@ -113,10 +113,10 @@ ALLOWED_PERMISSIONS = {
 ERRORS: list[str] = []
 WARNINGS: list[str] = []
 
-# —————————————————————————
-# YAML LOADER
-# —————————————————————————
 
+# ============================================================
+# YAML LOADER
+# ============================================================
 
 class UniqueKeySafeLoader(yaml.SafeLoader):
     “””
@@ -130,7 +130,7 @@ class UniqueKeySafeLoader(yaml.SafeLoader):
     “””
 
 
-# Avoid mutating PyYAML’s global resolver table.
+# Copy resolver data so the global PyYAML resolver is not modified.
 UniqueKeySafeLoader.yaml_implicit_resolvers = {
     key: [
         (tag, regex)
@@ -152,7 +152,7 @@ def construct_unique_mapping(
     node: MappingNode,
     deep: bool = False,
 ) -> dict[Any, Any]:
-    “””Reject duplicate explicit keys while allowing merge overrides.”””
+    “””Reject duplicate explicitly declared keys.”””
 
     if not isinstance(node, MappingNode):
         raise ConstructorError(
@@ -212,10 +212,9 @@ UniqueKeySafeLoader.add_constructor(
 )
 
 
-# —————————————————————————
+# ============================================================
 # REPORTING
-# —————————————————————————
-
+# ============================================================
 
 def display_path(path: Path) -> str:
     “””Return a repository-relative path when possible.”””
@@ -234,10 +233,9 @@ def add_warning(path: Path, message: str) -> None:
     WARNINGS.append(f”{display_path(path)}: {message}”)
 
 
-# —————————————————————————
+# ============================================================
 # PATH SECURITY
-# —————————————————————————
-
+# ============================================================
 
 def lexical_absolute(path: Path) -> Path:
     “””Make a path absolute without resolving symbolic links.”””
@@ -257,7 +255,7 @@ def is_inside(path: Path, boundary: Path) -> bool:
 
 
 def contains_symlink(path: Path, boundary: Path) -> bool:
-    “””Reject symbolic links in all path components.”””
+    “””Reject symbolic links in path components below the boundary.”””
 
     path = lexical_absolute(path)
     boundary = lexical_absolute(boundary)
@@ -276,10 +274,7 @@ def contains_symlink(path: Path, boundary: Path) -> bool:
         for part in relative.parts:
             current = current / part
 
-            try:
-                if current.is_symlink():
-                    return True
-            except OSError:
+            if current.is_symlink():
                 return True
 
     except (OSError, ValueError):
@@ -321,10 +316,9 @@ def safe_workflow_path(path: Path) -> Path:
     return candidate
 
 
-# —————————————————————————
+# ============================================================
 # SAFE FILE READING
-# —————————————————————————
-
+# ============================================================
 
 def read_regular_file(path: Path) -> bytes:
     “””Read a bounded regular file without following its final symlink.”””
@@ -341,9 +335,7 @@ def read_regular_file(path: Path) -> bytes:
         file_stat = os.fstat(descriptor)
 
         if not stat.S_ISREG(file_stat.st_mode):
-            raise ValueError(
-                “Workflow must be a regular file”
-            )
+            raise ValueError(“Workflow must be a regular file”)
 
         if file_stat.st_size > MAX_FILE_SIZE:
             raise ValueError(
@@ -383,10 +375,9 @@ def read_regular_file(path: Path) -> bytes:
         os.close(descriptor)
 
 
-# —————————————————————————
+# ============================================================
 # DISCOVERY
-# —————————————————————————
-
+# ============================================================
 
 def discover_workflows(
     directory: Path,
@@ -520,9 +511,11 @@ def resolve_targets(
                 f”Unsupported target type: {target_text}”
             )
 
-        if len(files) > max_files:
-            truncated = True
-            break
+        if len(files) >= max_files:
+            # Continue only if there may be another target.
+            if target_text != targets[-1]:
+                truncated = True
+                break
 
     ordered = sorted(files)
 
@@ -533,10 +526,9 @@ def resolve_targets(
     return ordered, truncated
 
 
-# —————————————————————————
+# ============================================================
 # YAML LOADING
-# —————————————————————————
-
+# ============================================================
 
 def load_yaml(path: Path) -> Any:
     “””Load exactly one YAML document using the safe loader.”””
@@ -565,10 +557,9 @@ def load_yaml(path: Path) -> Any:
     return documents[0]
 
 
-# —————————————————————————
+# ============================================================
 # GENERAL VALIDATION
-# —————————————————————————
-
+# ============================================================
 
 def validate_non_empty_string(
     path: Path,
@@ -631,11 +622,7 @@ def validate_concurrency(
     label: str,
 ) -> None:
     if isinstance(value, str):
-        validate_non_empty_string(
-            path,
-            value,
-            label,
-        )
+        validate_non_empty_string(path, value, label)
         return
 
     if not isinstance(value, dict):
@@ -705,68 +692,65 @@ def validate_needs(
             )
 
 
-# —————————————————————————
+# ============================================================
 # LOCAL ACTION VALIDATION
-# —————————————————————————
-
+# ============================================================
 
 def validate_local_action(
     path: Path,
     uses: str,
     prefix: str,
 ) -> None:
-    “””Check that a local action directory exists and contains an entrypoint.”””
-
-    candidate = safe_workflow_path(
-        ROOT / uses[2:]
-    )
+    “””Check a local action anywhere inside the repository.”””
 
     try:
-        resolved = candidate.resolve(strict=True)
-    except (OSError, RuntimeError) as exc:
+        candidate = safe_repository_path(
+            ROOT / uses[2:]
+        )
+    except ValueError as exc:
         add_error(
             path,
-            f”{prefix} local action cannot be resolved: {uses}: {exc}”,
+            f”{prefix} local action path rejected: {exc}”,
         )
         return
 
-    if not is_inside(resolved, ROOT):
-        add_error(
-            path,
-            f”{prefix} local action resolves outside the repository: {uses}”,
+    try:
+        if not candidate.is_dir():
+            add_error(
+                path,
+                f”{prefix} local action directory does not exist: {uses}”,
+            )
+            return
+
+        action_files = (
+            candidate / “action.yml”,
+            candidate / “action.yaml”,
+            candidate / “Dockerfile”,
         )
-        return
 
-    if not resolved.is_dir():
-        add_error(
-            path,
-            f”{prefix} local action must reference a directory: {uses}”,
-        )
-        return
+        valid_entrypoint = False
 
-    action_files = (
-        resolved / “action.yml”,
-        resolved / “action.yaml”,
-        resolved / “Dockerfile”,
-    )
+        for item in action_files:
+            try:
+                safe_repository_path(item)
 
-    valid_entrypoint = False
+                if item.is_file():
+                    valid_entrypoint = True
+                    break
 
-    for item in action_files:
-        try:
-            if item.is_symlink():
+            except (OSError, ValueError):
                 continue
 
-            if item.is_file():
-                valid_entrypoint = True
-                break
-        except OSError:
-            continue
+        if not valid_entrypoint:
+            add_error(
+                path,
+                f”{prefix} local action has no action.yml, action.yaml, or Dockerfile: {uses}”,
+            )
 
-    if not valid_entrypoint:
+    except OSError as exc:
         add_error(
             path,
-            f”{prefix} local action has no action.yml, action.yaml, or Dockerfile: {uses}”,
+            f”{prefix} cannot inspect local action {uses}: {exc}”,
         )
 
 
@@ -777,9 +761,16 @@ def validate_local_reusable_workflow(
 ) -> None:
     “””Check local reusable workflow path and YAML extension.”””
 
-    candidate = safe_workflow_path(
-        ROOT / uses[2:]
-    )
+    try:
+        candidate = safe_workflow_path(
+            ROOT / uses[2:]
+        )
+    except ValueError as exc:
+        add_error(
+            path,
+            f”{prefix} local reusable workflow path rejected: {exc}”,
+        )
+        return
 
     if candidate.suffix.lower() not in WORKFLOW_SUFFIXES:
         add_error(
@@ -788,17 +779,22 @@ def validate_local_reusable_workflow(
         )
         return
 
-    if not candidate.is_file():
+    try:
+        if not candidate.is_file():
+            add_error(
+                path,
+                f”{prefix} local reusable workflow does not exist: {uses}”,
+            )
+    except OSError as exc:
         add_error(
             path,
-            f”{prefix} local reusable workflow does not exist: {uses}”,
+            f”{prefix} cannot inspect reusable workflow {uses}: {exc}”,
         )
 
 
-# —————————————————————————
+# ============================================================
 # STEP VALIDATION
-# —————————————————————————
-
+# ============================================================
 
 def validate_step(
     path: Path,
@@ -906,10 +902,9 @@ def validate_step(
         )
 
 
-# —————————————————————————
+# ============================================================
 # JOB VALIDATION
-# —————————————————————————
-
+# ============================================================
 
 def validate_job(
     path: Path,
@@ -980,6 +975,11 @@ def validate_job(
                 add_error(
                     path,
                     f”{prefix} reusable workflow must include a ref after @“,
+                )
+            elif not uses.rsplit(“@“, 1)[1].strip():
+                add_error(
+                    path,
+                    f”{prefix} reusable workflow has an empty ref”,
                 )
 
         for forbidden in (
@@ -1056,10 +1056,9 @@ def validate_job(
         )
 
 
-# —————————————————————————
+# ============================================================
 # WORKFLOW VALIDATION
-# —————————————————————————
-
+# ============================================================
 
 def validate_triggers(
     path: Path,
@@ -1248,10 +1247,9 @@ def validate_workflow(
             )
 
 
-# —————————————————————————
+# ============================================================
 # COMMAND LINE
-# —————————————————————————
-
+# ============================================================
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(

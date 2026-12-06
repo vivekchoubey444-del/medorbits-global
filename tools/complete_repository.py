@@ -5,10 +5,10 @@ MedOrbits Adaptive Repository Completer & Website Expander
 ==========================================================
 
 File:
-    tools/complete_repozitory.py
+    tools/complete_repository.py
 
 Version:
-    3.0.0
+    3.1.0
 
 Python:
     >= 3.10
@@ -37,20 +37,21 @@ Safety:
     - Review all generated pages before publication.
 
 Examples:
-    python tools/complete_repozitory.py —list-catalog
-    python tools/complete_repozitory.py
-    python tools/complete_repozitory.py —expand-related
-    python tools/complete_repozitory.py —apply
-    python tools/complete_repozitory.py —expand-related —apply
-    python tools/complete_repozitory.py —expand-related —upgrade-thin —apply
-    python tools/complete_repozitory.py —expand-related —max-create 50
-    python tools/complete_repozitory.py —report
-    python tools/complete_repozitory.py —report —apply
+    python tools/complete_repository.py —list-catalog
+    python tools/complete_repository.py
+    python tools/complete_repository.py —expand-related
+    python tools/complete_repository.py —apply
+    python tools/complete_repository.py —expand-related —apply
+    python tools/complete_repository.py —expand-related —upgrade-thin —apply
+    python tools/complete_repository.py —expand-related —max-create 50
+    python tools/complete_repository.py —report
+    python tools/complete_repository.py —report —apply
 “””
 
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from datetime import datetime, timezone
 from html import escape
 from html.parser import HTMLParser
@@ -58,13 +59,13 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
-import tempfile
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
 
-VERSION = “3.0.0”
+VERSION = “3.1.0”
 
 IGNORED_DIRS = {
     “.git”,
@@ -112,6 +113,8 @@ MAX_FILE_BYTES_DEFAULT = 10 * 1024 * 1024
 MAX_TOTAL_BYTES_DEFAULT = 500 * 1024 * 1024
 MAX_HTML_LINKS_PER_PAGE = 10_000
 MAX_CATALOG_MATCHES_DEFAULT = 12
+MAX_OUTPUT_BYTES = 5 * 1024 * 1024
+MAX_REPORT_BYTES = 20 * 1024 * 1024
 
 
 RELATED_PAGE_CATALOG: list[dict[str, Any]] = [
@@ -255,7 +258,11 @@ class HTMLInspector(HTMLParser):
         self.heading_tag: str | None = None
         self.heading_buffer: list[str] = []
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(
+        self,
+        tag: str,
+        attrs: list[tuple[str, str | None]],
+    ) -> None:
         tag = tag.lower()
         attributes = dict(attrs)
 
@@ -327,10 +334,7 @@ def relative_path(path: Path, root: Path) -> str:
 
 
 def safe_path(root: Path, candidate: Path) -> Path | None:
-    “””
-    Return a normalized repository path only when it is inside root and
-    none of its existing components is a symbolic link.
-    “””
+    “””Return a repository path only when it contains no symlink components.”””
     root = Path(os.path.abspath(root))
     candidate = Path(os.path.abspath(candidate))
 
@@ -342,7 +346,14 @@ def safe_path(root: Path, candidate: Path) -> Path | None:
     for part in candidate.relative_to(root).parts:
         current = current / part
 
-        if current.is_symlink():
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return None
+
+        if stat.S_ISLNK(info.st_mode):
             return None
 
     return candidate
@@ -361,25 +372,24 @@ def ensure_safe_parent(root: Path, parent: Path) -> None:
     for part in relative.parts:
         current = current / part
 
-        if current.exists():
-            if current.is_symlink() or not current.is_dir():
-                raise CompleterError(f”Unsafe directory component: {current}”)
-        else:
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
             try:
                 current.mkdir(mode=0o755)
             except FileExistsError:
                 pass
 
-            if current.is_symlink() or not current.is_dir():
-                raise CompleterError(f”Could not safely create directory: {current}”)
+            info = current.lstat()
+
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise CompleterError(f”Unsafe directory component: {current}”)
 
 
 def read_bytes_limited(path: Path, max_bytes: int) -> bytes:
     “””Read a regular file with a strict size limit and no final symlink.”””
-    if path.is_symlink() or not path.is_file():
-        raise CompleterError(f”Not a regular file: {path}”)
-
     flags = os.O_RDONLY
+
     if hasattr(os, “O_NOFOLLOW”):
         flags |= os.O_NOFOLLOW
 
@@ -388,6 +398,9 @@ def read_bytes_limited(path: Path, max_bytes: int) -> bytes:
     try:
         info = os.fstat(descriptor)
 
+        if not stat.S_ISREG(info.st_mode):
+            raise CompleterError(f”Not a regular file: {path}”)
+
         if info.st_size > max_bytes:
             raise CompleterError(f”File exceeds size limit: {path}”)
 
@@ -395,14 +408,21 @@ def read_bytes_limited(path: Path, max_bytes: int) -> bytes:
         total = 0
 
         while True:
-            chunk = os.read(descriptor, min(1024 * 1024, max_bytes + 1 - total))
+            remaining = max_bytes + 1 - total
+            if remaining <= 0:
+                raise CompleterError(f”File exceeded size limit: {path}”)
+
+            chunk = os.read(descriptor, min(1024 * 1024, remaining))
+
             if not chunk:
                 break
 
             total += len(chunk)
 
             if total > max_bytes:
-                raise CompleterError(f”File exceeded size limit while reading: {path}”)
+                raise CompleterError(
+                    f”File exceeded size limit while reading: {path}”
+                )
 
             chunks.append(chunk)
 
@@ -413,7 +433,10 @@ def read_bytes_limited(path: Path, max_bytes: int) -> bytes:
 
 def read_text(path: Path, max_bytes: int = MAX_FILE_BYTES_DEFAULT) -> str:
     try:
-        return read_bytes_limited(path, max_bytes).decode(“utf-8-sig”, errors=“replace”)
+        return read_bytes_limited(path, max_bytes).decode(
+            “utf-8-sig”,
+            errors=“replace”,
+        )
     except (OSError, CompleterError):
         return “”
 
@@ -425,8 +448,6 @@ def inspect_html(path: Path) -> HTMLInspector:
         result.feed(read_text(path))
         result.close()
     except Exception:
-        # HTMLParser is intentionally used as a lightweight extractor,
-        # not as a complete HTML conformance validator.
         pass
 
     return result
@@ -452,21 +473,33 @@ def discover_files(
     found: list[Path] = []
     total_bytes = 0
 
-    for directory, dirs, filenames in os.walk(root, topdown=True, followlinks=False):
+    for directory, dirs, filenames in os.walk(
+        root,
+        topdown=True,
+        followlinks=False,
+    ):
         current = Path(directory)
 
-        dirs[:] = sorted(
-            name
-            for name in dirs
-            if name not in IGNORED_DIRS
-            and not (current / name).is_symlink()
-        )
+        safe_dirs: list[str] = []
+
+        for name in sorted(dirs):
+            child = current / name
+
+            if name in IGNORED_DIRS:
+                continue
+
+            try:
+                info = child.lstat()
+            except OSError:
+                continue
+
+            if stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode):
+                safe_dirs.append(name)
+
+        dirs[:] = safe_dirs
 
         for filename in sorted(filenames):
             path = current / filename
-
-            if path.is_symlink() or not path.is_file():
-                continue
 
             if path.suffix.lower() not in TEXT_EXTENSIONS:
                 continue
@@ -475,14 +508,19 @@ def discover_files(
                 continue
 
             try:
-                size = path.stat().st_size
+                info = path.lstat()
             except OSError as exc:
-                raise CompleterError(f”Cannot inspect {path}: {exc}”) from exc
+                raise CompleterError(
+                    f”Cannot inspect {path}: {exc}”
+                ) from exc
 
-            if size > max_file_bytes:
+            if not stat.S_ISREG(info.st_mode):
                 continue
 
-            total_bytes += size
+            if info.st_size > max_file_bytes:
+                continue
+
+            total_bytes += info.st_size
 
             if total_bytes > max_total_bytes:
                 raise CompleterError(
@@ -504,7 +542,12 @@ def page_title(path: Path, root: Path) -> str:
     title = “ “.join(“ “.join(parsed.title_parts).split())
 
     if title:
-        title = re.sub(r”\s*\|\s*MedOrbits\s*$”, “”, title, flags=re.I)
+        title = re.sub(
+            r”\s*\|\s*MedOrbits\s*$”,
+            “”,
+            title,
+            flags=re.I,
+        )
         return title.strip()
 
     name = path.stem.replace(“-“, “ “).replace(“_”, “ “).strip()
@@ -523,18 +566,20 @@ def nearest_index(
     “””Find the nearest index page, preferring the root index as fallback.”””
     ancestors = [target.parent, *target.parent.parents]
 
+    index_by_parent = {index.parent: index for index in indexes}
+
     for ancestor in ancestors:
         if not is_inside(ancestor, root):
             continue
 
-        for index in indexes:
-            if index.parent == ancestor:
-                return index
+        if ancestor in index_by_parent:
+            return index_by_parent[ancestor]
 
         if ancestor == root:
             break
 
     root_index = root / “index.html”
+
     if root_index in indexes:
         return root_index
 
@@ -549,7 +594,11 @@ def nearest_index(
     )
 
 
-def local_html_target(source: Path, href: str, root: Path) -> Path | None:
+def local_html_target(
+    source: Path,
+    href: str,
+    root: Path,
+) -> Path | None:
     “””Resolve a local HTML link while rejecting external and escaping paths.”””
     href = href.strip()
 
@@ -569,13 +618,14 @@ def local_html_target(source: Path, href: str, root: Path) -> Path | None:
     if not raw_path:
         return None
 
-    # Root-relative website URLs are resolved from the repository root.
+    if “\x00” in raw_path or “\\” in raw_path:
+        return None
+
     if raw_path.startswith(“/“):
         candidate = root / raw_path.lstrip(“/“)
     else:
         candidate = source.parent / raw_path
 
-    # Directory URLs resolve to their index page.
     if raw_path.endswith(“/“):
         candidate = candidate / “index.html”
     elif not candidate.suffix:
@@ -601,7 +651,10 @@ def relative_href(source_dir: Path, destination: Path) -> str:
     return href
 
 
-def catalog_path(item: dict[str, Any], root: Path) -> Path | None:
+def catalog_path(
+    item: dict[str, Any],
+    root: Path,
+) -> Path | None:
     raw = item.get(“path”)
 
     if not isinstance(raw, str) or not raw.strip():
@@ -615,7 +668,10 @@ def catalog_path(item: dict[str, Any], root: Path) -> Path | None:
     return safe_path(root, candidate)
 
 
-def matching_catalog_items(index: Path, root: Path) -> list[dict[str, Any]]:
+def matching_catalog_items(
+    index: Path,
+    root: Path,
+) -> list[dict[str, Any]]:
     “””Select related topics using the index title, path and bounded page text.”””
     title = page_title(index, root).lower()
     content = read_text(index, max_bytes=MAX_FILE_BYTES_DEFAULT).lower()
@@ -625,7 +681,6 @@ def matching_catalog_items(index: Path, root: Path) -> list[dict[str, Any]]:
         f”{title} {content[:20_000]}”
     )
 
-    # The root landing page is treated as a general resource directory.
     if index.parent == root:
         return RELATED_PAGE_CATALOG.copy()
 
@@ -633,10 +688,12 @@ def matching_catalog_items(index: Path, root: Path) -> list[dict[str, Any]]:
 
     for item in RELATED_PAGE_CATALOG:
         keywords = item.get(“keywords”, [])
+
         score = sum(
             1
             for keyword in keywords
-            if isinstance(keyword, str) and keyword.lower() in context
+            if isinstance(keyword, str)
+            and keyword.lower() in context
         )
 
         if score:
@@ -684,8 +741,8 @@ def create_page_html(
             + “</a>”
         )
 
-    breadcrumb_html = ‘\n      <span aria-hidden=“true”>/</span>\n      ‘.join(
-        breadcrumbs
+    breadcrumb_html = (
+        ‘\n      <span aria-hidden=“true”>/</span>\n      ‘.join(breadcrumbs)
     )
 
     return f”””<!doctype html>
@@ -756,7 +813,7 @@ def create_page_html(
   </main>
 
   <footer>
-    <p>MedOrbits — Education, admissions and career guidance.</p>
+    <p>MedOrbits - Education, admissions and career guidance.</p>
     <p><small>Internal page reference: {escape(relative)}</small></p>
   </footer>
 </body>
@@ -789,6 +846,11 @@ def create_related_hub_html(
         “      <li>Resources will be added after editorial review.</li>”
     )
 
+    home_href = escape(
+        relative_href(hub.parent, root / “index.html”),
+        quote=True,
+    )
+
     return f”””<!doctype html>
 <html lang=“en”>
 <head>
@@ -801,7 +863,7 @@ def create_related_hub_html(
 <body>
   <header>
     <nav aria-label=“Primary”>
-      <a href=“{escape(relative_href(hub.parent, root / “index.html”), quote=True)}”>Home</a>
+      <a href=“{home_href}”>Home</a>
     </nav>
     <p>MedOrbits Resource Library</p>
   </header>
@@ -820,7 +882,7 @@ def create_related_hub_html(
   </main>
 
   <footer>
-    <p>MedOrbits — Education and career guidance.</p>
+    <p>MedOrbits - Education and career guidance.</p>
   </footer>
 </body>
 </html>
@@ -848,7 +910,7 @@ def create_upgrade_proposal(source: Path, root: Path) -> str:
 </head>
 <body>
   <header>
-    <p>MedOrbits — Editorial Upgrade Proposal</p>
+    <p>MedOrbits - Editorial Upgrade Proposal</p>
     <h1>{escape(title)}</h1>
     <p>This separate review draft does not replace the original page.</p>
   </header>
@@ -881,6 +943,19 @@ def create_upgrade_proposal(source: Path, root: Path) -> str:
 “””
 
 
+def write_all(descriptor: int, data: bytes) -> None:
+    “””Write every byte, handling partial operating-system writes.”””
+    view = memoryview(data)
+
+    while view:
+        written = os.write(descriptor, view)
+
+        if written <= 0:
+            raise OSError(“Could not finish writing output file.”)
+
+        view = view[written:]
+
+
 def create_exclusive_file(
     root: Path,
     target: Path,
@@ -891,6 +966,13 @@ def create_exclusive_file(
 
     Returns False when the target already exists.
     “””
+    data = content.encode(“utf-8”)
+
+    if len(data) > MAX_OUTPUT_BYTES:
+        raise CompleterError(
+            f”Generated output exceeds {MAX_OUTPUT_BYTES:,} bytes: {target}”
+        )
+
     checked = safe_path(root, target)
 
     if checked is None:
@@ -899,6 +981,7 @@ def create_exclusive_file(
     ensure_safe_parent(root, target.parent)
 
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+
     if hasattr(os, “O_NOFOLLOW”):
         flags |= os.O_NOFOLLOW
 
@@ -907,27 +990,20 @@ def create_exclusive_file(
     except FileExistsError:
         return False
 
+    completed = False
+
     try:
-        data = content.encode(“utf-8”)
-        view = memoryview(data)
-
-        while view:
-            written = os.write(descriptor, view)
-
-            if written <= 0:
-                raise OSError(“Could not finish writing output file.”)
-
-            view = view[written:]
-
+        write_all(descriptor, data)
         os.fsync(descriptor)
-    except Exception:
-        try:
-            target.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
+        completed = True
     finally:
         os.close(descriptor)
+
+        if not completed:
+            try:
+                target.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     return True
 
@@ -941,17 +1017,22 @@ def save_report(
     if report_path is None:
         timestamp = datetime.now(timezone.utc).strftime(“%Y%m%d-%H%M%S-%f”)
         report_path = (
-            root / “reports” / “repository-completer” / f”report-{timestamp}.json”
+            root
+            / “reports”
+            / “repository-completer”
+            / f”report-{timestamp}.json”
         )
     elif not report_path.is_absolute():
         report_path = root / report_path
 
+    report_path = Path(os.path.abspath(report_path))
+
     checked = safe_path(root, report_path)
 
     if checked is None:
-        raise CompleterError(“Report path must be inside the repository.”)
-
-    ensure_safe_parent(root, report_path.parent)
+        raise CompleterError(
+            “Report path must be inside the repository and contain no symlinks.”
+        )
 
     payload = json.dumps(
         report,
@@ -959,6 +1040,9 @@ def save_report(
         ensure_ascii=False,
         sort_keys=True,
     ) + “\n”
+
+    if len(payload.encode(“utf-8”)) > MAX_REPORT_BYTES:
+        raise CompleterError(“JSON report exceeds the configured safety limit.”)
 
     created = create_exclusive_file(root, report_path, payload)
 
@@ -1080,8 +1164,10 @@ def run(args: argparse.Namespace) -> int:
 
     if args.list_catalog:
         print(f”MedOrbits page catalog ({len(RELATED_PAGE_CATALOG)} entries)”)
+
         for item in RELATED_PAGE_CATALOG:
             print(f”- {item[‘path’]} | {item[‘title’]}”)
+
         return 0
 
     files, total_bytes = discover_files(
@@ -1106,10 +1192,10 @@ def run(args: argparse.Namespace) -> int:
     small_files: list[dict[str, Any]] = []
     thin_pages: list[Path] = []
 
-    # Inspect existing text files.
     for path in files:
         try:
-            size = path.stat().st_size
+            info = path.lstat()
+            size = info.st_size
         except OSError:
             continue
 
@@ -1122,10 +1208,10 @@ def run(args: argparse.Namespace) -> int:
                 }
             )
 
-    # Inspect HTML pages and their local links.
     for source in html_files:
         try:
-            size = source.stat().st_size
+            source_info = source.lstat()
+            size = source_info.st_size
         except OSError:
             continue
 
@@ -1145,11 +1231,17 @@ def run(args: argparse.Namespace) -> int:
             if target is None:
                 continue
 
-            if target.exists():
-                if target.is_file():
+            try:
+                target_info = target.lstat()
+                target_exists = True
+            except FileNotFoundError:
+                target_exists = False
+                target_info = None
+
+            if target_exists:
+                if target_info and stat.S_ISREG(target_info.st_mode):
                     continue
 
-                # A directory or other non-file target is not a valid page.
                 broken_links.append(
                     {
                         “source”: relative_path(source, root),
@@ -1175,11 +1267,10 @@ def run(args: argparse.Namespace) -> int:
     related_by_index: dict[str, list[str]] = {}
     catalog_for_target: dict[Path, dict[str, Any]] = {}
 
-    # Discover additional pages from the built-in catalog.
     if args.expand_related:
         for index in indexes:
             selected = matching_catalog_items(index, root)
-            selected = selected[: args.max_related_per_index]
+            selected = selected[:args.max_related_per_index]
 
             selected_paths: list[str] = []
 
@@ -1202,8 +1293,11 @@ def run(args: argparse.Namespace) -> int:
         key=lambda pair: pair[0].relative_to(root).as_posix(),
     )
 
-    limited_candidates = all_candidates[: args.max_create]
-    truncated_candidates = max(0, len(all_candidates) - len(limited_candidates))
+    limited_candidates = all_candidates[:args.max_create]
+    truncated_candidates = max(
+        0,
+        len(all_candidates) - len(limited_candidates),
+    )
 
     created: list[str] = []
     skipped: list[str] = []
@@ -1240,7 +1334,6 @@ def run(args: argparse.Namespace) -> int:
                 }
             )
 
-    # Prepare separate proposals for thin pages.
     proposal_candidates: list[Path] = []
     proposals_created: list[str] = []
 
@@ -1278,7 +1371,6 @@ def run(args: argparse.Namespace) -> int:
                     }
                 )
 
-    # Create a central related-resources hub when requested.
     hub = root / “related-resources.html”
     hub_candidate = False
     hub_created = False
@@ -1303,9 +1395,9 @@ def run(args: argparse.Namespace) -> int:
                     if target.suffix.lower() in HTML_EXTENSIONS
                 ]
 
-                # Include already-existing catalog pages as well.
                 for item in RELATED_PAGE_CATALOG:
                     candidate = catalog_path(item, root)
+
                     if candidate and candidate.is_file():
                         hub_pages.append(candidate)
 
@@ -1415,13 +1507,16 @@ def run(args: argparse.Namespace) -> int:
     else:
         print()
         print(“DRY RUN: no repository files were created.”)
+
         for target, _ in limited_candidates:
             print(f”  WOULD CREATE {relative_path(target, root)}”)
 
         if args.upgrade_thin:
             for source in proposal_candidates:
                 proposal = source.with_name(source.stem + “.proposed.html”)
-                print(f”  WOULD CREATE PROPOSAL {relative_path(proposal, root)}”)
+                print(
+                    f”  WOULD CREATE PROPOSAL {relative_path(proposal, root)}”
+                )
 
         if hub_candidate:
             print(“  WOULD CREATE related-resources.html”)
@@ -1463,7 +1558,10 @@ def main() -> int:
         return run(args)
 
     except KeyboardInterrupt:
-        print(“Interrupted. No automatic rollback was attempted.”, file=sys.stderr)
+        print(
+            “Interrupted. No automatic rollback was attempted.”,
+            file=sys.stderr,
+        )
         return 130
 
     except (CompleterError, OSError, ValueError) as exc:

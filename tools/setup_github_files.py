@@ -5,7 +5,7 @@ MedOrbits GitHub Configuration Setup
 =====================================
 
 File: tools/setup_github_files.py
-Version: 2.0.0
+Version: 2.1.0
 
 Creates or prepares:
     .github/SECURITY.md
@@ -18,7 +18,7 @@ Safety:
     - —backup backs up existing files without replacing them.
     - Symlinked targets and parent directories are rejected.
     - Writes use temporary files and atomic operations.
-    - No files are deleted.
+    - No files are deleted intentionally.
     - No dependencies are installed by this setup script.
     - No GitHub changes are pushed.
     - Generated configuration must be reviewed before use.
@@ -27,6 +27,7 @@ Usage:
     python tools/setup_github_files.py
     python tools/setup_github_files.py —dry-run
     python tools/setup_github_files.py —check
+    python tools/setup_github_files.py —backup
     python tools/setup_github_files.py —force
     python tools/setup_github_files.py —force —backup
     python tools/setup_github_files.py —root /path/to/MedOrbits
@@ -43,17 +44,20 @@ import argparse
 from datetime import datetime, timezone
 import os
 from pathlib import Path, PurePosixPath
+import secrets
 import stat
 import sys
 import tempfile
 from typing import Any
 
 
-VERSION = “2.0.0”
+VERSION = “2.1.0”
+
 SCRIPT_PATH = Path(__file__).absolute()
 DEFAULT_ROOT = SCRIPT_PATH.parent.parent
 
 MAX_BACKUP_BYTES = 50 * 1024 * 1024
+CHUNK_SIZE = 1024 * 1024
 
 FILES: dict[str, str] = {
     “.github/SECURITY.md”: “””# MedOrbits Security Policy
@@ -234,7 +238,8 @@ jobs:
                   current_path = Path(current)
 
                   directories[:] = sorted(
-                      name for name in directories
+                      name
+                      for name in directories
                       if name not in IGNORED
                       and not (current_path / name).is_symlink()
                   )
@@ -263,6 +268,11 @@ jobs:
               collect_files()
           except (OSError, RuntimeError) as exc:
               print(f”SCAN ERROR: {exc}”, file=sys.stderr)
+              sys.exit(2)
+
+          if errors:
+              for error in errors:
+                  print(f”SCAN ERROR: {error}”, file=sys.stderr)
               sys.exit(2)
 
           class UniqueKeyLoader(yaml.SafeLoader):
@@ -317,9 +327,12 @@ jobs:
               return path.relative_to(root).as_posix()
 
           def check_size(path):
-              size = path.stat().st_size
+              info = path.stat()
 
-              if size > MAX_BYTES:
+              if not path.is_file():
+                  raise ValueError(“not a regular file”)
+
+              if info.st_size > MAX_BYTES:
                   raise ValueError(
                       f”file exceeds {MAX_BYTES} byte limit”
                   )
@@ -503,22 +516,24 @@ def parse_args() -> argparse.Namespace:
         version=f”%(prog)s {VERSION}”,
     )
 
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    if args.check and (args.force or args.backup):
+        parser.error(“—check cannot be combined with —force or —backup”)
+
+    return args
 
 
 def validate_root(root_input: Path) -> Path:
-    “””
-    Resolve the repository root without accepting a symlink as the root.
-
-    Parent components may be platform-managed symlinks, so the final
-    supplied root itself is checked explicitly.
-    “””
+    “””Resolve the repository root without accepting a symlink as root.”””
     root_input = root_input.expanduser().absolute()
 
     try:
         root_stat = root_input.lstat()
     except OSError as exc:
-        raise ValueError(f”Cannot inspect repository root: {exc}”) from exc
+        raise ValueError(
+            f”Cannot inspect repository root: {exc}”
+        ) from exc
 
     if stat.S_ISLNK(root_stat.st_mode):
         raise ValueError(“Repository root cannot be a symbolic link.”)
@@ -529,7 +544,9 @@ def validate_root(root_input: Path) -> Path:
     try:
         root = root_input.resolve(strict=True)
     except (OSError, RuntimeError) as exc:
-        raise ValueError(f”Cannot resolve repository root: {exc}”) from exc
+        raise ValueError(
+            f”Cannot resolve repository root: {exc}”
+        ) from exc
 
     if not root.is_dir():
         raise ValueError(“Resolved repository root is not a directory.”)
@@ -538,42 +555,82 @@ def validate_root(root_input: Path) -> Path:
 
 
 def is_repository_root(root: Path) -> bool:
+    “””Check for a Git entry or a real .github directory.”””
     git_entry = root / “.git”
     github_dir = root / “.github”
 
-    if git_entry.is_symlink() or github_dir.is_symlink():
-        return False
+    for entry in (git_entry, github_dir):
+        try:
+            info = entry.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return False
 
-    return (
-        git_entry.exists()
-        or github_dir.is_dir()
-    )
+        if stat.S_ISLNK(info.st_mode):
+            return False
+
+        if entry == github_dir and not stat.S_ISDIR(info.st_mode):
+            return False
+
+        if entry == git_entry:
+            return True
+
+        if entry == github_dir:
+            return True
+
+    return False
 
 
 def validate_relative_path(relative: str) -> Path:
     “””Accept only safe repository-relative POSIX paths.”””
+    if not isinstance(relative, str) or not relative:
+        raise ValueError(“Target path must be a non-empty string.”)
+
     pure = PurePosixPath(relative)
 
     if pure.is_absolute():
-        raise ValueError(f”Absolute target path is forbidden: {relative}”)
+        raise ValueError(
+            f”Absolute target path is forbidden: {relative}”
+        )
 
-    if not pure.parts or any(part in {“”, “.”, “..”} for part in pure.parts):
+    if not pure.parts or any(
+        part in {“”, “.”, “..”} for part in pure.parts
+    ):
         raise ValueError(f”Unsafe target path: {relative}”)
 
     if “\\” in relative:
-        raise ValueError(f”Backslash is not allowed in target path: {relative}”)
+        raise ValueError(
+            f”Backslash is not allowed in target path: {relative}”
+        )
+
+    if “\x00” in relative:
+        raise ValueError(“NUL byte is not allowed in target path.”)
 
     return Path(*pure.parts)
 
 
 def inspect_components(root: Path, target: Path) -> None:
-    “””
-    Reject symlinks in every existing component beneath the repository root.
-    “””
+    “””Reject symlinks in every existing component beneath the root.”””
     try:
         relative = target.relative_to(root)
     except ValueError as exc:
-        raise ValueError(“Target escapes the repository root.”) from exc
+        raise ValueError(
+            “Target escapes the repository root.”
+        ) from exc
+
+    try:
+        root_info = root.lstat()
+    except OSError as exc:
+        raise ValueError(
+            f”Cannot inspect repository root: {exc}”
+        ) from exc
+
+    if stat.S_ISLNK(root_info.st_mode):
+        raise ValueError(“Repository root cannot be a symbolic link.”)
+
+    if not stat.S_ISDIR(root_info.st_mode):
+        raise ValueError(“Repository root is not a directory.”)
 
     current = root
 
@@ -601,25 +658,29 @@ def validate_target(root: Path, relative: str) -> Path:
 
     inspect_components(root, target)
 
-    if target.exists():
+    try:
         info = target.lstat()
+    except FileNotFoundError:
+        return target
 
-        if not stat.S_ISREG(info.st_mode):
-            raise ValueError(
-                f”Target is not a regular file: {relative}”
-            )
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError(
+            f”Target is not a regular file: {relative}”
+        )
 
     return target
 
 
 def secure_mkdirs(root: Path, directory: Path) -> None:
-    “””Create missing directories while rejecting existing symlink paths.”””
+    “””Create missing directories while rejecting symlink paths.”””
     inspect_components(root, directory)
 
     try:
         relative = directory.relative_to(root)
     except ValueError as exc:
-        raise ValueError(“Directory escapes repository root.”) from exc
+        raise ValueError(
+            “Directory escapes repository root.”
+        ) from exc
 
     current = root
 
@@ -631,9 +692,14 @@ def secure_mkdirs(root: Path, directory: Path) -> None:
         except FileExistsError:
             pass
 
-        info = current.lstat()
+        try:
+            info = current.lstat()
+        except OSError as exc:
+            raise ValueError(
+                f”Cannot inspect directory component {current}: {exc}”
+            ) from exc
 
-        if not stat.S_ISDIR(info.st_mode):
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
             raise ValueError(
                 f”Unsafe directory component: {current}”
             )
@@ -656,7 +722,8 @@ def open_regular_file_no_follow(path: Path):
 
         if info.st_size > MAX_BACKUP_BYTES:
             raise ValueError(
-                f”File exceeds backup limit of {MAX_BACKUP_BYTES} bytes: {path}”
+                f”File exceeds backup limit of “
+                f”{MAX_BACKUP_BYTES} bytes: {path}”
             )
 
         return os.fdopen(descriptor, “rb”)
@@ -674,11 +741,16 @@ def backup_file(source: Path, root: Path) -> Path:
         “%Y%m%dT%H%M%S%fZ”
     )
 
-    backup_root = root / “.repair-backups” / timestamp
+    # Add a random component to avoid timestamp collisions.
+    backup_root = (
+        root
+        / “.repair-backups”
+        / f”{timestamp}-{secrets.token_hex(4)}”
+    )
+
     destination = backup_root / relative
 
     secure_mkdirs(root, destination.parent)
-
     inspect_components(root, source)
 
     with open_regular_file_no_follow(source) as src:
@@ -691,11 +763,20 @@ def backup_file(source: Path, root: Path) -> Path:
 
         try:
             with os.fdopen(descriptor, “wb”) as dst:
+                total = 0
+
                 while True:
-                    chunk = src.read(1024 * 1024)
+                    chunk = src.read(CHUNK_SIZE)
 
                     if not chunk:
                         break
+
+                    total += len(chunk)
+
+                    if total > MAX_BACKUP_BYTES:
+                        raise ValueError(
+                            “Source exceeded the backup size limit while reading.”
+                        )
 
                     dst.write(chunk)
 
@@ -719,11 +800,12 @@ def atomic_write(
     overwrite: bool,
 ) -> None:
     “””
-    Write to a same-directory temporary file and publish atomically.
+    Write a same-directory temporary file and publish atomically.
 
-    New files use an exclusive hard-link publication so an existing target
-    cannot be overwritten by a race. Existing files use os.replace only
-    after their target path has been checked.
+    New files use exclusive hard-link publication so an existing target
+    cannot be overwritten by a race.
+
+    Existing files use os.replace only after their path has been checked.
     “””
     inspect_components(root, target)
     secure_mkdirs(root, target.parent)
@@ -752,9 +834,9 @@ def atomic_write(
         if overwrite:
             info = target.lstat()
 
-            if not stat.S_ISREG(info.st_mode):
+            if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
                 raise ValueError(
-                    f”Refusing to replace non-regular target: {target}”
+                    f”Refusing to replace unsafe target: {target}”
                 )
 
             os.replace(temporary, target)
@@ -787,7 +869,11 @@ def write_file(
     try:
         target = validate_target(root, relative)
 
-        exists = target.exists()
+        try:
+            target.lstat()
+            exists = True
+        except FileNotFoundError:
+            exists = False
 
         if exists and not force:
             if backup_only:
@@ -797,6 +883,7 @@ def write_file(
 
                 backup = backup_file(target, root)
                 backed_up.append(relative)
+
                 print(
                     “BACKUP: “
                     f”{backup.relative_to(root).as_posix()}”
@@ -822,11 +909,6 @@ def write_file(
 
             # Recheck after backup before replacing the target.
             target = validate_target(root, relative)
-
-            if not target.is_file():
-                raise ValueError(
-                    f”Target changed during setup: {relative}”
-                )
 
             atomic_write(
                 root=root,
@@ -863,15 +945,29 @@ def check_configuration(root: Path) -> int:
     print(f”Repository: {root}”)
 
     errors = []
+    missing = []
+
+    try:
+        inspect_components(root, root / “.github”)
+    except ValueError as exc:
+        print(f”ERROR: .github: {exc}”, file=sys.stderr)
+        return 1
 
     for relative in FILES:
         try:
             target = validate_target(root, relative)
 
-            if target.exists():
+            try:
+                target.lstat()
+                exists = True
+            except FileNotFoundError:
+                exists = False
+
+            if exists:
                 print(f”EXISTS: {relative}”)
             else:
                 print(f”MISSING: {relative}”)
+                missing.append(relative)
 
         except (OSError, ValueError, RuntimeError) as exc:
             errors.append(f”{relative}: {exc}”)
@@ -883,7 +979,12 @@ def check_configuration(root: Path) -> int:
         return 1
 
     print(“\nPath-safety check passed.”)
-    print(“Missing files are reported but not created in —check mode.”)
+
+    if missing:
+        print(f”Missing configuration files: {len(missing)}”)
+        return 1
+
+    print(“All expected configuration files exist.”)
     return 0
 
 
@@ -914,13 +1015,15 @@ def main() -> int:
     preserved: list[str] = []
     errors: list[str] = []
 
+    backup_only = args.backup and not args.force
+
     for relative, content in FILES.items():
         write_file(
             root=root,
             relative=relative,
             content=content,
             force=args.force,
-            backup_only=args.backup and not args.force,
+            backup_only=backup_only,
             dry_run=args.dry_run,
             created=created,
             updated=updated,
@@ -958,10 +1061,11 @@ def main() -> int:
         print(“\nDRY-RUN: No files or backups were written.”)
 
     if errors:
-        print(“\nRESULT: FAILED — review the errors above.”)
+        print(“\nRESULT: FAILED - review the errors above.”)
         return 1
 
     print(“\nReview generated configuration before committing.”)
+
     print(“\nSuggested checks:”)
     print(“  git status —short”)
     print(“  git diff — .github”)
@@ -979,8 +1083,8 @@ def main() -> int:
     )
 
     print(
-        “\nDEPENDABOT NOTICE: Confirm that package.json and package-lock.json “
-        “exist at the repository root.”
+        “\nDEPENDABOT NOTICE: Confirm that package.json and “
+        “package-lock.json exist at the repository root.”
     )
 
     return 0

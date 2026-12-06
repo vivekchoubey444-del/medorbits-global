@@ -4,37 +4,35 @@
 MEDORBITS MASTER REPOSITORY AUDITOR
 ===================================
 
-File:
-    tools/master_repository_repair.py
-
-Version:
-    2.0.0
+File: tools/master_repository_repair.py
+Version: 2.1.0
 
 Compatibility:
     Python >= 3.10
     Optional: PyYAML
     Optional on Python 3.10: tomli
-    Optional syntax tools: Node.js, Bash
+    Optional: Node.js, Bash
 
 Purpose:
-    Perform bounded, read-only repository auditing.
+    Bounded, read-only repository auditing.
 
-Capabilities:
+Features:
     - Safe repository inventory
-    - SHA-256 file hashing
+    - SHA-256 hashing
     - Duplicate file detection
-    - Python, JavaScript and shell syntax checks
+    - Python syntax validation
+    - JavaScript and shell syntax validation
     - JSON, YAML and TOML validation
     - Package manifest inspection
-    - HTML structural checks
-    - Local HTML reference checks
-    - JavaScript import candidate checks
-    - Conflict marker detection
-    - Sensitive filename review
+    - HTML structural validation
+    - Local HTML reference checking
+    - JavaScript import discovery
     - API route candidate discovery
+    - Git conflict marker detection
+    - Sensitive filename review
     - Folder index mapping
-    - Optional npm dependency directory inspection
-    - JSON and CSV audit reports
+    - Optional node_modules inspection
+    - JSON and CSV reports
 
 Safety:
     - No application execution
@@ -43,7 +41,7 @@ Safety:
     - No deployment
     - No Git modifications
     - No automatic source repairs
-    - Report generation requires —write-reports
+    - Reports require —write-reports
 
 Exit codes:
     0 = Completed without blocking failures
@@ -58,16 +56,17 @@ import ast
 import csv
 import hashlib
 import html.parser
+import io
 import json
 import os
 import re
-import shlex
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import time
+import tokenize
 
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -76,7 +75,7 @@ from typing import Any, Optional
 from urllib.parse import unquote, urlsplit
 
 
-VERSION = “2.0.0”
+VERSION = “2.1.0”
 
 DEFAULT_MAX_FILES = 20_000
 DEFAULT_MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -102,6 +101,8 @@ PRUNED_DIRECTORIES = {
     “.pytest_cache”,
     “.mypy_cache”,
     “.ruff_cache”,
+    “.tox”,
+    “.turbo”,
     REPORT_DIRECTORY,
 }
 
@@ -137,7 +138,7 @@ SAFE_ENV_TEMPLATES = {
 CONFLICT_PATTERNS = [
     re.compile(r”^<<<<<<<(?: .*)?$”),
     re.compile(r”^=======$”),
-    re.compile(r”^>>>>>>>?(?: .*)?$”),
+    re.compile(r”^>>>>>>>(?: .*)?$”),
     re.compile(r”^\|\|\|\|\|\|\|(?: .*)?$”),
 ]
 
@@ -161,13 +162,216 @@ class AuditError(Exception):
     “””Raised for unsafe or incomplete audit operations.”””
 
 
+class DuplicateJSONKeyError(ValueError):
+    “””Raised when JSON contains duplicate object keys.”””
+
+
+def lexical_absolute(path: Path | str) -> Path:
+    “””Return an absolute path without resolving symbolic links.”””
+    return Path(
+        os.path.abspath(
+            os.path.expanduser(os.fspath(path))
+        )
+    )
+
+
+def has_symlink_component(path: Path) -> bool:
+    “””Detect symbolic links in existing path components.”””
+    path = lexical_absolute(path)
+    current = Path(path.anchor)
+
+    for component in path.parts[1:]:
+        current = current / component
+
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+
+        if stat.S_ISLNK(info.st_mode):
+            return True
+
+    return False
+
+
+def is_inside(root: Path, target: Path) -> bool:
+    “””Check lexical containment.”””
+    try:
+        target.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def safe_path(root: Path, target: Path) -> bool:
+    “””Check containment and reject symbolic-link components.”””
+    root = lexical_absolute(root)
+    target = lexical_absolute(target)
+
+    if not is_inside(root, target):
+        return False
+
+    if has_symlink_component(root):
+        return False
+
+    if has_symlink_component(target):
+        return False
+
+    try:
+        return stat.S_ISDIR(root.lstat().st_mode)
+    except OSError:
+        return False
+
+
+def validate_root(raw_root: str) -> Path:
+    “””Validate the repository root without following root symlinks.”””
+    original = lexical_absolute(raw_root)
+
+    if has_symlink_component(original):
+        raise AuditError(
+            “Repository root contains a symbolic link.”
+        )
+
+    try:
+        info = original.lstat()
+    except OSError as exc:
+        raise AuditError(
+            f”Cannot inspect repository root: {exc}”
+        ) from exc
+
+    if not stat.S_ISDIR(info.st_mode):
+        raise AuditError(
+            “Repository root must be a directory.”
+        )
+
+    try:
+        root = original.resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise AuditError(
+            f”Cannot resolve repository root: {exc}”
+        ) from exc
+
+    if not (
+        (root / “.git”).exists()
+        or (root / “.github”).is_dir()
+    ):
+        raise AuditError(
+            “Repository not detected. Expected .git or .github.”
+        )
+
+    return root
+
+
+def duplicate_json_keys(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    “””Reject duplicate JSON object keys.”””
+    result: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateJSONKeyError(
+                f”Duplicate JSON key: {key!r}”
+            )
+
+        result[key] = value
+
+    return result
+
+
+def reject_json_constant(value: str) -> None:
+    “””Reject NaN and Infinity.”””
+    raise ValueError(
+        f”Non-standard JSON constant: {value}”
+    )
+
+
+class HTMLInspector(html.parser.HTMLParser):
+    “””Collect HTML identifiers, references and basic findings.”””
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+
+        self.ids: set[str] = set()
+        self.references: list[dict[str, str]] = []
+        self.findings: list[dict[str, str]] = []
+        self.base_href: Optional[str] = None
+
+    def handle_starttag(
+        self,
+        tag: str,
+        attrs: list[tuple[str, Optional[str]]],
+    ) -> None:
+        values = dict(attrs)
+
+        element_id = values.get(“id”)
+
+        if element_id:
+            if element_id in self.ids:
+                self.findings.append({
+                    “type”: “duplicate_id”,
+                    “id”: element_id,
+                })
+
+            self.ids.add(element_id)
+
+        if tag.lower() == “img”:
+            if “alt” not in values:
+                self.findings.append({
+                    “type”: “missing_alt”,
+                })
+
+        if tag.lower() == “base” and values.get(“href”):
+            self.base_href = values[“href”]
+
+        for attribute in (
+            “href”,
+            “src”,
+            “poster”,
+            “action”,
+            “data-src”,
+            “data-href”,
+            “xlink:href”,
+        ):
+            value = values.get(attribute)
+
+            if value:
+                self.references.append({
+                    “tag”: tag,
+                    “attribute”: attribute,
+                    “value”: value,
+                })
+
+        srcset = values.get(“srcset”)
+
+        if srcset:
+            for candidate in srcset.split(“,”):
+                parts = candidate.strip().split()
+
+                if parts:
+                    self.references.append({
+                        “tag”: tag,
+                        “attribute”: “srcset”,
+                        “value”: parts[0],
+                    })
+
+
 class Audit:
-    def __init__(self, root: Path, args: argparse.Namespace):
+
+    def __init__(
+        self,
+        root: Path,
+        args: argparse.Namespace,
+    ) -> None:
+
         self.root = root
         self.args = args
 
         self.files: list[dict[str, Any]] = []
         self.results: list[dict[str, Any]] = []
+
         self.duplicates: list[dict[str, Any]] = []
         self.broken_references: list[dict[str, Any]] = []
         self.conflicts: list[dict[str, Any]] = []
@@ -176,6 +380,7 @@ class Audit:
         self.folder_indexes: list[str] = []
         self.html_findings: list[dict[str, Any]] = []
         self.import_findings: list[dict[str, Any]] = []
+
         self.package_report: dict[str, Any] = {}
         self.dependency_report: list[dict[str, Any]] = []
 
@@ -187,6 +392,12 @@ class Audit:
         self.skipped = 0
         self.incomplete = False
 
+    def relative(self, path: Path) -> str:
+        try:
+            return path.relative_to(self.root).as_posix()
+        except ValueError:
+            return str(path)
+
     def add(
         self,
         category: str,
@@ -195,12 +406,14 @@ class Audit:
         message: str,
         **extra: Any,
     ) -> None:
+
         item = {
             “category”: category,
             “status”: status,
             “path”: path,
             “message”: message,
         }
+
         item.update(extra)
         self.results.append(item)
 
@@ -211,61 +424,83 @@ class Audit:
         elif status in {“SKIP”, “NOT_CHECKED”}:
             self.skipped += 1
 
-    def relative(self, path: Path) -> str:
-        try:
-            return path.relative_to(self.root).as_posix()
-        except ValueError:
-            return str(path)
-
     def secure_read(
         self,
         path: Path,
         max_size: Optional[int] = None,
     ) -> bytes:
-        “””
-        Read a regular file without following its final symlink.
+        “””Safely read a regular repository file.”””
+        if not safe_path(self.root, path):
+            raise AuditError(
+                “Unsafe path or symbolic-link component.”
+            )
 
-        This is a best-effort protection against symlink substitution.
-        It does not provide a complete race-free filesystem sandbox.
-        “””
-        limit = max_size or self.args.max_file_size
+        limit = (
+            self.args.max_file_size
+            if max_size is None
+            else max_size
+        )
 
         flags = os.O_RDONLY
+
         if hasattr(os, “O_NOFOLLOW”):
             flags |= os.O_NOFOLLOW
 
-        fd = os.open(path, flags)
+        descriptor = None
 
         try:
-            info = os.fstat(fd)
+            descriptor = os.open(path, flags)
+
+            info = os.fstat(descriptor)
 
             if not stat.S_ISREG(info.st_mode):
-                raise AuditError(“Not a regular file”)
+                raise AuditError(
+                    “Not a regular file.”
+                )
 
             if info.st_size > limit:
                 raise AuditError(
-                    f”File exceeds size limit ({info.st_size} bytes)”
+                    f”File exceeds size limit: {info.st_size} bytes”
                 )
 
-            chunks = []
+            chunks: list[bytes] = []
             total = 0
 
             while True:
-                chunk = os.read(fd, min(1024 * 1024, limit + 1 - total))
+                remaining = limit + 1 - total
+
+                if remaining <= 0:
+                    raise AuditError(
+                        “File exceeded configured read limit.”
+                    )
+
+                chunk = os.read(
+                    descriptor,
+                    min(1024 * 1024, remaining),
+                )
+
                 if not chunk:
                     break
 
                 total += len(chunk)
 
                 if total > limit:
-                    raise AuditError(“File exceeded read limit”)
+                    raise AuditError(
+                        “File exceeded configured read limit.”
+                    )
 
                 chunks.append(chunk)
 
             return b””.join(chunks)
 
+        except OSError as exc:
+            raise AuditError(
+                f”Safe file read failed: {exc}”
+            ) from exc
+
         finally:
-            os.close(fd)
+            if descriptor is not None:
+                os.close(descriptor)
 
     def read_text(self, path: Path) -> str:
         data = self.secure_read(path)
@@ -275,87 +510,100 @@ class Audit:
 
         return data.decode(“utf-8”)
 
-    def safe_relative_path(self, value: str) -> Optional[Path]:
-        “””
-        Resolve a repository-relative path without accepting traversal
-        or symbolic-link components.
-        “””
+    def safe_relative_path(
+        self,
+        value: str,
+    ) -> Optional[Path]:
+        “””Reject traversal and symbolic links in local paths.”””
         try:
-            candidate = self.root / value
-            resolved = candidate.resolve(strict=False)
+            relative = Path(value)
 
-            if not resolved.is_relative_to(self.root):
+            if relative.is_absolute():
                 return None
 
-            current = self.root
+            if “..” in relative.parts:
+                return None
 
-            for part in Path(value).parts:
-                if part in {“”, “.”, “..”}:
-                    if part == “..”:
-                        return None
-                    continue
+            candidate = self.root / relative
 
-                current = current / part
+            if not safe_path(self.root, candidate):
+                return None
 
-                try:
-                    if current.is_symlink():
-                        return None
-                except OSError:
-                    return None
-
-            return resolved
+            return candidate
 
         except (OSError, RuntimeError, ValueError):
             return None
 
+    # ———————————————————
+    # 1. INVENTORY AND HASHING
+    # ———————————————————
+
     def inventory(self) -> None:
-        print(“[1/10] Inventory and hashing...”)
+        print(“[1/10] Inventory and SHA-256 hashing...”)
 
         count = 0
         traversal_errors: list[str] = []
+        limit_reached = False
 
         def on_error(error: OSError) -> None:
             traversal_errors.append(str(error))
             self.incomplete = True
 
-        for current, dirs, filenames in os.walk(
+        for current, directories, filenames in os.walk(
             self.root,
             topdown=True,
             followlinks=False,
             onerror=on_error,
         ):
+
             current_path = Path(current)
 
-            safe_dirs = []
+            if not safe_path(self.root, current_path):
+                self.incomplete = True
+                traversal_errors.append(
+                    f”Unsafe directory: {current_path}”
+                )
+                directories[:] = []
+                continue
 
-            for dirname in dirs:
+            safe_directories = []
+
+            for dirname in sorted(directories):
                 directory = current_path / dirname
 
                 if dirname in PRUNED_DIRECTORIES:
                     continue
 
-                if directory.is_symlink():
+                if not safe_path(self.root, directory):
                     self.add(
                         “filesystem”,
                         “WARN”,
                         self.relative(directory),
-                        “Symbolic-link directory skipped”,
+                        “Unsafe or symbolic-link directory skipped.”,
                     )
                     continue
 
-                safe_dirs.append(dirname)
+                try:
+                    mode = directory.lstat().st_mode
+                except OSError as exc:
+                    self.incomplete = True
+                    traversal_errors.append(str(exc))
+                    continue
 
-            dirs[:] = safe_dirs
+                if stat.S_ISDIR(mode):
+                    safe_directories.append(dirname)
 
-            for filename in filenames:
+            directories[:] = safe_directories
+
+            for filename in sorted(filenames):
                 path = current_path / filename
 
-                if path.is_symlink():
+                if not safe_path(self.root, path):
                     self.add(
                         “filesystem”,
                         “WARN”,
                         self.relative(path),
-                        “Symbolic-link file skipped”,
+                        “Unsafe or symbolic-link file skipped.”,
                     )
                     continue
 
@@ -373,17 +621,12 @@ class Audit:
                 if not stat.S_ISREG(info.st_mode):
                     continue
 
-                count += 1
-
-                if count > self.args.max_files:
+                if count >= self.args.max_files:
+                    limit_reached = True
                     self.incomplete = True
-                    self.add(
-                        “inventory”,
-                        “WARN”,
-                        “.”,
-                        f”File limit reached: {self.args.max_files}”,
-                    )
                     break
+
+                count += 1
 
                 relative = self.relative(path)
 
@@ -397,13 +640,15 @@ class Audit:
 
                 if info.st_size > self.args.max_file_size:
                     entry[“status”] = “SKIPPED_SIZE_LIMIT”
+
                     self.add(
                         “inventory”,
                         “SKIP”,
                         relative,
-                        “File exceeds configured maximum size”,
+                        “File exceeds configured maximum size.”,
                         size=info.st_size,
                     )
+
                 else:
                     try:
                         digest = hashlib.sha256(
@@ -415,6 +660,7 @@ class Audit:
 
                     except (OSError, AuditError) as exc:
                         entry[“status”] = “READ_ERROR”
+
                         self.add(
                             “inventory”,
                             “WARN”,
@@ -425,7 +671,7 @@ class Audit:
                 self.files.append(entry)
                 self.file_map[relative] = entry
 
-            if count > self.args.max_files:
+            if limit_reached:
                 break
 
         for error in traversal_errors:
@@ -436,12 +682,12 @@ class Audit:
                 f”Directory traversal error: {error[:300]}”,
             )
 
-        if self.incomplete:
+        if limit_reached:
             self.add(
                 “inventory”,
                 “WARN”,
                 “.”,
-                “Inventory may be incomplete”,
+                f”Maximum inventory limit reached: {self.args.max_files}”,
             )
 
         for digest, paths in self.hash_groups.items():
@@ -455,6 +701,10 @@ class Audit:
         print(f”      Files inventoried: {len(self.files)}”)
         print(f”      Duplicate groups: {len(self.duplicates)}”)
 
+    # ———————————————————
+    # 2. SENSITIVE FILENAMES
+    # ———————————————————
+
     def check_sensitive_names(self) -> None:
         print(“[2/10] Sensitive filename review...”)
 
@@ -467,10 +717,15 @@ class Audit:
             flagged = (
                 name in SENSITIVE_NAMES
                 or name == “.env”
-                or name.startswith(“.env.”)
-                and not name.endswith((“.example”, “.sample”, “.template”))
-                or name.endswith((“.pem”, “.p12”, “.pfx”))
-                or name.endswith((“.key”, “.keystore”))
+                or (
+                    name.startswith(“.env.”)
+                    and not name.endswith(
+                        (“.example”, “.sample”, “.template”)
+                    )
+                )
+                or name.endswith(
+                    (“.pem”, “.p12”, “.pfx”, “.key”, “.keystore”)
+                )
             )
 
             if flagged:
@@ -485,48 +740,56 @@ class Audit:
                     “security”,
                     “REVIEW”,
                     entry[“path”],
-                    “Review file for secrets or private material”,
+                    “Review file for secrets or private material.”,
                 )
 
+    # ———————————————————
+    # 3. CONFLICT MARKERS
+    # ———————————————————
+
     def check_conflicts(self) -> None:
-        print(“[3/10] Conflict marker scan...”)
+        print(“[3/10] Git conflict marker scan...”)
 
         for entry in self.files:
-            path = self.root / entry[“path”]
-
             if entry[“extension”] not in TEXT_EXTENSIONS:
                 continue
 
+            path = self.root / entry[“path”]
+
             try:
-                text = self.read_text(path)
-            except (OSError, UnicodeDecodeError, AuditError):
+                source = self.read_text(path)
+            except (OSError, UnicodeError, AuditError):
                 continue
 
             for line_number, line in enumerate(
-                text.splitlines(),
+                source.splitlines(),
                 start=1,
             ):
                 stripped = line.strip()
 
-                if any(pattern.fullmatch(stripped)
-                       for pattern in CONFLICT_PATTERNS):
-                    item = {
+                if any(
+                    pattern.fullmatch(stripped)
+                    for pattern in CONFLICT_PATTERNS
+                ):
+                    self.conflicts.append({
                         “path”: entry[“path”],
                         “line”: line_number,
                         “content”: stripped[:120],
-                    }
-
-                    self.conflicts.append(item)
+                    })
 
                     self.add(
                         “conflicts”,
                         “FAIL”,
                         entry[“path”],
-                        f”Possible conflict marker at line {line_number}”,
+                        f”Possible conflict marker at line {line_number}.”,
                     )
 
+    # ———————————————————
+    # 4. PYTHON SYNTAX
+    # ———————————————————
+
     def check_python(self) -> None:
-        print(“[4/10] Python syntax checks...”)
+        print(“[4/10] Python syntax validation...”)
 
         for entry in self.files:
             if entry[“extension”] != “.py”:
@@ -535,17 +798,45 @@ class Audit:
             path = self.root / entry[“path”]
 
             try:
-                source = self.read_text(path)
-                ast.parse(source, filename=entry[“path”])
+                raw = self.secure_read(path)
+
+                encoding, _ = tokenize.detect_encoding(
+                    io.BytesIO(raw).readline
+                )
+
+                source = raw.decode(encoding)
+
+                ast.parse(
+                    source,
+                    filename=entry[“path”],
+                )
 
                 self.add(
                     “python”,
                     “PASS”,
                     entry[“path”],
-                    “Python AST parsing succeeded”,
+                    “Python AST parsing succeeded.”,
                 )
 
-            except (SyntaxError, UnicodeDecodeError, OSError, AuditError) as exc:
+            except SyntaxError as exc:
+                self.add(
+                    “python”,
+                    “FAIL”,
+                    entry[“path”],
+                    (
+                        f”Line {exc.lineno}, “
+                        f”column {exc.offset}: {exc.msg}”
+                    ),
+                )
+
+            except (
+                OSError,
+                UnicodeError,
+                ValueError,
+                LookupError,
+                RecursionError,
+                AuditError,
+            ) as exc:
                 self.add(
                     “python”,
                     “FAIL”,
@@ -553,12 +844,17 @@ class Audit:
                     str(exc)[:500],
                 )
 
+    # ———————————————————
+    # 5. JAVASCRIPT AND SHELL
+    # ———————————————————
+
     def run_syntax_command(
         self,
         command: list[str],
         relative: str,
         category: str,
     ) -> None:
+
         executable = shutil.which(command[0])
 
         if not executable:
@@ -566,11 +862,11 @@ class Audit:
                 category,
                 “SKIP”,
                 relative,
-                f”{command[0]} is not installed”,
+                f”{command[0]} is not installed.”,
             )
             return
 
-        command[0] = executable
+        command = [executable, *command[1:]]
 
         try:
             process = subprocess.run(
@@ -591,22 +887,21 @@ class Audit:
                 },
             )
 
-            output = (process.stdout or “”).strip()
-            output = output[:1500]
+            output = (process.stdout or “”).strip()[:1500]
 
             if process.returncode == 0:
                 self.add(
                     category,
                     “PASS”,
                     relative,
-                    “Syntax check passed”,
+                    “Syntax check passed.”,
                 )
             else:
                 self.add(
                     category,
                     “FAIL”,
                     relative,
-                    output or f”Exit code {process.returncode}”,
+                    output or f”Exit code {process.returncode}.”,
                 )
 
         except subprocess.TimeoutExpired:
@@ -614,7 +909,7 @@ class Audit:
                 category,
                 “WARN”,
                 relative,
-                “Syntax check timed out”,
+                “Syntax check timed out.”,
             )
 
         except OSError as exc:
@@ -626,7 +921,7 @@ class Audit:
             )
 
     def check_shell_and_javascript(self) -> None:
-        print(“[5/10] JavaScript and shell syntax checks...”)
+        print(“[5/10] JavaScript and shell syntax validation...”)
 
         for entry in self.files:
             extension = entry[“extension”]
@@ -652,19 +947,12 @@ class Audit:
                     “javascript”,
                     “REVIEW”,
                     relative,
-                    “Native Node syntax checking is not sufficient for this file type”,
+                    “Requires a TypeScript or JSX-aware syntax checker.”,
                 )
 
-    @staticmethod
-    def duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        result = {}
-
-        for key, value in pairs:
-            if key in result:
-                raise ValueError(f”Duplicate JSON key: {key}”)
-            result[key] = value
-
-        return result
+    # ———————————————————
+    # 6. JSON YAML TOML
+    # ———————————————————
 
     def check_json(self) -> None:
         print(“[6/10] JSON, YAML and TOML validation...”)
@@ -676,21 +964,33 @@ class Audit:
 
             if extension == “.json”:
                 try:
-                    raw = self.read_text(path)
+                    raw = self.secure_read(path)
+
+                    if raw.startswith(b”\xef\xbb\xbf”):
+                        raise ValueError(
+                            “UTF-8 BOM is not permitted in JSON.”
+                        )
 
                     json.loads(
-                        raw,
-                        object_pairs_hook=self.duplicate_json_keys,
+                        raw.decode(“utf-8”),
+                        object_pairs_hook=duplicate_json_keys,
+                        parse_constant=reject_json_constant,
                     )
 
                     self.add(
                         “json”,
                         “PASS”,
                         relative,
-                        “Valid JSON”,
+                        “Valid standard JSON.”,
                     )
 
-                except (ValueError, UnicodeDecodeError, OSError, AuditError) as exc:
+                except (
+                    ValueError,
+                    UnicodeError,
+                    OSError,
+                    RecursionError,
+                    AuditError,
+                ) as exc:
                     self.add(
                         “json”,
                         “FAIL”,
@@ -703,7 +1003,7 @@ class Audit:
                     “jsonc”,
                     “REVIEW”,
                     relative,
-                    “JSONC requires a JSONC-aware parser; not validated as strict JSON”,
+                    “JSONC requires a JSONC-aware parser.”,
                 )
 
             elif extension in {“.yaml”, “.yml”}:
@@ -712,7 +1012,12 @@ class Audit:
             elif extension == “.toml”:
                 self.check_toml(path, relative)
 
-    def check_yaml(self, path: Path, relative: str) -> None:
+    def check_yaml(
+        self,
+        path: Path,
+        relative: str,
+    ) -> None:
+
         try:
             import yaml
         except ImportError:
@@ -720,7 +1025,7 @@ class Audit:
                 “yaml”,
                 “SKIP”,
                 relative,
-                “PyYAML is not installed”,
+                “PyYAML is not installed. Install with pip install PyYAML.”,
             )
             return
 
@@ -728,8 +1033,13 @@ class Audit:
             class UniqueKeyLoader(yaml.SafeLoader):
                 pass
 
-            # Use YAML 1.2-like boolean resolution:
-            # only true/false are booleans.
+            # Copy resolver tables before changing them.
+            UniqueKeyLoader.yaml_implicit_resolvers = {
+                key: list(value)
+                for key, value in
+                yaml.SafeLoader.yaml_implicit_resolvers.items()
+            }
+
             for first_char, resolvers in list(
                 UniqueKeyLoader.yaml_implicit_resolvers.items()
             ):
@@ -744,15 +1054,30 @@ class Audit:
                 list(“tTfF”),
             )
 
-            def construct_mapping(loader, node, deep=False):
-                mapping = {}
+            def construct_mapping(
+                loader: Any,
+                node: Any,
+                deep: bool = False,
+            ) -> dict[Any, Any]:
+
+                mapping: dict[Any, Any] = {}
 
                 for key_node, value_node in node.value:
-                    key = loader.construct_object(key_node, deep=deep)
+                    key = loader.construct_object(
+                        key_node,
+                        deep=deep,
+                    )
 
-                    if key in mapping:
+                    try:
+                        duplicate = key in mapping
+                    except TypeError as exc:
                         raise ValueError(
-                            f”Duplicate YAML key: {key}”
+                            “Unhashable YAML mapping key.”
+                        ) from exc
+
+                    if duplicate:
+                        raise ValueError(
+                            f”Duplicate YAML key: {key!r}”
                         )
 
                     mapping[key] = loader.construct_object(
@@ -767,18 +1092,20 @@ class Audit:
                 construct_mapping,
             )
 
-            text = self.read_text(path)
+            source = self.read_text(path)
 
-            list(yaml.load_all(
-                text,
-                Loader=UniqueKeyLoader,
-            ))
+            list(
+                yaml.load_all(
+                    source,
+                    Loader=UniqueKeyLoader,
+                )
+            )
 
             self.add(
                 “yaml”,
                 “PASS”,
                 relative,
-                “YAML parsing succeeded”,
+                “YAML parsing succeeded.”,
             )
 
         except Exception as exc:
@@ -789,7 +1116,12 @@ class Audit:
                 str(exc)[:500],
             )
 
-    def check_toml(self, path: Path, relative: str) -> None:
+    def check_toml(
+        self,
+        path: Path,
+        relative: str,
+    ) -> None:
+
         try:
             import tomllib
         except ImportError:
@@ -800,7 +1132,7 @@ class Audit:
                     “toml”,
                     “SKIP”,
                     relative,
-                    “Install tomli to validate TOML on Python 3.10”,
+                    “Install tomli to validate TOML on Python 3.10.”,
                 )
                 return
 
@@ -811,7 +1143,7 @@ class Audit:
                 “toml”,
                 “PASS”,
                 relative,
-                “Valid TOML”,
+                “Valid TOML.”,
             )
 
         except Exception as exc:
@@ -821,6 +1153,10 @@ class Audit:
                 relative,
                 str(exc)[:500],
             )
+
+    # ———————————————————
+    # 7. PACKAGE MANIFEST
+    # ———————————————————
 
     def check_package(self) -> None:
         print(“[7/10] Package manifest inspection...”)
@@ -832,14 +1168,15 @@ class Audit:
                 “package”,
                 “SKIP”,
                 “package.json”,
-                “No root package.json found”,
+                “No root package.json found.”,
             )
             return
 
         try:
             package = json.loads(
                 self.read_text(path),
-                object_pairs_hook=self.duplicate_json_keys,
+                object_pairs_hook=duplicate_json_keys,
+                parse_constant=reject_json_constant,
             )
 
         except Exception as exc:
@@ -856,9 +1193,11 @@ class Audit:
                 “package”,
                 “FAIL”,
                 “package.json”,
-                “Package manifest must be a JSON object”,
+                “Package manifest must be a JSON object.”,
             )
             return
+
+        scripts = package.get(“scripts”, {})
 
         self.package_report = {
             “name”: package.get(“name”),
@@ -866,9 +1205,11 @@ class Audit:
             “type”: package.get(“type”),
             “private”: package.get(“private”),
             “engines”: package.get(“engines”, {}),
-            “scripts”: sorted(
-                package.get(“scripts”, {}).keys()
-            ) if isinstance(package.get(“scripts”), dict) else [],
+            “scripts”: (
+                sorted(scripts.keys())
+                if isinstance(scripts, dict)
+                else []
+            ),
         }
 
         for field in (
@@ -886,7 +1227,7 @@ class Audit:
                     “package”,
                     “FAIL”,
                     “package.json”,
-                    f”{field} must be an object”,
+                    f”{field} must be an object.”,
                 )
 
         if not package.get(“name”):
@@ -894,7 +1235,7 @@ class Audit:
                 “package”,
                 “WARN”,
                 “package.json”,
-                “Package name is missing”,
+                “Package name is missing.”,
             )
 
         if not package.get(“version”):
@@ -902,52 +1243,50 @@ class Audit:
                 “package”,
                 “WARN”,
                 “package.json”,
-                “Package version is missing”,
+                “Package version is missing.”,
             )
 
-        if package.get(“type”) not in {None, “module”, “commonjs”}:
+        if package.get(“type”) not in {
+            None,
+            “module”,
+            “commonjs”,
+        }:
             self.add(
                 “package”,
                 “WARN”,
                 “package.json”,
-                “Unrecognized package type”,
+                “Unrecognized package type.”,
             )
 
         engines = package.get(“engines”, {})
 
         if isinstance(engines, dict):
-            node_version = engines.get(“node”)
-            npm_version = engines.get(“npm”)
-
-            if node_version:
-                self.add(
-                    “package”,
-                    “PASS”,
-                    “package.json”,
-                    f”Node engine declared: {node_version}”,
-                )
-            else:
-                self.add(
-                    “package”,
-                    “WARN”,
-                    “package.json”,
-                    “Node engine requirement is not declared”,
-                )
-
-            if npm_version:
-                self.add(
-                    “package”,
-                    “PASS”,
-                    “package.json”,
-                    f”npm engine declared: {npm_version}”,
-                )
+            for engine in (“node”, “npm”):
+                if engines.get(engine):
+                    self.add(
+                        “package”,
+                        “PASS”,
+                        “package.json”,
+                        f”{engine} engine declared: {engines[engine]}”,
+                    )
+                elif engine == “node”:
+                    self.add(
+                        “package”,
+                        “WARN”,
+                        “package.json”,
+                        “Node.js engine requirement is not declared.”,
+                    )
 
         self.add(
             “package”,
             “PASS”,
             “package.json”,
-            “Package manifest parsed successfully”,
+            “Package manifest parsed successfully.”,
         )
+
+    # ———————————————————
+    # 8. DEPENDENCY DIRECTORY INSPECTION
+    # ———————————————————
 
     def inspect_dependencies(self) -> None:
         if not self.args.dependencies:
@@ -957,19 +1296,19 @@ class Audit:
 
         package_path = self.root / “package.json”
 
-        if not package_path.exists():
+        if not safe_path(self.root, package_path):
             self.add(
                 “dependencies”,
-                “SKIP”,
+                “FAIL”,
                 “package.json”,
-                “Cannot inspect dependencies without package.json”,
+                “Unsafe package manifest path.”,
             )
             return
 
         try:
             package = json.loads(
                 self.read_text(package_path),
-                object_pairs_hook=self.duplicate_json_keys,
+                object_pairs_hook=duplicate_json_keys,
             )
         except Exception as exc:
             self.add(
@@ -980,7 +1319,10 @@ class Audit:
             )
             return
 
-        names = set()
+        if not isinstance(package, dict):
+            return
+
+        names: set[str] = set()
 
         for group in (
             “dependencies”,
@@ -991,15 +1333,24 @@ class Audit:
             values = package.get(group, {})
 
             if isinstance(values, dict):
-                names.update(values.keys())
+                names.update(
+                    name for name in values
+                    if isinstance(name, str)
+                )
 
         node_modules = self.root / “node_modules”
 
-        for name in sorted(names):
-            if not isinstance(name, str) or not name:
-                continue
+        if not safe_path(self.root, node_modules):
+            self.add(
+                “dependencies”,
+                “SKIP”,
+                “node_modules”,
+                “Dependency directory is absent or unsafe.”,
+            )
+            return
 
-            if name.startswith(“/“) or “\\” in name:
+        for name in sorted(names):
+            if not name or “\\” in name or name.startswith(“/“):
                 continue
 
             parts = Path(name).parts
@@ -1009,37 +1360,26 @@ class Audit:
 
             candidate = node_modules.joinpath(*parts)
 
-            try:
-                if not candidate.resolve(strict=False).is_relative_to(
-                    node_modules.resolve()
-                ):
-                    continue
+            if not safe_path(self.root, candidate):
+                status = “SYMLINK_OR_UNSAFE”
+            else:
+                try:
+                    mode = candidate.lstat().st_mode
 
-                if any(
-                    component.is_symlink()
-                    for component in [
-                        node_modules,
-                        *[
-                            node_modules.joinpath(*parts[:i])
-                            for i in range(1, len(parts) + 1)
-                        ],
-                    ]
-                ):
-                    status = “SYMLINK_OR_UNSAFE”
-                elif candidate.is_dir():
-                    status = “DIRECTORY_PRESENT”
-                else:
+                    status = (
+                        “DIRECTORY_PRESENT”
+                        if stat.S_ISDIR(mode)
+                        else “NOT_FOUND”
+                    )
+                except FileNotFoundError:
                     status = “NOT_FOUND”
+                except OSError:
+                    status = “INSPECTION_ERROR”
 
-            except OSError:
-                status = “INSPECTION_ERROR”
-
-            item = {
+            self.dependency_report.append({
                 “name”: name,
                 “status”: status,
-            }
-
-            self.dependency_report.append(item)
+            })
 
             self.add(
                 “dependencies”,
@@ -1048,83 +1388,24 @@ class Audit:
                 status,
             )
 
-    class HTMLInspector(html.parser.HTMLParser):
-        def __init__(self):
-            super().__init__(convert_charrefs=True)
-            self.ids = set()
-            self.references = []
-            self.findings = []
-            self.base_href = None
-
-        def handle_starttag(self, tag, attrs):
-            values = dict(attrs)
-
-            element_id = values.get(“id”)
-
-            if element_id:
-                if element_id in self.ids:
-                    self.findings.append({
-                        “type”: “duplicate_id”,
-                        “id”: element_id,
-                    })
-                self.ids.add(element_id)
-
-            if tag.lower() == “img” and not values.get(“alt”):
-                self.findings.append({
-                    “type”: “missing_alt”,
-                })
-
-            if tag.lower() == “base” and values.get(“href”):
-                self.base_href = values[“href”]
-
-            for attribute in (
-                “href”,
-                “src”,
-                “poster”,
-                “action”,
-                “data-src”,
-                “data-href”,
-                “xlink:href”,
-            ):
-                value = values.get(attribute)
-
-                if value:
-                    self.references.append({
-                        “tag”: tag,
-                        “attribute”: attribute,
-                        “value”: value,
-                    })
-
-            if values.get(“srcset”):
-                for candidate in values[“srcset”].split(“,”):
-                    candidate = candidate.strip().split()
-
-                    if candidate:
-                        self.references.append({
-                            “tag”: tag,
-                            “attribute”: “srcset”,
-                            “value”: candidate[0],
-                        })
+    # ———————————————————
+    # 9. HTML STRUCTURE AND REFERENCES
+    # ———————————————————
 
     def resolve_reference(
         self,
         source: Path,
         reference: str,
     ) -> Optional[Path]:
+
         reference = reference.strip()
 
-        if not reference:
-            return None
-
-        if reference.startswith(“//“):
+        if not reference or reference.startswith(“//“):
             return None
 
         parsed = urlsplit(reference)
 
-        if parsed.scheme:
-            return None
-
-        if reference.startswith(“#”):
+        if parsed.scheme or reference.startswith(“#”):
             return None
 
         raw_path = unquote(parsed.path)
@@ -1134,19 +1415,19 @@ class Audit:
 
         if raw_path.startswith(“/“):
             relative = raw_path.lstrip(“/“)
-            candidate = self.safe_relative_path(relative)
         else:
-            relative = (
-                source.parent.relative_to(self.root)
-                / raw_path
-            ).as_posix()
+            try:
+                relative = (
+                    source.parent.relative_to(self.root)
+                    / raw_path
+                ).as_posix()
+            except ValueError:
+                return None
 
-            candidate = self.safe_relative_path(relative)
-
-        return candidate
+        return self.safe_relative_path(relative)
 
     def check_html(self) -> None:
-        print(“[9/10] HTML structural and reference checks...”)
+        print(“[9/10] HTML structure and reference checks...”)
 
         for entry in self.files:
             if entry[“extension”] not in {“.html”, “.htm”}:
@@ -1156,9 +1437,10 @@ class Audit:
             path = self.root / relative
 
             try:
-                text = self.read_text(path)
-                parser = self.HTMLInspector()
-                parser.feed(text)
+                source = self.read_text(path)
+
+                parser = HTMLInspector()
+                parser.feed(source)
                 parser.close()
 
             except Exception as exc:
@@ -1166,17 +1448,15 @@ class Audit:
                     “html”,
                     “FAIL”,
                     relative,
-                    f”HTML parser error: {exc}”,
+                    f”HTML parsing error: {exc}”,
                 )
                 continue
 
             for finding in parser.findings:
-                item = {
+                self.html_findings.append({
                     “path”: relative,
                     **finding,
-                }
-
-                self.html_findings.append(item)
+                })
 
                 if finding[“type”] == “duplicate_id”:
                     self.add(
@@ -1185,12 +1465,13 @@ class Audit:
                         relative,
                         f”Duplicate HTML id: {finding[‘id’]}”,
                     )
+
                 elif finding[“type”] == “missing_alt”:
                     self.add(
                         “accessibility”,
                         “WARN”,
                         relative,
-                        “Image element has no alt attribute”,
+                        “Image element has no alt attribute.”,
                     )
 
             if parser.base_href:
@@ -1198,7 +1479,7 @@ class Audit:
                     “html”,
                     “REVIEW”,
                     relative,
-                    “HTML base href found; relative reference checks may need manual review”,
+                    “HTML base href found; manually review relative references.”,
                 )
 
             for reference in parser.references:
@@ -1233,15 +1514,21 @@ class Audit:
                 “html”,
                 “PASS”,
                 relative,
-                “HTML structural parsing completed”,
+                “HTML structural parsing completed.”,
             )
 
+    # ———————————————————
+    # 10. JAVASCRIPT IMPORTS AND API ROUTES
+    # ———————————————————
+
     def check_imports_and_routes(self) -> None:
-        print(“[10/10] JavaScript imports and API route candidates...”)
+        print(“[10/10] JavaScript imports and API routes...”)
 
         for entry in self.files:
             if entry[“extension”] not in {
-                “.js”, “.mjs”, “.cjs”,
+                “.js”,
+                “.mjs”,
+                “.cjs”,
             }:
                 continue
 
@@ -1250,65 +1537,81 @@ class Audit:
 
             try:
                 source = self.read_text(path)
-            except (OSError, UnicodeDecodeError, AuditError):
+            except (OSError, UnicodeError, AuditError):
                 continue
 
             for match in JS_IMPORT_PATTERN.finditer(source):
                 module = match.group(1)
 
-                if module.startswith((“.”, “/“)):
-                    if module.startswith(“/“):
-                        candidate = self.safe_relative_path(
-                            module.lstrip(“/“)
+                if not module.startswith((“.”, “/“)):
+                    continue
+
+                if module.startswith(“/“):
+                    candidate = self.safe_relative_path(
+                        module.lstrip(“/“)
+                    )
+                else:
+                    candidate = self.safe_relative_path(
+                        (
+                            path.parent.relative_to(self.root)
+                            / module
+                        ).as_posix()
+                    )
+
+                if candidate is None:
+                    continue
+
+                possibilities = [
+                    candidate,
+                    *[
+                        candidate.with_suffix(extension)
+                        for extension in (
+                            “.js”,
+                            “.mjs”,
+                            “.cjs”,
+                            “.json”,
+                            “.css”,
+                            “.node”,
                         )
-                    else:
-                        target = (
-                            path.parent / module
-                        ).resolve(strict=False)
+                    ],
+                    *[
+                        candidate / f”index{extension}”
+                        for extension in (
+                            “.js”,
+                            “.mjs”,
+                            “.cjs”,
+                            “.json”,
+                        )
+                    ],
+                ]
 
-                        try:
-                            if not target.is_relative_to(self.root):
-                                continue
-                        except ValueError:
-                            continue
+                found = False
 
-                        candidate = target
-
-                    if candidate is None:
+                for possibility in possibilities:
+                    if not safe_path(self.root, possibility):
                         continue
 
-                    possibilities = [
-                        candidate,
-                        *[
-                            candidate.with_suffix(extension)
-                            for extension in (
-                                “.js”, “.mjs”, “.cjs”,
-                                “.json”, “.css”, “.node”,
-                            )
-                        ],
-                        *[
-                            candidate / f”index{extension}”
-                            for extension in (
-                                “.js”, “.mjs”, “.cjs”,
-                                “.json”,
-                            )
-                        ],
-                    ]
+                    try:
+                        if possibility.is_file():
+                            found = True
+                            break
+                    except OSError:
+                        continue
 
-                    if not any(item.is_file() for item in possibilities):
-                        finding = {
-                            “source”: relative,
-                            “module”: module,
-                        }
+                if not found:
+                    finding = {
+                        “source”: relative,
+                        “module”: module,
+                    }
 
-                        self.import_findings.append(finding)
+                    self.import_findings.append(finding)
 
-                        self.add(
-                            “imports”,
-                            “REVIEW”,
-                            relative,
-                            f”Possible unresolved import: {module}”,
-                        )
+                    self.add(
+                        “imports”,
+                        “REVIEW”,
+                        relative,
+                        f”Possible unresolved import: {module}”,
+                    )
 
             for match in ROUTE_PATTERN.finditer(source):
                 self.api_routes.append({
@@ -1321,7 +1624,12 @@ class Audit:
             if Path(entry[“path”]).name.lower() == “index.html”:
                 self.folder_indexes.append(entry[“path”])
 
+    # ———————————————————
+    # SUMMARY AND REPORTS
+    # ———————————————————
+
     def summary(self) -> dict[str, Any]:
+
         return {
             “tool”: “MedOrbits Master Repository Auditor”,
             “version”: VERSION,
@@ -1331,8 +1639,10 @@ class Audit:
             “repository”: str(self.root),
             “python_version”: sys.version.split()[0],
             “status”: (
-                “INCOMPLETE” if self.incomplete
-                else “FAILED” if self.errors
+                “INCOMPLETE”
+                if self.incomplete
+                else “FAILED”
+                if self.errors
                 else “COMPLETED”
             ),
             “counts”: {
@@ -1341,9 +1651,13 @@ class Audit:
                 “warnings”: self.warnings,
                 “skipped”: self.skipped,
                 “duplicate_groups”: len(self.duplicates),
-                “broken_reference_candidates”: len(self.broken_references),
+                “broken_reference_candidates”: len(
+                    self.broken_references
+                ),
                 “conflict_markers”: len(self.conflicts),
-                “sensitive_filename_reviews”: len(self.sensitive_files),
+                “sensitive_filename_reviews”: len(
+                    self.sensitive_files
+                ),
                 “api_route_candidates”: len(self.api_routes),
             },
             “limits”: {
@@ -1354,129 +1668,144 @@ class Audit:
             “reports_written”: bool(self.args.write_reports),
         }
 
-    def write_report(self, name: str, data: Any) -> None:
+    def ensure_report_directory(self) -> Path:
         report_dir = self.root / REPORT_DIRECTORY
 
-        if report_dir.is_symlink():
+        if not safe_path(self.root, report_dir):
             raise AuditError(
-                “Report directory must not be a symbolic link”
+                “Unsafe report directory path.”
             )
 
-        if report_dir.exists() and not report_dir.is_dir():
-            raise AuditError(
-                “Report destination is not a directory”
-            )
-
-        report_dir.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
-        destination = report_dir / name
-
-        if destination.is_symlink():
-            raise AuditError(
-                f”Refusing symbolic-link report destination: {name}”
-            )
-
-        if destination.exists() and not destination.is_file():
-            raise AuditError(
-                f”Report destination is not a regular file: {name}”
-            )
-
-        if name.endswith(“.json”):
-            content = json.dumps(
-                data,
-                indent=2,
-                ensure_ascii=False,
-                default=str,
-            ) + “\n”
+        if report_dir.exists():
+            if not stat.S_ISDIR(report_dir.lstat().st_mode):
+                raise AuditError(
+                    “Report destination is not a directory.”
+                )
         else:
+            report_dir.mkdir(mode=0o700)
+
+        if not safe_path(self.root, report_dir):
             raise AuditError(
-                f”Unsupported report format: {name}”
+                “Report directory became unsafe.”
             )
 
-        encoded = content.encode(“utf-8”)
+        return report_dir
 
-        if len(encoded) > MAX_REPORT_SIZE:
+    def atomic_write(
+        self,
+        destination: Path,
+        content: bytes,
+    ) -> None:
+        “””Write a report using a temporary file and atomic replacement.”””
+
+        if len(content) > MAX_REPORT_SIZE:
             raise AuditError(
-                f”Report exceeds maximum size: {name}”
+                f”Report exceeds maximum size: {destination.name}”
             )
 
-        fd, temporary_name = tempfile.mkstemp(
-            prefix=“.medorbits-audit-“,
-            suffix=“.tmp”,
-            dir=report_dir,
-        )
+        if not safe_path(self.root, destination):
+            raise AuditError(
+                f”Unsafe report destination: {destination.name}”
+            )
+
+        if destination.exists():
+            if not stat.S_ISREG(destination.lstat().st_mode):
+                raise AuditError(
+                    f”Invalid report destination: {destination.name}”
+                )
+
+        descriptor = None
+        temporary_name = None
 
         try:
+            descriptor, temporary_name = tempfile.mkstemp(
+                prefix=“.medorbits-audit-“,
+                suffix=“.tmp”,
+                dir=destination.parent,
+            )
+
             try:
-                os.fchmod(fd, 0o600)
+                os.fchmod(descriptor, 0o600)
             except OSError:
                 pass
 
-            with os.fdopen(fd, “wb”) as handle:
-                handle.write(encoded)
+            with os.fdopen(descriptor, “wb”) as handle:
+                descriptor = None
+                handle.write(content)
                 handle.flush()
                 os.fsync(handle.fileno())
+
+            if not safe_path(self.root, destination):
+                raise AuditError(
+                    “Report destination became unsafe.”
+                )
 
             os.replace(
                 temporary_name,
                 destination,
             )
 
-        except Exception:
-            try:
-                os.unlink(temporary_name)
-            except OSError:
-                pass
-            raise
+            temporary_name = None
 
-    def write_csv(self, name: str, rows: list[dict[str, Any]]) -> None:
-        report_dir = self.root / REPORT_DIRECTORY
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
 
-        if report_dir.is_symlink():
-            raise AuditError(“Report directory is a symbolic link”)
+            if temporary_name:
+                try:
+                    os.unlink(temporary_name)
+                except OSError:
+                    pass
 
-        report_dir.mkdir(parents=True, exist_ok=True)
+    def write_report(
+        self,
+        name: str,
+        data: Any,
+    ) -> None:
 
+        report_dir = self.ensure_report_directory()
         destination = report_dir / name
 
-        if destination.is_symlink():
-            raise AuditError(“Refusing symbolic-link CSV destination”)
+        content = (
+            json.dumps(
+                data,
+                indent=2,
+                ensure_ascii=False,
+                default=str,
+            ) + “\n”
+        ).encode(“utf-8”)
 
-        fd, temporary_name = tempfile.mkstemp(
-            prefix=“.medorbits-audit-“,
-            suffix=“.tmp”,
-            dir=report_dir,
-        )
+        self.atomic_write(destination, content)
 
-        try:
-            with os.fdopen(fd, “w”, encoding=“utf-8”, newline=“”) as handle:
-                if rows:
-                    writer = csv.DictWriter(
-                        handle,
-                        fieldnames=list(rows[0].keys()),
-                        extrasaction=“ignore”,
-                    )
-                    writer.writeheader()
-                    writer.writerows(rows)
-                handle.flush()
-                os.fsync(handle.fileno())
+    def write_csv(
+        self,
+        name: str,
+        rows: list[dict[str, Any]],
+    ) -> None:
 
-            if os.path.getsize(temporary_name) > MAX_REPORT_SIZE:
-                raise AuditError(“CSV report exceeds maximum size”)
+        report_dir = self.ensure_report_directory()
+        destination = report_dir / name
 
-            os.replace(temporary_name, destination)
+        buffer = io.StringIO(newline=“”)
 
-        except Exception:
-            try:
-                os.unlink(temporary_name)
-            except OSError:
-                pass
-            raise
+        if rows:
+            fieldnames = list(rows[0].keys())
+
+            writer = csv.DictWriter(
+                buffer,
+                fieldnames=fieldnames,
+                extrasaction=“ignore”,
+            )
+
+            writer.writeheader()
+            writer.writerows(rows)
+
+        content = buffer.getvalue().encode(“utf-8”)
+
+        self.atomic_write(destination, content)
 
     def write_reports(self) -> None:
+
         if not self.args.write_reports:
             print(“\nReport generation disabled.”)
             return
@@ -1517,9 +1846,16 @@ class Audit:
             self.broken_references,
         )
 
-        print(“Reports written to repository-reports/“)
+        print(
+            f”Reports written to {REPORT_DIRECTORY}/“
+        )
+
+    # ———————————————————
+    # AUDIT ENGINE
+    # ———————————————————
 
     def run(self) -> int:
+
         started = time.monotonic()
 
         print(“=“ * 68)
@@ -1544,17 +1880,23 @@ class Audit:
         print(“\n” + “=“ * 68)
         print(“AUDIT SUMMARY”)
         print(“=“ * 68)
-        print(f”Files:                 {summary[‘counts’][‘files’]}”)
-        print(f”Failures:              {self.errors}”)
-        print(f”Warnings/reviews:      {self.warnings}”)
-        print(f”Skipped checks:        {self.skipped}”)
-        print(f”Duplicate groups:      {len(self.duplicates)}”)
-        print(f”Broken references:     {len(self.broken_references)}”)
-        print(f”Conflict markers:      {len(self.conflicts)}”)
+
+        print(f”Files:                     {len(self.files)}”)
+        print(f”Failures:                  {self.errors}”)
+        print(f”Warnings/reviews:          {self.warnings}”)
+        print(f”Skipped checks:            {self.skipped}”)
+        print(f”Duplicate groups:          {len(self.duplicates)}”)
+        print(f”Broken references:         {len(self.broken_references)}”)
+        print(f”Conflict markers:          {len(self.conflicts)}”)
         print(f”Sensitive filename reviews: {len(self.sensitive_files)}”)
-        print(f”API route candidates:  {len(self.api_routes)}”)
-        print(f”Duration:              {time.monotonic() - started:.2f}s”)
-        print(f”Status:                {summary[‘status’]}”)
+        print(f”API route candidates:      {len(self.api_routes)}”)
+
+        print(
+            f”Duration:                  “
+            f”{time.monotonic() - started:.2f}s”
+        )
+
+        print(f”Status:                    {summary[‘status’]}”)
 
         try:
             self.write_reports()
@@ -1574,97 +1916,75 @@ class Audit:
         return 0
 
 
-def validate_root(raw_root: str) -> Path:
-    original = Path(raw_root).expanduser().absolute()
-
-    try:
-        info = original.lstat()
-    except OSError as exc:
-        raise AuditError(
-            f”Cannot inspect repository root: {exc}”
-        ) from exc
-
-    if stat.S_ISLNK(info.st_mode):
-        raise AuditError(
-            “Repository root must not be a symbolic link”
-        )
-
-    if not stat.S_ISDIR(info.st_mode):
-        raise AuditError(
-            “Repository root must be a directory”
-        )
-
-    resolved = original.resolve(strict=True)
-
-    if not resolved.is_dir():
-        raise AuditError(“Resolved repository root is not a directory”)
-
-    return resolved
-
+# =============================================================
+# ARGUMENT PARSER
+# =============================================================
 
 def parse_args() -> argparse.Namespace:
+
     parser = argparse.ArgumentParser(
         description=(
             “Read-only MedOrbits repository auditor. “
             “No automatic source repairs are performed.”
-        )
+        ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
         “—root”,
         default=“.”,
-        help=“Repository root directory (default: current directory)”,
+        help=“Repository root directory.”,
     )
 
     parser.add_argument(
         “—check-only”,
         action=“store_true”,
-        help=“Run audit without writing reports”,
+        help=“Run without writing reports.”,
     )
 
     parser.add_argument(
         “—dry-run”,
         action=“store_true”,
-        help=“Alias for —check-only”,
+        help=“Alias for —check-only.”,
     )
 
     parser.add_argument(
         “—write-reports”,
         action=“store_true”,
-        help=“Explicitly write audit reports”,
+        help=“Explicitly enable report generation.”,
     )
 
     parser.add_argument(
         “—dependencies”,
         action=“store_true”,
-        help=“Inspect node_modules directories without running npm”,
+        help=“Inspect node_modules without running npm.”,
     )
 
     parser.add_argument(
         “—max-files”,
         type=int,
         default=DEFAULT_MAX_FILES,
-        help=f”Maximum files to inventory (default: {DEFAULT_MAX_FILES})”,
+        help=“Maximum number of files to inventory.”,
     )
 
     parser.add_argument(
         “—max-file-size”,
         type=int,
         default=DEFAULT_MAX_FILE_SIZE,
-        help=“Maximum file size in bytes”,
+        help=“Maximum file size in bytes.”,
     )
 
     parser.add_argument(
         “—timeout”,
         type=int,
         default=DEFAULT_TIMEOUT,
-        help=“External syntax-check timeout in seconds”,
+        help=“External syntax checker timeout in seconds.”,
     )
 
     parser.add_argument(
         “—strict”,
         action=“store_true”,
-        help=“Return failure when warnings or review findings exist”,
+        help=“Return failure when warnings or reviews exist.”,
     )
 
     parser.add_argument(
@@ -1679,10 +1999,14 @@ def parse_args() -> argparse.Namespace:
         parser.error(“—max-files must be at least 1”)
 
     if args.max_file_size < 1024:
-        parser.error(“—max-file-size must be at least 1024”)
+        parser.error(
+            “—max-file-size must be at least 1024”
+        )
 
-    if args.timeout < 1 or args.timeout > 600:
-        parser.error(“—timeout must be between 1 and 600”)
+    if not 1 <= args.timeout <= 600:
+        parser.error(
+            “—timeout must be between 1 and 600”
+        )
 
     if args.check_only or args.dry_run:
         args.write_reports = False
@@ -1690,26 +2014,39 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
+# =============================================================
+# MAIN
+# =============================================================
+
 def main() -> int:
+
     args = parse_args()
 
     try:
         root = validate_root(args.root)
 
         audit = Audit(root, args)
+
         return audit.run()
 
     except AuditError as exc:
-        print(f”FATAL: {exc}”, file=sys.stderr)
+        print(
+            f”FATAL: {exc}”,
+            file=sys.stderr,
+        )
         return 2
 
     except KeyboardInterrupt:
-        print(“\nAudit interrupted.”, file=sys.stderr)
+        print(
+            “\nAudit interrupted.”,
+            file=sys.stderr,
+        )
         return 2
 
     except Exception as exc:
         print(
-            f”UNEXPECTED ERROR: {type(exc).__name__}: {exc}”,
+            f”UNEXPECTED ERROR: “
+            f”{type(exc).__name__}: {exc}”,
             file=sys.stderr,
         )
         return 2

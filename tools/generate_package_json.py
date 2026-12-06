@@ -4,17 +4,15 @@
 ===============================================================================
 MedOrbits Package JSON Generator
 File: tools/generate_package_json.py
-Version: 2.1.0
+Version: 2.2.0
 Python: >=3.10
 
 PURPOSE
--——
-Generate or safely update the root package.json.
+- Generate or safely update the root package.json.
 
 FEATURES
-———
 - Preserve valid existing package metadata.
-- Preserve dependencies, devDependencies and custom scripts.
+- Preserve dependencies, devDependencies, and custom scripts.
 - Detect project files and add applicable scripts.
 - Validate generated JSON before writing.
 - Detect duplicate JSON keys.
@@ -25,7 +23,6 @@ FEATURES
 - Warn when package-lock.json may need review.
 
 SAFETY
-——
 - Does not install packages.
 - Does not execute project scripts.
 - Does not delete repository files.
@@ -35,7 +32,6 @@ SAFETY
 - Defaults to preview mode unless —apply is supplied.
 
 USAGE
-——
 python tools/generate_package_json.py —dry-run
 python tools/generate_package_json.py —apply
 python tools/generate_package_json.py —root .
@@ -57,10 +53,11 @@ import tempfile
 from typing import Any
 
 
-VERSION = “2.1.0”
+VERSION = “2.2.0”
 
 MAX_PACKAGE_SIZE = 5 * 1024 * 1024
 MAX_BACKUP_SIZE = 5 * 1024 * 1024
+READ_CHUNK_SIZE = 64 * 1024
 
 DEFAULT_PACKAGE: dict[str, Any] = {
     “name”: “medorbits”,
@@ -122,7 +119,9 @@ def error(message: str) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=“Generate or safely update the MedOrbits package.json.”
+        description=(
+            “Generate or safely update the MedOrbits package.json.”
+        )
     )
 
     parser.add_argument(
@@ -135,7 +134,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—apply”,
         action=“store_true”,
-        help=“Apply changes. Without this option, the tool previews changes.”,
+        help=(
+            “Apply changes. Without this option, “
+            “the tool previews changes.”
+        ),
     )
 
     parser.add_argument(
@@ -175,11 +177,7 @@ def parse_args() -> argparse.Namespace:
 # =============================================================================
 
 def resolve_root(value: Path) -> Path:
-    “””
-    Resolve repository root.
-
-    Reject a root whose final path component is a symbolic link.
-    “””
+    “””Resolve the repository root and reject a symlink root.”””
 
     candidate = value.expanduser().absolute()
 
@@ -249,9 +247,7 @@ def inspect_regular_file(file_path: Path) -> bool:
 
 
 def read_regular_file(file_path: Path) -> str:
-    “””
-    Read a bounded regular file without following a final symlink.
-    “””
+    “””Read a bounded regular file without following a final symlink.”””
 
     if not inspect_regular_file(file_path):
         return “”
@@ -282,7 +278,7 @@ def read_regular_file(file_path: Path) -> str:
         total = 0
 
         while True:
-            chunk = os.read(descriptor, 64 * 1024)
+            chunk = os.read(descriptor, READ_CHUNK_SIZE)
 
             if not chunk:
                 break
@@ -320,6 +316,8 @@ def read_regular_file(file_path: Path) -> str:
 def reject_duplicate_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
+    “””Reject duplicate keys at every JSON object level.”””
+
     result: dict[str, Any] = {}
 
     for key, value in pairs:
@@ -382,11 +380,7 @@ def read_package(
 # =============================================================================
 
 def valid_package_name(name: str) -> str:
-    “””
-    Validate an unscoped npm package name.
-
-    Scoped names are preserved only if already valid.
-    “””
+    “””Validate and normalize an npm package name.”””
 
     if not isinstance(name, str):
         raise ValueError(“Package name must be a string.”)
@@ -394,12 +388,14 @@ def valid_package_name(name: str) -> str:
     name = name.strip().lower()
 
     if name.startswith(“@“):
+        parts = name[1:].split(“/“)
+
         if (
-            name.count(“/“) != 1
+            len(parts) != 2
             or len(name) > 214
             or any(
                 not PACKAGE_NAME_PATTERN.fullmatch(part)
-                for part in name[1:].split(“/“)
+                for part in parts
             )
         ):
             raise ValueError(
@@ -476,7 +472,37 @@ def validate_existing_sections(
         for name, command in scripts.items():
             if not isinstance(name, str) or not isinstance(command, str):
                 issues.append(
-                    “Every script name and command must be a string.”
+                    “Every script name and command must be strings.”
+                )
+                break
+
+    for section in (
+        “dependencies”,
+        “devDependencies”,
+        “optionalDependencies”,
+        “peerDependencies”,
+    ):
+        values = package.get(section, {})
+
+        if isinstance(values, dict):
+            for name, version in values.items():
+                if not isinstance(name, str) or not isinstance(
+                    version,
+                    str,
+                ):
+                    issues.append(
+                        f’”{section}” must contain string package names ‘
+                        “and version specifications.”
+                    )
+                    break
+
+    engines = package.get(“engines”, {})
+
+    if isinstance(engines, dict):
+        for name, version in engines.items():
+            if not isinstance(name, str) or not isinstance(version, str):
+                issues.append(
+                    ‘”engines” must contain string names and values.’
                 )
                 break
 
@@ -513,7 +539,7 @@ def detect_scripts(root: Path) -> dict[str, str]:
     “””
     Detect scripts only when their actual entry points exist.
 
-    Does not create fake test, lint, HTML or build commands.
+    Does not create fake test, lint, HTML, or build commands.
     Does not execute detected scripts.
     “””
 
@@ -597,7 +623,7 @@ def detect_scripts(root: Path) -> dict[str, str]:
         scripts[“test:python”] = “python -m pytest”
 
     # Existing project-specific scripts.
-    # These are only registered; they are never executed here.
+    # These are registered, never executed by this generator.
 
     if is_regular_file(root, “tools/TEST.sh”):
         scripts[“test:repository”] = “bash tools/TEST.sh”
@@ -617,29 +643,31 @@ def build_package(
     existing: dict[str, Any],
 ) -> dict[str, Any]:
 
-    package = {
-        **DEFAULT_PACKAGE,
-        **existing,
-    }
+    # Use a deep JSON-compatible copy of defaults.
+    package = json.loads(
+        json.dumps(DEFAULT_PACKAGE)
+    )
+
+    package.update(existing)
 
     package[“name”] = valid_package_name(
         package.get(“name”) or root.name
     )
 
-    package.setdefault(
-        “version”,
-        “1.0.0”,
-    )
+    if not package.get(“version”):
+        package[“version”] = “1.0.0”
 
-    package.setdefault(
-        “private”,
-        True,
-    )
+    package.setdefault(“private”, True)
 
-    package.setdefault(
+    # Preserve existing engine declarations.
+    # Add missing default engine declarations.
+    engines = package.setdefault(
         “engines”,
-        dict(DEFAULT_PACKAGE[“engines”]),
+        {},
     )
+
+    for name, version in DEFAULT_PACKAGE[“engines”].items():
+        engines.setdefault(name, version)
 
     package.setdefault(“scripts”, {})
     package.setdefault(“dependencies”, {})
@@ -650,14 +678,14 @@ def build_package(
     for name, command in detected_scripts.items():
         package[“scripts”].setdefault(name, command)
 
-    # A genuine package JSON syntax check.
+    # Add a package JSON validation command.
+    # This command is registered but never executed here.
     package[“scripts”].setdefault(
         “check:package”,
         (
-            ‘node —input-type=module -e ‘
-            ‘”import fs from \’node:fs\’; ‘
-            ‘JSON.parse(fs.readFileSync(\’package.json\’, \’utf8\’)); ‘
-            ‘console.log(\’package.json is valid\’);”’
+            ‘node -e “JSON.parse(‘
+            “require(‘node:fs’).readFileSync(‘package.json’, ‘utf8’)”
+            ‘); console.log(\’package.json is valid\’)”’
         ),
     )
 
@@ -747,7 +775,7 @@ def create_backup(package_path: Path) -> Path:
         while True:
             chunk = os.read(
                 source_descriptor,
-                64 * 1024,
+                READ_CHUNK_SIZE,
             )
 
             if not chunk:
@@ -972,6 +1000,7 @@ def main() -> int:
                 “Generated package.json is not a JSON object.”
             )
 
+        # Confirm existing top-level fields are preserved.
         if not malformed:
             missing_fields = set(existing) - set(validated)
 
@@ -984,7 +1013,10 @@ def main() -> int:
         info(f”Package name: {package[‘name’]}”)
         info(f”Package version: {package[‘version’]}”)
         info(f”Scripts configured: {len(package[‘scripts’])}”)
-        info(f”Dependencies preserved: {len(package[‘dependencies’])}”)
+        info(
+            “Dependencies preserved: “
+            f”{len(package[‘dependencies’])}”
+        )
         info(
             “Development dependencies preserved: “
             f”{len(package[‘devDependencies’])}”

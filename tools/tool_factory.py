@@ -5,7 +5,7 @@ MedOrbits Tool Factory
 ======================
 
 File: tools/tool_factory.py
-Version: 3.0.0
+Version: 3.1.0
 
 Purpose:
     Initialize, scaffold, and statically audit MedOrbits repository tools.
@@ -20,8 +20,7 @@ Examples:
     python tools/tool_factory.py —audit —report
     python tools/tool_factory.py —audit —strict
     python tools/tool_factory.py —recommend
-    python tools/tool_factory.py —scaffold validate_json \
-        —description “Validate repository JSON files”
+    python tools/tool_factory.py —scaffold validate_json
     python tools/tool_factory.py —scaffold validate_json —apply
 
 Safety:
@@ -48,7 +47,7 @@ import stat
 import sys
 from typing import Any
 
-VERSION = “3.0.0”
+VERSION = “3.1.0”
 
 MAX_AUDIT_FILE_SIZE = 5 * 1024 * 1024
 DEFAULT_MAX_FILES = 5000
@@ -211,7 +210,7 @@ and legal facts before publication.
 
 
 def utc_now() -> str:
-    “””Return an ISO-8601 UTC timestamp compatible with Python 3.10+.”””
+    “””Return an ISO-8601 UTC timestamp.”””
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -265,9 +264,11 @@ def safe_components(path: Path, root: Path) -> bool:
         return False
 
     try:
-        if not root.is_dir():
-            return False
+        root_mode = root.lstat().st_mode
     except OSError:
+        return False
+
+    if not stat.S_ISDIR(root_mode):
         return False
 
     return not has_symlink_component(path)
@@ -395,11 +396,18 @@ def discover_tools(
     errors: list[str] = []
     truncated = False
 
-    if not tools_dir.exists():
+    try:
+        tools_mode = tools_dir.lstat().st_mode
+    except FileNotFoundError:
         return found, False, errors
+    except OSError as exc:
+        return found, False, [f”Cannot inspect tools directory: {exc}”]
 
-    if not safe_components(tools_dir, root) or not tools_dir.is_dir():
+    if stat.S_ISLNK(tools_mode) or not stat.S_ISDIR(tools_mode):
         return found, False, [“Tools directory is missing or unsafe.”]
+
+    if not safe_components(tools_dir, root):
+        return found, False, [“Tools directory contains an unsafe path.”]
 
     def on_walk_error(exc: OSError) -> None:
         location = getattr(exc, “filename”, None) or str(tools_dir)
@@ -419,16 +427,22 @@ def discover_tools(
             if name in IGNORED_DIRS:
                 continue
 
-            if candidate.is_symlink():
+            try:
+                mode = candidate.lstat().st_mode
+            except OSError as exc:
+                errors.append(f”Cannot inspect directory {candidate}: {exc}”)
+                continue
+
+            if stat.S_ISLNK(mode):
                 errors.append(
-                    f”Skipped symlinked directory: “
+                    “Skipped symlinked directory: “
                     f”{candidate.relative_to(root).as_posix()}”
                 )
                 continue
 
-            if not safe_components(candidate, root):
+            if not stat.S_ISDIR(mode) or not safe_components(candidate, root):
                 errors.append(
-                    f”Skipped unsafe directory: “
+                    “Skipped unsafe directory: “
                     f”{candidate.relative_to(root).as_posix()}”
                 )
                 continue
@@ -443,32 +457,30 @@ def discover_tools(
             if path.suffix.lower() != “.py” or filename.startswith(“.”):
                 continue
 
-            if path.is_symlink():
-                errors.append(
-                    f”Skipped symlinked file: {path.relative_to(root).as_posix()}”
-                )
-                continue
-
-            if not safe_components(path, root):
-                errors.append(
-                    f”Skipped unsafe file: {path.relative_to(root).as_posix()}”
-                )
-                continue
-
             try:
                 mode = path.lstat().st_mode
             except OSError as exc:
-                errors.append(f”Cannot inspect {path}: {exc}”)
+                errors.append(f”Cannot inspect file {path}: {exc}”)
                 continue
 
-            if not stat.S_ISREG(mode):
+            if stat.S_ISLNK(mode):
+                errors.append(
+                    “Skipped symlinked file: “
+                    f”{path.relative_to(root).as_posix()}”
+                )
+                continue
+
+            if not stat.S_ISREG(mode) or not safe_components(path, root):
+                errors.append(
+                    “Skipped unsafe file: “
+                    f”{path.relative_to(root).as_posix()}”
+                )
                 continue
 
             found.append(path)
 
-            if len(found) > limit:
+            if len(found) >= limit:
                 truncated = True
-                found.pop()
                 break
 
         if truncated:
@@ -499,10 +511,12 @@ def read_python_source(path: Path) -> str:
         total = 0
 
         while True:
-            chunk = os.read(
-                descriptor,
-                min(65536, MAX_AUDIT_FILE_SIZE + 1 - total),
-            )
+            remaining = MAX_AUDIT_FILE_SIZE + 1 - total
+
+            if remaining <= 0:
+                raise ValueError(“File exceeds audit size limit.”)
+
+            chunk = os.read(descriptor, min(65536, remaining))
 
             if not chunk:
                 break
@@ -700,44 +714,68 @@ def create_exclusive(
     root: Path,
     executable: bool = False,
 ) -> tuple[str, str]:
-    “””
-    Create a file exclusively without overwriting an existing entry.
-
-    O_EXCL prevents replacement of an existing directory entry.
-    O_NOFOLLOW is used where supported to reject a final symlink.
-    “””
+    “””Create a file exclusively without overwriting an existing entry.”””
     path = absolute_path(path)
     root = absolute_path(root)
 
     if not safe_components(path, root):
         return “rejected”, “Path is outside the repository or contains a symlink.”
 
-    descriptor = None
+    descriptor: int | None = None
+    created = False
 
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        parent = path.parent
 
-        if not safe_components(path, root):
-            return “rejected”, “Path became unsafe during creation.”
+        if not safe_components(parent, root):
+            return “rejected”, “Parent directory is unsafe.”
 
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        flags = os.O_RDONLY
+
+        if hasattr(os, “O_DIRECTORY”):
+            flags |= os.O_DIRECTORY
 
         if hasattr(os, “O_NOFOLLOW”):
             flags |= os.O_NOFOLLOW
 
-        mode = 0o755 if executable else 0o644
-        descriptor = os.open(path, flags, mode)
+        parent_fd = os.open(parent, flags)
 
-        with os.fdopen(
-            descriptor,
-            “w”,
-            encoding=“utf-8”,
-            newline=“\n”,
-        ) as handle:
-            descriptor = None
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
+        try:
+            parent_stat = os.fstat(parent_fd)
+
+            if not stat.S_ISDIR(parent_stat.st_mode):
+                return “rejected”, “Parent path is not a directory.”
+
+            file_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+
+            if hasattr(os, “O_NOFOLLOW”):
+                file_flags |= os.O_NOFOLLOW
+
+            mode = 0o755 if executable else 0o644
+
+            descriptor = os.open(
+                path.name,
+                file_flags,
+                mode,
+                dir_fd=parent_fd,
+            )
+            created = True
+
+            with os.fdopen(
+                descriptor,
+                “w”,
+                encoding=“utf-8”,
+                newline=“\n”,
+            ) as handle:
+                descriptor = None
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+
+            os.fsync(parent_fd)
+
+        finally:
+            os.close(parent_fd)
 
         return “created”, “Created successfully.”
 
@@ -745,6 +783,8 @@ def create_exclusive(
         return “skipped”, “Existing filesystem entry preserved.”
 
     except OSError as exc:
+        if created:
+            return “error”, f”File creation may be incomplete: {exc}”
         return “error”, str(exc)
 
     finally:
@@ -849,7 +889,7 @@ def main() -> int:
             )
             return 2
 
-        root_stat = supplied_root.stat()
+        root_stat = supplied_root.lstat()
 
         if not stat.S_ISDIR(root_stat.st_mode):
             print(
@@ -869,8 +909,16 @@ def main() -> int:
 
     tools_dir = root / “tools”
 
-    if tools_dir.exists() or tools_dir.is_symlink():
-        if tools_dir.is_symlink() or not tools_dir.is_dir():
+    try:
+        tools_mode = tools_dir.lstat().st_mode
+    except FileNotFoundError:
+        tools_mode = None
+    except OSError as exc:
+        print(f”ERROR: Cannot inspect tools path: {exc}”, file=sys.stderr)
+        return 2
+
+    if tools_mode is not None:
+        if stat.S_ISLNK(tools_mode) or not stat.S_ISDIR(tools_mode):
             print(
                 “ERROR: tools path is not a safe directory.”,
                 file=sys.stderr,
@@ -960,7 +1008,21 @@ def main() -> int:
             )
             continue
 
-        if path.exists() or path.is_symlink():
+        try:
+            existing_mode = path.lstat().st_mode
+        except FileNotFoundError:
+            existing_mode = None
+        except OSError as exc:
+            actions.append(
+                {
+                    “path”: relative,
+                    “status”: “error”,
+                    “message”: f”Cannot inspect target: {exc}”,
+                }
+            )
+            continue
+
+        if existing_mode is not None:
             actions.append(
                 {
                     “path”: relative,
