@@ -1,73 +1,173 @@
+
+# ============================================================
+# MEDORBITS - RENDER BLUEPRINT
+# File: deployment/render.yaml
+# Version: 3.1.0
+#
+# Deployment:
+#   Platform : Render
+#   Runtime  : Docker
+#   Node.js  : >= 22
+#   Database : Managed PostgreSQL
+#
+# Application:
+#   Dockerfile : deployment/Dockerfile
+#   Context    : Repository root
+#   Entrypoint : server.js (via deployment/entrypoint.sh)
+# ============================================================
+
+# ------------------------------------------------------------
+# PREVIEW ENVIRONMENTS
+# ------------------------------------------------------------
+
+previews:
+  generation: manual
+
+
+# ------------------------------------------------------------
+# SERVICES
+# ------------------------------------------------------------
+
 services:
+
+  # ----------------------------------------------------------
+  # 1. MEDORBITS WEB APPLICATION
+  # ----------------------------------------------------------
+
   - type: web
     name: medorbits-web
-    runtime: node
+    runtime: docker
+
+    # Repository settings
     rootDir: .
-    buildCommand: npm install --ignore-scripts --no-audit --no-fund
-    startCommand: npm start
+    dockerfilePath: ./deployment/Dockerfile
+    dockerContext: .
+
+    # Deployment settings
+    region: singapore
+    plan: starter
+
+    branch: main
+    autoDeployTrigger: checksPass
+
+    # Render health monitoring
     healthCheckPath: /health
-    autoDeploy: false
+    maxShutdownDelaySeconds: 120
+
+    # Run migrations before starting a new deployment.
+    # Requires a paid Render web-service plan.
+    preDeployCommand: npm run db:migrate
+
+    # Dockerfile supplies the default startup command.
+    # Do not override dockerCommand unless necessary.
+
     envVars:
+
+      # Application configuration
       - key: NODE_ENV
         value: production
+
+      - key: PORT
+        value: "10000"
+
       - key: HOST
         value: 0.0.0.0
+
       - key: APP_NAME
         value: MedOrbits
-      - key: APP_URL
-        value: https://medorbits.in
-      - key: API_ORIGIN
-        sync: false
-      - key: CORS_ORIGINS
-        value: https://medorbits.in,https://www.medorbits.in
+
       - key: TRUST_PROXY_HOPS
         value: "1"
 
-  - type: web
-    name: medorbits-api
-    runtime: node
-    rootDir: .
-    buildCommand: cd api && npm install --ignore-scripts --no-audit --no-fund
-    startCommand: cd api && npm start
-    preDeployCommand: cd api && npm run db:migrate
-    healthCheckPath: /api/health/ready
-    autoDeploy: false
-    envVars:
-      - key: NODE_ENV
-        value: production
+      # Database connection
       - key: DATABASE_URL
         fromDatabase:
-          name: medorbits-postgres
+          name: medorbits-db
           property: connectionString
+
+      - key: PGSSL
+        value: require
+
+      # Session and authentication secrets
+      - key: SESSION_SECRET
+        generateValue: true
+
+      - key: JWT_SECRET
+        generateValue: true
+
+      - key: ADMIN_TOKEN
+        generateValue: true
+
+      # Frontend and CORS
       - key: FRONTEND_URL
         value: https://medorbits.in
+
+      - key: CORS_ORIGINS
+        value: https://medorbits.in,https://www.medorbits.in
+
       - key: ALLOWED_ORIGINS
         value: https://medorbits.in,https://www.medorbits.in
+
+      # AI integration
+      - key: AI_API_KEY
+        sync: false
+
+      - key: AI_API_URL
+        sync: false
+
+      - key: AI_MODEL
+        sync: false
+
+      # Email configuration
       - key: SMTP_HOST
         sync: false
+
       - key: SMTP_PORT
         value: "587"
+
+      - key: SMTP_SECURE
+        value: "false"
+
       - key: SMTP_USER
         sync: false
+
       - key: SMTP_PASSWORD
         sync: false
+
       - key: EMAIL_FROM
         sync: false
+
+      # Razorpay payment integration
       - key: RAZORPAY_KEY_ID
         sync: false
+
       - key: RAZORPAY_KEY_SECRET
         sync: false
+
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
-      - key: HEALTH_CHECK_DATABASE
-        value: "true"
-      - key: TRUST_PROXY_HOPS
-        value: "1"
+
+      # Application feature controls
       - key: ENABLE_LEGACY_ROUTES
         value: "false"
 
+
+# ------------------------------------------------------------
+# 2. MANAGED POSTGRESQL DATABASE
+# ------------------------------------------------------------
+
 databases:
-  - name: medorbits-postgres
-    plan: basic
+
+  - name: medorbits-db
+
     databaseName: medorbits
     user: medorbits_app
+
+    region: singapore
+    plan: basic-256mb
+
+    postgresMajorVersion: "16"
+
+    # Retain database backups and avoid accidental deletion.
+    # Review the database's backup and retention settings
+    # in the Render Dashboard.

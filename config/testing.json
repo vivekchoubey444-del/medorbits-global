@@ -1,180 +1,125 @@
 
 {
   "$schema": "./env.schema.json",
+  "name": "medorbits-testing",
+  "version": "3.0.1",
   "environment": "test",
-
-  "app": {
+  "application": {
     "name": "MedOrbits",
-    "description": "MedOrbits automated testing environment",
-    "url": "http://localhost",
-    "version": "test",
-    "trustProxy": false
-  },
-
-  "server": {
+    "port": 4001,
     "host": "127.0.0.1",
-    "port": 0,
-    "requestTimeoutMs": 10000,
-    "headersTimeoutMs": 12000,
-    "keepAliveTimeoutMs": 1000,
-    "shutdownTimeoutMs": 3000
+    "baseUrl": "http://127.0.0.1:4001",
+    "debug": false
   },
-
   "database": {
     "client": "postgresql",
-    "connectionEnv": "TEST_DATABASE_URL",
-    "ssl": {
-      "enabled": false,
-      "rejectUnauthorized": true
+    "connection": {
+      "host": "127.0.0.1",
+      "port": 5432,
+      "database": "medorbits_test",
+      "user": "medorbits_test",
+      "password": "${TEST_DATABASE_PASSWORD}",
+      "ssl": false
     },
     "pool": {
       "min": 0,
-      "max": 2,
-      "idleTimeoutMillis": 1000,
-      "connectionTimeoutMillis": 5000
+      "max": 3,
+      "acquireTimeoutMillis": 10000,
+      "idleTimeoutMillis": 10000
     },
     "migrations": {
-      "runOnStartup": false
-    },
-    "resetBeforeTests": false,
-    "allowDestructiveOperations": false
-  },
-
-  "security": {
-    "trustProxy": false,
-    "helmet": {
       "enabled": true,
-      "contentSecurityPolicy": true,
-      "crossOriginEmbedderPolicy": false
+      "runAutomatically": false
     },
+    "seeds": {
+      "enabled": true,
+      "useFixtures": true
+    }
+  },
+  "authentication": {
+    "session": {
+      "secret": "${TEST_SESSION_SECRET}",
+      "secure": false,
+      "httpOnly": true,
+      "sameSite": "lax",
+      "maxAgeSeconds": 3600
+    },
+    "jwt": {
+      "enabled": true,
+      "secret": "${TEST_JWT_SECRET}",
+      "expiresIn": "15m"
+    },
+    "password": {
+      "minimumLength": 12,
+      "allowTestPasswords": true
+    }
+  },
+  "security": {
     "cors": {
       "enabled": true,
-      "credentials": true,
       "origins": [
-        "http://localhost",
-        "http://127.0.0.1"
+        "http://127.0.0.1:4001",
+        "http://localhost:4001"
       ]
     },
     "rateLimit": {
       "enabled": false,
       "windowMs": 60000,
-      "maxRequests": 1000
+      "maxRequests": 100
     },
-    "session": {
-      "secretEnv": "TEST_SESSION_SECRET",
-      "httpOnly": true,
-      "secure": false,
-      "sameSite": "lax",
-      "resave": false,
-      "saveUninitialized": false
+    "csrf": {
+      "enabled": true
     },
-    "jwt": {
-      "accessSecretEnv": "TEST_JWT_SECRET",
-      "refreshSecretEnv": "TEST_JWT_REFRESH_SECRET",
-      "expiresIn": "5m",
-      "refreshExpiresIn": "15m"
-    },
-    "password": {
-      "minLength": 8,
-      "requireStrongPassword": false
-    },
-    "exposeStackTraces": true,
-    "hideServerDetails": false
+    "helmet": {
+      "enabled": true
+    }
   },
-
+  "integrations": {
+    "ai": {
+      "enabled": false,
+      "provider": "mock"
+    },
+    "email": {
+      "enabled": false,
+      "provider": "mock"
+    },
+    "payments": {
+      "enabled": false,
+      "provider": "none",
+      "webhooksEnabled": false
+    },
+    "storage": {
+      "provider": "local",
+      "directory": "./tmp/test-uploads",
+      "maxFileSizeMb": 5
+    },
+    "redis": {
+      "enabled": false
+    }
+  },
+  "testing": {
+    "mode": true,
+    "deterministic": true,
+    "fixturesEnabled": true,
+    "cleanupAfterRun": true,
+    "allowExternalNetwork": false,
+    "allowProductionDatabase": false,
+    "allowRealPayments": false,
+    "allowRealEmails": false,
+    "allowRealStudentDocuments": false,
+    "failOnConsoleError": true,
+    "failOnUnhandledRejection": true
+  },
   "logging": {
     "level": "error",
     "format": "json",
-    "includeTimestamp": true,
-    "includeRequestId": true,
-    "redactSensitiveFields": true,
-    "sensitiveFields": [
-      "password",
-      "token",
-      "accessToken",
-      "refreshToken",
-      "secret",
-      "authorization",
-      "cookie",
-      "apiKey",
-      "paymentDetails"
-    ]
+    "console": false,
+    "file": false
   },
-
-  "uploads": {
-    "enabled": true,
-    "maxFileSizeMb": 2,
-    "maxFiles": 5,
-    "allowedExtensions": [
-      ".pdf",
-      ".jpg",
-      ".jpeg",
-      ".png",
-      ".webp"
-    ],
-    "scanUploads": false,
-    "storeOutsidePublicDirectory": true,
-    "temporaryDirectory": "tmp/test-uploads"
-  },
-
-  "storage": {
-    "provider": "local",
-    "directory": "tmp/test-storage",
-    "privateByDefault": true
-  },
-
-  "email": {
-    "enabled": true,
-    "provider": "test",
-    "deliveryMode": "capture",
-    "captureDirectory": "tmp/test-emails",
-    "sendRealEmails": false
-  },
-
-  "payments": {
-    "enabled": false,
-    "provider": "mock",
-    "currency": "INR",
-    "simulateSuccess": true,
-    "verifyWebhookSignatures": true
-  },
-
-  "ai": {
-    "enabled": false,
-    "timeoutMs": 3000,
-    "maxRetries": 0,
-    "useMockResponses": true
-  },
-
-  "cache": {
-    "enabled": false,
-    "provider": "memory",
-    "defaultTtlSeconds": 10
-  },
-
-  "features": {
-    "maintenanceMode": false,
-    "debugMode": true,
-    "publicRegistration": true,
-    "emailVerification": false,
-    "documentUploads": true,
-    "paymentProcessing": false,
-    "aiAssistance": false
-  },
-
-  "testing": {
-    "enabled": true,
-    "failOnConsoleError": true,
-    "failOnUnhandledRejection": true,
-    "cleanupTemporaryFiles": true,
-    "mockExternalServices": true,
-    "allowProductionDatabase": false,
-    "allowProductionPayments": false
-  },
-
-  "monitoring": {
-    "healthCheck": true,
-    "readinessCheck": true,
-    "metrics": false
+  "timeouts": {
+    "defaultMs": 10000,
+    "databaseMs": 15000,
+    "httpMs": 20000,
+    "shutdownMs": 5000
   }
 }

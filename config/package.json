@@ -1,32 +1,19 @@
 
 {
-  "name": "medorbits-config",
-  "version": "1.1.0",
+  "name": "@medorbits/config",
+  "version": "3.0.1",
   "private": true,
-  "description": "Configuration, environment schemas, and validation utilities for MedOrbits",
+  "description": "Shared environment configuration schema and configuration metadata for MedOrbits.",
+  "type": "module",
   "license": "UNLICENSED",
-  "type": "commonjs",
-  "engines": {
-    "node": ">=20.0.0"
-  },
-  "main": "./env.schema.js",
-  "exports": {
-    ".": "./env.schema.js",
-    "./env-schema": "./env.schema.js",
-    "./env-schema.json": "./env.schema.json",
-    "./development": "./development.json"
-  },
   "files": [
-    "development.json",
-    "env.schema.json",
-    "env.schema.js"
+    "env.schema.json"
   ],
-  "scripts": {
-    "check:node": "node --version",
-    "check:javascript": "node --check env.schema.js",
-    "check:json": "node -e \"const fs=require('node:fs'); for (const f of ['development.json','env.schema.json']) { JSON.parse(fs.readFileSync(f,'utf8')); console.log('PASS:',f); }\"",
-    "check:files": "node -e \"const fs=require('node:fs'); for (const f of ['development.json','env.schema.json','env.schema.js']) { if (!fs.existsSync(f)) { console.error('MISSING:',f); process.exitCode=1; } else { console.log('FOUND:',f); } }\"",
-    "validate": "npm run check:node && npm run check:files && npm run check:javascript && npm run check:json",
-    "test": "npm run validate"
+  "exports": {
+    "./env.schema.json": "./env.schema.json"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.8.0"
   }
 }

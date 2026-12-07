@@ -1,16 +1,32 @@
 
-# ==============================================================================
-# MEDORBITS GLOBAL -- DEPENDABOT CONFIGURATION
-# Monorepo | Root Application | API | GitHub Actions | Docker
-# ==============================================================================
+# =============================================================================
+# MEDORBITS -- DEPENDABOT CONFIGURATION
+# File: .github/dependabot.yml
+# Configuration version: 2
+# Project: MedOrbits
+# Runtime baseline: Node.js >=22
+# Package manager: npm
+# Timezone: Asia/Kolkata
+#
+# Purpose:
+#   - Automated dependency version monitoring
+#   - Security vulnerability remediation
+#   - Controlled dependency update grouping
+#   - GitHub Actions maintenance
+#   - Docker image maintenance
+#
+# IMPORTANT:
+#   Each directory must contain the corresponding manifest or Dockerfile.
+# =============================================================================
 
 version: 2
 
 updates:
 
   # ---------------------------------------------------------------------------
-  # ROOT APPLICATION
+  # ROOT APPLICATION -- NPM
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: npm
     directory: "/"
 
@@ -20,13 +36,16 @@ updates:
       time: "04:00"
       timezone: Asia/Kolkata
 
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 8
     versioning-strategy: increase
+    rebase-strategy: auto
 
     labels:
       - dependencies
       - npm
+      - javascript
       - automated
+      - review-required
 
     commit-message:
       prefix: "deps(root)"
@@ -34,20 +53,26 @@ updates:
 
     groups:
       root-production:
+        applies-to: version-updates
         dependency-type: production
         update-types:
           - minor
           - patch
 
       root-development:
+        applies-to: version-updates
         dependency-type: development
         update-types:
           - minor
           - patch
 
+    # Keep major updates individually reviewable.
+    # Security updates are not included in these version-update groups.
+
   # ---------------------------------------------------------------------------
-  # API APPLICATION
+  # API APPLICATION -- NPM
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: npm
     directory: "/api"
 
@@ -57,14 +82,17 @@ updates:
       time: "04:30"
       timezone: Asia/Kolkata
 
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 8
     versioning-strategy: increase
+    rebase-strategy: auto
 
     labels:
       - dependencies
-      - api
       - npm
+      - api
+      - backend
       - automated
+      - review-required
 
     commit-message:
       prefix: "deps(api)"
@@ -72,12 +100,14 @@ updates:
 
     groups:
       api-production:
+        applies-to: version-updates
         dependency-type: production
         update-types:
           - minor
           - patch
 
       api-development:
+        applies-to: version-updates
         dependency-type: development
         update-types:
           - minor
@@ -86,6 +116,7 @@ updates:
   # ---------------------------------------------------------------------------
   # GITHUB ACTIONS
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: github-actions
     directory: "/"
 
@@ -96,18 +127,30 @@ updates:
       timezone: Asia/Kolkata
 
     open-pull-requests-limit: 5
+    rebase-strategy: auto
 
     labels:
       - dependencies
       - github-actions
+      - ci-cd
       - automated
+      - review-required
 
     commit-message:
       prefix: "ci"
+      include: scope
+
+    groups:
+      github-actions-routine:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
 
   # ---------------------------------------------------------------------------
-  # DOCKER
+  # DOCKER -- DEPLOYMENT DIRECTORY
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: docker
     directory: "/deployment"
 
@@ -118,11 +161,41 @@ updates:
       timezone: Asia/Kolkata
 
     open-pull-requests-limit: 5
+    rebase-strategy: auto
 
     labels:
       - dependencies
       - docker
+      - infrastructure
       - automated
+      - review-required
 
     commit-message:
       prefix: "docker"
+      include: scope
+
+    groups:
+      docker-routine:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+
+# =============================================================================
+# SECURITY UPDATE POLICY
+# =============================================================================
+#
+# Dependabot security updates are handled separately from routine version
+# update groups. Do not use ignore rules that suppress security fixes without
+# an explicit, documented risk decision.
+#
+# Enable these repository features:
+#   1. Dependency graph
+#   2. Dependabot alerts
+#   3. Dependabot security updates
+#
+# Configure repository rulesets to require CI checks and appropriate reviews.
+#
+# =============================================================================
+# END OF MEDORBITS DEPENDABOT CONFIGURATION
+# =============================================================================

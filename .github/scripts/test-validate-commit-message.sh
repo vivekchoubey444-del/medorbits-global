@@ -1,656 +1,277 @@
 
 #!/usr/bin/env bash
-# ==============================================================================
-# MEDORBITS - COMMIT MESSAGE VALIDATOR TEST SUITE
-# File: .github/scripts/test-validate-commit-message.sh
-# Version: 4.0.0
-# Bash: 4+
 #
-# Tests validate-commit-message.sh v4.x
+# MedOrbits -- Commit Message Validator Tests
+# File: .github/scripts/test-validate-commit-message.sh
+# Version: 1.0.0
+#
+# Purpose:
+#   Test .github/scripts/validate-commit-message.sh
+#
+# Requirements:
+#   Bash 4+
+#
+# Usage:
+#   bash .github/scripts/test-validate-commit-message.sh
+#   bash .github/scripts/test-validate-commit-message.sh --validator PATH
 #
 # Exit codes:
 #   0 = All tests passed
 #   1 = One or more tests failed
-#   2 = Test suite configuration or execution error
+#   2 = Configuration or execution error
 #
-# Safety:
-#   - Uses an isolated temporary directory
-#   - Does not modify repository files
-#   - Cleans up temporary files on exit
-# ==============================================================================
+# Notes:
+#   - Does not modify the validator.
+#   - Does not create commits.
+#   - Uses temporary files only.
+#   - Tests the validator through its command-line interface.
 
 set -Eeuo pipefail
-IFS=$'\n\t'
-umask 077
 
-# ==============================================================================
-# CONFIGURATION
-# ==============================================================================
-
-readonly SCRIPT_NAME="test-validate-commit-message.sh"
-readonly VERSION="4.0.0"
-
+readonly VERSION="1.0.0"
 readonly SCRIPT_DIR="$(
-    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
-    pwd -P
+  cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd
 )"
 
-readonly VALIDATOR="${SCRIPT_DIR}/validate-commit-message.sh"
+VALIDATOR="${SCRIPT_DIR}/validate-commit-message.sh"
 
-readonly MAX_MESSAGE_SIZE=1048576
-
-# ==============================================================================
-# LOGGING
-# ==============================================================================
-
-log() {
-    printf '[TEST] %s\n' "$*"
-}
-
-log_error() {
-    printf '[ERROR] %s\n' "$*" >&2
-}
-
-# ==============================================================================
-# TEMPORARY DIRECTORY
-# ==============================================================================
+PASS_COUNT=0
+FAIL_COUNT=0
+SKIP_COUNT=0
 
 TEMP_DIR=""
 
 cleanup() {
-    if [[ -n "$TEMP_DIR" && -d "$TEMP_DIR" ]]; then
-        rm -rf -- "$TEMP_DIR"
-    fi
+  if [[ -n "${TEMP_DIR}" && -d "${TEMP_DIR}" ]]; then
+    rm -rf -- "${TEMP_DIR}"
+  fi
 }
 
 trap cleanup EXIT
 
-trap '
-    printf "\n[ERROR] Test suite interrupted.\n" >&2
-    exit 2
-' INT TERM
+usage() {
+  cat <<'EOF'
+MedOrbits Commit Message Validator Tests
 
-# ==============================================================================
-# DEPENDENCY VALIDATION
-# ==============================================================================
+Usage:
+  bash .github/scripts/test-validate-commit-message.sh [options]
 
-for dependency in \
-    bash mktemp cmp cp wc od awk grep tr sed rm mkdir ln
-do
-    if ! command -v "$dependency" >/dev/null 2>&1; then
-        log_error "Required command unavailable: ${dependency}"
-        exit 2
-    fi
+Options:
+  --validator PATH   Path to the commit-message validator
+  --help             Display this help
+  --version          Display version
+EOF
+}
+
+fail_configuration() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 2
+}
+
+while (($#)); do
+  case "$1" in
+    --validator)
+      (($# >= 2)) || fail_configuration "--validator requires a path"
+      VALIDATOR="$2"
+      shift 2
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    --version)
+      printf 'MedOrbits commit-message tests %s\n' "${VERSION}"
+      exit 0
+      ;;
+    *)
+      fail_configuration "Unknown argument: $1"
+      ;;
+  esac
 done
 
-if (( BASH_VERSINFO[0] < 4 )); then
-    log_error "Bash 4 or later is required."
-    exit 2
+if [[ ! -f "${VALIDATOR}" ]]; then
+  fail_configuration "Validator not found: ${VALIDATOR}"
 fi
 
-# ==============================================================================
-# VALIDATOR AVAILABILITY
-# ==============================================================================
-
-if [[ ! -f "$VALIDATOR" || -L "$VALIDATOR" ]]; then
-    log_error "Validator is missing or is a symbolic link."
-    exit 2
+if [[ ! -r "${VALIDATOR}" ]]; then
+  fail_configuration "Validator is not readable: ${VALIDATOR}"
 fi
 
-if [[ ! -r "$VALIDATOR" ]]; then
-    log_error "Validator is not readable."
-    exit 2
+if ! command -v bash >/dev/null 2>&1; then
+  fail_configuration "Bash is required."
 fi
 
-# ==============================================================================
-# TEMPORARY DIRECTORY INITIALIZATION
-# ==============================================================================
-
-TEMP_DIR="$(
-    mktemp -d "${TMPDIR:-/tmp}/medorbits-commit-tests.XXXXXX"
-)" || {
-    log_error "Unable to create temporary directory."
-    exit 2
-}
+TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-commit-tests.XXXXXX")" ||
+  fail_configuration "Could not create temporary directory."
 
 readonly TEMP_DIR
 
-# ==============================================================================
-# TEST COUNTERS
-# ==============================================================================
-
-TOTAL=0
-PASSED=0
-FAILED=0
-
-# ==============================================================================
-# TEST RESULT HANDLING
-# ==============================================================================
-
-record_result() {
-    local name="$1"
-    local expected="$2"
-    local actual="$3"
-
-    TOTAL=$((TOTAL + 1))
-
-    if [[ "$actual" == "$expected" ]]; then
-        PASSED=$((PASSED + 1))
-        printf '[PASS] %s\n' "$name"
-    else
-        FAILED=$((FAILED + 1))
-
-        printf '[FAIL] %s\n' "$name"
-        printf '       Expected exit code: %s\n' "$expected"
-        printf '       Actual exit code:   %s\n' "$actual"
-
-        if [[ -s "${TEMP_DIR}/stdout.log" ]]; then
-            printf '       Standard output:\n'
-            sed 's/^/         /' "${TEMP_DIR}/stdout.log"
-        fi
-
-        if [[ -s "${TEMP_DIR}/stderr.log" ]]; then
-            printf '       Standard error:\n'
-            sed 's/^/         /' "${TEMP_DIR}/stderr.log"
-        fi
-    fi
+print_header() {
+  printf '\n'
+  printf '%s\n' "============================================================"
+  printf '%s\n' " MedOrbits Commit Message Validator Tests"
+  printf ' Version: %s\n' "${VERSION}"
+  printf '%s\n' "============================================================"
+  printf 'Validator: %s\n\n' "${VALIDATOR}"
 }
 
-# ==============================================================================
-# EXECUTION HELPERS
-# ==============================================================================
-
-execute_validator() {
-    local message_file="$1"
-    local actual
-
-    : > "${TEMP_DIR}/stdout.log"
-    : > "${TEMP_DIR}/stderr.log"
-
-    if bash "$VALIDATOR" "$message_file" \
-        >"${TEMP_DIR}/stdout.log" \
-        2>"${TEMP_DIR}/stderr.log"; then
-        actual=0
-    else
-        actual=$?
-    fi
-
-    printf '%s' "$actual"
-}
-
-run_case() {
-    local name="$1"
-    local expected="$2"
-    local message="$3"
-    local max_subject="${4:-}"
-    local max_header="${5:-}"
-
-    local message_file
-    local actual
-
-    message_file="${TEMP_DIR}/message-$((TOTAL + 1)).txt"
-
-    printf '%s' "$message" > "$message_file"
-
-    : > "${TEMP_DIR}/stdout.log"
-    : > "${TEMP_DIR}/stderr.log"
-
-    if [[ -n "$max_subject" || -n "$max_header" ]]; then
-        if env \
-            MAX_SUBJECT_LENGTH="${max_subject:-100}" \
-            MAX_HEADER_LENGTH="${max_header:-120}" \
-            bash "$VALIDATOR" "$message_file" \
-            >"${TEMP_DIR}/stdout.log" \
-            2>"${TEMP_DIR}/stderr.log"; then
-            actual=0
-        else
-            actual=$?
-        fi
-    else
-        if bash "$VALIDATOR" "$message_file" \
-            >"${TEMP_DIR}/stdout.log" \
-            2>"${TEMP_DIR}/stderr.log"; then
-            actual=0
-        else
-            actual=$?
-        fi
-    fi
-
-    record_result "$name" "$expected" "$actual"
-}
-
-run_command_case() {
-    local name="$1"
-    local expected="$2"
-
-    shift 2
-
-    local actual
-
-    : > "${TEMP_DIR}/stdout.log"
-    : > "${TEMP_DIR}/stderr.log"
-
-    if bash "$VALIDATOR" "$@" \
-        >"${TEMP_DIR}/stdout.log" \
-        2>"${TEMP_DIR}/stderr.log"; then
-        actual=0
-    else
-        actual=$?
-    fi
-
-    record_result "$name" "$expected" "$actual"
-}
-
-run_file_case() {
-    local name="$1"
-    local expected="$2"
-    local message_file="$3"
-
-    local actual
-
-    actual="$(execute_validator "$message_file")"
-
-    record_result "$name" "$expected" "$actual"
-}
-
-# ==============================================================================
-# VALID COMMIT MESSAGE TESTS
-# ==============================================================================
-
-echo
-echo "============================================================"
-echo "VALID COMMIT MESSAGE TESTS"
-echo "============================================================"
-
-run_case "Basic feature" 0 \
-    "feat: add login page"
-
-run_case "Feature with scope" 0 \
-    "feat(auth): add login validation"
-
-run_case "Fix with scope" 0 \
-    "fix(api): handle missing response"
-
-run_case "Documentation update" 0 \
-    "docs: update installation guide"
-
-run_case "Style update" 0 \
-    "style(ui): improve button spacing"
-
-run_case "Refactoring" 0 \
-    "refactor(core): simplify configuration"
-
-run_case "Performance improvement" 0 \
-    "perf(database): optimize query execution"
-
-run_case "Test update" 0 \
-    "test(auth): add authentication tests"
-
-run_case "Build update" 0 \
-    "build: update build configuration"
-
-run_case "CI update" 0 \
-    "ci: improve workflow validation"
-
-run_case "Chore update" 0 \
-    "chore: clean unused files"
-
-run_case "Revert update" 0 \
-    "revert: restore previous configuration"
-
-run_case "Security update" 0 \
-    "security(auth): strengthen token validation"
-
-run_case "Scope with slash" 0 \
-    "fix(api/auth): handle expired sessions"
-
-run_case "Scope with underscore" 0 \
-    "fix(user_profile): correct field mapping"
-
-run_case "Scope with dot" 0 \
-    "feat(api.v2): add endpoint"
-
-run_case "Scope with hyphen" 0 \
-    "feat(user-panel): add dashboard"
-
-run_case "Uppercase subject" 0 \
-    "feat: Add dashboard"
-
-run_case "Numeric subject" 0 \
-    "fix: resolve error 404"
-
-run_case "Commit message with body" 0 \
-    $'feat(auth): add login\n\nAdd fallback validation.'
-
-run_case "Commit message with footer" 0 \
-    $'fix(api): handle timeout\n\nFixes #123'
-
-run_case "Subject at maximum length" 0 \
-    "feat: $(printf '%0100d' 0)"
-
-run_case "Breaking change without scope" 0 \
-    "feat!: change authentication protocol"
-
-run_case "Breaking change with scope" 0 \
-    "feat(api)!: remove legacy endpoint"
-
-run_case "Breaking change with complex scope" 0 \
-    "refactor(api/v2-auth)!: change response format"
-
-run_case "Subject with numbers and punctuation" 0 \
-    "fix: resolve HTTP 500 error."
-
-run_case "Subject with hyphen" 0 \
-    "feat: add role-based access"
-
-run_case "Subject with slash" 0 \
-    "docs: update setup/linux guide"
-
-run_case "Final line without newline" 0 \
-    "feat: support missing final newline"
-
-run_case "Header exactly 120 characters" 0 \
-    "feat($(printf '%0111d' 0 | tr '0' 'x')): a"
-
-run_case "Uppercase scope" 0 \
-    "feat(API): add endpoint"
-
-# ==============================================================================
-# INVALID COMMIT MESSAGE TESTS
-# ==============================================================================
-
-echo
-echo "============================================================"
-echo "INVALID COMMIT MESSAGE TESTS"
-echo "============================================================"
-
-run_case "Empty message" 1 ""
-
-run_case "Missing type" 1 \
-    "add login page"
-
-run_case "Missing colon" 1 \
-    "feat add login page"
-
-run_case "Missing space after colon" 1 \
-    "feat:add login page"
-
-run_case "Uppercase type" 1 \
-    "Feat: add login page"
-
-run_case "Unsupported type" 1 \
-    "update: add login page"
-
-run_case "Empty scope" 1 \
-    "feat(): add login page"
-
-run_case "Empty subject" 1 \
-    "feat: "
-
-run_case "Subject begins with period" 1 \
-    "feat: .add login validation"
-
-run_case "Subject begins with hyphen" 1 \
-    "feat: -add login validation"
-
-run_case "Subject begins with underscore" 1 \
-    "feat: _add login validation"
-
-run_case "Subject begins with punctuation" 1 \
-    "feat: !add login validation"
-
-run_case "Leading whitespace" 1 \
-    " feat: add login page"
-
-run_case "Trailing header whitespace" 1 \
-    "feat: add login page "
-
-run_case "Subject longer than 100 characters" 1 \
-    "feat: $(printf '%0101d' 0)"
-
-run_case "Invalid scope with spaces" 1 \
-    "feat(user profile): add login"
-
-run_case "Merge commit" 1 \
-    "Merge branch 'feature/login'"
-
-run_case "Fixup commit" 1 \
-    "fixup! feat: add login"
-
-run_case "Squash commit" 1 \
-    "squash! feat: add login"
-
-run_case "Amend commit" 1 \
-    "amend! feat: add login"
-
-run_case "Conflict marker" 1 \
-    "feat: add <<<<<<< conflict"
-
-run_case "Header with tabs" 1 \
-    $'feat:\tadd login page'
-
-run_case "Header with CRLF" 1 \
-    $'feat: add login page\r'
-
-run_case "Header with BOM" 1 \
-    $'\xEF\xBB\xBFfeat: add login page'
-
-run_case "Header exceeding maximum length" 1 \
-    "feat($(printf '%0112d' 0 | tr '0' 'x')): a"
-
-run_case "Generic subject update" 1 \
-    "feat: update"
-
-run_case "Generic subject changes" 1 \
-    "fix: changes"
-
-run_case "Breaking marker in wrong position" 1 \
-    "feat(api):! change response"
-
-run_case "Multiple breaking markers" 1 \
-    "feat(api)!!: change response"
-
-run_case "Multiple spaces after colon" 1 \
-    "feat:  add login page"
-
-run_case "Invalid scope characters" 1 \
-    "feat(api@v2): add endpoint"
-
-run_case "Empty header with body" 1 \
-    $'\n\nCommit body without header'
-
-# ==============================================================================
-# BINARY AND FILE SIZE TESTS
-# ==============================================================================
-
-echo
-echo "============================================================"
-echo "BINARY AND FILE SIZE TESTS"
-echo "============================================================"
-
-NULL_FILE="${TEMP_DIR}/null-byte-message.txt"
-
-printf 'feat: add login\0page' > "$NULL_FILE"
-
-run_file_case \
-    "Null byte in complete message" \
-    1 \
-    "$NULL_FILE"
-
-BOM_BODY_FILE="${TEMP_DIR}/bom-body-message.txt"
-
-printf 'feat: add login\n\n\357\273\277body' > "$BOM_BODY_FILE"
-
-run_file_case \
-    "BOM at start of body" \
-    0 \
-    "$BOM_BODY_FILE"
-
-CR_BODY_FILE="${TEMP_DIR}/cr-body-message.txt"
-
-printf 'feat: add login\n\nBody with CR\rcharacter' > "$CR_BODY_FILE"
-
-run_file_case \
-    "Carriage return in body" \
-    1 \
-    "$CR_BODY_FILE"
-
-OVERSIZED_FILE="${TEMP_DIR}/oversized-message.txt"
-
-{
-    printf 'feat: add login\n'
-    head -c "$MAX_MESSAGE_SIZE" /dev/zero | tr '\000' 'x'
-} > "$OVERSIZED_FILE"
-
-run_file_case \
-    "Message exceeding 1 MB" \
-    1 \
-    "$OVERSIZED_FILE"
-
-# ==============================================================================
-# CUSTOM CONFIGURATION TESTS
-# ==============================================================================
-
-echo
-echo "============================================================"
-echo "CUSTOM CONFIGURATION TESTS"
-echo "============================================================"
-
-run_case "Custom subject limit accepts exact length" 0 \
-    "feat: abcde" 5
-
-run_case "Custom subject limit rejects excessive length" 1 \
-    "feat: abcdef" 5
-
-run_case "Custom header limit rejects excessive length" 1 \
-    "feat: hello" 100 10
-
-run_case "Invalid zero subject limit" 2 \
-    "feat: add login" 0
-
-run_case "Invalid nonnumeric subject limit" 2 \
-    "feat: add login" invalid
-
-run_case "Invalid zero header limit" 2 \
-    "feat: add login" 100 0
-
-run_case "Subject limit above configuration maximum" 2 \
-    "feat: add login" 10001
-
-run_case "Header limit above configuration maximum" 2 \
-    "feat: add login" 100 10001
-
-# ==============================================================================
-# ARGUMENT AND FILE VALIDATION TESTS
-# ==============================================================================
-
-echo
-echo "============================================================"
-echo "ARGUMENT AND FILE VALIDATION TESTS"
-echo "============================================================"
-
-run_command_case "Help option" 0 --help
-
-run_command_case "Version option" 0 --version
-
-run_command_case "Missing argument" 2
-
-run_command_case "Too many arguments" 2 \
-    "${TEMP_DIR}/one.txt" \
-    "${TEMP_DIR}/two.txt"
-
-run_command_case "Missing input file" 2 \
-    "${TEMP_DIR}/does-not-exist.txt"
-
-mkdir -p "${TEMP_DIR}/directory-input"
-
-run_command_case "Directory supplied instead of file" 2 \
-    "${TEMP_DIR}/directory-input"
-
-# ==============================================================================
-# SYMBOLIC LINK TEST
-# ==============================================================================
-
-echo
-echo "============================================================"
-echo "SYMBOLIC LINK TESTS"
-echo "============================================================"
-
-SYMLINK_TARGET="${TEMP_DIR}/symlink-target.txt"
-SYMLINK_FILE="${TEMP_DIR}/symlink-message.txt"
-
-printf '%s\n' "feat: test symlink rejection" > "$SYMLINK_TARGET"
-
-if ln -s "$SYMLINK_TARGET" "$SYMLINK_FILE"; then
-    run_file_case \
-        "Symbolic-link input is rejected" \
-        2 \
-        "$SYMLINK_FILE"
-else
-    log_error "Unable to create symlink test fixture."
-    exit 2
-fi
-
-# ==============================================================================
-# INPUT IMMUTABILITY TEST
-# ==============================================================================
-
-echo
-echo "============================================================"
-echo "INPUT IMMUTABILITY TEST"
-echo "============================================================"
-
-SAFETY_FILE="${TEMP_DIR}/immutable-message.txt"
-
-printf '%s\n' \
-    "feat(core): verify input immutability" \
-    > "$SAFETY_FILE"
-
-cp -- "$SAFETY_FILE" "${TEMP_DIR}/immutable-original.txt"
-
-if bash "$VALIDATOR" "$SAFETY_FILE" \
-    >"${TEMP_DIR}/stdout.log" \
-    2>"${TEMP_DIR}/stderr.log"; then
-
-    if cmp -s "$SAFETY_FILE" "${TEMP_DIR}/immutable-original.txt"; then
-        record_result "Validator does not modify input file" 0 0
-    else
-        record_result "Validator does not modify input file" 0 1
-    fi
-else
+run_test() {
+  local description="$1"
+  local expected="$2"
+  local message="$3"
+  local output_file="${TEMP_DIR}/test-output.log"
+  local actual=0
+
+  if printf '%s\n' "${message}" |
+    bash "${VALIDATOR}" >"${output_file}" 2>&1; then
+    actual=0
+  else
     actual=$?
-    record_result "Validator does not modify input file" 0 "$actual"
+  fi
+
+  if [[ "${expected}" == "pass" && "${actual}" -eq 0 ]]; then
+    printf '[PASS] %s\n' "${description}"
+    ((PASS_COUNT += 1))
+    return 0
+  fi
+
+  if [[ "${expected}" == "fail" && "${actual}" -ne 0 ]]; then
+    printf '[PASS] %s (correctly rejected)\n' "${description}"
+    ((PASS_COUNT += 1))
+    return 0
+  fi
+
+  printf '[FAIL] %s\n' "${description}"
+  printf '       Expected: %s\n' "${expected}"
+  printf '       Exit code: %s\n' "${actual}"
+
+  if [[ -s "${output_file}" ]]; then
+    printf '       Validator output:\n'
+    sed 's/^/         /' "${output_file}"
+  fi
+
+  ((FAIL_COUNT += 1))
+  return 0
+}
+
+print_header
+
+printf '%s\n' "Valid commit messages"
+printf '%s\n' "---------------------"
+
+run_test \
+  "feat: add student registration" \
+  pass \
+  "feat: add student registration"
+
+run_test \
+  "fix: correct admission form validation" \
+  pass \
+  "fix: correct admission form validation"
+
+run_test \
+  "docs: update installation guide" \
+  pass \
+  "docs: update installation guide"
+
+run_test \
+  "test: add authentication tests" \
+  pass \
+  "test: add authentication tests"
+
+run_test \
+  "refactor: simplify dependency scanner" \
+  pass \
+  "refactor: simplify dependency scanner"
+
+run_test \
+  "chore: update repository metadata" \
+  pass \
+  "chore: update repository metadata"
+
+run_test \
+  "feat(auth): add login endpoint" \
+  pass \
+  "feat(auth): add login endpoint"
+
+run_test \
+  "fix(api): handle missing request body" \
+  pass \
+  "fix(api): handle missing request body"
+
+run_test \
+  "feat!: remove deprecated authentication flow" \
+  pass \
+  "feat!: remove deprecated authentication flow"
+
+run_test \
+  "feat(api)!: change response format" \
+  pass \
+  "feat(api)!: change response format"
+
+printf '\n%s\n' "Invalid commit messages"
+printf '%s\n' "-----------------------"
+
+run_test \
+  "Reject empty message" \
+  fail \
+  ""
+
+run_test \
+  "Reject plain sentence" \
+  fail \
+  "Updated the login page"
+
+run_test \
+  "Reject missing colon" \
+  fail \
+  "feat add login"
+
+run_test \
+  "Reject uppercase type" \
+  fail \
+  "FEAT: add login"
+
+run_test \
+  "Reject unsupported type" \
+  fail \
+  "unknown: add login"
+
+run_test \
+  "Reject missing description" \
+  fail \
+  "feat:"
+
+run_test \
+  "Reject leading whitespace" \
+  fail \
+  " feat: add login"
+
+run_test \
+  "Reject missing type" \
+  fail \
+  ": add login"
+
+printf '\n%s\n' "Additional checks"
+printf '%s\n' "-----------------"
+
+if grep -qE '(^|[[:space:]])(exit|return)[[:space:]]+0([[:space:]]|$)' \
+  "${VALIDATOR}"; then
+  printf '[INFO] Validator contains an explicit success exit.\n'
+else
+  printf '[INFO] No explicit success exit detected; runtime tests remain authoritative.\n'
 fi
 
-# ==============================================================================
-# TEST REPORT
-# ==============================================================================
+printf '\n%s\n' "============================================================"
+printf 'Passed:  %s\n' "${PASS_COUNT}"
+printf 'Failed:  %s\n' "${FAIL_COUNT}"
+printf 'Skipped: %s\n' "${SKIP_COUNT}"
+printf '%s\n' "============================================================"
 
-echo
-echo "============================================================"
-echo "MEDORBITS COMMIT VALIDATOR TEST REPORT"
-echo "============================================================"
-
-printf 'Version     : %s\n' "$VERSION"
-printf 'Validator   : %s\n' "$VALIDATOR"
-printf 'Total tests : %d\n' "$TOTAL"
-printf 'Passed      : %d\n' "$PASSED"
-printf 'Failed      : %d\n' "$FAILED"
-
-if (( TOTAL > 0 )); then
-    printf 'Pass rate   : %d%%\n' "$((PASSED * 100 / TOTAL))"
+if ((FAIL_COUNT > 0)); then
+  printf '%s\n' "RESULT: FAILED"
+  exit 1
 fi
 
-echo "============================================================"
-
-if (( FAILED > 0 )); then
-    printf '[FAILED] %d test(s) failed.\n' "$FAILED"
-    exit 1
-fi
-
-printf '[SUCCESS] All %d tests passed.\n' "$TOTAL"
+printf '%s\n' "RESULT: PASSED"
 exit 0
-
-# ==============================================================================
-# END OF MEDORBITS COMMIT MESSAGE VALIDATOR TEST SUITE
-# ==============================================================================

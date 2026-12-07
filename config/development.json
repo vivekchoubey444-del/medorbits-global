@@ -1,122 +1,256 @@
 
 {
-  "$schema": "./env.schema.json",
+  "$schema": "./development.schema.json",
+  "name": "medorbits-development",
+  "version": "3.0.1",
   "environment": "development",
-  "app": {
+
+  "application": {
     "name": "MedOrbits",
-    "environment": "development",
-    "debug": true,
-    "maintenanceMode": false,
-    "trustProxy": false
-  },
-  "server": {
+    "description": "Medical Education and Career Guidance Platform",
     "host": "127.0.0.1",
     "port": 3000,
-    "protocol": "http",
-    "requestTimeoutMs": 30000,
-    "keepAliveTimeoutMs": 65000,
-    "headersTimeoutMs": 66000
+    "timezone": "Asia/Kolkata",
+    "locale": "en",
+    "trustProxy": false,
+    "gracefulShutdown": true,
+    "shutdownTimeoutMs": 10000
   },
-  "database": {
-    "enabled": true,
-    "provider": "postgresql",
-    "connectionEnv": "DATABASE_URL",
-    "ssl": false,
-    "pool": {
-      "min": 0,
-      "max": 5,
-      "idleTimeoutMs": 30000,
-      "connectionTimeoutMs": 10000
-    }
+
+  "server": {
+    "watchFiles": true,
+    "compression": false,
+    "poweredByHeader": false,
+    "requestTimeoutMs": 60000,
+    "headersTimeoutMs": 65000,
+    "keepAliveTimeoutMs": 5000,
+    "maxHeaderSizeBytes": 16384,
+    "maxRequestBodySizeBytes": 10485760
   },
+
   "security": {
-    "httpsOnly": false,
-    "helmet": true,
-    "cors": {
-      "enabled": true,
-      "credentials": true,
-      "allowedOrigins": [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:5173"
-      ]
-    },
+    "httpsRequired": false,
+    "secureCookies": false,
+    "httpOnlyCookies": true,
+    "sameSiteCookies": "lax",
+    "contentSecurityPolicy": true,
+    "frameProtection": true,
+    "noSniff": true,
+    "referrerPolicy": "strict-origin-when-cross-origin",
+    "permissionsPolicy": "camera=(), microphone=(), geolocation=()",
+
     "rateLimit": {
       "enabled": true,
       "windowMs": 900000,
-      "maxRequests": 300
+      "maxRequests": 300,
+      "authWindowMs": 900000,
+      "authMaxRequests": 10
     },
-    "csrf": {
-      "enabled": false
+
+    "cors": {
+      "enabled": true,
+      "allowCredentials": true,
+      "allowedOrigins": [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+      ],
+      "methods": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+      ],
+      "allowedHeaders": [
+        "Content-Type",
+        "Authorization",
+        "Accept",
+        "X-Request-ID"
+      ],
+      "maxAgeSeconds": 300
+    }
+  },
+
+  "database": {
+    "provider": "postgresql",
+    "connectionFrom": "DATABASE_URL",
+    "ssl": false,
+
+    "pool": {
+      "min": 0,
+      "max": 5,
+      "connectionTimeoutMs": 10000,
+      "idleTimeoutMs": 10000,
+      "queryTimeoutMs": 30000
     },
-    "requireEnvironmentSecrets": false
+
+    "migrations": {
+      "runAutomatically": false,
+      "requireBackupBeforeProductionMigration": true
+    },
+
+    "logging": {
+      "logQueries": false,
+      "logParameters": false,
+      "logErrors": true
+    }
   },
-  "logging": {
-    "level": "debug",
-    "format": "dev",
-    "console": true,
-    "file": false,
-    "logRequests": true,
-    "logResponses": false,
-    "redactSensitiveFields": true
+
+  "authentication": {
+    "sessionSecretFrom": "SESSION_SECRET",
+    "sessionCookieName": "medorbits.dev.sid",
+    "sessionMaxAgeMs": 86400000,
+    "rotateSessionOnLogin": true,
+    "invalidateSessionOnLogout": true,
+    "requireStrongPasswords": true,
+    "passwordMinLength": 12,
+    "passwordMaxLength": 128,
+    "maxLoginAttempts": 10,
+    "lockoutDurationMs": 300000,
+
+    "multiFactorAuthentication": {
+      "enabled": false,
+      "requiredForAdministrators": false
+    }
   },
+
   "uploads": {
     "enabled": true,
     "provider": "local",
-    "directory": "uploads",
     "maxFileSizeBytes": 10485760,
+
     "allowedExtensions": [
       ".pdf",
       ".jpg",
       ".jpeg",
       ".png",
       ".webp"
-    ]
+    ],
+
+    "validateMimeType": true,
+    "generateRandomFilenames": true,
+    "preventExecutableUploads": true,
+    "storeOutsidePublicDirectory": true,
+    "scanUploadedFiles": false,
+    "scanRequiredBeforeProcessing": false,
+    "temporaryDirectory": "storage/tmp",
+    "uploadDirectory": "storage/uploads"
   },
-  "cache": {
-    "enabled": false,
-    "provider": "memory",
-    "defaultTtlSeconds": 300
-  },
-  "email": {
-    "enabled": false,
-    "provider": "smtp",
-    "hostEnv": "SMTP_HOST",
-    "portEnv": "SMTP_PORT",
-    "userEnv": "SMTP_USER",
-    "passwordEnv": "SMTP_PASSWORD",
-    "fromEnv": "SMTP_FROM"
-  },
-  "storage": {
-    "provider": "local",
-    "bucketEnv": "S3_BUCKET",
-    "regionEnv": "S3_REGION",
-    "accessKeyEnv": "S3_ACCESS_KEY_ID",
-    "secretKeyEnv": "S3_SECRET_ACCESS_KEY"
-  },
+
   "payments": {
     "enabled": false,
-    "provider": "disabled",
-    "publicKeyEnv": "PAYMENT_PUBLIC_KEY",
-    "secretKeyEnv": "PAYMENT_SECRET_KEY",
-    "webhookSecretEnv": "PAYMENT_WEBHOOK_SECRET"
+    "provider": "none",
+    "requireWebhookSignature": true,
+    "verifyPaymentServerSide": true,
+    "allowClientDeclaredPaymentSuccess": false,
+    "allowDuplicateWebhookProcessing": false,
+    "idempotencyRequired": true,
+    "usePaymentSandbox": true
   },
+
+  "email": {
+    "enabled": false,
+    "provider": "mock",
+    "requireTls": true,
+    "logEmailContent": false,
+    "savePreviewTo": "storage/mail-preview"
+  },
+
   "ai": {
     "enabled": false,
-    "provider": "external",
-    "apiKeyEnv": "AI_API_KEY",
-    "apiUrlEnv": "AI_API_URL",
-    "modelEnv": "AI_MODEL",
-    "timeoutMs": 30000,
-    "maxRetries": 2
+    "apiKeyFrom": "AI_API_KEY",
+    "apiUrlFrom": "AI_API_URL",
+    "modelFrom": "AI_MODEL",
+    "timeoutMs": 60000,
+    "maxRetries": 1,
+    "sendStudentDocuments": false,
+    "sendSensitivePersonalData": false,
+    "requireHumanReviewForAdmissionsAdvice": true
   },
+
+  "logging": {
+    "level": "debug",
+    "format": "pretty",
+    "includeTimestamp": true,
+    "includeRequestId": true,
+    "includeStackTraces": true,
+    "logToConsole": true,
+    "logToFile": false,
+    "redactSecrets": true,
+    "redactAuthorizationHeaders": true,
+    "redactPersonalData": true,
+    "auditEvents": true
+  },
+
+  "monitoring": {
+    "healthEndpoint": "/api/v1/health",
+    "readinessEndpoint": "/api/v1/health/ready",
+    "livenessEndpoint": "/api/v1/health/live",
+    "metricsEnabled": false,
+    "errorReportingEnabled": false
+  },
+
+  "caching": {
+    "enabled": false,
+    "provider": "memory",
+    "defaultTtlSeconds": 60,
+    "cacheSensitiveUserData": false
+  },
+
+  "backups": {
+    "enabled": false,
+    "databaseBackupRequired": false,
+    "encryptBackups": true,
+    "backupRetentionDays": 7,
+    "verifyBackupIntegrity": true,
+    "restoreTestingRequired": false
+  },
+
+  "privacy": {
+    "minimizePersonalData": true,
+    "restrictDocumentAccess": true,
+    "requireAuthorizationForDownloads": true,
+    "preventSensitiveDataInLogs": true,
+    "defineDataRetentionPolicy": true,
+    "requireConsentWhereApplicable": true
+  },
+
   "features": {
-    "registration": true,
-    "emailVerification": false,
-    "documentUploads": true,
-    "notifications": true,
-    "analytics": false,
-    "careerServices": true,
-    "admissionGuidance": true
+    "studentRegistration": true,
+    "studentLogin": true,
+    "collegeDirectory": true,
+    "courseDirectory": true,
+    "admissionApplications": true,
+    "documentManagement": true,
+    "careerGuidance": true,
+    "jobAssistance": true,
+    "recruitmentServices": true,
+    "onlinePayments": false,
+    "aiGuidance": false
+  },
+
+  "development": {
+    "debugMode": true,
+    "verboseErrors": true,
+    "exposeStackTraces": true,
+    "hotReload": true,
+    "mockExternalServices": true,
+    "allowTestAccounts": true,
+    "allowDatabaseReset": false,
+    "allowSeedData": true,
+    "seedDataDirectory": "database/seeds",
+    "testDataOnly": true
+  },
+
+  "deployment": {
+    "platform": "local",
+    "containerized": false,
+    "requireHealthCheck": true,
+    "requireHttps": false,
+    "allowDebugMode": true,
+    "allowDevelopmentDependencies": true
   }
 }

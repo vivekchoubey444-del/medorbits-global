@@ -1,105 +1,115 @@
 
 {
-  "$schema": "./env.schema.json",
+  "$schema": "./production.schema.json",
+  "name": "medorbits-production",
+  "version": "3.0.1",
   "environment": "production",
 
-  "app": {
+  "application": {
     "name": "MedOrbits",
-    "description": "MedOrbits Education and Admission Consultancy Platform",
-    "url": "${APP_URL}",
-    "version": "${APP_VERSION}",
-    "trustProxy": true
+    "description": "Medical Education and Career Guidance Platform",
+    "host": "0.0.0.0",
+    "port": 3000,
+    "timezone": "Asia/Kolkata",
+    "locale": "en",
+    "trustProxy": false,
+    "gracefulShutdown": true,
+    "shutdownTimeoutMs": 30000
   },
 
   "server": {
-    "host": "0.0.0.0",
-    "port": "${PORT}",
+    "compression": true,
+    "poweredByHeader": false,
     "requestTimeoutMs": 30000,
     "headersTimeoutMs": 35000,
     "keepAliveTimeoutMs": 5000,
-    "shutdownTimeoutMs": 10000
-  },
-
-  "database": {
-    "client": "postgresql",
-    "connectionEnv": "DATABASE_URL",
-    "ssl": {
-      "enabled": true,
-      "rejectUnauthorized": true
-    },
-    "pool": {
-      "min": 2,
-      "max": 10,
-      "idleTimeoutMillis": 30000,
-      "connectionTimeoutMillis": 10000
-    },
-    "migrations": {
-      "runOnStartup": false
-    }
+    "maxHeaderSizeBytes": 16384,
+    "maxRequestBodySizeBytes": 10485760
   },
 
   "security": {
-    "trustProxy": true,
-    "helmet": {
-      "enabled": true,
-      "contentSecurityPolicy": true,
-      "crossOriginEmbedderPolicy": false
-    },
-    "cors": {
-      "enabled": true,
-      "credentials": true,
-      "originsEnv": "CORS_ORIGINS"
-    },
+    "httpsRequired": true,
+    "secureCookies": true,
+    "httpOnlyCookies": true,
+    "sameSiteCookies": "lax",
+    "contentSecurityPolicy": true,
+    "frameProtection": true,
+    "noSniff": true,
+    "referrerPolicy": "strict-origin-when-cross-origin",
+    "permissionsPolicy": "camera=(), microphone=(), geolocation=()",
     "rateLimit": {
       "enabled": true,
       "windowMs": 900000,
-      "maxRequests": 100
+      "maxRequests": 100,
+      "authWindowMs": 900000,
+      "authMaxRequests": 5
     },
-    "session": {
-      "secretEnv": "SESSION_SECRET",
-      "httpOnly": true,
-      "secure": true,
-      "sameSite": "lax",
-      "resave": false,
-      "saveUninitialized": false
-    },
-    "jwt": {
-      "accessSecretEnv": "JWT_SECRET",
-      "refreshSecretEnv": "JWT_REFRESH_SECRET",
-      "expiresIn": "15m",
-      "refreshExpiresIn": "7d"
-    },
-    "password": {
-      "minLength": 12,
-      "requireStrongPassword": true
-    },
-    "exposeStackTraces": false,
-    "hideServerDetails": true
+    "cors": {
+      "enabled": true,
+      "allowCredentials": true,
+      "allowedOriginsFrom": "ALLOWED_ORIGINS",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+      ],
+      "allowedHeaders": [
+        "Content-Type",
+        "Authorization",
+        "Accept",
+        "X-Request-ID"
+      ],
+      "maxAgeSeconds": 600
+    }
   },
 
-  "logging": {
-    "level": "info",
-    "format": "json",
-    "includeTimestamp": true,
-    "includeRequestId": true,
-    "redactSensitiveFields": true,
-    "sensitiveFields": [
-      "password",
-      "token",
-      "accessToken",
-      "refreshToken",
-      "secret",
-      "authorization",
-      "cookie",
-      "apiKey",
-      "paymentDetails"
-    ]
+  "database": {
+    "provider": "postgresql",
+    "connectionFrom": "DATABASE_URL",
+    "ssl": true,
+    "rejectUnauthorized": true,
+    "pool": {
+      "min": 0,
+      "max": 10,
+      "connectionTimeoutMs": 10000,
+      "idleTimeoutMs": 30000,
+      "queryTimeoutMs": 30000
+    },
+    "migrations": {
+      "runAutomatically": false,
+      "requireBackupBeforeProductionMigration": true
+    },
+    "logging": {
+      "logQueries": false,
+      "logParameters": false
+    }
+  },
+
+  "authentication": {
+    "sessionSecretFrom": "SESSION_SECRET",
+    "sessionCookieName": "medorbits.sid",
+    "sessionMaxAgeMs": 86400000,
+    "rotateSessionOnLogin": true,
+    "invalidateSessionOnLogout": true,
+    "requireStrongPasswords": true,
+    "passwordMinLength": 12,
+    "passwordMaxLength": 128,
+    "maxLoginAttempts": 5,
+    "lockoutDurationMs": 900000,
+    "multiFactorAuthentication": {
+      "enabled": false,
+      "requiredForAdministrators": false
+    }
   },
 
   "uploads": {
     "enabled": true,
-    "maxFileSizeMb": 10,
-    "maxFiles": 10,
+    "provider": "local",
+    "providerFrom": "STORAGE_PROVIDER",
+    "maxFileSizeBytes": 10485760,
     "allowedExtensions": [
       ".pdf",
       ".jpg",
@@ -107,67 +117,118 @@
       ".png",
       ".webp"
     ],
-    "scanUploads": true,
-    "storeOutsidePublicDirectory": true
-  },
-
-  "storage": {
-    "provider": "${STORAGE_PROVIDER}",
-    "bucketEnv": "S3_BUCKET",
-    "regionEnv": "S3_REGION",
-    "accessKeyEnv": "S3_ACCESS_KEY_ID",
-    "secretKeyEnv": "S3_SECRET_ACCESS_KEY",
-    "privateByDefault": true
-  },
-
-  "email": {
-    "enabled": true,
-    "hostEnv": "SMTP_HOST",
-    "portEnv": "SMTP_PORT",
-    "userEnv": "SMTP_USER",
-    "passwordEnv": "SMTP_PASSWORD",
-    "fromEnv": "SMTP_FROM",
-    "secure": true
+    "validateMimeType": true,
+    "generateRandomFilenames": true,
+    "preventExecutableUploads": true,
+    "storeOutsidePublicDirectory": true,
+    "scanUploadedFiles": true,
+    "scanRequiredBeforeProcessing": true
   },
 
   "payments": {
-    "enabled": true,
-    "providerEnv": "PAYMENT_PROVIDER",
-    "publicKeyEnv": "PAYMENT_PUBLIC_KEY",
-    "secretKeyEnv": "PAYMENT_SECRET_KEY",
-    "webhookSecretEnv": "PAYMENT_WEBHOOK_SECRET",
-    "verifyWebhookSignatures": true,
-    "currency": "INR"
+    "enabled": false,
+    "providerFrom": "PAYMENT_PROVIDER",
+    "requireWebhookSignature": true,
+    "verifyPaymentServerSide": true,
+    "allowClientDeclaredPaymentSuccess": false,
+    "allowDuplicateWebhookProcessing": false,
+    "idempotencyRequired": true,
+    "storeCardDetails": false
+  },
+
+  "email": {
+    "enabled": false,
+    "provider": "smtp",
+    "hostFrom": "SMTP_HOST",
+    "portFrom": "SMTP_PORT",
+    "usernameFrom": "SMTP_USER",
+    "passwordFrom": "SMTP_PASSWORD",
+    "senderFrom": "SMTP_FROM",
+    "requireTls": true,
+    "logEmailContent": false
   },
 
   "ai": {
-    "enabled": true,
-    "apiKeyEnv": "AI_API_KEY",
-    "apiUrlEnv": "AI_API_URL",
-    "modelEnv": "AI_MODEL",
+    "enabled": false,
+    "apiKeyFrom": "AI_API_KEY",
+    "apiUrlFrom": "AI_API_URL",
+    "modelFrom": "AI_MODEL",
     "timeoutMs": 30000,
-    "maxRetries": 2
+    "maxRetries": 2,
+    "sendStudentDocuments": false,
+    "sendSensitivePersonalData": false,
+    "requireHumanReviewForAdmissionsAdvice": true
   },
 
-  "cache": {
-    "enabled": true,
-    "provider": "memory",
-    "defaultTtlSeconds": 300
-  },
-
-  "features": {
-    "maintenanceMode": false,
-    "debugMode": false,
-    "publicRegistration": true,
-    "emailVerification": true,
-    "documentUploads": true,
-    "paymentProcessing": true,
-    "aiAssistance": true
+  "logging": {
+    "level": "info",
+    "format": "json",
+    "includeTimestamp": true,
+    "includeRequestId": true,
+    "includeStackTraces": false,
+    "logToConsole": true,
+    "logToFile": false,
+    "redactSecrets": true,
+    "redactAuthorizationHeaders": true,
+    "redactPersonalData": true,
+    "auditEvents": true
   },
 
   "monitoring": {
-    "healthCheck": true,
-    "readinessCheck": true,
-    "metrics": false
+    "healthEndpoint": "/api/v1/health",
+    "readinessEndpoint": "/api/v1/health/ready",
+    "livenessEndpoint": "/api/v1/health/live",
+    "metricsEnabled": false,
+    "errorReportingEnabled": false,
+    "errorReportingDsnFrom": "SENTRY_DSN"
+  },
+
+  "caching": {
+    "enabled": false,
+    "provider": "memory",
+    "redisUrlFrom": "REDIS_URL",
+    "defaultTtlSeconds": 300,
+    "cacheSensitiveUserData": false
+  },
+
+  "backups": {
+    "enabled": true,
+    "databaseBackupRequired": true,
+    "encryptBackups": true,
+    "backupRetentionDays": 30,
+    "verifyBackupIntegrity": true,
+    "restoreTestingRequired": true
+  },
+
+  "privacy": {
+    "minimizePersonalData": true,
+    "restrictDocumentAccess": true,
+    "requireAuthorizationForDownloads": true,
+    "preventSensitiveDataInLogs": true,
+    "defineDataRetentionPolicy": true,
+    "requireConsentWhereApplicable": true
+  },
+
+  "features": {
+    "studentRegistration": true,
+    "studentLogin": true,
+    "collegeDirectory": true,
+    "courseDirectory": true,
+    "admissionApplications": true,
+    "documentManagement": true,
+    "careerGuidance": true,
+    "jobAssistance": true,
+    "recruitmentServices": true,
+    "onlinePayments": false,
+    "aiGuidance": false
+  },
+
+  "deployment": {
+    "platform": "render",
+    "containerized": false,
+    "requireHealthCheck": true,
+    "requireHttps": true,
+    "allowDebugMode": false,
+    "allowDevelopmentDependencies": false
   }
 }

@@ -1,400 +1,410 @@
 
-"use strict";
-
 /**
- * MedOrbits Environment Configuration Schema
- * Version: 1.0.0
+ * MedOrbits -- Environment Schema Validator
+ * File: /config/env.schema.js
+ * Version: 3.0.1
  *
- * Purpose:
- * - Define supported environment variables.
- * - Validate types and allowed values.
- * - Detect missing production secrets.
- * - Reject insecure production configuration.
- * - Never print secret values.
+ * Requirements:
+ *   Node.js >= 22
+ *   ESM enabled
  *
- * Usage:
- * const { validateEnvironment } = require("./config/env.schema");
- * validateEnvironment(process.env);
+ * Features:
+ *   - Loads config/env.schema.json
+ *   - Validates environment variables
+ *   - Supports JSON Schema type checks
+ *   - Supports enum, pattern and minLength
+ *   - Supports URI and email format checks
+ *   - Supports additionalProperties
+ *   - Provides structured validation errors
+ *   - No third-party dependencies
  */
 
-const NODE_ENVIRONMENTS = ["development", "test", "production"];
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const VARIABLE_SCHEMA = Object.freeze({
-  NODE_ENV: {
-    type: "enum",
-    values: NODE_ENVIRONMENTS,
-    default: "development",
-  },
+const MODULE_DIRECTORY = path.dirname(
+  fileURLToPath(import.meta.url),
+);
 
-  PORT: {
-    type: "integer",
-    min: 1,
-    max: 65535,
-    default: 3000,
-  },
+const DEFAULT_SCHEMA_PATH = path.join(
+  MODULE_DIRECTORY,
+  "env.schema.json",
+);
 
-  HOST: {
-    type: "string",
-    default: "127.0.0.1",
-  },
+const MAX_ERRORS = 100;
 
-  DATABASE_URL: {
-    type: "url",
-    requiredInProduction: true,
-    schemes: ["postgres:", "postgresql:", "mysql:"],
-    sensitive: true,
-  },
+export class EnvironmentValidationError extends Error {
+  constructor(errors = []) {
+    const message = [
+      "MedOrbits environment configuration validation failed.",
+      ...errors.map(
+        (error) => `- ${error.path}: ${error.message}`,
+      ),
+    ].join("\n");
 
-  SESSION_SECRET: {
-    type: "secret",
-    requiredInProduction: true,
-    minLength: 32,
-    sensitive: true,
-  },
+    super(message);
 
-  JWT_SECRET: {
-    type: "secret",
-    requiredInProduction: true,
-    minLength: 32,
-    sensitive: true,
-  },
+    this.name = "EnvironmentValidationError";
+    this.code = "ENV_VALIDATION_FAILED";
+    this.errors = errors;
+  }
+}
 
-  JWT_REFRESH_SECRET: {
-    type: "secret",
-    requiredInProduction: true,
-    minLength: 32,
-    sensitive: true,
-  },
-
-  AI_API_KEY: {
-    type: "secret",
-    sensitive: true,
-  },
-
-  AI_API_URL: {
-    type: "url",
-    schemes: ["https:", "http:"],
-  },
-
-  AI_MODEL: {
-    type: "string",
-  },
-
-  SMTP_HOST: {
-    type: "string",
-  },
-
-  SMTP_PORT: {
-    type: "integer",
-    min: 1,
-    max: 65535,
-  },
-
-  SMTP_USER: {
-    type: "string",
-  },
-
-  SMTP_PASSWORD: {
-    type: "secret",
-    sensitive: true,
-  },
-
-  SMTP_FROM: {
-    type: "string",
-  },
-
-  S3_BUCKET: {
-    type: "string",
-  },
-
-  S3_REGION: {
-    type: "string",
-  },
-
-  S3_ACCESS_KEY_ID: {
-    type: "secret",
-    sensitive: true,
-  },
-
-  S3_SECRET_ACCESS_KEY: {
-    type: "secret",
-    sensitive: true,
-  },
-
-  PAYMENT_PUBLIC_KEY: {
-    type: "string",
-  },
-
-  PAYMENT_SECRET_KEY: {
-    type: "secret",
-    sensitive: true,
-  },
-
-  PAYMENT_WEBHOOK_SECRET: {
-    type: "secret",
-    sensitive: true,
-  },
-
-  SESSION_COOKIE_SECURE: {
-    type: "boolean",
-    default: false,
-  },
-
-  CORS_ORIGINS: {
-    type: "string",
-  },
-
-  LOG_LEVEL: {
-    type: "enum",
-    values: ["error", "warn", "info", "http", "verbose", "debug"],
-    default: "info",
-  },
-
-  RATE_LIMIT_WINDOW_MS: {
-    type: "integer",
-    min: 1000,
-    default: 900000,
-  },
-
-  RATE_LIMIT_MAX: {
-    type: "integer",
-    min: 1,
-    default: 100,
-  },
-});
-
-const PLACEHOLDER_VALUES = new Set([
-  "changeme",
-  "change_me",
-  "your_secret_here",
-  "your_api_key_here",
-  "your_password_here",
-  "replace_me",
-  "placeholder",
-  "example",
-  "dummy",
-  "secret",
-]);
-
-function isPlaceholder(value) {
-  if (typeof value !== "string") {
-    return true;
+function addError(errors, property, message) {
+  if (errors.length >= MAX_ERRORS) {
+    return;
   }
 
-  const normalized = value.trim().toLowerCase();
+  errors.push({
+    path: property || "$",
+    message,
+  });
+}
 
+function isPlainObject(value) {
   return (
-    normalized.length === 0 ||
-    PLACEHOLDER_VALUES.has(normalized) ||
-    normalized.startsWith("your_") ||
-    normalized.startsWith("replace_") ||
-    normalized.startsWith("<") && normalized.endsWith(">")
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value)
   );
 }
 
-function parseBoolean(value) {
-  if (typeof value === "boolean") {
-    return value;
-  }
+function matchesType(value, expectedType) {
+  switch (expectedType) {
+    case "object":
+      return isPlainObject(value);
 
-  if (typeof value !== "string") {
-    return null;
-  }
+    case "array":
+      return Array.isArray(value);
 
-  const normalized = value.trim().toLowerCase();
-
-  if (["true", "1", "yes", "on"].includes(normalized)) {
-    return true;
-  }
-
-  if (["false", "0", "no", "off"].includes(normalized)) {
-    return false;
-  }
-
-  return null;
-}
-
-function validateValue(name, value, rule) {
-  if (value === undefined || value === null || value === "") {
-    return rule.required ? "is required" : null;
-  }
-
-  switch (rule.type) {
     case "string":
-      if (typeof value !== "string" || !value.trim()) {
-        return "must be a non-empty string";
-      }
-      break;
+      return typeof value === "string";
 
-    case "secret":
-      if (typeof value !== "string") {
-        return "must be a string";
-      }
+    case "number":
+      return (
+        typeof value === "number" &&
+        Number.isFinite(value)
+      );
 
-      if (value.length < (rule.minLength || 1)) {
-        return `must contain at least ${rule.minLength || 1} characters`;
-      }
-
-      if (isPlaceholder(value)) {
-        return "must not contain a placeholder value";
-      }
-      break;
-
-    case "integer": {
-      const parsed = Number(value);
-
-      if (!Number.isInteger(parsed)) {
-        return "must be an integer";
-      }
-
-      if (rule.min !== undefined && parsed < rule.min) {
-        return `must be at least ${rule.min}`;
-      }
-
-      if (rule.max !== undefined && parsed > rule.max) {
-        return `must not exceed ${rule.max}`;
-      }
-      break;
-    }
+    case "integer":
+      return (
+        typeof value === "number" &&
+        Number.isInteger(value)
+      );
 
     case "boolean":
-      if (parseBoolean(value) === null) {
-        return "must be a valid boolean";
-      }
-      break;
+      return typeof value === "boolean";
 
-    case "enum":
-      if (!rule.values.includes(value)) {
-        return `must be one of: ${rule.values.join(", ")}`;
-      }
-      break;
-
-    case "url":
-      try {
-        const parsed = new URL(value);
-
-        if (rule.schemes && !rule.schemes.includes(parsed.protocol)) {
-          return `must use an allowed protocol: ${rule.schemes.join(", ")}`;
-        }
-      } catch {
-        return "must be a valid URL";
-      }
-      break;
+    case "null":
+      return value === null;
 
     default:
-      return "has an unsupported schema type";
+      return false;
   }
-
-  return null;
 }
 
-function validateEnvironment(
-  environment = process.env,
-  options = {}
+function validateFormat(value, format) {
+  if (format === "uri") {
+    try {
+      const parsed = new URL(value);
+
+      return Boolean(
+        parsed.protocol &&
+        parsed.hostname,
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  if (format === "email") {
+    return (
+      typeof value === "string" &&
+      value.length <= 254 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+    );
+  }
+
+  return true;
+}
+
+function validateProperty(
+  name,
+  value,
+  rules,
+  errors,
 ) {
-  const production =
-    environment.NODE_ENV === "production";
+  const propertyPath = `$.${name}`;
 
-  const errors = [];
-  const warnings = [];
-  const values = {};
+  if (!isPlainObject(rules)) {
+    addError(
+      errors,
+      propertyPath,
+      "Invalid property schema definition.",
+    );
+    return;
+  }
 
-  for (const [name, rule] of Object.entries(VARIABLE_SCHEMA)) {
-    const value = environment[name];
+  if (rules.type) {
+    const validTypes = Array.isArray(rules.type)
+      ? rules.type
+      : [rules.type];
 
-    const required =
-      Boolean(rule.required) ||
-      (production && Boolean(rule.requiredInProduction));
-
-    const effectiveRule = {
-      ...rule,
-      required,
-    };
-
-    const error = validateValue(
-      name,
-      value,
-      effectiveRule
+    const valid = validTypes.some(
+      (type) => matchesType(value, type),
     );
 
-    if (error) {
-      if (required || value !== undefined && value !== "") {
-        errors.push({
-          variable: name,
-          message: error,
-        });
+    if (!valid) {
+      addError(
+        errors,
+        propertyPath,
+        `Expected type ${validTypes.join(" or ")}.`,
+      );
+      return;
+    }
+  }
+
+  if (
+    Array.isArray(rules.enum) &&
+    !rules.enum.includes(value)
+  ) {
+    addError(
+      errors,
+      propertyPath,
+      "Value is not one of the permitted options.",
+    );
+  }
+
+  if (
+    typeof value === "string" &&
+    Number.isInteger(rules.minLength) &&
+    value.length < rules.minLength
+  ) {
+    addError(
+      errors,
+      propertyPath,
+      `Must contain at least ${rules.minLength} characters.`,
+    );
+  }
+
+  if (
+    typeof value === "string" &&
+    typeof rules.maxLength === "number" &&
+    value.length > rules.maxLength
+  ) {
+    addError(
+      errors,
+      propertyPath,
+      `Must not exceed ${rules.maxLength} characters.`,
+    );
+  }
+
+  if (
+    typeof value === "string" &&
+    typeof rules.pattern === "string"
+  ) {
+    let pattern;
+
+    try {
+      pattern = new RegExp(rules.pattern);
+    } catch {
+      addError(
+        errors,
+        propertyPath,
+        "Invalid regular expression in schema.",
+      );
+      return;
+    }
+
+    if (!pattern.test(value)) {
+      addError(
+        errors,
+        propertyPath,
+        "Value does not match the required pattern.",
+      );
+    }
+  }
+
+  if (
+    typeof value === "string" &&
+    typeof rules.format === "string" &&
+    !validateFormat(value, rules.format)
+  ) {
+    addError(
+      errors,
+      propertyPath,
+      `Value is not a valid ${rules.format}.`,
+    );
+  }
+}
+
+export function loadEnvironmentSchema(
+  schemaPath = DEFAULT_SCHEMA_PATH,
+) {
+  const absolutePath = path.resolve(schemaPath);
+
+  let contents;
+
+  try {
+    const stats = fs.lstatSync(absolutePath);
+
+    if (!stats.isFile() || stats.isSymbolicLink()) {
+      throw new Error(
+        "Environment schema must be a regular, non-symlink file.",
+      );
+    }
+
+    contents = fs.readFileSync(
+      absolutePath,
+      "utf8",
+    );
+  } catch (error) {
+    throw new Error(
+      `Unable to read environment schema: ${error.message}`,
+      { cause: error },
+    );
+  }
+
+  let schema;
+
+  try {
+    schema = JSON.parse(contents);
+  } catch (error) {
+    throw new Error(
+      `Environment schema contains invalid JSON: ${error.message}`,
+      { cause: error },
+    );
+  }
+
+  if (
+    !isPlainObject(schema) ||
+    schema.type !== "object" ||
+    !isPlainObject(schema.properties)
+  ) {
+    throw new Error(
+      "Environment schema must define an object with properties.",
+    );
+  }
+
+  return Object.freeze(schema);
+}
+
+export function validateEnvironment(
+  environment = process.env,
+  options = {},
+) {
+  const errors = [];
+
+  if (!isPlainObject(environment)) {
+    return {
+      valid: false,
+      errors: [
+        {
+          path: "$",
+          message: "Environment configuration must be an object.",
+        },
+      ],
+    };
+  }
+
+  let schema;
+
+  try {
+    schema = options.schema ?? loadEnvironmentSchema(
+      options.schemaPath ?? DEFAULT_SCHEMA_PATH,
+    );
+  } catch (error) {
+    return {
+      valid: false,
+      errors: [
+        {
+          path: "$schema",
+          message: error.message,
+        },
+      ],
+    };
+  }
+
+  for (const [name, rules] of Object.entries(schema.properties)) {
+    if (!Object.hasOwn(environment, name)) {
+      if (
+        Array.isArray(schema.required) &&
+        schema.required.includes(name)
+      ) {
+        addError(
+          errors,
+          `$.${name}`,
+          "Required environment variable is missing.",
+        );
       }
 
       continue;
     }
 
-    if (value !== undefined && value !== "") {
-      if (rule.type === "integer") {
-        values[name] = Number(value);
-      } else if (rule.type === "boolean") {
-        values[name] = parseBoolean(value);
-      } else {
-        values[name] = value;
-      }
-    } else if (rule.default !== undefined) {
-      values[name] = rule.default;
-    }
+    validateProperty(
+      name,
+      environment[name],
+      rules,
+      errors,
+    );
   }
 
-  if (production) {
-    if (environment.SESSION_COOKIE_SECURE !== "true") {
-      warnings.push(
-        "SESSION_COOKIE_SECURE should be true in production."
-      );
-    }
-
-    if (environment.CORS_ORIGINS === "*") {
-      errors.push({
-        variable: "CORS_ORIGINS",
-        message: "Wildcard origins are not allowed in production.",
-      });
-    }
-  }
-
-  const result = {
-    valid: errors.length === 0,
-    environment: environment.NODE_ENV || "development",
-    errors,
-    warnings,
-    values,
-  };
-
-  if (options.throwOnError && errors.length > 0) {
-    const error = new Error(
-      `Environment validation failed with ${errors.length} error(s).`
+  if (schema.additionalProperties === false) {
+    const allowed = new Set(
+      Object.keys(schema.properties),
     );
 
-    error.validation = result;
-    throw error;
+    for (const name of Object.keys(environment)) {
+      if (!allowed.has(name)) {
+        addError(
+          errors,
+          `$.${name}`,
+          "Unknown environment variable.",
+        );
+      }
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    checkedVariables: Object.keys(environment).length,
+    schema: schema.$id ?? "MedOrbits environment schema",
+  };
+}
+
+export function assertValidEnvironment(
+  environment = process.env,
+  options = {},
+) {
+  const result = validateEnvironment(
+    environment,
+    options,
+  );
+
+  if (!result.valid) {
+    throw new EnvironmentValidationError(
+      result.errors,
+    );
   }
 
   return result;
 }
 
-function assertEnvironment(environment = process.env) {
-  const result = validateEnvironment(environment);
-
-  if (!result.valid) {
-    const details = result.errors
-      .map((item) => `${item.variable}: ${item.message}`)
-      .join("\n");
-
-    throw new Error(
-      `MedOrbits environment validation failed:\n${details}`
-    );
-  }
-
-  return result.values;
+export function validateCurrentEnvironment(
+  options = {},
+) {
+  return validateEnvironment(
+    process.env,
+    options,
+  );
 }
 
-module.exports = {
-  VERSION: "1.0.0",
-  VARIABLE_SCHEMA,
+export default Object.freeze({
+  loadEnvironmentSchema,
   validateEnvironment,
-  assertEnvironment,
-};
+  validateCurrentEnvironment,
+  assertValidEnvironment,
+  EnvironmentValidationError,
+});

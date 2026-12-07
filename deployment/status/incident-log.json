@@ -1,0 +1,61 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "MedOrbits",
+  "schemaVersion": "1.0.0",
+  "environment": "unknown",
+  "updatedAt": null,
+  "summary": {
+    "totalIncidents": 0,
+    "openIncidents": 0,
+    "investigatingIncidents": 0,
+    "resolvedIncidents": 0,
+    "criticalIncidents": 0,
+    "highIncidents": 0,
+    "mediumIncidents": 0,
+    "lowIncidents": 0
+  },
+  "incidentPolicy": {
+    "severityLevels": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "statuses": [
+      "open",
+      "investigating",
+      "mitigated",
+      "resolved",
+      "closed"
+    ],
+    "requireResolutionForClosure": true,
+    "requireTimestamp": true,
+    "requireIncidentId": true,
+    "neverStoreSecrets": true
+  },
+  "incidents": [],
+  "lastIncident": {
+    "id": null,
+    "severity": null,
+    "status": null,
+    "createdAt": null,
+    "resolvedAt": null
+  },
+  "audit": {
+    "enabled": true,
+    "recordStatusChanges": true,
+    "recordRecoveryActions": true,
+    "recordDeploymentReferences": true,
+    "retentionDays": 365
+  },
+  "instructions": [
+    "Create a new incident entry whenever a production issue requires investigation or recovery.",
+    "Use unique incident IDs, for example MED-INC-2026-0001.",
+    "Record timestamps in ISO 8601 UTC format.",
+    "Update the summary counts whenever incidents are added or their statuses change.",
+    "Document investigation findings, mitigation steps, root cause, and resolution.",
+    "Do not record passwords, API keys, access tokens, database credentials, or personal student information.",
+    "Keep resolved incidents for audit and operational review."
+  ]
+}

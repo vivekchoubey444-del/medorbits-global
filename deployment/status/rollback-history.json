@@ -1,0 +1,39 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "MedOrbits",
+  "schemaVersion": "1.0.0",
+  "updatedAt": null,
+  "latestRollback": null,
+  "summary": {
+    "totalRollbacks": 0,
+    "successfulRollbacks": 0,
+    "failedRollbacks": 0,
+    "inProgressRollbacks": 0,
+    "databaseRestorations": 0,
+    "verifiedRollbacks": 0
+  },
+  "rollbackPolicy": {
+    "requireUniqueRollbackId": true,
+    "requireSourceRelease": true,
+    "requireTargetRelease": true,
+    "requireRollbackReason": true,
+    "requireTimestamp": true,
+    "requirePostRollbackHealthCheck": true,
+    "requireDatabaseRecoveryVerification": true,
+    "preserveRollbackHistory": true,
+    "neverStoreSecrets": true
+  },
+  "rollbacks": [],
+  "instructions": [
+    "Create a record only when an actual rollback operation is initiated.",
+    "Use unique IDs, for example MED-RBK-2026-0001.",
+    "Record timestamps in ISO 8601 UTC format.",
+    "Identify the release being rolled back and the target release using actual release IDs.",
+    "Document the rollback reason, operator, recovery steps, and verification results.",
+    "Record database restoration separately from application rollback.",
+    "Never claim database recovery unless restoration has been completed and verified.",
+    "Do not delete failed or incomplete rollback records.",
+    "Never store passwords, API keys, access tokens, database credentials, or personal student information."
+  ]
+}

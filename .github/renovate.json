@@ -1,13 +1,14 @@
 
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "MedOrbits dependency automation and software supply-chain maintenance",
+  "description": "MedOrbits enterprise dependency management, security updates, and software supply-chain automation",
 
   "extends": [
     "config:recommended",
     ":dependencyDashboard",
     ":semanticCommits",
-    ":separateMajorReleases"
+    ":separateMajorReleases",
+    "helpers:pinGitHubActionDigests"
   ],
 
   "timezone": "Asia/Kolkata",
@@ -17,38 +18,56 @@
   ],
   "updateNotScheduled": false,
 
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "MedOrbits | Dependency and Security Dashboard",
+  "dependencyDashboardHeader": "Centralized review of dependency updates, security fixes, major upgrades, and lockfile maintenance.",
+
+  "configMigration": true,
+  "requireConfig": "required",
+  "onboarding": true,
+
   "prHourlyLimit": 2,
-  "prConcurrentLimit": 8,
-  "branchConcurrentLimit": 10,
+  "prConcurrentLimit": 6,
+  "branchConcurrentLimit": 8,
 
   "rangeStrategy": "bump",
   "rebaseWhen": "conflicted",
 
   "labels": [
     "dependencies",
-    "automated"
+    "automated",
+    "review-required"
   ],
 
   "assigneesFromCodeOwners": true,
 
+  "semanticCommits": "enabled",
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
   "commitMessageAction": "update",
   "commitMessageTopic": "{{depName}}",
+  "commitMessageExtra": "to {{newVersion}}",
 
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "MedOrbits Dependency Dashboard",
+  "commitBodyTable": true,
+  "prCreation": "immediate",
+  "draftPR": false,
 
   "automerge": false,
   "platformAutomerge": false,
+
+  "major": {
+    "dependencyDashboardApproval": true
+  },
 
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": [
       "security",
       "dependencies",
+      "vulnerability",
       "review-required"
     ],
+    "assigneesFromCodeOwners": true,
     "automerge": false,
     "vulnerabilityFixStrategy": "lowest",
     "prConcurrentLimit": 5,
@@ -60,10 +79,11 @@
     "schedule": [
       "before 5am on monday"
     ],
-    "recreateWhen": "auto",
+    "recreateWhen": "always",
     "labels": [
       "dependencies",
       "lockfile",
+      "maintenance",
       "review-required"
     ],
     "commitMessageAction": "refresh",
@@ -76,9 +96,6 @@
       "description": "Group npm production dependency minor and patch updates",
       "matchManagers": [
         "npm"
-      ],
-      "matchFileNames": [
-        "**/package.json"
       ],
       "matchDepTypes": [
         "dependencies"
@@ -99,9 +116,6 @@
       "matchManagers": [
         "npm"
       ],
-      "matchFileNames": [
-        "**/package.json"
-      ],
       "matchDepTypes": [
         "devDependencies"
       ],
@@ -117,47 +131,110 @@
       "automerge": false
     },
     {
-      "description": "Group GitHub Actions minor, patch and digest updates",
+      "description": "Require dashboard approval for npm major upgrades",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "addLabels": [
+        "breaking-change",
+        "review-required"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Group GitHub Actions minor and patch updates",
       "matchManagers": [
         "github-actions"
       ],
       "matchUpdateTypes": [
         "minor",
-        "patch",
-        "digest",
-        "pinDigest"
+        "patch"
       ],
       "groupName": "MedOrbits GitHub Actions",
       "addLabels": [
         "github-actions",
-        "ci"
+        "ci",
+        "review-required"
       ],
       "automerge": false
     },
     {
-      "description": "Group Docker image and digest updates",
+      "description": "Review GitHub Actions digest updates separately",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest"
+      ],
+      "addLabels": [
+        "github-actions",
+        "supply-chain",
+        "review-required"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Pin Docker image digests for reproducible builds",
+      "matchManagers": [
+        "dockerfile",
+        "docker-compose"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "pinDigests": true,
+      "addLabels": [
+        "docker",
+        "supply-chain"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Group Docker image minor and patch updates",
       "matchManagers": [
         "dockerfile",
         "docker-compose"
       ],
       "matchUpdateTypes": [
         "minor",
-        "patch",
-        "digest",
-        "pinDigest"
+        "patch"
       ],
       "groupName": "MedOrbits Docker dependencies",
       "addLabels": [
         "docker",
-        "infrastructure"
+        "infrastructure",
+        "review-required"
       ],
       "automerge": false
     },
     {
-      "description": "Keep major dependency upgrades separate for manual review",
+      "description": "Require manual review for Docker major upgrades",
+      "matchManagers": [
+        "dockerfile",
+        "docker-compose"
+      ],
       "matchUpdateTypes": [
         "major"
       ],
+      "dependencyDashboardApproval": true,
+      "addLabels": [
+        "docker",
+        "breaking-change",
+        "review-required"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Require manual review for all major dependency updates",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
       "addLabels": [
         "breaking-change",
         "review-required"
@@ -170,10 +247,22 @@
         "lockFileMaintenance"
       ],
       "addLabels": [
-        "dependencies",
         "lockfile",
+        "maintenance",
         "review-required"
       ],
+      "automerge": false
+    },
+    {
+      "description": "Require manual review for dependency replacements",
+      "matchUpdateTypes": [
+        "replacement"
+      ],
+      "addLabels": [
+        "replacement",
+        "review-required"
+      ],
+      "dependencyDashboardApproval": true,
       "automerge": false
     }
   ]

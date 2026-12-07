@@ -1,14 +1,80 @@
-FROM node:22-bookworm-slim AS runtime
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 NODE_OPTIONS=--enable-source-maps
+
+# ============================================================
+# MEDORBITS - PRODUCTION WEB DOCKERFILE
+# File: deployment/Dockerfile
+# Version: 1.0.0
+#
+# Build context: Repository root
+# Runtime: Node.js 22
+# Application: Main MedOrbits web application
+# ============================================================
+
+FROM node:22-bookworm-slim
+
+# ------------------------------------------------------------
+# Runtime metadata
+# ------------------------------------------------------------
+
+LABEL maintainer="MedOrbits"
+LABEL application="MedOrbits"
+LABEL component="web"
+LABEL version="1.0.0"
+
+# ------------------------------------------------------------
+# Runtime environment
+# ------------------------------------------------------------
+
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOST=0.0.0.0
+
 WORKDIR /app
-COPY package.json ./
-RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund
-COPY . .
-RUN mkdir -p /app/storage/private /app/storage/temporary /app/storage/logs \
- && chown -R node:node /app \
- && chmod 750 /app/storage /app/storage/private
+
+# ------------------------------------------------------------
+# Install production dependencies
+# ------------------------------------------------------------
+
+COPY --chown=node:node package.json package-lock.json ./
+
+RUN npm ci \
+    --omit=dev \
+    --no-audit \
+    --no-fund \
+    && npm cache clean --force
+
+# ------------------------------------------------------------
+# Copy application source
+# ------------------------------------------------------------
+
+COPY --chown=node:node . .
+
+# ------------------------------------------------------------
+# Install container entrypoint
+# ------------------------------------------------------------
+
+COPY --chown=node:node deployment/entrypoint.sh \
+    /app/deployment/entrypoint.sh
+
+RUN chmod 755 /app/deployment/entrypoint.sh
+
+# ------------------------------------------------------------
+# Security
+# ------------------------------------------------------------
+
 USER node
+
+# ------------------------------------------------------------
+# Network
+# ------------------------------------------------------------
+
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
- CMD node -e "const h=require('node:http');const r=h.get('http://127.0.0.1:'+ (process.env.PORT||3000) +'/health',x=>{x.resume();process.exit(x.statusCode===200?0:1)});r.on('error',()=>process.exit(1))"
-CMD ["node","server.js"]
+
+# ------------------------------------------------------------
+# Container startup
+# ------------------------------------------------------------
+
+ENTRYPOINT ["/app/deployment/entrypoint.sh"]
+
+# Empty CMD allows entrypoint.sh to perform its default
+# Node.js runtime validation and launch server.js.
+CMD []

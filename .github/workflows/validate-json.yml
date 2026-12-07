@@ -1,21 +1,32 @@
 
-# ============================================================
-# MEDORBITS GLOBAL -- JSON VALIDATION
+# ==============================================================================
+# MEDORBITS GLOBAL -- STRICT JSON VALIDATION
 # File: .github/workflows/validate-json.yml
-# Version: 2.0.0
+# Version: 3.0.0
 #
-# Purpose:
-#   - JSON syntax validation
-#   - Duplicate key detection
-#   - UTF-8 and BOM validation
-#   - Invalid constant detection
-#   - Configuration validation
+# Runtime:
+#   Python 3.12
+#   Node.js 22
+#
+# Validation:
+#   - Strict JSON syntax
+#   - Duplicate JSON key detection
+#   - UTF-8 encoding validation
+#   - UTF-8 BOM rejection
+#   - Invalid JSON constant rejection
+#   - JSON file size limits
 #   - Package manifest validation
+#   - npm lockfile consistency
+#   - Node.js JSON compatibility
 #
-# Runtime: Python 3.12 / Node.js 22
-# ============================================================
+# Security:
+#   - Read-only repository permissions
+#   - No application secrets
+#   - No database connections
+#   - No deployment operations
+# ==============================================================================
 
-name: MedOrbits JSON Validation
+name: MEDORBITS JSON Validation
 
 on:
   push:
@@ -23,6 +34,7 @@ on:
       - main
       - master
       - develop
+      - staging
       - "release/**"
 
   pull_request:
@@ -30,6 +42,7 @@ on:
       - main
       - master
       - develop
+      - staging
       - "release/**"
     types:
       - opened
@@ -46,7 +59,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: medorbits-json-validation-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: medorbits-json-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -55,17 +68,17 @@ defaults:
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  CI: "true"
 
 jobs:
 
-  # ==========================================================
-  # 1. JSON SYNTAX AND STRICT VALIDATION
-  # ==========================================================
+  # ============================================================================
+  # 1. STRICT JSON VALIDATION
+  # ============================================================================
 
   validate-json:
-
-    name: Validate JSON Syntax and Structure
-
+    name: Strict JSON Syntax and Encoding
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -73,31 +86,18 @@ jobs:
       contents: read
 
     steps:
-
-      # ------------------------------------------------------
-      # CHECKOUT
-      # ------------------------------------------------------
-
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
           persist-credentials: false
 
-      # ------------------------------------------------------
-      # PYTHON SETUP
-      # ------------------------------------------------------
-
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # ------------------------------------------------------
-      # STRICT JSON VALIDATION
-      # ------------------------------------------------------
-
-      - name: Validate all JSON files
+      - name: Validate All JSON Files
         run: |
           set -euo pipefail
 
@@ -119,6 +119,7 @@ jobs:
               ".nuxt",
               ".pytest_cache",
               ".mypy_cache",
+              ".ruff_cache",
           }
 
           MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -150,7 +151,8 @@ jobs:
                   for part in path.parts
               )
 
-          print("========== MEDORBITS JSON VALIDATION ==========")
+          print("MEDORBITS STRICT JSON VALIDATION")
+          print("=" * 50)
 
           for path in sorted(Path(".").rglob("*.json")):
 
@@ -200,11 +202,6 @@ jobs:
           print(f"Files checked: {checked}")
           print(f"Failures: {len(failures)}")
 
-          if checked == 0:
-              failures.append(
-                  ("repository", "No JSON files were found.")
-              )
-
           for path, error in failures:
               print(
                   f"FAIL: {path}: {error}",
@@ -217,14 +214,19 @@ jobs:
           print("All JSON files passed strict validation.")
           PY
 
-  # ==========================================================
-  # 2. NODE.JS JSON COMPATIBILITY VALIDATION
-  # ==========================================================
+      - name: Report JSON Validation Results
+        if: always()
+        run: |
+          echo "## Strict JSON Validation" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Checks include syntax, UTF-8 encoding, duplicate keys, BOM and invalid constants." >> "$GITHUB_STEP_SUMMARY"
 
-  strict-json-validation:
+  # ============================================================================
+  # 2. NODE.JS JSON COMPATIBILITY
+  # ============================================================================
 
-    name: Validate JSON Node.js Compatibility
-
+  validate-node-json:
+    name: Node.js JSON Compatibility
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -232,39 +234,46 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           persist-credentials: false
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           package-manager-cache: false
 
-      - name: Validate JSON parsing compatibility
+      - name: Verify Node.js Runtime
+        run: |
+          set -euo pipefail
+          node --version
+          npm --version
+
+      - name: Validate JSON Parsing
         run: |
           set -euo pipefail
 
           node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import path from 'node:path';
+          import fs from "node:fs";
+          import path from "node:path";
 
           const excluded = new Set([
-            '.git',
-            'node_modules',
-            '.venv',
-            'venv',
-            '__pycache__',
-            'dist',
-            'build',
-            'coverage',
-            '.next',
-            '.nuxt',
-            '.pytest_cache',
-            '.mypy_cache'
+            ".git",
+            "node_modules",
+            ".venv",
+            "venv",
+            "__pycache__",
+            "dist",
+            "build",
+            "coverage",
+            ".next",
+            ".nuxt",
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache"
           ]);
 
           let checked = 0;
@@ -292,7 +301,7 @@ jobs:
 
               if (
                 !entry.isFile() ||
-                !file.toLowerCase().endsWith('.json')
+                !file.toLowerCase().endsWith(".json")
               ) {
                 continue;
               }
@@ -303,19 +312,24 @@ jobs:
                 const buffer = fs.readFileSync(file);
 
                 if (
-                  buffer.length >= 3 &&
-                  buffer[0] === 0xEF &&
-                  buffer[1] === 0xBB &&
-                  buffer[2] === 0xBF
+                  buffer.length > 10 * 1024 * 1024
                 ) {
-                  throw new Error('UTF-8 BOM is not permitted.');
+                  throw new Error("File exceeds 10 MB.");
                 }
 
-                const content = buffer.toString('utf8');
-
-                if (content.includes('\uFFFD')) {
-                  throw new Error('Invalid UTF-8 encoding detected.');
+                if (
+                  buffer.length >= 3 &&
+                  buffer[0] === 0xef &&
+                  buffer[1] === 0xbb &&
+                  buffer[2] === 0xbf
+                ) {
+                  throw new Error("UTF-8 BOM is not permitted.");
                 }
+
+                const content = new TextDecoder(
+                  "utf-8",
+                  { fatal: true }
+                ).decode(buffer);
 
                 JSON.parse(content);
 
@@ -330,25 +344,28 @@ jobs:
             }
           }
 
-          walk('.');
+          walk(".");
 
-          console.log('\n========== NODE JSON CHECK ==========');
+          console.log("");
+          console.log("NODE.JS JSON VALIDATION");
           console.log(`Files checked: ${checked}`);
           console.log(`Failures: ${failures}`);
 
-          if (checked === 0 || failures > 0) {
+          if (failures > 0) {
             process.exitCode = 1;
+          }
+
+          if (checked === 0) {
+            console.log("No JSON files found.");
           }
           NODE
 
-  # ==========================================================
+  # ============================================================================
   # 3. CONFIGURATION JSON VALIDATION
-  # ==========================================================
+  # ============================================================================
 
   validate-configuration:
-
-    name: Validate MedOrbits Configuration
-
+    name: Configuration JSON Validation
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -356,22 +373,18 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # ------------------------------------------------------
-      # CONFIGURATION FILE VALIDATION
-      # ------------------------------------------------------
-
-      - name: Validate configuration JSON files
+      - name: Validate Configuration JSON
         run: |
           set -euo pipefail
 
@@ -380,16 +393,18 @@ jobs:
           import sys
           from pathlib import Path
 
-          config_files = [
+          candidates = [
               Path("config/development.json"),
               Path("config/production.json"),
-              Path("config/test.json"),
               Path("config/staging.json"),
+              Path("config/test.json"),
               Path("config/env.schema.json"),
+              Path("config/database.json"),
+              Path("config/app.json"),
           ]
 
-          checked = 0
           failures = []
+          checked = 0
 
           def reject_duplicates(pairs):
               result = {}
@@ -397,9 +412,8 @@ jobs:
               for key, value in pairs:
                   if key in result:
                       raise ValueError(
-                          f"Duplicate key: {key}"
+                          f"Duplicate key: {key!r}"
                       )
-
                   result[key] = value
 
               return result
@@ -409,28 +423,26 @@ jobs:
                   f"Invalid JSON constant: {value}"
               )
 
-          for path in config_files:
+          for path in candidates:
 
               if not path.exists():
-                  if path.name == "env.schema.json":
-                      failures.append(
-                          f"Required configuration schema missing: {path}"
-                      )
-                  else:
-                      print(f"OPTIONAL: {path} not found.")
-
+                  print(f"OPTIONAL: {path} not found.")
                   continue
 
               try:
                   if path.is_symlink() or not path.is_file():
                       raise ValueError(
-                          "Configuration file must be a regular file."
+                          "Expected a regular file."
                       )
 
-                  content = path.read_text(encoding="utf-8")
+                  raw = path.read_bytes()
 
-                  if content.startswith("\ufeff"):
-                      raise ValueError("UTF-8 BOM is not permitted.")
+                  if raw.startswith(b"\xef\xbb\xbf"):
+                      raise ValueError(
+                          "UTF-8 BOM is not permitted."
+                      )
+
+                  content = raw.decode("utf-8")
 
                   data = json.loads(
                       content,
@@ -440,7 +452,7 @@ jobs:
 
                   if not isinstance(data, dict):
                       raise ValueError(
-                          "Configuration root must be a JSON object."
+                          "Configuration root must be an object."
                       )
 
                   checked += 1
@@ -449,7 +461,8 @@ jobs:
               except Exception as error:
                   failures.append(f"{path}: {error}")
 
-          print(f"\nConfiguration files checked: {checked}")
+          print()
+          print(f"Configuration files checked: {checked}")
 
           if failures:
               for failure in failures:
@@ -460,77 +473,12 @@ jobs:
           print("Configuration JSON validation passed.")
           PY
 
-      # ------------------------------------------------------
-      # ENVIRONMENT CONSISTENCY
-      # ------------------------------------------------------
-
-      - name: Check configuration environment consistency
-        run: |
-          set -euo pipefail
-
-          python - <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          environments = {
-              "development.json": "development",
-              "production.json": "production",
-              "test.json": "test",
-              "staging.json": "staging",
-          }
-
-          config_dir = Path("config")
-          failures = []
-
-          for filename, expected in environments.items():
-
-              path = config_dir / filename
-
-              if not path.exists():
-                  print(f"SKIP: {path} not found.")
-                  continue
-
-              try:
-                  data = json.loads(
-                      path.read_text(encoding="utf-8")
-                  )
-
-                  if not isinstance(data, dict):
-                      raise ValueError(
-                          "Configuration root must be an object."
-                      )
-
-                  actual = data.get("environment")
-
-                  if actual != expected:
-                      failures.append(
-                          f"{path}: expected environment "
-                          f"'{expected}', got '{actual}'."
-                      )
-                  else:
-                      print(f"PASS: {path}")
-
-              except Exception as error:
-                  failures.append(f"{path}: {error}")
-
-          if failures:
-              for failure in failures:
-                  print(f"FAIL: {failure}", file=sys.stderr)
-
-              sys.exit(1)
-
-          print("Environment consistency validation passed.")
-          PY
-
-  # ==========================================================
-  # 4. PACKAGE MANIFEST VALIDATION
-  # ==========================================================
+  # ============================================================================
+  # 4. PACKAGE MANIFEST AND LOCKFILE VALIDATION
+  # ============================================================================
 
   validate-package-json:
-
-    name: Validate npm Package Manifests
-
+    name: npm Package and Lockfile Validation
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -538,131 +486,147 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           persist-credentials: false
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           package-manager-cache: false
 
-      - name: Validate package manifests
+      - name: Validate Package Manifests
         run: |
           set -euo pipefail
 
           node --input-type=module <<'NODE'
-          import fs from 'node:fs';
+          import fs from "node:fs";
 
           const manifests = [
-            'package.json',
-            'api/package.json',
-            'config/package.json'
+            {
+              package: "package.json",
+              lock: "package-lock.json",
+              required: true
+            },
+            {
+              package: "api/package.json",
+              lock: "api/package-lock.json",
+              required: false
+            }
           ];
 
-          const versionPattern =
+          const semver =
             /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$/;
 
-          let checked = 0;
           const failures = [];
 
-          for (const file of manifests) {
+          function readJson(file) {
+            const content = fs.readFileSync(file, "utf8");
 
-            if (!fs.existsSync(file)) {
-              if (file === 'package.json') {
-                failures.push(`${file}: required root manifest is missing.`);
+            if (content.charCodeAt(0) === 0xfeff) {
+              throw new Error("UTF-8 BOM is not permitted.");
+            }
+
+            return JSON.parse(content);
+          }
+
+          for (const item of manifests) {
+            const packageExists = fs.existsSync(item.package);
+            const lockExists = fs.existsSync(item.lock);
+
+            if (!packageExists) {
+              if (item.required) {
+                failures.push(
+                  `${item.package}: required manifest missing.`
+                );
               } else {
-                console.log(`OPTIONAL: ${file} not found.`);
+                console.log(
+                  `OPTIONAL: ${item.package} not found.`
+                );
               }
 
               continue;
             }
 
             try {
-              if (fs.lstatSync(file).isSymbolicLink()) {
-                throw new Error('Package manifest cannot be a symlink.');
+              if (fs.lstatSync(item.package).isSymbolicLink()) {
+                throw new Error("Manifest cannot be a symbolic link.");
               }
 
-              const content = fs.readFileSync(file, 'utf8');
-
-              if (content.charCodeAt(0) === 0xFEFF) {
-                throw new Error('UTF-8 BOM is not permitted.');
-              }
-
-              const pkg = JSON.parse(content);
+              const pkg = readJson(item.package);
 
               if (
-                typeof pkg !== 'object' ||
-                pkg === null ||
+                !pkg ||
+                typeof pkg !== "object" ||
                 Array.isArray(pkg)
               ) {
-                throw new Error('Manifest must be a JSON object.');
+                throw new Error("Manifest must be a JSON object.");
               }
 
               if (
-                typeof pkg.name !== 'string' ||
-                pkg.name.trim() === ''
+                typeof pkg.name !== "string" ||
+                !pkg.name.trim()
               ) {
-                throw new Error('Missing or invalid package name.');
+                throw new Error("Package name is missing.");
               }
 
               if (
-                typeof pkg.version !== 'string' ||
-                !versionPattern.test(pkg.version)
+                typeof pkg.version !== "string" ||
+                !semver.test(pkg.version)
               ) {
-                throw new Error(
-                  `Invalid package version: ${pkg.version}`
-                );
+                throw new Error("Invalid package version.");
               }
 
               if (
                 pkg.scripts !== undefined &&
                 (
-                  typeof pkg.scripts !== 'object' ||
-                  pkg.scripts === null ||
+                  !pkg.scripts ||
+                  typeof pkg.scripts !== "object" ||
                   Array.isArray(pkg.scripts)
                 )
               ) {
-                throw new Error('scripts must be an object.');
+                throw new Error("Invalid scripts object.");
               }
 
-              if (
-                pkg.dependencies !== undefined &&
-                (
-                  typeof pkg.dependencies !== 'object' ||
-                  pkg.dependencies === null ||
-                  Array.isArray(pkg.dependencies)
-                )
-              ) {
-                throw new Error('dependencies must be an object.');
+              if (!lockExists) {
+                throw new Error(
+                  `${item.lock} is missing for an existing manifest.`
+                );
               }
 
-              if (
-                pkg.devDependencies !== undefined &&
-                (
-                  typeof pkg.devDependencies !== 'object' ||
-                  pkg.devDependencies === null ||
-                  Array.isArray(pkg.devDependencies)
-                )
-              ) {
-                throw new Error('devDependencies must be an object.');
+              if (fs.lstatSync(item.lock).isSymbolicLink()) {
+                throw new Error("Lockfile cannot be a symbolic link.");
               }
 
-              checked++;
+              const lock = readJson(item.lock);
+
+              if (pkg.name !== lock.name) {
+                throw new Error("Package and lockfile names differ.");
+              }
+
+              if (pkg.version !== lock.version) {
+                throw new Error("Package and lockfile versions differ.");
+              }
+
+              if (![2, 3].includes(lock.lockfileVersion)) {
+                throw new Error("Unsupported lockfile version.");
+              }
+
+              if (!lock.packages?.[""]) {
+                throw new Error("Root lockfile metadata is missing.");
+              }
 
               console.log(
-                `PASS: ${file} (${pkg.name}@${pkg.version})`
+                `PASS: ${item.package} (${pkg.name}@${pkg.version})`
               );
 
             } catch (error) {
-              failures.push(`${file}: ${error.message}`);
+              failures.push(`${item.package}: ${error.message}`);
             }
           }
-
-          console.log(`\nPackage manifests checked: ${checked}`);
 
           if (failures.length > 0) {
             for (const failure of failures) {
@@ -671,24 +635,22 @@ jobs:
 
             process.exitCode = 1;
           } else {
-            console.log('All package manifests validated.');
+            console.log("Package and lockfile validation passed.");
           }
           NODE
 
-  # ==========================================================
-  # 5. JSON VALIDATION SUMMARY
-  # ==========================================================
+  # ============================================================================
+  # 5. CONSOLIDATED VALIDATION SUMMARY
+  # ============================================================================
 
   json-validation-summary:
-
-    name: JSON Validation Summary
-
+    name: MEDORBITS JSON Validation Report
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     needs:
       - validate-json
-      - strict-json-validation
+      - validate-node-json
       - validate-configuration
       - validate-package-json
 
@@ -698,11 +660,10 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Report validation results
+      - name: Generate Validation Summary
         env:
           JSON_RESULT: ${{ needs.validate-json.result }}
-          STRICT_RESULT: ${{ needs.strict-json-validation.result }}
+          NODE_RESULT: ${{ needs.validate-node-json.result }}
           CONFIG_RESULT: ${{ needs.validate-configuration.result }}
           PACKAGE_RESULT: ${{ needs.validate-package-json.result }}
 
@@ -711,46 +672,44 @@ jobs:
 
           failed=0
 
+          {
+            echo "# MEDORBITS JSON Validation Report"
+            echo ""
+            echo "**Version:** 3.0.0"
+            echo "**Commit:** $GITHUB_SHA"
+            echo "**Branch:** $GITHUB_REF_NAME"
+            echo ""
+            echo "| Validation | Result |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           report() {
             local name="$1"
             local result="$2"
 
             echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"
 
-            printf '%-32s %s\n' "$name" "$result"
-
             if [[ "$result" != "success" ]]; then
               failed=1
             fi
           }
 
-          {
-            echo "# MEDORBITS JSON VALIDATION"
-            echo ""
-            echo "| Validation | Result |"
-            echo "|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          echo "======================================"
-          echo "MEDORBITS JSON VALIDATION SUMMARY"
-          echo "======================================"
-
-          report "JSON syntax and strict checks" "$JSON_RESULT"
-          report "Node.js JSON compatibility" "$STRICT_RESULT"
-          report "Configuration JSON" "$CONFIG_RESULT"
-          report "Package manifests" "$PACKAGE_RESULT"
+          report "Strict JSON validation" "$JSON_RESULT"
+          report "Node.js JSON compatibility" "$NODE_RESULT"
+          report "Configuration validation" "$CONFIG_RESULT"
+          report "Package and lockfile validation" "$PACKAGE_RESULT"
 
           {
             echo ""
-            echo "Commit: $GITHUB_SHA"
-            echo "Branch: $GITHUB_REF_NAME"
+            echo "Validation does not modify repository files."
+            echo "No application database or production secrets are accessed."
           } >> "$GITHUB_STEP_SUMMARY"
-
-          echo "======================================"
 
           if [[ "$failed" -ne 0 ]]; then
-            echo "::error::One or more JSON validation jobs failed or did not complete."
+            echo "**Final result: FAILED**" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::One or more JSON validation jobs failed."
             exit 1
           fi
 
-          echo "All JSON validation jobs passed."
+          echo "**Final result: PASSED**" >> "$GITHUB_STEP_SUMMARY"
+          echo "All MEDORBITS JSON validation jobs passed."

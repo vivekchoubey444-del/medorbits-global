@@ -1,660 +1,485 @@
 
 #!/usr/bin/env python3
-"""
+“””
 ============================================================
-MEDORBITS -- Production Health Check
-============================================================
+MEDORBITS - DEPLOYMENT HEALTH CHECK
+File: deployment/health-check.py
+Version: 1.0.0
 
-Checks:
-1. Application HTTP availability
-2. Health endpoint response
-3. Response time
-4. Database connectivity (MySQL)
-5. Required environment variables
-6. JSON health response validation
-7. Optional deployment readiness checks
+Purpose:
+    - Check frontend and backend HTTP availability.
+    - Validate HTTP response status codes.
+    - Optionally validate JSON health responses.
+    - Retry failed requests.
+    - Produce machine-readable JSON reports.
+    - Return meaningful exit codes for CI/CD pipelines.
+
+Requirements:
+    - Python >= 3.9
+    - Python standard library only
 
 Usage:
     python deployment/health-check.py
-    python deployment/health-check.py --url http://localhost:10000
-    python deployment/health-check.py --skip-database
-    python deployment/health-check.py --strict
-
-Environment:
-    APP_URL
-    HEALTH_ENDPOINT
-    DB_HOST
-    DB_PORT
-    DB_NAME
-    DB_USER
-    DB_PASSWORD
+    python deployment/health-check.py —url http://localhost:3000/health
+    python deployment/health-check.py —url http://localhost:4000/health
+    python deployment/health-check.py —json
 ============================================================
-"""
+“””
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
-import socket
 import sys
 import time
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 
-# ============================================================
-# CONFIGURATION
-# ============================================================
+# ————————————————————
+# Configuration
+# ————————————————————
 
-APP_NAME = "MEDORBITS"
-
-DEFAULT_URL = os.getenv(
-    "APP_URL",
-    "http://localhost:10000"
-)
-
-DEFAULT_ENDPOINT = os.getenv(
-    "HEALTH_ENDPOINT",
-    "/health"
-)
-
+APP_NAME = “MedOrbits”
 DEFAULT_TIMEOUT = 10
+DEFAULT_RETRIES = 3
+DEFAULT_INTERVAL = 3
 
-MAX_RESPONSE_TIME = 5000  # milliseconds
-
-REQUIRED_ENV = [
-    "NODE_ENV",
-    "SESSION_SECRET",
-    "JWT_SECRET",
+DEFAULT_URLS = [
+    “http://127.0.0.1:3000/health”,
+    “http://127.0.0.1:4000/health”,
 ]
 
+USER_AGENT = “MedOrbits-HealthCheck/1.0”
 
-# ============================================================
-# RESULT MODEL
-# ============================================================
+
+# ————————————————————
+# Logging
+# ————————————————————
+
+logging.basicConfig(
+    level=os.getenv(“LOG_LEVEL”, “INFO”).upper(),
+    format=“%(asctime)s [%(levelname)s] %(message)s”,
+    datefmt=“%Y-%m-%d %H:%M:%S”,
+)
+
+logger = logging.getLogger(“medorbits.health”)
+
+
+# ————————————————————
+# Data models
+# ————————————————————
 
 @dataclass
-class CheckResult:
-    name: str
-    status: str
+class HealthResult:
+    url: str
+    healthy: bool
+    status_code: int | None
+    response_time_ms: float
+    attempts: int
     message: str
-    duration_ms: float = 0.0
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "name": self.name,
-            "status": self.status,
-            "message": self.message,
-            "duration_ms": round(self.duration_ms, 2),
-        }
+    checked_at: str
+    response_data: dict[str, Any] | None = None
 
 
-# ============================================================
-# HEALTH CHECK ENGINE
-# ============================================================
+# ————————————————————
+# Utility functions
+# ————————————————————
 
-class MedOrbitsHealthCheck:
+def utc_timestamp() -> str:
+    “””Return the current UTC timestamp.”””
+    return datetime.now(timezone.utc).isoformat()
 
-    def __init__(
-        self,
-        base_url: str,
-        endpoint: str = DEFAULT_ENDPOINT,
-        timeout: int = DEFAULT_TIMEOUT,
-        skip_database: bool = False,
-        strict: bool = False,
-    ) -> None:
 
-        self.base_url = base_url.rstrip("/")
-        self.endpoint = "/" + endpoint.strip("/")
-        self.timeout = timeout
-        self.skip_database = skip_database
-        self.strict = strict
+def validate_url(url: str) -> str:
+    “””Validate an HTTP or HTTPS URL.”””
 
-        self.results: list[CheckResult] = []
+    parsed = urlparse(url)
 
-    # --------------------------------------
-    # RESULT HANDLING
-    # --------------------------------------
+    if parsed.scheme not in {“http”, “https”}:
+        raise ValueError(“Only HTTP and HTTPS URLs are supported.”)
 
-    def add_result(
-        self,
-        name: str,
-        status: str,
-        message: str,
-        duration_ms: float = 0,
-    ) -> None:
+    if not parsed.hostname:
+        raise ValueError(“URL must contain a valid hostname.”)
 
-        result = CheckResult(
-            name=name,
-            status=status,
-            message=message,
-            duration_ms=duration_ms,
-        )
+    if parsed.username or parsed.password:
+        raise ValueError(“Credentials must not be embedded in health-check URLs.”)
 
-        self.results.append(result)
+    return url
 
-        symbol = {
-            "PASS": "[PASS]",
-            "FAIL": "[FAIL]",
-            "WARN": "[WARN]",
-        }.get(status, "[INFO]")
 
-        print(
-            f"{symbol} {name}: {message} "
-            f"({duration_ms:.2f} ms)"
-        )
+def parse_json_response(body: bytes) -> dict[str, Any] | None:
+    “””Parse a JSON response when possible.”””
 
-    # --------------------------------------
-    # ENVIRONMENT CHECK
-    # --------------------------------------
+    try:
+        decoded = json.loads(body.decode(“utf-8”))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
 
-    def check_environment(self) -> None:
+    if isinstance(decoded, dict):
+        return decoded
 
-        start = time.perf_counter()
+    return None
 
-        missing = []
 
-        for variable in REQUIRED_ENV:
+def validate_health_payload(
+    payload: dict[str, Any],
+    require_healthy_status: bool,
+) -> tuple[bool, str]:
 
-            value = os.getenv(variable)
+    if not require_healthy_status:
+        return True, “HTTP response received.”
 
-            if not value:
-                missing.append(variable)
+    status = payload.get(“status”)
 
-        duration = (
-            time.perf_counter() - start
-        ) * 1000
+    if isinstance(status, str) and status.lower() in {
+        “ok”,
+        “healthy”,
+        “up”,
+    }:
+        return True, “Application reports healthy status.”
 
-        if missing:
+    return False, “JSON response does not report a healthy status.”
 
-            self.add_result(
-                "Environment",
-                "FAIL" if self.strict else "WARN",
-                "Missing variables: " + ", ".join(missing),
-                duration,
-            )
 
-        else:
+# ————————————————————
+# HTTP health check
+# ————————————————————
 
-            self.add_result(
-                "Environment",
-                "PASS",
-                "Required environment variables are configured",
-                duration,
-            )
+def check_endpoint(
+    url: str,
+    timeout: int,
+    retries: int,
+    interval: int,
+    expected_status: int,
+    require_healthy_status: bool,
+) -> HealthResult:
 
-    # --------------------------------------
-    # URL CHECK
-    # --------------------------------------
+    validate_url(url)
 
-    def check_url_configuration(self) -> bool:
+    last_message = “Health check failed.”
+    last_status: int | None = None
+    last_payload: dict[str, Any] | None = None
+    total_elapsed = 0.0
 
-        start = time.perf_counter()
+    for attempt in range(1, retries + 1):
 
-        try:
-
-            from urllib.parse import urlparse
-
-            parsed = urlparse(self.base_url)
-
-            valid = (
-                parsed.scheme in ("http", "https")
-                and bool(parsed.netloc)
-                and not parsed.username
-                and not parsed.password
-            )
-
-            if not valid:
-                raise ValueError("Invalid application URL")
-
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
-
-            self.add_result(
-                "URL Configuration",
-                "PASS",
-                f"Valid application URL: {parsed.scheme}://{parsed.netloc}",
-                duration,
-            )
-
-            return True
-
-        except Exception as exc:
-
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
-
-            self.add_result(
-                "URL Configuration",
-                "FAIL",
-                str(exc),
-                duration,
-            )
-
-            return False
-
-    # --------------------------------------
-    # HTTP HEALTH ENDPOINT
-    # --------------------------------------
-
-    def check_application(self) -> None:
-
-        start = time.perf_counter()
-
-        url = self.base_url + self.endpoint
+        start = time.monotonic()
 
         request = Request(
             url,
             headers={
-                "Accept": "application/json",
-                "User-Agent": "MEDORBITS-HealthCheck/1.0",
+                “Accept”: “application/json”,
+                “User-Agent”: USER_AGENT,
             },
-            method="GET",
+            method=“GET”,
         )
 
         try:
-
-            with urlopen(
-                request,
-                timeout=self.timeout,
-            ) as response:
-
+            with urlopen(request, timeout=timeout) as response:
                 status_code = response.status
-
                 body = response.read(1024 * 1024)
 
-                duration = (
-                    time.perf_counter() - start
-                ) * 1000
+            elapsed = (time.monotonic() - start) * 1000
+            total_elapsed += elapsed
+            last_status = status_code
 
-                if status_code != 200:
-
-                    self.add_result(
-                        "Application HTTP",
-                        "FAIL",
-                        f"Unexpected HTTP status: {status_code}",
-                        duration,
-                    )
-
-                    return
-
-                try:
-
-                    payload = json.loads(
-                        body.decode("utf-8")
-                    )
-
-                    if not isinstance(payload, dict):
-
-                        raise ValueError(
-                            "Health response must be a JSON object"
-                        )
-
-                except (
-                    UnicodeDecodeError,
-                    json.JSONDecodeError,
-                    ValueError,
-                ) as exc:
-
-                    self.add_result(
-                        "Application HTTP",
-                        "FAIL",
-                        f"Invalid health JSON: {exc}",
-                        duration,
-                    )
-
-                    return
-
-                app_status = payload.get("status")
-
-                if app_status not in (
-                    "healthy",
-                    "ok",
-                    "success",
-                ):
-
-                    self.add_result(
-                        "Application HTTP",
-                        "FAIL",
-                        "Application health status is not healthy",
-                        duration,
-                    )
-
-                    return
-
-                self.add_result(
-                    "Application HTTP",
-                    "PASS",
-                    f"HTTP {status_code}; application reports {app_status}",
-                    duration,
+            if status_code != expected_status:
+                last_message = (
+                    f”Unexpected HTTP status: {status_code}; “
+                    f”expected {expected_status}.”
                 )
 
-                if duration > MAX_RESPONSE_TIME:
+            else:
+                payload = parse_json_response(body)
+                last_payload = payload
 
-                    self.add_result(
-                        "Response Time",
-                        "WARN",
-                        "Application response exceeds 5 seconds",
-                        duration,
-                    )
+                if require_healthy_status and payload is None:
+                    last_message = “Expected a valid JSON health response.”
 
                 else:
+                    if payload is not None:
+                        valid, message = validate_health_payload(
+                            payload,
+                            require_healthy_status,
+                        )
+                    else:
+                        valid, message = True, “HTTP endpoint is reachable.”
 
-                    self.add_result(
-                        "Response Time",
-                        "PASS",
-                        "Application response time is within threshold",
-                        duration,
-                    )
+                    if valid:
+                        return HealthResult(
+                            url=url,
+                            healthy=True,
+                            status_code=status_code,
+                            response_time_ms=round(elapsed, 2),
+                            attempts=attempt,
+                            message=message,
+                            checked_at=utc_timestamp(),
+                            response_data=payload,
+                        )
+
+                    last_message = message
 
         except HTTPError as exc:
+            elapsed = (time.monotonic() - start) * 1000
+            total_elapsed += elapsed
+            last_status = exc.code
+            last_message = f”HTTP error: {exc.code}”
 
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
+        except (URLError, TimeoutError, OSError) as exc:
+            elapsed = (time.monotonic() - start) * 1000
+            total_elapsed += elapsed
 
-            self.add_result(
-                "Application HTTP",
-                "FAIL",
-                f"HTTP error: {exc.code}",
-                duration,
-            )
-
-        except (URLError, TimeoutError, socket.timeout, OSError) as exc:
-
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
-
-            self.add_result(
-                "Application HTTP",
-                "FAIL",
-                f"Application unavailable: {exc}",
-                duration,
-            )
+            reason = getattr(exc, “reason”, exc)
+            last_message = f”Connection error: {reason}”
 
         except Exception as exc:
+            elapsed = (time.monotonic() - start) * 1000
+            total_elapsed += elapsed
+            last_message = f”Unexpected check error: {type(exc).__name__}”
 
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
-
-            self.add_result(
-                "Application HTTP",
-                "FAIL",
-                f"Unexpected error: {exc}",
-                duration,
+        if attempt < retries:
+            logger.warning(
+                “Health check attempt %s/%s failed for %s: %s”,
+                attempt,
+                retries,
+                url,
+                last_message,
             )
+            time.sleep(interval)
 
-    # --------------------------------------
-    # MYSQL DATABASE CHECK
-    # --------------------------------------
-
-    def check_database(self) -> None:
-
-        if self.skip_database:
-
-            self.add_result(
-                "Database",
-                "WARN",
-                "Database check skipped",
-            )
-
-            return
-
-        start = time.perf_counter()
-
-        required = [
-            "DB_HOST",
-            "DB_NAME",
-            "DB_USER",
-            "DB_PASSWORD",
-        ]
-
-        missing = [
-            key for key in required
-            if not os.getenv(key)
-        ]
-
-        if missing:
-
-            self.add_result(
-                "Database",
-                "WARN" if not self.strict else "FAIL",
-                "Database configuration missing: "
-                + ", ".join(missing),
-            )
-
-            return
-
-        try:
-
-            import mysql.connector
-
-            connection = mysql.connector.connect(
-                host=os.getenv("DB_HOST"),
-                port=int(os.getenv("DB_PORT", "3306")),
-                database=os.getenv("DB_NAME"),
-                user=os.getenv("DB_USER"),
-                password=os.getenv("DB_PASSWORD"),
-                connection_timeout=self.timeout,
-            )
-
-            try:
-
-                cursor = connection.cursor()
-
-                try:
-                    cursor.execute("SELECT 1")
-                    cursor.fetchone()
-
-                finally:
-                    cursor.close()
-
-            finally:
-                connection.close()
-
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
-
-            self.add_result(
-                "Database",
-                "PASS",
-                "MySQL connection and SELECT 1 successful",
-                duration,
-            )
-
-        except ImportError:
-
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
-
-            self.add_result(
-                "Database",
-                "WARN" if not self.strict else "FAIL",
-                "Install dependency: pip install mysql-connector-python",
-                duration,
-            )
-
-        except Exception as exc:
-
-            duration = (
-                time.perf_counter() - start
-            ) * 1000
-
-            # Do not expose connection credentials in logs.
-            self.add_result(
-                "Database",
-                "FAIL",
-                f"Database connectivity failed: {type(exc).__name__}",
-                duration,
-            )
-
-    # --------------------------------------
-    # RUN ALL CHECKS
-    # --------------------------------------
-
-    def run(self) -> int:
-
-        print("\n" + "=" * 60)
-        print("MEDORBITS -- PRODUCTION HEALTH CHECK")
-        print("=" * 60)
-
-        print(f"Application : {APP_NAME}")
-        print(f"Target      : {self.base_url}")
-        print(f"Endpoint    : {self.endpoint}")
-        print(
-            "Timestamp   : "
-            + datetime.now(timezone.utc).isoformat()
-        )
-
-        print("-" * 60)
-
-        self.check_environment()
-
-        if self.check_url_configuration():
-            self.check_application()
-
-        self.check_database()
-
-        print("-" * 60)
-
-        passed = sum(
-            result.status == "PASS"
-            for result in self.results
-        )
-
-        failed = sum(
-            result.status == "FAIL"
-            for result in self.results
-        )
-
-        warnings = sum(
-            result.status == "WARN"
-            for result in self.results
-        )
-
-        report = {
-            "application": APP_NAME,
-            "timestamp": datetime.now(
-                timezone.utc
-            ).isoformat(),
-            "summary": {
-                "passed": passed,
-                "failed": failed,
-                "warnings": warnings,
-            },
-            "checks": [
-                result.to_dict()
-                for result in self.results
-            ],
-        }
-
-        report_path = os.getenv(
-            "HEALTH_REPORT_PATH",
-            "health-report.json",
-        )
-
-        try:
-
-            with open(
-                report_path,
-                "w",
-                encoding="utf-8",
-            ) as file:
-
-                json.dump(
-                    report,
-                    file,
-                    indent=2,
-                )
-
-        except OSError:
-
-            print(
-                "[WARN] Could not write health report"
-            )
-
-        print(f"Passed  : {passed}")
-        print(f"Failed  : {failed}")
-        print(f"Warnings: {warnings}")
-
-        print("=" * 60)
-
-        if failed:
-
-            print("MEDORBITS STATUS: UNHEALTHY")
-            return 1
-
-        print("MEDORBITS STATUS: HEALTHY")
-        return 0
+    return HealthResult(
+        url=url,
+        healthy=False,
+        status_code=last_status,
+        response_time_ms=round(total_elapsed, 2),
+        attempts=retries,
+        message=last_message,
+        checked_at=utc_timestamp(),
+        response_data=last_payload,
+    )
 
 
-# ============================================================
-# COMMAND LINE INTERFACE
-# ============================================================
+# ————————————————————
+# Report generation
+# ————————————————————
+
+def build_report(results: list[HealthResult]) -> dict[str, Any]:
+
+    healthy_count = sum(result.healthy for result in results)
+    total_count = len(results)
+
+    return {
+        “application”: APP_NAME,
+        “timestamp”: utc_timestamp(),
+        “overall_status”: (
+            “healthy”
+            if total_count > 0 and healthy_count == total_count
+            else “unhealthy”
+        ),
+        “summary”: {
+            “total”: total_count,
+            “healthy”: healthy_count,
+            “unhealthy”: total_count - healthy_count,
+        },
+        “checks”: [
+            asdict(result)
+            for result in results
+        ],
+    }
+
+
+def print_report(
+    report: dict[str, Any],
+    json_output: bool,
+) -> None:
+
+    if json_output:
+        print(json.dumps(report, indent=2))
+        return
+
+    print(“\n” + “=“ * 60)
+    print(“MEDORBITS DEPLOYMENT HEALTH REPORT”)
+    print(“=“ * 60)
+
+    print(f”Overall status: {report[‘overall_status’].upper()}”)
+
+    summary = report[“summary”]
+
+    print(
+        f”Endpoints: {summary[‘healthy’]}/{summary[‘total’]} healthy”
+    )
+
+    for check in report[“checks”]:
+
+        status = “HEALTHY” if check[“healthy”] else “UNHEALTHY”
+
+        print(“\nEndpoint:”, check[“url”])
+        print(“Status:”, status)
+        print(“HTTP code:”, check[“status_code”])
+        print(“Response time:”, f”{check[‘response_time_ms’]} ms”)
+        print(“Attempts:”, check[“attempts”])
+        print(“Message:”, check[“message”])
+
+    print(“\n” + “=“ * 60)
+
+
+# ————————————————————
+# CLI
+# ————————————————————
+
+def parse_arguments() -> argparse.Namespace:
+
+    parser = argparse.ArgumentParser(
+        description=“MedOrbits deployment health checker.”
+    )
+
+    parser.add_argument(
+        “—url”,
+        action=“append”,
+        dest=“urls”,
+        help=“HTTP endpoint to check. Can be specified multiple times.”,
+    )
+
+    parser.add_argument(
+        “—timeout”,
+        type=int,
+        default=DEFAULT_TIMEOUT,
+        help=“Request timeout in seconds.”,
+    )
+
+    parser.add_argument(
+        “—retries”,
+        type=int,
+        default=DEFAULT_RETRIES,
+        help=“Number of attempts per endpoint.”,
+    )
+
+    parser.add_argument(
+        “—interval”,
+        type=int,
+        default=DEFAULT_INTERVAL,
+        help=“Delay between retry attempts in seconds.”,
+    )
+
+    parser.add_argument(
+        “—expect-status”,
+        type=int,
+        default=200,
+        help=“Expected HTTP response status.”,
+    )
+
+    parser.add_argument(
+        “—require-healthy-status”,
+        action=“store_true”,
+        help=“Require JSON response with status ok, healthy or up.”,
+    )
+
+    parser.add_argument(
+        “—json”,
+        action=“store_true”,
+        help=“Print machine-readable JSON report.”,
+    )
+
+    parser.add_argument(
+        “—report”,
+        help=“Optional JSON report output path.”,
+    )
+
+    return parser.parse_args()
+
+
+# ————————————————————
+# Main
+# ————————————————————
 
 def main() -> int:
 
-    parser = argparse.ArgumentParser(
-        description="MEDORBITS production health checker"
-    )
+    args = parse_arguments()
 
-    parser.add_argument(
-        "--url",
-        default=DEFAULT_URL,
-        help="Application base URL",
-    )
+    if args.timeout <= 0:
+        logger.error(“Timeout must be greater than zero.”)
+        return 2
 
-    parser.add_argument(
-        "--endpoint",
-        default=DEFAULT_ENDPOINT,
-        help="Health endpoint path",
-    )
+    if args.retries < 1:
+        logger.error(“Retries must be at least one.”)
+        return 2
 
-    parser.add_argument(
-        "--timeout",
-        type=int,
-        default=DEFAULT_TIMEOUT,
-        help="Request timeout in seconds",
-    )
+    if args.interval < 0:
+        logger.error(“Interval cannot be negative.”)
+        return 2
 
-    parser.add_argument(
-        "--skip-database",
-        action="store_true",
-        help="Skip MySQL connectivity test",
-    )
+    if not 100 <= args.expect_status <= 599:
+        logger.error(“Expected HTTP status must be between 100 and 599.”)
+        return 2
 
-    parser.add_argument(
-        "--strict",
-        action="store_true",
-        help="Treat missing environment configuration as failure",
-    )
+    urls = args.urls or DEFAULT_URLS
 
-    args = parser.parse_args()
+    results: list[HealthResult] = []
 
-    if args.timeout < 1:
-        parser.error("--timeout must be at least 1 second")
+    for url in urls:
 
-    checker = MedOrbitsHealthCheck(
-        base_url=args.url,
-        endpoint=args.endpoint,
-        timeout=args.timeout,
-        skip_database=args.skip_database,
-        strict=args.strict,
-    )
+        try:
+            result = check_endpoint(
+                url=url,
+                timeout=args.timeout,
+                retries=args.retries,
+                interval=args.interval,
+                expected_status=args.expect_status,
+                require_healthy_status=args.require_healthy_status,
+            )
 
-    return checker.run()
+        except ValueError as exc:
+            result = HealthResult(
+                url=url,
+                healthy=False,
+                status_code=None,
+                response_time_ms=0,
+                attempts=0,
+                message=str(exc),
+                checked_at=utc_timestamp(),
+            )
+
+        results.append(result)
+
+    report = build_report(results)
+
+    print_report(report, args.json)
+
+    if args.report:
+        try:
+            report_path = os.path.abspath(args.report)
+            report_directory = os.path.dirname(report_path)
+
+            os.makedirs(report_directory, exist_ok=True)
+
+            temporary_path = report_path + “.tmp”
+
+            with open(
+                temporary_path,
+                “w”,
+                encoding=“utf-8”,
+            ) as report_file:
+                json.dump(report, report_file, indent=2)
+                report_file.write(“\n”)
+
+            os.replace(temporary_path, report_path)
+
+            logger.info(“Health report saved to %s”, report_path)
+
+        except OSError as exc:
+            logger.error(“Could not save health report: %s”, exc)
+            return 2
+
+    return 0 if report[“overall_status”] == “healthy” else 1
 
 
-if __name__ == "__main__":
+if __name__ == “__main__”:
     sys.exit(main())

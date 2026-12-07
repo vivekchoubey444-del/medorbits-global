@@ -1,0 +1,286 @@
+
+# ============================================================
+# MEDORBITS - CLOUDFLARE PAGES DEPLOYMENT
+# File: deployment/cloudflare.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   Build and deploy MedOrbits static frontend to Cloudflare
+#   Pages using GitHub Actions and Wrangler.
+#
+# Production:
+#   main branch
+#
+# Preview:
+#   Pull requests targeting main
+#
+# Required GitHub secrets:
+#   CLOUDFLARE_API_TOKEN
+#   CLOUDFLARE_ACCOUNT_ID
+#
+# Required GitHub variable:
+#   CLOUDFLARE_PAGES_PROJECT
+# ============================================================
+
+name: MedOrbits - Cloudflare Pages Deployment
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ----------------------------------------------------------
+  # 1. BUILD AND VALIDATE
+  # ----------------------------------------------------------
+
+  build:
+    name: Build MedOrbits Frontend
+    runs-on: ubuntu-latest
+
+    outputs:
+      output_dir: ${{ steps.build_info.outputs.output_dir }}
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate package scripts
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (!pkg.scripts?.build) {
+            console.error("Missing npm build script.");
+            process.exit(1);
+          }
+
+          console.log("Build script found.");
+          NODE
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Determine build output
+        id: build_info
+        shell: bash
+        run: |
+          if [ -d "dist" ]; then
+            OUTPUT_DIR="dist"
+          elif [ -d "build" ]; then
+            OUTPUT_DIR="build"
+          elif [ -d "public" ]; then
+            OUTPUT_DIR="public"
+          else
+            echo "No supported frontend output directory found."
+            exit 1
+          fi
+
+          if [ ! -f "$OUTPUT_DIR/index.html" ]; then
+            echo "index.html missing from $OUTPUT_DIR"
+            exit 1
+          fi
+
+          echo "output_dir=$OUTPUT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Cloudflare output directory: $OUTPUT_DIR"
+
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-cloudflare-build
+          path: ${{ steps.build_info.outputs.output_dir }}
+          if-no-files-found: error
+          retention-days: 3
+
+
+  # ----------------------------------------------------------
+  # 2. PRODUCTION DEPLOYMENT
+  # ----------------------------------------------------------
+
+  deploy-production:
+    name: Deploy Production to Cloudflare Pages
+
+    needs:
+      - build
+
+    if: >
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    environment:
+      name: production
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-cloudflare-build
+          path: ./cloudflare-output
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+
+        run: |
+          set -eu
+
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Missing CLOUDFLARE_API_TOKEN"
+            exit 1
+          fi
+
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Missing CLOUDFLARE_ACCOUNT_ID"
+            exit 1
+          fi
+
+          if [ -z "$CLOUDFLARE_PAGES_PROJECT" ]; then
+            echo "Missing CLOUDFLARE_PAGES_PROJECT"
+            exit 1
+          fi
+
+          npx --yes wrangler pages deploy ./cloudflare-output \
+            --project-name="$CLOUDFLARE_PAGES_PROJECT" \
+            --branch=main \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="MedOrbits production deployment"
+
+
+  # ----------------------------------------------------------
+  # 3. PULL REQUEST PREVIEW DEPLOYMENT
+  # ----------------------------------------------------------
+
+  deploy-preview:
+    name: Deploy Pull Request Preview
+
+    needs:
+      - build
+
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-cloudflare-build
+          path: ./cloudflare-output
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy preview to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+        run: |
+          set -eu
+
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_PAGES_PROJECT"
+
+          npx --yes wrangler pages deploy ./cloudflare-output \
+            --project-name="$CLOUDFLARE_PAGES_PROJECT" \
+            --branch="pr-$PR_NUMBER" \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="MedOrbits PR #$PR_NUMBER preview"
+
+
+  # ----------------------------------------------------------
+  # 4. DEPLOYMENT SUMMARY
+  # ----------------------------------------------------------
+
+  deployment-summary:
+    name: Deployment Summary
+
+    needs:
+      - build
+      - deploy-production
+      - deploy-preview
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Report deployment result
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          PRODUCTION_RESULT: ${{ needs.deploy-production.result }}
+          PREVIEW_RESULT: ${{ needs.deploy-preview.result }}
+
+        run: |
+          echo "=================================="
+          echo "MEDORBITS CLOUDFLARE DEPLOYMENT"
+          echo "=================================="
+          echo "Build:      $BUILD_RESULT"
+          echo "Production: $PRODUCTION_RESULT"
+          echo "Preview:    $PREVIEW_RESULT"
+          echo "=================================="
+
+          if [ "$BUILD_RESULT" != "success" ]; then
+            exit 1
+          fi
+
+          if [ "$PRODUCTION_RESULT" = "failure" ] ||
+             [ "$PREVIEW_RESULT" = "failure" ]; then
+            exit 1
+          fi

@@ -1,157 +1,79 @@
-
 {
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "MedOrbits: Validate repository",
-      "type": "debugpy",
+      "name": "MedOrbits: Debug Server",
+      "type": "node",
       "request": "launch",
-      "program": "${workspaceFolder}/tools/repository_manager.py",
-      "args": [
-        "validate",
-        "--json-report",
-        "reports/repository-report.json"
-      ],
+      "program": "${workspaceFolder}/server.js",
       "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
+      "runtimeArgs": [
+        "--enable-source-maps"
+      ],
       "envFile": "${workspaceFolder}/.env",
       "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "sourceMaps": true,
+      "resolveSourceMapLocations": [
+        "${workspaceFolder}/**",
+        "!**/node_modules/**"
+      ]
+    },
+    {
+      "name": "MedOrbits: Attach to Node.js",
+      "type": "node",
+      "request": "attach",
+      "address": "127.0.0.1",
+      "port": 9229,
+      "restart": true,
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "name": "MedOrbits: Debug Current Node.js File",
+      "type": "node",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "runtimeArgs": [
+        "--enable-source-maps"
+      ],
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "name": "MedOrbits: Run Python Validator",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/.github/scripts/validate-repository.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
       "justMyCode": true,
-      "stopOnEntry": false,
       "redirectOutput": true
     },
     {
-      "name": "MedOrbits: Inspect repository",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/repository_manager.py",
-      "args": [
-        "inspect"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": true,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Discover HTML pages",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/repository_manager.py",
-      "args": [
-        "pages",
-        "--discover"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": true,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Preview page generation",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/repository_manager.py",
-      "args": [
-        "pages"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": true,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Generate missing pages (APPLY)",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/repository_manager.py",
-      "args": [
-        "pages",
-        "--apply"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": true,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Audit pages",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/repository_manager.py",
-      "args": [
-        "audit-pages"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": true,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Preview asset organization",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/repository_manager.py",
-      "args": [
-        "organize"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": true,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Debug Python tests",
-      "type": "debugpy",
-      "request": "launch",
-      "module": "pytest",
-      "args": [
-        "-q",
-        "python/tests",
-        "tests"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": false,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Debug current Python file",
+      "name": "MedOrbits: Debug Current Python File",
       "type": "debugpy",
       "request": "launch",
       "program": "${file}",
       "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
       "justMyCode": true,
-      "stopOnEntry": false
-    },
-    {
-      "name": "MedOrbits: Debug current Python file with arguments",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${file}",
-      "args": [],
-      "cwd": "${workspaceFolder}",
-      "python": "${workspaceFolder}/.venv/bin/python",
-      "console": "integratedTerminal",
-      "justMyCode": true,
-      "stopOnEntry": false
+      "redirectOutput": true
     }
   ],
   "compounds": [
     {
-      "name": "MedOrbits: Repository inspection",
+      "name": "MedOrbits: Debug Server and Validator",
       "configurations": [
-        "MedOrbits: Inspect repository",
-        "MedOrbits: Audit pages"
+        "MedOrbits: Debug Server",
+        "MedOrbits: Run Python Validator"
       ],
       "stopAll": true
     }

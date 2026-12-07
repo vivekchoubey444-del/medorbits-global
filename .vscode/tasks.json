@@ -1,218 +1,215 @@
-
 {
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "MedOrbits: Inspect repository",
-      "type": "process",
-      "command": "python",
+      "label": "MedOrbits: Install Dependencies",
+      "type": "shell",
+      "command": "npm",
+      "args": ["install"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": "build",
+      "detail": "Install project dependencies."
+    },
+    {
+      "label": "MedOrbits: Start Server",
+      "type": "shell",
+      "command": "npm",
+      "args": ["start"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "detail": "Start the MedOrbits application."
+    },
+    {
+      "label": "MedOrbits: Run ESLint",
+      "type": "shell",
+      "command": "npx",
       "args": [
-        "tools/repository_manager.py",
-        "inspect"
+        "eslint",
+        ".",
+        "--max-warnings=0"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$eslint-stylish"
+      ],
+      "group": "test",
+      "detail": "Check JavaScript and supported files with ESLint."
+    },
+    {
+      "label": "MedOrbits: Fix ESLint Issues",
+      "type": "shell",
+      "command": "npx",
+      "args": [
+        "eslint",
+        ".",
+        "--fix"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$eslint-stylish"
+      ],
+      "detail": "Automatically fix supported ESLint issues."
+    },
+    {
+      "label": "MedOrbits: Check Formatting",
+      "type": "shell",
+      "command": "npx",
+      "args": [
+        "prettier",
+        ".",
+        "--check"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "group": "none"
+      "group": "test",
+      "detail": "Check formatting without modifying files."
     },
     {
-      "label": "MedOrbits: Validate repository",
-      "type": "process",
-      "command": "python",
+      "label": "MedOrbits: Format Files",
+      "type": "shell",
+      "command": "npx",
       "args": [
-        "tools/repository_manager.py",
-        "validate",
-        "--json-report",
-        "reports/repository-report.json"
+        "prettier",
+        ".",
+        "--write"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "group": "build"
+      "detail": "Format supported project files."
     },
     {
-      "label": "MedOrbits: Discover HTML pages",
-      "type": "process",
+      "label": "MedOrbits: Validate Repository",
+      "type": "shell",
       "command": "python",
       "args": [
-        "tools/repository_manager.py",
-        "pages",
-        "--discover"
+        ".github/scripts/validate-repository.py"
       ],
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder"
       },
       "problemMatcher": [],
-      "group": "none"
+      "group": "test",
+      "detail": "Run the repository structure validator."
     },
     {
-      "label": "MedOrbits: Preview page generation",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "tools/repository_manager.py",
-        "pages"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "none"
-    },
-    {
-      "label": "MedOrbits: Generate missing pages (APPLY)",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "tools/repository_manager.py",
-        "pages",
-        "--apply"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "none"
-    },
-    {
-      "label": "MedOrbits: Audit pages",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "tools/repository_manager.py",
-        "audit-pages"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "none"
-    },
-    {
-      "label": "MedOrbits: Preview asset organization",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "tools/repository_manager.py",
-        "organize"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "none"
-    },
-    {
-      "label": "MedOrbits: Python version check",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "-c",
-        "import sys; print('Python:', sys.version); sys.exit(0 if sys.version_info >= (3, 12) else 'Python 3.12 or newer is required')"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "none"
-    },
-    {
-      "label": "MedOrbits: Python syntax check",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "-c",
-        "import ast,pathlib,sys; roots=[pathlib.Path('tools'),pathlib.Path('python')]; excluded={'.git','.venv','venv','node_modules','__pycache__','build','dist'}; files=[]; errors=[]; exec('for root in roots:\\n if not root.exists(): continue\\n for path in root.rglob(\"*.py\"):\\n  if excluded.intersection(path.parts): continue\\n  files.append(path)\\n  try:\\n   ast.parse(path.read_text(encoding=\"utf-8-sig\"), filename=str(path))\\n  except (OSError,UnicodeError,SyntaxError) as error:\\n   errors.append(f\"{path}: {error}\")'); [print(error,file=sys.stderr) for error in errors]; print(f'Checked {len(files)} Python file(s).'); sys.exit(1 if errors else 0)"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "none"
-    },
-    {
-      "label": "MedOrbits: Run pytest",
-      "type": "process",
+      "label": "MedOrbits: Python Compile Check",
+      "type": "shell",
       "command": "python",
       "args": [
         "-m",
-        "pytest",
-        "-q"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "group": {
-        "kind": "test",
-        "isDefault": true
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "MedOrbits: Run Ruff",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "-m",
-        "ruff",
-        "check",
-        "tools",
-        "python"
+        "compileall",
+        "-q",
+        "."
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "group": "none"
+      "detail": "Check Python files for syntax errors."
     },
     {
-      "label": "MedOrbits: Check Python formatting",
-      "type": "process",
-      "command": "python",
+      "label": "MedOrbits: NPM Security Audit",
+      "type": "shell",
+      "command": "npm",
       "args": [
-        "-m",
-        "ruff",
-        "format",
-        "--check",
-        "tools",
-        "python"
+        "audit"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "group": "none"
+      "group": "test",
+      "detail": "Check installed dependencies for reported vulnerabilities."
     },
     {
-      "label": "MedOrbits: Validate JSON files",
-      "type": "process",
-      "command": "python",
+      "label": "MedOrbits: Check Outdated Packages",
+      "type": "shell",
+      "command": "npm",
       "args": [
-        "-c",
-        "import json,pathlib,sys; excluded={'.git','.venv','venv','node_modules','dist','build','__pycache__','.pytest_cache','.ruff_cache','coverage','htmlcov','generated'}; files=[]; errors=[]; exec('for path in pathlib.Path(\".\").rglob(\"*.json\"):\\n if excluded.intersection(path.parts): continue\\n files.append(path)\\n try:\\n  json.loads(path.read_text(encoding=\"utf-8-sig\"))\\n except (OSError,UnicodeError,json.JSONDecodeError) as error:\\n  errors.append(f\"{path}: {error}\")'); [print(error,file=sys.stderr) for error in errors]; print(f'Checked {len(files)} JSON file(s).'); sys.exit(1 if errors else 0)"
+        "outdated"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "group": "none"
+      "detail": "List outdated npm dependencies."
     },
     {
-      "label": "MedOrbits: Full local checks",
+      "label": "MedOrbits: Run Tests",
+      "type": "shell",
+      "command": "npm",
+      "args": [
+        "test"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "detail": "Run the project's configured test script."
+    },
+    {
+      "label": "MedOrbits: Git Status",
+      "type": "shell",
+      "command": "git",
+      "args": [
+        "status",
+        "--short",
+        "--branch"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "detail": "Show the current Git working tree status."
+    },
+    {
+      "label": "MedOrbits: Git Diff Check",
+      "type": "shell",
+      "command": "git",
+      "args": [
+        "diff",
+        "--check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "detail": "Check for whitespace errors in Git changes."
+    },
+    {
+      "label": "MedOrbits: Full Quality Check",
       "dependsOrder": "sequence",
       "dependsOn": [
-        "MedOrbits: Python version check",
-        "MedOrbits: Python syntax check",
-        "MedOrbits: Validate JSON files",
-        "MedOrbits: Run Ruff",
-        "MedOrbits: Check Python formatting",
-        "MedOrbits: Run pytest",
-        "MedOrbits: Validate repository"
+        "MedOrbits: Run ESLint",
+        "MedOrbits: Check Formatting",
+        "MedOrbits: Validate Repository",
+        "MedOrbits: Python Compile Check",
+        "MedOrbits: NPM Security Audit",
+        "MedOrbits: Run Tests",
+        "MedOrbits: Git Diff Check"
       ],
       "problemMatcher": [],
-      "group": "build"
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "detail": "Run the configured quality checks in sequence."
     }
   ]
 }

@@ -1,134 +1,526 @@
 
-name: MedOrbits CI / Security Validation
+# ============================================================
+# MEDORBITS GLOBAL -- SECURITY VALIDATION
+# File: .github/workflows/security-validation.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   - Scan repository files for exposed secrets.
+#   - Audit Node.js dependencies.
+#   - Audit Python dependencies when present.
+#   - Detect unsafe GitHub Actions workflow patterns.
+#   - Run Python security linting when Python source exists.
+#   - Publish a security validation summary.
+#
+# Runtime:
+#   Node.js 22
+#   Python 3.12
+#
+# Security:
+#   - Read-only repository permissions.
+#   - No production secrets required.
+#   - No persisted checkout credentials.
+#   - No automatic dependency modifications.
+# ============================================================
+
+name: MedOrbits Security Validation
 
 on:
   push:
     branches:
       - main
+      - master
+      - develop
+      - staging
+    paths:
+      - "**"
+      - ".github/workflows/security-validation.yml"
 
   pull_request:
+    paths:
+      - "**"
+      - ".github/workflows/security-validation.yml"
 
   workflow_dispatch:
+
+  schedule:
+    - cron: "0 3 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: medorbits-security-${{ github.ref }}
+  group: medorbits-security-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  security-validation:
-    name: Security Validation
+
+  # ==========================================================
+  # 1. REPOSITORY SECRET SCAN
+  # ==========================================================
+
+  secret-scan:
+    name: Repository Secret Scan
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan repository for exposed secrets
+        id: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          args: detect --source . --redact --no-banner --verbose
+
+  # ==========================================================
+  # 2. NODE.JS DEPENDENCY SECURITY
+  # ==========================================================
+
+  node-security:
+    name: Node.js Dependency Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.x"
-
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
 
-      - name: Verify runtime versions
-        run: |
-          python --version
-          node --version
-          npm --version
-
-      - name: Verify required project files
-        shell: bash
+      - name: Validate Node.js manifests
+        id: node-manifests
         run: |
           set -euo pipefail
 
+          if [[ ! -f package.json ]]; then
+            echo "::error::Root package.json is missing."
+            exit 1
+          fi
+
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::Root package-lock.json is missing."
+            exit 1
+          fi
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync("package-lock.json", "utf8")
+          );
+
+          if (pkg.name !== "medorbits") {
+            throw new Error("Unexpected root package name.");
+          }
+
+          if (!["2", "3"].includes(String(lock.lockfileVersion))) {
+            throw new Error("Unsupported package-lock version.");
+          }
+
+          if (lock.name && lock.name !== pkg.name) {
+            throw new Error("package.json and lockfile names differ.");
+          }
+
+          if (lock.version && lock.version !== pkg.version) {
+            throw new Error("package.json and lockfile versions differ.");
+          }
+
+          console.log("Node.js manifests are consistent.");
+          JS
+
+      - name: Install root dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit root dependencies
+        id: root-audit
+        run: |
+          set -euo pipefail
+          npm audit --audit-level=high
+
+      - name: Audit API dependencies when configured
+        id: api-audit
+        if: ${{ hashFiles('api/package.json', 'api/package-lock.json') != '' }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f api/package.json || ! -f api/package-lock.json ]]; then
+            echo "::error::API package manifest and lockfile must both exist."
+            exit 1
+          fi
+
+          npm ci \
+            --prefix api \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          npm audit \
+            --prefix api \
+            --audit-level=high
+
+  # ==========================================================
+  # 3. PYTHON DEPENDENCY SECURITY
+  # ==========================================================
+
+  python-security:
+    name: Python Dependency Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Discover Python dependency files
+        id: python-files
+        run: |
+          set -euo pipefail
+
+          found=false
+
           for file in \
-            package.json \
-            package-lock.json \
-            .github/scripts/check-secrets.py \
-            .github/scripts/dependency-report.js
+            requirements.txt \
+            requirements-dev.txt \
+            requirements-prod.txt \
+            requirements-test.txt \
+            pyproject.toml
           do
-            if [[ ! -f "$file" ]]; then
-              echo "::error::Required file missing: $file"
-              exit 1
+            if [[ -f "$file" && ! -L "$file" ]]; then
+              found=true
+              break
             fi
           done
 
-      - name: Scan repository for potential secrets
-        run: |
-          python .github/scripts/check-secrets.py --strict
+          echo "found=$found" >> "$GITHUB_OUTPUT"
 
-      - name: Audit npm dependencies
+      - name: Install Python audit tool
+        if: steps.python-files.outputs.found == 'true'
         run: |
-          npm audit --audit-level=high
+          python -m pip install --disable-pip-version-check pip-audit
 
-      - name: Check dependency report script syntax
+      - name: Audit Python requirements
+        if: steps.python-files.outputs.found == 'true'
         run: |
-          node --check .github/scripts/dependency-report.js
+          set -euo pipefail
 
-      - name: Check dependency report script
-        run: |
-          node .github/scripts/dependency-report.js --strict
+          audit_files=()
 
-      - name: Validate JSON files
-        run: |
-          python .github/scripts/validate-json.py --recursive
+          for file in \
+            requirements.txt \
+            requirements-dev.txt \
+            requirements-prod.txt \
+            requirements-test.txt
+          do
+            if [[ -f "$file" && ! -L "$file" ]]; then
+              audit_files+=(-r "$file")
+            fi
+          done
 
-      - name: Validate environment example
-        run: |
-          if [[ -f .env.example ]]; then
-            python .github/scripts/check-env-example.py --strict
+          if (( ${#audit_files[@]} > 0 )); then
+            pip-audit "${audit_files[@]}"
           else
-            echo "::notice::.env.example not found; environment example validation skipped."
+            echo "No requirements files found."
           fi
 
-      - name: Validate Python scripts
-        shell: bash
+      - name: Report Python audit status
+        if: steps.python-files.outputs.found != 'true'
+        run: echo "No supported Python dependency manifest found; audit skipped."
+
+  # ==========================================================
+  # 4. GITHUB ACTIONS WORKFLOW SECURITY
+  # ==========================================================
+
+  workflow-security:
+    name: GitHub Actions Workflow Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate workflow files
         run: |
           set -euo pipefail
 
           python - <<'PY'
           from pathlib import Path
-          import ast
+          import re
           import sys
 
-          root = Path(".github/scripts")
-          files = sorted(root.glob("*.py"))
+          root = Path(".github/workflows")
 
-          if not files:
-              print("No Python scripts found.")
+          if not root.is_dir():
+              print("No GitHub Actions workflow directory found.")
               sys.exit(0)
 
-          failed = False
+          files = sorted(
+              path for path in root.rglob("*")
+              if path.is_file()
+              and path.suffix.lower() in {".yml", ".yaml"}
+          )
 
-          for file in files:
+          if not files:
+              print("No workflow YAML files found.")
+              sys.exit(0)
+
+          failures = []
+
+          for path in files:
+              if path.is_symlink():
+                  failures.append(f"{path}: symbolic link not allowed")
+                  continue
+
               try:
-                  source = file.read_text(encoding="utf-8")
-                  ast.parse(source, filename=str(file))
-                  print(f"PASS: {file}")
-              except (SyntaxError, UnicodeError) as error:
-                  print(f"FAIL: {file}: {error}")
-                  failed = True
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  failures.append(f"{path}: invalid UTF-8")
+                  continue
 
-          if failed:
+              if content.startswith("\ufeff"):
+                  failures.append(f"{path}: UTF-8 BOM is not allowed")
+
+              if re.search(
+                  r"^\s*permissions:\s*write-all\s*$",
+                  content,
+                  re.MULTILINE,
+              ):
+                  failures.append(f"{path}: broad write-all permissions")
+
+              if re.search(
+                  r"^\s*pull_request_target\s*:",
+                  content,
+                  re.MULTILINE,
+              ):
+                  print(
+                      f"Review required: {path} uses pull_request_target."
+                  )
+
+              if re.search(
+                  r"\bsecrets\.[A-Za-z_][A-Za-z0-9_]*",
+                  content,
+              ):
+                  print(
+                      f"Review required: {path} references a GitHub secret."
+                  )
+
+              if re.search(
+                  r"^\s*uses:\s*[^@\s]+@(?:main|master|latest)\s*$",
+                  content,
+                  re.MULTILINE,
+              ):
+                  failures.append(
+                      f"{path}: action references a mutable branch or latest tag"
+                  )
+
+          if failures:
+              for failure in failures:
+                  print(f"ERROR: {failure}")
+
               sys.exit(1)
 
-          print("Python syntax validation passed.")
+          print(f"Inspected {len(files)} workflow file(s).")
+          print("Workflow security checks passed.")
           PY
 
-      - name: Complete security validation
-        if: success()
+      - name: Validate YAML syntax
         run: |
-          echo "MedOrbits security validation completed successfully."
+          set -euo pipefail
+
+          python -m pip install --disable-pip-version-check PyYAML
+
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          root = Path(".github/workflows")
+          files = sorted(
+              path for path in root.rglob("*")
+              if path.is_file()
+              and path.suffix.lower() in {".yml", ".yaml"}
+          )
+
+          for path in files:
+              if path.is_symlink():
+                  raise SystemExit(f"Unsafe workflow symlink: {path}")
+
+              with path.open("r", encoding="utf-8") as stream:
+                  yaml.safe_load(stream)
+
+              print(f"Valid YAML: {path}")
+
+          print(f"Validated {len(files)} workflow file(s).")
+          PY
+
+  # ==========================================================
+  # 5. PYTHON SOURCE SECURITY LINT
+  # ==========================================================
+
+  python-code-security:
+    name: Python Code Security Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Discover Python source files
+        id: discover
+        run: |
+          set -euo pipefail
+
+          count="$(
+            find . \
+              -type d \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name .venv -o \
+                -name venv -o \
+                -name __pycache__ -o \
+                -name dist -o \
+                -name build \
+              \) -prune -o \
+              -type f -name '*.py' -print |
+              wc -l
+          )"
+
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Install Bandit
+        if: steps.discover.outputs.count != '0'
+        run: |
+          python -m pip install --disable-pip-version-check bandit
+
+      - name: Run Bandit security scan
+        if: steps.discover.outputs.count != '0'
+        run: |
+          set -euo pipefail
+
+          bandit \
+            -r . \
+            -x ./.git,./node_modules,./.venv,./venv,./dist,./build \
+            -ll \
+            -q
+
+      - name: Report Python scan status
+        if: steps.discover.outputs.count == '0'
+        run: echo "No Python source files found; Bandit scan skipped."
+
+  # ==========================================================
+  # 6. SECURITY VALIDATION SUMMARY
+  # ==========================================================
+
+  security-summary:
+    name: Security Validation Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - secret-scan
+      - node-security
+      - python-security
+      - workflow-security
+      - python-code-security
+
+    if: always()
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Generate security summary
+        env:
+          SECRET_RESULT: ${{ needs.secret-scan.result }}
+          NODE_RESULT: ${{ needs.node-security.result }}
+          PYTHON_RESULT: ${{ needs.python-security.result }}
+          WORKFLOW_RESULT: ${{ needs.workflow-security.result }}
+          CODE_RESULT: ${{ needs.python-code-security.result }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "# MedOrbits Security Validation"
+            echo ""
+            echo "| Security check | Result |"
+            echo "|---|---|"
+            echo "| Repository secret scan | ${SECRET_RESULT} |"
+            echo "| Node.js dependency audit | ${NODE_RESULT} |"
+            echo "| Python dependency audit | ${PYTHON_RESULT} |"
+            echo "| GitHub Actions workflow security | ${WORKFLOW_RESULT} |"
+            echo "| Python code security lint | ${CODE_RESULT} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=false
+
+          for result in \
+            "$SECRET_RESULT" \
+            "$NODE_RESULT" \
+            "$PYTHON_RESULT" \
+            "$WORKFLOW_RESULT" \
+            "$CODE_RESULT"
+          do
+            if [[ "$result" != "success" ]]; then
+              failed=true
+            fi
+          done
+
+          if [[ "$failed" == "true" ]]; then
+            echo "::error::One or more MedOrbits security checks failed."
+            exit 1
+          fi
+
+          echo "All security validation jobs completed successfully."

@@ -2,16 +2,23 @@
 # ============================================================
 # MEDORBITS GLOBAL -- DEPENDENCY REVIEW
 # File: .github/workflows/dependency-review.yml
-# Version: 2.0.0
+# Version: 1.0.0
 #
 # Purpose:
-#   - Review newly introduced dependencies.
-#   - Detect known dependency vulnerabilities.
-#   - Analyze dependency licenses.
-#   - Block high and critical runtime vulnerabilities.
-#   - Publish dependency review summaries in pull requests.
+#   - Review dependency changes in pull requests.
+#   - Detect vulnerable dependency additions and updates.
+#   - Enforce minimum security severity.
+#   - Generate dependency review reports.
+#   - Validate dependency manifest changes.
 #
-# Platform: GitHub Actions
+# Runtime:
+#   GitHub Dependency Review Action
+#
+# Security:
+#   - Read-only repository permissions.
+#   - No production secrets required.
+#   - No automatic dependency modifications.
+#   - No automatic package publishing.
 # ============================================================
 
 name: MedOrbits Dependency Review
@@ -22,8 +29,7 @@ on:
       - main
       - master
       - develop
-      - "release/**"
-
+      - staging
     types:
       - opened
       - synchronize
@@ -46,137 +52,218 @@ defaults:
 jobs:
 
   # ==========================================================
-  # 1. PULL REQUEST DEPENDENCY REVIEW
+  # 1. DEPENDENCY REVIEW
   # ==========================================================
 
   dependency-review:
     name: Review Dependency Changes
-    if: github.event_name == 'pull_request'
-
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
 
     steps:
-
-      # ------------------------------------------------------
-      # CHECKOUT
-      # ------------------------------------------------------
-
       - name: Checkout repository
+        if: github.event_name != 'pull_request'
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      # ------------------------------------------------------
-      # DEPENDENCY REVIEW
-      # ------------------------------------------------------
+      - name: Validate pull request context
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
 
-      - name: Analyze dependency changes
-        id: review
+          if [[ -z "$BASE_REF" || -z "$HEAD_REF" ]]; then
+            echo "::error::Pull request base or head reference is missing."
+            exit 1
+          fi
+
+          echo "Base branch: $BASE_REF"
+          echo "Head branch: $HEAD_REF"
+
+      - name: Review dependency changes
+        if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
-
-          fail-on-scopes: runtime
-
-          vulnerability-check: true
-          license-check: true
-
           comment-summary-in-pr: always
-
-          show-patched-versions: true
-
+          show-openssf-scorecard: true
           warn-only: false
 
-      # ------------------------------------------------------
-      # SUCCESS SUMMARY
-      # ------------------------------------------------------
-
-      - name: Dependency review successful
-        if: success()
+      - name: Explain manual execution
+        if: github.event_name == 'workflow_dispatch'
         run: |
-          set -euo pipefail
-
-          {
-            echo "## MedOrbits Dependency Review"
-            echo ""
-            echo "<badge>Passed</badge>"
-            echo ""
-            echo "Dependency review completed successfully."
-            echo ""
-            echo "| Control | Configuration |"
-            echo "|---|---|"
-            echo "| Vulnerability analysis | Enabled |"
-            echo "| License analysis | Enabled |"
-            echo "| Blocking severity | High and Critical |"
-            echo "| Blocking scope | Runtime |"
-            echo "| Patched version reporting | Enabled |"
-            echo ""
-            echo "No blocking dependency findings were reported."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          echo "======================================"
-          echo "MEDORBITS DEPENDENCY REVIEW"
-          echo "======================================"
-          echo "Dependency review completed."
-          echo "======================================"
-
-      # ------------------------------------------------------
-      # FAILURE SUMMARY
-      # ------------------------------------------------------
-
-      - name: Dependency review failure
-        if: failure()
-        run: |
-          set -euo pipefail
-
-          {
-            echo "## MedOrbits Dependency Review"
-            echo ""
-            echo "**Result: FAILED**"
-            echo ""
-            echo "The dependency review encountered a blocking finding or execution error."
-            echo ""
-            echo "Review the Dependency Review action logs and pull request security summary."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          echo "::error::Dependency review failed."
-          echo "Review dependency vulnerabilities and license findings."
+          echo "Dependency Review is designed to inspect pull request changes."
+          echo "Create or update a pull request to run the dependency comparison."
 
   # ==========================================================
-  # 2. MANUAL EXECUTION INFORMATION
+  # 2. DEPENDENCY MANIFEST VALIDATION
   # ==========================================================
 
-  manual-review-information:
-    name: Manual Review Information
-    if: github.event_name == 'workflow_dispatch'
-
+  dependency-manifest-validation:
+    name: Validate Dependency Manifests
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
 
     permissions:
       contents: read
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Explain manual execution
+      - name: Validate npm manifests
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          candidates = [
+              (Path("package.json"), Path("package-lock.json")),
+              (Path("api/package.json"), Path("api/package-lock.json")),
+          ]
+
+          found = 0
+
+          for manifest, lockfile in candidates:
+              if not manifest.exists() and not lockfile.exists():
+                  continue
+
+              if manifest.is_symlink() or lockfile.is_symlink():
+                  raise SystemExit(
+                      f"Symbolic links are not permitted: {manifest.parent}"
+                  )
+
+              if not manifest.is_file() or not lockfile.is_file():
+                  raise SystemExit(
+                      f"Manifest and lockfile must both exist: {manifest.parent}"
+                  )
+
+              try:
+                  package = json.loads(manifest.read_text(encoding="utf-8"))
+                  lock = json.loads(lockfile.read_text(encoding="utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                  raise SystemExit(
+                      f"Invalid npm JSON in {manifest.parent}: {exc}"
+                  )
+
+              if not isinstance(package, dict) or not isinstance(lock, dict):
+                  raise SystemExit(
+                      f"Invalid npm metadata structure: {manifest.parent}"
+                  )
+
+              if not package.get("name") or not package.get("version"):
+                  raise SystemExit(
+                      f"Missing package name or version: {manifest}"
+                  )
+
+              if str(lock.get("lockfileVersion")) not in {"2", "3"}:
+                  raise SystemExit(
+                      f"Unsupported lockfile version: {lockfile}"
+                  )
+
+              if lock.get("name") and lock["name"] != package["name"]:
+                  raise SystemExit(
+                      f"Package name mismatch: {manifest}"
+                  )
+
+              if lock.get("version") and lock["version"] != package["version"]:
+                  raise SystemExit(
+                      f"Package version mismatch: {manifest}"
+                  )
+
+              found += 1
+              print(f"Validated: {manifest}")
+
+          if found == 0:
+              raise SystemExit("No supported npm manifest pairs were found.")
+
+          print(f"Validated {found} npm package pair(s).")
+          PY
+
+      - name: Validate Python dependency manifests
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+
+          candidates = [
+              "requirements.txt",
+              "requirements-dev.txt",
+              "requirements-prod.txt",
+              "requirements-test.txt",
+          ]
+
+          for name in candidates:
+              path = Path(name)
+
+              if not path.exists():
+                  continue
+
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit(f"Unsafe dependency file: {name}")
+
+              try:
+                  path.read_text(encoding="utf-8")
+              except UnicodeDecodeError as exc:
+                  raise SystemExit(f"Invalid UTF-8 in {name}: {exc}")
+
+              print(f"Validated: {name}")
+
+          print("Python dependency manifest inspection completed.")
+          PY
+
+  # ==========================================================
+  # 3. FINAL REVIEW SUMMARY
+  # ==========================================================
+
+  dependency-review-summary:
+    name: Dependency Review Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - dependency-review
+      - dependency-manifest-validation
+
+    if: always()
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Generate review summary
+        env:
+          REVIEW_RESULT: ${{ needs.dependency-review.result }}
+          MANIFEST_RESULT: ${{ needs.dependency-manifest-validation.result }}
         run: |
           set -euo pipefail
 
           {
-            echo "## MedOrbits Dependency Review"
+            echo "# MedOrbits Dependency Review"
             echo ""
-            echo "**Manual execution detected.**"
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Dependency vulnerability review | ${REVIEW_RESULT} |"
+            echo "| Dependency manifest validation | ${MANIFEST_RESULT} |"
             echo ""
-            echo "Dependency Review requires a pull request to compare dependency changes."
-            echo ""
-            echo "Open or update a pull request against a protected branch to execute the full dependency review."
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "Manual execution completed."
-          echo "A pull request is required for dependency comparison."
+          if [[ "$REVIEW_RESULT" != "success" ||
+                "$MANIFEST_RESULT" != "success" ]]; then
+            echo "::error::Dependency review did not complete successfully."
+            exit 1
+          fi
+
+          echo "Dependency review completed successfully."

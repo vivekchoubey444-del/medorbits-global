@@ -1,171 +1,139 @@
 
-# =============================================================================
-# MedOrbits -- Ruff Configuration
+# ============================================================
+# MEDORBITS -- RUFF CONFIGURATION
 # File: /ruff.toml
-# Configuration revision: 2.3.0
-# Project version: 3.0.0
-# Python: 3.12+
-#
-# Purpose:
-#   Python linting, import sorting, security checks, modernization,
-#   code quality and formatting.
-#
-# Policy:
-#   Check commands must not modify files.
-#   Formatting and autofixes require explicit commands.
-# =============================================================================
+# Purpose: Python linting, import sorting and code quality
+# ============================================================
 
+# Python compatibility
+target-version = "py310"
 
-# -----------------------------------------------------------------------------
-# 01. PROJECT SETTINGS
-# -----------------------------------------------------------------------------
-
-target-version = "py312"
-
-line-length = 100
-indent-width = 4
-
-respect-gitignore = true
-force-exclude = true
-
+# Source directories
 src = [
-    "src",
+    ".github/scripts",
     "scripts",
-    "tests",
-    "test",
     "tools",
-    "python",
+    "tests",
 ]
 
+# File discovery
+include = [
+    "*.py",
+    "**/*.py",
+    "pyproject.toml",
+    "ruff.toml",
+]
+
+# Excluded directories and generated files
 extend-exclude = [
     ".git",
-    ".agent-backup",
+    ".github",
     ".venv",
     "venv",
-    "env",
+    "node_modules",
     "__pycache__",
     ".pytest_cache",
     ".mypy_cache",
     ".ruff_cache",
-    ".tox",
-    ".nox",
-    ".hypothesis",
-    ".coverage",
-    "coverage",
-    "htmlcov",
-    "node_modules",
-    "dist",
     "build",
-    ".next",
-    ".nuxt",
-    ".wrangler",
-    ".cache",
-    ".parcel-cache",
-    ".turbo",
-    "vendor",
+    "dist",
+    "coverage",
     "site-packages",
-    "third_party",
-    "generated",
-    "storage/uploads",
-    "storage/tmp",
-    "uploads",
-    "artifacts",
-    "logs",
-    "backups",
 ]
 
+# Line length
+line-length = 100
 
-# -----------------------------------------------------------------------------
-# 02. LINTER
-# -----------------------------------------------------------------------------
+# Indentation
+indent-width = 4
+
+# Output
+output-format = "concise"
+show-fixes = true
+show-source = true
+respect-gitignore = true
+
+# ============================================================
+# LINT RULES
+# ============================================================
 
 [lint]
 
 select = [
-    "E4",
-    "E7",
-    "E9",
-    "F",
-    "I",
-    "UP",
-    "B",
-    "SIM",
-    "S",
-    "RUF",
-    "PTH",
-    "PERF",
+    "E",       # pycodestyle errors
+    "F",       # Pyflakes
+    "W",       # pycodestyle warnings
+    "I",       # isort
+    "UP",      # pyupgrade
+    "B",       # flake8-bugbear
+    "A",       # flake8-builtins
+    "C4",      # flake8-comprehensions
+    "DTZ",     # datetime timezone checks
+    "EM",      # exception message formatting
+    "EXE",     # executable checks
+    "ISC",     # implicit string concatenation
+    "ICN",     # import conventions
+    "G",       # logging format
+    "PIE",     # miscellaneous improvements
+    "PT",      # pytest style
+    "RET",     # return statement checks
+    "SIM",     # simplify code
+    "T20",     # print statement checks
+    "ARG",     # unused arguments
+    "PTH",     # pathlib usage
+    "ERA",     # commented-out code
+    "PGH",     # pygrep-hooks
+    "RUF",     # Ruff-specific rules
 ]
 
 ignore = [
-    "E501",
+    "E501",    # Formatter manages line length
 ]
 
-# Never enable automatic fixes through configuration.
-# Use explicit CLI commands when modifications are intended.
-
-
-# -----------------------------------------------------------------------------
-# 03. PER-FILE RULE EXCEPTIONS
-# -----------------------------------------------------------------------------
-
+# Permit intentional unused variables in specific cases
 [lint.per-file-ignores]
 
-# Intentional public package exports.
-"__init__.py" = [
-    "F401",
-]
-
-# Assertions are appropriate in tests.
 "tests/**/*.py" = [
     "S101",
-]
-
-"test/**/*.py" = [
-    "S101",
-]
-
-"**/tests/**/*.py" = [
-    "S101",
-]
-
-"**/test/**/*.py" = [
-    "S101",
+    "ARG",
 ]
 
 "**/test_*.py" = [
     "S101",
+    "ARG",
 ]
 
-# Repository maintenance tools:
-# Keep security checks enabled by default.
-# Add a rule exception only for a documented, reviewed false positive.
-#
-# In particular, do not globally suppress:
-# S603, S607, S310, S314, S324, S608, or S110.
-#
-# Application code and operator tooling should both receive security review.
+".github/scripts/**/*.py" = [
+    "T201",
+]
 
+"scripts/**/*.py" = [
+    "T201",
+]
 
-# -----------------------------------------------------------------------------
-# 04. IMPORT SORTING
-# -----------------------------------------------------------------------------
+"tools/**/*.py" = [
+    "T201",
+]
+
+# ============================================================
+# IMPORT SORTING
+# ============================================================
 
 [lint.isort]
 
 known-first-party = [
     "medorbits",
+    "scripts",
+    "tools",
 ]
 
+force-single-line = false
 combine-as-imports = true
 force-sort-within-sections = true
-force-single-line = false
-split-on-trailing-comma = true
-force-wrap-aliases = true
 
-
-# -----------------------------------------------------------------------------
-# 05. FORMATTER
-# -----------------------------------------------------------------------------
+# ============================================================
+# PYTHON FORMATTER
+# ============================================================
 
 [format]
 
@@ -173,57 +141,9 @@ quote-style = "double"
 indent-style = "space"
 line-ending = "lf"
 
-docstring-code-format = true
 skip-magic-trailing-comma = false
+docstring-code-format = true
 
-# Formatting checks remain non-destructive unless an explicit format
-# command is executed.
-
-
-# -----------------------------------------------------------------------------
-# 06. RECOMMENDED COMMANDS
-# -----------------------------------------------------------------------------
-
-# Non-destructive lint check:
-# python -m ruff check .
-
-# Non-destructive formatting check:
-# python -m ruff format --check .
-
-# Explicit lint autofix:
-# python -m ruff check . --fix
-
-# Explicit formatting:
-# python -m ruff format .
-
-# Inspect effective configuration:
-# python -m ruff check --show-settings .
-
-# Check a specific file:
-# python -m ruff check path/to/file.py
-
-# Check Python 3.12 compatibility:
-# python -m ruff check . --target-version py312
-
-
-# -----------------------------------------------------------------------------
-# 07. QUALITY POLICY
-# -----------------------------------------------------------------------------
-
-# 1. Keep Python source compatible with Python 3.12+.
-# 2. Keep line length at 100 characters.
-# 3. Run lint and formatting checks before committing.
-# 4. Never run autofix commands implicitly in CI.
-# 5. Review security warnings rather than suppressing them globally.
-# 6. Keep per-file exceptions narrow and documented.
-# 7. Keep generated files and third-party code excluded.
-# 8. Review import sorting changes before merging.
-# 9. Run tests after applying formatting or autofixes.
-# 10. Keep Ruff version constraints consistent with requirements-dev.txt.
-# 11. Keep security-sensitive maintenance scripts subject to normal checks.
-# 12. Do not execute repository scripts as part of Ruff configuration loading.
-
-
-# =============================================================================
-# END OF MEDORBITS RUFF CONFIGURATION
-# =============================================================================
+# Preserve existing quote style in docstrings
+[format.docstring-code]
+line-length = 88

@@ -1,50 +1,437 @@
 
-MedOrbits
-========
+===============================================================================
+MEDORBITS
+PROJECT VERSION & RELEASE GOVERNANCE MANIFEST
+===============================================================================
 
-PROJECT VERSION MANIFEST
-========================
+PROJECT IDENTITY
+----------------
+Project Name             : MedOrbits
+Project Identifier      : MEDORBITS
+Project Version         : 3.0.0-dev.1
+Manifest Revision       : 4.0.0
+Manifest Format         : Plain Text
+Manifest Path           : /VERSION
+Versioning Standard     : Semantic Versioning 2.0.0
+Release Channel         : DEVELOPMENT
+Release Classification  : PRE-RELEASE
+Project Lifecycle       : ACTIVE DEVELOPMENT
 
-Project Name       : MedOrbits
-Version            : 3.0.0-dev.1
-Manifest Revision  : 3.2.0
-Versioning Scheme  : Semantic Versioning 2.0.0
-Release Channel    : development
-Release Status     : pre-release
-Manifest Format    : Plain text
-Manifest Path      : /VERSION
-Last Updated       : 2026-12-05
+CURRENT RELEASE PROFILE
+-----------------------
+Current Version         : 3.0.0-dev.1
+Current Major           : 3
+Current Minor           : 0
+Current Patch           : 0
+Pre-release Identifier  : dev
+Pre-release Sequence    : 1
+Build Metadata          : Not Assigned
+Release Stability       : Unstable
+Production Approved    : NO
+Release Published       : NO
 
-VERSIONING POLICY
-=================
+Last Updated            : 2026-12-08
+Manifest Owner          : MedOrbits Project
+Version Authority       : Root Project Maintainers
 
-1. Follow Semantic Versioning 2.0.0.
-2. Development releases use the -dev.N suffix.
-3. Alpha releases use the -alpha.N suffix.
-4. Beta releases use the -beta.N suffix.
-5. Release candidates use the -rc.N suffix.
-6. Stable releases use MAJOR.MINOR.PATCH.
-7. Update the version consistently across project manifests.
-8. Never use this file as a substitute for package.json.
-9. Release versions must be immutable after publication.
 
-RELEASE CHANNELS
-================
+===============================================================================
+1. VERSIONING STANDARD
+===============================================================================
 
-Development : Active development and integration.
-Alpha       : Early testing and incomplete functionality.
-Beta        : Feature-complete testing.
-Candidate   : Final pre-release verification.
-Stable      : Production release.
+MedOrbits follows Semantic Versioning 2.0.0.
 
-VERSION FORMAT
-==============
+Version structure:
 
-MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]
+    MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]
 
-Current Version : 3.0.0-dev.1
-Current Channel : development
-Current Status  : pre-release
+Definitions:
 
-END OF VERSION MANIFEST
-=======================
+    MAJOR
+        Increment when incompatible public API or architectural changes
+        are introduced.
+
+    MINOR
+        Increment when backward-compatible functionality is added.
+
+    PATCH
+        Increment when backward-compatible bug fixes are introduced.
+
+    PRERELEASE
+        Identifies a version that is not yet a stable release.
+
+    BUILD
+        Optional build metadata. It does not affect version precedence.
+
+Examples:
+
+    3.0.0-dev.1
+    3.0.0-alpha.1
+    3.0.0-beta.1
+    3.0.0-rc.1
+    3.0.0
+    3.0.1
+    3.1.0
+    4.0.0
+
+
+===============================================================================
+2. RELEASE CHANNEL POLICY
+===============================================================================
+
+DEVELOPMENT
+-----------
+Format                  : MAJOR.MINOR.PATCH-dev.N
+Purpose                 : Active development and integration
+Stability               : Unstable
+Production Deployment   : Not permitted by default
+
+ALPHA
+-----
+Format                  : MAJOR.MINOR.PATCH-alpha.N
+Purpose                 : Early feature testing
+Stability               : Experimental
+Production Deployment   : Not recommended
+
+BETA
+----
+Format                  : MAJOR.MINOR.PATCH-beta.N
+Purpose                 : Feature-complete testing
+Stability               : Pre-release
+Production Deployment   : Requires explicit approval
+
+RELEASE CANDIDATE
+-----------------
+Format                  : MAJOR.MINOR.PATCH-rc.N
+Purpose                 : Final release verification
+Stability               : Release candidate
+Production Deployment   : Requires release approval
+
+STABLE
+------
+Format                  : MAJOR.MINOR.PATCH
+Purpose                 : Production release
+Stability               : Stable
+Production Deployment   : Permitted after release checks
+
+
+===============================================================================
+3. VERSION INCREMENT RULES
+===============================================================================
+
+Development iteration:
+    3.0.0-dev.1
+    3.0.0-dev.2
+    3.0.0-dev.3
+
+Alpha progression:
+    3.0.0-alpha.1
+    3.0.0-alpha.2
+
+Beta progression:
+    3.0.0-beta.1
+    3.0.0-beta.2
+
+Release candidate progression:
+    3.0.0-rc.1
+    3.0.0-rc.2
+
+Stable release:
+    3.0.0
+
+Patch release:
+    3.0.1
+
+Feature release:
+    3.1.0
+
+Breaking release:
+    4.0.0
+
+Rules:
+    1. Increment pre-release sequence numbers monotonically.
+    2. Do not reuse a published version.
+    3. Do not modify an already published release.
+    4. Do not skip release verification for stable versions.
+    5. Do not treat build metadata as a version increment.
+    6. Do not publish a development build as a stable release.
+    7. A pre-release identifier must follow SemVer syntax.
+
+
+===============================================================================
+4. VERSION SOURCE OF TRUTH
+===============================================================================
+
+The root VERSION file is the human-readable project release manifest.
+
+The package.json version field is the authoritative Node.js package version.
+
+These values MUST remain synchronized:
+
+    /VERSION
+    /package.json
+    /package-lock.json
+    /CHANGELOG.md
+    /release configuration
+    /deployment metadata
+
+Additional manifests may contain versions where applicable:
+
+    /api/package.json
+    /web/package.json
+    /frontend/package.json
+    /deployment/status/release-history.json
+
+Synchronization requirements:
+
+    - Update only manifests that actually exist.
+    - Preserve valid JSON formatting.
+    - Update package-lock.json through npm version or an equivalent
+      controlled release process.
+    - Do not blindly replace version strings across source files.
+    - Validate all version declarations before publishing.
+
+The VERSION file does not replace package.json or package-lock.json.
+
+
+===============================================================================
+5. RELEASE READINESS REQUIREMENTS
+===============================================================================
+
+A release must satisfy the applicable checks before publication.
+
+SOURCE CONTROL
+--------------
+[ ] Release branch or approved commit selected.
+[ ] Working tree reviewed.
+[ ] Release commit recorded.
+[ ] No unintended generated files included.
+[ ] Release tag does not already exist.
+
+CODE QUALITY
+------------
+[ ] ESLint passes.
+[ ] Prettier validation passes.
+[ ] Unit tests pass.
+[ ] Integration tests pass where configured.
+[ ] Build completes successfully.
+[ ] No unresolved critical application errors.
+
+SECURITY
+--------
+[ ] Dependency audit reviewed.
+[ ] Secret scanning passes.
+[ ] No credentials committed.
+[ ] Authentication and authorization reviewed.
+[ ] Production environment variables verified.
+[ ] Sensitive logging reviewed.
+
+DATABASE
+--------
+[ ] Database migrations reviewed.
+[ ] Migration compatibility verified.
+[ ] Backup and recovery procedure tested.
+[ ] No destructive migration without an approved recovery plan.
+
+DEPLOYMENT
+----------
+[ ] Deployment configuration validated.
+[ ] Health checks pass.
+[ ] Database connectivity verified.
+[ ] HTTPS configuration verified.
+[ ] Rollback procedure available.
+[ ] Release notes prepared.
+
+A failed mandatory release check blocks stable publication.
+
+
+===============================================================================
+6. RELEASE IMMUTABILITY POLICY
+===============================================================================
+
+Published release versions are immutable.
+
+Once a version is published:
+
+    - Its source tag must not be moved.
+    - Its release artifact must not be silently replaced.
+    - Its release notes must not be rewritten to conceal changes.
+    - Corrections require a new version.
+    - Security fixes require a new release.
+    - Release artifacts should have recorded checksums.
+    - Release provenance should be retained.
+
+Recommended release identifiers:
+
+    v3.0.0
+    v3.0.1
+    v3.1.0
+    v4.0.0
+
+Pre-release tags:
+
+    v3.0.0-dev.1
+    v3.0.0-alpha.1
+    v3.0.0-beta.1
+    v3.0.0-rc.1
+
+
+===============================================================================
+7. BUILD AND ENVIRONMENT COMPATIBILITY
+===============================================================================
+
+Project Runtime           : Node.js
+Minimum Node.js Version   : 22.0.0
+Minimum npm Version       : 10.8.0
+Module System             : ECMAScript Modules (ESM)
+
+Runtime requirements must remain synchronized with:
+
+    /package.json
+    /package-lock.json
+    /deployment/Dockerfile
+    /deployment/render.yaml
+    /.github/workflows/
+
+Compatibility rules:
+
+    - Production runtime must satisfy package.json engines.
+    - CI must test the supported Node.js version.
+    - Docker runtime must satisfy application requirements.
+    - Dependency lockfiles must be committed.
+    - Runtime upgrades require compatibility testing.
+
+These requirements describe the intended project baseline and must be
+verified against the actual manifests before release.
+
+
+===============================================================================
+8. CHANGE MANAGEMENT
+===============================================================================
+
+Every release should document:
+
+    VERSION
+    RELEASE DATE
+    RELEASE CHANNEL
+    GIT COMMIT
+    RELEASE SUMMARY
+    NEW FEATURES
+    BUG FIXES
+    BREAKING CHANGES
+    SECURITY FIXES
+    DATABASE MIGRATIONS
+    DEPLOYMENT NOTES
+    KNOWN LIMITATIONS
+
+Recommended change categories:
+
+    Added       : New functionality
+    Changed     : Existing functionality modified
+    Fixed       : Defects corrected
+    Security    : Security-related changes
+    Deprecated  : Features scheduled for removal
+    Removed     : Removed functionality
+    Migration   : Database or configuration changes
+
+
+===============================================================================
+9. AUTOMATED VALIDATION POLICY
+===============================================================================
+
+Automated validation should verify:
+
+    [ ] VERSION file exists.
+    [ ] Version string is valid SemVer.
+    [ ] Current release channel matches the version suffix.
+    [ ] Release status is consistent with the channel.
+    [ ] package.json version matches VERSION.
+    [ ] package-lock.json version matches package.json.
+    [ ] Release tag is unique.
+    [ ] Required release metadata is present.
+    [ ] No published version is being overwritten.
+    [ ] Release workflow checks pass.
+
+Validation must fail safely.
+
+Automated tooling must not:
+
+    - Disable security checks to obtain a passing workflow.
+    - Delete failing tests or validation rules.
+    - Rewrite unrelated source files.
+    - Replace credentials or production configuration.
+    - Publish a release without authorization.
+    - Modify an immutable published version.
+
+
+===============================================================================
+10. RELEASE APPROVAL MATRIX
+===============================================================================
+
+DEVELOPMENT
+    Approval              : Development maintainer
+    Automated checks      : Required
+    Production release    : No
+
+ALPHA
+    Approval              : Project maintainer
+    Automated checks      : Required
+    Testing                : Required
+
+BETA
+    Approval              : Release maintainer
+    Automated checks      : Required
+    Regression testing    : Required
+
+RELEASE CANDIDATE
+    Approval              : Release owner
+    Automated checks      : Mandatory
+    Deployment validation : Mandatory
+
+STABLE
+    Approval              : Authorized release owner
+    Automated checks      : Mandatory
+    Security review       : Mandatory
+    Deployment approval   : Mandatory
+
+
+===============================================================================
+11. CURRENT PROJECT RELEASE DECLARATION
+===============================================================================
+
+PROJECT                  : MedOrbits
+VERSION                  : 3.0.0-dev.1
+CHANNEL                  : DEVELOPMENT
+STATUS                   : PRE-RELEASE
+STABILITY                : UNSTABLE
+PRODUCTION APPROVAL      : NO
+PUBLICATION STATUS       : NOT PUBLISHED
+MANIFEST REVISION        : 4.0.0
+
+This declaration describes the current manifest state.
+It does not certify that the repository has passed tests, security scans,
+deployment checks, or release approval.
+
+
+===============================================================================
+12. MANIFEST MAINTENANCE
+===============================================================================
+
+This file must be updated when:
+
+    - The project version changes.
+    - The release channel changes.
+    - A stable release is published.
+    - Versioning policy changes.
+    - Runtime compatibility requirements change.
+    - Release governance changes.
+
+The manifest should be reviewed during every release preparation.
+
+Do not manually change the release status to STABLE unless the release
+has passed the required approval and verification process.
+
+
+===============================================================================
+END OF MEDORBITS VERSION & RELEASE GOVERNANCE MANIFEST
+===============================================================================

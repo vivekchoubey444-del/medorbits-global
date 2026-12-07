@@ -1,0 +1,406 @@
+
+# ==============================================================================
+# MEDORBITS GLOBAL -- WEBSITE PERFORMANCE AUDIT
+# File: .github/workflows/performance.yml
+# Version: 2.0.0
+#
+# Runtime:
+#   Node.js: 22
+#   Lighthouse: 12.8.2
+#
+# Checks:
+#   - Lighthouse performance audit
+#   - Performance score enforcement
+#   - First Contentful Paint
+#   - Largest Contentful Paint
+#   - Cumulative Layout Shift
+#   - Total Blocking Time
+#   - Speed Index
+#   - JSON report generation
+#   - Report artifact retention
+#
+# Security:
+#   - Read-only repository permissions
+#   - HTTPS-only target
+#   - MedOrbits domain allowlist
+#   - No production credentials
+#   - No deployment operations
+# ==============================================================================
+
+name: MedOrbits Performance Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "MedOrbits HTTPS page to audit"
+        required: true
+        default: "https://medorbits.in/"
+        type: string
+
+      minimum_score:
+        description: "Minimum Lighthouse performance score (0-100)"
+        required: true
+        default: "50"
+        type: string
+
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-performance-audit
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse Performance Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    env:
+      TARGET_URL: ${{ inputs.target_url || 'https://medorbits.in/' }}
+      MINIMUM_SCORE: ${{ inputs.minimum_score || '50' }}
+
+    steps:
+      # ------------------------------------------------------------------------
+      # 1. CHECKOUT
+      # ------------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # ------------------------------------------------------------------------
+      # 2. NODE.JS
+      # ------------------------------------------------------------------------
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node --version
+          npm --version
+
+          node -e "
+            const major = Number(process.versions.node.split('.')[0]);
+
+            if (major !== 22) {
+              throw new Error('This workflow requires Node.js 22.');
+            }
+          "
+
+      # ------------------------------------------------------------------------
+      # 3. VALIDATE INPUTS
+      # ------------------------------------------------------------------------
+
+      - name: Validate target URL and score threshold
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+
+          value = os.environ.get("TARGET_URL", "").strip()
+          parsed = urlparse(value)
+
+          allowed_hosts = {
+              "medorbits.in",
+              "www.medorbits.in",
+          }
+
+          if parsed.scheme != "https":
+              raise SystemExit("Only HTTPS targets are allowed.")
+
+          if parsed.hostname not in allowed_hosts:
+              raise SystemExit(
+                  "Target must belong to medorbits.in or www.medorbits.in."
+              )
+
+          if parsed.username or parsed.password:
+              raise SystemExit("Credentials in target URLs are prohibited.")
+
+          if parsed.port not in (None, 443):
+              raise SystemExit("Only HTTPS port 443 is permitted.")
+
+          if parsed.query or parsed.fragment:
+              raise SystemExit(
+                  "Query strings and URL fragments are not accepted."
+              )
+
+          score = os.environ.get("MINIMUM_SCORE", "").strip()
+
+          try:
+              numeric_score = int(score)
+          except ValueError:
+              raise SystemExit("Minimum score must be an integer.")
+
+          if not 0 <= numeric_score <= 100:
+              raise SystemExit("Minimum score must be between 0 and 100.")
+
+          print(f"Target: {value}")
+          print(f"Minimum performance score: {numeric_score}")
+          PY
+
+      # ------------------------------------------------------------------------
+      # 4. CHECK CHROME
+      # ------------------------------------------------------------------------
+
+      - name: Verify Chrome availability
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if command -v google-chrome >/dev/null 2>&1; then
+            google-chrome --version
+          elif command -v chromium >/dev/null 2>&1; then
+            chromium --version
+          elif command -v chromium-browser >/dev/null 2>&1; then
+            chromium-browser --version
+          else
+            echo "::error::No supported Chrome or Chromium browser found."
+            exit 1
+          fi
+
+      # ------------------------------------------------------------------------
+      # 5. INSTALL LIGHTHOUSE
+      # ------------------------------------------------------------------------
+
+      - name: Install Lighthouse
+        run: |
+          npm install --global lighthouse@12.8.2
+
+      - name: Verify Lighthouse
+        run: |
+          lighthouse --version
+
+      # ------------------------------------------------------------------------
+      # 6. PREPARE REPORT DIRECTORY
+      # ------------------------------------------------------------------------
+
+      - name: Create report directory
+        run: |
+          mkdir -p reports/performance
+
+      # ------------------------------------------------------------------------
+      # 7. RUN LIGHTHOUSE
+      # ------------------------------------------------------------------------
+
+      - name: Run Lighthouse performance audit
+        id: audit
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          CHROME_PATH=""
+
+          if command -v google-chrome >/dev/null 2>&1; then
+            CHROME_PATH="$(command -v google-chrome)"
+          elif command -v chromium >/dev/null 2>&1; then
+            CHROME_PATH="$(command -v chromium)"
+          elif command -v chromium-browser >/dev/null 2>&1; then
+            CHROME_PATH="$(command -v chromium-browser)"
+          fi
+
+          lighthouse "$TARGET_URL" \
+            --chrome-path="$CHROME_PATH" \
+            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+            --only-categories=performance \
+            --output=json \
+            --output-path=reports/performance/lighthouse.json \
+            --quiet
+
+      # ------------------------------------------------------------------------
+      # 8. ANALYZE LIGHTHOUSE REPORT
+      # ------------------------------------------------------------------------
+
+      - name: Evaluate performance metrics
+        id: evaluate
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REPORT="reports/performance/lighthouse.json"
+
+          if [[ ! -s "$REPORT" ]]; then
+            echo "::error::Lighthouse report was not generated."
+            exit 1
+          fi
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const reportPath = 'reports/performance/lighthouse.json';
+
+          let report;
+
+          try {
+            report = JSON.parse(
+              fs.readFileSync(reportPath, 'utf8')
+            );
+          } catch (error) {
+            throw new Error(`Invalid Lighthouse report: ${error.message}`);
+          }
+
+          const categories = report.categories ?? {};
+          const audits = report.audits ?? {};
+
+          const performance = categories.performance;
+
+          if (typeof performance?.score !== 'number') {
+            throw new Error('Lighthouse performance score is missing.');
+          }
+
+          const score = Math.round(performance.score * 100);
+
+          const metric = (id) => {
+            const audit = audits[id];
+
+            if (!audit || typeof audit.numericValue !== 'number') {
+              return 'Not available';
+            }
+
+            const value = audit.numericValue;
+
+            if (id === 'cumulative-layout-shift') {
+              return value.toFixed(3);
+            }
+
+            if (id === 'total-blocking-time') {
+              return `${Math.round(value)} ms`;
+            }
+
+            return `${(value / 1000).toFixed(2)} s`;
+          };
+
+          const metrics = {
+            performance_score: score,
+            first_contentful_paint: metric('first-contentful-paint'),
+            largest_contentful_paint: metric('largest-contentful-paint'),
+            cumulative_layout_shift: metric('cumulative-layout-shift'),
+            total_blocking_time: metric('total-blocking-time'),
+            speed_index: metric('speed-index')
+          };
+
+          console.log('MedOrbits Lighthouse Results');
+          console.log('-----------------------------');
+
+          for (const [name, value] of Object.entries(metrics)) {
+            console.log(`${name}: ${value}`);
+          }
+
+          console.log('-----------------------------');
+
+          fs.writeFileSync(
+            'reports/performance/summary.json',
+            JSON.stringify(metrics, null, 2) + '\n'
+          );
+
+          fs.writeFileSync(
+            'reports/performance/summary.md',
+            [
+              '# MedOrbits Performance Audit',
+              '',
+              `- Performance score: ${score}/100`,
+              `- First Contentful Paint: ${metrics.first_contentful_paint}`,
+              `- Largest Contentful Paint: ${metrics.largest_contentful_paint}`,
+              `- Cumulative Layout Shift: ${metrics.cumulative_layout_shift}`,
+              `- Total Blocking Time: ${metrics.total_blocking_time}`,
+              `- Speed Index: ${metrics.speed_index}`,
+              ''
+            ].join('\n')
+          );
+
+          fs.appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            [
+              '## MedOrbits Performance Audit',
+              '',
+              `**Performance score:** ${score}/100`,
+              '',
+              '| Metric | Result |',
+              '|---|---|',
+              `| First Contentful Paint | ${metrics.first_contentful_paint} |`,
+              `| Largest Contentful Paint | ${metrics.largest_contentful_paint} |`,
+              `| Cumulative Layout Shift | ${metrics.cumulative_layout_shift} |`,
+              `| Total Blocking Time | ${metrics.total_blocking_time} |`,
+              `| Speed Index | ${metrics.speed_index} |`,
+              ''
+            ].join('\n')
+          );
+
+          const minimum = Number(process.env.MINIMUM_SCORE);
+
+          if (score < minimum) {
+            console.error(
+              `Performance score ${score} is below required ${minimum}.`
+            );
+
+            process.exitCode = 1;
+          } else {
+            console.log(
+              `Performance score passed: ${score}/${minimum}.`
+            );
+          }
+          NODE
+
+      # ------------------------------------------------------------------------
+      # 9. UPLOAD REPORT
+      # ------------------------------------------------------------------------
+
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-lighthouse-performance-report
+          path: reports/performance/
+          if-no-files-found: warn
+          retention-days: 30
+
+      # ------------------------------------------------------------------------
+      # 10. ENFORCE RESULT
+      # ------------------------------------------------------------------------
+
+      - name: Enforce performance audit result
+        if: always()
+        shell: bash
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          EVALUATION_OUTCOME: ${{ steps.evaluate.outcome }}
+        run: |
+          set -euo pipefail
+
+          failed=0
+
+          if [[ "$AUDIT_OUTCOME" != "success" ]]; then
+            echo "::error::Lighthouse execution failed."
+            failed=1
+          fi
+
+          if [[ "$EVALUATION_OUTCOME" != "success" ]]; then
+            echo "::error::Performance evaluation failed."
+            failed=1
+          fi
+
+          if [[ "$failed" -ne 0 ]]; then
+            exit 1
+          fi
+
+          echo "MedOrbits performance audit passed."
+
+# ==============================================================================
+# END OF MEDORBITS PERFORMANCE AUDIT
+# ==============================================================================

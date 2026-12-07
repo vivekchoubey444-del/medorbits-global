@@ -1,258 +1,364 @@
-MedOrbits — VS Code Workspace
+MedOrbits — VS Code Workspace Configuration
 
-Workspace configuration and developer tooling
-
-Version: 1.0.0
 Project: MedOrbits
-Purpose: Standardize development, testing, documentation, debugging, and repository maintenance.
+Directory: .vscode/
+Purpose: Standardized development environment, code quality, debugging, automation, and developer productivity.
 
 ⸻
 
 1. Overview
 
-The .vscode/ directory contains shared Visual Studio Code workspace configuration for the MedOrbits repository.
+The .vscode directory contains workspace-level configuration files that help developers maintain a consistent development environment across the MedOrbits repository.
 
 It provides:
 
-* Consistent formatting and editor settings.
-* Recommended extensions for Python, HTML, CSS, JavaScript, JSON, YAML, and Markdown.
-* Repeatable repository validation and page-generation tasks.
-* Python debugging configurations.
-* Reusable code snippets and documentation templates.
-* A consistent development workflow for contributors.
+* Standardized editor settings.
+* Recommended VS Code extensions.
+* Debugging configurations.
+* Automated development tasks.
+* Custom keyboard shortcuts.
+* Language-specific code snippets.
+* Consistent formatting and code-quality workflows.
 
-These configurations are development aids. They do not replace application-level security controls, CI checks, or code review.
+These configurations support the MedOrbits JavaScript/Node.js and Python development environments.
 
 2. Directory Structure
 
 .vscode/
-├── README.md
-├── extensions.json
+│
 ├── settings.json
-├── tasks.json
+├── extensions.json
 ├── launch.json
-├── extensions-recommendations.md
-├── markdown.code-snippets
-├── html.code-snippets
-├── javascript.code-snippets
-├── python.code-snippets
-├── css.code-snippets
-├── json.code-snippets
-├── yaml.code-snippets
-└── profiles/
-    ├── frontend.code-profile
-    └── python.code-profile
+├── tasks.json
+├── keybindings.json
+│
+├── snippets/
+│   ├── css.code-snippets
+│   ├── github-actions.code-snippets
+│   ├── javascript.code-snippets
+│   ├── json.code-snippets
+│   ├── markdown.code-snippets
+│   ├── medorbits.code-snippets
+│   ├── python.code-snippets
+│   ├── typescript.code-snippets
+│   ├── yaml.code-snippets
+│   └── html.code-snippets
+│
+└── README.md
 
-Optional files should be created only when needed. The workspace can function without the profile files.
+Only retain files that actually exist in the repository. The list above represents the intended workspace structure.
 
-3. Configuration Reference
+3. Requirements
 
-File	Responsibility
-extensions.json	Recommended and unwanted extension identifiers
-settings.json	Formatting, editor behavior, language tooling, and exclusions
-tasks.json	Repeatable repository commands
-launch.json	Python debugging configurations
-extensions-recommendations.md	Setup instructions and workspace conventions
-markdown.code-snippets	Documentation, API, security, and decision-record templates
-html.code-snippets	Accessible HTML page templates
-javascript.code-snippets	DOM interaction and JSON-fetching templates
-python.code-snippets	Python modules, tests, and issue reporting
-css.code-snippets	Responsive layouts and premium design sections
-json.code-snippets	Schema properties and illustrative API responses
-yaml.code-snippets	GitHub Actions workflow starters
+Component	Requirement
+Visual Studio Code	Current stable release
+Node.js	22 or newer
+npm	10.8 or newer
+Python	3.12 recommended
+Git	Current stable version
+ESLint	Project-configured
+Prettier	Project-configured
+TypeScript	Optional, if configured
 
-4. Prerequisites
+The project uses ECMAScript modules. Maintain compatibility with the repository’s existing package.json and eslint.config.js.
 
-Install the following tools as required by your project:
+4. Workspace Files
 
-* Visual Studio Code.
-* Python 3.10 or later for the repository manager.
-* Node.js if JavaScript syntax validation is required.
-* Git for version control.
-* Pytest and Ruff if Python testing and linting are enabled.
-* Prettier and the appropriate VS Code extensions for supported file formatting.
+settings.json
 
-The repository manager itself uses the Python standard library.
+Defines editor behavior and workspace preferences.
 
-Create a Python virtual environment
+Typical configuration responsibilities:
 
-Linux or macOS:
+* Automatic formatting.
+* ESLint integration.
+* Prettier integration.
+* File exclusions.
+* Python interpreter and formatting.
+* JSON and YAML validation.
+* Git integration.
+* Terminal preferences.
+* Editor accessibility.
 
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install —upgrade pip
+Important: Settings should not assume that an extension is installed or that a package exists in the repository.
 
-Windows PowerShell:
+extensions.json
 
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install —upgrade pip
+Lists recommended extensions for developers.
 
-Install only the development dependencies declared by the repository. Do not assume that every recommended extension or optional Python package is already installed.
+Recommended extension categories:
 
-5. Getting Started
+* JavaScript and Node.js development.
+* ESLint and Prettier.
+* Python and Pylance.
+* YAML and JSON validation.
+* Git and GitHub integration.
+* Docker development.
+* Markdown editing.
+* Database development.
 
-1. Open the repository root in VS Code.
-2. Install the recommended extensions.
-3. Select the correct Python interpreter using Python: Select Interpreter.
-4. Review settings.json for operating-system-specific paths.
-5. Open Terminal → Run Task.
-6. Run the repository inspection task.
-7. Run validation and page discovery before generating files.
+Extensions are recommendations, not mandatory runtime dependencies.
 
-Initial verification
+launch.json
 
-python tools/repository_manager.py inspect
-python tools/repository_manager.py validate
-python tools/repository_manager.py pages —discover
-python tools/repository_manager.py audit-pages
+Contains debugging configurations for:
 
-Run commands from the repository root unless a different root is explicitly provided.
+* MedOrbits Node.js server.
+* Node.js debugging on port 9229.
+* Current JavaScript file.
+* Python repository validator.
+* Current Python file.
+* Combined debugging sessions, where supported.
 
-6. Available Workspace Tasks
+Before debugging, verify the configured script paths and ensure the corresponding files exist.
 
-The task names depend on the contents of tasks.json.
+tasks.json
+
+Provides reusable development tasks.
+
+Expected task categories:
 
 Task	Purpose
-MedOrbits: Inspect repository	Inventory files by extension
-MedOrbits: Validate repository	Check supported source files and local HTML references
-MedOrbits: Discover HTML pages	Inspect existing pages and navigation
-MedOrbits: Preview page generation	Preview missing-page creation
-MedOrbits: Generate missing pages	Create missing pages from the manifest
-MedOrbits: Audit pages	Report page completeness and orphaned pages
-MedOrbits: Preview asset organization	Preview safe organization proposals
-MedOrbits: Python compile check	Check Python compilation
-MedOrbits: Run pytest	Run the configured test suite
-MedOrbits: Run Ruff	Run Python lint checks
+Install dependencies	Run npm ci
+Start application	Run the configured start script
+ESLint	Check JavaScript code
+ESLint fix	Apply supported automatic fixes
+Prettier	Check and format files
+Python validation	Run repository validator
+Python compilation	Check Python syntax
+Dependency audit	Run npm security audit
+Tests	Run configured tests
+Git status	Inspect working-tree changes
+Full quality check	Run configured validation tasks
 
-Some tasks require optional tools or directories. Confirm their availability before treating a failed task as an application defect.
+Tasks must reference scripts that actually exist in package.json or the repository.
 
-7. Page Generation and Updates
+keybindings.json
 
-The repository manager can generate HTML pages from a page manifest and reuse supported shared assets.
+Contains optional workspace-related keyboard shortcut mappings.
 
-Default manifest:
+These shortcuts are developer-specific and may conflict with existing VS Code or operating-system shortcuts.
 
-tools/site-pages.json
+Review them before using them on another machine.
 
-Preview page generation:
+5. Code Snippet Library
 
-python tools/repository_manager.py pages
+Custom snippets accelerate development and promote consistent coding patterns.
 
-Create the manifest and generate missing pages:
+Snippet file	Primary purpose
+css.code-snippets	Design tokens, layouts, cards, forms, animations and responsive CSS
+github-actions.code-snippets	CI/CD workflows, validation, security and deployment
+javascript.code-snippets	ESM modules, API controllers, services, middleware and tests
+json.code-snippets	Configuration objects, metadata and application data
+markdown.code-snippets	README files, technical documentation and project guides
+medorbits.code-snippets	Project-specific APIs, admissions, student records and application components
+python.code-snippets	Repository validation, file operations, testing and automation
+typescript.code-snippets	Type definitions, interfaces, API types and TypeScript patterns
+yaml.code-snippets	GitHub Actions, Docker Compose and deployment configuration
+html.code-snippets	Semantic HTML, forms, navigation, SEO and dashboard components
 
-python tools/repository_manager.py pages —apply
+Using snippets
 
-Preview replacement of existing pages:
+1. Open the appropriate file type in VS Code.
+2. Type the snippet prefix.
+3. Select the matching suggestion.
+4. Press Tab to move through editable placeholders.
+5. Replace example values with actual project values.
 
-python tools/repository_manager.py pages —update
+Example prefixes include:
 
-Apply updates:
+mo-html
+mo-gh-workflow
+mo-gh-node
+mo-compose-postgres
+mo-render
+mo-register
+mo-login
+mo-admission-form
+mo-upload
+mo-dashboard
+mo-yaml-security
+mo-py-validator
+mo-ts-interface
+mo-course-card
 
-python tools/repository_manager.py pages —apply —update
+Snippet prefixes are shortcuts, not executable application functionality.
 
-Important: Updating an existing page replaces its HTML with generated template content. A backup is created first, but custom content may not be preserved. Review the generated output and your Git changes before using —update.
+6. Formatting and Code Quality
 
-Page generation does not automatically retrieve verified live admission data, connect forms to a backend, or supply genuine contact details.
+MedOrbits should use the repository’s root configuration as the source of truth.
 
-8. Snippet Usage
+Recommended checks:
 
-Open a file matching the snippet’s language, then type its prefix in the editor.
+npm ci
+npx eslint .
+npx prettier —check .
+npm test
+npm audit —audit-level=high
+python -m compileall -q .
+python .github/scripts/validate-repository.py
 
-Prefix	Intended use
-mo-doc	Technical documentation
-mo-readme	Project README
-mo-api-doc	API endpoint documentation
-mo-changelog	Changelog entry
-mo-security	Security advisory
-mo-adr	Architecture decision record
-mo-tasks	Task and acceptance checklist
-mo-html	Accessible HTML page
-mo-module	Python module
-mo-test	Pytest test
-mo-section	Premium CSS section
-mo-grid	Responsive CSS grid
-mo-fetch	Fetch JSON with HTTP error handling
+Run only commands supported by the actual repository.
 
-Snippet content is a starting point. Verify paths, API contracts, security requirements, and project-specific values before committing.
+To apply formatting:
 
-9. Formatting and Quality Standards
+npx prettier —write .
 
-* Use UTF-8 encoding and LF line endings.
-* Preserve meaningful existing project conventions.
-* Format Python with Ruff when configured.
-* Format supported web files with Prettier when installed.
-* Keep HTML semantic and accessible.
-* Use labels for form controls and meaningful alternative text for informative images.
-* Validate JSON and YAML after editing.
-* Keep generated files and build outputs out of source directories where appropriate.
-* Avoid broad automatic rewrites without reviewing the diff.
+To apply supported ESLint fixes:
 
-10. Security and Privacy
+npx eslint . —fix
 
-* Never store API keys, passwords, tokens, or production credentials in workspace settings.
-* Do not commit applicant records, identity documents, or confidential business data.
-* Treat external files, downloaded assets, and untrusted repositories as potentially unsafe.
-* Do not enable automatic execution of untrusted workspace tasks.
-* Review task commands before running them.
-* Do not disable workspace trust to bypass security warnings.
-* Apply least-privilege permissions to development and deployment credentials.
-* Review generated code before deployment.
-* Keep production secrets in approved environment or secret-management systems.
+Automatic fixes should always be reviewed before committing.
 
-Workspace configuration is not a security boundary. Application code and CI pipelines must enforce their own controls.
+7. Debugging
+
+Node.js application
+
+1. Open the repository root in VS Code.
+2. Install project dependencies.
+3. Verify the server entry point.
+4. Open the Run and Debug panel.
+5. Select the MedOrbits server configuration.
+6. Start debugging.
+
+Python validation
+
+1. Select the configured Python interpreter.
+2. Confirm Python dependencies are installed.
+3. Verify .github/scripts/validate-repository.py exists.
+4. Run the Python validator configuration.
+
+Do not assume that all launch configurations work without checking their referenced files.
+
+8. Security Guidelines
+
+The .vscode directory must not contain credentials or production secrets.
+
+Never commit:
+
+* Database passwords.
+* API keys.
+* JWT signing secrets.
+* Session secrets.
+* Payment gateway credentials.
+* Private certificates.
+* Student personal documents.
+* Production environment files.
+
+Use environment variables and the approved secret-management system.
+
+Additional security requirements:
+
+* Keep workspace trust enabled.
+* Review extension permissions and publishers.
+* Avoid installing untrusted extensions.
+* Do not disable ESLint or security checks simply to make a workflow pass.
+* Keep .env and other sensitive files out of version control.
+* Review changes produced by automatic code fixes.
+
+9. Database and Backend Development
+
+MedOrbits backend configuration should remain consistent with the database actually used by the application.
+
+For PostgreSQL-based deployments:
+
+* Use parameterized SQL queries.
+* Keep database credentials outside source files.
+* Use connection pooling.
+* Apply schema migrations through controlled deployment processes.
+* Do not expose database connections to browser-side JavaScript.
+
+If the project uses a different database adapter, update the related snippets and development instructions accordingly.
+
+10. Git Workflow
+
+Recommended workflow:
+
+git status
+git pull —rebase
+npm ci
+npx eslint .
+npx prettier —check .
+npm test
+git diff
+git add .
+git commit -m “chore: improve development configuration”
+git push
+
+Review the complete diff before committing.
+
+Do not commit generated files, dependency directories, local environment files, or personal editor settings unless they are intentionally part of the project.
 
 11. Troubleshooting
 
-Python interpreter not found
+Snippets do not appear
 
-Select the correct interpreter and confirm the virtual environment exists.
+* Confirm the file is inside .vscode/snippets/.
+* Check that the JSON syntax is valid.
+* Verify the file extension.
+* Reload VS Code.
+* Check the snippet prefix.
 
-Formatting does not run
+Formatting does not work
 
-Verify the required formatter extension is installed and selected for the current language.
+* Verify Prettier is installed.
+* Check that the root configuration exists.
+* Confirm the correct default formatter.
+* Review extension conflicts.
 
-Repository tasks fail
+ESLint reports configuration errors
 
-Run the equivalent command directly in the terminal and inspect its exit status and output.
+* Verify eslint.config.js.
+* Confirm installed ESLint version.
+* Check Node.js compatibility.
+* Run npx eslint . directly.
 
-HTML references are missing
+Debugger cannot find the application
 
-Run repository validation and correct the relevant paths. Remember that root-relative URL behavior can differ between local file previews and deployed hosting.
+* Verify the configured entry point.
+* Check the workspace root.
+* Confirm dependencies are installed.
+* Update launch.json to match the actual repository structure.
 
-Page updates replace custom content
+Tasks fail
 
-Restore from the generated backup or version control, then update the manifest or generation logic before retrying.
+* Verify the task command.
+* Confirm the referenced npm script exists.
+* Check the configured working directory.
+* Run the command directly in the terminal.
 
-Tests cannot be discovered
+12. Maintenance Policy
 
-Confirm the test directory exists, install the declared development dependencies, and check the configured test paths.
+Update workspace configurations whenever:
 
-12. Maintenance
+* Node.js requirements change.
+* npm scripts are added or removed.
+* ESLint or Prettier configuration changes.
+* Python validator paths change.
+* New development tools are adopted.
+* Application architecture changes.
+* New snippet libraries are introduced.
 
-When adding or changing workspace files:
+Avoid duplicate configuration between workspace files and root project configuration.
 
-1. Update this README.
-2. Verify JSON syntax for settings.json, tasks.json, and launch.json.
-3. Confirm recommended extension identifiers are valid.
-4. Check task paths against the current repository structure.
-5. Run relevant validation and tests.
-6. Review the Git diff before committing.
+13. Final Verification Checklist
 
-Keep shared workspace settings portable across supported operating systems.
-
-13. Related Documentation
-
-* Repository README
-* Repository Manager
-* Pre-commit Configuration
-* GitHub Workflows
-* Project Documentation
-
-Links should be updated if the repository structure changes.
+* [ ]	All referenced workspace files exist.
+* [ ]	All snippet files contain valid JSON.
+* [ ]	Snippet prefixes are unique where practical.
+* [ ]	Settings reference supported VS Code options.
+* [ ]	Extensions are legitimate and maintained.
+* [ ]	Debugging paths are correct.
+* [ ]	Tasks reference real scripts.
+* [ ]	No credentials are stored in workspace files.
+* [ ]	Formatting works.
+* [ ]	ESLint works.
+* [ ]	Python validation works.
+* [ ]	Git changes have been reviewed.
+* [ ]	Documentation reflects the actual repository.
 
 ⸻
 
-Maintainer: MedOrbits
-Document status: Workspace documentation template
-Last updated: 2026-10-27
+MedOrbits Development Environment
+
+The .vscode directory is a developer productivity and consistency layer. It does not replace application security controls, CI/CD validation, backend authorization, database migrations, or production deployment safeguards.

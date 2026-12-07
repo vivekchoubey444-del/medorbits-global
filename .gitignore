@@ -412,3 +412,11 @@ working-copy/
 # =============================================================================
 # End of MedOrbits .gitignore
 # =============================================================================
+!/.vscode/keybindings.json
+
+!/.vscode/keybindings.json
+
+!/.vscode/snippets/*
+
+!/.vscode/keybindings.json
+

@@ -1,194 +1,430 @@
+MedOrbits — Configuration Guide
 
-# MedOrbits Configuration
+Directory: /config
+Project: MedOrbits
+Version: 3.0.1
+Runtime: Node.js >= 22
+Module System: ES Modules
+Database: PostgreSQL
 
-This directory contains environment-specific configuration files, environment variable definitions, and configuration validation utilities for the MedOrbits application.
+⸻
 
-## Directory Structure
+1. Overview
 
-```text
+The /config directory contains shared application configuration, environment validation, runtime defaults, database connectivity, and environment-specific settings.
+
+Its purpose is to centralize configuration management and reduce duplicated settings across the MedOrbits application.
+
+Directory structure
+
 config/
+├── .gitignore
 ├── README.md
 ├── package.json
+├── package-lock.json
+├── constants.js
+├── environment.js
+├── env.schema.js
+├── env.schema.json
 ├── development.json
 ├── production.json
 ├── testing.json
-├── env.schema.js
-└── env.schema.json
-```
+└── database.js
 
-## Configuration Files
+Some referenced schema files and integrations may be added separately. The presence of a configuration file does not automatically activate its settings.
 
-| File | Purpose |
-|—|—|
-| `development.json` | Local development configuration |
-| `production.json` | Production deployment configuration |
-| `testing.json` | Automated testing and CI configuration |
-| `env.schema.js` | JavaScript environment validation module |
-| `env.schema.json` | JSON Schema for environment variables |
-| `package.json` | Configuration package metadata and validation scripts |
+⸻
 
-## Environment Selection
+2. Configuration files
 
-The application should select its configuration using `NODE_ENV`.
+File	Responsibility
+constants.js	Shared application constants, HTTP statuses, API routes, security defaults and utility functions
+environment.js	Loads, validates and exposes runtime environment variables
+env.schema.js	Validates environment variables against the environment schema
+env.schema.json	Defines supported environment variable names and validation rules
+development.json	Local development settings
+production.json	Production deployment policies
+testing.json	Test environment configuration
+database.js	PostgreSQL connection pool, queries, transactions and health checks
+package.json	Configuration package metadata
+package-lock.json	Configuration package dependency lockfile
+.gitignore	Excludes local secrets and temporary configuration files
 
-| Environment | `NODE_ENV` | Configuration |
-|—|—|—|
-| Development | `development` | `development.json` |
-| Production | `production` | `production.json` |
-| Testing | `test` | `testing.json` |
+⸻
 
-Example:
+3. Requirements
 
-```bash
-NODE_ENV=development
-```
+Install the required PostgreSQL driver from the repository root:
 
-For production:
+npm install pg
 
-```bash
-NODE_ENV=production
-```
+Recommended runtime:
 
-For automated tests:
+Node.js >= 22.0.0
+npm >= 10.8.0
+PostgreSQL 14 or newer
 
-```bash
-NODE_ENV=test
-```
+The application must use ES modules.
 
-The application must explicitly implement environment-based configuration loading. These files do not automatically load themselves.
+The root package.json should contain:
 
-## Environment Variables
+{
+  “type”: “module”,
+  “engines”: {
+    “node”: “>=22.0.0”,
+    “npm”: “>=10.8.0”
+  }
+}
 
-Sensitive values must be supplied through the hosting environment or a secure secrets manager.
+⸻
 
-Common variables include:
+4. Environment variables
 
-| Variable | Purpose |
-|—|—|
-| `NODE_ENV` | Application environment |
-| `PORT` | Server listening port |
-| `APP_URL` | Public application URL |
-| `APP_VERSION` | Application version |
-| `DATABASE_URL` | Production database connection |
-| `TEST_DATABASE_URL` | Dedicated test database connection |
-| `SESSION_SECRET` | Production session signing secret |
-| `TEST_SESSION_SECRET` | Test session signing secret |
-| `JWT_SECRET` | Access-token signing secret |
-| `JWT_REFRESH_SECRET` | Refresh-token signing secret |
-| `CORS_ORIGINS` | Permitted frontend origins |
-| `AI_API_KEY` | AI provider credential |
-| `AI_API_URL` | AI provider endpoint |
-| `AI_MODEL` | AI model identifier |
-| `SMTP_HOST` | Email server hostname |
-| `SMTP_PORT` | Email server port |
-| `SMTP_USER` | Email account username |
-| `SMTP_PASSWORD` | Email account password |
-| `SMTP_FROM` | Sender email address |
-| `S3_BUCKET` | Object storage bucket |
-| `S3_REGION` | Object storage region |
-| `S3_ACCESS_KEY_ID` | Object storage access key |
-| `S3_SECRET_ACCESS_KEY` | Object storage secret |
-| `PAYMENT_PROVIDER` | Payment provider identifier |
-| `PAYMENT_PUBLIC_KEY` | Payment public key |
-| `PAYMENT_SECRET_KEY` | Payment private key |
-| `PAYMENT_WEBHOOK_SECRET` | Webhook signature verification secret |
+Environment variables are supplied by the local runtime, deployment platform, or CI/CD environment.
 
-The application must ensure that every referenced environment variable is actually supported by its configuration loader.
+Never commit actual credentials.
 
-## Security Requirements
+Core configuration
 
-1. Never commit real API keys, passwords, tokens, or private certificates.
-2. Never place production secrets in `development.json` or `testing.json`.
-3. Keep production and testing databases separate.
-4. Use independent access-token and refresh-token secrets.
-5. Enable secure, HTTP-only cookies in production.
-6. Restrict CORS to explicitly approved production origins.
-7. Validate payment webhook signatures.
-8. Store uploaded applicant documents outside publicly accessible directories.
-9. Redact sensitive values from application logs.
-10. Never expose server-side credentials to frontend JavaScript.
+Variable	Purpose
+NODE_ENV	Runtime environment
+PORT	Application port
+HOST	Application host
+DATABASE_URL	PostgreSQL connection string
+SESSION_SECRET	Session signing secret
+ADMIN_TOKEN	Administrative API token
+APP_URL	Public application URL
+FRONTEND_URL	Frontend URL
+API_BASE_URL	API base URL
+ALLOWED_ORIGINS	Permitted browser origins
+CORS_ORIGINS	CORS origin configuration
 
-## Configuration Validation
+Logging and security
 
-Run validation from the repository root:
+Variable	Purpose
+LOG_LEVEL	Logging verbosity
+LOG_FORMAT	Logging output format
+COOKIE_SECURE	Secure cookie setting
+COOKIE_SAME_SITE	SameSite cookie policy
+RATE_LIMIT_WINDOW_MS	Rate-limit window
+RATE_LIMIT_MAX	Maximum requests per window
+TRUST_PROXY	Proxy trust configuration
 
-```bash
-npm —prefix config run validate
-```
+Integrations
 
-Or from inside this directory:
+Variable	Purpose
+AI_API_KEY	AI provider credential
+AI_API_URL	AI service endpoint
+AI_MODEL	AI model identifier
+SMTP_HOST	Email server
+SMTP_PORT	Email server port
+SMTP_USER	Email account
+SMTP_PASSWORD	Email credential
+SMTP_FROM	Sender address
+RAZORPAY_KEY_ID	Razorpay public key identifier
+RAZORPAY_KEY_SECRET	Razorpay secret
+RAZORPAY_WEBHOOK_SECRET	Razorpay webhook verification
+STRIPE_SECRET_KEY	Stripe secret
+STRIPE_WEBHOOK_SECRET	Stripe webhook verification
+STORAGE_PROVIDER	File storage provider
+AWS_REGION	AWS region
+AWS_S3_BUCKET	S3 bucket
+AWS_ACCESS_KEY_ID	AWS access key
+AWS_SECRET_ACCESS_KEY	AWS secret key
+REDIS_URL	Redis connection URL
+SENTRY_DSN	Error reporting endpoint
 
-```bash
-npm run validate
-```
+Use a secret manager or deployment environment variables for sensitive values.
 
-The current package scripts check:
+⸻
 
-- Node.js availability.
-- Required configuration files.
-- JavaScript syntax in `env.schema.js`.
-- JSON syntax in `development.json` and `env.schema.json`.
+5. Environment profiles
 
-**Note:** JSON syntax validation does not establish that a configuration file is compatible with the application’s runtime configuration loader.
+Development
 
-## Production Deployment Checklist
+File: development.json
 
-- [ ] Set `NODE_ENV=production`.
-- [ ] Configure the production application URL.
-- [ ] Configure the production database connection.
-- [ ] Set strong, independent session and JWT secrets.
-- [ ] Configure approved CORS origins.
-- [ ] Enable secure cookies.
-- [ ] Configure SMTP credentials.
-- [ ] Configure private object storage.
-- [ ] Configure payment credentials and webhook verification.
-- [ ] Configure AI credentials if AI features are enabled.
-- [ ] Verify database migrations.
-- [ ] Verify health and readiness endpoints.
-- [ ] Confirm that debug mode is disabled.
-- [ ] Confirm that no test credentials are used in production.
+Intended for local development.
 
-## Testing Guidelines
+Characteristics:
 
-- Use `NODE_ENV=test`.
-- Use a dedicated test database.
-- Mock external services wherever possible.
-- Do not send real emails or payments during automated tests.
-- Do not run destructive database operations against production.
-- Clean up temporary test files after execution.
+* Local application host.
+* Detailed development logging.
+* Local PostgreSQL connection.
+* External payment integration disabled.
+* Email and AI integrations disabled by default.
+* Local file uploads.
+* Debugging enabled.
 
-## Important Implementation Note
+Do not use development settings in production.
 
-The configuration files in this directory are configuration definitions, not an automatic security boundary.
+Production
 
-The application must implement and enforce:
+File: production.json
 
-- Configuration loading.
-- Environment variable interpolation.
-- Schema validation.
-- Secret validation.
-- Database connection handling.
-- Upload validation and storage isolation.
-- Email and payment provider selection.
-- AI provider integration.
-- Logging redaction.
+Intended for deployed environments.
 
-Before deployment, verify that every configuration property is recognized by the actual MedOrbits application code.
+Characteristics:
 
-## Maintenance
+* HTTPS required.
+* Secure cookies.
+* PostgreSQL connection.
+* Restricted CORS.
+* Rate limiting.
+* Sensitive-data redaction.
+* Protected document storage.
+* Payment verification requirements.
+* Backup and recovery policies.
 
-When adding a configuration property:
+Production settings must be enforced by the application and deployment infrastructure.
 
-1. Update the relevant environment configuration files.
-2. Update `env.schema.js` where applicable.
-3. Update `env.schema.json` where applicable.
-4. Update the application’s configuration loader.
-5. Add or update automated tests.
-6. Document any new environment variables.
-7. Verify development, testing, and production behavior.
+Testing
 
-—
+File: testing.json
 
-**Project:** MedOrbits  
-**Directory:** `config/`  
-**Purpose:** Centralized application configuration and environment validation
+Intended for automated tests.
+
+Characteristics:
+
+* Isolated test database.
+* Mock external integrations.
+* No real payment processing.
+* No real email delivery.
+* Test-only files and data.
+* No external service dependency unless explicitly configured.
+
+Never run destructive test database operations against production.
+
+⸻
+
+6. Loading environment configuration
+
+The runtime configuration module can be imported as follows:
+
+import environment from “./config/environment.js”;
+console.log(environment.NODE_ENV);
+console.log(environment.PORT);
+
+The configuration module validates the environment variables against env.schema.json.
+
+Important: The current implementation does not automatically load .env files or select development.json, production.json, or testing.json. Those operations require explicit application integration.
+
+⸻
+
+7. PostgreSQL database configuration
+
+File: database.js
+
+The database module provides:
+
+* Connection pooling.
+* Parameterized SQL queries.
+* Transaction support.
+* Database health checks.
+* Pool statistics.
+* Graceful connection shutdown.
+
+Initialize the database
+
+import {
+  initializeDatabase
+} from “./config/database.js”;
+const database = await initializeDatabase();
+console.log(database.connected);
+
+Execute a query
+
+import {
+  query
+} from “./config/database.js”;
+const result = await query(
+  “SELECT id, email FROM users WHERE id = $1”,
+  [userId]
+);
+
+Execute a transaction
+
+import {
+  transaction
+} from “./config/database.js”;
+await transaction(async (client) => {
+  const result = await client.query(
+    “INSERT INTO users (email) VALUES ($1) RETURNING id”,
+    [email]
+  );
+  await client.query(
+    “INSERT INTO user_profiles (user_id) VALUES ($1)”,
+    [result.rows[0].id]
+  );
+});
+
+Always use parameterized SQL queries.
+
+Do not concatenate untrusted input into SQL statements.
+
+Database migrations
+
+The database module does not create application tables or execute migrations.
+
+Use a dedicated migration system for:
+
+* User accounts.
+* Student profiles.
+* Admission applications.
+* Document metadata.
+* Payment records.
+* Notifications.
+* Audit logs.
+* Career and recruitment records.
+
+Production migrations should be reviewed, backed up, and executed through a controlled deployment process.
+
+⸻
+
+8. Security requirements
+
+Secrets
+
+* Never commit .env files containing credentials.
+* Never expose database URLs in frontend code.
+* Never store payment secrets in browser-accessible files.
+* Rotate credentials after suspected exposure.
+* Use different credentials for development, testing, and production.
+
+Authentication
+
+* Use strong session secrets.
+* Regenerate sessions after successful authentication.
+* Invalidate sessions during logout.
+* Enforce authorization on protected endpoints.
+* Apply rate limits to login and sensitive operations.
+
+File uploads
+
+MedOrbits may process sensitive student documents.
+
+Implement:
+
+* File extension allowlists.
+* MIME-type verification.
+* File-size limits.
+* Randomized server-side filenames.
+* Storage outside the public web directory.
+* Malware scanning before document processing.
+* Authorization checks for every download.
+
+A configuration flag does not provide malware scanning by itself. An actual scanning service must be integrated.
+
+Payments
+
+* Verify payment status on the server.
+* Verify webhook signatures.
+* Implement idempotency.
+* Do not trust client-declared payment success.
+* Never store card details directly.
+
+⸻
+
+9. Logging and monitoring
+
+Use structured logging.
+
+Do not log:
+
+* Passwords.
+* Session secrets.
+* API keys.
+* Authorization headers.
+* Payment credentials.
+* Private student documents.
+* Sensitive personal information.
+
+Implement health endpoints for:
+
+* Application liveness.
+* Database readiness.
+* Dependency availability.
+
+Do not expose internal stack traces or infrastructure details through public production endpoints.
+
+⸻
+
+10. Integration limitations
+
+The following configuration files describe policies and defaults. They do not independently implement every feature.
+
+Capability	Required implementation
+Environment profile selection	Runtime configuration loader
+.env loading	Explicit environment loader
+PostgreSQL tables	Database migrations
+Database SSL	PostgreSQL driver configuration
+Session authentication	Session middleware
+CORS	HTTP server middleware
+Rate limiting	Rate-limit middleware
+Malware scanning	File scanning integration
+S3 storage	Object storage adapter
+Payments	Payment provider adapter
+Email	SMTP or email provider adapter
+AI guidance	AI service adapter
+Redis caching	Redis client integration
+Backups	Backup and restore automation
+Error reporting	Monitoring provider integration
+
+Do not assume that a feature is active merely because its JSON setting is present.
+
+⸻
+
+11. Operational checklist
+
+Local development
+
+* [ ]	Install Node.js and npm.
+* [ ]	Install PostgreSQL.
+* [ ]	Install the pg package.
+* [ ]	Configure local environment variables.
+* [ ]	Create a development database.
+* [ ]	Run database migrations.
+* [ ]	Verify database connectivity.
+* [ ]	Run application tests.
+
+Production deployment
+
+* [ ]	Configure production environment variables.
+* [ ]	Configure PostgreSQL credentials and SSL.
+* [ ]	Configure allowed frontend origins.
+* [ ]	Configure HTTPS and secure cookies.
+* [ ]	Configure session secrets.
+* [ ]	Configure upload storage and malware scanning.
+* [ ]	Configure payment webhooks if payments are enabled.
+* [ ]	Configure backups and recovery procedures.
+* [ ]	Verify health and readiness endpoints.
+* [ ]	Review logs for sensitive-data exposure.
+* [ ]	Test rollback procedures.
+
+Release validation
+
+* [ ]	Validate JSON configuration files.
+* [ ]	Validate environment variables.
+* [ ]	Check dependency vulnerabilities.
+* [ ]	Run unit and integration tests.
+* [ ]	Verify database migrations.
+* [ ]	Verify production startup.
+* [ ]	Verify authentication and authorization.
+* [ ]	Verify payment and upload controls where enabled.
+
+⸻
+
+12. Maintenance policy
+
+Configuration changes should be:
+
+1. Reviewed before merging.
+2. Validated against the relevant schema.
+3. Tested in development.
+4. Tested in an isolated environment.
+5. Reviewed for secret exposure.
+6. Applied to production through controlled deployment.
+
+Keep this README synchronized with the actual configuration files and application behavior.
+
+MedOrbits Configuration — End of Documentation

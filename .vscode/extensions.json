@@ -1,38 +1,152 @@
-
 {
+  // ==========================================================
+  // MEDORBITS - RECOMMENDED VS CODE EXTENSIONS
+  // File: .vscode/extensions.json
+  // Version: 4.0.0
+  //
+  // Platform: MedOrbits
+  // Node.js: >=22
+  // npm: >=10.8
+  //
+  // Purpose:
+  // Standardize development tools, code quality,
+  // security, testing and repository maintenance.
+  // ==========================================================
+
   "recommendations": [
+
+    // --------------------------------------------------------
+    // 1. JAVASCRIPT AND TYPESCRIPT
+    // --------------------------------------------------------
+
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "christian-kohler.npm-intellisense",
+    "christian-kohler.path-intellisense",
+    "yoavbls.pretty-ts-errors",
+
+    // --------------------------------------------------------
+    // 2. PYTHON DEVELOPMENT
+    // --------------------------------------------------------
+
     "ms-python.python",
     "ms-python.vscode-pylance",
+    "ms-python.black-formatter",
     "ms-python.debugpy",
     "charliermarsh.ruff",
 
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
-    "redhat.vscode-yaml",
-    "redhat.vscode-json",
-    "tamasfe.even-better-toml",
+    // --------------------------------------------------------
+    // 3. HTML, CSS AND FRONTEND
+    // --------------------------------------------------------
 
-    "davidanson.vscode-markdownlint",
-    "yzhang.markdown-all-in-one",
-    "streetsidesoftware.code-spell-checker",
-
-    "ms-vscode.live-server",
-    "bradlc.vscode-tailwindcss",
+    "ecmel.vscode-html-css",
     "formulahendry.auto-rename-tag",
-    "christian-kohler.path-intellisense",
+    "formulahendry.auto-close-tag",
+    "bradlc.vscode-tailwindcss",
+    "zignd.html-css-class-completion",
+
+    // --------------------------------------------------------
+    // 4. JSON, YAML AND CONFIGURATION
+    // --------------------------------------------------------
+
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml",
+    "mikestead.dotenv",
+    "usernamehw.errorlens",
+
+    // --------------------------------------------------------
+    // 5. GITHUB AND VERSION CONTROL
+    // --------------------------------------------------------
+
+    "github.vscode-github-actions",
+    "github.vscode-pull-request-github",
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+    "github.copilot",
+
+    // --------------------------------------------------------
+    // 6. DOCKER AND CONTAINER DEVELOPMENT
+    // --------------------------------------------------------
 
     "ms-azuretools.vscode-docker",
-    "GitHub.vscode-pull-request-github",
-    "GitHub.copilot",
-    "GitHub.copilot-chat",
+    "ms-vscode-remote.remote-containers",
 
-    "eamodio.gitlens",
-    "editorconfig.editorconfig",
-    "usernamehw.errorlens",
-    "Gruntfuggly.todo-tree"
+    // --------------------------------------------------------
+    // 7. DATABASE DEVELOPMENT
+    // --------------------------------------------------------
+
+    "mtxr.sqltools",
+    "mtxr.sqltools-driver-pg",
+    "mtxr.sqltools-driver-mysql",
+    "cweijan.vscode-database-client2",
+
+    // --------------------------------------------------------
+    // 8. API DEVELOPMENT AND TESTING
+    // --------------------------------------------------------
+
+    "humao.rest-client",
+    "rangav.vscode-thunder-client",
+
+    // --------------------------------------------------------
+    // 9. TESTING AND QUALITY ASSURANCE
+    // --------------------------------------------------------
+
+    "hbenl.vscode-mocha-test-adapter",
+    "orta.vscode-jest",
+    "ryanluker.vscode-coverage-gutters",
+
+    // --------------------------------------------------------
+    // 10. ACCESSIBILITY
+    // --------------------------------------------------------
+
+    "deque-systems.vscode-axe-linter",
+    "maxvanderschee.web-accessibility",
+
+    // --------------------------------------------------------
+    // 11. SECURITY AND CODE ANALYSIS
+    // --------------------------------------------------------
+
+    "snyk-security.snyk-vulnerability-scanner",
+    "sonarsource.sonarlint-vscode",
+    "42crunch.vscode-openapi",
+
+    // --------------------------------------------------------
+    // 12. DOCUMENTATION AND SPELL CHECKING
+    // --------------------------------------------------------
+
+    "yzhang.markdown-all-in-one",
+    "davidanson.vscode-markdownlint",
+    "streetsidesoftware.code-spell-checker",
+
+    // --------------------------------------------------------
+    // 13. SHELL AND AUTOMATION
+    // --------------------------------------------------------
+
+    "timonwong.shellcheck",
+    "foxundermoon.shell-format",
+
+    // --------------------------------------------------------
+    // 14. LIVE DEVELOPMENT
+    // --------------------------------------------------------
+
+    "ritwickdey.liveserver",
+    "ms-vscode.live-server",
+
+    // --------------------------------------------------------
+    // 15. FILE AND PROJECT UTILITIES
+    // --------------------------------------------------------
+
+    "alefragnani.project-manager",
+    "gruntfuggly.todo-tree",
+    "editorconfig.editorconfig"
   ],
+
   "unwantedRecommendations": [
-    "hookyqr.beautify",
-    "ritwickdey.LiveServer"
+
+    // --------------------------------------------------------
+    // AVOID REDUNDANT OR UNNECESSARY TOOLS
+    // --------------------------------------------------------
+
+    "ms-vscode.vscode-typescript-next"
   ]
 }

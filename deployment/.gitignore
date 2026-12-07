@@ -1,38 +1,176 @@
-# IDE
+
+# ============================================================
+# MEDORBITS - DEPLOYMENT GITIGNORE
+# File: deployment/.gitignore
+# Version: 2.0.0
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. ENVIRONMENT FILES AND SECRETS
+# ------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+secrets/
+private/
+credentials/
+
+
+# ------------------------------------------------------------
+# 2. EDITORS AND IDEs
+# ------------------------------------------------------------
+
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
+*.bak
 
-# OS
+
+# ------------------------------------------------------------
+# 3. OPERATING SYSTEM FILES
+# ------------------------------------------------------------
+
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
 Thumbs.db
+Desktop.ini
 
-# Node
+
+# ------------------------------------------------------------
+# 4. LOGS AND RUNTIME FILES
+# ------------------------------------------------------------
+
+*.log
+logs/
+*.pid
+*.pid.lock
+*.sock
+
+
+# ------------------------------------------------------------
+# 5. NODE.JS TEMPORARY FILES
+# ------------------------------------------------------------
+
 node_modules/
-npm-debug.log
-*.tgz
-package-lock.json
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# Python
+.npm/
+.npm-cache/
+
+
+# ------------------------------------------------------------
+# 6. PYTHON CACHE AND TEMPORARY FILES
+# ------------------------------------------------------------
+
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+*.pyd
+
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Environment
-.env
-.env.local
-*.local
+.coverage
+.coverage.*
+htmlcov/
 
-# Build
+
+# ------------------------------------------------------------
+# 7. BUILD AND GENERATED FILES
+# ------------------------------------------------------------
+
 dist/
 build/
 out/
-
-# Temporary
-*.tmp
-*.log
 .cache/
+.tmp/
+temp/
+*.tmp
+
+
+# ------------------------------------------------------------
+# 8. DOCKER AND CONTAINER TEMPORARY FILES
+# ------------------------------------------------------------
+
+*.tar
+*.tar.gz
+*.docker
+.docker/
+
+
+# ------------------------------------------------------------
+# 9. DEPLOYMENT REPORTS
+# ------------------------------------------------------------
+
+deployment-report.json
+deployment-report-*.json
+
+health-report.generated.json
+health-report-*.generated.json
+
+rollback-report.generated.json
+rollback-report-*.generated.json
+
+*.generated.log
+
+
+# ------------------------------------------------------------
+# 10. BACKUPS AND DATABASE DUMPS
+# ------------------------------------------------------------
+
+*.backup
+*.backup.*
+*.bak
+*.old
+
+*.sql.gz
+*.dump
+*.dump.gz
+*.sqlite
+*.sqlite3
+*.db
+
+
+# ------------------------------------------------------------
+# 11. LOCAL CERTIFICATES AND TLS MATERIAL
+# ------------------------------------------------------------
+
+certificates/
+ssl/
+tls/
+letsencrypt/
+
+
+# ------------------------------------------------------------
+# 12. TEMPORARY DEPLOYMENT STATE
+# ------------------------------------------------------------
+
+deployment.lock
+deployment.pid
+deployment.tmp
+*.retry
+
+
+# ------------------------------------------------------------
+# END OF MEDORBITS DEPLOYMENT GITIGNORE
+# ============================================================

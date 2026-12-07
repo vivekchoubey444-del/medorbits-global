@@ -1,403 +1,46 @@
 
-# ==============================================================================
-# MEDORBITS GLOBAL -- DOCKER IGNORE CONFIGURATION
-# File: .dockerignore
-# Version: 4.1.1
-# Project: MedOrbits 3.0.4
-# Runtime: Node.js >=22 | npm >=10.8
-#
-# Purpose:
-#   - Prevent secrets and private records entering Docker build context
-#   - Reduce Docker build context size
-#   - Exclude development dependencies and local environments
-#   - Preserve production source, manifests and deployment assets
-#   - Support Node.js ESM and Python development tooling
-# ==============================================================================
+# Git
+.git
+.gitignore
+.gitattributes
 
-
-# ==============================================================================
-# 01. ENVIRONMENT FILES AND SECRETS
-# ==============================================================================
-
+# Environment and secrets
 .env
 .env.*
 !.env.example
-!.env.test.example
+!.env.production.example
 
-*.pem
-*.key
-*.p12
-*.pfx
-*.crt
-*.cer
-*.der
-
-secrets/
-private/
-credentials/
-certificates/
-
-.aws/
-.azure/
-.gcloud/
-.google/
-
-.npmrc
-.pypirc
-
-.ssh/
-id_rsa
-id_ed25519
-id_ecdsa
-known_hosts
-
-*.secret
-*.secrets
-*.credentials
-credentials.json
-service-account*.json
-firebase-adminsdk*.json
-
-
-# ==============================================================================
-# 02. VERSION CONTROL AND CI METADATA
-# ==============================================================================
-
-.git/
-.gitignore
-.gitattributes
-.gitmodules
-
-.github/
-.gitlab/
-.bitbucket/
-
-.hg/
-.svn/
-
-
-# ==============================================================================
-# 03. NODE.JS DEPENDENCIES AND CACHES
-# ==============================================================================
-
-node_modules/
-**/node_modules/
-
-.npm/
-.npm-cache/
-
+# Dependencies
+node_modules
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
 pnpm-debug.log*
 
-.cache/
-.parcel-cache/
-.turbo/
-.eslintcache/
+# Build output
+coverage
+.nyc_output
+dist
+build
+.next
+.turbo
 
-.pnpm-store/
-.yarn/cache/
-.yarn/unplugged/
-
-
-# ==============================================================================
-# 04. PYTHON ENVIRONMENTS AND CACHE
-# ==============================================================================
-
-.venv/
-venv/
-env/
-ENV/
-
-__pycache__/
-**/__pycache__/
-
-*.py[cod]
-*$py.class
-
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.tox/
-.nox/
-
-.coverage
-.coverage.*
-htmlcov/
-
-pip-wheel-metadata/
-wheels/
-share/python-wheels/
-
-*.egg-info/
-.eggs/
-.pybuild/
-
-
-# ==============================================================================
-# 05. BUILD OUTPUT AND COMPILER ARTIFACTS
-# ==============================================================================
-
-dist/
-build/
-out/
-target/
-release/
-debug/
-
-**/dist/
-**/build/
-**/out/
-
-*.tsbuildinfo
-
-.next/
-.nuxt/
-.svelte-kit/
-.angular/
-.vite/
-.tscache/
-
-
-# ==============================================================================
-# 06. TESTING AND COVERAGE ARTIFACTS
-# ==============================================================================
-
-coverage/
-**/coverage/
-
-.nyc_output/
-test-results/
-playwright-report/
-playwright/.cache/
-
-cypress/videos/
-cypress/screenshots/
-
-*.test.log
-*.spec.log
-
-artifacts/
-test-artifacts/
-reports/
-
-jest-cache/
-
-
-# ==============================================================================
-# 07. LOGS AND RUNTIME FILES
-# ==============================================================================
-
-logs/
-log/
-
+# Runtime data
+logs
+storage/uploads
+storage/downloads
 *.log
-*.pid
-*.seed
 
-tmp/
-temp/
-
-*.sock
-
-pids/
-run/
-
-
-# ==============================================================================
-# 08. USER UPLOADS AND PRIVATE DOCUMENTS
-# ==============================================================================
-
-storage/private/
-storage/logs/
-storage/temporary/
-storage/tmp/
-storage/uploads/
-storage/backups/
-
-uploads/
-user-uploads/
-private-uploads/
-
-user-documents/
-documents/private/
-documents/uploads/
-
-
-# ==============================================================================
-# 09. DATABASE FILES AND BACKUPS
-# ==============================================================================
-
-*.sqlite
-*.sqlite3
-*.db
-
-*.dump
-*.backup
-*.bak
-*.sql.gz
-
-database/backups/
-db/backups/
-backups/
-
-data/local/
-database/local/
-db/local/
-
-
-# ==============================================================================
-# 10. IDE AND OPERATING SYSTEM FILES
-# ==============================================================================
-
-.vscode/
-.idea/
-
-*.sublime-project
-*.sublime-workspace
-
+# Local development
+.vscode
+.idea
 .DS_Store
-.DS_Store?
-.AppleDouble
-.LSOverride
-._*
-
 Thumbs.db
-Desktop.ini
 
-*.swp
-*.swo
-*~
-*.orig
-*.rej
+# Tests and reports
+test-results
+playwright-report
 
-
-# ==============================================================================
-# 11. LOCAL DOCUMENTATION AND NOTES
-# ==============================================================================
-
+# Documentation
 README*
 CHANGELOG*
-CONTRIBUTING*
-
-NOTES.local.md
-TODO.local.md
-
-*.local.txt
-*.local.md
-
-
-# ==============================================================================
-# 12. DOCKER AND LOCAL DEVELOPMENT OVERRIDES
-# ==============================================================================
-
-Dockerfile*
-docker-compose*
-.dockerignore
-
-docker-compose.override.yml
-docker-compose.override.yaml
-
-compose.override.yml
-compose.override.yaml
-
-config/local/
-config/development.local.*
-
-# Preserve production deployment configuration where required.
-# Re-include specific files below if your build needs them.
-
-
-# ==============================================================================
-# 13. FRONTEND DEVELOPMENT TOOLING
-# ==============================================================================
-
-.storybook/
-
-.angular/cache/
-.next/cache/
-.nuxt/cache/
-.vite/
-
-
-# ==============================================================================
-# 14. TEMPORARY AND GENERATED FILES
-# ==============================================================================
-
-*.tmp
-*.temp
-*.cache
-*.old
-
-# Archives
-*.zip
-*.tar
-*.tar.gz
-*.tgz
-*.rar
-*.7z
-
-
-# ==============================================================================
-# 15. SECURITY SCAN OUTPUT
-# ==============================================================================
-
-gitleaks-report.json
-trivy-report.json
-security-report.json
-secret-scan-report.json
-
-.safety-report.json
-.bandit
-.semgrep/
-
-
-# ==============================================================================
-# 16. LOCAL ENVIRONMENT AND AUTOMATION STATE
-# ==============================================================================
-
-.terraform/
-.terraform.lock.hcl.local
-
-.serverless/
-.vercel/
-.netlify/
-
-deployment/.env
-deployment/secrets/
-deployment/credentials/
-
-
-# ==============================================================================
-# 17. OPTIONAL LARGE MEDIA AND DESIGN SOURCE FILES
-# ==============================================================================
-
-# Uncomment only if these assets are not required by the application.
-#
-# *.psd
-# *.ai
-# *.sketch
-# *.fig
-# *.blend
-
-
-# ==============================================================================
-# 18. ADDITIONAL PROJECT EXCLUSIONS
-# ==============================================================================
-
-# Local environment and package-manager artifacts
-.env.local
-.env.production.local
-
-# Additional generated files
-*.bundle.js
-*.min.js
-*.map
-
-# Preserve production source files and public assets.
-
-
-# ==============================================================================
-# END OF MEDORBITS DOCKERIGNORE
-# ==============================================================================
+LICENSE*

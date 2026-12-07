@@ -3,31 +3,24 @@
  * MedOrbits -- Secure Download API
  * File: app/api/download/routes.js
  *
- * Note:
- * Next.js App Router expects route handlers in route.js, not routes.js.
- * Recommended location: app/api/download/route.js
+ * Next.js App Router:
+ * Recommended filename: route.js
  *
- * Runtime: Node.js
+ * Runtime: Node.js >= 22
  *
  * Environment:
- *   DOWNLOAD_ROOT (optional; defaults to <project>/private-downloads)
- *   ALLOWED_ORIGINS (optional; comma-separated browser origins)
+ *   DOWNLOAD_ROOT
+ *   DOWNLOAD_ALLOWLIST
+ *   ALLOWED_ORIGINS
  *
- * Supported:
+ * Endpoint:
  *   GET /api/download?file=admission-guide.pdf
- *
- * Security:
- *   - Only serves files inside DOWNLOAD_ROOT.
- *   - Rejects path traversal and symbolic-link escapes.
- *   - Does not expose directory listings.
- *   - Uses an explicit file allowlist when DOWNLOAD_ALLOWLIST is set.
  */
 
 import { NextResponse } from "next/server";
 import path from "node:path";
 import fs from "node:fs/promises";
-import { realpath, stat } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { constants } from "node:fs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,13 +36,22 @@ const MIME_TYPES = new Map([
   [".csv", "text/csv; charset=utf-8"],
   [".txt", "text/plain; charset=utf-8"],
   [".json", "application/json"],
-  [".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
-  [".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+  [
+    ".docx",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ],
+  [
+    ".xlsx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ],
 ]);
 
 function jsonError(message, status) {
   return NextResponse.json(
-    { success: false, error: message },
+    {
+      success: false,
+      error: message,
+    },
     {
       status,
       headers: {
@@ -60,20 +62,24 @@ function jsonError(message, status) {
   );
 }
 
-function allowedOrigins() {
+function getAllowedOrigins() {
   return (process.env.ALLOWED_ORIGINS || "")
     .split(",")
-    .map((value) => value.trim())
+    .map((origin) => origin.trim())
     .filter(Boolean);
 }
 
-function originAllowed(request) {
+function isOriginAllowed(request) {
   const origin = request.headers.get("origin");
-  const allowed = allowedOrigins();
 
-  // Requests without Origin may be non-browser clients. Apply authentication
-  // separately if downloads contain private or user-specific documents.
-  return !origin || allowed.length === 0 || allowed.includes(origin);
+  if (!origin) return true;
+
+  const allowedOrigins = getAllowedOrigins();
+
+  return (
+    allowedOrigins.length === 0 ||
+    allowedOrigins.includes(origin)
+  );
 }
 
 function isSafeFilename(filename) {
@@ -85,6 +91,7 @@ function isSafeFilename(filename) {
     !filename.includes("..") &&
     !filename.includes("/") &&
     !filename.includes("\\") &&
+    !filename.includes("\0") &&
     /^[A-Za-z0-9][A-Za-z0-9._ -]*$/.test(filename)
   );
 }
@@ -93,22 +100,72 @@ function getAllowlist() {
   return new Set(
     (process.env.DOWNLOAD_ALLOWLIST || "")
       .split(",")
-      .map((value) => value.trim())
+      .map((filename) => filename.trim())
       .filter(Boolean),
   );
 }
 
 function getDownloadRoot() {
-  if (process.env.DOWNLOAD_ROOT) {
-    return path.resolve(process.env.DOWNLOAD_ROOT);
+  return path.resolve(
+    process.env.DOWNLOAD_ROOT ||
+      path.join(process.cwd(), "private-downloads"),
+  );
+}
+
+async function readSecureFile(filename) {
+  const configuredRoot = getDownloadRoot();
+  const root = await fs.realpath(configuredRoot);
+
+  const candidate = path.resolve(root, filename);
+
+  if (path.dirname(candidate) !== root) {
+    throw Object.assign(new Error("Invalid file path"), {
+      code: "INVALID_PATH",
+    });
   }
 
-  // The default directory is relative to the process working directory.
-  return path.resolve(process.cwd(), "private-downloads");
+  const resolvedFile = await fs.realpath(candidate);
+
+  if (path.dirname(resolvedFile) !== root) {
+    throw Object.assign(new Error("Invalid file path"), {
+      code: "INVALID_PATH",
+    });
+  }
+
+  // Reject symbolic links at the final file component.
+  const handle = await fs.open(
+    resolvedFile,
+    constants.O_RDONLY | constants.O_NOFOLLOW,
+  );
+
+  try {
+    const fileStats = await handle.stat();
+
+    if (!fileStats.isFile()) {
+      throw Object.assign(new Error("Not a regular file"), {
+        code: "INVALID_FILE",
+      });
+    }
+
+    if (fileStats.size > MAX_FILE_SIZE) {
+      throw Object.assign(new Error("File too large"), {
+        code: "FILE_TOO_LARGE",
+      });
+    }
+
+    const data = await handle.readFile();
+
+    return {
+      data,
+      size: fileStats.size,
+    };
+  } finally {
+    await handle.close();
+  }
 }
 
 export async function GET(request) {
-  if (!originAllowed(request)) {
+  if (!isOriginAllowed(request)) {
     return jsonError("Origin not allowed.", 403);
   }
 
@@ -121,10 +178,10 @@ export async function GET(request) {
 
   const allowlist = getAllowlist();
 
-  // An empty allowlist means any safe filename in the private directory
-  // can be requested. Production deployments should configure an allowlist
-  // or add authorization before enabling private downloads.
-  if (allowlist.size > 0 && !allowlist.has(filename)) {
+  if (
+    allowlist.size > 0 &&
+    !allowlist.has(filename)
+  ) {
     return jsonError("File not found.", 404);
   }
 
@@ -132,54 +189,46 @@ export async function GET(request) {
   const contentType = MIME_TYPES.get(extension);
 
   if (!contentType) {
-    return jsonError("This file type is not permitted.", 415);
+    return jsonError("File type is not permitted.", 415);
   }
 
   try {
-    const configuredRoot = getDownloadRoot();
-    const root = await realpath(configuredRoot);
-    const candidate = path.resolve(root, filename);
-
-    if (path.dirname(candidate) !== root) {
-      return jsonError("Invalid file path.", 400);
-    }
-
-    const resolvedFile = await realpath(candidate);
-
-    // Reject symbolic links or other paths escaping the download root.
-    if (path.dirname(resolvedFile) !== root) {
-      return jsonError("File not found.", 404);
-    }
-
-    const fileStats = await stat(resolvedFile);
-
-    if (!fileStats.isFile()) {
-      return jsonError("File not found.", 404);
-    }
-
-    if (fileStats.size > MAX_FILE_SIZE) {
-      return jsonError("File exceeds the download size limit.", 413);
-    }
-
-    const data = await fs.readFile(resolvedFile);
+    const { data, size } = await readSecureFile(filename);
 
     return new NextResponse(data, {
       status: 200,
       headers: {
         "Content-Type": contentType,
-        "Content-Length": String(data.byteLength),
-        "Content-Disposition": `attachment; filename="${filename.replace(/["\\]/g, "")}"`,
+        "Content-Length": String(size),
+        "Content-Disposition": `attachment; filename="${filename}"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
       },
     });
   } catch (error) {
-    if (error && error.code === "ENOENT") {
+    if (
+      error.code === "ENOENT" ||
+      error.code === "ENOTDIR" ||
+      error.code === "ELOOP" ||
+      error.code === "INVALID_PATH" ||
+      error.code === "INVALID_FILE"
+    ) {
       return jsonError("File not found.", 404);
     }
 
-    console.error("[download-api] Download failed:", error.message);
+    if (error.code === "FILE_TOO_LARGE") {
+      return jsonError(
+        "File exceeds the 25 MB download limit.",
+        413,
+      );
+    }
+
+    console.error(
+      "[MedOrbits Download API]",
+      error.message,
+    );
+
     return jsonError("Unable to process download.", 500);
   }
 }

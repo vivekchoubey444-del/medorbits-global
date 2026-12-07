@@ -1,32 +1,100 @@
-# Configuration
-*.local.json
-*.env.local
-*.env.*.local
 
-# IDE
-.idea/
-.vscode/
+# ============================================================
+# MedOrbits -- Configuration Directory Git Ignore
+# File: /config/.gitignore
+# ============================================================
+
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Local configuration overrides
+*.local.json
+*.local.yaml
+*.local.yml
+*.local.toml
+*.override.json
+*.override.yaml
+*.override.yml
+
+# Secret and credential files
+*.secret
+*.secrets
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+
+# Cloud provider credentials
+credentials.json
+service-account.json
+service-account-key.json
+firebase-adminsdk*.json
+gcloud-credentials.json
+aws-credentials
+azure-credentials.json
+
+# Private database configuration
+database.local.json
+database.production.json
+database.staging.json
+database.credentials.json
+
+# Authentication and session secrets
+session-secret*
+jwt-secret*
+auth-secret*
+token-secret*
+encryption-key*
+signing-key*
+
+# Local runtime configuration
+runtime.local.json
+runtime.production.json
+runtime.staging.json
+deployment.local.json
+deployment.production.json
+
+# Local cache and temporary files
+.cache/
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
 *.swp
 *.swo
 *~
 
-# OS
+# Generated logs
+*.log
+logs/
+
+# Local test and coverage output
+coverage/
+.nyc_output/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+# IDE and operating-system files
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
 
-# Node
-node_modules/
-npm-debug.log
-*.tgz
+# Never ignore the shared environment schema
+!.gitignore
+!env.schema.json
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-.pytest_cache/
-
-# Temporary
-*.tmp
-*.log
-.cache/
+# ============================================================
+# End of MedOrbits configuration ignore rules
+# ============================================================

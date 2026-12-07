@@ -1,40 +1,912 @@
 
-#!/usr/bin/env bash
-set -euo pipefail
+openapi: 3.1.0
 
-# MedOrbits -- OpenAI OpenAPI Specification Setup
+info:
+  title: MedOrbits API
+  version: 3.0.1
+  summary: Medical education, admissions and student services API
+  description: |
+    OpenAPI contract for the MedOrbits platform.
 
-DIRECTORY="openai"
-FILE="$DIRECTORY/openapi.yaml"
-SOURCE="https://raw.githubusercontent.com/openai/openai-openapi/main/openapi.yaml"
+    API modules include:
+      - Lead management
+      - Payment processing
+      - Payment provider webhooks
+      - Contact enquiries
+      - Health monitoring
+      - Secure document downloads
 
-mkdir -p "$DIRECTORY"
+    Authentication and authorization must be enforced by the
+    application server. Webhook signatures must be verified
+    independently of user authentication.
 
-echo "Downloading official OpenAI OpenAPI specification..."
+  contact:
+    name: MedOrbits Support
+    url: https://medorbits.in
 
-TEMP_FILE="$(mktemp)"
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
 
-cleanup() {
-  rm -f "$TEMP_FILE"
-}
+servers:
+  - url: https://medorbits.in/api
+    description: Production API
 
-trap cleanup EXIT
+  - url: http://localhost:3000/api
+    description: Local development API
 
-curl --fail --location --silent --show-error \
-  "$SOURCE" \
-  --output "$TEMP_FILE"
+tags:
+  - name: Health
+    description: Service health and availability
+  - name: Leads
+    description: Student and admission enquiries
+  - name: Payments
+    description: Payment order creation and verification
+  - name: Webhooks
+    description: Payment provider event notifications
+  - name: Contact
+    description: Public contact enquiries
+  - name: Downloads
+    description: Controlled file downloads
 
-if [ ! -s "$TEMP_FILE" ]; then
-  echo "ERROR: Downloaded specification is empty."
-  exit 1
-fi
+security:
+  - bearerAuth: []
 
-if ! grep -q "^openapi:" "$TEMP_FILE"; then
-  echo "ERROR: Invalid OpenAPI specification."
-  exit 1
-fi
+paths:
 
-mv "$TEMP_FILE" "$FILE"
+  # ==========================================================
+  # HEALTH
+  # ==========================================================
 
-echo "SUCCESS: $FILE created."
-echo "Size: $(wc -c < "$FILE") bytes"
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Check API health
+      operationId: getApiHealth
+      security: []
+      responses:
+        "200":
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  # ==========================================================
+  # LEADS
+  # ==========================================================
+
+  /lead:
+    post:
+      tags:
+        - Leads
+      summary: Submit a student enquiry
+      operationId: createLead
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLeadRequest"
+      responses:
+        "201":
+          description: Lead successfully created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "409":
+          description: Duplicate enquiry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+    get:
+      tags:
+        - Leads
+      summary: List student enquiries
+      operationId: listLeads
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/LeadStatus"
+
+        - name: course
+          in: query
+          schema:
+            $ref: "#/components/schemas/Course"
+
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 150
+
+      responses:
+        "200":
+          description: Lead records retrieved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /lead/{id}:
+    parameters:
+      - $ref: "#/components/parameters/UUID"
+
+    get:
+      tags:
+        - Leads
+      summary: Retrieve a lead
+      operationId: getLead
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lead retrieved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /lead/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/UUID"
+
+    patch:
+      tags:
+        - Leads
+      summary: Update lead status
+      operationId: updateLeadStatus
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - status
+              properties:
+                status:
+                  $ref: "#/components/schemas/LeadStatus"
+      responses:
+        "200":
+          description: Lead status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # ==========================================================
+  # PAYMENTS
+  # ==========================================================
+
+  /payment/create/razorpay:
+    post:
+      tags:
+        - Payments
+      summary: Create Razorpay checkout order
+      operationId: createRazorpayOrder
+      security:
+        - bearerAuth: []
+      description: |
+        Creates a Razorpay order for an existing pending payment.
+        The amount and currency must come from a trusted server-side
+        payment record, not from client-supplied values.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - payment_reference
+              properties:
+                payment_reference:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+      responses:
+        "200":
+          description: Razorpay order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RazorpayOrderResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Payment is not eligible for checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payment/verify/razorpay:
+    post:
+      tags:
+        - Payments
+      summary: Verify Razorpay payment
+      operationId: verifyRazorpayPayment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RazorpayVerificationRequest"
+      responses:
+        "200":
+          description: Payment verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Payment verification conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payment/create/stripe:
+    post:
+      tags:
+        - Payments
+      summary: Create Stripe payment intent
+      operationId: createStripePaymentIntent
+      security:
+        - bearerAuth: []
+      description: |
+        Creates a Stripe PaymentIntent for an existing pending
+        payment record. The server determines the amount and
+        currency from the trusted payment record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - payment_reference
+              properties:
+                payment_reference:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+      responses:
+        "200":
+          description: Stripe PaymentIntent created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripeIntentResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Payment is not eligible for checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payment/stripe/webhook:
+    post:
+      tags:
+        - Webhooks
+        - Payments
+      summary: Receive Stripe webhook events
+      operationId: receiveStripePaymentWebhook
+      security: []
+      description: |
+        This endpoint must verify the Stripe-Signature header
+        against the unmodified raw request body.
+
+        Do not authenticate provider webhooks using user JWTs.
+        Do not trust client-side payment success notifications.
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Stripe event payload
+              additionalProperties: true
+      responses:
+        "200":
+          description: Webhook event accepted
+        "400":
+          description: Invalid webhook signature or payload
+        "500":
+          description: Webhook processing failure
+
+  # ==========================================================
+  # PROVIDER WEBHOOKS
+  # ==========================================================
+
+  /webhook/razorpay:
+    post:
+      tags:
+        - Webhooks
+      summary: Receive Razorpay webhook events
+      operationId: receiveRazorpayWebhook
+      security: []
+      description: |
+        Verify the Razorpay webhook signature using the raw
+        request body and configured webhook secret.
+
+        Event processing must be idempotent.
+      parameters:
+        - name: X-Razorpay-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Webhook event accepted
+        "400":
+          description: Invalid signature or payload
+        "500":
+          description: Webhook processing failure
+
+  /webhook/stripe:
+    post:
+      tags:
+        - Webhooks
+      summary: Receive Stripe webhook events
+      operationId: receiveStripeWebhook
+      security: []
+      description: |
+        Separate webhook module endpoint. Do not mount this
+        alongside another handler for the same provider path
+        without explicitly resolving route ownership.
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Webhook event accepted
+        "400":
+          description: Invalid signature or payload
+        "500":
+          description: Webhook processing failure
+
+  /webhook/health:
+    get:
+      tags:
+        - Webhooks
+      summary: Check webhook module availability
+      operationId: getWebhookHealth
+      security: []
+      responses:
+        "200":
+          description: Webhook module is available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  # ==========================================================
+  # CONTACT
+  # ==========================================================
+
+  /contact:
+    post:
+      tags:
+        - Contact
+      summary: Submit a contact enquiry
+      operationId: createContactEnquiry
+      security: []
+      description: |
+        Public contact form endpoint. The exact request and
+        response fields must be aligned with the deployed
+        contact router implementation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                name:
+                  type: string
+                  maxLength: 150
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                  maxLength: 30
+                subject:
+                  type: string
+                  maxLength: 200
+                message:
+                  type: string
+                  maxLength: 10000
+      responses:
+        "200":
+          description: Enquiry accepted
+        "201":
+          description: Enquiry created
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  # ==========================================================
+  # DOWNLOADS
+  # ==========================================================
+
+  /download:
+    get:
+      tags:
+        - Downloads
+      summary: Download an approved file
+      operationId: downloadFile
+      security: []
+      description: |
+        Downloads a file identified by its approved filename.
+
+        The server must enforce an explicit allowlist and prevent
+        path traversal. Private student documents must require
+        authentication and authorization; a public filename
+        must never grant access to private records.
+      parameters:
+        - name: file
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+            pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      responses:
+        "200":
+          description: File downloaded
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                type: string
+                example: nosniff
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid filename
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          description: File exceeds download size limit
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+components:
+
+  # ==========================================================
+  # SECURITY
+  # ==========================================================
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Requires an access token issued by the MedOrbits
+        authentication system. Authorization is enforced
+        by the server.
+
+  # ==========================================================
+  # PARAMETERS
+  # ==========================================================
+
+  parameters:
+    UUID:
+      name: id
+      in: path
+      required: true
+      description: Resource UUID
+      schema:
+        type: string
+        format: uuid
+
+  # ==========================================================
+  # SCHEMAS
+  # ==========================================================
+
+  schemas:
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          examples:
+            - healthy
+        service:
+          type: string
+          examples:
+            - MedOrbits API
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - status
+
+    Course:
+      type: string
+      enum:
+        - MBBS
+        - BDS
+        - BAMS
+        - BHMS
+        - BUMS
+        - BPT
+        - NURSING
+        - PARAMEDICAL
+        - ENGINEERING
+        - MANAGEMENT
+        - OTHER
+
+    LeadStatus:
+      type: string
+      enum:
+        - new
+        - contacted
+        - qualified
+        - converted
+        - not_interested
+        - closed
+
+    CreateLeadRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - phone
+        - course
+        - consent
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          minLength: 7
+          maxLength: 30
+        course:
+          $ref: "#/components/schemas/Course"
+        source:
+          type: string
+          enum:
+            - website
+            - instagram
+            - facebook
+            - youtube
+            - whatsapp
+            - referral
+            - advertisement
+            - other
+        city:
+          type: string
+          maxLength: 100
+        state:
+          type: string
+          maxLength: 100
+        message:
+          type: string
+          maxLength: 5000
+        consent:
+          type: boolean
+          const: true
+
+    Lead:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        course:
+          $ref: "#/components/schemas/Course"
+        source:
+          type: string
+        city:
+          type:
+            - string
+            - "null"
+        state:
+          type:
+            - string
+            - "null"
+        message:
+          type:
+            - string
+            - "null"
+        status:
+          $ref: "#/components/schemas/LeadStatus"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    LeadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/Lead"
+
+    LeadListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+        pagination:
+          type: object
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            total_pages:
+              type: integer
+
+    RazorpayVerificationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - razorpay_order_id
+        - razorpay_payment_id
+        - razorpay_signature
+      properties:
+        razorpay_order_id:
+          type: string
+        razorpay_payment_id:
+          type: string
+        razorpay_signature:
+          type: string
+          writeOnly: true
+
+    RazorpayOrderResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        order_id:
+          type: string
+        amount:
+          type: integer
+          description: Amount in provider minor units
+        currency:
+          type: string
+        payment_reference:
+          type: string
+        key_id:
+          type: string
+
+    StripeIntentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        payment_intent_id:
+          type: string
+        client_secret:
+          type: string
+          writeOnly: true
+        payment_reference:
+          type: string
+        amount:
+          type: integer
+        currency:
+          type: string
+
+    PaymentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        payment_reference:
+          type: string
+        payment_status:
+          type: string
+          enum:
+            - pending
+            - authorized
+            - captured
+            - failed
+            - cancelled
+            - refunded
+            - partially_refunded
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: string
+
+  # ==========================================================
+  # COMMON RESPONSES
+  # ==========================================================
+
+  responses:
+
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Unauthorized:
+      description: Authentication required or token invalid
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    NotFound:
+      description: Requested resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    ServiceUnavailable:
+      description: Service temporarily unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

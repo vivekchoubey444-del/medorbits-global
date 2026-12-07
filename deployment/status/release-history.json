@@ -1,0 +1,42 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "MedOrbits",
+  "schemaVersion": "1.0.0",
+  "updatedAt": null,
+  "latestRelease": null,
+  "summary": {
+    "totalReleases": 0,
+    "successfulReleases": 0,
+    "failedReleases": 0,
+    "rolledBackReleases": 0,
+    "environments": {
+      "development": 0,
+      "staging": 0,
+      "production": 0
+    }
+  },
+  "releasePolicy": {
+    "requireUniqueReleaseId": true,
+    "requireVersion": true,
+    "requireGitCommit": true,
+    "requireTestResults": true,
+    "requireMigrationStatus": true,
+    "requireDeploymentVerification": true,
+    "preserveReleaseHistory": true,
+    "neverStoreSecrets": true
+  },
+  "releases": [],
+  "rollbackHistory": [],
+  "instructions": [
+    "Add a release record only when an actual release or deployment attempt occurs.",
+    "Use unique release IDs, for example MED-REL-2026-0001.",
+    "Use semantic versioning for application releases where applicable.",
+    "Record Git commit hashes and branch names from the actual repository.",
+    "Use ISO 8601 UTC timestamps.",
+    "Record build, test, migration, and health-check outcomes accurately.",
+    "Do not mark a release successful until deployment verification passes.",
+    "Record rollback events separately and reference the original release ID.",
+    "Never store passwords, API keys, access tokens, database credentials, or private user information."
+  ]
+}

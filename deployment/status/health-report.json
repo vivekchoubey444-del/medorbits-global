@@ -1,0 +1,87 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "MedOrbits",
+  "reportVersion": "1.0.0",
+  "status": "not_checked",
+  "environment": "unknown",
+  "generatedAt": null,
+  "summary": {
+    "totalChecks": 6,
+    "passed": 0,
+    "failed": 0,
+    "warnings": 0,
+    "skipped": 6
+  },
+  "configuration": {
+    "timeoutSeconds": 10,
+    "retries": 3,
+    "retryDelaySeconds": 2
+  },
+  "checks": {
+    "application": {
+      "name": "MedOrbits Application",
+      "status": "not_checked",
+      "url": null,
+      "expectedStatus": 200,
+      "actualStatus": null,
+      "responseTimeMs": null,
+      "attempts": 0,
+      "checkedAt": null,
+      "message": "Application health endpoint has not been checked."
+    },
+    "api": {
+      "name": "MedOrbits API",
+      "status": "not_checked",
+      "url": null,
+      "expectedStatus": 200,
+      "actualStatus": null,
+      "responseTimeMs": null,
+      "attempts": 0,
+      "checkedAt": null,
+      "message": "API health endpoint has not been checked."
+    },
+    "database": {
+      "name": "PostgreSQL Database",
+      "status": "not_checked",
+      "hostConfigured": false,
+      "connectionVerified": false,
+      "checkedAt": null,
+      "message": "Database connectivity has not been verified."
+    },
+    "frontend": {
+      "name": "MedOrbits Frontend",
+      "status": "not_checked",
+      "url": null,
+      "expectedStatus": 200,
+      "actualStatus": null,
+      "responseTimeMs": null,
+      "attempts": 0,
+      "checkedAt": null,
+      "message": "Frontend endpoint has not been checked."
+    },
+    "https": {
+      "name": "HTTPS Availability",
+      "status": "not_checked",
+      "url": null,
+      "verified": false,
+      "checkedAt": null,
+      "message": "HTTPS availability has not been verified."
+    },
+    "securityHeaders": {
+      "name": "HTTP Security Headers",
+      "status": "not_checked",
+      "url": null,
+      "verified": false,
+      "missingHeaders": [],
+      "checkedAt": null,
+      "message": "Security headers have not been inspected."
+    }
+  },
+  "errors": [],
+  "warnings": [
+    "This is an initial report; no health checks have been executed.",
+    "Configure the actual application, API, and frontend URLs before running checks."
+  ],
+  "overallMessage": "Health status is unknown until checks are executed."
+}

@@ -1,311 +1,443 @@
+MedOrbits API
 
-# MedOrbits API
+Directory: /app/api/
+Framework: Next.js App Router
+Runtime: Node.js
+Primary database: PostgreSQL
+Project: MedOrbits
+Purpose: Central documentation for API architecture, endpoints, validation, integrations, security, testing, and deployment.
 
-**Directory:** `/app/api/`  
-**Framework:** Next.js App Router  
-**Runtime:** Node.js for database-dependent handlers  
-**Primary database:** PostgreSQL  
-**Purpose:** Central documentation for MedOrbits API routes, request validation, integrations, security, and testing.
+⸻
 
-## 1. Overview
+1. Overview
 
-The `/app/api/` directory contains server-side API endpoints used by the MedOrbits website and its associated services.
+The /app/api/ directory contains server-side API endpoints used by the MedOrbits website and its associated services.
 
-The API may support:
+The API is designed to support:
 
-- Contact form submissions
-- Education and admission enquiries
-- Payment processing and verification
-- Secure document downloads
-- Health and service availability checks
-- Future integrations with colleges, courses, and consultancy services
+* Contact form submissions
+* Student and admission enquiries
+* Course and consultancy leads
+* Payment initiation and verification
+* Secure document downloads
+* Application and student services
+* Health and service availability checks
+* Future college, course, and recruitment integrations
 
-Each endpoint must validate incoming requests, handle errors safely, and return consistent HTTP responses.
+Every endpoint must validate incoming requests, enforce appropriate access controls, handle errors safely, and return consistent HTTP responses.
 
-## 2. Directory structure
+Implementation principle: Documentation describes intended architecture and verified behavior. An endpoint or security feature must not be considered operational until its implementation and tests have been checked.
 
-```text
+2. Directory structure
+
+The intended API structure is:
+
 app/api/
 ├── README.md
+│
 ├── contact/
 │   ├── route.js
 │   └── README.md
+│
 ├── download/
 │   ├── route.js
 │   └── README.md
+│
 ├── health/
 │   ├── route.js
+│   ├── route.test.js
 │   └── README.md
+│
 ├── lead/
 │   ├── route.js
 │   ├── route.test.js
 │   └── README.md
+│
 └── payment/
     ├── route.js
+    ├── route.test.js
     └── README.md
-```
 
-This is the intended structure, not a guarantee that every listed file already exists. Add optional route handlers and tests only when their implementations are available.
+This is the intended structure, not a guarantee that every file exists or is operational.
 
-**Next.js convention:** Use `route.js` for App Router handlers. A file named `routes.js` does not automatically register an API endpoint.
+Next.js routing convention
 
-## 3. Endpoint inventory
+Next.js App Router recognizes route.js as the route-handler filename.
 
-| Endpoint | Purpose | Expected method |
-|—|—|—|
-| `/api/health` | Service health check | `GET` |
-| `/api/contact` | Submit a contact enquiry | `POST` |
-| `/api/lead` | Submit a course or admission enquiry | `POST` |
-| `/api/payment` | Initiate a payment | `POST` |
-| `/api/download` | Retrieve an approved downloadable file | `GET` |
+Example:
 
-The endpoint inventory must be updated whenever routes are added, renamed, or removed.
+app/api/health/route.js
 
-Payment verification, webhooks, and payment status endpoints should be documented separately once implemented.
+A file named routes.js, index.js, or controller.js does not automatically register a Next.js API endpoint.
 
-## 4. Common response conventions
+Use standard Web Request and Response APIs or NextResponse in Next.js route handlers.
 
-Use JSON responses for API requests unless the endpoint intentionally returns a file or another content type.
+Do not mix Express routers and Next.js route handlers in the same route implementation without an explicit integration layer.
 
-Example successful response:
+3. Endpoint inventory
 
-```json
+Endpoint	Purpose	Expected method
+/api/health	Application and service health	GET
+/api/contact	Contact enquiry submission	POST
+/api/lead	Course and admission enquiry submission	POST
+/api/payment	Payment initiation	POST
+/api/download	Approved file retrieval	GET
+
+The inventory describes the intended API interface. Confirm the actual exported handlers before treating an endpoint as available.
+
+Payment verification, provider webhooks, payment status, and administrative endpoints must be documented separately when implemented.
+
+4. Common response conventions
+
+Return JSON for API requests unless the endpoint intentionally returns a file or another content type.
+
+Successful response
+
 {
   “success”: true,
   “message”: “Request completed successfully.”
 }
-```
 
-Example validation error:
+Validation error
 
-```json
 {
   “success”: false,
   “error”: “Invalid request.”
 }
-```
 
-Do not expose database errors, stack traces, internal paths, secrets, or provider credentials to clients.
+Response requirements
 
-### Recommended HTTP status codes
+* Use consistent JSON field names.
+* Return appropriate HTTP status codes.
+* Avoid exposing stack traces and internal exception messages.
+* Never expose database credentials, provider secrets, or internal filesystem paths.
+* Do not return unnecessary personal information.
+* Use Cache-Control: no-store for sensitive or non-cacheable responses where appropriate.
 
-| Status | Usage |
-|—|—|
-| `200` | Request completed successfully |
-| `201` | Resource created |
-| `400` | Invalid request data |
-| `401` | Authentication required |
-| `403` | Request not permitted |
-| `404` | Resource not found |
-| `405` | HTTP method not supported |
-| `409` | Resource conflict |
-| `413` | Request body too large |
-| `415` | Unsupported media type |
-| `429` | Rate limit exceeded |
-| `500` | Unexpected server error |
-| `503` | Required service unavailable |
+Recommended HTTP status codes
 
-Use only the statuses appropriate to each route’s actual behavior.
+Status	Usage
+200	Request completed successfully
+201	Resource created
+400	Invalid request
+401	Authentication required
+403	Request not permitted
+404	Resource not found
+405	HTTP method not supported
+409	Resource conflict
+413	Request body or file too large
+415	Unsupported media type
+422	Valid syntax but invalid data
+429	Rate limit exceeded
+500	Unexpected server error
+503	Required service unavailable
 
-## 5. Environment configuration
+Use only status codes appropriate to the actual route behavior.
 
-API routes may depend on database connections, payment gateways, and trusted website origins.
+5. Environment configuration
 
-Example `.env.example` entries:
+API routes may depend on PostgreSQL, payment providers, file storage, and trusted website origins.
 
-```dotenv
+Example .env.example entries:
+
 NODE_ENV=development
 DATABASE_URL=
 ALLOWED_ORIGINS=http://localhost:3000
 DOWNLOAD_ROOT=private-downloads
 DOWNLOAD_ALLOWLIST=
-```
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+STRIPE_SECRET_KEY=
+STRIPE_PUBLISHABLE_KEY=
+STRIPE_WEBHOOK_SECRET=
 
-Payment-specific variables must be documented in `payment/README.md` and included in the root environment template only when the corresponding integration is implemented.
+Payment variables are required only when the corresponding payment integration is enabled.
 
-### Configuration rules
+Download variables are required only when the download implementation uses these settings.
 
-- Keep real credentials in environment variables or a secret manager.
-- Never commit `.env` files containing real credentials.
-- Validate required configuration at runtime or during application startup.
-- Use secure database settings in production.
-- Do not assume a configured environment variable means the associated service is working.
-- Document all environment variables and their expected formats.
+Configuration requirements
 
-## 6. Database conventions
+* Keep credentials in environment variables or a secret manager.
+* Never commit real .env files.
+* Validate required configuration during startup or before using the relevant service.
+* Use separate development, testing, and production credentials.
+* Apply secure database connection settings in production.
+* Document the expected format and purpose of each environment variable.
+* Do not assume that a configured variable means its associated service is operational.
 
-The API uses PostgreSQL for persistent records where configured.
+6. Database conventions
 
-Recommended practices:
+MedOrbits uses PostgreSQL for persistent application data where configured.
 
-- Use parameterized queries.
-- Apply version-controlled database migrations.
-- Add appropriate indexes and uniqueness constraints.
-- Validate data before database insertion.
-- Use transactions for operations that must succeed or fail together.
-- Set connection and query timeouts.
-- Avoid creating a new connection pool for every request.
-- Handle unavailable database connections without exposing internal errors.
+Required practices
 
-Document table definitions and migrations alongside the relevant feature or in the repository’s database directory.
+* Use parameterized SQL queries.
+* Maintain version-controlled database migrations.
+* Apply appropriate indexes and uniqueness constraints.
+* Validate data before database insertion.
+* Use transactions for related operations that must succeed or fail together.
+* Configure connection and query timeouts.
+* Reuse a managed database connection pool.
+* Handle database failures without exposing internal details.
+* Restrict database permissions according to application responsibilities.
 
-## 7. Request validation
+Database integrity
 
-Every endpoint must validate incoming requests on the server.
+Database constraints should enforce important business rules wherever practical.
 
-Validation should include, where relevant:
+Examples include:
 
-- Supported HTTP method
-- Content type
-- Request body size
-- JSON syntax
-- Expected object structure
-- Required fields and data types
-- String length and format
-- Numeric ranges
-- Identifiers and ownership
-- Allowed values and state transitions
+* Unique account email addresses.
+* Valid application ownership.
+* Valid payment references.
+* Permitted payment status transitions.
+* Consistent document-to-application relationships.
+* Appropriate foreign-key relationships.
 
-Do not rely exclusively on browser-side validation.
+Do not assume that CREATE TABLE IF NOT EXISTS updates an existing database schema. Use explicit migrations for schema changes.
 
-Normalize user input where appropriate, but do not silently transform invalid input in ways that change its intended meaning.
+7. Request validation
 
-## 8. Security requirements
+Every API endpoint must validate untrusted input on the server.
 
-### General API security
+Validation should cover:
 
-- Use HTTPS in production.
-- Apply least-privilege database credentials.
-- Validate all untrusted input.
-- Use parameterized database queries.
-- Add rate limiting and abuse protection to public endpoints.
-- Apply authentication and authorization to private operations.
-- Avoid exposing personally identifiable information in logs.
-- Return generic public error messages.
-- Maintain audit logs for sensitive operations where appropriate.
+* HTTP method
+* Content type
+* Request body size
+* JSON syntax
+* Expected object structure
+* Required fields
+* Data types
+* String length and format
+* Numeric ranges
+* UUIDs and other identifiers
+* Allowed values
+* Resource ownership
+* Business rules and state transitions
 
-### Cross-origin requests
+Validation principles
 
-Configure a strict origin allowlist when browser-based cross-origin access is required.
+* Never rely exclusively on browser-side validation.
+* Reject unexpected fields where appropriate.
+* Normalize input only when the intended transformation is clear.
+* Do not silently convert invalid input into valid-looking data.
+* Use consistent validation errors.
+* Avoid returning submitted sensitive data in error responses.
 
-CORS and `Origin` validation are not authentication. Requests can be made by scripts and other HTTP clients without a browser’s cross-origin restrictions.
+8. Security requirements
 
-### File downloads
+8.1 General API security
 
-- Resolve requested files within an approved storage directory.
-- Reject path traversal and unexpected filenames.
-- Use an explicit file allowlist where practical.
-- Enforce file-size limits.
-- Require authentication or signed access where files are private.
-- Do not assume a hard-to-guess URL is secure.
+* Enforce HTTPS in production.
+* Use least-privilege database credentials.
+* Validate all untrusted input.
+* Use parameterized database queries.
+* Apply rate limiting to public endpoints.
+* Require authentication for private operations.
+* Enforce resource-level authorization.
+* Protect against brute-force and automated abuse.
+* Use secure session and token handling.
+* Avoid exposing personal information in logs.
+* Maintain audit records for sensitive operations where appropriate.
 
-### Payments
+8.2 Cross-origin requests
 
-- Determine prices on the server.
-- Verify transactions through the selected payment provider.
-- Validate provider signatures and webhooks.
-- Handle repeated events idempotently.
-- Never trust client-submitted payment status.
-- Never store CVVs, PINs, or raw payment-card credentials.
+Use a strict origin allowlist when cross-origin browser access is required.
 
-## 9. Privacy and data retention
+CORS and Origin header validation are not authentication mechanisms.
 
-Contact forms and lead submissions may contain personal information.
+Non-browser clients can make HTTP requests without browser cross-origin restrictions. Private operations must independently enforce authentication and authorization.
+
+8.3 File downloads
+
+* Keep private files outside the public web directory.
+* Resolve requested files within an approved storage directory.
+* Reject path traversal attempts.
+* Reject symbolic-link escapes.
+* Apply filename and extension restrictions.
+* Enforce maximum file sizes.
+* Use an explicit allowlist where practical.
+* Require authentication or signed access for private documents.
+* Return safe content types and Content-Disposition headers.
+* Never treat an unpredictable filename as a substitute for authorization.
+
+8.4 Payment security
+
+* Calculate payment amounts on the server.
+* Never trust client-submitted prices or payment statuses.
+* Verify payment signatures through the provider.
+* Validate webhook signatures against the raw request body.
+* Verify transaction references, amounts, and currencies.
+* Handle duplicate webhook events idempotently.
+* Use controlled payment status transitions.
+* Keep provider credentials out of client-side code.
+* Never store CVVs, PINs, or raw payment-card credentials.
+
+9. Privacy and data retention
+
+Contact forms, admission enquiries, applications, and document submissions may contain personal information.
 
 The API should:
 
-- Collect only information needed for the stated purpose.
-- Display appropriate privacy notices and consent language.
-- Restrict access to submitted enquiries.
-- Define data-retention and deletion procedures.
-- Protect backups and production logs.
-- Avoid sending personal data to third parties without an appropriate legal basis.
+* Collect only information required for the stated purpose.
+* Display appropriate privacy notices and consent language.
+* Restrict access to student and applicant records.
+* Enforce ownership checks for private resources.
+* Define retention and deletion procedures.
+* Protect production backups and logs.
+* Avoid unnecessary third-party sharing.
+* Maintain appropriate audit records.
+* Apply suitable access controls to administrative operations.
 
-## 10. Testing
+Never expose student documents or application information through public endpoints without an appropriate access-control mechanism.
 
-Run the test scripts configured in the root `package.json`.
+10. Testing
 
-Example commands, depending on repository configuration:
+Run the test commands configured in the root package.json.
 
-```bash
+Common commands, when configured:
+
 npm test
 npm run lint
 npm run build
-```
 
-For each route, test:
+For individual Node.js test files using the built-in test runner:
 
-- Valid requests
-- Missing and malformed fields
-- Unsupported methods
-- Invalid content types
-- Oversized request bodies
-- Unauthorized requests
-- Database and third-party service failures
-- Unexpected exceptions
-- Appropriate response status codes
-- Protection against duplicate operations
+node —test app/api/health/route.test.js
 
-Use mocked services for isolated unit tests and a dedicated test database for integration tests. Never run destructive integration tests against production data.
+Route testing requirements
 
-## 11. Local development
+Test:
 
-From the repository root:
+* Valid requests
+* Missing and malformed fields
+* Unsupported HTTP methods
+* Invalid content types
+* Oversized request bodies
+* Unauthorized requests
+* Insufficient permissions
+* Database failures
+* Third-party provider failures
+* Unexpected exceptions
+* Duplicate submissions
+* Invalid resource ownership
+* Appropriate response status codes
+* Security-related edge cases
 
-```bash
+Use mocked dependencies for isolated unit tests and a dedicated test database for integration tests.
+
+Never execute destructive integration tests against production data.
+
+A passing smoke test does not establish complete security or production readiness.
+
+11. Local development
+
+Run commands from the repository root.
+
+Install dependencies
+
 npm install
-```
 
-Create a local `.env` file using `.env.example` as a reference. Configure only the services required for the routes you intend to test.
+Configure environment
 
-Start the application using the script defined in `package.json`, commonly:
+Create a local .env file using .env.example as a reference.
 
-```bash
+Configure only the services needed for the routes being tested.
+
+Start development server
+
 npm run dev
-```
 
-Test the health endpoint if it exists:
+Test health endpoint
 
-```bash
 curl -i http://localhost:3000/api/health
-```
 
-Test other endpoints according to their individual README files.
+Test download endpoint
 
-## 12. Deployment checklist
+curl -i \
+  “http://localhost:3000/api/download?file=admission-guide.pdf”
 
-- [ ] All required route handlers exist.
-- [ ] Route filenames follow Next.js App Router conventions.
-- [ ] Environment variables are configured in the deployment platform.
-- [ ] Database migrations have been applied.
-- [ ] Secrets are not committed to source control.
-- [ ] Public endpoints have suitable rate limiting.
-- [ ] Private operations enforce authentication and authorization.
-- [ ] Payment verification and download access controls are implemented where required.
-- [ ] Unit and integration tests pass.
-- [ ] Production build succeeds.
-- [ ] Logs and monitoring are configured.
-- [ ] API documentation matches the deployed implementation.
+The download request succeeds only when the file exists, the file type is permitted, and the configured access rules allow the request.
 
-## 13. Monitoring and maintenance
+Consult individual route README files for additional request examples.
 
-Monitor API error rates, response times, database availability, failed payment verification, and suspicious request patterns.
+12. Deployment checklist
 
-Use structured logs with request IDs where practical. Never log passwords, API secrets, payment credentials, or unnecessary personal information.
+Before deploying API changes:
 
-Review dependencies and security advisories regularly. Keep route-level README files, tests, schemas, environment templates, and this document synchronized with the actual implementation.
+* [ ]	Required route handlers exist.
+* [ ]	Next.js route filenames follow App Router conventions.
+* [ ]	No conflicting Express and Next.js route implementations exist.
+* [ ]	Environment variables are configured.
+* [ ]	Production secrets are not committed.
+* [ ]	Database migrations are applied.
+* [ ]	Database permissions are restricted.
+* [ ]	Public endpoints have suitable rate limiting.
+* [ ]	Private operations enforce authentication.
+* [ ]	Resource ownership checks are implemented.
+* [ ]	Payment verification is implemented where required.
+* [ ]	Download access controls are implemented where required.
+* [ ]	Unit and integration tests pass.
+* [ ]	ESLint checks pass.
+* [ ]	Production build succeeds.
+* [ ]	Deployment health checks are configured.
+* [ ]	Logging and monitoring are configured.
+* [ ]	API documentation matches the deployed implementation.
 
-## 14. Contribution rules
+13. Monitoring and maintenance
 
-When adding an endpoint:
+Monitor:
 
-1. Create the route in the appropriate directory.
-2. Implement server-side validation and safe error handling.
-3. Add authentication and authorization where required.
-4. Add unit or integration tests.
-5. Document request and response formats.
-6. Update the endpoint inventory in this README.
-7. Update `.env.example` for any new configuration.
-8. Run the repository’s available checks before submitting changes.
+* API request volume
+* HTTP error rates
+* Response times
+* Database connectivity
+* Failed authentication attempts
+* Rate-limit events
+* Payment verification failures
+* Webhook processing failures
+* Download access failures
+* Unexpected application exceptions
 
-**Maintenance principle:** Documentation describes intended and verified behavior; it must not claim that an endpoint, security control, integration, or test exists until the corresponding implementation has been confirmed.
+Use structured logs and request identifiers where practical.
+
+Never log:
+
+* Passwords
+* Authentication tokens
+* API secrets
+* Payment credentials
+* CVVs or PINs
+* Unnecessary personal information
+* Private document contents
+
+Review dependencies and security advisories regularly.
+
+Keep route documentation, tests, database migrations, environment templates, and this README synchronized with the actual implementation.
+
+14. Contribution rules
+
+When adding or modifying an API endpoint:
+
+1. Create the endpoint in the appropriate directory.
+2. Use the Next.js App Router route.js convention.
+3. Implement server-side request validation.
+4. Add authentication and authorization where required.
+5. Use parameterized database queries.
+6. Implement safe error handling.
+7. Add unit or integration tests.
+8. Document request and response formats.
+9. Update the endpoint inventory in this README.
+10. Update .env.example when introducing new configuration.
+11. Run available lint, test, and build checks.
+12. Verify that documentation reflects the actual implementation.
+
+Maintenance principle
+
+Documentation must describe actual or explicitly intended behavior accurately.
+
+Do not claim that an endpoint, integration, security control, database migration, or test exists until its implementation has been confirmed.
+
+MedOrbits API — Secure, validated, maintainable, and documented server-side services.

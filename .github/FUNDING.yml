@@ -1,101 +1,55 @@
 
-# ============================================================
-# MEDORBITS -- FUNDING CONFIGURATION
+# =============================================================================
+# MEDORBITS -- COMMUNITY FUNDING CONFIGURATION
 # File: .github/FUNDING.yml
-# Purpose: Official sponsorship and funding channels
-# Maintainer: MedOrbits
-# ============================================================
+# Purpose: Display verified project sponsorship options on GitHub
+# =============================================================================
 
-# ------------------------------------------------------------
-# GITHUB SPONSORS
-# ------------------------------------------------------------
-# GitHub username of the project maintainer.
-# Ensure GitHub Sponsors is enabled for this account.
+# GitHub Sponsors username or organization slug.
+# Uncomment and replace only after enabling GitHub Sponsors.
+# github: [YOUR_GITHUB_SPONSORS_USERNAME]
 
-github:
-  - vivekchoubey444-del
+# Patreon creator username.
+# patreon: YOUR_PATREON_USERNAME
 
-# ------------------------------------------------------------
-# OPEN COLLECTIVE
-# ------------------------------------------------------------
-# Enable only after creating and verifying the official project.
+# Open Collective project slug.
+# open_collective: YOUR_OPEN_COLLECTIVE_SLUG
 
-# open_collective: medorbits
+# Ko-fi creator username.
+# ko_fi: YOUR_KOFI_USERNAME
 
-# ------------------------------------------------------------
-# KO-FI
-# ------------------------------------------------------------
-# Enable only after registering the official account.
+# Tidelift package identifier.
+# tidelift: npm/YOUR_PACKAGE_NAME
 
-# ko_fi: medorbits
+# Community funding through community_bridge.
+# community_bridge: YOUR_PROJECT_NAME
 
-# ------------------------------------------------------------
-# TIDELIFT
-# ------------------------------------------------------------
-# Requires an active Tidelift subscription.
+# Liberapay username.
+# liberapay: YOUR_LIBERAPAY_USERNAME
 
-# tidelift: npm/medorbits
+# IssueHunt username.
+# issuehunt: YOUR_ISSUEHUNT_USERNAME
 
-# ------------------------------------------------------------
-# COMMUNITY BRIDGE
-# ------------------------------------------------------------
-# Enable only if an official project is registered.
+# LFX crowdfunding project slug.
+# lfx_crowdfunding: YOUR_PROJECT_NAME
 
-# community_bridge: medorbits
-
-# ------------------------------------------------------------
-# LIBERAPAY
-# ------------------------------------------------------------
-# Enable only after verifying the official account.
-
-# liberapay: medorbits
-
-# ------------------------------------------------------------
-# ISSUEHUNT
-# ------------------------------------------------------------
-# Enable only after creating an official project.
-
-# issuehunt: medorbits
-
-# ------------------------------------------------------------
-# LFX CROWDFUNDING
-# ------------------------------------------------------------
-# Enable only after establishing an official project.
-
-# lfx_crowdfunding: medorbits
-
-# ------------------------------------------------------------
-# PATREON
-# ------------------------------------------------------------
-# Enable only after registering the official creator account.
-
-# patreon: medorbits
-
-# ------------------------------------------------------------
-# OPEN SOURCE COLLECTIVE / OTHER PLATFORMS
-# ------------------------------------------------------------
-# Add supported funding providers only after account verification.
-
-# ------------------------------------------------------------
-# CUSTOM FUNDING URLS
-# ------------------------------------------------------------
-# Add official HTTPS funding pages only.
-# Do not add personal payment links, unverified URLs,
-# temporary payment links, or links requesting credentials.
-
+# Custom sponsorship URLs.
+# GitHub permits up to four custom URLs.
+# Replace each example with a real, publicly accessible funding page.
 # custom:
-#   - https://your-verified-funding-page.example
+#   - "https://example.com/sponsor-medorbits"
+#   - "https://example.com/support-medorbits"
 
-# ------------------------------------------------------------
+# =============================================================================
 # FUNDING POLICY
-# ------------------------------------------------------------
-# 1. All active funding channels must be officially controlled
-#    or authorized by the MedOrbits project.
-# 2. Funding is voluntary and does not guarantee any service,
-#    admission, employment, scholarship, or preferential access.
-# 3. Never publish private payment credentials or account details.
-# 4. Review active funding links periodically.
-# 5. Remove inactive, compromised, or misleading funding channels.
-# 6. Sponsorship does not influence educational information,
-#    admission guidance, editorial decisions, or security reviews.
-# ============================================================
+# =============================================================================
+# 1. Only activate funding providers officially controlled by MedOrbits.
+# 2. Verify ownership and account access before publishing a funding link.
+# 3. Never publish bank account credentials, UPI PINs, passwords, API keys,
+#    payment gateway secrets, or private financial information here.
+# 4. Do not imply that sponsorship guarantees admission, employment,
+#    counselling outcomes, preferential treatment, or platform access.
+# 5. Clearly disclose the intended use of sponsorship funds on the funding page.
+# 6. Keep financial records and comply with applicable laws and platform terms.
+# 7. Review all active funding links periodically.
+# =============================================================================

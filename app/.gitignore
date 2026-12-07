@@ -1,37 +1,202 @@
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
 
-# OS
-.DS_Store
-Thumbs.db
+# ============================================================
+# MedOrbits -- App-level Git Ignore
+# File: /app/.gitignore
+# Version: 3.0.1
+# ============================================================
 
-# Node
-node_modules/
-npm-debug.log
-*.tgz
+# ------------------------------------------------------------
+# Environment and secrets
+# ------------------------------------------------------------
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-.pytest_cache/
-
-# Environment
 .env
-.env.local
-*.local
+.env.*
+!.env.example
+!.env.sample
+!.env.template
 
-# Build
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+
+secrets/
+credentials/
+private/
+certificates/
+
+# ------------------------------------------------------------
+# Dependencies
+# ------------------------------------------------------------
+
+node_modules/
+vendor/
+bower_components/
+
+# ------------------------------------------------------------
+# Build and compiled output
+# ------------------------------------------------------------
+
 dist/
 build/
 out/
-
-# Temporary
-*.tmp
-*.log
+.next/
+.nuxt/
+.output/
 .cache/
+.parcel-cache/
+.turbo/
+.esbuild/
+
+*.tsbuildinfo
+
+# ------------------------------------------------------------
+# Runtime uploads and user documents
+# ------------------------------------------------------------
+
+uploads/*
+!uploads/.gitkeep
+
+storage/*
+!storage/.gitkeep
+
+user-uploads/
+private-uploads/
+document-uploads/
+temporary-uploads/
+
+# Never commit real student or applicant documents.
+*.id
+*.aadhaar
+*.passport
+*.marksheet
+*.certificate
+*.medical-record
+*.medical-records
+*.bank-statement
+
+# ------------------------------------------------------------
+# Logs and diagnostics
+# ------------------------------------------------------------
+
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+*.stackdump
+*.core
+
+# ------------------------------------------------------------
+# Temporary files
+# ------------------------------------------------------------
+
+tmp/
+temp/
+.temp/
+.cache-tmp/
+
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.old
+*.orig
+*~
+
+# ------------------------------------------------------------
+# Test and coverage output
+# ------------------------------------------------------------
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+jest-cache/
+.vitest/
+
+# ------------------------------------------------------------
+# Local databases and generated database files
+# ------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+
+# ------------------------------------------------------------
+# Local application state
+# ------------------------------------------------------------
+
+.pid
+*.pid
+*.seed
+*.pid.lock
+
+sessions/
+local-data/
+runtime-data/
+
+# ------------------------------------------------------------
+# Framework and tool caches
+# ------------------------------------------------------------
+
+.eslintcache
+.stylelintcache
+.rpt2_cache/
+.sass-cache/
+.webpack/
+.swc/
+
+# ------------------------------------------------------------
+# IDE and editor files
+# ------------------------------------------------------------
+
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+
+*.code-workspace
+
+# ------------------------------------------------------------
+# Operating system files
+# ------------------------------------------------------------
+
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+
+# ------------------------------------------------------------
+# Local configuration overrides
+# ------------------------------------------------------------
+
+*.local
+*.local.json
+*.local.yaml
+*.local.yml
+
+# ------------------------------------------------------------
+# Generated reports and exports
+# ------------------------------------------------------------
+
+reports/generated/
+exports/
+generated/
+artifacts/
+
+# ------------------------------------------------------------
+# Preserve intentional directory placeholders
+# ------------------------------------------------------------
+
+!.gitkeep

@@ -2,13 +2,15 @@
 # ============================================================
 # MEDORBITS GLOBAL -- CONFIGURATION SECURITY VALIDATION
 # File: .github/workflows/configuration-validation.yml
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # Purpose:
 #   - Validate environment configuration schema.
-#   - Validate Python configuration scanner.
+#   - Validate Python configuration scanner syntax.
+#   - Detect duplicate JSON keys and invalid JSON constants.
 #   - Detect embedded secret-like configuration.
-#   - Report configuration validation results.
+#   - Validate schema metadata and structure.
+#   - Publish an accurate validation summary.
 #
 # Runtime:
 #   Python 3.12
@@ -17,6 +19,7 @@
 #   - Read-only repository permissions.
 #   - No persisted checkout credentials.
 #   - No production secrets required.
+#   - No configuration values printed to logs.
 # ============================================================
 
 name: MedOrbits Configuration Validation
@@ -25,6 +28,9 @@ on:
   push:
     branches:
       - main
+      - master
+      - develop
+      - staging
     paths:
       - "config/**"
       - ".github/scripts/check-config-secrets.py"
@@ -50,11 +56,6 @@ defaults:
     shell: bash
 
 jobs:
-
-  # ==========================================================
-  # CONFIGURATION VALIDATION
-  # ==========================================================
-
   configuration-validation:
     name: Configuration Security Validation
     runs-on: ubuntu-latest
@@ -66,9 +67,11 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
+      CONFIG_SCHEMA: config/env.schema.json
+      CONFIG_SCANNER: .github/scripts/check-config-secrets.py
+      MAX_SCHEMA_BYTES: "1048576"
 
     steps:
-
       # ------------------------------------------------------
       # 1. CHECKOUT
       # ------------------------------------------------------
@@ -94,30 +97,35 @@ jobs:
       # ------------------------------------------------------
 
       - name: Verify configuration validator files
+        id: files
         run: |
           set -euo pipefail
 
-          required_files=(
-            "config/env.schema.json"
-            ".github/scripts/check-config-secrets.py"
-          )
-
-          for file in "${required_files[@]}"; do
+          for file in "$CONFIG_SCHEMA" "$CONFIG_SCANNER"; do
             if [[ ! -f "$file" || -L "$file" ]]; then
-              echo "::error::Required file is missing or is a symbolic link: $file"
+              echo "::error::Required file is missing or unsafe: $file"
               exit 1
             fi
 
             echo "Verified: $file"
           done
 
-          echo "Required configuration files found."
+          schema_size="$(wc -c < "$CONFIG_SCHEMA")"
+
+          if (( schema_size > MAX_SCHEMA_BYTES )); then
+            echo "::error::Environment schema exceeds ${MAX_SCHEMA_BYTES} bytes."
+            exit 1
+          fi
+
+          echo "schema_size=$schema_size" >> "$GITHUB_OUTPUT"
+          echo "Required files and schema size checks passed."
 
       # ------------------------------------------------------
-      # 4. VALIDATE PYTHON SYNTAX
+      # 4. VALIDATE PYTHON SCANNER SYNTAX
       # ------------------------------------------------------
 
       - name: Validate configuration scanner syntax
+        id: scanner-syntax
         run: |
           set -euo pipefail
 
@@ -126,16 +134,12 @@ jobs:
 
           scanner = Path(".github/scripts/check-config-secrets.py")
 
-          if not scanner.is_file() or scanner.is_symlink():
+          if scanner.is_symlink() or not scanner.is_file():
               raise SystemExit("Configuration scanner is missing or unsafe.")
 
           source = scanner.read_text(encoding="utf-8")
 
-          compile(
-              source,
-              str(scanner),
-              "exec"
-          )
+          compile(source, str(scanner), "exec")
 
           print("Configuration scanner syntax is valid.")
           PY
@@ -145,6 +149,7 @@ jobs:
       # ------------------------------------------------------
 
       - name: Validate environment schema JSON
+        id: json-validation
         run: |
           set -euo pipefail
 
@@ -152,49 +157,53 @@ jobs:
           import json
           from pathlib import Path
 
-          schema_path = Path("config/env.schema.json")
+          path = Path("config/env.schema.json")
+
+          raw = path.read_bytes()
+
+          if raw.startswith(b"\xef\xbb\xbf"):
+              raise SystemExit("UTF-8 BOM is not permitted in the schema.")
+
+          try:
+              source = raw.decode("utf-8", errors="strict")
+          except UnicodeDecodeError as exc:
+              raise SystemExit(f"Schema is not valid UTF-8: {exc}")
 
           def reject_constant(value):
-              raise ValueError(
-                  f"Invalid JSON constant: {value}"
-              )
+              raise ValueError(f"Invalid JSON constant: {value}")
 
           def reject_duplicate_keys(pairs):
               result = {}
 
               for key, value in pairs:
                   if key in result:
-                      raise ValueError(
-                          f"Duplicate JSON key: {key}"
-                      )
+                      raise ValueError(f"Duplicate JSON key: {key}")
 
                   result[key] = value
 
               return result
 
-          with schema_path.open(
-              "r",
-              encoding="utf-8"
-          ) as file:
-              schema = json.load(
-                  file,
+          try:
+              schema = json.loads(
+                  source,
                   object_pairs_hook=reject_duplicate_keys,
-                  parse_constant=reject_constant
+                  parse_constant=reject_constant,
               )
+          except (json.JSONDecodeError, ValueError) as exc:
+              raise SystemExit(f"Invalid environment schema JSON: {exc}")
 
           if not isinstance(schema, dict):
-              raise SystemExit(
-                  "Environment schema must be a JSON object."
-              )
+              raise SystemExit("Environment schema must be a JSON object.")
 
           print("Environment schema JSON is valid.")
           PY
 
       # ------------------------------------------------------
-      # 6. VALIDATE SCHEMA METADATA
+      # 6. VALIDATE SCHEMA STRUCTURE
       # ------------------------------------------------------
 
       - name: Validate environment schema structure
+        id: schema-validation
         run: |
           set -euo pipefail
 
@@ -202,59 +211,60 @@ jobs:
           import json
           from pathlib import Path
 
-          schema_path = Path("config/env.schema.json")
+          path = Path("config/env.schema.json")
+          schema = json.loads(path.read_text(encoding="utf-8"))
 
-          with schema_path.open(
-              "r",
-              encoding="utf-8"
-          ) as file:
-              schema = json.load(file)
+          allowed_types = {
+              "object",
+              "array",
+              "string",
+              "number",
+              "integer",
+              "boolean",
+              "null",
+          }
 
           schema_type = schema.get("type")
 
           if schema_type is not None:
-              valid_types = {
-                  "object",
-                  "array",
-                  "string",
-                  "number",
-                  "integer",
-                  "boolean",
-                  "null"
-              }
+              types = schema_type if isinstance(schema_type, list) else [schema_type]
 
-              if schema_type not in valid_types:
-                  raise SystemExit(
-                      f"Unsupported top-level JSON Schema type: {schema_type}"
-                  )
+              if not types or any(
+                  not isinstance(item, str) or item not in allowed_types
+                  for item in types
+              ):
+                  raise SystemExit("Invalid JSON Schema top-level type.")
 
           properties = schema.get("properties", {})
 
-          if properties is not None and not isinstance(properties, dict):
-              raise SystemExit(
-                  "JSON Schema 'properties' must be an object."
-              )
+          if not isinstance(properties, dict):
+              raise SystemExit("'properties' must be an object.")
 
           required = schema.get("required", [])
 
           if not isinstance(required, list):
+              raise SystemExit("'required' must be an array.")
+
+          if any(not isinstance(item, str) or not item for item in required):
+              raise SystemExit("Every required property must be a non-empty string.")
+
+          if len(required) != len(set(required)):
+              raise SystemExit("'required' contains duplicate property names.")
+
+          missing = set(required) - set(properties)
+
+          if missing:
               raise SystemExit(
-                  "JSON Schema 'required' must be an array."
+                  "Required properties are not defined: "
+                  + ", ".join(sorted(missing))
               )
 
-          if not all(isinstance(item, str) for item in required):
+          additional = schema.get("additionalProperties")
+
+          if additional is not None and not isinstance(additional, (bool, dict)):
               raise SystemExit(
-                  "Every entry in JSON Schema 'required' must be a string."
+                  "'additionalProperties' must be a boolean or schema object."
               )
-
-          if isinstance(properties, dict):
-              missing = set(required) - set(properties)
-
-              if missing:
-                  raise SystemExit(
-                      "Required properties are not defined: "
-                      + ", ".join(sorted(missing))
-                  )
 
           print("Environment schema structure checks passed.")
           PY
@@ -264,11 +274,11 @@ jobs:
       # ------------------------------------------------------
 
       - name: Detect embedded secret-like configuration
+        id: secret-scan
         run: |
           set -euo pipefail
 
-          python .github/scripts/check-config-secrets.py \
-            config/env.schema.json
+          python "$CONFIG_SCANNER" "$CONFIG_SCHEMA"
 
           echo "Configuration secret scan passed."
 
@@ -280,6 +290,11 @@ jobs:
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
+          FILES_OUTCOME: ${{ steps.files.outcome }}
+          SCANNER_OUTCOME: ${{ steps.scanner-syntax.outcome }}
+          JSON_OUTCOME: ${{ steps.json-validation.outcome }}
+          SCHEMA_OUTCOME: ${{ steps.schema-validation.outcome }}
+          SECRET_OUTCOME: ${{ steps.secret-scan.outcome }}
         run: |
           set -euo pipefail
 
@@ -288,16 +303,22 @@ jobs:
             echo ""
             echo "| Validation | Result |"
             echo "|---|---|"
-            echo "| Python scanner syntax | Executed in validation job |"
-            echo "| JSON syntax | Executed in validation job |"
-            echo "| Schema structure | Executed in validation job |"
-            echo "| Configuration secret scan | Executed in validation job |"
+            echo "| Required files and size | ${FILES_OUTCOME:-not run} |"
+            echo "| Python scanner syntax | ${SCANNER_OUTCOME:-not run} |"
+            echo "| JSON syntax and encoding | ${JSON_OUTCOME:-not run} |"
+            echo "| Schema structure | ${SCHEMA_OUTCOME:-not run} |"
+            echo "| Configuration secret scan | ${SECRET_OUTCOME:-not run} |"
             echo ""
-            echo "**Job result:** ${JOB_STATUS}"
+            echo "**Overall job result:** ${JOB_STATUS}"
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "======================================"
           echo "MEDORBITS CONFIGURATION VALIDATION"
           echo "======================================"
+          echo "Required files: ${FILES_OUTCOME:-not run}"
+          echo "Scanner syntax: ${SCANNER_OUTCOME:-not run}"
+          echo "JSON validation: ${JSON_OUTCOME:-not run}"
+          echo "Schema validation: ${SCHEMA_OUTCOME:-not run}"
+          echo "Secret scan: ${SECRET_OUTCOME:-not run}"
           echo "Job result: ${JOB_STATUS}"
           echo "======================================"

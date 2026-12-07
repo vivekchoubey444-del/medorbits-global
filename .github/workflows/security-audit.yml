@@ -24,7 +24,8 @@
 #   Python >=3.12
 # ==============================================================================
 
-name: MEDORBITS Security Audit
+
+name: MedOrbits Security Audit
 
 on:
   push:
@@ -33,6 +34,18 @@ on:
       - master
       - develop
       - staging
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "api/package.json"
+      - "api/package-lock.json"
+      - "requirements*.txt"
+      - "pyproject.toml"
+      - "**/*.py"
+      - ".github/workflows/**"
+      - ".github/scripts/**"
+      - ".gitleaks.toml"
+      - ".github/workflows/security-audit.yml"
 
   pull_request:
     branches:
@@ -41,758 +54,296 @@ on:
       - develop
       - staging
 
-  workflow_dispatch:
-
   schedule:
     - cron: "30 2 * * 1"
+
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: medorbits-security-${{ github.workflow }}-${{ github.ref }}
+  group: security-audit-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CI: "true"
-  NODE_ENV: test
-  PYTHONDONTWRITEBYTECODE: "1"
-  PIP_DISABLE_PIP_VERSION_CHECK: "1"
-  npm_config_audit: "false"
-  npm_config_fund: "false"
-
-defaults:
-  run:
-    shell: bash
-
 jobs:
-
-  # ============================================================================
-  # 1. SECURITY PREFLIGHT
-  # ============================================================================
-
-  security-preflight:
-    name: Security Preflight
+  dependency-audit:
+    name: Node.js Dependency Audit
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Verify Security Manifests
-        run: |
-          set -euo pipefail
-
-          required_files=(
-            package.json
-            package-lock.json
-          )
-
-          for file in "${required_files[@]}"; do
-            if [[ ! -f "$file" ]]; then
-              echo "::error::Missing required file: $file"
-              exit 1
-            fi
-
-            if [[ -L "$file" ]]; then
-              echo "::error::Security manifest cannot be a symlink: $file"
-              exit 1
-            fi
-          done
-
-          echo "Security manifests verified."
-
-      - name: Validate Node.js Requirements
-        run: |
-          set -euo pipefail
-
-          node --version
-          npm --version
-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
-          );
-
-          const required = pkg.engines?.node;
-
-          if (!required || !required.includes('22')) {
-            console.log(
-              `Configured Node requirement: ${required ?? 'missing'}`
-            );
-
-            if (!required || !required.includes('>=22')) {
-              throw new Error(
-                'MedOrbits requires Node.js >=22.'
-              );
-            }
-          }
-
-          console.log('Node.js engine requirement verified.');
-          NODE
-
-      - name: Check npm Lockfile Consistency
-        run: |
-          set -euo pipefail
-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
-          );
-
-          const lock = JSON.parse(
-            fs.readFileSync('package-lock.json', 'utf8')
-          );
-
-          if (pkg.name !== lock.name) {
-            throw new Error('Package name mismatch.');
-          }
-
-          if (pkg.version !== lock.version) {
-            throw new Error('Package version mismatch.');
-          }
-
-          if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error('Unsupported npm lockfile version.');
-          }
-
-          console.log('Lockfile consistency verified.');
-          NODE
-
-  # ============================================================================
-  # 2. NPM DEPENDENCY SECURITY
-  # ============================================================================
-
-  npm-security:
-    name: npm Dependency Security
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
-    needs: security-preflight
+    timeout-minutes: 20
 
     strategy:
       fail-fast: false
       matrix:
-        node-version:
-          - "22"
-          - "24"
+        include:
+          - name: root
+            directory: "."
+            required: true
+          - name: api
+            directory: "api"
+            required: false
 
     steps:
-
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: "22"
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
 
-      - name: Verify Runtime
+      - name: Check package files
+        id: package
+        working-directory: ${{ matrix.directory }}
+        shell: bash
         run: |
-          set -euo pipefail
-
-          node --version
-          npm --version
-
-          node -e "
-            const major = Number(process.versions.node.split('.')[0]);
-
-            if (major < 22) {
-              throw new Error('Node.js >=22 required.');
-            }
-          "
-
-          npm --version
-
-      - name: Install Locked Dependencies
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: Verify Dependency Tree
-        run: |
-          npm ls --depth=0
-
-      - name: Audit All npm Dependencies
-        run: |
-          npm audit --audit-level=high
-
-      - name: Audit Production Dependencies
-        run: |
-          npm audit --omit=dev --audit-level=high
-
-      - name: Check Dependency Overrides
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
-          );
-
-          if (pkg.overrides) {
-            console.log(
-              'Dependency overrides detected.'
-            );
-
-            for (const [name, version] of Object.entries(pkg.overrides)) {
-              console.log(`${name}: ${JSON.stringify(version)}`);
-            }
-          } else {
-            console.log('No dependency overrides configured.');
-          }
-          NODE
-
-  # ============================================================================
-  # 3. PYTHON DEPENDENCY SECURITY
-  # ============================================================================
-
-  python-security:
-    name: Python Dependency Security
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
-    needs: security-preflight
-
-    steps:
-
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Upgrade Security Tooling
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install pip-audit
-
-      - name: Verify Python Requirements
-        run: |
-          python --version
-          python -m pip --version
-
-      - name: Audit Python Dependencies
-        run: |
-          set -euo pipefail
-
-          found=0
-
-          for file in requirements.txt requirements-dev.txt; do
-
-            if [[ -f "$file" ]]; then
-
-              echo "Auditing $file"
-
-              python -m pip_audit \
-                --strict \
-                -r "$file"
-
-              found=1
-
+          if [[ ! -f package.json ]]; then
+            if [[ "${{ matrix.required }}" == "true" ]]; then
+              echo "::error::Root package.json is missing."
+              exit 1
             fi
 
-          done
-
-          if [[ "$found" -eq 0 ]]; then
-            echo "::notice::No Python requirements manifests found."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Optional package directory not found."
+            exit 0
           fi
 
-      - name: Validate Python Dependency Configuration
-        run: |
-          python - <<'PY'
-          from pathlib import Path
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::package-lock.json is missing."
+            exit 1
+          fi
 
-          manifests = [
-              "requirements.txt",
-              "requirements-dev.txt",
-          ]
+          if [[ -L package.json || -L package-lock.json ]]; then
+            echo "::error::Package manifest or lockfile must not be a symbolic link."
+            exit 1
+          fi
 
-          for name in manifests:
-              path = Path(name)
+          echo "exists=true" >> "$GITHUB_OUTPUT"
 
-              if path.exists() and path.is_symlink():
-                  raise SystemExit(
-                      f"Symlink dependency manifest rejected: {name}"
-                  )
+      - name: Validate lockfile consistency
+        if: steps.package.outputs.exists == 'true'
+        working-directory: ${{ matrix.directory }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
-          print("Python dependency manifests verified.")
-          PY
+      - name: Run npm security audit
+        if: steps.package.outputs.exists == 'true'
+        working-directory: ${{ matrix.directory }}
+        run: npm audit --audit-level=high
 
-  # ============================================================================
-  # 4. SECRET AND CREDENTIAL SCANNING
-  # ============================================================================
+      - name: Check outdated direct dependencies
+        if: steps.package.outputs.exists == 'true'
+        working-directory: ${{ matrix.directory }}
+        continue-on-error: true
+        run: npm outdated --depth=0 || true
 
-  secret-security:
+  secret-audit:
     name: Secret and Credential Scanning
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    needs: security-preflight
+    timeout-minutes: 15
 
     steps:
-
-      - name: Checkout Full Git History
+      - name: Checkout full Git history
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
 
-      - name: Scan Repository with Gitleaks
+      - name: Run Gitleaks
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Check Common Exposed Secret Files
-        run: |
-          set -euo pipefail
-
-          python - <<'PY'
-          from pathlib import Path
-
-          prohibited = {
-              ".env",
-              ".env.production",
-              ".env.staging",
-              "id_rsa",
-              "id_ed25519",
-              "credentials.json",
-              "service-account.json",
-          }
-
-          allowed_examples = {
-              ".env.example",
-              ".env.sample",
-              ".env.template",
-          }
-
-          excluded = {
-              ".git",
-              "node_modules",
-              ".venv",
-              "venv",
-          }
-
-          failures = []
-
-          for path in Path(".").rglob("*"):
-
-              if not path.is_file():
-                  continue
-
-              if any(part in excluded for part in path.parts):
-                  continue
-
-              if path.name in allowed_examples:
-                  continue
-
-              if path.name in prohibited:
-                  failures.append(str(path))
-
-              if path.is_symlink():
-                  failures.append(str(path))
-
-          if failures:
-              print("Potentially exposed sensitive files:")
-
-              for item in sorted(set(failures)):
-                  print(f" - {item}")
-
-              raise SystemExit(1)
-
-          print("Sensitive file checks passed.")
-          PY
-
-      - name: Check Git Ignore Security Rules
-        run: |
-          set -euo pipefail
-
-          if [[ ! -f .gitignore ]]; then
-            echo "::error::.gitignore is missing."
-            exit 1
-          fi
-
-          python - <<'PY'
-          from pathlib import Path
-
-          content = Path(".gitignore").read_text(
-              encoding="utf-8"
-          )
-
-          required = [
-              ".env",
-              ".env.*",
-              "node_modules/",
-          ]
-
-          missing = [
-              item for item in required
-              if item not in content.splitlines()
-          ]
-
-          if missing:
-              raise SystemExit(
-                  "Missing security ignore rules: "
-                  + ", ".join(missing)
-              )
-
-          print("Git ignore security rules verified.")
-          PY
-
-  # ============================================================================
-  # 5. JSON AND CONFIGURATION SECURITY
-  # ============================================================================
-
-  configuration-security:
-    name: Configuration Security
+  python-audit:
+    name: Python Static Security Analysis
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    needs: security-preflight
+    timeout-minutes: 20
 
     steps:
-
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Validate JSON Configuration
-        run: |
-          python .github/scripts/validate-json.py \
-            --recursive \
-            --strict
-
-      - name: Scan JSON Configuration for Secrets
-        run: |
-          set -euo pipefail
-
-          if [[ -f .github/scripts/check-config-secrets.py ]]; then
-
-            python .github/scripts/check-config-secrets.py
-
-          else
-
-            echo "::error::Missing .github/scripts/check-config-secrets.py"
-            exit 1
-
-          fi
-
-      - name: Check Configuration Files
+      - name: Discover Python files
+        id: discover
+        shell: bash
         run: |
           python - <<'PY'
           from pathlib import Path
+          import os
 
           excluded = {
-              ".git",
-              "node_modules",
-              ".venv",
-              "venv",
-              "__pycache__",
+              ".git", "node_modules", ".venv", "venv",
+              "__pycache__", "dist", "build", ".tox",
+              ".pytest_cache", ".mypy_cache"
           }
 
-          sensitive_names = {
-              ".env",
-              ".env.production",
-              ".env.staging",
+          files = []
+
+          for path in Path(".").rglob("*.py"):
+              if any(part in excluded for part in path.parts):
+                  continue
+              if path.is_symlink():
+                  raise SystemExit(f"Symbolic-link Python file rejected: {path}")
+              if path.is_file():
+                  files.append(path)
+
+          print(f"Discovered {len(files)} Python files.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"has_files={'true' if files else 'false'}\n")
+          PY
+
+      - name: Install Bandit
+        if: steps.discover.outputs.has_files == 'true'
+        run: python -m pip install --disable-pip-version-check bandit
+
+      - name: Run Bandit
+        if: steps.discover.outputs.has_files == 'true'
+        run: |
+          bandit -r . \
+            -x .git,node_modules,.venv,venv,dist,build \
+            -ll
+
+      - name: Compile Python scripts
+        if: steps.discover.outputs.has_files == 'true'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import py_compile
+
+          excluded = {
+              ".git", "node_modules", ".venv", "venv",
+              "__pycache__", "dist", "build", ".tox",
+              ".pytest_cache", ".mypy_cache"
           }
+
+          files = [
+              path for path in Path(".").rglob("*.py")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          for path in files:
+              py_compile.compile(str(path), doraise=True)
+
+          print(f"Successfully compiled {len(files)} Python files.")
+          PY
+
+  workflow-audit:
+    name: GitHub Actions Security Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate workflow YAML and permissions
+        run: |
+          python -m pip install --disable-pip-version-check PyYAML
+
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          root = Path(".github/workflows")
+
+          if not root.is_dir():
+              raise SystemExit("Workflow directory is missing.")
+
+          workflows = sorted(root.glob("*.yml")) + sorted(root.glob("*.yaml"))
+
+          if not workflows:
+              raise SystemExit("No GitHub Actions workflows found.")
 
           failures = []
 
-          for path in Path(".").rglob("*"):
-
-              if not path.is_file():
-                  continue
-
-              if any(part in excluded for part in path.parts):
-                  continue
-
-              if path.name in sensitive_names:
-                  failures.append(str(path))
-
+          for path in workflows:
               if path.is_symlink():
-                  failures.append(str(path))
+                  failures.append(f"{path}: symbolic link rejected")
+                  continue
+
+              try:
+                  content = path.read_text(encoding="utf-8")
+                  if content.startswith("\ufeff"):
+                      raise ValueError("UTF-8 BOM is not permitted")
+
+                  yaml.safe_load(content)
+              except Exception as exc:
+                  failures.append(f"{path}: YAML error: {exc}")
+                  continue
+
+              text = content.lower()
+
+              if "permissions: write-all" in text:
+                  failures.append(f"{path}: permissions: write-all is prohibited")
+
+              if "uses:" in text:
+                  for line_number, line in enumerate(content.splitlines(), 1):
+                      stripped = line.strip()
+
+                      if not stripped.startswith("uses:"):
+                          continue
+
+                      action = stripped.split(":", 1)[1].strip().strip("'\"")
+
+                      if action.endswith(("@main", "@master", "@latest")):
+                          failures.append(
+                              f"{path}:{line_number}: mutable action reference: {action}"
+                          )
 
           if failures:
-              raise SystemExit(
-                  "Configuration security violations:\n"
-                  + "\n".join(failures)
-              )
+              print("\n".join(failures))
+              raise SystemExit("Workflow security validation failed.")
 
-          print("Configuration security checks passed.")
+          print(f"Validated {len(workflows)} workflow files.")
           PY
-
-  # ============================================================================
-  # 6. GITHUB CODEQL ANALYSIS
-  # ============================================================================
-
-  codeql:
-    name: CodeQL Static Analysis
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-
-    steps:
-
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: javascript, python
-          queries: security-extended
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:javascript-python"
-
-  # ============================================================================
-  # 7. DOCKER SECURITY
-  # ============================================================================
-
-  docker-security:
-    name: Docker Security Analysis
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
-    needs: security-preflight
-
-    steps:
-
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Verify Dockerfile
-        run: |
-          set -euo pipefail
-
-          if [[ ! -f deployment/Dockerfile ]]; then
-            echo "::error::deployment/Dockerfile is missing."
-            exit 1
-          fi
-
-          if [[ -L deployment/Dockerfile ]]; then
-            echo "::error::Dockerfile cannot be a symlink."
-            exit 1
-          fi
-
-      - name: Build Docker Image
-        run: |
-          docker build \
-            --pull \
-            --file deployment/Dockerfile \
-            --tag medorbits:security-audit \
-            .
-
-      - name: Scan Docker Image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: medorbits:security-audit
-          format: table
-          exit-code: "1"
-          ignore-unfixed: true
-          vuln-type: os,library
-          severity: CRITICAL,HIGH
-
-      - name: Verify Docker Configuration
-        run: |
-          docker image inspect medorbits:security-audit
-
-          echo "Docker security checks completed."
-
-  # ============================================================================
-  # 8. SECURITY WORKFLOW VALIDATION
-  # ============================================================================
-
-  workflow-security:
-    name: GitHub Workflow Security
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    needs: security-preflight
-
-    steps:
-
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Check GitHub Workflow Files
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-
-          workflow_dir = Path(".github/workflows")
-
-          if not workflow_dir.is_dir():
-              raise SystemExit("GitHub workflows directory missing.")
-
-          files = list(workflow_dir.glob("*.yml"))
-          files += list(workflow_dir.glob("*.yaml"))
-
-          if not files:
-              raise SystemExit("No workflow files found.")
-
-          errors = []
-
-          for path in files:
-
-              if path.is_symlink():
-                  errors.append(f"Symlink workflow: {path}")
-                  continue
-
-              content = path.read_text(encoding="utf-8")
-
-              if "permissions:" not in content:
-                  errors.append(
-                      f"Explicit permissions block missing: {path}"
-                  )
-
-              if "pull_request_target:" in content:
-                  errors.append(
-                      f"Review privileged pull_request_target usage: {path}"
-                  )
-
-          if errors:
-              print("\n".join(errors))
-              raise SystemExit(1)
-
-          print(f"Checked {len(files)} workflow files.")
-          PY
-
-      - name: Check Dependency Lockfile
-        run: |
-          test -f package-lock.json
-
-          echo "npm lockfile exists."
-
-  # ============================================================================
-  # 9. SECURITY AUDIT SUMMARY
-  # ============================================================================
 
   security-summary:
     name: Security Audit Summary
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-
     needs:
-      - security-preflight
-      - npm-security
-      - python-security
-      - secret-security
-      - configuration-security
-      - codeql
-      - docker-security
-      - workflow-security
-
+      - dependency-audit
+      - secret-audit
+      - python-audit
+      - workflow-audit
     if: always()
 
-    permissions:
-      contents: read
-
     steps:
-
-      - name: Generate Security Report
+      - name: Generate summary
         env:
-          PREFLIGHT: ${{ needs.security-preflight.result }}
-          NPM: ${{ needs.npm-security.result }}
-          PYTHON: ${{ needs.python-security.result }}
-          SECRETS: ${{ needs.secret-security.result }}
-          CONFIG: ${{ needs.configuration-security.result }}
-          CODEQL: ${{ needs.codeql.result }}
-          DOCKER: ${{ needs.docker-security.result }}
-          WORKFLOW: ${{ needs.workflow-security.result }}
-
+          DEPENDENCIES: ${{ needs.dependency-audit.result }}
+          SECRETS: ${{ needs.secret-audit.result }}
+          PYTHON: ${{ needs.python-audit.result }}
+          WORKFLOWS: ${{ needs.workflow-audit.result }}
         run: |
-          set -euo pipefail
-
           {
-            echo "# MEDORBITS SECURITY AUDIT"
+            echo "# MedOrbits Security Audit"
             echo ""
-            echo "**Repository:** $GITHUB_REPOSITORY"
-            echo "**Commit:** $GITHUB_SHA"
-            echo "**Branch:** $GITHUB_REF_NAME"
-            echo "**Event:** $GITHUB_EVENT_NAME"
-            echo ""
-            echo "| Security Layer | Result |"
+            echo "| Security check | Result |"
             echo "|---|---|"
-            echo "| Security Preflight | $PREFLIGHT |"
-            echo "| npm Dependency Audit | $NPM |"
-            echo "| Python Dependency Audit | $PYTHON |"
-            echo "| Secret Scanning | $SECRETS |"
-            echo "| Configuration Security | $CONFIG |"
-            echo "| CodeQL Analysis | $CODEQL |"
-            echo "| Docker Security | $DOCKER |"
-            echo "| Workflow Security | $WORKFLOW |"
+            echo "| Node.js dependencies | $DEPENDENCIES |"
+            echo "| Secret scanning | $SECRETS |"
+            echo "| Python static analysis | $PYTHON |"
+            echo "| GitHub Actions workflows | $WORKFLOWS |"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
-          failed=0
-
           for result in \
-            "$PREFLIGHT" \
-            "$NPM" \
-            "$PYTHON" \
+            "$DEPENDENCIES" \
             "$SECRETS" \
-            "$CONFIG" \
-            "$CODEQL" \
-            "$DOCKER" \
-            "$WORKFLOW"
+            "$PYTHON" \
+            "$WORKFLOWS"
           do
-
             if [[ "$result" != "success" ]]; then
-              failed=1
+              echo "::error::One or more security audit jobs did not succeed."
+              exit 1
             fi
-
           done
 
-          if [[ "$failed" -ne 0 ]]; then
-
-            echo "**FINAL SECURITY RESULT: FAILED**" \
-              >> "$GITHUB_STEP_SUMMARY"
-
-            echo "::error::One or more security validations failed."
-
-            exit 1
-
-          fi
-
-          echo "**FINAL SECURITY RESULT: PASSED**" \
-            >> "$GITHUB_STEP_SUMMARY"
-
-          echo "All MedOrbits security validations passed."
-
-# ==============================================================================
-# END OF MEDORBITS SECURITY AUDIT
-# ==============================================================================
+          echo "All security audit jobs completed successfully."

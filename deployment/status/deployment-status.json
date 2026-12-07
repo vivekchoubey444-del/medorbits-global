@@ -1,0 +1,129 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "MedOrbits",
+  "schemaVersion": "1.0.0",
+  "status": "not_deployed",
+  "environment": "unknown",
+  "deployment": {
+    "id": null,
+    "version": null,
+    "branch": null,
+    "commit": null,
+    "provider": null,
+    "region": null,
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "initiatedBy": null
+  },
+  "application": {
+    "name": "medorbits",
+    "version": null,
+    "nodeVersion": null,
+    "npmVersion": null,
+    "entrypoint": "server.js",
+    "port": null,
+    "baseUrl": null,
+    "healthEndpoint": "/health"
+  },
+  "database": {
+    "engine": "postgresql",
+    "status": "unknown",
+    "version": null,
+    "hostConfigured": false,
+    "connectionVerified": false,
+    "migrations": {
+      "status": "not_checked",
+      "executed": 0,
+      "pending": 0,
+      "failed": 0,
+      "lastMigration": null,
+      "lastExecutedAt": null
+    },
+    "backup": {
+      "status": "not_checked",
+      "lastBackupAt": null,
+      "backupReference": null
+    }
+  },
+  "healthChecks": {
+    "overall": "not_checked",
+    "checkedAt": null,
+    "checks": {
+      "application": {
+        "status": "not_checked",
+        "url": null,
+        "httpStatus": null,
+        "responseTimeMs": null,
+        "message": null
+      },
+      "database": {
+        "status": "not_checked",
+        "message": null
+      },
+      "api": {
+        "status": "not_checked",
+        "url": null,
+        "httpStatus": null,
+        "responseTimeMs": null,
+        "message": null
+      },
+      "frontend": {
+        "status": "not_checked",
+        "url": null,
+        "httpStatus": null,
+        "responseTimeMs": null,
+        "message": null
+      }
+    }
+  },
+  "security": {
+    "status": "not_checked",
+    "secretScan": "not_checked",
+    "dependencyAudit": "not_checked",
+    "httpsEnabled": false,
+    "securityHeadersVerified": false,
+    "debugModeEnabled": null
+  },
+  "build": {
+    "status": "not_checked",
+    "command": "npm run build",
+    "completedAt": null,
+    "artifactDirectory": null,
+    "artifactVerified": false
+  },
+  "tests": {
+    "status": "not_checked",
+    "unit": {
+      "status": "not_checked",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "status": "not_checked",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "endToEnd": {
+      "status": "not_checked",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "rollback": {
+    "available": false,
+    "lastRollbackAt": null,
+    "previousDeploymentId": null,
+    "reason": null
+  },
+  "errors": [],
+  "warnings": [
+    "Deployment has not yet been verified.",
+    "Update this file through deployment automation after each verified stage."
+  ],
+  "updatedAt": null
+}

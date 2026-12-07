@@ -1,15 +1,14 @@
 
-# ============================================================
+# ==============================================================================
 # MEDORBITS GLOBAL -- CODEQL SECURITY ANALYSIS
 # File: .github/workflows/codeql.yml
-# Version: 3.0.0
+# Version: 4.0.0
 #
 # Purpose:
 #   Static Application Security Testing (SAST)
 #
 # Languages:
-#   JavaScript
-#   TypeScript
+#   JavaScript / TypeScript
 #   Python
 #
 # Query Suite:
@@ -17,9 +16,14 @@
 #
 # Runtime:
 #   GitHub-hosted Ubuntu runner
-# ============================================================
+#
+# Security:
+#   Least-privilege permissions
+#   No production secrets
+#   No deployment operations
+# ==============================================================================
 
-name: MedOrbits CodeQL Security Analysis
+name: MEDORBITS CodeQL Security Analysis
 
 on:
   push:
@@ -27,6 +31,7 @@ on:
       - main
       - master
       - develop
+      - staging
       - "release/**"
 
   pull_request:
@@ -34,22 +39,22 @@ on:
       - main
       - master
       - develop
+      - staging
       - "release/**"
     types:
       - opened
       - synchronize
       - reopened
+      - ready_for_review
 
   schedule:
     - cron: "30 2 * * 1"
 
   workflow_dispatch:
 
-# Default permissions are read-only.
 permissions:
   contents: read
 
-# Avoid unnecessary duplicate analysis runs.
 concurrency:
   group: medorbits-codeql-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -60,9 +65,9 @@ defaults:
 
 jobs:
 
-  # ==========================================================
+  # ============================================================================
   # 1. JAVASCRIPT AND TYPESCRIPT ANALYSIS
-  # ==========================================================
+  # ============================================================================
 
   analyze-javascript:
     name: CodeQL - JavaScript and TypeScript
@@ -75,14 +80,46 @@ jobs:
       security-events: write
 
     steps:
-
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Verify JavaScript and TypeScript Sources
+        id: javascript-sources
+        run: |
+          set -euo pipefail
+
+          count=0
+
+          while IFS= read -r -d '' file; do
+            echo "Found source: $file"
+            count=$((count + 1))
+          done < <(
+            find . \
+              -path './.git' -prune -o \
+              -path './node_modules' -prune -o \
+              -path './.venv' -prune -o \
+              -path './venv' -prune -o \
+              -path './dist' -prune -o \
+              -path './build' -prune -o \
+              -type f \( \
+                -name '*.js' -o \
+                -name '*.mjs' -o \
+                -name '*.cjs' -o \
+                -name '*.jsx' -o \
+                -name '*.ts' -o \
+                -name '*.tsx' \
+              \) \
+              -print0
+          )
+
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Discovered $count JavaScript/TypeScript files."
+
       - name: Initialize CodeQL
+        if: steps.javascript-sources.outputs.count != '0'
         uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
@@ -90,14 +127,20 @@ jobs:
           queries: security-extended
 
       - name: Analyze JavaScript and TypeScript
+        if: steps.javascript-sources.outputs.count != '0'
         uses: github/codeql-action/analyze@v4
         with:
           category: /language:javascript-typescript
           upload: true
 
-  # ==========================================================
+      - name: Report Missing JavaScript Sources
+        if: steps.javascript-sources.outputs.count == '0'
+        run: |
+          echo "::notice::No JavaScript or TypeScript source files found. CodeQL analysis skipped."
+
+  # ============================================================================
   # 2. PYTHON ANALYSIS
-  # ==========================================================
+  # ============================================================================
 
   analyze-python:
     name: CodeQL - Python
@@ -110,14 +153,40 @@ jobs:
       security-events: write
 
     steps:
-
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Verify Python Sources
+        id: python-sources
+        run: |
+          set -euo pipefail
+
+          count=0
+
+          while IFS= read -r -d '' file; do
+            echo "Found source: $file"
+            count=$((count + 1))
+          done < <(
+            find . \
+              -path './.git' -prune -o \
+              -path './node_modules' -prune -o \
+              -path './.venv' -prune -o \
+              -path './venv' -prune -o \
+              -path './__pycache__' -prune -o \
+              -path './dist' -prune -o \
+              -path './build' -prune -o \
+              -type f -name '*.py' \
+              -print0
+          )
+
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Discovered $count Python files."
+
       - name: Initialize CodeQL
+        if: steps.python-sources.outputs.count != '0'
         uses: github/codeql-action/init@v4
         with:
           languages: python
@@ -125,7 +194,71 @@ jobs:
           queries: security-extended
 
       - name: Analyze Python
+        if: steps.python-sources.outputs.count != '0'
         uses: github/codeql-action/analyze@v4
         with:
           category: /language:python
           upload: true
+
+      - name: Report Missing Python Sources
+        if: steps.python-sources.outputs.count == '0'
+        run: |
+          echo "::notice::No Python source files found. CodeQL analysis skipped."
+
+  # ============================================================================
+  # 3. SECURITY ANALYSIS SUMMARY
+  # ============================================================================
+
+  codeql-summary:
+    name: CodeQL Security Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - analyze-javascript
+      - analyze-python
+
+    if: always()
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Generate Security Summary
+        env:
+          JAVASCRIPT: ${{ needs.analyze-javascript.result }}
+          PYTHON: ${{ needs.analyze-python.result }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "# MEDORBITS CodeQL Security Report"
+            echo ""
+            echo "**Version:** 4.0.0"
+            echo "**Commit:** $GITHUB_SHA"
+            echo "**Branch:** $GITHUB_REF_NAME"
+            echo "**Query suite:** security-extended"
+            echo ""
+            echo "| Language | Analysis result |"
+            echo "|---|---|"
+            echo "| JavaScript / TypeScript | $JAVASCRIPT |"
+            echo "| Python | $PYTHON |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+
+          for result in "$JAVASCRIPT" "$PYTHON"; do
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
+          done
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "**Final result: FAILED**" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::One or more CodeQL analysis jobs failed."
+            exit 1
+          fi
+
+          echo "**Final result: PASSED**" >> "$GITHUB_STEP_SUMMARY"
+          echo "CodeQL analysis jobs completed successfully."
