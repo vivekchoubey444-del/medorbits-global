@@ -1,0 +1,427 @@
+
+{
+  "configVersion": "1.0.0",
+  "project": "MedOrbits",
+  "description": "Centralized repository security policies for secret detection, sensitive files, dependency auditing, Git security, permissions and compliance.",
+  "enabled": true,
+
+  "securityPosture": {
+    "profile": "strict",
+    "failOnCritical": true,
+    "failOnHigh": true,
+    "failOnMedium": false,
+    "failOnLow": false,
+    "failOnUnknownSeverity": true,
+    "failOnPolicyViolation": true,
+    "requireSecurityValidation": true,
+    "requireAuditTrail": true
+  },
+
+  "secretScanning": {
+    "enabled": true,
+    "scanWorkingTree": true,
+    "scanStagedFiles": true,
+    "scanStagedContent": true,
+    "scanCommitMessages": true,
+    "scanOutgoingCommits": true,
+    "scanGitHistory": false,
+    "scanPullRequests": true,
+    "scanArchives": true,
+    "scanConfigurationFiles": true,
+    "scanSourceFiles": true,
+    "scanDocumentation": true,
+    "rejectDetectedSecrets": true,
+    "redactDetectedValues": true,
+    "reportFileAndLine": true,
+    "neverPrintSecretValues": true,
+
+    "detection": {
+      "genericApiKeys": true,
+      "accessTokens": true,
+      "refreshTokens": true,
+      "privateKeys": true,
+      "sshPrivateKeys": true,
+      "databaseCredentials": true,
+      "cloudCredentials": true,
+      "oauthCredentials": true,
+      "jwtSecrets": true,
+      "webhookSecrets": true,
+      "emailCredentials": true,
+      "paymentGatewaySecrets": true,
+      "encryptionKeys": true,
+      "certificatePrivateKeys": true,
+      "serviceAccountCredentials": true
+    },
+
+    "patterns": [
+      {
+        "id": "private-key",
+        "description": "Private cryptographic key material.",
+        "pattern": "-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----",
+        "severity": "critical",
+        "action": "block"
+      },
+      {
+        "id": "aws-access-key",
+        "description": "Potential AWS access key identifier.",
+        "pattern": "\\bAKIA[0-9A-Z]{16}\\b",
+        "severity": "critical",
+        "action": "block"
+      },
+      {
+        "id": "github-token",
+        "description": "Potential GitHub personal access token.",
+        "pattern": "\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b",
+        "severity": "critical",
+        "action": "block"
+      },
+      {
+        "id": "github-fine-grained-token",
+        "description": "Potential GitHub fine-grained token.",
+        "pattern": "\\bgithub_pat_[A-Za-z0-9_]{20,}\\b",
+        "severity": "critical",
+        "action": "block"
+      },
+      {
+        "id": "generic-secret-assignment",
+        "description": "Potential hardcoded credential assignment.",
+        "pattern": "(?i)(api[_-]?key|access[_-]?token|client[_-]?secret|password|passwd|private[_-]?key)\\s*[:=]\\s*['\\\"]?[^\\s'\\\"]{12,}",
+        "severity": "high",
+        "action": "review"
+      },
+      {
+        "id": "database-url-credentials",
+        "description": "Potential credentials embedded in database connection URLs.",
+        "pattern": "(?i)(postgres|postgresql|mysql|mongodb(?:\\+srv)?):\\/\\/[^\\s:/]+:[^\\s@]+@",
+        "severity": "critical",
+        "action": "block"
+      },
+      {
+        "id": "jwt-token",
+        "description": "Potential JSON Web Token.",
+        "pattern": "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b",
+        "severity": "high",
+        "action": "review"
+      }
+    ],
+
+    "allowlist": {
+      "enabled": true,
+      "allowPlaceholderValues": true,
+      "allowDocumentedExamples": true,
+      "allowTestFixtures": false,
+      "allowGeneratedSecrets": false,
+      "requireReasonForException": true,
+      "requireSecurityApproval": true,
+      "neverAllowPrivateKeys": true,
+      "neverAllowProductionCredentials": true
+    },
+
+    "excludedPaths": [
+      "node_modules/",
+      ".git/",
+      ".next/",
+      "dist/",
+      "build/",
+      "coverage/",
+      ".venv/",
+      "venv/",
+      "__pycache__/",
+      ".pytest_cache/"
+    ],
+
+    "allowedExampleFiles": [
+      ".env.example",
+      ".env.development.example",
+      ".env.production.example",
+      ".env.test.example"
+    ]
+  },
+
+  "sensitiveFiles": {
+    "enabled": true,
+    "rejectSensitiveFiles": true,
+    "rejectSensitiveDirectories": true,
+    "checkStagedPaths": true,
+    "checkTrackedFiles": true,
+    "checkFileContent": true,
+    "caseInsensitiveMatching": true,
+
+    "blockedFiles": [
+      ".env",
+      ".env.local",
+      ".env.development",
+      ".env.production",
+      ".env.test",
+      "credentials.json",
+      "service-account.json",
+      "secrets.json",
+      "id_rsa",
+      "id_ed25519",
+      "known_hosts",
+      "authorized_keys",
+      "server.key",
+      "private.key",
+      "certificate.p12",
+      "keystore.jks"
+    ],
+
+    "blockedPatterns": [
+      ".env.*",
+      "*.pem",
+      "*.key",
+      "*.p12",
+      "*.pfx",
+      "*.jks",
+      "*.keystore",
+      "*.mobileprovision",
+      "*credentials*",
+      "*secret*",
+      "*private-key*",
+      "*service-account*"
+    ],
+
+    "blockedDirectories": [
+      "secrets/",
+      "credentials/",
+      "private/",
+      "certificates/private/",
+      "security/private/"
+    ],
+
+    "allowedFiles": [
+      ".env.example",
+      ".env.*.example"
+    ],
+
+    "allowedDirectories": [
+      "tests/fixtures/public/",
+      "docs/examples/"
+    ]
+  },
+
+  "environmentSecurity": {
+    "enabled": true,
+    "requireEnvironmentExample": true,
+    "rejectCommittedEnvironmentFiles": true,
+    "validateEnvironmentVariableNames": true,
+    "rejectEmptyProductionSecrets": true,
+    "rejectDefaultProductionPasswords": true,
+    "rejectWeakJwtSecrets": true,
+    "rejectPlaceholderProductionValues": true,
+    "allowLocalDevelopmentOverrides": true,
+    "neverExposeEnvironmentValuesInLogs": true,
+
+    "requiredVariables": [
+      "DATABASE_URL",
+      "SESSION_SECRET",
+      "AI_API_KEY"
+    ],
+
+    "productionRequiredVariables": [
+      "DATABASE_URL",
+      "SESSION_SECRET"
+    ],
+
+    "forbiddenVariableNames": [
+      "PASSWORD",
+      "DEFAULT_PASSWORD",
+      "HARDCODED_SECRET",
+      "TEST_PRODUCTION_SECRET"
+    ],
+
+    "minimumSecretLengths": {
+      "SESSION_SECRET": 32,
+      "JWT_SECRET": 32
+    }
+  },
+
+  "dependencySecurity": {
+    "enabled": true,
+    "packageManager": "npm",
+    "lockfileRequired": true,
+    "auditProductionDependencies": true,
+    "auditDevelopmentDependencies": true,
+    "failOnCritical": true,
+    "failOnHigh": true,
+    "failOnModerate": false,
+    "failOnLow": false,
+    "allowUnreviewedOverrides": false,
+    "allowDeprecatedPackages": true,
+    "requireDependencyReview": true,
+    "checkDirectDependencies": true,
+    "checkTransitiveDependencies": true,
+    "checkLicenseMetadata": true,
+
+    "audit": {
+      "command": "npm audit --json",
+      "timeoutSeconds": 180,
+      "networkRequired": true,
+      "reportFormat": "json",
+      "neverPrintRegistryCredentials": true
+    },
+
+    "vulnerabilityPolicy": {
+      "critical": "block",
+      "high": "block",
+      "moderate": "review",
+      "low": "informational",
+      "unknown": "review"
+    }
+  },
+
+  "filePermissions": {
+    "enabled": true,
+    "checkExecutableFiles": true,
+    "checkSensitiveFilePermissions": true,
+    "rejectWorldWritableFiles": true,
+    "rejectWorldWritableDirectories": true,
+    "rejectUnexpectedExecutableScripts": false,
+    "requireExecutableHookScripts": true,
+    "checkGitExecutableBit": true,
+
+    "permissions": {
+      "privateFiles": "0600",
+      "secretFiles": "0600",
+      "configurationFiles": "0644",
+      "documentationFiles": "0644",
+      "shellScripts": "0755",
+      "pythonScripts": "0644"
+    }
+  },
+
+  "gitSecurity": {
+    "enabled": true,
+    "rejectForcePushToProtectedBranches": true,
+    "rejectDeletionOfProtectedBranches": true,
+    "requireSignedReleaseTags": false,
+    "requireSignedCommits": false,
+    "checkGitHooksPath": true,
+    "checkGitConfiguration": true,
+    "rejectUnsafeGitConfiguration": true,
+    "detectCredentialBearingRemoteUrls": true,
+    "neverLogRemoteCredentials": true,
+    "checkSubmodules": true,
+    "checkGitLfsObjects": true,
+    "detectLargeBinaryFiles": true,
+    "maximumFileSizeBytes": 10485760,
+    "rejectGitHistoryCredentialExposure": true
+  },
+
+  "webSecurity": {
+    "enabled": true,
+    "requireHttpsForProduction": true,
+    "requireSecureCookies": true,
+    "requireHttpOnlyCookies": true,
+    "requireSameSiteCookies": true,
+    "requireCsrfProtection": true,
+    "requireContentSecurityPolicy": true,
+    "requireSecurityHeaders": true,
+    "rejectWildcardProductionCors": true,
+    "rejectHardcodedProductionOrigins": false,
+    "requireInputValidation": true,
+    "requireOutputEncoding": true,
+    "requireRateLimiting": true,
+    "requireAuthenticationForProtectedRoutes": true,
+    "requireAuthorizationChecks": true
+  },
+
+  "applicationSecurity": {
+    "enabled": true,
+    "requireAuthenticationValidation": true,
+    "requireRoleBasedAuthorization": true,
+    "requireSessionProtection": true,
+    "requirePasswordHashing": true,
+    "requireSecurePasswordReset": true,
+    "requireUploadValidation": true,
+    "requireUploadSizeLimits": true,
+    "requireMimeTypeValidation": true,
+    "requireAuditLogging": true,
+    "rejectSensitiveDataInLogs": true,
+    "requireDatabaseParameterizedQueries": true,
+    "requireServerSidePaymentVerification": true
+  },
+
+  "githubSecurity": {
+    "enabled": true,
+    "requirePullRequests": true,
+    "requireStatusChecks": true,
+    "requireCodeReview": true,
+    "requireDependencyReview": true,
+    "requireSecretScanning": true,
+    "requirePushProtection": true,
+    "requireDependabotAlerts": true,
+    "requireDependabotSecurityUpdates": true,
+    "requireCodeScanning": true,
+    "requireBranchProtection": true,
+    "requireWorkflowPermissionsReview": true,
+    "minimumWorkflowTokenPermissions": "read"
+  },
+
+  "auditLogging": {
+    "enabled": true,
+    "directory": ".husky/logs",
+    "recordSecurityEvents": true,
+    "recordValidationFailures": true,
+    "recordPolicyExceptions": true,
+    "recordDependencyAuditResults": true,
+    "recordSecretDetectionMetadata": true,
+    "includeSecretValues": false,
+    "includeEnvironmentValues": false,
+    "includeCredentials": false,
+    "includeRemoteAuthenticationData": false,
+    "filePermissions": "0600",
+    "maximumLogSizeBytes": 1048576,
+    "retentionDays": 30
+  },
+
+  "exceptions": {
+    "enabled": false,
+    "allowEmergencyOverride": false,
+    "allowTemporarySecurityExceptions": false,
+    "requireWrittenJustification": true,
+    "requireAuthorizedReviewer": true,
+    "requireExpirationDate": true,
+    "requireAuditRecord": true,
+    "neverAllowSecretDisclosure": true,
+    "neverAllowProductionCredentialCommit": true
+  },
+
+  "validation": {
+    "validateOnPreCommit": true,
+    "validateOnCommitMsg": true,
+    "validateOnPrePush": true,
+    "validateOnPullRequest": true,
+    "validateOnRelease": true,
+    "validateConfigurationFiles": true,
+    "validateSecurityPolicyFiles": true,
+    "failOnMissingConfiguration": true,
+    "failOnInvalidRegularExpressions": true,
+    "failOnUnknownPolicyValues": true,
+    "failOnUnsupportedSecurityChecks": true
+  },
+
+  "reporting": {
+    "enabled": true,
+    "format": "text",
+    "showFilePaths": true,
+    "showLineNumbers": true,
+    "showRuleIdentifiers": true,
+    "showSeverity": true,
+    "showRemediationGuidance": true,
+    "redactSensitiveValues": true,
+    "neverPrintDetectedSecret": true
+  },
+
+  "messages": {
+    "secretDetected": "[MedOrbits Security] Potential secret detected. Remove the credential and rotate it if exposed.",
+    "sensitiveFileDetected": "[MedOrbits Security] A restricted file cannot be committed.",
+    "environmentFileDetected": "[MedOrbits Security] Environment files containing local or production configuration must not be committed.",
+    "dependencyVulnerability": "[MedOrbits Security] Dependency audit detected a vulnerability requiring remediation.",
+    "permissionViolation": "[MedOrbits Security] File permissions violate repository security policy.",
+    "unsafeRemote": "[MedOrbits Security] Remote configuration may expose authentication credentials.",
+    "configurationInvalid": "[MedOrbits Security] Security configuration is invalid or unsupported.",
+    "policyViolation": "[MedOrbits Security] Repository security policy validation failed.",
+    "validationPassed": "[MedOrbits Security] Security validation passed."
+  }
+}

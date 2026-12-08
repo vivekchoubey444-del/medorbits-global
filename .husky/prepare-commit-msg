@@ -1,0 +1,166 @@
+
+#!/usr/bin/env sh
+
+# =============================================================================
+# MEDORBITS -- PREPARE COMMIT MESSAGE HOOK
+# File: /.husky/prepare-commit-msg
+# Version: 1.0.0
+# Runtime: POSIX Shell
+#
+# Purpose:
+#   1. Validate the commit message file argument.
+#   2. Preserve Git-generated messages.
+#   3. Validate manually supplied commit messages.
+#   4. Enforce MedOrbits Conventional Commit conventions.
+#   5. Reject malformed or oversized commit subjects.
+#
+# Git arguments:
+#   $1 = Commit message file
+#   $2 = Source (optional)
+#   $3 = Commit object (optional)
+# =============================================================================
+
+set -eu
+
+PROJECT_NAME="MedOrbits"
+HOOK_NAME="prepare-commit-msg"
+
+MAX_SUBJECT_LENGTH=100
+MAX_MESSAGE_SIZE=10000
+
+# -----------------------------------------------------------------------------
+# 01. ARGUMENT VALIDATION
+# -----------------------------------------------------------------------------
+
+if [ "$#" -lt 1 ]; then
+    echo "$PROJECT_NAME: Missing commit message file argument."
+    exit 1
+fi
+
+COMMIT_MSG_FILE=$1
+COMMIT_SOURCE="${2:-}"
+
+if [ ! -f "$COMMIT_MSG_FILE" ] || [ ! -r "$COMMIT_MSG_FILE" ]; then
+    echo "$PROJECT_NAME: Commit message file is missing or unreadable."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 02. PRESERVE GIT-GENERATED MESSAGES
+# -----------------------------------------------------------------------------
+
+# Do not modify automatically generated merge, squash or template messages.
+case "$COMMIT_SOURCE" in
+    merge|squash|template)
+        exit 0
+        ;;
+esac
+
+# -----------------------------------------------------------------------------
+# 03. MESSAGE SIZE VALIDATION
+# -----------------------------------------------------------------------------
+
+MESSAGE_SIZE=$(wc -c < "$COMMIT_MSG_FILE" | tr -d '[:space:]')
+
+case "$MESSAGE_SIZE" in
+    ''|*[!0-9]*)
+        echo "$PROJECT_NAME: Unable to determine commit message size."
+        exit 1
+        ;;
+esac
+
+if [ "$MESSAGE_SIZE" -gt "$MAX_MESSAGE_SIZE" ]; then
+    echo "$PROJECT_NAME: Commit message exceeds ${MAX_MESSAGE_SIZE} bytes."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 04. READ SUBJECT LINE
+# -----------------------------------------------------------------------------
+
+SUBJECT=$(sed -n '1p' "$COMMIT_MSG_FILE")
+
+if [ -z "$SUBJECT" ]; then
+    echo "$PROJECT_NAME: Commit subject cannot be empty."
+    exit 1
+fi
+
+# Ignore Git comment lines and whitespace-only messages.
+case "$SUBJECT" in
+    \#*)
+        exit 0
+        ;;
+esac
+
+# -----------------------------------------------------------------------------
+# 05. SUBJECT LENGTH VALIDATION
+# -----------------------------------------------------------------------------
+
+SUBJECT_LENGTH=$(printf '%s' "$SUBJECT" | wc -c | tr -d '[:space:]')
+
+case "$SUBJECT_LENGTH" in
+    ''|*[!0-9]*)
+        echo "$PROJECT_NAME: Unable to determine subject length."
+        exit 1
+        ;;
+esac
+
+if [ "$SUBJECT_LENGTH" -gt "$MAX_SUBJECT_LENGTH" ]; then
+    echo "$PROJECT_NAME: Commit subject exceeds ${MAX_SUBJECT_LENGTH} bytes."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 06. CONVENTIONAL COMMIT VALIDATION
+# -----------------------------------------------------------------------------
+
+COMMIT_PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-zA-Z0-9._/-]+\))?!?: .+'
+
+if ! printf '%s\n' "$SUBJECT" | grep -Eq "$COMMIT_PATTERN"; then
+    echo ""
+    echo "$PROJECT_NAME: Invalid commit message."
+    echo ""
+    echo "Required format:"
+    echo "  type(scope): description"
+    echo ""
+    echo "Allowed types:"
+    echo "  feat, fix, docs, style, refactor, perf,"
+    echo "  test, build, ci, chore, revert, security"
+    echo ""
+    echo "Examples:"
+    echo "  feat(auth): add secure registration"
+    echo "  fix(api): handle invalid request payload"
+    echo "  docs(readme): update installation guide"
+    echo "  security(api): validate authentication tokens"
+    echo ""
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 07. DESCRIPTION QUALITY CHECKS
+# -----------------------------------------------------------------------------
+
+DESCRIPTION=$(printf '%s\n' "$SUBJECT" | sed 's/^[^:]*: //')
+
+if [ -z "$DESCRIPTION" ]; then
+    echo "$PROJECT_NAME: Commit description cannot be empty."
+    exit 1
+fi
+
+# Reject trailing whitespace.
+if [ "$SUBJECT" != "$(printf '%s' "$SUBJECT" | sed 's/[[:space:]]*$//')" ]; then
+    echo "$PROJECT_NAME: Commit subject must not end with whitespace."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 08. SUCCESS
+# -----------------------------------------------------------------------------
+
+echo "$PROJECT_NAME: Commit message format validated."
+
+exit 0
+
+# =============================================================================
+# END OF MEDORBITS PREPARE-COMMIT-MSG HOOK
+# =============================================================================

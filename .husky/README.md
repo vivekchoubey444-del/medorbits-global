@@ -1,187 +1,151 @@
 
-# MedOrbits Git Hooks
+# MedOrbits — Git Hooks & Repository Protection
 
-**Version:** 3.0.0  
 **Directory:** `.husky/`  
-**Purpose:** Automated repository quality checks and Git workflow protection.
+**Project:** MedOrbits  
+**Version:** 3.x  
+**Hook Manager:** Husky 9.x  
+**Runtime:** POSIX Shell  
+**Node.js:** >= 22  
+**Package Manager:** npm >= 10.8
 
 —
 
 ## 1. Overview
 
-MedOrbits uses Git hooks to validate changes at important stages of the development lifecycle.
+The `.husky/` directory contains Git hooks that automate local
+repository validation and enforce development workflow policies.
 
-The hooks help prevent:
+The MedOrbits Git hooks system is designed to:
 
-- Invalid commit messages.
-- Accidental commits of environment secrets.
-- Common private-key and credential exposure.
-- JavaScript syntax errors.
-- Invalid package configuration.
-- Unreviewed dependency changes.
-- Incomplete repository validation.
+- Validate staged changes before committing.
+- Enforce Conventional Commit messages.
+- Detect accidentally staged sensitive files.
+- Validate branch and history operations.
+- Perform optional code-quality checks.
+- Monitor repository changes.
+- Protect against accidental remote branch deletion.
+- Improve development consistency.
+- Support local diagnostics and troubleshooting.
 
-Git hooks provide an additional quality-control layer. They do not replace GitHub Actions, application tests, security audits, or deployment checks.
-
-## 2. Hook Inventory
-
-| Hook | Execution point | Purpose |
-|—|—|—|
-| `pre-commit` | Before commit | Validate staged changes |
-| `commit-msg` | After message entry | Enforce commit-message conventions |
-| `post-checkout` | After checkout | Inspect repository environment |
-| `post-merge` | After merge | Inspect merged changes |
-| `pre-push` | Before push | Validate outgoing changes |
-
-### Hook responsibilities
-
-#### `pre-commit`
-
-Checks:
-
-- Staged file availability.
-- Whitespace errors.
-- Environment files.
-- Selected secret patterns.
-- Merge conflict markers.
-- Root `package.json`.
-- JavaScript syntax.
-- Dependency manifest changes.
-
-A failed validation blocks the commit.
-
-#### `commit-msg`
-
-Checks:
-
-- Commit message presence.
-- Conventional Commit format.
-- Header length.
-- Description length.
-- Merge and revert message exceptions.
-
-A failed validation blocks the commit.
-
-#### `post-checkout`
-
-Reports:
-
-- Current branch and commit.
-- Node.js and npm availability.
-- Python availability.
-- Package manager and lockfiles.
-- Environment configuration.
-- Repository configuration.
-- GitHub Actions workflows.
-
-This hook is diagnostic and must not block checkout.
-
-#### `post-merge`
-
-Reports:
-
-- Merge type.
-- Changed files.
-- Dependency manifest changes.
-- Environment template changes.
-- Package configuration.
-- Python environment.
-- CI/CD configuration.
-
-This hook is diagnostic and must not block a completed merge.
-
-#### `pre-push`
-
-Checks:
-
-- Remote configuration.
-- Outgoing references.
-- Working-tree state.
-- Tracked environment files.
-- Selected secret patterns in outgoing commits.
-- Package configuration.
-- Lockfile configuration.
-- JavaScript syntax.
-- CI/CD configuration.
-
-A failed validation blocks the push.
+Git hooks provide an additional layer of protection.
+They do not replace GitHub Actions, CI/CD validation,
+branch protection or server-side security controls.
 
 —
 
-## 3. Recommended Directory Structure
+## 2. Directory Structure
 
 ```text
 .husky/
 │
-├── README.md
+├── _/                         # Husky-generated internal files
+│
+├── scripts/
+│   ├── lib/
+│   │   ├── common.sh
+│   │   ├── environment.sh
+│   │   ├── error-handler.sh
+│   │   └── logging.sh
+│   │
+│   ├── validation/
+│   │   ├── validate-branch.sh
+│   │   ├── validate-commit.sh
+│   │   ├── validate-staged.sh
+│   │   ├── validate-secrets.sh
+│   │   ├── validate-json.sh
+│   │   ├── validate-config.sh
+│   │   └── validate-repository.sh
+│   │
+│   ├── quality/
+│   │   ├── lint.sh
+│   │   ├── format.sh
+│   │   ├── typecheck.sh
+│   │   ├── python-check.sh
+│   │   └── shell-check.sh
+│   │
+│   ├── security/
+│   │   ├── secret-scan.sh
+│   │   ├── dependency-audit.sh
+│   │   ├── permissions-check.sh
+│   │   └── sensitive-files.sh
+│   │
+│   └── utilities/
+│       ├── changed-files.sh
+│       ├── cleanup.sh
+│       └── verify-tools.sh
 │
 ├── pre-commit
+├── prepare-commit-msg
 ├── commit-msg
+├── applypatch-msg
+├── post-commit
+├── pre-push
 ├── post-checkout
 ├── post-merge
-└── pre-push
+├── post-rewrite
+│
+├── config/
+│   ├── hooks.json
+│   ├── commit-rules.json
+│   ├── branch-rules.json
+│   ├── security-rules.json
+│   └── validation-rules.json
+│
+├── logs/
+│   └── .gitkeep
+│
+├── .gitignore
+└── README.md
 ```
 
-Keep each hook focused on one responsibility. Avoid placing application business logic or database operations inside Git hooks.
+**Important:** The `_/` directory is managed by Husky.
+Do not manually maintain or overwrite its generated files.
+Its contents may change between Husky releases.
+
+The scripts and configuration directories above describe
+the intended architecture. Create each component when its
+implementation is added to the repository.
 
 —
 
-## 4. Requirements
+## 3. Git Hook Responsibilities
 
-Recommended development environment:
+| Hook | Responsibility | Can reject operation? |
+|—|—|—|
+| `pre-commit` | Validate staged changes | Yes |
+| `prepare-commit-msg` | Inspect proposed commit message | Yes |
+| `commit-msg` | Enforce commit message policy | Yes |
+| `applypatch-msg` | Validate messages from `git am` | Yes |
+| `post-commit` | Report completed commits | No |
+| `pre-push` | Validate outgoing references | Yes |
+| `post-checkout` | Report checkout activity | No |
+| `post-merge` | Report completed merges | No |
+| `post-rewrite` | Report rewritten history | No |
 
-| Component | Requirement |
-|—|—|
-| Git | Version 2.30 or newer |
-| Node.js | 22 or newer |
-| npm | 10.8 or newer |
-| Python | 3.10 or newer |
-| Operating system | Linux, macOS, or compatible POSIX shell |
-
-Some checks are skipped or reported as unavailable if the corresponding runtime is not installed.
-
-The Git hooks use POSIX shell syntax. Node.js is required for JavaScript syntax and package validation.
+Post-operation hooks must not be treated as preventive
+security controls because their Git operation has already
+completed when they execute.
 
 —
 
-## 5. Installation
+## 4. Installation
 
-### Step 1: Verify Git
+### Requirements
 
-```sh
-git —version
+- Node.js 22 or later.
+- npm 10.8 or later.
+- Git.
+- Husky 9.x.
+- A POSIX-compatible shell.
+
+### Install Husky
+
+```bash
+npm install —save-dev husky
 ```
 
-### Step 2: Verify Node.js
-
-```sh
-node —version
-npm —version
-```
-
-### Step 3: Verify hook files
-
-```sh
-ls -la .husky/
-```
-
-### Step 4: Set executable permissions
-
-```sh
-chmod +x .husky/pre-commit
-chmod +x .husky/commit-msg
-chmod +x .husky/post-checkout
-chmod +x .husky/post-merge
-chmod +x .husky/pre-push
-```
-
-Working Copy may not expose all Unix permission controls. Confirm executable file modes in Git before relying on hooks.
-
-### Step 5: Configure Husky
-
-If the repository uses Husky, configure its installation using the version-compatible setup documented for the installed Husky version.
-
-For Husky 9, the typical package script is:
+Configure the root `package.json`:
 
 ```json
 {
@@ -191,374 +155,468 @@ For Husky 9, the typical package script is:
 }
 ```
 
-Do not add another Husky installation mechanism without checking the existing package configuration.
+Initialize Husky:
+
+```bash
+npx husky init
+```
+
+If Husky has already been initialized, do not repeatedly
+reinitialize it. Add or update the required hook files.
 
 —
 
-## 6. Commit Workflow
+## 5. Hook Execution Order
 
-Recommended workflow:
+### Commit workflow
 
-```sh
-git status —short
-git add .
-git diff —cached
+```text
 git commit
+    |
+    v
+pre-commit
+    |
+    v
+prepare-commit-msg
+    |
+    v
+commit-msg
+    |
+    v
+Commit created
+    |
+    v
+post-commit
 ```
 
-The following checks run automatically when the corresponding hooks are installed:
+### Push workflow
 
-1. `pre-commit`
-2. `commit-msg`
+```text
+git push
+    |
+    v
+pre-push
+    |
+    v
+Remote receives push
+```
 
-If validation fails:
+### Checkout workflow
 
-1. Read the reported error.
-2. Correct the affected file.
-3. Stage the corrected file.
-4. Review the staged diff again.
-5. Retry the commit.
+```text
+git checkout / git switch
+    |
+    v
+Checkout completed
+    |
+    v
+post-checkout
+```
 
-Do not bypass a failed security check simply to complete a commit.
+### Merge workflow
+
+```text
+git merge
+    |
+    v
+Merge completed
+    |
+    v
+post-merge
+```
+
+### History rewrite workflow
+
+```text
+git rebase / git commit —amend
+    |
+    v
+History rewritten
+    |
+    v
+post-rewrite
+```
 
 —
 
-## 7. Push Workflow
+## 6. Conventional Commit Policy
 
-Recommended sequence:
+MedOrbits uses Conventional Commits.
 
-```sh
-git status —short
-git log -5 —oneline
-git diff origin/main...HEAD
-git push origin main
-```
-
-Replace `main` with the intended branch.
-
-The `pre-push` hook runs before Git sends the outgoing references to the remote.
-
-A successful hook does not guarantee that the remote will accept the push. Branch protection, authentication, CI requirements, and remote policies still apply.
-
-—
-
-## 8. Commit Message Convention
-
-Use Conventional Commits.
-
-Format:
+### Required format
 
 ```text
 type(scope): description
 ```
 
-Examples:
-
-```text
-feat(auth): add student registration
-fix(payment): correct payment verification
-docs(api): update endpoint documentation
-refactor(database): improve connection handling
-test(admission): add eligibility tests
-security(auth): strengthen token validation
-ci(workflows): improve validation pipeline
-chore(deps): update dependencies
-```
-
-Common types:
+### Supported types
 
 | Type | Purpose |
 |—|—|
-| `feat` | New feature |
-| `fix` | Bug correction |
+| `feat` | New functionality |
+| `fix` | Bug fixes |
 | `docs` | Documentation |
-| `style` | Formatting |
+| `style` | Formatting and style |
 | `refactor` | Code restructuring |
-| `perf` | Performance improvement |
-| `test` | Test changes |
+| `perf` | Performance improvements |
+| `test` | Testing |
 | `build` | Build system |
 | `ci` | CI/CD changes |
 | `chore` | Maintenance |
-| `security` | Security improvements |
 | `revert` | Reverting changes |
+| `security` | Security improvements |
 
-Use a clear, concise description.
-
-—
-
-## 9. Security Policy
-
-### Environment files
-
-Do not commit:
+### Valid examples
 
 ```text
-.env
-.env.local
-.env.development.local
-.env.production.local
-.env.test.local
+feat(auth): add secure registration
+fix(api): resolve request validation issue
+docs(readme): update installation instructions
+security(core): strengthen access controls
+test(database): add connection integration tests
+refactor(api): improve controller organization
 ```
 
-Safe templates may be committed:
+### Invalid examples
 
 ```text
-.env.example
-.env.template
-.env.sample
+updated code
+fix bug
+new feature
+changes
+test
 ```
 
-Templates must contain placeholder values, never real credentials.
+### Subject policy
 
-### Secrets
-
-Never commit:
-
-- Database passwords.
-- JWT secrets.
-- Razorpay secret keys.
-- SMTP passwords.
-- Cloud credentials.
-- API tokens.
-- Private SSH keys.
-- Production access credentials.
-
-If a secret is exposed:
-
-1. Revoke or rotate it immediately.
-2. Remove it from active application configuration.
-3. Review repository history.
-4. Follow the organization’s incident-response procedure.
-5. Do not assume deleting the latest file removes a secret from Git history.
-
-### Secret scanning limitations
-
-The built-in hook checks selected credential patterns. It cannot detect every secret format or guarantee that a repository is secret-free.
-
-Use a dedicated secret-scanning solution in CI.
+- Maximum subject length: 100 bytes.
+- Description must not be empty.
+- Subject must use an approved type.
+- Scope is recommended.
+- Commit body must be separated from the subject
+  by a blank line.
 
 —
 
-## 10. Dependency Management
+## 7. Environment Configuration
 
-MedOrbits should use one clearly defined package manager.
+The following environment variables are supported by
+the current hook implementations.
 
-Recognized lockfiles include:
+| Variable | Default | Purpose |
+|—|—|—|
+| `MEDORBITS_HOOK_VERBOSE` | `0` | Detailed hook diagnostics |
+| `MEDORBITS_HOOK_LOGGING` | `0` | Enable local hook logs |
+| `MEDORBITS_HOOK_RUN_NPM` | `0` | Enable optional npm checks |
+| `MEDORBITS_ALLOW_FORCE_PUSH` | `0` | Permit non-fast-forward pushes |
+| `MEDORBITS_ALLOW_BRANCH_DELETE` | `0` | Permit remote branch deletion |
 
-| Package manager | Lockfile |
-|—|—|
-| npm | `package-lock.json` |
-| npm shrinkwrap | `npm-shrinkwrap.json` |
-| pnpm | `pnpm-lock.yaml` |
-| Yarn | `yarn.lock` |
-| Bun | `bun.lock` or `bun.lockb` |
+Set variables for individual commands:
 
-Do not maintain multiple competing lockfiles without a documented reason.
-
-For npm:
-
-```sh
-npm ci
-npm test
-npm run lint
-npm audit
+```bash
+MEDORBITS_HOOK_VERBOSE=1 git commit -m \
+  “feat(core): improve validation”
 ```
 
-Only run dependency installation when explicitly intended and when the project environment permits it.
+Run optional npm checks:
 
-Do not automatically use `npm audit fix —force`; it can introduce breaking dependency changes.
+```bash
+MEDORBITS_HOOK_RUN_NPM=1 git push origin main
+```
+
+Do not store credentials or API keys in hook configuration.
 
 —
 
-## 11. Validation Commands
+## 8. Security Policy
 
-### Shell syntax
+### Sensitive files
 
-```sh
-sh -n .husky/pre-commit
-sh -n .husky/commit-msg
-sh -n .husky/post-checkout
-sh -n .husky/post-merge
-sh -n .husky/pre-push
+The following files should not be committed:
+
+- `.env`
+- `.env.production`
+- `.env.local`
+- Private SSH keys
+- Private certificates
+- Service-account credentials
+- Database passwords
+- API tokens
+- Authentication secrets
+- Production credentials
+
+### Required security controls
+
+1. Secret scanning.
+2. Staged-file validation.
+3. Dependency vulnerability scanning.
+4. Secure file permissions.
+5. Protected production branches.
+6. Required CI checks.
+7. Restricted deployment permissions.
+8. Dependency lockfile validation.
+
+### Important
+
+Local filename checks cannot guarantee that a staged
+file contains no credentials.
+
+Use a dedicated secret scanner and GitHub security
+workflows to inspect actual file contents.
+
+Never rely exclusively on local hooks for security.
+
+—
+
+## 9. Logging Policy
+
+Optional hook logs are stored locally:
+
+```text
+.husky/logs/
 ```
 
-### Repository status
+Example:
 
-```sh
+```text
+.husky/logs/
+├── .gitkeep
+├── post-commit.log
+├── post-checkout.log
+├── post-merge.log
+└── post-rewrite.log
+```
+
+Logs must:
+
+- Remain excluded from Git.
+- Use restrictive local file permissions.
+- Avoid credentials and personal information.
+- Avoid recording environment variables.
+- Be rotated or cleaned periodically.
+
+The `.gitkeep` placeholder may remain tracked.
+
+—
+
+## 10. Validation Commands
+
+### Validate shell syntax
+
+```bash
+find .husky -maxdepth 1 -type f \
+  -exec sh -n {} \;
+```
+
+### Check executable permissions
+
+```bash
+ls -la .husky/
+```
+
+### Check configured hooks path
+
+```bash
+git config —get core.hooksPath
+```
+
+With Husky 9, the expected path is:
+
+```text
+.husky/_
+```
+
+### Check Git status
+
+```bash
 git status —short
-git diff —check
-git diff —cached —check
 ```
 
-### JavaScript syntax
+### Check installed Husky version
 
-```sh
-node —check server.js
+```bash
+npm ls husky
 ```
 
-For individual files:
+### Run repository tests
 
-```sh
-node —check path/to/file.js
-```
-
-### Package validation
-
-```sh
-npm run validate
-```
-
-Run this only if the script exists in `package.json`.
-
-### Full project validation
-
-```sh
+```bash
 npm test
-npm run lint
-npm audit
 ```
 
-Run only the commands supported by the actual repository configuration.
+### Run lint
+
+```bash
+npm run lint
+```
+
+### Run type checking
+
+```bash
+npm run typecheck
+```
+
+These npm commands require corresponding scripts
+to exist in the root `package.json`.
 
 —
 
-## 12. Troubleshooting
+## 11. Troubleshooting
 
-### Hook does not execute
+### Hooks are not executing
 
 Check:
 
-```sh
+```bash
 git config —get core.hooksPath
 ```
 
 Then verify:
 
-```sh
-ls -la .husky/
+```bash
+test -x .husky/pre-commit
 ```
 
-Confirm that the hook is installed through the project’s configured Husky version and that the executable bit is committed.
+Ensure Husky is installed and the `prepare` lifecycle
+script is configured correctly.
 
 ### Permission denied
 
-On a suitable shell:
+On Linux or macOS:
 
-```sh
-chmod +x .husky/pre-commit
+```bash
+chmod +x .husky/*
 ```
 
-Repeat for the affected hook.
+On Windows, use Git Bash or another compatible
+POSIX shell and ensure executable file modes are
+preserved by Git.
 
-### Commit blocked
+### Commit message rejected
 
-Inspect:
+Use the required format:
 
-```sh
-git status —short
+```text
+feat(scope): description
+```
+
+### Hook fails due to missing dependencies
+
+Install project dependencies:
+
+```bash
+npm ci
+```
+
+### Temporarily skip Husky
+
+For exceptional, authorized maintenance only:
+
+```bash
+HUSKY=0 git commit -m “chore(core): emergency maintenance”
+```
+
+Do not use hook bypasses to evade security checks
+or repository policies.
+
+—
+
+## 12. Developer Workflow
+
+Recommended daily workflow:
+
+```bash
+git pull —rebase origin main
+
+git status
+
+git add .
+
 git diff —cached
-git diff —cached —check
+
+git commit -m “feat(auth): add secure registration”
+
+git push origin main
 ```
 
-Correct the reported issue and stage the corrected file.
+Before merging into production:
 
-### Push blocked
+1. Ensure all tests pass.
+2. Review staged changes.
+3. Verify dependency changes.
+4. Check for exposed secrets.
+5. Review the GitHub Actions results.
+6. Obtain required code review approvals.
 
-Inspect:
+—
 
-```sh
-git log -5 —oneline
-git status —short
-git diff origin/main...HEAD
+## 13. Production Enforcement
+
+The local Husky hooks are only one layer of the
+MedOrbits repository protection architecture.
+
+The following controls should also be configured
+on GitHub:
+
+- Branch protection or repository rulesets.
+- Required pull requests.
+- Required status checks.
+- Restricted force pushes.
+- Restricted branch deletion.
+- Secret scanning where available.
+- Dependency security alerts.
+- Dependabot security updates.
+- Deployment environment protection.
+- Least-privilege repository permissions.
+
+Critical deployment and security checks must execute
+in trusted CI/CD environments.
+
+—
+
+## 14. Maintenance Policy
+
+When adding a new Git hook:
+
+1. Use POSIX-compatible shell syntax.
+2. Validate arguments before processing them.
+3. Quote variable expansions.
+4. Avoid exposing secrets in logs.
+5. Avoid destructive Git commands.
+6. Return non-zero only when a preventive hook
+   must reject the operation.
+7. Keep notification hooks non-blocking.
+8. Validate syntax before committing.
+9. Document environment variables.
+10. Add automated tests for complex validation logic.
+
+Shared validation functions should be placed in:
+
+```text
+.husky/scripts/lib/
 ```
 
-Review the reported security or validation issue before retrying.
-
-### Node.js unavailable
-
-Install or select the project’s required Node.js version in an appropriate development environment. Do not assume Working Copy provides a complete Node.js runtime.
+Avoid duplicating security and validation logic
+across multiple hooks.
 
 —
 
-## 13. Working Copy on iOS
+## 15. Project Ownership
 
-When editing through Working Copy:
+**Project:** MedOrbits  
+**Component:** Repository Engineering  
+**Directory:** `.husky/`  
+**Runtime:** POSIX Shell  
+**Hook Manager:** Husky 9.x  
+**Node.js:** >= 22  
+**Status:** Active development
 
-1. Open the repository.
-2. Navigate to `.husky/`.
-3. Select the hook.
-4. Replace the complete file contents.
-5. Save the file.
-6. Review the Git diff.
-7. Commit the changes.
+This directory is part of the MedOrbits local
+repository validation and development workflow.
 
-Important:
-
-- Working Copy may not provide the same shell environment as a desktop terminal.
-- Some hook execution and permission operations may require a compatible shell or Git environment.
-- Do not assume a hook has executed merely because its file is present.
-- Verify hook execution with an intentional, harmless test commit in a test branch.
+All changes must remain compatible with the
+root package configuration and GitHub CI/CD policies.
 
 —
 
-## 14. Operational Safety Rules
-
-The hooks must remain limited to validation and diagnostics.
-
-They must not:
-
-- Install or upgrade packages automatically.
-- Modify application source files.
-- Change environment configuration.
-- Print secret values.
-- Execute database migrations.
-- Trigger production deployment.
-- Rewrite Git history.
-- Delete project files.
-- Execute arbitrary Python scripts.
-
-Any additional automation must be reviewed and explicitly authorized.
-
-—
-
-## 15. CI/CD Responsibilities
-
-Git hooks provide local checks. GitHub Actions should perform the authoritative repository validation.
-
-Recommended CI stages:
-
-1. Dependency and lockfile validation.
-2. JavaScript linting.
-3. Unit tests.
-4. Integration tests.
-5. API validation.
-6. Security audit.
-7. Secret scanning.
-8. Build validation.
-9. Deployment approval.
-
-Production deployment should require successful CI and the appropriate deployment authorization.
-
-—
-
-## 16. Maintenance
-
-Review the hooks whenever:
-
-- Node.js requirements change.
-- The package manager changes.
-- Husky is upgraded.
-- The repository structure changes.
-- New application modules are introduced.
-- Security policies are updated.
-- CI validation rules change.
-
-Keep this README synchronized with the actual hook implementations.
-
-—
-
-## 17. Final Principle
-
-**Local Git hooks are an early-warning and quality-control system, not a security boundary.**
-
-MedOrbits must retain independent server-side validation, protected branches, CI security checks, access controls, backups, and deployment authorization.
+**End of MedOrbits Git Hooks Documentation**

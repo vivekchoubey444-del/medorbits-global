@@ -1,0 +1,253 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "configVersion": "1.0.0",
+  "project": "MedOrbits",
+  "description": "Centralized commit message standards, validation rules and commit governance for the MedOrbits repository.",
+  "enabled": true,
+  "standard": {
+    "name": "Conventional Commits",
+    "version": "1.0.0",
+    "format": "type(scope)!: description",
+    "requireScope": true,
+    "requireDescription": true,
+    "caseSensitiveTypes": true,
+    "allowBreakingChanges": true,
+    "allowCustomTypes": false,
+    "allowCustomScopes": true
+  },
+  "types": {
+    "feat": {
+      "description": "Introduce new functionality.",
+      "category": "feature",
+      "allowedScopes": ["auth", "api", "frontend", "backend", "database", "admin", "student", "admission", "payment", "integration", "core"],
+      "breakingChangeAllowed": true
+    },
+    "fix": {
+      "description": "Fix an existing defect.",
+      "category": "bugfix",
+      "allowedScopes": ["auth", "api", "frontend", "backend", "database", "admin", "student", "payment", "core"],
+      "breakingChangeAllowed": true
+    },
+    "docs": {
+      "description": "Documentation-only changes.",
+      "category": "documentation",
+      "allowedScopes": ["readme", "api", "guides", "architecture", "security", "deployment"],
+      "breakingChangeAllowed": false
+    },
+    "style": {
+      "description": "Formatting and non-functional style changes.",
+      "category": "maintenance",
+      "allowedScopes": ["frontend", "backend", "css", "ui", "formatting"],
+      "breakingChangeAllowed": false
+    },
+    "refactor": {
+      "description": "Restructure code without changing intended behavior.",
+      "category": "maintenance",
+      "allowedScopes": ["api", "frontend", "backend", "database", "core"],
+      "breakingChangeAllowed": true
+    },
+    "perf": {
+      "description": "Improve application or infrastructure performance.",
+      "category": "performance",
+      "allowedScopes": ["api", "database", "frontend", "backend", "cache", "core"],
+      "breakingChangeAllowed": true
+    },
+    "test": {
+      "description": "Add or modify automated tests.",
+      "category": "testing",
+      "allowedScopes": ["unit", "integration", "e2e", "api", "security", "core"],
+      "breakingChangeAllowed": false
+    },
+    "build": {
+      "description": "Modify build tools or dependencies.",
+      "category": "build",
+      "allowedScopes": ["npm", "node", "webpack", "vite", "docker", "dependencies"],
+      "breakingChangeAllowed": true
+    },
+    "ci": {
+      "description": "Modify continuous integration or deployment workflows.",
+      "category": "automation",
+      "allowedScopes": ["github", "actions", "deployment", "release", "security"],
+      "breakingChangeAllowed": true
+    },
+    "chore": {
+      "description": "Routine maintenance and repository administration.",
+      "category": "maintenance",
+      "allowedScopes": ["repository", "config", "dependencies", "scripts", "tooling"],
+      "breakingChangeAllowed": false
+    },
+    "revert": {
+      "description": "Revert a previous commit.",
+      "category": "revert",
+      "allowedScopes": ["api", "frontend", "backend", "database", "core"],
+      "breakingChangeAllowed": true
+    },
+    "security": {
+      "description": "Security fixes and hardening.",
+      "category": "security",
+      "allowedScopes": ["auth", "api", "database", "dependencies", "secrets", "infrastructure", "core"],
+      "breakingChangeAllowed": true
+    }
+  },
+  "scopePolicy": {
+    "enabled": true,
+    "pattern": "^[a-z0-9]+([._/-][a-z0-9]+)*$",
+    "minimumLength": 2,
+    "maximumLength": 30,
+    "allowUppercase": false,
+    "allowSpaces": false,
+    "allowEmptyScope": false,
+    "allowConsecutiveSeparators": false,
+    "reservedScopes": [
+      "unknown",
+      "misc",
+      "temporary",
+      "temp"
+    ]
+  },
+  "subjectPolicy": {
+    "minimumLength": 10,
+    "maximumLength": 100,
+    "requireDescription": true,
+    "allowLeadingWhitespace": false,
+    "allowTrailingWhitespace": false,
+    "allowMultipleSpaces": false,
+    "requireLowercaseStart": true,
+    "requireImperativeMood": true,
+    "allowTrailingPeriod": false,
+    "allowEmoji": false,
+    "allowIssueOnlySubject": false,
+    "rejectGenericSubjects": true,
+    "forbiddenSubjects": [
+      "update",
+      "updates",
+      "changes",
+      "misc changes",
+      "minor changes",
+      "fix",
+      "bug fix",
+      "temporary changes",
+      "final update",
+      "test changes"
+    ]
+  },
+  "messagePolicy": {
+    "maximumMessageBytes": 10000,
+    "maximumSubjectLines": 1,
+    "requireBlankLineAfterSubject": true,
+    "allowBody": true,
+    "requireBodyForBreakingChanges": true,
+    "allowMultipleParagraphs": true,
+    "allowMarkdown": true,
+    "allowMarkdownHeadings": true,
+    "allowMarkdownLists": true,
+    "allowCodeBlocks": true,
+    "rejectEmptyBody": true,
+    "allowCommentLines": true,
+    "allowTrailingBlankLines": true
+  },
+  "bodyPolicy": {
+    "enabled": true,
+    "minimumLength": 0,
+    "maximumLength": 5000,
+    "requireReasonForChange": false,
+    "requireTestingDetails": false,
+    "requireImpactDescription": false,
+    "allowBulletLists": true,
+    "allowReferences": true,
+    "forbiddenPatterns": [
+      "password\\s*[:=]\\s*\\S+",
+      "api[_-]?key\\s*[:=]\\s*\\S+",
+      "access[_-]?token\\s*[:=]\\s*\\S+",
+      "secret\\s*[:=]\\s*\\S+"
+    ]
+  },
+  "breakingChanges": {
+    "enabled": true,
+    "requireExclamationMarkerOrFooter": true,
+    "footerPrefix": "BREAKING CHANGE:",
+    "requireMigrationNotes": true,
+    "requireImpactDescription": true,
+    "requireDocumentationUpdate": true,
+    "requireReleaseReview": true
+  },
+  "footerPolicy": {
+    "enabled": true,
+    "allowIssueReferences": true,
+    "allowCoAuthors": true,
+    "allowSignedOffBy": true,
+    "allowBreakingChangeFooter": true,
+    "issueReferencePatterns": [
+      "Closes #123",
+      "Fixes #123",
+      "Resolves #123",
+      "Refs #123"
+    ],
+    "coAuthorPattern": "^Co-authored-by: .+ <[^<>@\\s]+@[^<>\\s]+>$",
+    "signedOffByPattern": "^Signed-off-by: .+ <[^<>@\\s]+@[^<>\\s]+>$"
+  },
+  "issueReferences": {
+    "enabled": true,
+    "requireForTypes": ["feat", "fix", "security"],
+    "allowWithoutIssue": true,
+    "acceptedKeywords": [
+      "Closes",
+      "Fixes",
+      "Resolves",
+      "Refs"
+    ],
+    "pattern": "(Closes|Fixes|Resolves|Refs) #[0-9]+"
+  },
+  "mergeCommitPolicy": {
+    "validateMergeCommits": false,
+    "allowGitGeneratedMessages": true,
+    "allowRevertMessages": true,
+    "allowSquashMessages": true
+  },
+  "validation": {
+    "enabled": true,
+    "validateOnPrepareCommitMsg": true,
+    "validateOnCommitMsg": true,
+    "validateOnApplyPatchMsg": true,
+    "rejectInvalidMessages": true,
+    "rejectEmptyMessages": true,
+    "rejectOversizedMessages": true,
+    "rejectInvalidScopes": false,
+    "rejectUnknownTypes": true,
+    "rejectCredentialPatterns": true,
+    "validateBreakingChanges": true,
+    "validateFooterReferences": true,
+    "failOnMissingConfiguration": true
+  },
+  "exceptions": {
+    "enabled": false,
+    "allowEmergencyCommits": false,
+    "allowTemporaryExceptions": false,
+    "requireReason": true,
+    "requireAuthorization": true,
+    "requireAuditLog": true
+  },
+  "logging": {
+    "enabled": false,
+    "level": "info",
+    "includeCommitType": true,
+    "includeCommitScope": true,
+    "includeCommitHash": false,
+    "includeFullMessage": false,
+    "excludeCredentials": true,
+    "excludePersonalInformation": true
+  },
+  "messages": {
+    "invalidFormat": "Invalid commit message. Expected type(scope): description.",
+    "invalidType": "Commit type is not supported by MedOrbits.",
+    "invalidScope": "Commit scope does not satisfy MedOrbits naming rules.",
+    "invalidSubject": "Commit subject violates MedOrbits subject policy.",
+    "missingBody": "A commit body is required for this type of change.",
+    "missingIssue": "This commit should reference an associated issue.",
+    "invalidBreakingChange": "Breaking changes require an appropriate marker or BREAKING CHANGE footer.",
+    "oversizedMessage": "Commit message exceeds the maximum permitted size.",
+    "credentialDetected": "Potential credential detected in commit message.",
+    "validationFailed": "Commit message validation failed."
+  }
+}

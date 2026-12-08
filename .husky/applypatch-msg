@@ -1,0 +1,105 @@
+
+#!/usr/bin/env sh
+
+# =============================================================================
+# MEDORBITS -- APPLY PATCH MESSAGE VALIDATOR
+# File: /.husky/applypatch-msg
+# Version: 1.0.0
+# Runtime: POSIX Shell
+# Purpose:
+#   Validate commit messages generated through git am.
+#   Enforce Conventional Commits.
+#   Reject empty, malformed or excessively long messages.
+# =============================================================================
+
+set -eu
+
+# -----------------------------------------------------------------------------
+# 01. ENVIRONMENT
+# -----------------------------------------------------------------------------
+
+HOOK_NAME="applypatch-msg"
+MAX_SUBJECT_LENGTH=100
+MAX_MESSAGE_LENGTH=10000
+
+if [ "$#" -lt 1 ]; then
+    echo "ERROR: $HOOK_NAME requires a commit message file."
+    exit 1
+fi
+
+COMMIT_MSG_FILE=$1
+
+if [ ! -f "$COMMIT_MSG_FILE" ]; then
+    echo "ERROR: Commit message file does not exist."
+    exit 1
+fi
+
+if [ ! -r "$COMMIT_MSG_FILE" ]; then
+    echo "ERROR: Commit message file is not readable."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 02. MESSAGE VALIDATION
+# -----------------------------------------------------------------------------
+
+MESSAGE=$(cat "$COMMIT_MSG_FILE")
+
+if [ -z "$(printf '%s' "$MESSAGE" | tr -d '[:space:]')" ]; then
+    echo "ERROR: Commit message cannot be empty."
+    exit 1
+fi
+
+MESSAGE_LENGTH=$(printf '%s' "$MESSAGE" | wc -c | tr -d ' ')
+
+if [ "$MESSAGE_LENGTH" -gt "$MAX_MESSAGE_LENGTH" ]; then
+    echo "ERROR: Commit message exceeds maximum length."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 03. SUBJECT VALIDATION
+# -----------------------------------------------------------------------------
+
+SUBJECT=$(printf '%s\n' "$MESSAGE" | sed -n '1p')
+
+SUBJECT_LENGTH=$(printf '%s' "$SUBJECT" | wc -c | tr -d ' ')
+
+if [ "$SUBJECT_LENGTH" -gt "$MAX_SUBJECT_LENGTH" ]; then
+    echo "ERROR: Commit subject exceeds 100 characters."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 04. CONVENTIONAL COMMIT VALIDATION
+# -----------------------------------------------------------------------------
+
+if ! printf '%s\n' "$SUBJECT" |
+    grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-zA-Z0-9._/-]+\))?(!)?: .+'; then
+
+    echo ""
+    echo "ERROR: Invalid commit message format."
+    echo ""
+    echo "Required format:"
+    echo "  type(scope): description"
+    echo ""
+    echo "Examples:"
+    echo "  feat(auth): implement secure registration"
+    echo "  fix(api): correct application endpoint"
+    echo "  security(database): improve access validation"
+    echo "  docs(readme): update installation guide"
+    echo ""
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 05. SUCCESS
+# -----------------------------------------------------------------------------
+
+echo "MedOrbits: Patch commit message validation passed."
+
+exit 0
+
+# =============================================================================
+# END OF MEDORBITS APPLY PATCH MESSAGE VALIDATOR
+# =============================================================================

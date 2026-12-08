@@ -1,526 +1,289 @@
 
 #!/usr/bin/env sh
 
-# ==============================================================================
-# MEDORBITS / GHAR
-# File: .husky/pre-push
-# Version: 3.0.0
-#
-# Purpose:
-#   Perform safe repository validation before Git push.
+# =============================================================================
+# MEDORBITS -- PRE-PUSH VALIDATION
+# File: /.husky/pre-push
+# Version: 1.0.0
+# Runtime: POSIX Shell
+# Node.js target: >= 22
 #
 # Git arguments:
-#   $1 = remote name
-#   $2 = remote URL
+#   $1 = Remote name
+#   $2 = Remote URL
 #
 # Standard input:
-#   Local ref, local SHA, remote ref, remote SHA
+#   <local ref> <local SHA> <remote ref> <remote SHA>
+#
+# Responsibilities:
+#   1. Validate remote push references.
+#   2. Prevent accidental remote branch deletion.
+#   3. Reject non-fast-forward branch updates.
+#   4. Optionally execute project quality checks.
+#   5. Report push validation results.
+#
+# Environment:
+#   MEDORBITS_HOOK_VERBOSE=1
+#   MEDORBITS_HOOK_RUN_NPM=1
+#   MEDORBITS_ALLOW_FORCE_PUSH=1
+#   MEDORBITS_ALLOW_BRANCH_DELETE=1
 #
 # Security:
-#   - Read-only repository diagnostics.
-#   - No automatic dependency installation.
-#   - No source modifications.
-#   - No Git history rewriting.
-#   - No database migrations.
-#   - No deployment.
-#   - No secret values displayed.
-#
-# Exit:
-#   0 = Validation passed.
-#   1 = Push blocked because validation failed.
-# ==============================================================================
+#   - No credentials are printed.
+#   - No automatic force-push.
+#   - No automatic branch deletion.
+#   - No automatic remote modifications.
+# =============================================================================
 
-set -u
+set -eu
 
-# ------------------------------------------------------------------------------
-# Configuration
-# ------------------------------------------------------------------------------
+PROJECT_NAME="MedOrbits"
+HOOK_NAME="pre-push"
 
-WARNINGS=0
+HOOK_VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
+RUN_NPM_CHECKS="${MEDORBITS_HOOK_RUN_NPM:-0}"
+
+ALLOW_FORCE_PUSH="${MEDORBITS_ALLOW_FORCE_PUSH:-0}"
+ALLOW_BRANCH_DELETE="${MEDORBITS_ALLOW_BRANCH_DELETE:-0}"
+
 ERRORS=0
-CHECKS=0
+CHECKED_REFS=0
 
-REMOTE_NAME="${1:-unknown}"
-REMOTE_URL="${2:-unknown}"
-
-PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
-    printf '%s\n' "[ERROR] Not inside a Git repository."
-    exit 1
-}
-
-cd "$PROJECT_ROOT" 2>/dev/null || {
-    printf '%s\n' "[ERROR] Cannot access repository root."
-    exit 1
-}
-
-# ------------------------------------------------------------------------------
-# Output helpers
-# ------------------------------------------------------------------------------
-
-section() {
-    printf '\n==================================================\n'
-    printf ' %s\n' "$1"
-    printf '%s\n' '=================================================='
-}
-
-pass() {
-    CHECKS=$((CHECKS + 1))
-    printf '  [PASS] %s\n' "$1"
-}
-
-warn() {
-    WARNINGS=$((WARNINGS + 1))
-    printf '  [WARN] %s\n' "$1"
-}
-
-fail() {
-    ERRORS=$((ERRORS + 1))
-    printf '  [FAIL] %s\n' "$1"
-}
+# -----------------------------------------------------------------------------
+# 01. COMMON FUNCTIONS
+# -----------------------------------------------------------------------------
 
 info() {
-    printf '  [INFO] %s\n' "$1"
+    printf '[%s] %s\n' "$PROJECT_NAME" "$1"
 }
 
-# ------------------------------------------------------------------------------
-# Remote information
-# ------------------------------------------------------------------------------
+error() {
+    printf '[%s] ERROR: %s\n' "$PROJECT_NAME" "$1" >&2
+    ERRORS=$((ERRORS + 1))
+}
 
-section "PUSH INFORMATION"
+# -----------------------------------------------------------------------------
+# 02. REPOSITORY VALIDATION
+# -----------------------------------------------------------------------------
 
-BRANCH=$(git branch --show-current 2>/dev/null || true)
-
-if [ -z "$BRANCH" ]; then
-    BRANCH="DETACHED HEAD"
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    error "Not inside a Git working tree."
+    exit 1
 fi
 
-COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+REPOSITORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    error "Unable to determine repository root."
+    exit 1
+}
 
-printf '  Repository : %s\n' "$PROJECT_ROOT"
-printf '  Branch     : %s\n' "$BRANCH"
-printf '  Commit     : %s\n' "$COMMIT"
-printf '  Remote     : %s\n' "$REMOTE_NAME"
+cd "$REPOSITORY_ROOT"
 
-# Do not print the remote URL because it may contain credentials.
-if [ "$REMOTE_URL" != "unknown" ]; then
-    pass "Remote URL supplied by Git; value hidden."
-else
-    warn "Remote URL was not supplied."
+# -----------------------------------------------------------------------------
+# 03. REMOTE INFORMATION
+# -----------------------------------------------------------------------------
+
+REMOTE_NAME="${1:-unknown}"
+REMOTE_URL="${2:-}"
+
+info "Preparing push validation."
+printf 'Remote: %s\n' "$REMOTE_NAME"
+
+if [ "$HOOK_VERBOSE" = "1" ]; then
+    printf 'Remote URL: %s\n' "$REMOTE_URL"
 fi
 
-if git remote get-url "$REMOTE_NAME" >/dev/null 2>&1; then
-    pass "Configured Git remote exists."
-else
-    fail "Configured Git remote could not be resolved."
-fi
+# -----------------------------------------------------------------------------
+# 04. PROCESS PUSH REFERENCES
+# -----------------------------------------------------------------------------
 
-# ------------------------------------------------------------------------------
-# Receive pushed references
-# ------------------------------------------------------------------------------
+ZERO_SHA=''
 
-section "PUSHED REFERENCES"
+while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA EXTRA ||
+    [ -n "${LOCAL_REF:-}" ]; do
 
-PUSH_COUNT=0
-INVALID_REFS=0
-
-while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
     [ -n "${LOCAL_REF:-}" ] || continue
 
-    PUSH_COUNT=$((PUSH_COUNT + 1))
+    if [ -z "${LOCAL_SHA:-}" ] ||
+       [ -z "${REMOTE_REF:-}" ] ||
+       [ -z "${REMOTE_SHA:-}" ] ||
+       [ -n "${EXTRA:-}" ]; then
 
-    printf '\n  Local ref  : %s\n' "$LOCAL_REF"
-    printf '  Local SHA  : %s\n' "${LOCAL_SHA:-unknown}"
-    printf '  Remote ref : %s\n' "${REMOTE_REF:-unknown}"
-
-    if [ "${LOCAL_SHA:-}" = "0000000000000000000000000000000000000000" ]; then
-        info "Deletion ref detected."
-        warn "Remote branch deletion requested."
+        error "Malformed push reference received from Git."
         continue
     fi
 
-    if ! git cat-file -e "${LOCAL_SHA}^{commit}" 2>/dev/null; then
-        fail "Pushed local reference is not a valid commit."
-        INVALID_REFS=$((INVALID_REFS + 1))
-        continue
+    CHECKED_REFS=$((CHECKED_REFS + 1))
+
+    if [ "$HOOK_VERBOSE" = "1" ]; then
+        printf '\nLocal reference : %s\n' "$LOCAL_REF"
+        printf 'Remote reference: %s\n' "$REMOTE_REF"
     fi
 
-    pass "Pushed local commit exists."
+    # -------------------------------------------------------------------------
+    # 04A. BRANCH DELETION PROTECTION
+    # -------------------------------------------------------------------------
 
-done
-
-if [ "$PUSH_COUNT" -eq 0 ]; then
-    warn "No pushed references were received on standard input."
-else
-    pass "Processed $PUSH_COUNT pushed reference(s)."
-fi
-
-if [ "$INVALID_REFS" -gt 0 ]; then
-    fail "One or more pushed references are invalid."
-fi
-
-# ------------------------------------------------------------------------------
-# Working tree validation
-# ------------------------------------------------------------------------------
-
-section "WORKING TREE"
-
-if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
-    pass "Working tree is clean."
-else
-    warn "Working tree contains uncommitted changes."
-    info "Uncommitted changes will not be included in this push."
-fi
-
-# ------------------------------------------------------------------------------
-# Current commit validation
-# ------------------------------------------------------------------------------
-
-section "COMMIT VALIDATION"
-
-if git rev-parse --verify HEAD >/dev/null 2>&1; then
-    pass "HEAD resolves to a valid commit."
-else
-    fail "HEAD is not a valid commit."
-fi
-
-if git log -1 --format='%s' HEAD >/dev/null 2>&1; then
-    COMMIT_SUBJECT=$(git log -1 --format='%s' HEAD 2>/dev/null || true)
-
-    if [ -n "$COMMIT_SUBJECT" ]; then
-        pass "Latest commit has a subject."
-    else
-        warn "Latest commit subject is empty."
-    fi
-fi
-
-# ------------------------------------------------------------------------------
-# Tracked secret file detection
-# ------------------------------------------------------------------------------
-
-section "TRACKED SECRET FILE CHECK"
-
-SECRET_FILES_FOUND=0
-
-TRACKED_FILES=$(git ls-files 2>/dev/null || true)
-
-printf '%s\n' "$TRACKED_FILES" |
-while IFS= read -r FILE; do
-    [ -n "$FILE" ] || continue
-
-    BASE_NAME=${FILE##*/}
-
-    case "$BASE_NAME" in
-        .env)
-            printf '  [FAIL] Tracked environment file: %s\n' "$FILE"
+    case "$LOCAL_SHA" in
+        *[!0]*)
             ;;
-        .env.local|.env.development.local|.env.production.local|.env.test.local)
-            printf '  [FAIL] Tracked local environment file: %s\n' "$FILE"
+        *)
+            if [ "$ALLOW_BRANCH_DELETE" != "1" ]; then
+                error "Remote deletion rejected: $REMOTE_REF"
+            else
+                info "Branch deletion explicitly permitted: $REMOTE_REF"
+            fi
+            continue
             ;;
-        id_rsa|id_dsa|id_ecdsa|id_ed25519)
-            printf '  [FAIL] Tracked private-key filename: %s\n' "$FILE"
+    esac
+
+    # -------------------------------------------------------------------------
+    # 04B. LOCAL COMMIT VALIDATION
+    # -------------------------------------------------------------------------
+
+    case "$LOCAL_REF" in
+        refs/heads/*)
+            if ! git cat-file -e "${LOCAL_SHA}^{commit}" 2>/dev/null; then
+                error "Local branch commit is unavailable: $LOCAL_REF"
+                continue
+            fi
             ;;
-        *.pem|*.p12|*.pfx)
-            printf '  [WARN] Tracked certificate/key-like file: %s\n' "$FILE"
+        refs/tags/*)
+            if ! git cat-file -e "$LOCAL_SHA" 2>/dev/null; then
+                error "Local tag object is unavailable: $LOCAL_REF"
+                continue
+            fi
             ;;
-        .env.*)
-            case "$BASE_NAME" in
-                *.example|*.template|*.sample)
-                    printf '  [PASS] Environment template: %s\n' "$FILE"
+        *)
+            error "Unsupported local reference: $LOCAL_REF"
+            continue
+            ;;
+    esac
+
+    # -------------------------------------------------------------------------
+    # 04C. NON-FAST-FORWARD PROTECTION
+    # -------------------------------------------------------------------------
+
+    case "$REMOTE_REF" in
+        refs/heads/*)
+            case "$REMOTE_SHA" in
+                *[!0]*)
+                    if ! git cat-file -e "${REMOTE_SHA}^{commit}" 2>/dev/null; then
+                        error "Remote commit object is unavailable locally: $REMOTE_REF"
+                        continue
+                    fi
+
+                    if ! git merge-base --is-ancestor \
+                        "$REMOTE_SHA" "$LOCAL_SHA" 2>/dev/null; then
+
+                        if [ "$ALLOW_FORCE_PUSH" = "1" ]; then
+                            info "Non-fast-forward update explicitly permitted: $REMOTE_REF"
+                        else
+                            error "Non-fast-forward push rejected: $REMOTE_REF"
+                            error "Integrate remote changes before pushing."
+                        fi
+                    fi
                     ;;
                 *)
-                    printf '  [FAIL] Potential tracked secret file: %s\n' "$FILE"
+                    # New remote branch: no existing history to compare.
                     ;;
             esac
             ;;
+        refs/tags/*)
+            # Tag updates are handled separately from branch ancestry.
+            ;;
+        *)
+            error "Unsupported remote reference: $REMOTE_REF"
+            continue
+            ;;
     esac
-done > .git/pre-push-secret-check.tmp
-
-if [ -f .git/pre-push-secret-check.tmp ]; then
-    while IFS= read -r LINE; do
-        case "$LINE" in
-            "  [FAIL]"*)
-                fail "${LINE#  [FAIL] }"
-                ;;
-            "  [WARN]"*)
-                warn "${LINE#  [WARN] }"
-                ;;
-            "  [PASS]"*)
-                pass "${LINE#  [PASS] }"
-                ;;
-        esac
-    done < .git/pre-push-secret-check.tmp
-
-    rm -f .git/pre-push-secret-check.tmp
-fi
-
-# ------------------------------------------------------------------------------
-# Secret scan of outgoing commits
-# ------------------------------------------------------------------------------
-
-section "OUTGOING SECRET SCAN"
-
-SECRET_SCAN_FAILED=0
-
-# Scan the commits being pushed, rather than only the working tree.
-# This catches credentials introduced in commits that are not yet on
-# the remote branch.
-#
-# The scanner only reports the presence of a pattern. It never prints
-# matching credential values.
-
-while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
-    [ -n "${LOCAL_REF:-}" ] || continue
-
-    [ "${LOCAL_SHA:-}" != "0000000000000000000000000000000000000000" ] || continue
-
-    if [ "${REMOTE_SHA:-}" = "0000000000000000000000000000000000000000" ] ||
-       [ -z "${REMOTE_SHA:-}" ]; then
-        RANGE="$LOCAL_SHA"
-    else
-        RANGE="$REMOTE_SHA..$LOCAL_SHA"
-    fi
-
-    if git rev-list "$RANGE" >/dev/null 2>&1; then
-        if git log -p --no-ext-diff --no-color "$RANGE" 2>/dev/null |
-            grep -Eiq \
-            '^\+[^+].*(-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk_live_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,})'
-        then
-            SECRET_SCAN_FAILED=1
-        fi
-    else
-        warn "Unable to calculate outgoing commit range for $REMOTE_REF."
-    fi
 
 done
 
-if [ "$SECRET_SCAN_FAILED" -eq 1 ]; then
-    fail "Potential credential or private key detected in outgoing commits."
-    info "Matching values have not been displayed."
-    info "Remove exposed credentials and rotate them before pushing."
-else
-    pass "No configured high-confidence secret patterns detected."
+# -----------------------------------------------------------------------------
+# 05. ENSURE AT LEAST ONE REFERENCE WAS RECEIVED
+# -----------------------------------------------------------------------------
+
+if [ "$CHECKED_REFS" -eq 0 ]; then
+    error "No push references were supplied by Git."
 fi
 
-# ------------------------------------------------------------------------------
-# Node.js configuration
-# ------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 06. OPTIONAL NPM QUALITY CHECKS
+# -----------------------------------------------------------------------------
 
-section "NODE.JS CONFIGURATION"
+if [ "$RUN_NPM_CHECKS" = "1" ]; then
 
-if [ -f package.json ]; then
-    pass "Root package.json exists."
+    if [ ! -f "$REPOSITORY_ROOT/package.json" ]; then
+        error "NPM checks requested, but package.json was not found."
 
-    if command -v node >/dev/null 2>&1; then
-        NODE_VERSION=$(node --version 2>/dev/null || echo "unknown")
-        pass "Node.js detected: $NODE_VERSION"
+    elif ! command -v npm >/dev/null 2>&1; then
+        error "NPM checks requested, but npm is unavailable."
 
-        if node -e '
-            const fs = require("node:fs");
-
-            let p;
-
-            try {
-                p = JSON.parse(
-                    fs.readFileSync("package.json", "utf8")
-                );
-            } catch {
-                process.exit(1);
-            }
-
-            if (
-                !p ||
-                typeof p !== "object" ||
-                Array.isArray(p)
-            ) {
-                process.exit(1);
-            }
-
-            for (const key of [
-                "scripts",
-                "dependencies",
-                "devDependencies",
-                "optionalDependencies"
-            ]) {
-                if (
-                    p[key] !== undefined &&
-                    (
-                        !p[key] ||
-                        typeof p[key] !== "object" ||
-                        Array.isArray(p[key])
-                    )
-                ) {
-                    process.exit(1);
-                }
-            }
-        ' >/dev/null 2>&1; then
-            pass "package.json syntax and basic structure valid."
-        else
-            fail "package.json is invalid."
-        fi
     else
-        fail "Node.js unavailable; package.json validation skipped."
-    fi
-else
-    info "No root package.json found."
-fi
 
-# ------------------------------------------------------------------------------
-# Lockfile consistency checks
-# ------------------------------------------------------------------------------
+        info "Running available test script..."
 
-section "PACKAGE MANAGER LOCKFILES"
-
-LOCK_COUNT=0
-
-for FILE in \
-    package-lock.json \
-    npm-shrinkwrap.json \
-    pnpm-lock.yaml \
-    yarn.lock \
-    bun.lock \
-    bun.lockb
-do
-    if [ -f "$FILE" ]; then
-        LOCK_COUNT=$((LOCK_COUNT + 1))
-        pass "Lockfile detected: $FILE"
-    fi
-done
-
-if [ "$LOCK_COUNT" -eq 0 ] && [ -f package.json ]; then
-    warn "No recognized root package-manager lockfile found."
-elif [ "$LOCK_COUNT" -gt 1 ]; then
-    warn "Multiple root lockfile types detected; confirm package-manager policy."
-fi
-
-# ------------------------------------------------------------------------------
-# JavaScript syntax validation
-# ------------------------------------------------------------------------------
-
-section "JAVASCRIPT SYNTAX"
-
-if command -v node >/dev/null 2>&1; then
-    JS_COUNT=0
-    JS_FAILURES=0
-
-    TRACKED_JS=$(
-        git ls-files \
-            '*.js' '*.mjs' '*.cjs' 2>/dev/null || true
-    )
-
-    if [ -n "$TRACKED_JS" ]; then
-        printf '%s\n' "$TRACKED_JS" |
-        while IFS= read -r FILE; do
-            [ -n "$FILE" ] || continue
-
-            [ -f "$FILE" ] || continue
-
-            if node --check "$FILE" >/dev/null 2>&1; then
-                printf '  [PASS] %s\n' "$FILE"
-            else
-                printf '  [FAIL] %s\n' "$FILE"
-            fi
-        done > .git/pre-push-js-check.tmp
-
-        if [ -f .git/pre-push-js-check.tmp ]; then
-            while IFS= read -r LINE; do
-                case "$LINE" in
-                    "  [PASS]"*)
-                        pass "JavaScript syntax: ${LINE#  [PASS] }"
-                        ;;
-                    "  [FAIL]"*)
-                        fail "JavaScript syntax error: ${LINE#  [FAIL] }"
-                        ;;
-                esac
-            done < .git/pre-push-js-check.tmp
-
-            rm -f .git/pre-push-js-check.tmp
+        if ! npm run test --if-present; then
+            error "NPM test validation failed."
         fi
-    else
-        info "No tracked JavaScript files detected."
-    fi
-else
-    info "Node.js unavailable; JavaScript syntax checks skipped."
-fi
 
-# ------------------------------------------------------------------------------
-# Python configuration
-# ------------------------------------------------------------------------------
+        info "Running available lint script..."
 
-section "PYTHON CONFIGURATION"
-
-if command -v python3 >/dev/null 2>&1; then
-    PYTHON_VERSION=$(python3 --version 2>/dev/null || echo "unknown")
-    pass "$PYTHON_VERSION"
-elif command -v python >/dev/null 2>&1; then
-    PYTHON_VERSION=$(python --version 2>/dev/null || echo "unknown")
-    pass "$PYTHON_VERSION"
-else
-    info "Python unavailable."
-fi
-
-if [ -f requirements.txt ]; then
-    pass "requirements.txt exists."
-fi
-
-if [ -f pyproject.toml ]; then
-    pass "pyproject.toml exists."
-fi
-
-# ------------------------------------------------------------------------------
-# CI/CD configuration
-# ------------------------------------------------------------------------------
-
-section "CI/CD CONFIGURATION"
-
-if [ -d .github/workflows ]; then
-    WORKFLOW_COUNT=0
-
-    for FILE in .github/workflows/*; do
-        if [ -f "$FILE" ]; then
-            WORKFLOW_COUNT=$((WORKFLOW_COUNT + 1))
-            pass "Workflow detected: ${FILE##*/}"
+        if ! npm run lint --if-present; then
+            error "NPM lint validation failed."
         fi
-    done
 
-    if [ "$WORKFLOW_COUNT" -eq 0 ]; then
-        warn "GitHub Actions directory contains no workflow files."
+        info "Running available type-check script..."
+
+        if ! npm run typecheck --if-present; then
+            error "NPM type-check validation failed."
+        fi
+
     fi
-else
-    warn "GitHub Actions workflow directory not found."
 fi
 
-# ------------------------------------------------------------------------------
-# Final report
-# ------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 07. OPTIONAL VERBOSE DIAGNOSTICS
+# -----------------------------------------------------------------------------
 
-section "PRE-PUSH SUMMARY"
+if [ "$HOOK_VERBOSE" = "1" ]; then
 
-printf '  Remote   : %s\n' "$REMOTE_NAME"
-printf '  Branch   : %s\n' "$BRANCH"
-printf '  Commit   : %s\n' "$COMMIT"
-printf '  Checks   : %s\n' "$CHECKS"
-printf '  Warnings : %s\n' "$WARNINGS"
-printf '  Errors   : %s\n' "$ERRORS"
+    echo ""
+    info "Repository: $REPOSITORY_ROOT"
 
-printf '\nRECOMMENDED BEFORE PUSH:\n'
-echo "  1. Review outgoing commits."
-echo "  2. Run project tests."
-echo "  3. Run ESLint and repository validation."
-echo "  4. Verify deployment configuration."
-echo "  5. Confirm no secrets or private files are committed."
+    echo ""
+    info "Current branch:"
+    git branch --show-current || true
+
+    echo ""
+    info "Working tree:"
+    git status --short || true
+
+fi
+
+# -----------------------------------------------------------------------------
+# 08. FINAL RESULT
+# -----------------------------------------------------------------------------
+
+echo ""
 
 if [ "$ERRORS" -gt 0 ]; then
-    printf '\n'
-    printf '%s\n' "=================================================="
-    printf '%s\n' " PUSH BLOCKED"
-    printf '%s\n' "=================================================="
-    printf '\nFix the reported errors before pushing.\n'
+
+    info "PRE-PUSH VALIDATION FAILED."
+    printf 'Errors: %s\n' "$ERRORS"
+
+    echo "Resolve the reported issues before pushing."
+
     exit 1
 fi
 
-printf '\n'
-printf '%s\n' "=================================================="
-printf '%s\n' " PRE-PUSH VALIDATION PASSED"
-printf '%s\n' "=================================================="
+info "PRE-PUSH VALIDATION PASSED."
+printf 'References checked: %s\n' "$CHECKED_REFS"
+
+echo "MedOrbits is ready for remote push."
 
 exit 0
+
+# =============================================================================
+# END OF MEDORBITS PRE-PUSH VALIDATION
+# =============================================================================

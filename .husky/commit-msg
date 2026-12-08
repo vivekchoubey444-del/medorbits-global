@@ -1,343 +1,172 @@
 
 #!/usr/bin/env sh
 
-# ==============================================================================
+# =============================================================================
 # MEDORBITS -- COMMIT MESSAGE VALIDATOR
-# File: .husky/commit-msg
-# Version: 3.0.0
+# File: /.husky/commit-msg
+# Version: 1.0.0
+# Runtime: POSIX Shell
 #
 # Purpose:
-#   Enforce Conventional Commits before accepting a Git commit.
+#   1. Validate commit message structure.
+#   2. Enforce Conventional Commits.
+#   3. Validate scope and commit type.
+#   4. Enforce subject and message size limits.
+#   5. Reject malformed commit messages.
 #
-# Header format:
-#   type(scope)!: description
+# Git arguments:
+#   $1 = Commit message file
 #
-# Supported examples:
-#   feat: add student dashboard
-#   feat(auth): implement secure registration
-#   fix(api): correct request validation
-#   docs: update support guide
-#   refactor(database): improve repository structure
-#   security(upload)!: enforce file validation
-#   chore(deps): update dependencies
-#
-# Validation:
-#   - Requires a valid commit message file.
-#   - Rejects empty messages.
-#   - Ignores Git comment lines and blank lines.
-#   - Validates Conventional Commit header syntax.
-#   - Validates allowed commit types.
-#   - Validates optional scope.
-#   - Supports breaking-change marker (!).
-#   - Maximum header length: 100 characters.
-#   - Maximum description length: 72 characters.
-#   - Rejects malformed whitespace.
-#   - Preserves Git-generated merge and revert commits.
-#   - Does not modify the commit message.
-#
-# Compatibility:
-#   POSIX shell
-#   Git
-#   Husky
-# ==============================================================================
+# Supported types:
+#   feat, fix, docs, style, refactor, perf,
+#   test, build, ci, chore, revert, security
+# =============================================================================
 
 set -eu
 
-# ------------------------------------------------------------------------------
-# Configuration
-# ------------------------------------------------------------------------------
+PROJECT_NAME="MedOrbits"
 
-VERSION="3.0.0"
+MAX_SUBJECT_LENGTH=100
+MAX_MESSAGE_SIZE=10000
 
-MAX_HEADER_LENGTH=100
-MAX_DESCRIPTION_LENGTH=72
+# -----------------------------------------------------------------------------
+# 01. ARGUMENT VALIDATION
+# -----------------------------------------------------------------------------
 
-COMMIT_MSG_FILE="${1:-}"
-
-# ------------------------------------------------------------------------------
-# Output helpers
-# ------------------------------------------------------------------------------
-
-info() {
-    printf '%s\n' "[MedOrbits Commit] $1"
-}
-
-error() {
-    printf '%s\n' "[MedOrbits Commit] ERROR: $1" >&2
-}
-
-usage_error() {
-    printf '\n'
-    error "$1"
-    printf '\n'
-    exit 1
-}
-
-# ------------------------------------------------------------------------------
-# Dependency validation
-# ------------------------------------------------------------------------------
-
-if ! command -v grep >/dev/null 2>&1; then
-    error "grep is required but was not found."
+if [ "$#" -ne 1 ]; then
+    echo "$PROJECT_NAME: Invalid commit-msg hook arguments."
     exit 1
 fi
 
-if ! command -v sed >/dev/null 2>&1; then
-    error "sed is required but was not found."
+COMMIT_MSG_FILE=$1
+
+if [ ! -f "$COMMIT_MSG_FILE" ] || [ ! -r "$COMMIT_MSG_FILE" ]; then
+    echo "$PROJECT_NAME: Commit message file is missing or unreadable."
     exit 1
 fi
 
-if ! command -v wc >/dev/null 2>&1; then
-    error "wc is required but was not found."
-    exit 1
-fi
+# -----------------------------------------------------------------------------
+# 02. MESSAGE SIZE VALIDATION
+# -----------------------------------------------------------------------------
 
-# ------------------------------------------------------------------------------
-# Validate commit message file
-# ------------------------------------------------------------------------------
+MESSAGE_SIZE=$(wc -c < "$COMMIT_MSG_FILE" | tr -d '[:space:]')
 
-if [ -z "$COMMIT_MSG_FILE" ]; then
-    usage_error "Git did not provide a commit message file."
-fi
-
-if [ ! -f "$COMMIT_MSG_FILE" ]; then
-    usage_error "Commit message file does not exist."
-fi
-
-if [ ! -r "$COMMIT_MSG_FILE" ]; then
-    usage_error "Commit message file is not readable."
-fi
-
-# ------------------------------------------------------------------------------
-# Read first meaningful line
-#
-# Ignore:
-#   - Empty lines
-#   - Whitespace-only lines
-#   - Git comment lines
-#
-# Preserve the original file.
-# ------------------------------------------------------------------------------
-
-HEADER=$(
-    sed \
-        -e '/^[[:space:]]*#/d' \
-        -e '/^[[:space:]]*$/d' \
-        "$COMMIT_MSG_FILE" |
-    sed -n '1p'
-)
-
-# ------------------------------------------------------------------------------
-# Reject empty commit messages
-# ------------------------------------------------------------------------------
-
-if [ -z "$HEADER" ]; then
-    printf '\n'
-    error "Commit message cannot be empty."
-    exit 1
-fi
-
-# ------------------------------------------------------------------------------
-# Preserve Git-generated merge commits
-# ------------------------------------------------------------------------------
-
-case "$HEADER" in
-    "Merge "*)
-        info "Git merge commit detected."
-        info "Conventional Commit validation skipped."
-        exit 0
+case "$MESSAGE_SIZE" in
+    ''|*[!0-9]*)
+        echo "$PROJECT_NAME: Unable to determine message size."
+        exit 1
         ;;
 esac
 
-# ------------------------------------------------------------------------------
-# Preserve Git-generated revert commits
-# ------------------------------------------------------------------------------
-
-case "$HEADER" in
-    "Revert "*)
-        info "Git revert commit detected."
-        info "Conventional Commit validation skipped."
-        exit 0
-        ;;
-esac
-
-# ------------------------------------------------------------------------------
-# Reject leading or trailing whitespace
-# ------------------------------------------------------------------------------
-
-FIRST_CHAR=$(printf '%s' "$HEADER" | cut -c 1)
-
-LAST_CHAR=$(
-    printf '%s' "$HEADER" |
-    sed 's/.*\(.\)$/\1/'
-)
-
-case "$FIRST_CHAR" in
-    ' ' | "$(printf '\t')")
-        usage_error "Commit header must not start with whitespace."
-        ;;
-esac
-
-case "$LAST_CHAR" in
-    ' ' | "$(printf '\t')")
-        usage_error "Commit header must not end with whitespace."
-        ;;
-esac
-
-# ------------------------------------------------------------------------------
-# Calculate header length
-#
-# wc -m counts characters on implementations supporting multibyte locales.
-# If unavailable, wc -c provides a conservative byte count.
-# ------------------------------------------------------------------------------
-
-HEADER_LENGTH=$(
-    printf '%s' "$HEADER" |
-    wc -m |
-    tr -d '[:space:]'
-)
-
-case "$HEADER_LENGTH" in
-    '' | *[!0-9]*)
-        HEADER_LENGTH=$(
-            printf '%s' "$HEADER" |
-            wc -c |
-            tr -d '[:space:]'
-        )
-        ;;
-esac
-
-if [ "$HEADER_LENGTH" -gt "$MAX_HEADER_LENGTH" ]; then
-    printf '\n'
-    error "Commit header exceeds $MAX_HEADER_LENGTH characters."
-    info "Current length: $HEADER_LENGTH"
+if [ "$MESSAGE_SIZE" -gt "$MAX_MESSAGE_SIZE" ]; then
+    echo "$PROJECT_NAME: Commit message exceeds ${MAX_MESSAGE_SIZE} bytes."
     exit 1
 fi
 
-# ------------------------------------------------------------------------------
-# Validate header structure
-#
-# Format:
-#   type: description
-#   type(scope): description
-#   type!: description
-#   type(scope)!: description
-#
-# Scope:
-#   - Lowercase letters
-#   - Numbers
-#   - Periods
-#   - Underscores
-#   - Hyphens
-#   - Forward slashes
-#
-# Description:
-#   - Must not be empty
-#   - Must not begin with whitespace
-#   - Must not exceed 72 characters
-# ------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 03. SUBJECT EXTRACTION
+# -----------------------------------------------------------------------------
 
-PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-z0-9._/-]+\))?(!)?: .{1,72}$'
+SUBJECT=$(sed -n '1p' "$COMMIT_MSG_FILE")
 
-if ! printf '%s\n' "$HEADER" | grep -Eq "$PATTERN"; then
-
-    printf '\n'
-    printf '%s\n' "=================================================="
-    printf '%s\n' "          INVALID COMMIT MESSAGE"
-    printf '%s\n' "=================================================="
-    printf '\n'
-
-    printf '%s\n' "Expected format:"
-    printf '\n'
-    printf '%s\n' "  type(scope): description"
-    printf '\n'
-
-    printf '%s\n' "Breaking change format:"
-    printf '\n'
-    printf '%s\n' "  type(scope)!: description"
-    printf '\n'
-
-    printf '%s\n' "Allowed types:"
-    printf '\n'
-
-    printf '%s\n' "  feat       New feature"
-    printf '%s\n' "  fix        Bug fix"
-    printf '%s\n' "  docs       Documentation"
-    printf '%s\n' "  style      Formatting"
-    printf '%s\n' "  refactor   Code restructuring"
-    printf '%s\n' "  perf       Performance improvement"
-    printf '%s\n' "  test       Tests"
-    printf '%s\n' "  build      Build system"
-    printf '%s\n' "  ci         CI/CD configuration"
-    printf '%s\n' "  chore      Maintenance"
-    printf '%s\n' "  revert     Revert changes"
-    printf '%s\n' "  security   Security improvements"
-    printf '\n'
-
-    printf '%s\n' "Valid examples:"
-    printf '\n'
-
-    printf '%s\n' "  feat: add admission application form"
-    printf '%s\n' "  feat(auth): implement secure login"
-    printf '%s\n' "  fix(api): resolve validation error"
-    printf '%s\n' "  docs: update support guide"
-    printf '%s\n' "  security(upload)!: validate uploaded files"
-    printf '%s\n' "  chore(deps): update dependencies"
-    printf '\n'
-
-    printf '%s\n' "Rules:"
-    printf '%s\n' "  Maximum header: $MAX_HEADER_LENGTH characters"
-    printf '%s\n' "  Maximum description: $MAX_DESCRIPTION_LENGTH characters"
-    printf '\n'
-
-    printf '%s\n' "=================================================="
-
+if [ -z "$SUBJECT" ]; then
+    echo "$PROJECT_NAME: Commit subject cannot be empty."
     exit 1
 fi
 
-# ------------------------------------------------------------------------------
-# Extract and validate description
-# ------------------------------------------------------------------------------
-
-DESCRIPTION=$(
-    printf '%s\n' "$HEADER" |
-    sed 's/^[^:]*: //'
-)
-
-if [ -z "$DESCRIPTION" ]; then
-    usage_error "Commit description cannot be empty."
-fi
-
-DESCRIPTION_LENGTH=$(
-    printf '%s' "$DESCRIPTION" |
-    wc -m |
-    tr -d '[:space:]'
-)
-
-case "$DESCRIPTION_LENGTH" in
-    '' | *[!0-9]*)
-        DESCRIPTION_LENGTH=$(
-            printf '%s' "$DESCRIPTION" |
-            wc -c |
-            tr -d '[:space:]'
-        )
+# Reject comment-only subjects.
+case "$SUBJECT" in
+    \#*)
+        echo "$PROJECT_NAME: Commit subject cannot be a Git comment."
+        exit 1
         ;;
 esac
 
-if [ "$DESCRIPTION_LENGTH" -gt "$MAX_DESCRIPTION_LENGTH" ]; then
-    usage_error "Commit description exceeds $MAX_DESCRIPTION_LENGTH characters."
+# -----------------------------------------------------------------------------
+# 04. SUBJECT LENGTH VALIDATION
+# -----------------------------------------------------------------------------
+
+SUBJECT_LENGTH=$(printf '%s' "$SUBJECT" | wc -c | tr -d '[:space:]')
+
+case "$SUBJECT_LENGTH" in
+    ''|*[!0-9]*)
+        echo "$PROJECT_NAME: Unable to determine subject length."
+        exit 1
+        ;;
+esac
+
+if [ "$SUBJECT_LENGTH" -gt "$MAX_SUBJECT_LENGTH" ]; then
+    echo "$PROJECT_NAME: Subject exceeds ${MAX_SUBJECT_LENGTH} bytes."
+    exit 1
 fi
 
-# ------------------------------------------------------------------------------
-# Success
-# ------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 05. CONVENTIONAL COMMIT FORMAT
+# -----------------------------------------------------------------------------
 
-printf '\n'
-info "Commit message validation passed."
-info "Version: $VERSION"
-info "Header length: $HEADER_LENGTH / $MAX_HEADER_LENGTH"
-info "Description length: $DESCRIPTION_LENGTH / $MAX_DESCRIPTION_LENGTH"
-info "Header: $HEADER"
-printf '\n'
+COMMIT_PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-zA-Z0-9._/-]+\))?!?: .+'
+
+if ! printf '%s\n' "$SUBJECT" | grep -Eq "$COMMIT_PATTERN"; then
+    echo ""
+    echo "$PROJECT_NAME: Invalid commit message format."
+    echo ""
+    echo "Required format:"
+    echo "  type(scope): description"
+    echo ""
+    echo "Allowed commit types:"
+    echo "  feat       New functionality"
+    echo "  fix        Bug fixes"
+    echo "  docs       Documentation"
+    echo "  style      Formatting and style"
+    echo "  refactor   Code restructuring"
+    echo "  perf       Performance improvements"
+    echo "  test       Tests"
+    echo "  build      Build system"
+    echo "  ci         CI/CD configuration"
+    echo "  chore      Maintenance"
+    echo "  revert     Revert changes"
+    echo "  security   Security improvements"
+    echo ""
+    echo "Valid examples:"
+    echo "  feat(auth): add registration"
+    echo "  fix(api): resolve validation error"
+    echo "  security(core): harden access controls"
+    echo "  docs(readme): update setup instructions"
+    echo ""
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 06. SUBJECT WHITESPACE VALIDATION
+# -----------------------------------------------------------------------------
+
+TRIMMED_SUBJECT=$(printf '%s' "$SUBJECT" | sed 's/[[:space:]]*$//')
+
+if [ "$SUBJECT" != "$TRIMMED_SUBJECT" ]; then
+    echo "$PROJECT_NAME: Subject must not end with whitespace."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 07. BODY VALIDATION
+# -----------------------------------------------------------------------------
+
+# If a body exists, require a blank line between subject and body.
+SECOND_LINE=$(sed -n '2p' "$COMMIT_MSG_FILE")
+
+if [ -n "$SECOND_LINE" ]; then
+    echo "$PROJECT_NAME: Add a blank line between subject and body."
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 08. SUCCESS
+# -----------------------------------------------------------------------------
+
+echo "$PROJECT_NAME: Commit message validation passed."
 
 exit 0
+
+# =============================================================================
+# END OF MEDORBITS COMMIT MESSAGE VALIDATOR
+# =============================================================================

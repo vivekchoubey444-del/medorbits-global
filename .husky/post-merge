@@ -1,549 +1,158 @@
 
 #!/usr/bin/env sh
 
-# ==============================================================================
-# MEDORBITS / GHAR
-# File: .husky/post-merge
-# Version: 3.0.0
-#
-# Purpose:
-#   Perform safe, read-only diagnostics after a Git merge.
+# =============================================================================
+# MEDORBITS -- POST-MERGE HOOK
+# File: /.husky/post-merge
+# Version: 1.0.0
+# Runtime: POSIX Shell
 #
 # Git arguments:
-#   $1 = 1 if squash merge, otherwise 0
+#   $1 = Squash merge indicator
+#        1 = Squash merge
+#        0 = Normal merge
 #
-# Security:
-#   - Read-only diagnostics.
-#   - No dependency installation or upgrades.
-#   - No database migrations.
-#   - No deployment.
-#   - No environment-file modifications.
-#   - No destructive Git operations.
-#   - Never displays environment variable values.
-#
-# Exit:
-#   Always 0. Diagnostics must not block a completed merge.
-# ==============================================================================
+# Responsibilities:
+#   - Detect completed merge operations.
+#   - Identify merge type and resulting commit.
+#   - Report current branch and repository state.
+#   - Optionally record local diagnostic logs.
+#   - Never automatically push, reset or modify history.
+# =============================================================================
 
-set -u
+set -eu
 
-# ------------------------------------------------------------------------------
-# Configuration
-# ------------------------------------------------------------------------------
+PROJECT_NAME="MedOrbits"
+HOOK_NAME="post-merge"
 
-PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-cd "$PROJECT_ROOT" 2>/dev/null || exit 0
+HOOK_LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
+HOOK_VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
 
-SQUASH_MERGE="${1:-0}"
+LOG_DIR=".husky/logs"
+LOG_FILE="post-merge.log"
 
-WARNINGS=0
-CHECKS=0
+# -----------------------------------------------------------------------------
+# 01. ARGUMENT VALIDATION
+# -----------------------------------------------------------------------------
 
-NODE_CHANGED=0
-PYTHON_CHANGED=0
-ENV_CHANGED=0
-DEPENDENCY_CHANGED=0
-
-CHANGED_FILES=""
-
-# ------------------------------------------------------------------------------
-# Output helpers
-# ------------------------------------------------------------------------------
-
-pass() {
-    CHECKS=$((CHECKS + 1))
-    printf '  [PASS] %s\n' "$1"
-}
-
-warn() {
-    WARNINGS=$((WARNINGS + 1))
-    printf '  [WARN] %s\n' "$1"
-}
-
-info() {
-    printf '  [INFO] %s\n' "$1"
-}
-
-section() {
-    printf '\n==================================================\n'
-    printf ' %s\n' "$1"
-    printf '%s\n' '=================================================='
-}
-
-# ------------------------------------------------------------------------------
-# Git information
-# ------------------------------------------------------------------------------
-
-BRANCH=$(git branch --show-current 2>/dev/null || true)
-
-if [ -z "$BRANCH" ]; then
-    BRANCH="DETACHED HEAD"
+if [ "$#" -ne 1 ]; then
+    echo "$PROJECT_NAME: Invalid post-merge hook arguments."
+    exit 0
 fi
 
-COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+SQUASH_MERGE=$1
 
-PREVIOUS_COMMIT=$(
-    git rev-parse --short HEAD^ 2>/dev/null ||
-    echo "unavailable"
-)
+case "$SQUASH_MERGE" in
+    0)
+        MERGE_TYPE="Normal merge"
+        ;;
+    1)
+        MERGE_TYPE="Squash merge"
+        ;;
+    *)
+        echo "$PROJECT_NAME: Invalid squash merge indicator."
+        exit 0
+        ;;
+esac
 
-# ------------------------------------------------------------------------------
-# Changed file detection
-# ------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 02. REPOSITORY VALIDATION
+# -----------------------------------------------------------------------------
 
-section "MERGE INFORMATION"
-
-if [ "$SQUASH_MERGE" = "1" ]; then
-    MERGE_TYPE="SQUASH MERGE"
-else
-    MERGE_TYPE="STANDARD MERGE / FAST-FORWARD"
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "$PROJECT_NAME: Not inside a Git working tree."
+    exit 0
 fi
 
-# For a merge commit, compare the result against its first parent.
-# For a fast-forward, HEAD^ is the previous commit.
-# For a squash merge, HEAD is normally the new squash commit.
-if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
-    CHANGED_FILES=$(git diff --name-only HEAD^ HEAD 2>/dev/null || true)
-else
-    CHANGED_FILES=$(
-        git diff-tree \
-            --no-commit-id \
-            --name-only \
-            -r HEAD 2>/dev/null || true
-    )
+REPOSITORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+
+# -----------------------------------------------------------------------------
+# 03. CURRENT REPOSITORY INFORMATION
+# -----------------------------------------------------------------------------
+
+CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || true)
+CURRENT_COMMIT=$(git rev-parse --verify HEAD 2>/dev/null || true)
+CURRENT_SUBJECT=$(git log -1 --format=%s 2>/dev/null || true)
+
+if [ -z "$CURRENT_BRANCH" ]; then
+    CURRENT_BRANCH="DETACHED-HEAD"
 fi
 
-printf '  Repository : %s\n' "$PROJECT_ROOT"
-printf '  Branch     : %s\n' "$BRANCH"
-printf '  Commit     : %s\n' "$COMMIT"
-printf '  Previous   : %s\n' "$PREVIOUS_COMMIT"
-printf '  Merge type : %s\n' "$MERGE_TYPE"
-
-printf '\nChanged files:\n'
-
-if [ -n "$CHANGED_FILES" ]; then
-    printf '%s\n' "$CHANGED_FILES"
-else
-    info "No committed file changes detected."
+if [ -z "$CURRENT_COMMIT" ]; then
+    CURRENT_COMMIT="UNAVAILABLE"
 fi
 
-# ------------------------------------------------------------------------------
-# Detect Node.js dependency changes
-# ------------------------------------------------------------------------------
-
-section "DEPENDENCY CHANGE DETECTION"
-
-if printf '%s\n' "$CHANGED_FILES" |
-    grep -Eq '(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|bun\.lockb)$'
-then
-    NODE_CHANGED=1
-    DEPENDENCY_CHANGED=1
-
-    warn "Node.js dependency configuration changed."
-else
-    pass "No recognized Node.js dependency changes detected."
-fi
-
-# ------------------------------------------------------------------------------
-# Detect Python dependency changes
-# ------------------------------------------------------------------------------
-
-if printf '%s\n' "$CHANGED_FILES" |
-    grep -Eq '(^|/)(requirements[^/]*\.txt|requirements[^/]*\.in|pyproject\.toml|setup\.py|setup\.cfg|Pipfile|Pipfile\.lock|poetry\.lock|uv\.lock|environment\.ya?ml)$'
-then
-    PYTHON_CHANGED=1
-    DEPENDENCY_CHANGED=1
-
-    warn "Python dependency configuration changed."
-else
-    pass "No recognized Python dependency changes detected."
-fi
-
-# ------------------------------------------------------------------------------
-# Detect environment template changes
-# ------------------------------------------------------------------------------
-
-if printf '%s\n' "$CHANGED_FILES" |
-    grep -Eq '(^|/)\.env(\.[^/]*)?(\.example|\.template|\.sample)$'
-then
-    ENV_CHANGED=1
-    warn "Environment template changed."
-else
-    pass "No recognized environment template changes detected."
-fi
-
-# ------------------------------------------------------------------------------
-# Node.js environment
-# ------------------------------------------------------------------------------
-
-section "NODE.JS ENVIRONMENT"
-
-if [ -f package.json ]; then
-    pass "Root package.json found."
-
-    if command -v node >/dev/null 2>&1; then
-        NODE_VERSION=$(node --version 2>/dev/null || echo "unknown")
-        pass "Node.js detected: $NODE_VERSION"
-
-        if node -e '
-            const fs = require("node:fs");
-
-            let p;
-
-            try {
-                p = JSON.parse(
-                    fs.readFileSync("package.json", "utf8")
-                );
-            } catch {
-                process.exit(1);
-            }
-
-            if (
-                !p ||
-                typeof p !== "object" ||
-                Array.isArray(p)
-            ) {
-                process.exit(1);
-            }
-
-            if (
-                p.scripts !== undefined &&
-                (
-                    !p.scripts ||
-                    typeof p.scripts !== "object" ||
-                    Array.isArray(p.scripts)
-                )
-            ) {
-                process.exit(1);
-            }
-
-            if (
-                p.dependencies !== undefined &&
-                (
-                    !p.dependencies ||
-                    typeof p.dependencies !== "object" ||
-                    Array.isArray(p.dependencies)
-                )
-            ) {
-                process.exit(1);
-            }
-
-            if (
-                p.devDependencies !== undefined &&
-                (
-                    !p.devDependencies ||
-                    typeof p.devDependencies !== "object" ||
-                    Array.isArray(p.devDependencies)
-                )
-            ) {
-                process.exit(1);
-            }
-        ' >/dev/null 2>&1; then
-            pass "Root package.json syntax and structure are valid."
-        else
-            warn "Root package.json contains invalid JSON or metadata."
-        fi
-    else
-        warn "Node.js unavailable; package.json validation skipped."
-    fi
-
-    if [ -d node_modules ]; then
-        pass "Root node_modules directory exists."
-    else
-        warn "Root node_modules directory is missing."
-    fi
-else
-    info "No root package.json found."
-fi
-
-# ------------------------------------------------------------------------------
-# Package manager detection
-# ------------------------------------------------------------------------------
-
-section "PACKAGE MANAGER"
-
-NPM_LOCK=0
-PNPM_LOCK=0
-YARN_LOCK=0
-BUN_LOCK=0
-LOCK_COUNT=0
-
-if [ -f npm-shrinkwrap.json ] || [ -f package-lock.json ]; then
-    NPM_LOCK=1
-    LOCK_COUNT=$((LOCK_COUNT + 1))
-    pass "npm lockfile detected."
-
-    if [ -f npm-shrinkwrap.json ]; then
-        info "npm-shrinkwrap.json takes precedence over package-lock.json."
-    fi
-
-    if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Review npm changes; npm ci is appropriate when using npm and a valid lockfile."
-    fi
-fi
-
-if [ -f pnpm-lock.yaml ]; then
-    PNPM_LOCK=1
-    LOCK_COUNT=$((LOCK_COUNT + 1))
-    pass "pnpm lockfile detected."
-
-    if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Review pnpm changes; consider pnpm install --frozen-lockfile."
-    fi
-fi
-
-if [ -f yarn.lock ]; then
-    YARN_LOCK=1
-    LOCK_COUNT=$((LOCK_COUNT + 1))
-    pass "Yarn lockfile detected."
-
-    if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Review Yarn version and lockfile before installing."
-    fi
-fi
-
-if [ -f bun.lock ] || [ -f bun.lockb ]; then
-    BUN_LOCK=1
-    LOCK_COUNT=$((LOCK_COUNT + 1))
-    pass "Bun lockfile detected."
-
-    if [ "$NODE_CHANGED" -eq 1 ]; then
-        info "Review Bun changes; use the project's supported Bun version."
-    fi
-fi
-
-if [ "$LOCK_COUNT" -gt 1 ]; then
-    warn "Multiple package-manager lockfile types detected."
-    info "Confirm the repository's intended package manager."
-fi
-
-if [ "$NODE_CHANGED" -eq 1 ] && [ "$LOCK_COUNT" -eq 0 ]; then
-    warn "Node.js dependency changes detected without a recognized lockfile."
-fi
-
-# ------------------------------------------------------------------------------
-# Nested dependency manifests
-# ------------------------------------------------------------------------------
-
-section "NESTED DEPENDENCY CONFIGURATION"
-
-NESTED_NODE=0
-NESTED_PYTHON=0
-
-for FILE in $(printf '%s\n' "$CHANGED_FILES" | grep -E '/(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock)$' 2>/dev/null || true); do
-    case "$FILE" in
-        */package.json|*/package-lock.json|*/pnpm-lock.yaml|*/yarn.lock|*/bun.lock)
-            NESTED_NODE=1
-            ;;
-        */requirements*.txt|*/pyproject.toml|*/poetry.lock|*/uv.lock)
-            NESTED_PYTHON=1
-            ;;
-    esac
-done
-
-if [ "$NESTED_NODE" -eq 1 ]; then
-    info "Nested Node.js dependency files changed."
-fi
-
-if [ "$NESTED_PYTHON" -eq 1 ]; then
-    info "Nested Python dependency files changed."
-fi
-
-if [ "$NESTED_NODE" -eq 0 ] && [ "$NESTED_PYTHON" -eq 0 ]; then
-    info "No nested dependency manifest changes detected."
-fi
-
-# ------------------------------------------------------------------------------
-# Python environment
-# ------------------------------------------------------------------------------
-
-section "PYTHON ENVIRONMENT"
-
-if command -v python3 >/dev/null 2>&1; then
-    PYTHON_VERSION=$(python3 --version 2>/dev/null || echo "unknown")
-    pass "$PYTHON_VERSION"
-elif command -v python >/dev/null 2>&1; then
-    PYTHON_VERSION=$(python --version 2>/dev/null || echo "unknown")
-    pass "$PYTHON_VERSION"
-else
-    info "Python is unavailable."
-fi
-
-if [ -f requirements.txt ]; then
-    pass "Root requirements.txt found."
-
-    if [ "$PYTHON_CHANGED" -eq 1 ]; then
-        info "Review requirements changes before installing dependencies."
-    fi
-fi
-
-if [ -f pyproject.toml ]; then
-    pass "Root pyproject.toml found."
-fi
-
-if [ -f poetry.lock ]; then
-    pass "Root poetry.lock found."
-fi
-
-if [ -f uv.lock ]; then
-    pass "Root uv.lock found."
-fi
-
-if [ -d .venv ] || [ -d venv ]; then
-    pass "Root Python virtual environment detected."
-else
-    info "No root Python virtual environment detected."
-fi
-
-# ------------------------------------------------------------------------------
-# Environment configuration
-# ------------------------------------------------------------------------------
-
-section "ENVIRONMENT CONFIGURATION"
-
-TEMPLATE_FOUND=0
-
-for FILE in \
-    .env.example \
-    .env.template \
-    .env.sample \
-    .env.development.example \
-    .env.production.example
-do
-    if [ -f "$FILE" ]; then
-        TEMPLATE_FOUND=1
-        pass "Environment template exists: $FILE"
-    fi
-done
-
-if [ "$TEMPLATE_FOUND" -eq 0 ]; then
-    info "No recognized root environment template found."
-fi
-
-if [ -f .env ]; then
-    pass "Local .env file exists; contents were not inspected."
-else
-    info "Local .env file is not configured."
-fi
-
-if [ "$ENV_CHANGED" -eq 1 ]; then
-    warn "Review newly introduced environment variable names."
-    info "Never commit production secrets or copy secret values into templates."
-fi
-
-# ------------------------------------------------------------------------------
-# Repository configuration
-# ------------------------------------------------------------------------------
-
-section "REPOSITORY CONFIGURATION"
-
-for FILE in \
-    .gitignore \
-    README.md \
-    LICENSE \
-    .editorconfig \
-    .gitattributes
-do
-    if [ -f "$FILE" ]; then
-        pass "$FILE exists."
-    else
-        info "$FILE is missing."
-    fi
-done
-
-# ------------------------------------------------------------------------------
-# CI/CD configuration
-# ------------------------------------------------------------------------------
-
-section "CI/CD CONFIGURATION"
-
-if [ -d .github/workflows ]; then
-    WORKFLOW_COUNT=0
-
-    for FILE in .github/workflows/*; do
-        if [ -f "$FILE" ]; then
-            WORKFLOW_COUNT=$((WORKFLOW_COUNT + 1))
-            pass "Workflow detected: ${FILE##*/}"
-        fi
-    done
-
-    if [ "$WORKFLOW_COUNT" -eq 0 ]; then
-        info "No workflow files detected."
-    fi
-else
-    info "GitHub Actions workflow directory is missing."
-fi
-
-# ------------------------------------------------------------------------------
-# Husky configuration
-# ------------------------------------------------------------------------------
-
-section "GIT HOOK CONFIGURATION"
-
-if [ -d .husky ]; then
-    pass ".husky directory exists."
-
-    for FILE in .husky/*; do
-        if [ -f "$FILE" ]; then
-            if [ -x "$FILE" ]; then
-                pass "Executable hook: ${FILE##*/}"
-            else
-                info "Hook may need executable permission: ${FILE##*/}"
-            fi
-        fi
-    done
-else
-    info ".husky directory is missing."
-fi
-
-# ------------------------------------------------------------------------------
-# Working tree
-# ------------------------------------------------------------------------------
-
-section "WORKING TREE"
-
-if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
-    pass "Working tree is clean."
-else
-    info "Working tree contains local changes."
-    info "Existing changes were not modified."
-fi
-
-# ------------------------------------------------------------------------------
-# Final report
-# ------------------------------------------------------------------------------
-
-section "POST-MERGE SUMMARY"
-
-printf '  Repository : %s\n' "$PROJECT_ROOT"
-printf '  Branch     : %s\n' "$BRANCH"
-printf '  Commit     : %s\n' "$COMMIT"
-printf '  Checks     : %s\n' "$CHECKS"
-printf '  Warnings   : %s\n' "$WARNINGS"
-
-printf '\nRECOMMENDED FOLLOW-UP:\n'
-
-if [ "$DEPENDENCY_CHANGED" -eq 1 ]; then
-    echo "  1. Review changed dependency manifests and lockfiles."
-    echo "  2. Confirm the intended package manager."
-    echo "  3. Review environment template changes."
-    echo "  4. Run relevant automated tests."
-    echo "  5. Run the production build."
-else
-    echo "  1. Review merged source changes."
-    echo "  2. Run relevant automated tests."
-    echo "  3. Verify application behaviour."
-fi
+# -----------------------------------------------------------------------------
+# 04. MERGE SUMMARY
+# -----------------------------------------------------------------------------
 
 echo ""
-echo "No automatic dependency installation was performed."
-echo "No migrations or deployments were executed."
-echo "No environment files were modified."
-echo "No existing working-tree changes were modified."
+echo "=============================================="
+echo " MedOrbits: Git merge completed"
+echo "=============================================="
 
+printf 'Merge type       : %s\n' "$MERGE_TYPE"
+printf 'Current branch   : %s\n' "$CURRENT_BRANCH"
+printf 'Resulting commit : %s\n' "$CURRENT_COMMIT"
+printf 'Commit subject   : %s\n' "$CURRENT_SUBJECT"
+
+echo "=============================================="
 echo ""
-echo "=================================================="
-echo " POST-MERGE INSPECTION COMPLETED"
-echo "=================================================="
+
+# -----------------------------------------------------------------------------
+# 05. OPTIONAL LOCAL LOGGING
+# -----------------------------------------------------------------------------
+
+if [ "$HOOK_LOGGING" = "1" ]; then
+
+    if mkdir -p "$REPOSITORY_ROOT/$LOG_DIR" 2>/dev/null; then
+
+        umask 077
+
+        {
+            printf 'Hook: %s\n' "$HOOK_NAME"
+            printf 'Merge type: %s\n' "$MERGE_TYPE"
+            printf 'Branch: %s\n' "$CURRENT_BRANCH"
+            printf 'Commit: %s\n' "$CURRENT_COMMIT"
+            printf 'Subject: %s\n' "$CURRENT_SUBJECT"
+            printf '%s\n' "----------------------------------------------"
+        } >> "$REPOSITORY_ROOT/$LOG_DIR/$LOG_FILE" 2>/dev/null || {
+            echo "$PROJECT_NAME: Unable to write merge log."
+        }
+
+    else
+        echo "$PROJECT_NAME: Unable to create merge log directory."
+    fi
+fi
+
+# -----------------------------------------------------------------------------
+# 06. OPTIONAL VERBOSE DIAGNOSTICS
+# -----------------------------------------------------------------------------
+
+if [ "$HOOK_VERBOSE" = "1" ]; then
+
+    echo "Repository:"
+    printf '%s\n' "$REPOSITORY_ROOT"
+
+    echo ""
+    echo "Working tree status:"
+    git status --short || true
+
+    echo ""
+    echo "Latest commit:"
+    git log -1 --oneline || true
+
+    echo ""
+    echo "Recent history:"
+    git log -5 --oneline --decorate || true
+fi
+
+# -----------------------------------------------------------------------------
+# 07. COMPLETION
+# -----------------------------------------------------------------------------
 
 exit 0
+
+# =============================================================================
+# END OF MEDORBITS POST-MERGE HOOK
+# =============================================================================

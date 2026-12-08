@@ -1,0 +1,126 @@
+
+#!/usr/bin/env sh
+
+# =============================================================================
+# MEDORBITS -- POST-COMMIT HOOK
+# File: /.husky/post-commit
+# Version: 1.0.0
+# Runtime: POSIX Shell
+#
+# Purpose:
+#   1. Confirm successful commit execution.
+#   2. Record local commit metadata.
+#   3. Provide commit feedback.
+#   4. Maintain optional local diagnostic logs.
+#   5. Avoid modifying Git history.
+#
+# Security:
+#   - No credentials are collected.
+#   - No external network requests.
+#   - No automatic deployment.
+#   - No modification of committed files.
+# =============================================================================
+
+set -eu
+
+# -----------------------------------------------------------------------------
+# 01. CONFIGURATION
+# -----------------------------------------------------------------------------
+
+HOOK_NAME="post-commit"
+PROJECT_NAME="MedOrbits"
+
+HUSKY_DIR=".husky"
+LOG_DIR="$HUSKY_DIR/logs"
+LOG_FILE="$LOG_DIR/post-commit.log"
+
+# Disable logging by default.
+# Set MEDORBITS_HOOK_LOGGING=1 to enable local diagnostics.
+HOOK_LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
+
+# -----------------------------------------------------------------------------
+# 02. REPOSITORY VALIDATION
+# -----------------------------------------------------------------------------
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "$PROJECT_NAME: Not inside a Git repository."
+    exit 0
+fi
+
+# -----------------------------------------------------------------------------
+# 03. COMMIT METADATA
+# -----------------------------------------------------------------------------
+
+COMMIT_HASH=$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')
+COMMIT_SUBJECT=$(git log -1 --format=%s 2>/dev/null || printf 'unknown')
+COMMIT_AUTHOR=$(git log -1 --format=%an 2>/dev/null || printf 'unknown')
+COMMIT_DATE=$(git log -1 --format=%cI 2>/dev/null || printf 'unknown')
+CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || printf 'detached')
+
+# -----------------------------------------------------------------------------
+# 04. SUCCESS NOTIFICATION
+# -----------------------------------------------------------------------------
+
+printf '\n'
+printf '%s\n' "========================================"
+printf '%s\n' " MedOrbits: Commit completed successfully"
+printf '%s\n' "========================================"
+printf 'Commit : %s\n' "$COMMIT_HASH"
+printf 'Branch : %s\n' "$CURRENT_BRANCH"
+printf 'Subject: %s\n' "$COMMIT_SUBJECT"
+printf '%s\n' "========================================"
+printf '\n'
+
+# -----------------------------------------------------------------------------
+# 05. OPTIONAL LOCAL LOGGING
+# -----------------------------------------------------------------------------
+
+if [ "$HOOK_LOGGING" = "1" ]; then
+
+    if mkdir -p "$LOG_DIR" 2>/dev/null; then
+
+        # Restrict log permissions where supported.
+        umask 077
+
+        {
+            printf '%s\n' "----------------------------------------"
+            printf 'Timestamp: %s\n' "$COMMIT_DATE"
+            printf 'Hook: %s\n' "$HOOK_NAME"
+            printf 'Commit: %s\n' "$COMMIT_HASH"
+            printf 'Branch: %s\n' "$CURRENT_BRANCH"
+            printf 'Author: %s\n' "$COMMIT_AUTHOR"
+            printf 'Subject: %s\n' "$COMMIT_SUBJECT"
+            printf '%s\n' "----------------------------------------"
+        } >> "$LOG_FILE" 2>/dev/null || {
+            echo "$PROJECT_NAME: Unable to write local hook log."
+        }
+
+    else
+        echo "$PROJECT_NAME: Unable to initialize local log directory."
+    fi
+fi
+
+# -----------------------------------------------------------------------------
+# 06. OPTIONAL DEVELOPMENT FEEDBACK
+# -----------------------------------------------------------------------------
+
+if [ "${MEDORBITS_HOOK_VERBOSE:-0}" = "1" ]; then
+
+    echo "Repository status:"
+    git status --short || true
+
+    echo ""
+    echo "Latest commit:"
+    git log -1 --oneline || true
+
+fi
+
+# -----------------------------------------------------------------------------
+# 07. COMPLETION
+# -----------------------------------------------------------------------------
+
+exit 0
+
+# =============================================================================
+# END OF MEDORBITS POST-COMMIT HOOK
+# =============================================================================

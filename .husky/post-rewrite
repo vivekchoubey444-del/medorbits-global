@@ -1,0 +1,156 @@
+
+#!/usr/bin/env sh
+
+# =============================================================================
+# MEDORBITS -- POST-REWRITE HOOK
+# File: /.husky/post-rewrite
+# Version: 1.0.0
+# Runtime: POSIX Shell
+#
+# Purpose:
+#   1. Detect Git history rewrite operations.
+#   2. Read old/new commit SHA pairs from standard input.
+#   3. Validate commit references.
+#   4. Record optional local diagnostic information.
+#   5. Report rewritten history.
+#
+# Security:
+#   - No external network requests.
+#   - No credentials or tokens collected.
+#   - No recursive Git history modifications.
+#   - No automatic force-push.
+# =============================================================================
+
+set -eu
+
+# -----------------------------------------------------------------------------
+# 01. CONFIGURATION
+# -----------------------------------------------------------------------------
+
+PROJECT_NAME="MedOrbits"
+HOOK_NAME="post-rewrite"
+
+LOG_DIR=".husky/logs"
+LOG_FILE="$LOG_DIR/post-rewrite.log"
+
+HOOK_LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
+HOOK_VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
+
+# -----------------------------------------------------------------------------
+# 02. REPOSITORY VALIDATION
+# -----------------------------------------------------------------------------
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "$PROJECT_NAME: Not inside a Git repository."
+    exit 0
+fi
+
+# -----------------------------------------------------------------------------
+# 03. REWRITE OPERATION
+# -----------------------------------------------------------------------------
+
+REWRITE_TYPE="${1:-unknown}"
+
+case "$REWRITE_TYPE" in
+    amend|rebase)
+        ;;
+    *)
+        echo "$PROJECT_NAME: Unknown rewrite operation: $REWRITE_TYPE"
+        ;;
+esac
+
+# -----------------------------------------------------------------------------
+# 04. PROCESS REWRITTEN COMMIT REFERENCES
+# -----------------------------------------------------------------------------
+
+PAIR_COUNT=0
+INVALID_COUNT=0
+
+while IFS=' ' read -r OLD_SHA NEW_SHA EXTRA || [ -n "${OLD_SHA:-}" ]; do
+
+    # Ignore empty input lines.
+    [ -n "${OLD_SHA:-}" ] || continue
+
+    # Each record must contain exactly two SHA values.
+    if [ -z "${NEW_SHA:-}" ] || [ -n "${EXTRA:-}" ]; then
+        INVALID_COUNT=$((INVALID_COUNT + 1))
+        continue
+    fi
+
+    # Validate both Git object identifiers.
+    if ! git cat-file -e "${OLD_SHA}^{commit}" 2>/dev/null; then
+        INVALID_COUNT=$((INVALID_COUNT + 1))
+        continue
+    fi
+
+    if ! git cat-file -e "${NEW_SHA}^{commit}" 2>/dev/null; then
+        INVALID_COUNT=$((INVALID_COUNT + 1))
+        continue
+    fi
+
+    PAIR_COUNT=$((PAIR_COUNT + 1))
+
+    if [ "$HOOK_VERBOSE" = "1" ]; then
+        printf 'Rewritten commit: %s -> %s\n' \
+            "$OLD_SHA" "$NEW_SHA"
+    fi
+
+    # Optional local logging.
+    if [ "$HOOK_LOGGING" = "1" ]; then
+
+        if mkdir -p "$LOG_DIR" 2>/dev/null; then
+
+            umask 077
+
+            {
+                printf 'Operation: %s\n' "$REWRITE_TYPE"
+                printf 'Old commit: %s\n' "$OLD_SHA"
+                printf 'New commit: %s\n' "$NEW_SHA"
+                printf '%s\n' "----------------------------------------"
+            } >> "$LOG_FILE" 2>/dev/null || {
+                echo "$PROJECT_NAME: Unable to write local rewrite log."
+            }
+
+        else
+            echo "$PROJECT_NAME: Unable to initialize log directory."
+        fi
+    fi
+
+done
+
+# -----------------------------------------------------------------------------
+# 05. COMPLETION SUMMARY
+# -----------------------------------------------------------------------------
+
+printf '\n'
+printf '%s\n' "========================================"
+printf '%s\n' " MedOrbits: Git history rewrite detected"
+printf '%s\n' "========================================"
+printf 'Operation          : %s\n' "$REWRITE_TYPE"
+printf 'Rewritten commits  : %s\n' "$PAIR_COUNT"
+printf 'Invalid records    : %s\n' "$INVALID_COUNT"
+printf '%s\n' "========================================"
+printf '\n'
+
+# -----------------------------------------------------------------------------
+# 06. OPTIONAL REPOSITORY FEEDBACK
+# -----------------------------------------------------------------------------
+
+if [ "$HOOK_VERBOSE" = "1" ]; then
+    echo "Current branch:"
+    git branch --show-current || true
+
+    echo ""
+    echo "Latest commit:"
+    git log -1 --oneline || true
+fi
+
+# -----------------------------------------------------------------------------
+# 07. COMPLETION
+# -----------------------------------------------------------------------------
+
+exit 0
+
+# =============================================================================
+# END OF MEDORBITS POST-REWRITE HOOK
+# =============================================================================
