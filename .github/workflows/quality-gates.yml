@@ -1,0 +1,549 @@
+
+# ============================================================
+# MEDORBITS -- CENTRALIZED QUALITY GATES
+# File: .github/workflows/quality-gates.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Enforce centralized repository quality and CI standards.
+#
+# Validation:
+#   - Repository structure
+#   - Package metadata and lockfile
+#   - JavaScript syntax
+#   - ESLint and Prettier
+#   - TypeScript type checking
+#   - Python syntax and static analysis
+#   - JSON and JSON Schema integrity
+#   - Dependency consistency
+#   - Security configuration
+#   - Unit and integration tests
+#
+# Security:
+#   - Least-privilege permissions
+#   - No deployment
+#   - No publishing
+#   - No automatic source modifications
+#   - No production secrets
+#
+# Integration:
+#   - Independent workflow compatibility
+#   - Centralized final validation
+#   - GitHub Actions native check reporting
+# ============================================================
+
+name: "MedOrbits -- Quality Gates"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+  pull_request:
+    branches:
+      - main
+      - master
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gates-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ----------------------------------------------------------
+  # JOB 1: Repository integrity
+  # ----------------------------------------------------------
+  repository:
+    name: "Repository Integrity"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate repository structure
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "package.json"
+            "package-lock.json"
+            ".gitignore"
+          )
+
+          for file in "${required_files[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Required file missing or empty: $file"
+              exit 1
+            fi
+          done
+
+          echo "Repository structure validation passed."
+
+      - name: Validate package metadata
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync("package-lock.json", "utf8")
+          );
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error("Package metadata is incomplete.");
+          }
+
+          if (lock.name && lock.name !== pkg.name) {
+            throw new Error("Package name mismatch.");
+          }
+
+          if (lock.version && lock.version !== pkg.version) {
+            throw new Error("Package version mismatch.");
+          }
+
+          if (
+            lock.lockfileVersion !== 2 &&
+            lock.lockfileVersion !== 3
+          ) {
+            throw new Error("Unsupported npm lockfile version.");
+          }
+
+          console.log("Package metadata validated.");
+          NODE
+
+  # ----------------------------------------------------------
+  # JOB 2: JavaScript and TypeScript quality
+  # ----------------------------------------------------------
+  javascript:
+    name: "JavaScript and TypeScript Quality"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -d '' files < <(
+            find . \
+              -type d \( \
+                -name .git \
+                -o -name node_modules \
+                -o -name .next \
+                -o -name dist \
+                -o -name build \
+                -o -name coverage \
+              \) -prune -o \
+              -type f \( \
+                -name '*.js' \
+                -o -name '*.mjs' \
+                -o -name '*.cjs' \
+              \) -print0
+          )
+
+          for file in "${files[@]}"; do
+            node --check "$file"
+          done
+
+          echo "JavaScript syntax passed."
+
+      - name: Run ESLint
+        run: npx --no-install eslint .
+
+      - name: Run Prettier
+        run: |
+          npx --no-install prettier \
+            --check \
+            "**/*.{js,jsx,mjs,cjs,ts,tsx,json,css,scss,md,yml,yaml}" \
+            --ignore-unknown
+
+      - name: Run TypeScript checks
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f tsconfig.json ]]; then
+            npx --no-install tsc --noEmit
+          else
+            echo "No TypeScript configuration found."
+          fi
+
+  # ----------------------------------------------------------
+  # JOB 3: Python quality
+  # ----------------------------------------------------------
+  python:
+    name: "Python Quality and Security"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python quality tools
+        run: |
+          python -m pip install \
+            ruff \
+            mypy \
+            bandit \
+            pytest \
+            pytest-cov
+
+      - name: Install project dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+          fi
+
+          if [[ -f pyproject.toml ]]; then
+            python -m pip install -e .
+          fi
+
+      - name: Validate Python syntax
+        run: python -m compileall -q .
+
+      - name: Run Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Run MyPy
+        run: |
+          if [[ -d src ]]; then
+            mypy src
+          elif [[ -d app ]]; then
+            mypy app
+          else
+            mypy .
+          fi
+
+      - name: Run Bandit
+        run: |
+          bandit -r . \
+            --exclude ./.git,./.venv,./venv,./node_modules \
+            -ll
+
+      - name: Run Python tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if find . \
+            -type d \( \
+              -name .git \
+              -o -name .venv \
+              -o -name node_modules \
+            \) -prune -o \
+            -type f \( \
+              -name 'test_*.py' \
+              -o -name '*_test.py' \
+            \) -print -quit | grep -q .; then
+
+            pytest \
+              --cov \
+              --cov-report=term-missing
+          else
+            echo "No Python tests discovered."
+          fi
+
+  # ----------------------------------------------------------
+  # JOB 4: JSON validation
+  # ----------------------------------------------------------
+  json:
+    name: "JSON Integrity"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install JSON validation tools
+        run: |
+          python -m pip install jsonschema json5
+
+      - name: Validate JSON and schemas
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+          from jsonschema import Draft202012Validator
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".next",
+              "dist",
+              "build",
+              "coverage",
+              ".venv",
+              "venv",
+              "__pycache__",
+          }
+
+          root = Path.cwd()
+
+          files = [
+              path
+              for path in root.rglob("*.json")
+              if not any(
+                  part in excluded
+                  for part in path.relative_to(root).parts
+              )
+              and path.is_file()
+              and not path.is_symlink()
+          ]
+
+          def unique_pairs(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(
+                          f"Duplicate JSON key: {key}"
+                      )
+                  result[key] = value
+
+              return result
+
+          for path in files:
+              text = path.read_text(encoding="utf-8")
+
+              if text.startswith("\ufeff"):
+                  raise ValueError(f"UTF-8 BOM: {path}")
+
+              json.loads(
+                  text,
+                  object_pairs_hook=unique_pairs
+              )
+
+              print(f"PASS: {path.relative_to(root)}")
+
+          schemas = [
+              path for path in files
+              if path.name.endswith(".schema.json")
+          ]
+
+          for path in schemas:
+              schema = json.loads(
+                  path.read_text(encoding="utf-8")
+              )
+              Draft202012Validator.check_schema(schema)
+
+          print(f"JSON files validated: {len(files)}")
+          print(f"JSON schemas validated: {len(schemas)}")
+          PY
+
+  # ----------------------------------------------------------
+  # JOB 5: Dependency integrity
+  # ----------------------------------------------------------
+  dependencies:
+    name: "Dependency Integrity"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Validate npm dependency installation
+        run: npm ci
+
+      - name: Check dependency tree
+        run: npm ls --depth=0
+
+      - name: Validate package scripts
+        run: npm run
+
+  # ----------------------------------------------------------
+  # JOB 6: Security configuration
+  # ----------------------------------------------------------
+  security:
+    name: "Security Configuration"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check tracked secret files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if git ls-files | grep -E \
+            '(^|/)\.env($|\.)|(^|/)(id_rsa|id_ed25519)$|\.pem$|\.key$'
+          then
+            echo "::error::Potential secret files are tracked."
+            exit 1
+          fi
+
+          echo "Tracked secret-file check passed."
+
+      - name: Validate GitHub workflow permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          from pathlib import Path
+
+          workflows = Path(".github/workflows")
+
+          if not workflows.exists():
+              print("No workflow directory found.")
+              raise SystemExit(0)
+
+          files = list(workflows.glob("*.yml"))
+          files += list(workflows.glob("*.yaml"))
+
+          for file in files:
+              content = file.read_text(encoding="utf-8")
+
+              if "pull_request_target:" in content:
+                  print(
+                      f"WARNING: Review privileged trigger in {file}"
+                  )
+
+          print(f"Workflow files inspected: {len(files)}")
+          PY
+
+  # ----------------------------------------------------------
+  # JOB 7: Centralized final quality gate
+  # ----------------------------------------------------------
+  quality-gate:
+    name: "MedOrbits Final Quality Gate"
+
+    needs:
+      - repository
+      - javascript
+      - python
+      - json
+      - dependencies
+      - security
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    permissions: {}
+
+    steps:
+      - name: Evaluate all quality gates
+        env:
+          REPOSITORY: ${{ needs.repository.result }}
+          JAVASCRIPT: ${{ needs.javascript.result }}
+          PYTHON: ${{ needs.python.result }}
+          JSON: ${{ needs.json.result }}
+          DEPENDENCIES: ${{ needs.dependencies.result }}
+          SECURITY: ${{ needs.security.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "======================================"
+          echo "MEDORBITS CENTRAL QUALITY GATE"
+          echo "======================================"
+
+          echo "Repository: $REPOSITORY"
+          echo "JavaScript: $JAVASCRIPT"
+          echo "Python: $PYTHON"
+          echo "JSON: $JSON"
+          echo "Dependencies: $DEPENDENCIES"
+          echo "Security: $SECURITY"
+
+          for result in \
+            "$REPOSITORY" \
+            "$JAVASCRIPT" \
+            "$PYTHON" \
+            "$JSON" \
+            "$DEPENDENCIES" \
+            "$SECURITY"
+          do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::One or more quality gates failed."
+              exit 1
+            fi
+          done
+
+          echo "======================================"
+          echo "ALL QUALITY GATES PASSED"
+          echo "======================================"

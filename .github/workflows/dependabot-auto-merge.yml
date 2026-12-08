@@ -1,0 +1,229 @@
+
+# ============================================================
+# MEDORBITS -- DEPENDABOT AUTO-MERGE
+# File: .github/workflows/dependabot-auto-merge.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Safely automate Dependabot dependency pull requests.
+#
+# Security:
+#   - Dependabot actor verification
+#   - Pull request author verification
+#   - No repository secrets exposed
+#   - Least-privilege permissions
+#   - No automatic major-version merges
+#   - No direct repository writes
+#   - Uses GitHub native auto-merge
+#
+# Merge policy:
+#   - Patch updates: Eligible
+#   - Minor updates: Eligible
+#   - Major updates: Blocked
+#   - GitHub Actions updates: Eligible
+#
+# Requirements:
+#   - GitHub Actions enabled
+#   - Allow auto-merge enabled in repository settings
+#   - Branch protection or rulesets with required checks
+# ============================================================
+
+name: "MedOrbits -- Dependabot Auto-Merge"
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+
+  pull_request_review:
+    types:
+      - submitted
+
+  check_suite:
+    types:
+      - completed
+
+  workflow_dispatch:
+
+# Cancel outdated runs for the same pull request.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Default permissions: no access.
+permissions: {}
+
+jobs:
+
+  # ----------------------------------------------------------
+  # JOB 1: Verify Dependabot PR and update classification
+  # ----------------------------------------------------------
+  validate:
+    name: "Validate Dependabot Update"
+
+    if: >-
+      github.event_name != 'workflow_dispatch' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.draft == false
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    outputs:
+      eligible: ${{ steps.policy.outputs.eligible }}
+      update_type: ${{ steps.policy.outputs.update_type }}
+
+    steps:
+      - name: Validate repository event
+        env:
+          REPOSITORY: ${{ github.repository }}
+          EVENT_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_REPOSITORY" != "$REPOSITORY" ]]; then
+            echo "::error::Unexpected pull request head repository."
+            exit 1
+          fi
+
+          if [[ "$BASE_REPOSITORY" != "$REPOSITORY" ]]; then
+            echo "::error::Unexpected base repository."
+            exit 1
+          fi
+
+      - name: Classify update and apply merge policy
+        id: policy
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          eligible=false
+          update_type="unknown"
+
+          if [[ "$PR_TITLE" =~ ^[Bb]ump[[:space:]] ]]; then
+
+            if [[ "$PR_TITLE" =~ [0-9]+\.[0-9]+\.[0-9]+[[:space:]]to[[:space:]]([0-9]+\.[0-9]+\.[0-9]+) ]]; then
+              new_version="${BASH_REMATCH[1]}"
+
+              if [[ "$PR_TITLE" =~ ([0-9]+)\.([0-9]+)\.([0-9]+)[[:space:]]to[[:space:]] ]]; then
+                old_major="${BASH_REMATCH[1]}"
+                old_minor="${BASH_REMATCH[2]}"
+                old_patch="${BASH_REMATCH[3]}"
+
+                if [[ "$new_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+                  new_major="${BASH_REMATCH[1]}"
+                  new_minor="${BASH_REMATCH[2]}"
+                  new_patch="${BASH_REMATCH[3]}"
+
+                  if (( new_major != old_major )); then
+                    update_type="major"
+                  elif (( new_minor != old_minor )); then
+                    update_type="minor"
+                  elif (( new_patch != old_patch )); then
+                    update_type="patch"
+                  fi
+                fi
+              fi
+            fi
+          fi
+
+          if [[ "$PR_TITLE" =~ [Gg]ithub[[:space:]]Actions ]]; then
+            update_type="github-actions"
+          fi
+
+          case "$update_type" in
+            patch|minor|github-actions)
+              eligible=true
+              ;;
+            major)
+              eligible=false
+              ;;
+            *)
+              eligible=false
+              ;;
+          esac
+
+          echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
+          echo "update_type=$update_type" >> "$GITHUB_OUTPUT"
+
+          echo "Update classification: $update_type"
+          echo "Auto-merge eligible: $eligible"
+
+  # ----------------------------------------------------------
+  # JOB 2: Enable native GitHub auto-merge
+  # ----------------------------------------------------------
+  enable-auto-merge:
+    name: "Enable Safe Auto-Merge"
+
+    needs:
+      - validate
+
+    if: needs.validate.outputs.eligible == 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Enable squash auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          UPDATE_TYPE: ${{ needs.validate.outputs.update_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid pull request number."
+            exit 1
+          fi
+
+          echo "Enabling native GitHub auto-merge."
+          echo "Update type: $UPDATE_TYPE"
+
+          gh pr merge "$PR_NUMBER" \
+            --repo "$REPOSITORY" \
+            --auto \
+            --squash
+
+  # ----------------------------------------------------------
+  # JOB 3: Report blocked major or unknown updates
+  # ----------------------------------------------------------
+  report-policy:
+    name: "Report Merge Policy"
+
+    needs:
+      - validate
+
+    if: always() && needs.validate.result == 'success' && needs.validate.outputs.eligible != 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      pull-requests: read
+
+    steps:
+      - name: Report manual review requirement
+        env:
+          UPDATE_TYPE: ${{ needs.validate.outputs.update_type }}
+        run: |
+          echo "::notice::Dependabot update requires manual review."
+          echo "Update type: $UPDATE_TYPE"
+          echo "Automatic merge was not enabled."

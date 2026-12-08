@@ -1,0 +1,342 @@
+
+# ============================================================
+# MEDORBITS -- DOCKER BUILD VALIDATION
+# File: .github/workflows/docker-build.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Validate Docker configuration and build container images.
+#
+# Features:
+#   - Dockerfile validation
+#   - Hadolint static analysis
+#   - Docker Buildx support
+#   - BuildKit enabled
+#   - Multi-platform build validation
+#   - Container image vulnerability scanning
+#   - Build metadata validation
+#   - GitHub Actions security permissions
+#
+# Security:
+#   - No secrets required
+#   - No privileged containers
+#   - No Docker image publishing
+#   - No registry authentication
+#   - No production deployment
+#
+# Requirements:
+#   - Dockerfile at repository root
+#   - .dockerignore recommended
+# ============================================================
+
+name: "MedOrbits -- Docker Build"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - "compose.yaml"
+      - "package.json"
+      - "package-lock.json"
+      - "app/**"
+      - "server.js"
+      - ".github/workflows/docker-build.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - "compose.yaml"
+      - "package.json"
+      - "package-lock.json"
+      - "app/**"
+      - "server.js"
+      - ".github/workflows/docker-build.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOCKER_BUILDKIT: "1"
+  BUILDKIT_PROGRESS: plain
+
+jobs:
+
+  # ----------------------------------------------------------
+  # JOB 1: Validate Docker configuration
+  # ----------------------------------------------------------
+  validate:
+    name: "Validate Docker Configuration"
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    outputs:
+      dockerfile_exists: ${{ steps.check.outputs.dockerfile_exists }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate Dockerfile
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f Dockerfile ]]; then
+            echo "::error::Root Dockerfile is missing."
+            exit 1
+          fi
+
+          if [[ ! -s Dockerfile ]]; then
+            echo "::error::Dockerfile is empty."
+            exit 1
+          fi
+
+          echo "dockerfile_exists=true" >> "$GITHUB_OUTPUT"
+
+          echo "Dockerfile detected successfully."
+
+      - name: Validate Docker ignore configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f .dockerignore ]]; then
+            echo ".dockerignore detected."
+
+            if grep -Eq '(^|/)\.env(\.|$)|(^|/)node_modules/?$|(^|/)\\.git/?$' .dockerignore; then
+              echo "Sensitive and unnecessary paths are excluded."
+            else
+              echo "::warning::.dockerignore should exclude secrets and build artifacts."
+            fi
+          else
+            echo "::warning::.dockerignore is missing."
+          fi
+
+      - name: Validate Dockerfile base image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! grep -Eiq '^[[:space:]]*FROM[[:space:]]+' Dockerfile; then
+            echo "::error::Dockerfile must contain a FROM instruction."
+            exit 1
+          fi
+
+          echo "Docker base image declaration validated."
+
+  # ----------------------------------------------------------
+  # JOB 2: Dockerfile static analysis
+  # ----------------------------------------------------------
+  lint:
+    name: "Dockerfile Lint"
+    needs: validate
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
+          format: tty
+
+  # ----------------------------------------------------------
+  # JOB 3: Build Docker image
+  # ----------------------------------------------------------
+  build:
+    name: "Build Docker Image"
+    needs:
+      - validate
+      - lint
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: medorbits
+          tags: |
+            type=raw,value=ci
+            type=sha,format=long
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: medorbits:ci
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+          sbom: false
+
+      - name: Verify built image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker image inspect medorbits:ci \
+            --format '{{.Id}}'
+
+          docker image inspect medorbits:ci \
+            --format '{{.Os}}/{{.Architecture}}'
+
+          echo "Docker image build verified."
+
+      - name: Validate image metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          IMAGE_ID="$(docker image inspect medorbits:ci --format '{{.Id}}')"
+
+          if [[ -z "$IMAGE_ID" ]]; then
+            echo "::error::Docker image ID is missing."
+            exit 1
+          fi
+
+          echo "Image ID: $IMAGE_ID"
+
+  # ----------------------------------------------------------
+  # JOB 4: Container vulnerability scan
+  # ----------------------------------------------------------
+  security:
+    name: "Container Security Scan"
+    needs: build
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image for security scanning
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: false
+          tags: medorbits:security-scan
+          outputs: type=docker,dest=/tmp/medorbits-image.tar
+          cache-from: type=gha
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          input: /tmp/medorbits-image.tar
+          scan-type: image
+          scan-ref: /tmp/medorbits-image.tar
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+
+  # ----------------------------------------------------------
+  # JOB 5: Final validation
+  # ----------------------------------------------------------
+  docker-validation:
+    name: "Docker Validation Summary"
+
+    needs:
+      - validate
+      - lint
+      - build
+      - security
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    permissions: {}
+
+    steps:
+      - name: Verify workflow results
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          SECURITY_RESULT: ${{ needs.security.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Docker Validation Results"
+          echo "========================="
+          echo "Configuration: $VALIDATE_RESULT"
+          echo "Dockerfile lint: $LINT_RESULT"
+          echo "Image build: $BUILD_RESULT"
+          echo "Security scan: $SECURITY_RESULT"
+
+          for result in \
+            "$VALIDATE_RESULT" \
+            "$LINT_RESULT" \
+            "$BUILD_RESULT" \
+            "$SECURITY_RESULT"
+          do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::Docker validation failed."
+              exit 1
+            fi
+          done
+
+          echo "All Docker validation stages passed."

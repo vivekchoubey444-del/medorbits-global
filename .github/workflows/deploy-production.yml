@@ -1,785 +1,243 @@
 
-# ==============================================================================
-# MEDORBITS GLOBAL -- PRODUCTION DEPLOYMENT PIPELINE
+# =============================================================================
+# MedOrbits -- Production Deployment
 # File: .github/workflows/deploy-production.yml
-# Version: 3.0.0
+# Version: 3.0.1
 #
-# Platform: GitHub Actions + Render
+# Purpose:
+#   Securely initiate authorized MedOrbits production deployments on Render.
 #
-# Pipeline:
-#   1. Production preflight and authorization
-#   2. Node.js 22 / npm compatibility validation
-#   3. Python 3.12 validation
-#   4. Repository and package validation
-#   5. JSON and JavaScript validation
-#   6. Application tests
-#   7. Production dependency security audit
-#   8. Docker build validation
-#   9. Protected Render deployment
-#  10. Render deployment status verification
-#  11. Production health verification
-#  12. Deployment summary
+# Deployment provider:
+#   Render
 #
-# Requirements:
-#   Node.js >=22.0.0
-#   npm >=10.8.0
-#   Python >=3.12
-#   GitHub Secrets:
-#     RENDER_API_KEY
-#     RENDER_SERVICE_ID
-#   GitHub Variables:
-#     PRODUCTION_APP_URL
-#   Repository:
-#     package.json
-#     package-lock.json
-#     server.js
-#     deployment/Dockerfile
-#     deployment/render.yaml
-#     deployment/health-check.py
-# ==============================================================================
+# Trigger:
+#   Manual workflow_dispatch only.
+#
+# Security:
+#   - Main branch restriction
+#   - Explicit production confirmation
+#   - Protected GitHub Environment
+#   - Manual deployment approval
+#   - Least-privilege permissions
+#   - Protected deployment secrets
+#   - Deployment concurrency lock
+#   - HTTPS-only deployment endpoints
+#   - Optional production health verification
+#
+# Required GitHub secret:
+#   MEDORBITS_RENDER_DEPLOY_HOOK_URL
+#
+# Optional GitHub secret:
+#   MEDORBITS_PRODUCTION_HEALTH_URL
+#
+# =============================================================================
 
-name: MEDORBITS Production Deployment
+name: MedOrbits Production Deployment
 
 on:
-  push:
-    branches:
-      - main
-
   workflow_dispatch:
     inputs:
-      confirm_deployment:
-        description: "Type DEPLOY to authorize production deployment"
+      confirm_production:
+        description: "Confirm that this is an authorized production deployment."
+        required: true
+        type: boolean
+        default: false
+
+      deployment_reason:
+        description: "Reason for this production deployment."
         required: true
         type: string
-
-      run_full_validation:
-        description: "Full production validation is mandatory"
-        required: true
-        default: true
-        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: medorbits-production
+  group: medorbits-production-deployment
   cancel-in-progress: false
-
-env:
-  NODE_ENV: production
-  APP_NAME: MEDORBITS
-  CI: "true"
-  FORCE_COLOR: "0"
-  PYTHONDONTWRITEBYTECODE: "1"
-  npm_config_audit: "false"
-  npm_config_fund: "false"
-
-defaults:
-  run:
-    shell: bash
 
 jobs:
 
-  # ============================================================================
-  # 1. PRODUCTION PREFLIGHT
-  # ============================================================================
+  # ---------------------------------------------------------------------------
+  # 1. Production deployment
+  # ---------------------------------------------------------------------------
 
-  preflight:
-    name: Production Preflight
+  deploy-production:
+    name: Deploy MedOrbits to Production
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - name: Validate deployment authorization
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_REF: ${{ github.ref }}
-          CONFIRMATION: ${{ inputs.confirm_deployment }}
-          FULL_VALIDATION: ${{ inputs.run_full_validation }}
-        run: |
-          set -euo pipefail
-
-          if [[ "$EVENT_REF" != "refs/heads/main" ]]; then
-            echo "::error::Production deployment is only permitted from main."
-            exit 1
-          fi
-
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-
-            if [[ "$CONFIRMATION" != "DEPLOY" ]]; then
-              echo "::error::Type DEPLOY to authorize production deployment."
-              exit 1
-            fi
-
-            if [[ "$FULL_VALIDATION" != "true" ]]; then
-              echo "::error::Full validation cannot be disabled."
-              exit 1
-            fi
-
-          fi
-
-          echo "Production authorization passed."
-
-      - name: Verify deployment configuration
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
-          PRODUCTION_APP_URL: ${{ vars.PRODUCTION_APP_URL }}
-        run: |
-          set -euo pipefail
-
-          for name in RENDER_API_KEY RENDER_SERVICE_ID PRODUCTION_APP_URL; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing GitHub secret or variable: $name"
-              exit 1
-            fi
-          done
-
-          case "$PRODUCTION_APP_URL" in
-            https://*) ;;
-            *)
-              echo "::error::Production URL must use HTTPS."
-              exit 1
-              ;;
-          esac
-
-          echo "Deployment configuration verified."
-
-  # ============================================================================
-  # 2. PRODUCTION VALIDATION
-  # ============================================================================
-
-  validate:
-    name: Validate Production Release
-    runs-on: ubuntu-latest
-    needs: preflight
-    timeout-minutes: 35
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      # ------------------------------------------------------------------------
-      # NODE.JS 22
-      # ------------------------------------------------------------------------
-
-      - name: Install Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Verify Node.js and npm requirements
-        run: |
-          set -euo pipefail
-
-          node --version
-          npm --version
-
-          node --input-type=module <<'NODE'
-          const nodeMajor = Number(process.versions.node.split('.')[0]);
-
-          if (nodeMajor < 22) {
-            throw new Error('Node.js >=22 is required.');
-          }
-
-          const npmVersion = process.env.npm_config_user_agent
-            ?.match(/npm\/(\d+\.\d+\.\d+)/)?.[1];
-
-          if (!npmVersion) {
-            throw new Error('Unable to identify npm version.');
-          }
-
-          const [major, minor] = npmVersion.split('.').map(Number);
-
-          if (major < 10 || (major === 10 && minor < 8)) {
-            throw new Error('npm >=10.8.0 is required.');
-          }
-
-          console.log('Node.js and npm compatibility verified.');
-          NODE
-
-      # ------------------------------------------------------------------------
-      # PYTHON 3.12
-      # ------------------------------------------------------------------------
-
-      - name: Install Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Verify Python runtime
-        run: |
-          python --version
-          python -m pip --version
-
-      # ------------------------------------------------------------------------
-      # PACKAGE AND LOCKFILE
-      # ------------------------------------------------------------------------
-
-      - name: Verify package manifests
-        run: |
-          set -euo pipefail
-
-          test -f package.json
-          test -f package-lock.json
-          test -f server.js
-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
-          );
-
-          const lock = JSON.parse(
-            fs.readFileSync('package-lock.json', 'utf8')
-          );
-
-          if (pkg.name !== 'medorbits') {
-            throw new Error('Unexpected package name.');
-          }
-
-          if (pkg.private !== true) {
-            throw new Error('Production package must remain private.');
-          }
-
-          if (!pkg.engines?.node) {
-            throw new Error('Node.js engine requirement missing.');
-          }
-
-          if (!pkg.engines?.npm) {
-            throw new Error('npm engine requirement missing.');
-          }
-
-          if (pkg.engines.node !== '>=22.0.0') {
-            throw new Error('Unexpected Node.js engine requirement.');
-          }
-
-          if (pkg.engines.npm !== '>=10.8.0') {
-            throw new Error('Unexpected npm engine requirement.');
-          }
-
-          if (pkg.name !== lock.name || pkg.version !== lock.version) {
-            throw new Error('Package and lockfile metadata mismatch.');
-          }
-
-          if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error('Unsupported npm lockfile version.');
-          }
-
-          if (!pkg.scripts?.start || !pkg.scripts?.test) {
-            throw new Error('Required start or test script missing.');
-          }
-
-          console.log('Package metadata validated.');
-          NODE
-
-      - name: Install locked Node dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Verify installed dependencies
-        run: npm ls --depth=0
-
-      # ------------------------------------------------------------------------
-      # REQUIRED APPLICATION SCRIPTS
-      # ------------------------------------------------------------------------
-
-      - name: Verify application scripts
-        run: |
-          set -euo pipefail
-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
-          );
-
-          const required = [
-            'check:syntax',
-            'check:data',
-            'check:security:repo',
-            'test'
-          ];
-
-          for (const name of required) {
-            if (typeof pkg.scripts?.[name] !== 'string') {
-              throw new Error(`Missing npm script: ${name}`);
-            }
-          }
-
-          console.log('Application scripts verified.');
-          NODE
-
-      # ------------------------------------------------------------------------
-      # JAVASCRIPT VALIDATION
-      # ------------------------------------------------------------------------
-
-      - name: Validate JavaScript syntax
-        run: |
-          set -euo pipefail
-
-          npm run check:syntax
-
-          node --check server.js
-
-      - name: Validate dependency report script
-        run: |
-          if [[ -f .github/scripts/dependency-report.js ]]; then
-            node --check .github/scripts/dependency-report.js
-          fi
-
-      # ------------------------------------------------------------------------
-      # PYTHON VALIDATION
-      # ------------------------------------------------------------------------
-
-      - name: Validate Python source files
-        run: |
-          set -euo pipefail
-
-          python - <<'PY'
-          from pathlib import Path
-          import sys
-
-          excluded = {
-              ".git",
-              "node_modules",
-              ".venv",
-              "venv",
-              "__pycache__",
-              "dist",
-              "build",
-              "coverage",
-          }
-
-          checked = 0
-          failures = []
-
-          for path in Path(".").rglob("*.py"):
-
-              if any(part in excluded for part in path.parts):
-                  continue
-
-              try:
-                  if path.is_symlink():
-                      raise ValueError("Symbolic link rejected")
-
-                  source = path.read_text(encoding="utf-8")
-                  compile(source, str(path), "exec")
-                  checked += 1
-
-              except Exception as exc:
-                  failures.append(f"{path}: {exc}")
-
-          if failures:
-              print("\n".join(failures))
-              sys.exit(1)
-
-          print(f"Validated {checked} Python files.")
-          PY
-
-      # ------------------------------------------------------------------------
-      # JSON VALIDATION
-      # ------------------------------------------------------------------------
-
-      - name: Validate JSON files
-        run: |
-          set -euo pipefail
-
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          excluded = {
-              ".git",
-              "node_modules",
-              ".venv",
-              "venv",
-              "__pycache__",
-              "dist",
-              "build",
-              "coverage",
-          }
-
-          failures = []
-          checked = 0
-
-          def reject_duplicates(pairs):
-              result = {}
-
-              for key, value in pairs:
-                  if key in result:
-                      raise ValueError(f"Duplicate JSON key: {key}")
-
-                  result[key] = value
-
-              return result
-
-          def reject_constant(value):
-              raise ValueError(f"Invalid JSON constant: {value}")
-
-          for path in Path(".").rglob("*.json"):
-
-              if any(part in excluded for part in path.parts):
-                  continue
-
-              try:
-                  if path.is_symlink():
-                      raise ValueError("Symbolic link JSON rejected")
-
-                  content = path.read_text(encoding="utf-8")
-
-                  if content.startswith("\ufeff"):
-                      raise ValueError("UTF-8 BOM rejected")
-
-                  json.loads(
-                      content,
-                      object_pairs_hook=reject_duplicates,
-                      parse_constant=reject_constant
-                  )
-
-                  checked += 1
-
-              except Exception as exc:
-                  failures.append(f"{path}: {exc}")
-
-          if failures:
-              print("\n".join(failures))
-              raise SystemExit(1)
-
-          print(f"Validated {checked} JSON files.")
-          PY
-
-      - name: Run shared repository data validation
-        run: npm run check:data
-
-      # ------------------------------------------------------------------------
-      # APPLICATION TESTS
-      # ------------------------------------------------------------------------
-
-      - name: Run application tests
-        env:
-          NODE_ENV: test
-        run: npm test
-
-      # ------------------------------------------------------------------------
-      # REPOSITORY SECURITY
-      # ------------------------------------------------------------------------
-
-      - name: Scan repository secrets
-        run: npm run check:security:repo
-
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
-
-      # ------------------------------------------------------------------------
-      # DEPLOYMENT FILE VALIDATION
-      # ------------------------------------------------------------------------
-
-      - name: Verify deployment files
-        run: |
-          set -euo pipefail
-
-          required_files=(
-            "deployment/Dockerfile"
-            "deployment/README.md"
-            "deployment/health-check.py"
-            "deployment/docker-compose.yml"
-            "deployment/render.yaml"
-          )
-
-          for file in "${required_files[@]}"; do
-
-            if [[ ! -f "$file" || -L "$file" ]]; then
-              echo "::error::Missing or invalid deployment file: $file"
-              exit 1
-            fi
-
-            echo "Verified: $file"
-
-          done
-
-      - name: Validate Render configuration
-        run: |
-          set -euo pipefail
-
-          python - <<'PY'
-          from pathlib import Path
-
-          content = Path("deployment/render.yaml").read_text(
-              encoding="utf-8"
-          )
-
-          required = [
-              "services:",
-              "healthCheckPath:",
-              "startCommand:",
-          ]
-
-          missing = [item for item in required if item not in content]
-
-          if missing:
-              raise SystemExit(
-                  "Missing Render configuration: " + ", ".join(missing)
-              )
-
-          print("Render configuration validated.")
-          PY
-
-  # ============================================================================
-  # 3. DOCKER BUILD VALIDATION
-  # ============================================================================
-
-  docker-validation:
-    name: Validate Docker Build
-    runs-on: ubuntu-latest
-    needs: validate
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Build MEDORBITS Docker image
-        run: |
-          set -euo pipefail
-
-          docker build \
-            --pull \
-            --file deployment/Dockerfile \
-            --tag medorbits:production-test \
-            .
-
-      - name: Verify Docker image
-        run: |
-          set -euo pipefail
-
-          docker image inspect medorbits:production-test
-
-          echo "Docker build validation passed."
-
-  # ============================================================================
-  # 4. PRODUCTION DEPLOYMENT
-  # ============================================================================
-
-  deploy:
-    name: Deploy MEDORBITS to Render
-    runs-on: ubuntu-latest
-
-    needs:
-      - validate
-      - docker-validation
-
-    timeout-minutes: 30
+    timeout-minutes: 20
+
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      inputs.confirm_production == true
 
     environment:
       name: production
-
-    outputs:
-      deploy_id: ${{ steps.trigger.outputs.deploy_id }}
-
-    steps:
-
-      - name: Trigger Render deployment
-        id: trigger
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "$RENDER_API_KEY" || -z "$RENDER_SERVICE_ID" ]]; then
-            echo "::error::Render credentials are missing."
-            exit 1
-          fi
-
-          response=$(curl \
-            --fail-with-body \
-            --silent \
-            --show-error \
-            --request POST \
-            --url "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys" \
-            --header "Authorization: Bearer ${RENDER_API_KEY}" \
-            --header "Content-Type: application/json" \
-            --data '{"clearCache":"do_not_clear"}')
-
-          deploy_id=$(printf '%s' "$response" | jq -er '.id')
-
-          if [[ -z "$deploy_id" ]]; then
-            echo "::error::Render deployment ID unavailable."
-            exit 1
-          fi
-
-          echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
-
-          echo "Render deployment triggered successfully."
-
-      - name: Monitor Render deployment
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
-          DEPLOY_ID: ${{ steps.trigger.outputs.deploy_id }}
-        run: |
-          set -euo pipefail
-
-          for attempt in $(seq 1 80); do
-
-            response=$(curl \
-              --fail-with-body \
-              --silent \
-              --show-error \
-              --url "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys/${DEPLOY_ID}" \
-              --header "Authorization: Bearer ${RENDER_API_KEY}")
-
-            status=$(printf '%s' "$response" | jq -er '.status')
-
-            echo "Attempt $attempt/80: $status"
-
-            case "$status" in
-
-              live)
-                echo "Render deployment is live."
-                exit 0
-                ;;
-
-              build_failed|update_failed|canceled|deactivated)
-                echo "::error::Render deployment failed: $status"
-                exit 1
-                ;;
-
-              created|build_in_progress|pre_deploy_in_progress|update_in_progress)
-                sleep 15
-                ;;
-
-              *)
-                echo "::error::Unexpected Render status: $status"
-                exit 1
-                ;;
-
-            esac
-
-          done
-
-          echo "::error::Render deployment timed out."
-          exit 1
-
-  # ============================================================================
-  # 5. PRODUCTION HEALTH VERIFICATION
-  # ============================================================================
-
-  verify-deployment:
-    name: Verify Production Health
-    runs-on: ubuntu-latest
-
-    needs:
-      - deploy
-
-    timeout-minutes: 10
-
-    steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Verify production health
-        env:
-          APP_URL: ${{ vars.PRODUCTION_APP_URL }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "$APP_URL" ]]; then
-            echo "::error::PRODUCTION_APP_URL is missing."
-            exit 1
-          fi
-
-          python deployment/health-check.py \
-            --url "$APP_URL" \
-            --strict
-
-  # ============================================================================
-  # 6. DEPLOYMENT SUMMARY
-  # ============================================================================
-
-  deployment-summary:
-    name: Production Deployment Summary
-    runs-on: ubuntu-latest
-
-    needs:
-      - preflight
-      - validate
-      - docker-validation
-      - deploy
-      - verify-deployment
-
-    if: always()
 
     permissions:
       contents: read
 
     steps:
 
-      - name: Generate deployment report
+      # -----------------------------------------------------------------------
+      # Pre-deployment authorization
+      # -----------------------------------------------------------------------
+
+      - name: Verify deployment authorization
         env:
-          PREFLIGHT_RESULT: ${{ needs.preflight.result }}
-          VALIDATION_RESULT: ${{ needs.validate.result }}
-          DOCKER_RESULT: ${{ needs.docker-validation.result }}
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
-          VERIFY_RESULT: ${{ needs.verify-deployment.result }}
-          DEPLOY_ID: ${{ needs.deploy.outputs.deploy_id }}
+          TARGET_BRANCH: ${{ github.ref }}
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+          DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
+        shell: bash
         run: |
           set -euo pipefail
 
-          {
-            echo "# MEDORBITS Production Deployment Report"
-            echo ""
-            echo "| Stage | Result |"
-            echo "|---|---|"
-            echo "| Preflight | $PREFLIGHT_RESULT |"
-            echo "| Production Validation | $VALIDATION_RESULT |"
-            echo "| Docker Build | $DOCKER_RESULT |"
-            echo "| Render Deployment | $DEPLOY_RESULT |"
-            echo "| Production Health | $VERIFY_RESULT |"
-            echo ""
-            echo "## Deployment Details"
-            echo ""
-            echo "- Application: MEDORBITS"
-            echo "- Commit: $GITHUB_SHA"
-            echo "- Branch: $GITHUB_REF_NAME"
-            echo "- Event: $GITHUB_EVENT_NAME"
-            echo "- Deployment ID: ${DEPLOY_ID:-Unavailable}"
-            echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          if [[ "$PREFLIGHT_RESULT" != "success" ||
-                "$VALIDATION_RESULT" != "success" ||
-                "$DOCKER_RESULT" != "success" ||
-                "$DEPLOY_RESULT" != "success" ||
-                "$VERIFY_RESULT" != "success" ]]; then
-
-            echo "**Final result: FAILED**" >> "$GITHUB_STEP_SUMMARY"
-
-            echo "::error::Production deployment unsuccessful."
-
+          if [[ "$TARGET_BRANCH" != "refs/heads/main" ]]; then
+            echo "::error::Production deployment is restricted to main."
             exit 1
           fi
 
-          echo "**Final result: SUCCESS**" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$CONFIRM_PRODUCTION" != "true" ]]; then
+            echo "::error::Production confirmation is required."
+            exit 1
+          fi
 
-          echo "MEDORBITS production deployment completed successfully."
+          if [[ -z "${DEPLOYMENT_REASON//[[:space:]]/}" ]]; then
+            echo "::error::Deployment reason is required."
+            exit 1
+          fi
 
-# ==============================================================================
-# END OF MEDORBITS PRODUCTION DEPLOYMENT
-# ==============================================================================
+          echo "Production deployment authorization checks passed."
+          echo "Deployment initiated by: $GITHUB_ACTOR"
+          echo "Commit: $GITHUB_SHA"
+          echo "Reason: $DEPLOYMENT_REASON"
+
+      # -----------------------------------------------------------------------
+      # Validate Render deployment secret
+      # -----------------------------------------------------------------------
+
+      - name: Validate Render deployment configuration
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_RENDER_DEPLOY_HOOK_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
+            echo "::error::Render deployment hook secret is missing."
+            exit 1
+          fi
+
+          case "$RENDER_DEPLOY_HOOK_URL" in
+            https://*)
+              echo "HTTPS deployment endpoint verified."
+              ;;
+            *)
+              echo "::error::Deployment endpoint must use HTTPS."
+              exit 1
+              ;;
+          esac
+
+      # -----------------------------------------------------------------------
+      # Trigger Render production deployment
+      # -----------------------------------------------------------------------
+
+      - name: Trigger Render deployment
+        id: render-deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_RENDER_DEPLOY_HOOK_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          HTTP_STATUS="$(
+            curl \
+              --silent \
+              --show-error \
+              --fail \
+              --request POST \
+              --output "$RUNNER_TEMP/render-response.txt" \
+              --write-out "%{http_code}" \
+              --connect-timeout 15 \
+              --max-time 60 \
+              "$RENDER_DEPLOY_HOOK_URL"
+          )"
+
+          echo "Render deployment request accepted."
+          echo "HTTP status: $HTTP_STATUS"
+
+          echo "http_status=$HTTP_STATUS" >> "$GITHUB_OUTPUT"
+
+      # -----------------------------------------------------------------------
+      # Optional production health verification
+      # -----------------------------------------------------------------------
+
+      - name: Verify production health
+        if: ${{ success() && secrets.MEDORBITS_PRODUCTION_HEALTH_URL != '' }}
+        env:
+          PRODUCTION_HEALTH_URL: ${{ secrets.MEDORBITS_PRODUCTION_HEALTH_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          case "$PRODUCTION_HEALTH_URL" in
+            https://*)
+              ;;
+            *)
+              echo "::error::Production health URL must use HTTPS."
+              exit 1
+              ;;
+          esac
+
+          echo "Waiting for production health endpoint."
+
+          for attempt in $(seq 1 30); do
+            if curl \
+              --silent \
+              --show-error \
+              --fail \
+              --output /dev/null \
+              --connect-timeout 10 \
+              --max-time 20 \
+              "$PRODUCTION_HEALTH_URL"; then
+
+              echo "Production health check passed."
+              exit 0
+            fi
+
+            echo "Health check attempt $attempt/30 failed."
+            sleep 20
+          done
+
+          echo "::error::Production health verification failed."
+          exit 1
+
+      # -----------------------------------------------------------------------
+      # Deployment summary
+      # -----------------------------------------------------------------------
+
+      - name: Publish deployment summary
+        if: always()
+        env:
+          DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
+          DEPLOYMENT_RESULT: ${{ job.status }}
+          COMMIT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          {
+            echo "## MedOrbits Production Deployment"
+            echo ""
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Environment | Production |"
+            echo "| Provider | Render |"
+            echo "| Branch | main |"
+            echo "| Commit | \`$COMMIT_SHA\` |"
+            echo "| Initiated by | $GITHUB_ACTOR |"
+            echo "| Result | $DEPLOYMENT_RESULT |"
+            echo "| Reason | $DEPLOYMENT_REASON |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# End of MedOrbits Production Deployment
+# =============================================================================

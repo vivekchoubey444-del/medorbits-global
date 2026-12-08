@@ -1,0 +1,645 @@
+
+# ============================================================
+# MEDORBITS -- REPOSITORY VALIDATION
+# File: .github/workflows/repository-validation.yml
+#
+# Purpose:
+#   Validate repository integrity, required structure,
+#   configuration files, source syntax, and security hygiene.
+#
+# Security:
+#   - Read-only validation
+#   - No publishing
+#   - No deployment
+#   - No automatic file repair
+#   - No secret values printed
+#
+# Runtime:
+#   Node.js 22
+#   Python 3.12
+# ============================================================
+
+name: Repository Validation
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "**"
+      - "!**.md"
+      - ".github/workflows/repository-validation.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-validation:
+    name: Repository Integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # --------------------------------------------------------
+      # Checkout
+      # --------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # --------------------------------------------------------
+      # Runtime setup
+      # --------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # --------------------------------------------------------
+      # Git repository validation
+      # --------------------------------------------------------
+
+      - name: Validate Git repository
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          git rev-parse --is-inside-work-tree
+          git rev-parse --show-toplevel
+
+          if ! git status --short >/dev/null; then
+            echo "::error::Git working tree validation failed."
+            exit 1
+          fi
+
+          if ! git log -1 --format='%H' >/dev/null; then
+            echo "::error::Unable to read repository commit history."
+            exit 1
+          fi
+
+          echo "Git repository validation passed."
+
+      # --------------------------------------------------------
+      # Required repository structure
+      # --------------------------------------------------------
+
+      - name: Validate required repository structure
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          required_files=(
+            "package.json"
+            "package-lock.json"
+            ".gitignore"
+          )
+
+          for file in "${required_files[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              echo "::error file=$file::Required repository file is missing."
+              exit 1
+            fi
+          done
+
+          required_directories=(
+            ".github"
+            ".github/workflows"
+          )
+
+          for directory in "${required_directories[@]}"; do
+            if [[ ! -d "$directory" ]]; then
+              echo "::error file=$directory::Required directory is missing."
+              exit 1
+            fi
+          done
+
+          echo "Required repository structure is valid."
+
+      # --------------------------------------------------------
+      # File-name and path validation
+      # --------------------------------------------------------
+
+      - name: Validate tracked file paths
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          paths = [
+              item.decode("utf-8", errors="surrogateescape")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          for path in paths:
+              if path.startswith("/") or "\\" in path:
+                  errors.append(path)
+
+              parts = path.split("/")
+
+              if any(part in {".", ".."} for part in parts):
+                  errors.append(path)
+
+          if errors:
+              for path in sorted(set(errors)):
+                  print(f"::error::Invalid tracked path: {path}")
+              sys.exit(1)
+
+          print(f"Validated {len(paths)} tracked file paths.")
+          PY
+
+      # --------------------------------------------------------
+      # Package metadata and lockfile validation
+      # --------------------------------------------------------
+
+      - name: Validate package metadata
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const packagePath = "package.json";
+          const lockPath = "package-lock.json";
+
+          const pkg = JSON.parse(fs.readFileSync(packagePath, "utf8"));
+          const lock = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+
+          const errors = [];
+
+          if (!pkg.name || typeof pkg.name !== "string") {
+            errors.push("package.json must define a valid name.");
+          }
+
+          if (!pkg.version || typeof pkg.version !== "string") {
+            errors.push("package.json must define a valid version.");
+          }
+
+          if (pkg.engines?.node) {
+            if (typeof pkg.engines.node !== "string") {
+              errors.push("engines.node must be a string.");
+            }
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            errors.push(
+              `Unsupported package-lock version: ${lock.lockfileVersion}`
+            );
+          }
+
+          if (lock.name && pkg.name && lock.name !== pkg.name) {
+            errors.push("package-lock name does not match package.json.");
+          }
+
+          if (lock.version && pkg.version && lock.version !== pkg.version) {
+            errors.push("package-lock version does not match package.json.");
+          }
+
+          if (lock.packages?.[""]?.name && pkg.name) {
+            if (lock.packages[""].name !== pkg.name) {
+              errors.push("Root lockfile package name does not match.");
+            }
+          }
+
+          if (lock.packages?.[""]?.version && pkg.version) {
+            if (lock.packages[""].version !== pkg.version) {
+              errors.push("Root lockfile package version does not match.");
+            }
+          }
+
+          if (errors.length) {
+            for (const error of errors) {
+              console.error(`::error::${error}`);
+            }
+            process.exit(1);
+          }
+
+          console.log("Package metadata and lockfile are valid.");
+          NODE
+
+      - name: Validate npm lockfile consistency
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # --------------------------------------------------------
+      # JSON validation
+      # --------------------------------------------------------
+
+      - name: Validate tracked JSON files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "*.json"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          def reject_duplicates(pairs):
+              output = {}
+              for key, value in pairs:
+                  if key in output:
+                      raise ValueError(f"Duplicate JSON key: {key}")
+                  output[key] = value
+              return output
+
+          for path in files:
+              try:
+                  with path.open("r", encoding="utf-8") as file:
+                      json.load(
+                          file,
+                          object_pairs_hook=reject_duplicates,
+                      )
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} JSON files.")
+          PY
+
+      # --------------------------------------------------------
+      # YAML validation
+      # --------------------------------------------------------
+
+      - name: Validate YAML workflow files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install --disable-pip-version-check PyYAML
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          import yaml
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "*.yml", "*.yaml"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          class UniqueKeyLoader(yaml.SafeLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+
+                  if key in mapping:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          f"duplicate key {key!r}",
+                          key_node.start_mark,
+                      )
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep,
+                  )
+
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping,
+          )
+
+          for path in files:
+              try:
+                  with path.open("r", encoding="utf-8") as file:
+                      yaml.load(file, Loader=UniqueKeyLoader)
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} YAML files.")
+          PY
+
+      # --------------------------------------------------------
+      # JavaScript syntax validation
+      # --------------------------------------------------------
+
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+
+          extensions = ("*.js", "*.mjs", "*.cjs")
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", *extensions],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              item.decode("utf-8")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          for path in files:
+              check = subprocess.run(
+                  ["node", "--check", path],
+                  text=True,
+                  capture_output=True,
+              )
+
+              if check.returncode != 0:
+                  errors.append((path, check.stderr.strip()))
+
+          if errors:
+              for path, error in errors:
+                  print(f"::error file={path}::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} JavaScript files.")
+          PY
+
+      # --------------------------------------------------------
+      # Python syntax validation
+      # --------------------------------------------------------
+
+      - name: Validate Python syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import ast
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "*.py"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          for path in files:
+              try:
+                  source = path.read_text(encoding="utf-8")
+                  ast.parse(source, filename=str(path))
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} Python files.")
+          PY
+
+      # --------------------------------------------------------
+      # Security hygiene -- filenames only, never file contents
+      # --------------------------------------------------------
+
+      - name: Check for accidentally tracked secret files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import PurePosixPath
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          paths = [
+              item.decode("utf-8", errors="surrogateescape")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          allowed_env_examples = {
+              ".env.example",
+              ".env.sample",
+              ".env.template",
+              ".env.test.example",
+          }
+
+          for raw_path in paths:
+              path = PurePosixPath(raw_path)
+              name = path.name.lower()
+
+              if name in allowed_env_examples:
+                  continue
+
+              if name == ".env" or (
+                  name.startswith(".env.")
+                  and name not in allowed_env_examples
+              ):
+                  errors.append(raw_path)
+                  continue
+
+              if name.endswith((".pem", ".key", ".p12", ".pfx")):
+                  errors.append(raw_path)
+                  continue
+
+              if name in {
+                  "id_rsa",
+                  "id_ed25519",
+                  "id_ecdsa",
+                  "credentials.json",
+                  "service-account.json",
+              }:
+                  errors.append(raw_path)
+
+          if errors:
+              for path in sorted(set(errors)):
+                  print(
+                      "::error::Potential secret-bearing file is tracked: "
+                      + path
+                  )
+              sys.exit(1)
+
+          print("No prohibited secret-bearing filenames detected.")
+          PY
+
+      # --------------------------------------------------------
+      # Git whitespace and conflict-marker validation
+      # --------------------------------------------------------
+
+      - name: Validate Git whitespace
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if ! git diff --check HEAD^ HEAD; then
+            echo "::error::Git whitespace validation failed."
+            exit 1
+          fi
+
+          echo "Git whitespace validation passed."
+
+      - name: Check for merge conflict markers
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          paths = [
+              item.decode("utf-8", errors="surrogateescape")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          markers = (
+              b"<<<<<<< ",
+              b"=======",
+              b">>>>>>> ",
+          )
+
+          errors = []
+
+          for path in paths:
+              try:
+                  with open(path, "rb") as file:
+                      content = file.read()
+              except (OSError, IsADirectoryError):
+                  continue
+
+              if b"\0" in content:
+                  continue
+
+              for number, line in enumerate(content.splitlines(), 1):
+                  if any(line.startswith(marker) for marker in markers):
+                      errors.append(f"{path}:{number}")
+                      break
+
+          if errors:
+              for item in errors:
+                  print(f"::error::Possible merge conflict marker: {item}")
+              sys.exit(1)
+
+          print("No merge conflict markers detected.")
+          PY
+
+      # --------------------------------------------------------
+      # Summary
+      # --------------------------------------------------------
+
+      - name: Repository validation summary
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo "## MedOrbits Repository Validation"
+            echo ""
+            echo "- Git repository integrity: passed"
+            echo "- Required repository structure: passed"
+            echo "- Tracked file paths: passed"
+            echo "- Package metadata: passed"
+            echo "- npm lockfile consistency: passed"
+            echo "- JSON syntax and duplicate keys: passed"
+            echo "- YAML syntax and duplicate keys: passed"
+            echo "- JavaScript syntax: passed"
+            echo "- Python syntax: passed"
+            echo "- Secret filename hygiene: passed"
+            echo "- Git whitespace: passed"
+            echo "- Merge conflict markers: passed"
+            echo ""
+            echo "No repository files were modified by this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"

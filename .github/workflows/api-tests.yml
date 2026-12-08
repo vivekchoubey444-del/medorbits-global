@@ -1,0 +1,524 @@
+
+# =============================================================================
+# MEDORBITS -- API TESTS
+# File: .github/workflows/api-tests.yml
+# Version: 3.0.1
+#
+# PURPOSE:
+#   Validate API test configuration and execute the API test suite.
+#
+# COVERAGE:
+#   - API test script validation
+#   - Dependency installation from package-lock.json
+#   - API unit and integration tests
+#   - Test result reporting
+#   - Final CI status enforcement
+#
+# SECURITY:
+#   - Read-only repository permissions
+#   - No production credentials
+#   - No deployment
+#   - No package publishing
+#   - No production database access
+#
+# RUNTIME:
+#   Node.js 22
+#
+# =============================================================================
+
+name: MedOrbits API Tests
+
+on:
+  workflow_dispatch:
+
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/api-tests.yml"
+      - "app/api/**"
+      - "src/app/api/**"
+      - "pages/api/**"
+      - "src/pages/api/**"
+      - "api/**"
+      - "server/**"
+      - "src/server/**"
+      - "lib/**"
+      - "src/lib/**"
+      - "tests/**"
+      - "__tests__/**"
+      - "package.json"
+      - "package-lock.json"
+      - "jest.config.*"
+      - "vitest.config.*"
+      - "tsconfig.json"
+
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/api-tests.yml"
+      - "app/api/**"
+      - "src/app/api/**"
+      - "pages/api/**"
+      - "src/pages/api/**"
+      - "api/**"
+      - "server/**"
+      - "src/server/**"
+      - "lib/**"
+      - "src/lib/**"
+      - "tests/**"
+      - "__tests__/**"
+      - "package.json"
+      - "package-lock.json"
+      - "jest.config.*"
+      - "vitest.config.*"
+      - "tsconfig.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-api-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_ENV: test
+  CI: "true"
+
+jobs:
+
+  # ===========================================================================
+  # 1. API TEST CONFIGURATION VALIDATION
+  # ===========================================================================
+
+  validate:
+    name: Validate API Test Configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # NODE.JS SETUP
+      # -----------------------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+
+      # -----------------------------------------------------------------------
+      # REQUIRED FILE VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Verify required files
+        run: |
+          set -Eeuo pipefail
+
+          for file in package.json package-lock.json; do
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error file=$file::Required regular file is missing."
+              exit 1
+            fi
+
+            echo "[PASS] $file"
+          done
+
+      # -----------------------------------------------------------------------
+      # PACKAGE AND API TEST SCRIPT VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate API test configuration
+        id: config
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          function fail(message) {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          }
+
+          let pkg;
+
+          try {
+            pkg = JSON.parse(
+              fs.readFileSync('package.json', 'utf8')
+            );
+          } catch (error) {
+            fail(`Invalid package.json: ${error.message}`);
+          }
+
+          if (
+            !pkg ||
+            typeof pkg !== 'object' ||
+            Array.isArray(pkg)
+          ) {
+            fail('package.json must contain a JSON object.');
+          }
+
+          if (
+            !pkg.scripts ||
+            typeof pkg.scripts !== 'object' ||
+            Array.isArray(pkg.scripts)
+          ) {
+            fail('package.json must define a scripts object.');
+          }
+
+          const scripts = pkg.scripts;
+
+          let selectedScript;
+
+          if (
+            typeof scripts['test:api'] === 'string' &&
+            scripts['test:api'].trim()
+          ) {
+            selectedScript = 'test:api';
+          } else if (
+            typeof scripts.test === 'string' &&
+            scripts.test.trim()
+          ) {
+            selectedScript = 'test';
+          } else {
+            fail(
+              'Define a test:api or test script in package.json.'
+            );
+          }
+
+          if (
+            typeof pkg.engines?.node === 'string' &&
+            !pkg.engines.node.trim()
+          ) {
+            fail('engines.node must not be empty.');
+          }
+
+          if (
+            pkg.engines?.node !== undefined &&
+            typeof pkg.engines.node !== 'string'
+          ) {
+            fail('engines.node must be a string.');
+          }
+
+          if (
+            !['1', '2', '3'].includes(
+              String(
+                JSON.parse(
+                  fs.readFileSync('package-lock.json', 'utf8')
+                ).lockfileVersion
+              )
+            )
+          ) {
+            fail('Unsupported package-lock.json version.');
+          }
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `test_script=${selectedScript}\n`
+          );
+
+          console.log(`API test script: ${selectedScript}`);
+          console.log('API test configuration validation passed.');
+          NODE
+
+      # -----------------------------------------------------------------------
+      # TEST FILE INVENTORY
+      # -----------------------------------------------------------------------
+
+      - name: Inspect API test files
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const roots = [
+            'tests',
+            '__tests__',
+            'app/api',
+            'src/app/api',
+            'pages/api',
+            'src/pages/api'
+          ];
+
+          const patterns = [
+            /\.test\.[cm]?[jt]sx?$/i,
+            /\.spec\.[cm]?[jt]sx?$/i
+          ];
+
+          const excluded = new Set([
+            'node_modules',
+            '.next',
+            'dist',
+            'build',
+            'coverage',
+            '.git'
+          ]);
+
+          const found = [];
+
+          function walk(directory) {
+            if (!fs.existsSync(directory)) return;
+
+            const stat = fs.lstatSync(directory);
+
+            if (stat.isSymbolicLink() || !stat.isDirectory()) {
+              return;
+            }
+
+            for (const entry of fs.readdirSync(directory, {
+              withFileTypes: true
+            })) {
+              if (entry.isSymbolicLink()) continue;
+
+              const file = path.join(directory, entry.name);
+
+              if (
+                entry.isDirectory() &&
+                excluded.has(entry.name)
+              ) {
+                continue;
+              }
+
+              if (entry.isDirectory()) {
+                walk(file);
+              } else if (
+                entry.isFile() &&
+                patterns.some(pattern => pattern.test(entry.name))
+              ) {
+                found.push(file);
+              }
+            }
+          }
+
+          for (const root of roots) {
+            walk(root);
+          }
+
+          found.sort();
+
+          console.log(`Test files discovered: ${found.length}`);
+
+          for (const file of found) {
+            console.log(`[TEST] ${file}`);
+          }
+
+          if (found.length === 0) {
+            console.log(
+              'No conventionally named API test files were discovered. The configured test script remains responsible for executing and validating its test suite.'
+            );
+          }
+          NODE
+
+      # -----------------------------------------------------------------------
+      # VALIDATION SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Write configuration summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          {
+            echo "# MedOrbits API Test Configuration"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Configuration | ${JOB_STATUS} |"
+            echo "| Trigger | ${EVENT_NAME} |"
+            echo "| Node.js | 22 |"
+            echo "| Package metadata | Validated |"
+            echo "| API test script | Validated |"
+            echo "| Test inventory | Inspected |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 2. INSTALL DEPENDENCIES AND RUN API TESTS
+  # ===========================================================================
+
+  api-tests:
+    name: Execute API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    needs:
+      - validate
+
+    permissions:
+      contents: read
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # NODE.JS SETUP AND CACHE
+      # -----------------------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # -----------------------------------------------------------------------
+      # INSTALL LOCKFILE DEPENDENCIES
+      # -----------------------------------------------------------------------
+
+      - name: Install dependencies
+        run: |
+          set -Eeuo pipefail
+
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      # -----------------------------------------------------------------------
+      # VERIFY TEST COMMAND
+      # -----------------------------------------------------------------------
+
+      - name: Verify API test command
+        env:
+          TEST_SCRIPT: ${{ needs.validate.outputs.test_script }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "$TEST_SCRIPT" ]]; then
+            echo "::error::API test script was not selected."
+            exit 1
+          fi
+
+          node - "$TEST_SCRIPT" <<'NODE'
+          const fs = require('node:fs');
+
+          const selected = process.argv[2];
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          if (
+            !['test:api', 'test'].includes(selected) ||
+            typeof pkg.scripts?.[selected] !== 'string'
+          ) {
+            console.error(
+              '::error::Selected API test command is unavailable.'
+            );
+            process.exit(1);
+          }
+
+          console.log(`Verified npm script: ${selected}`);
+          NODE
+
+      # -----------------------------------------------------------------------
+      # EXECUTE API TEST SUITE
+      # -----------------------------------------------------------------------
+
+      - name: Run API test suite
+        env:
+          TEST_SCRIPT: ${{ needs.validate.outputs.test_script }}
+          NODE_ENV: test
+          CI: "true"
+        run: |
+          set -Eeuo pipefail
+
+          echo "Executing API test suite."
+          echo "Selected script: $TEST_SCRIPT"
+
+          npm run "$TEST_SCRIPT"
+
+      # -----------------------------------------------------------------------
+      # TEST SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Write API test summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          TEST_SCRIPT: ${{ needs.validate.outputs.test_script }}
+        run: |
+          {
+            echo "# MedOrbits API Test Results"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Test execution | ${JOB_STATUS} |"
+            echo "| Test script | ${TEST_SCRIPT:-Not selected} |"
+            echo "| Runtime | Node.js 22 |"
+            echo "| Environment | Test |"
+            echo "| Production credentials | Not provided |"
+            echo "| Deployment | Disabled |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 3. FINAL API TEST STATUS
+  # ===========================================================================
+
+  api-test-status:
+    name: API Test Status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: always()
+
+    needs:
+      - validate
+      - api-tests
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Evaluate API test results
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          API_TEST_RESULT: ${{ needs.api-tests.result }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "Configuration: $VALIDATION_RESULT"
+          echo "API tests: $API_TEST_RESULT"
+
+          if [[ "$VALIDATION_RESULT" != "success" ]]; then
+            echo "::error::API test configuration validation failed."
+            exit 1
+          fi
+
+          if [[ "$API_TEST_RESULT" != "success" ]]; then
+            echo "::error::MedOrbits API tests failed or were skipped."
+            exit 1
+          fi
+
+          echo "All MedOrbits API tests passed."
+
+# =============================================================================
+# END OF MEDORBITS API TESTS
+# =============================================================================

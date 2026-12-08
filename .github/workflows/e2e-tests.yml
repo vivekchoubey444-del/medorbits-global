@@ -1,0 +1,317 @@
+
+# ============================================================
+# MEDORBITS -- END-TO-END TESTING
+# File: .github/workflows/e2e-tests.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Validate critical application workflows using Playwright.
+#
+# Features:
+#   - Chromium browser testing
+#   - Firefox browser testing
+#   - WebKit browser testing
+#   - Playwright test execution
+#   - HTML and JUnit reports
+#   - Failure screenshots
+#   - Execution traces
+#   - Test artifact retention
+#   - CI failure reporting
+#
+# Security:
+#   - Least-privilege permissions
+#   - No production credentials
+#   - No automatic deployment
+#   - No publishing
+#   - Pull request code is not given write permissions
+#
+# Requirements:
+#   - package.json
+#   - package-lock.json
+#   - Playwright configuration
+#   - E2E test suite
+# ============================================================
+
+name: "MedOrbits -- E2E Tests"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "app/**"
+      - "pages/**"
+      - "components/**"
+      - "tests/**"
+      - "e2e/**"
+      - "playwright.config.*"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/e2e-tests.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "app/**"
+      - "pages/**"
+      - "components/**"
+      - "tests/**"
+      - "e2e/**"
+      - "playwright.config.*"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/e2e-tests.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  NODE_ENV: test
+
+jobs:
+
+  # ----------------------------------------------------------
+  # JOB 1: Validate E2E configuration
+  # ----------------------------------------------------------
+  validate:
+    name: "Validate E2E Configuration"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    outputs:
+      package_manager: ${{ steps.config.outputs.package_manager }}
+      playwright_available: ${{ steps.config.outputs.playwright_available }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Validate project configuration
+        id: config
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f package.json ]]; then
+            echo "::error::package.json is missing."
+            exit 1
+          fi
+
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::package-lock.json is missing."
+            exit 1
+          fi
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (!pkg.scripts) {
+            throw new Error("package.json scripts are missing.");
+          }
+
+          const hasPlaywright =
+            Boolean(pkg.devDependencies?.["@playwright/test"]) ||
+            Boolean(pkg.dependencies?.["@playwright/test"]);
+
+          if (!hasPlaywright) {
+            throw new Error(
+              "@playwright/test must be installed in package.json."
+            );
+          }
+
+          console.log("Project configuration validated.");
+          NODE
+
+          echo "package_manager=npm" >> "$GITHUB_OUTPUT"
+          echo "playwright_available=true" >> "$GITHUB_OUTPUT"
+
+      - name: Validate Playwright configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f playwright.config.ts ]] &&
+             [[ ! -f playwright.config.js ]] &&
+             [[ ! -f playwright.config.mjs ]]; then
+            echo "::error::Playwright configuration is missing."
+            exit 1
+          fi
+
+          echo "Playwright configuration detected."
+
+  # ----------------------------------------------------------
+  # JOB 2: Install dependencies
+  # ----------------------------------------------------------
+  dependencies:
+    name: "Install E2E Dependencies"
+
+    needs: validate
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Playwright installation
+        run: npx playwright --version
+
+  # ----------------------------------------------------------
+  # JOB 3: Cross-browser E2E testing
+  # ----------------------------------------------------------
+  e2e:
+    name: "E2E -- ${{ matrix.browser }}"
+
+    needs:
+      - validate
+      - dependencies
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        browser:
+          - chromium
+          - firefox
+          - webkit
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Create test output directories
+        run: |
+          mkdir -p test-results
+          mkdir -p playwright-report
+
+      - name: Execute Playwright tests
+        env:
+          PLAYWRIGHT_BROWSER: ${{ matrix.browser }}
+        run: |
+          npx playwright test \
+            --project="${{ matrix.browser }}" \
+            --reporter=list,html,junit
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload Playwright test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ----------------------------------------------------------
+  # JOB 4: E2E test summary
+  # ----------------------------------------------------------
+  e2e-summary:
+    name: "E2E Validation Summary"
+
+    needs:
+      - validate
+      - dependencies
+      - e2e
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    permissions: {}
+
+    steps:
+      - name: Evaluate test results
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          DEPENDENCIES_RESULT: ${{ needs.dependencies.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "================================"
+          echo "MEDORBITS E2E VALIDATION"
+          echo "================================"
+
+          echo "Configuration: $VALIDATE_RESULT"
+          echo "Dependencies: $DEPENDENCIES_RESULT"
+          echo "Browser tests: $E2E_RESULT"
+
+          for result in \
+            "$VALIDATE_RESULT" \
+            "$DEPENDENCIES_RESULT" \
+            "$E2E_RESULT"
+          do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::E2E validation failed."
+              exit 1
+            fi
+          done
+
+          echo "All E2E validation stages passed."

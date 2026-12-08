@@ -1,0 +1,432 @@
+
+# =============================================================================
+# MEDORBITS -- DATABASE TESTS
+# File: .github/workflows/database-tests.yml
+# Version: 3.0.1
+#
+# PURPOSE:
+#   Validate database connectivity, schema, migrations and database tests.
+#
+# DATABASE:
+#   PostgreSQL -- isolated temporary CI service
+#
+# SECURITY:
+#   - No production database credentials
+#   - No production database access
+#   - Temporary database only
+#   - Read-only repository permissions
+#   - No deployment
+#   - No publishing
+#
+# REQUIREMENTS:
+#   package.json scripts:
+#     test:db
+#
+#   Optional scripts:
+#     db:migrate
+#     db:validate
+#
+# =============================================================================
+
+name: MedOrbits Database Tests
+
+on:
+  workflow_dispatch:
+
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/database-tests.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "prisma/**"
+      - "drizzle/**"
+      - "migrations/**"
+      - "database/**"
+      - "db/**"
+      - "scripts/**"
+      - "src/database/**"
+      - "src/db/**"
+      - "app/api/**"
+      - "src/app/api/**"
+      - "tests/**"
+      - "__tests__/**"
+
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/database-tests.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "prisma/**"
+      - "drizzle/**"
+      - "migrations/**"
+      - "database/**"
+      - "db/**"
+      - "scripts/**"
+      - "src/database/**"
+      - "src/db/**"
+      - "app/api/**"
+      - "src/app/api/**"
+      - "tests/**"
+      - "__tests__/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-database-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_ENV: test
+  CI: "true"
+
+jobs:
+
+  # ===========================================================================
+  # 1. DATABASE CONFIGURATION VALIDATION
+  # ===========================================================================
+
+  validate:
+    name: Validate Database Configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    outputs:
+      test_script: ${{ steps.config.outputs.test_script }}
+      migration_script: ${{ steps.config.outputs.migration_script }}
+      validation_script: ${{ steps.config.outputs.validation_script }}
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+
+      - name: Verify package files
+        run: |
+          set -Eeuo pipefail
+
+          for file in package.json package-lock.json; do
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error file=$file::Required file is missing."
+              exit 1
+            fi
+          done
+
+      - name: Validate database scripts
+        id: config
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          function fail(message) {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          }
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const scripts = pkg.scripts || {};
+
+          if (
+            typeof scripts['test:db'] !== 'string' ||
+            !scripts['test:db'].trim()
+          ) {
+            fail('package.json must define a test:db script.');
+          }
+
+          const migrationScript =
+            typeof scripts['db:migrate'] === 'string' &&
+            scripts['db:migrate'].trim()
+              ? 'db:migrate'
+              : '';
+
+          const validationScript =
+            typeof scripts['db:validate'] === 'string' &&
+            scripts['db:validate'].trim()
+              ? 'db:validate'
+              : '';
+
+          const output = [
+            'test_script=test:db',
+            `migration_script=${migrationScript}`,
+            `validation_script=${validationScript}`
+          ];
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            output.join('\n') + '\n'
+          );
+
+          console.log('Database test script: test:db');
+          console.log(
+            `Migration script: ${migrationScript || 'Not configured'}`
+          );
+          console.log(
+            `Validation script: ${validationScript || 'Not configured'}`
+          );
+          NODE
+
+      - name: Inspect database configuration
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const all = {
+            ...pkg.dependencies,
+            ...pkg.devDependencies
+          };
+
+          const candidates = [
+            'pg',
+            'prisma',
+            '@prisma/client',
+            'drizzle-orm',
+            'typeorm',
+            'sequelize',
+            'knex'
+          ];
+
+          const found = candidates.filter(
+            name => all[name]
+          );
+
+          console.log(
+            found.length
+              ? `Database packages: ${found.join(', ')}`
+              : 'No recognized database package detected.'
+          );
+
+          console.log(
+            'PostgreSQL is the isolated CI database service.'
+          );
+          NODE
+
+      - name: Write configuration summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# MedOrbits Database Configuration"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Configuration | ${JOB_STATUS} |"
+            echo "| Database | PostgreSQL |"
+            echo "| Test script | Required |"
+            echo "| Production database | Not connected |"
+            echo "| Deployment | Disabled |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 2. POSTGRESQL DATABASE TESTS
+  # ===========================================================================
+
+  database-tests:
+    name: Execute PostgreSQL Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    needs:
+      - validate
+
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: medorbits_test
+          POSTGRES_PASSWORD: medorbits_ci_password
+          POSTGRES_DB: medorbits_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medorbits_test -d medorbits_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://medorbits_test:medorbits_ci_password@localhost:5432/medorbits_test
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: medorbits_test
+      PGPASSWORD: medorbits_ci_password
+      PGDATABASE: medorbits_test
+      NODE_ENV: test
+      CI: "true"
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: |
+          set -Eeuo pipefail
+
+          npm ci --no-audit --no-fund
+
+      - name: Verify PostgreSQL connectivity
+        run: |
+          set -Eeuo pipefail
+
+          for attempt in {1..20}; do
+            if pg_isready \
+              -h "$PGHOST" \
+              -p "$PGPORT" \
+              -U "$PGUSER" \
+              -d "$PGDATABASE"; then
+              echo "PostgreSQL is ready."
+              exit 0
+            fi
+
+            sleep 3
+          done
+
+          echo "::error::PostgreSQL did not become ready."
+          exit 1
+
+      - name: Verify database identity
+        run: |
+          set -Eeuo pipefail
+
+          psql "$DATABASE_URL" \
+            -v ON_ERROR_STOP=1 \
+            -c "SELECT current_database(), current_user, version();"
+
+      - name: Run database migrations
+        if: needs.validate.outputs.migration_script != ''
+        run: |
+          set -Eeuo pipefail
+
+          npm run "${{ needs.validate.outputs.migration_script }}"
+
+      - name: Validate database schema
+        if: needs.validate.outputs.validation_script != ''
+        run: |
+          set -Eeuo pipefail
+
+          npm run "${{ needs.validate.outputs.validation_script }}"
+
+      - name: Run database test suite
+        env:
+          TEST_SCRIPT: ${{ needs.validate.outputs.test_script }}
+        run: |
+          set -Eeuo pipefail
+
+          npm run "$TEST_SCRIPT"
+
+      - name: Verify database remains accessible
+        if: success()
+        run: |
+          set -Eeuo pipefail
+
+          psql "$DATABASE_URL" \
+            -v ON_ERROR_STOP=1 \
+            -c "SELECT 1;"
+
+      - name: Write database test summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# MedOrbits PostgreSQL Test Results"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Test execution | ${JOB_STATUS} |"
+            echo "| Database | PostgreSQL 16 |"
+            echo "| Environment | Temporary CI database |"
+            echo "| Migrations | Conditional |"
+            echo "| Schema validation | Conditional |"
+            echo "| Production database | Not connected |"
+            echo "| Deployment | Disabled |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 3. FINAL DATABASE TEST STATUS
+  # ===========================================================================
+
+  database-test-status:
+    name: Database Test Status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: always()
+
+    needs:
+      - validate
+      - database-tests
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Evaluate database test results
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          DATABASE_RESULT: ${{ needs.database-tests.result }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "Configuration: $VALIDATION_RESULT"
+          echo "Database tests: $DATABASE_RESULT"
+
+          if [[ "$VALIDATION_RESULT" != "success" ]]; then
+            echo "::error::Database configuration validation failed."
+            exit 1
+          fi
+
+          if [[ "$DATABASE_RESULT" != "success" ]]; then
+            echo "::error::Database tests failed or were skipped."
+            exit 1
+          fi
+
+          echo "All MedOrbits database tests passed."
+
+# =============================================================================
+# END OF MEDORBITS DATABASE TESTS
+# =============================================================================

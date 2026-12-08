@@ -1,0 +1,525 @@
+
+# =============================================================================
+# MEDORBITS -- PRODUCTION BUILD VALIDATION
+# File: .github/workflows/build.yml
+# Version: 3.0.1
+#
+# PURPOSE:
+#   Validate npm configuration, install locked dependencies,
+#   and execute the production build.
+#
+# VALIDATION:
+#   - Required package files
+#   - Package metadata
+#   - Lockfile structure
+#   - Build script availability
+#   - Dependency installation
+#   - Production build execution
+#
+# SECURITY:
+#   - Read-only repository permissions
+#   - No deployment
+#   - No package publishing
+#   - No registry publishing credentials
+#   - No production secrets
+#
+# RUNTIME:
+#   Node.js 22
+#
+# NOTE:
+#   npm ci executes dependency lifecycle scripts.
+#   Review and trust dependencies before merging changes.
+# =============================================================================
+
+name: MedOrbits Production Build
+
+on:
+  workflow_dispatch:
+
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/build.yml"
+      - "package.json"
+      - "package-lock.json"
+      - ".npmrc"
+      - ".nvmrc"
+      - "app/**"
+      - "src/**"
+      - "pages/**"
+      - "components/**"
+      - "lib/**"
+      - "public/**"
+      - "assets/**"
+      - "config/**"
+      - "next.config.*"
+      - "tsconfig.json"
+      - "jsconfig.json"
+      - "postcss.config.*"
+      - "tailwind.config.*"
+      - "eslint.config.*"
+
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/build.yml"
+      - "package.json"
+      - "package-lock.json"
+      - ".npmrc"
+      - ".nvmrc"
+      - "app/**"
+      - "src/**"
+      - "pages/**"
+      - "components/**"
+      - "lib/**"
+      - "public/**"
+      - "assets/**"
+      - "config/**"
+      - "next.config.*"
+      - "tsconfig.json"
+      - "jsconfig.json"
+      - "postcss.config.*"
+      - "tailwind.config.*"
+      - "eslint.config.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: "true"
+  NODE_ENV: production
+
+jobs:
+
+  # ===========================================================================
+  # 1. BUILD CONFIGURATION VALIDATION
+  # ===========================================================================
+
+  validate:
+    name: Validate Build Configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    outputs:
+      build_script: ${{ steps.package.outputs.build_script }}
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # NODE.JS SETUP
+      # -----------------------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+
+      # -----------------------------------------------------------------------
+      # REQUIRED FILES
+      # -----------------------------------------------------------------------
+
+      - name: Verify required package files
+        run: |
+          set -Eeuo pipefail
+
+          for file in package.json package-lock.json; do
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              echo "::error file=$file::Required regular file is missing."
+              exit 1
+            fi
+
+            echo "[PASS] $file"
+          done
+
+      # -----------------------------------------------------------------------
+      # PACKAGE METADATA AND BUILD SCRIPT
+      # -----------------------------------------------------------------------
+
+      - name: Validate package metadata
+        id: package
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          function fail(message) {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          }
+
+          let pkg;
+
+          try {
+            pkg = JSON.parse(
+              fs.readFileSync('package.json', 'utf8')
+            );
+          } catch (error) {
+            fail(`Invalid package.json: ${error.message}`);
+          }
+
+          if (
+            !pkg ||
+            typeof pkg !== 'object' ||
+            Array.isArray(pkg)
+          ) {
+            fail('package.json must contain a JSON object.');
+          }
+
+          for (const field of ['name', 'version']) {
+            if (
+              typeof pkg[field] !== 'string' ||
+              !pkg[field].trim()
+            ) {
+              fail(`Missing or invalid package field: ${field}`);
+            }
+          }
+
+          if (
+            !pkg.scripts ||
+            typeof pkg.scripts !== 'object' ||
+            Array.isArray(pkg.scripts)
+          ) {
+            fail('package.json must define a scripts object.');
+          }
+
+          const buildScript = pkg.scripts.build;
+
+          if (
+            typeof buildScript !== 'string' ||
+            !buildScript.trim()
+          ) {
+            fail('A non-empty npm build script is required.');
+          }
+
+          if (
+            pkg.engines?.node !== undefined &&
+            typeof pkg.engines.node !== 'string'
+          ) {
+            fail('engines.node must be a string.');
+          }
+
+          const lock = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')
+          );
+
+          if (
+            !lock ||
+            typeof lock !== 'object' ||
+            Array.isArray(lock) ||
+            ![1, 2, 3].includes(lock.lockfileVersion)
+          ) {
+            fail('Invalid or unsupported package-lock.json.');
+          }
+
+          if (lock.name && lock.name !== pkg.name) {
+            fail('package.json and package-lock.json names differ.');
+          }
+
+          if (lock.version && lock.version !== pkg.version) {
+            fail('package.json and package-lock.json versions differ.');
+          }
+
+          if (lock.lockfileVersion >= 2) {
+            const root = lock.packages?.[''];
+
+            if (!root || typeof root !== 'object') {
+              fail('Lockfile root package metadata is missing.');
+            }
+
+            if (root.name && root.name !== pkg.name) {
+              fail('Lockfile root package name mismatch.');
+            }
+
+            if (root.version && root.version !== pkg.version) {
+              fail('Lockfile root package version mismatch.');
+            }
+          }
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            'build_script=build\n'
+          );
+
+          console.log('Package metadata validation passed.');
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Node requirement: ${pkg.engines?.node || 'Not specified'}`);
+          console.log(`Build command: ${buildScript}`);
+          NODE
+
+      # -----------------------------------------------------------------------
+      # FRAMEWORK INVENTORY
+      # -----------------------------------------------------------------------
+
+      - name: Detect application framework
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const dependencies = {
+            ...pkg.dependencies,
+            ...pkg.devDependencies
+          };
+
+          const frameworks = [
+            'next',
+            'vite',
+            'react',
+            'nuxt',
+            'astro',
+            'express'
+          ];
+
+          const detected = frameworks.filter(
+            name => dependencies[name]
+          );
+
+          if (detected.length === 0) {
+            console.log(
+              'No recognized framework dependency detected.'
+            );
+          } else {
+            console.log(
+              `Detected framework dependencies: ${detected.join(', ')}`
+            );
+          }
+
+          console.log(
+            'The configured npm build script is the authoritative build command.'
+          );
+          NODE
+
+      # -----------------------------------------------------------------------
+      # VALIDATION SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Write build configuration summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          {
+            echo "# MedOrbits Build Configuration"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Configuration | ${JOB_STATUS} |"
+            echo "| Trigger | ${EVENT_NAME} |"
+            echo "| Node.js | 22 |"
+            echo "| Package metadata | Validated |"
+            echo "| Lockfile metadata | Validated |"
+            echo "| Build script | Required |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 2. INSTALL DEPENDENCIES AND BUILD APPLICATION
+  # ===========================================================================
+
+  build:
+    name: Execute Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    needs:
+      - validate
+
+    permissions:
+      contents: read
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # NODE.JS SETUP AND NPM CACHE
+      # -----------------------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # -----------------------------------------------------------------------
+      # VERIFY NPM VERSION
+      # -----------------------------------------------------------------------
+
+      - name: Verify Node.js and npm versions
+        run: |
+          set -Eeuo pipefail
+
+          node --version
+          npm --version
+
+          node -e "
+            const major = Number(process.versions.node.split('.')[0]);
+
+            if (major < 22) {
+              console.error('Node.js 22 or later is required.');
+              process.exit(1);
+            }
+          "
+
+      # -----------------------------------------------------------------------
+      # INSTALL LOCKFILE DEPENDENCIES
+      # -----------------------------------------------------------------------
+
+      - name: Install dependencies
+        run: |
+          set -Eeuo pipefail
+
+          npm ci --no-audit --no-fund
+
+      # -----------------------------------------------------------------------
+      # VERIFY BUILD SCRIPT
+      # -----------------------------------------------------------------------
+
+      - name: Verify build script
+        env:
+          BUILD_SCRIPT: ${{ needs.validate.outputs.build_script }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$BUILD_SCRIPT" != "build" ]]; then
+            echo "::error::Unexpected build script selection."
+            exit 1
+          fi
+
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          if (
+            typeof pkg.scripts?.build !== 'string' ||
+            !pkg.scripts.build.trim()
+          ) {
+            throw new Error('The npm build script is unavailable.');
+          }
+
+          console.log(`Build command: ${pkg.scripts.build}`);
+          NODE
+
+      # -----------------------------------------------------------------------
+      # EXECUTE PRODUCTION BUILD
+      # -----------------------------------------------------------------------
+
+      - name: Build MedOrbits application
+        run: |
+          set -Eeuo pipefail
+
+          echo "Starting MedOrbits production build."
+
+          npm run build
+
+          echo "Production build completed successfully."
+
+      # -----------------------------------------------------------------------
+      # BUILD RESULT SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Write production build summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          NODE_VERSION: ${{ env.NODE_VERSION }}
+        run: |
+          {
+            echo "# MedOrbits Production Build"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Build status | ${JOB_STATUS} |"
+            echo "| Node.js | ${NODE_VERSION} |"
+            echo "| Build command | npm run build |"
+            echo "| Deployment | Disabled |"
+            echo "| Publishing | Disabled |"
+            echo "| Production credentials | Not provided |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 3. FINAL BUILD STATUS
+  # ===========================================================================
+
+  build-status:
+    name: Production Build Status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: always()
+
+    needs:
+      - validate
+      - build
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Evaluate build results
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "Configuration validation: $VALIDATION_RESULT"
+          echo "Production build: $BUILD_RESULT"
+
+          if [[ "$VALIDATION_RESULT" != "success" ]]; then
+            echo "::error::Build configuration validation failed."
+            exit 1
+          fi
+
+          if [[ "$BUILD_RESULT" != "success" ]]; then
+            echo "::error::MedOrbits production build failed or was skipped."
+            exit 1
+          fi
+
+          echo "MedOrbits production build validation passed."
+
+# =============================================================================
+# END OF MEDORBITS PRODUCTION BUILD
+# =============================================================================

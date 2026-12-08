@@ -1,0 +1,536 @@
+
+# ============================================================
+# MEDORBITS -- WORKFLOW HEALTH
+# File: .github/workflows/workflow-health.yml
+#
+# Purpose:
+#   Validate GitHub Actions workflow configuration and
+#   identify common workflow reliability and security issues.
+#
+# Checks:
+#   - Workflow YAML syntax
+#   - Duplicate YAML keys
+#   - Workflow structure
+#   - Trigger configuration
+#   - Job and step structure
+#   - Action reference integrity
+#   - Explicit permissions
+#   - Dangerous write permissions
+#   - Floating third-party action references
+#
+# Security:
+#   - Read-only permissions
+#   - No repository modifications
+#   - No deployment
+#   - No publishing
+#   - No automatic workflow repair
+# ============================================================
+
+name: Workflow Health
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - ".github/workflows/**"
+      - ".github/actions/**"
+
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - ".github/workflows/**"
+      - ".github/actions/**"
+
+  schedule:
+    - cron: "45 3 * * 1"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-health-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-validation:
+    name: Validate GitHub Actions Workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # --------------------------------------------------------
+      # Checkout
+      # --------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # --------------------------------------------------------
+      # Python runtime
+      # --------------------------------------------------------
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install YAML parser
+        run: |
+          python -m pip install \
+            --disable-pip-version-check \
+            PyYAML
+
+      # --------------------------------------------------------
+      # Workflow discovery and structural validation
+      # --------------------------------------------------------
+
+      - name: Validate workflow files
+        id: validate
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          import yaml
+
+          workflow_dir = Path(".github/workflows")
+
+          if not workflow_dir.is_dir():
+              print("::error::.github/workflows directory is missing.")
+              sys.exit(1)
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", ".github/workflows"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          files = [
+              path for path in files
+              if path.suffix.lower() in {".yml", ".yaml"}
+          ]
+
+          if not files:
+              print("::error::No tracked workflow files were found.")
+              sys.exit(1)
+
+          errors = []
+          warnings = []
+          workflow_count = 0
+          job_count = 0
+          step_count = 0
+          action_count = 0
+
+          class UniqueKeyLoader(yaml.SafeLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+
+                  if key in mapping:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          f"duplicate key {key!r}",
+                          key_node.start_mark,
+                      )
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep,
+                  )
+
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping,
+          )
+
+          def error(path, message):
+              errors.append(f"{path}: {message}")
+
+          def warning(path, message):
+              warnings.append(f"{path}: {message}")
+
+          def valid_action_reference(value):
+              if not isinstance(value, str):
+                  return False
+
+              # Local actions must use a relative path.
+              if value.startswith("./"):
+                  return True
+
+              # Docker actions can use docker:// references.
+              if value.startswith("docker://"):
+                  return bool(value.removeprefix("docker://").strip())
+
+              # Remote actions must use owner/repository@ref.
+              return bool(
+                  re.fullmatch(
+                      r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[^\s]+",
+                      value,
+                  )
+              )
+
+          for path in sorted(files):
+              try:
+                  with path.open("r", encoding="utf-8") as file:
+                      data = yaml.load(file, Loader=UniqueKeyLoader)
+              except Exception as exc:
+                  error(path, f"Invalid YAML: {exc}")
+                  continue
+
+              if not isinstance(data, dict):
+                  error(path, "Workflow root must be a YAML mapping.")
+                  continue
+
+              workflow_count += 1
+
+              if not data.get("name"):
+                  warning(path, "Workflow has no name.")
+
+              # PyYAML's YAML 1.1 resolver treats the key 'on'
+              # as a boolean in some contexts.
+              triggers = data.get("on", data.get(True))
+
+              if not isinstance(triggers, (dict, list, str)):
+                  error(path, "Missing or invalid workflow trigger 'on'.")
+
+              jobs = data.get("jobs")
+
+              if not isinstance(jobs, dict) or not jobs:
+                  error(path, "Workflow must define at least one job.")
+                  continue
+
+              for job_id, job in jobs.items():
+                  job_count += 1
+
+                  if not isinstance(job, dict):
+                      error(path, f"Job '{job_id}' must be a mapping.")
+                      continue
+
+                  if not job.get("runs-on") and not job.get("uses"):
+                      error(
+                          path,
+                          f"Job '{job_id}' must define runs-on or reusable uses.",
+                      )
+
+                  permissions = job.get("permissions")
+
+                  if permissions is None:
+                      warning(
+                          path,
+                          f"Job '{job_id}' inherits workflow-level permissions.",
+                      )
+                  elif not isinstance(permissions, (dict, str)):
+                      error(
+                          path,
+                          f"Job '{job_id}' has invalid permissions.",
+                      )
+
+                  steps = job.get("steps", [])
+
+                  if "uses" in job:
+                      if not valid_action_reference(job["uses"]):
+                          error(
+                              path,
+                              f"Job '{job_id}' has an invalid reusable workflow reference.",
+                          )
+                      continue
+
+                  if not isinstance(steps, list):
+                      error(path, f"Job '{job_id}' steps must be a list.")
+                      continue
+
+                  for index, step in enumerate(steps, start=1):
+                      step_count += 1
+
+                      if not isinstance(step, dict):
+                          error(
+                              path,
+                              f"Job '{job_id}' step {index} must be a mapping.",
+                          )
+                          continue
+
+                      if "uses" in step:
+                          action_count += 1
+                          action = step["uses"]
+
+                          if not valid_action_reference(action):
+                              error(
+                                  path,
+                                  f"Job '{job_id}' step {index} has invalid action reference.",
+                              )
+                              continue
+
+                          if not action.startswith(("./", "docker://")):
+                              ref = action.rsplit("@", 1)[-1]
+
+                              if not re.fullmatch(r"[0-9a-fA-F]{40}", ref):
+                                  warning(
+                                      path,
+                                      f"Job '{job_id}' step {index} uses a non-SHA-pinned action: {action.split('@')[0]}",
+                                  )
+
+                      elif "run" not in step:
+                          error(
+                              path,
+                              f"Job '{job_id}' step {index} must define uses or run.",
+                          )
+
+              workflow_permissions = data.get("permissions")
+
+              if workflow_permissions is None:
+                  warning(
+                      path,
+                      "Workflow does not declare explicit top-level permissions.",
+                  )
+
+              if isinstance(workflow_permissions, dict):
+                  for permission, level in workflow_permissions.items():
+                      if (
+                          permission != "metadata"
+                          and level == "write"
+                      ):
+                          warning(
+                              path,
+                              f"Workflow grants top-level write permission: {permission}.",
+                          )
+
+          for item in errors:
+              print(f"::error::{item}")
+
+          for item in warnings:
+              print(f"::warning::{item}")
+
+          print("")
+          print(f"Workflow files: {workflow_count}")
+          print(f"Jobs inspected: {job_count}")
+          print(f"Steps inspected: {step_count}")
+          print(f"Action references inspected: {action_count}")
+          print(f"Errors: {len(errors)}")
+          print(f"Warnings: {len(warnings)}")
+
+          if errors:
+              sys.exit(1)
+
+          print("Workflow structural validation passed.")
+          PY
+
+      # --------------------------------------------------------
+      # Check local action references
+      # --------------------------------------------------------
+
+      - name: Validate local action references
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          import yaml
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", ".github/workflows"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          class Loader(yaml.SafeLoader):
+              pass
+
+          # Preserve GitHub's literal "on" key.
+          for key in list(Loader.yaml_implicit_resolvers):
+              Loader.yaml_implicit_resolvers[key] = [
+                  (tag, regexp)
+                  for tag, regexp in Loader.yaml_implicit_resolvers[key]
+                  if tag != "tag:yaml.org,2002:bool"
+              ]
+
+          for path in files:
+              if path.suffix.lower() not in {".yml", ".yaml"}:
+                  continue
+
+              try:
+                  data = yaml.load(
+                      path.read_text(encoding="utf-8"),
+                      Loader=Loader,
+                  )
+              except Exception:
+                  continue
+
+              if not isinstance(data, dict):
+                  continue
+
+              for job_id, job in (data.get("jobs") or {}).items():
+                  if not isinstance(job, dict):
+                      continue
+
+                  steps = job.get("steps", [])
+
+                  if not isinstance(steps, list):
+                      continue
+
+                  for index, step in enumerate(steps, start=1):
+                      if not isinstance(step, dict):
+                          continue
+
+                      action = step.get("uses")
+
+                      if not isinstance(action, str):
+                          continue
+
+                      if not action.startswith("./"):
+                          continue
+
+                      local_path = (Path(".") / action).resolve()
+
+                      try:
+                          local_path.relative_to(Path(".").resolve())
+                      except ValueError:
+                          errors.append(
+                              f"{path}: job {job_id}, step {index}: "
+                              "local action escapes repository root."
+                          )
+                          continue
+
+                      if not local_path.exists():
+                          errors.append(
+                              f"{path}: job {job_id}, step {index}: "
+                              f"local action path does not exist: {action}"
+                          )
+                          continue
+
+                      if local_path.is_dir() and not (
+                          (local_path / "action.yml").is_file()
+                          or (local_path / "action.yaml").is_file()
+                      ):
+                          errors.append(
+                              f"{path}: local action directory lacks action.yml or action.yaml: {action}"
+                          )
+
+          if errors:
+              for item in errors:
+                  print(f"::error::{item}")
+              sys.exit(1)
+
+          print("Local action reference validation passed.")
+          PY
+
+      # --------------------------------------------------------
+      # Check workflow file whitespace
+      # --------------------------------------------------------
+
+      - name: Validate workflow whitespace
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", ".github/workflows"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          for path in files:
+              if path.suffix.lower() not in {".yml", ".yaml"}:
+                  continue
+
+              try:
+                  lines = path.read_text(encoding="utf-8").splitlines()
+              except Exception as exc:
+                  errors.append(f"{path}: cannot read file: {exc}")
+                  continue
+
+              for number, line in enumerate(lines, start=1):
+                  if line.rstrip(" \t") != line:
+                      errors.append(
+                          f"{path}:{number}: trailing whitespace."
+                      )
+
+          if errors:
+              for item in errors:
+                  print(f"::error::{item}")
+              sys.exit(1)
+
+          print("Workflow whitespace validation passed.")
+          PY
+
+      # --------------------------------------------------------
+      # Summary
+      # --------------------------------------------------------
+
+      - name: Generate workflow health report
+        if: always()
+        shell: bash
+        env:
+          VALIDATION_OUTCOME: ${{ steps.validate.outcome }}
+        run: |
+          {
+            echo "# MedOrbits Workflow Health"
+            echo ""
+            echo "- **Date:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- **Branch/ref:** $GITHUB_REF"
+            echo "- **Commit:** $GITHUB_SHA"
+            echo "- **Validation:** $VALIDATION_OUTCOME"
+            echo ""
+            echo "## Validation areas"
+            echo ""
+            echo "- Workflow YAML syntax and duplicate keys"
+            echo "- Workflow triggers and job structure"
+            echo "- Step and action references"
+            echo "- Explicit permission configuration"
+            echo "- Third-party action SHA pinning warnings"
+            echo "- Local action path integrity"
+            echo "- Workflow whitespace"
+            echo ""
+            echo "This workflow performs validation only. It does not modify workflows."
+          } >> "$GITHUB_STEP_SUMMARY"

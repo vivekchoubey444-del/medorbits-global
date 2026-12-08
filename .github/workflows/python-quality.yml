@@ -1,0 +1,617 @@
+
+# ============================================================
+# MEDORBITS -- PYTHON QUALITY VALIDATION
+# File: .github/workflows/python-quality.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Enforce Python code quality, typing, testing and security.
+#
+# Validation:
+#   - Python syntax compilation
+#   - Ruff linting
+#   - Ruff formatting
+#   - MyPy static type checking
+#   - Pyright type checking
+#   - Bandit security scanning
+#   - Pytest unit tests
+#   - Coverage reporting
+#   - Dependency validation
+#
+# Compatibility:
+#   - Python 3.12
+#   - Python 3.13
+#
+# Security:
+#   - Least-privilege permissions
+#   - No repository secrets
+#   - No automatic source modifications
+#   - No publishing
+#   - No deployment
+#
+# Requirements:
+#   - pyproject.toml recommended
+#   - requirements.txt or pyproject.toml
+#   - pytest configuration (optional)
+# ============================================================
+
+name: "MedOrbits -- Python Quality"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "**/*.py"
+      - "**/*.pyi"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - "ruff.toml"
+      - ".ruff.toml"
+      - "mypy.ini"
+      - ".mypy.ini"
+      - "pytest.ini"
+      - "setup.cfg"
+      - "tox.ini"
+      - ".github/workflows/python-quality.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "**/*.py"
+      - "**/*.pyi"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - "ruff.toml"
+      - ".ruff.toml"
+      - "mypy.ini"
+      - ".mypy.ini"
+      - "pytest.ini"
+      - "setup.cfg"
+      - "tox.ini"
+      - ".github/workflows/python-quality.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_NO_INPUT: "1"
+  PYTHONPATH: "."
+
+jobs:
+
+  # ----------------------------------------------------------
+  # JOB 1: Validate Python project configuration
+  # ----------------------------------------------------------
+  validate:
+    name: "Validate Python Configuration"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    outputs:
+      has_python: ${{ steps.detect.outputs.has_python }}
+      has_tests: ${{ steps.detect.outputs.has_tests }}
+      has_requirements: ${{ steps.detect.outputs.has_requirements }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Python project metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python --version
+
+          if [[ -f pyproject.toml ]]; then
+            python -m pip install --quiet tomli
+
+            python <<'PY'
+          import sys
+          from pathlib import Path
+
+          try:
+              import tomllib
+          except ImportError:
+              import tomli as tomllib
+
+          with Path("pyproject.toml").open("rb") as file:
+              config = tomllib.load(file)
+
+          project = config.get("project", {})
+
+          print("Python project configuration validated.")
+          print("Project name:", project.get("name", "Not defined"))
+          print("Project version:", project.get("version", "Not defined"))
+          PY
+          fi
+
+      - name: Detect Python project files
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import os
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "node_modules",
+              ".next",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          python_files = [
+              path
+              for path in Path(".").rglob("*.py")
+              if not any(
+                  part in excluded
+                  for part in path.parts
+              )
+              and path.is_file()
+              and not path.is_symlink()
+          ]
+
+          test_files = [
+              path
+              for path in python_files
+              if path.name.startswith("test_")
+              or path.name.endswith("_test.py")
+              or "tests" in path.parts
+          ]
+
+          requirements = (
+              Path("requirements.txt").exists()
+              or Path("pyproject.toml").exists()
+          )
+
+          values = {
+              "has_python": bool(python_files),
+              "has_tests": bool(test_files),
+              "has_requirements": requirements,
+          }
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              for key, value in values.items():
+                  output.write(f"{key}={str(value).lower()}\n")
+
+          print(f"Python files: {len(python_files)}")
+          print(f"Test files: {len(test_files)}")
+          PY
+
+  # ----------------------------------------------------------
+  # JOB 2: Python syntax validation
+  # ----------------------------------------------------------
+  syntax:
+    name: "Python Syntax Validation"
+
+    needs: validate
+
+    if: needs.validate.outputs.has_python == 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile Python source files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import ast
+          import sys
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "node_modules",
+              ".next",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          files = [
+              path
+              for path in Path(".").rglob("*.py")
+              if not any(part in excluded for part in path.parts)
+              and path.is_file()
+              and not path.is_symlink()
+          ]
+
+          errors = []
+
+          for path in sorted(files):
+              try:
+                  source = path.read_text(encoding="utf-8")
+                  ast.parse(source, filename=str(path))
+                  print(f"PASS: {path}")
+              except (SyntaxError, UnicodeDecodeError, OSError) as error:
+                  errors.append(f"{path}: {error}")
+
+          print(f"Files checked: {len(files)}")
+
+          if errors:
+              for error in errors:
+                  print(f"ERROR: {error}", file=sys.stderr)
+              sys.exit(1)
+
+          print("Python syntax validation passed.")
+          PY
+
+  # ----------------------------------------------------------
+  # JOB 3: Python compatibility matrix
+  # ----------------------------------------------------------
+  compatibility:
+    name: "Python ${{ matrix.python-version }}"
+
+    needs: validate
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - "3.12"
+          - "3.13"
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Validate Python runtime
+        run: |
+          python --version
+          python -m pip --version
+
+      - name: Install project dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+          elif [[ -f pyproject.toml ]]; then
+            python -m pip install .
+          else
+            echo "No dependency manifest found."
+          fi
+
+  # ----------------------------------------------------------
+  # JOB 4: Ruff lint and formatting
+  # ----------------------------------------------------------
+  ruff:
+    name: "Ruff Quality Analysis"
+
+    needs: validate
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ruff
+        run: python -m pip install ruff
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Ruff formatting validation
+        run: ruff format --check .
+
+  # ----------------------------------------------------------
+  # JOB 5: MyPy static type checking
+  # ----------------------------------------------------------
+  mypy:
+    name: "MyPy Type Checking"
+
+    needs: validate
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install MyPy
+        run: python -m pip install mypy
+
+      - name: Install project dependencies
+        run: |
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+          fi
+
+      - name: Run MyPy
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -d src ]]; then
+            mypy src
+          elif [[ -d app ]]; then
+            mypy app
+          else
+            mypy .
+          fi
+
+  # ----------------------------------------------------------
+  # JOB 6: Pyright static type checking
+  # ----------------------------------------------------------
+  pyright:
+    name: "Pyright Type Checking"
+
+    needs: validate
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Pyright
+        run: npm install --global pyright
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Pyright
+        run: pyright .
+
+  # ----------------------------------------------------------
+  # JOB 7: Bandit security scanning
+  # ----------------------------------------------------------
+  security:
+    name: "Python Security Analysis"
+
+    needs: validate
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: python -m pip install bandit
+
+      - name: Scan Python source
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -d app ]]; then
+            bandit -r app -ll
+          elif [[ -d src ]]; then
+            bandit -r src -ll
+          else
+            bandit -r . \
+              --exclude ./.git,./.venv,./venv,./node_modules \
+              -ll
+          fi
+
+  # ----------------------------------------------------------
+  # JOB 8: Pytest and coverage
+  # ----------------------------------------------------------
+  tests:
+    name: "Python Tests and Coverage"
+
+    needs: validate
+
+    if: needs.validate.outputs.has_tests == 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m pip install pytest pytest-cov
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+          elif [[ -f pyproject.toml ]]; then
+            python -m pip install -e .
+          fi
+
+      - name: Execute tests
+        run: |
+          python -m pytest \
+            --cov \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --junitxml=junit.xml
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-python-test-reports
+          path: |
+            coverage.xml
+            junit.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ----------------------------------------------------------
+  # JOB 9: Final Python quality gate
+  # ----------------------------------------------------------
+  quality-summary:
+    name: "Python Quality Gate"
+
+    needs:
+      - validate
+      - syntax
+      - compatibility
+      - ruff
+      - mypy
+      - pyright
+      - security
+      - tests
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    permissions: {}
+
+    steps:
+      - name: Evaluate Python quality results
+        env:
+          VALIDATE: ${{ needs.validate.result }}
+          SYNTAX: ${{ needs.syntax.result }}
+          COMPATIBILITY: ${{ needs.compatibility.result }}
+          RUFF: ${{ needs.ruff.result }}
+          MYPY: ${{ needs.mypy.result }}
+          PYRIGHT: ${{ needs.pyright.result }}
+          SECURITY: ${{ needs.security.result }}
+          TESTS: ${{ needs.tests.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "=================================="
+          echo "MEDORBITS PYTHON QUALITY REPORT"
+          echo "=================================="
+
+          echo "Configuration: $VALIDATE"
+          echo "Syntax: $SYNTAX"
+          echo "Compatibility: $COMPATIBILITY"
+          echo "Ruff: $RUFF"
+          echo "MyPy: $MYPY"
+          echo "Pyright: $PYRIGHT"
+          echo "Security: $SECURITY"
+          echo "Tests: $TESTS"
+
+          for result in \
+            "$VALIDATE" \
+            "$SYNTAX" \
+            "$COMPATIBILITY" \
+            "$RUFF" \
+            "$MYPY" \
+            "$PYRIGHT" \
+            "$SECURITY" \
+            "$TESTS"
+          do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              echo "::error::Python quality validation failed."
+              exit 1
+            fi
+          done
+
+          echo "All applicable Python quality checks passed."

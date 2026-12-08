@@ -1,0 +1,453 @@
+
+# ============================================================
+# MEDORBITS -- JAVASCRIPT QUALITY VALIDATION
+# File: .github/workflows/javascript-quality.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   Enforce JavaScript and TypeScript code quality standards.
+#
+# Validation:
+#   - Node.js compatibility
+#   - JavaScript syntax checks
+#   - ESLint static analysis
+#   - Prettier formatting verification
+#   - TypeScript type checking
+#   - Package metadata validation
+#   - Dependency lockfile consistency
+#
+# Security:
+#   - Read-only repository permissions
+#   - No secrets
+#   - No automatic fixes
+#   - No publishing
+#   - No deployment
+#   - No repository modifications
+#
+# Requirements:
+#   - package.json
+#   - package-lock.json
+#   - ESLint configuration
+#   - Prettier configuration (recommended)
+#   - TypeScript configuration (if TypeScript is used)
+# ============================================================
+
+name: "MedOrbits -- JavaScript Quality"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "package.json"
+      - "package-lock.json"
+      - "eslint.config.*"
+      - ".eslintrc*"
+      - ".prettierrc*"
+      - "prettier.config.*"
+      - "tsconfig*.json"
+      - ".github/workflows/javascript-quality.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "package.json"
+      - "package-lock.json"
+      - "eslint.config.*"
+      - ".eslintrc*"
+      - ".prettierrc*"
+      - "prettier.config.*"
+      - "tsconfig*.json"
+      - ".github/workflows/javascript-quality.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: javascript-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  NODE_ENV: test
+
+jobs:
+
+  # ----------------------------------------------------------
+  # JOB 1: Validate project configuration
+  # ----------------------------------------------------------
+  validate:
+    name: "Validate JavaScript Configuration"
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    outputs:
+      has_typescript: ${{ steps.detect.outputs.has_typescript }}
+      has_eslint: ${{ steps.detect.outputs.has_eslint }}
+      has_prettier: ${{ steps.detect.outputs.has_prettier }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Validate package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -s package.json
+          test -s package-lock.json
+
+          npm pkg get name version scripts engines
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error("Package name or version is missing.");
+          }
+
+          if (pkg.engines?.node) {
+            console.log(`Node requirement: ${pkg.engines.node}`);
+          }
+
+          console.log("Package metadata validated.");
+          NODE
+
+      - name: Detect quality tools
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const deps = {
+            ...pkg.dependencies,
+            ...pkg.devDependencies
+          };
+
+          const hasTypeScript =
+            Boolean(deps.typescript) ||
+            fs.existsSync("tsconfig.json");
+
+          const hasESLint =
+            Boolean(deps.eslint) ||
+            fs.existsSync("eslint.config.js") ||
+            fs.existsSync("eslint.config.mjs") ||
+            fs.existsSync("eslint.config.cjs") ||
+            fs.existsSync("eslint.config.ts");
+
+          const hasPrettier =
+            Boolean(deps.prettier) ||
+            fs.existsSync(".prettierrc") ||
+            fs.existsSync(".prettierrc.json") ||
+            fs.existsSync("prettier.config.js") ||
+            fs.existsSync("prettier.config.mjs");
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            [
+              `has_typescript=${hasTypeScript}`,
+              `has_eslint=${hasESLint}`,
+              `has_prettier=${hasPrettier}`
+            ].join("\n") + "\n"
+          );
+
+          console.log({hasTypeScript, hasESLint, hasPrettier});
+          NODE
+
+  # ----------------------------------------------------------
+  # JOB 2: Install dependencies
+  # ----------------------------------------------------------
+  dependencies:
+    name: "Dependency Validation"
+
+    needs: validate
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Validate lockfile consistency
+        run: npm ci
+
+      - name: Verify dependency tree
+        run: npm ls --depth=0
+
+  # ----------------------------------------------------------
+  # JOB 3: JavaScript syntax validation
+  # ----------------------------------------------------------
+  syntax:
+    name: "JavaScript Syntax Validation"
+
+    needs: dependencies
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -d '' files < <(
+            find . \
+              -type d \( \
+                -name node_modules \
+                -o -name .git \
+                -o -name .next \
+                -o -name dist \
+                -o -name build \
+                -o -name coverage \
+              \) -prune -o \
+              -type f \( \
+                -name '*.js' \
+                -o -name '*.mjs' \
+                -o -name '*.cjs' \
+              \) -print0
+          )
+
+          if (( ${#files[@]} == 0 )); then
+            echo "No JavaScript files found."
+            exit 0
+          fi
+
+          for file in "${files[@]}"; do
+            echo "Checking: $file"
+            node --check "$file"
+          done
+
+          echo "JavaScript syntax validation passed."
+
+  # ----------------------------------------------------------
+  # JOB 4: ESLint
+  # ----------------------------------------------------------
+  eslint:
+    name: "ESLint Static Analysis"
+
+    needs:
+      - validate
+      - dependencies
+
+    if: needs.validate.outputs.has_eslint == 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npx --no-install eslint .
+
+  # ----------------------------------------------------------
+  # JOB 5: Prettier formatting
+  # ----------------------------------------------------------
+  prettier:
+    name: "Prettier Formatting Validation"
+
+    needs:
+      - validate
+      - dependencies
+
+    if: needs.validate.outputs.has_prettier == 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: |
+          npx --no-install prettier \
+            --check \
+            "**/*.{js,jsx,mjs,cjs,ts,tsx,json,css,scss,md,yml,yaml}" \
+            --ignore-unknown
+
+  # ----------------------------------------------------------
+  # JOB 6: TypeScript validation
+  # ----------------------------------------------------------
+  typescript:
+    name: "TypeScript Type Checking"
+
+    needs:
+      - validate
+      - dependencies
+
+    if: needs.validate.outputs.has_typescript == 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript compiler
+        run: npx --no-install tsc --noEmit
+
+  # ----------------------------------------------------------
+  # JOB 7: Final quality gate
+  # ----------------------------------------------------------
+  quality-summary:
+    name: "JavaScript Quality Gate"
+
+    needs:
+      - validate
+      - dependencies
+      - syntax
+      - eslint
+      - prettier
+      - typescript
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    permissions: {}
+
+    steps:
+      - name: Evaluate quality results
+        env:
+          VALIDATE: ${{ needs.validate.result }}
+          DEPENDENCIES: ${{ needs.dependencies.result }}
+          SYNTAX: ${{ needs.syntax.result }}
+          ESLINT: ${{ needs.eslint.result }}
+          PRETTIER: ${{ needs.prettier.result }}
+          TYPESCRIPT: ${{ needs.typescript.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "===================================="
+          echo "MEDORBITS JAVASCRIPT QUALITY REPORT"
+          echo "===================================="
+
+          echo "Configuration: $VALIDATE"
+          echo "Dependencies: $DEPENDENCIES"
+          echo "JavaScript syntax: $SYNTAX"
+          echo "ESLint: $ESLINT"
+          echo "Prettier: $PRETTIER"
+          echo "TypeScript: $TYPESCRIPT"
+
+          for result in \
+            "$VALIDATE" \
+            "$DEPENDENCIES" \
+            "$SYNTAX" \
+            "$ESLINT" \
+            "$PRETTIER" \
+            "$TYPESCRIPT"
+          do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              echo "::error::JavaScript quality validation failed."
+              exit 1
+            fi
+          done
+
+          echo "All applicable JavaScript quality checks passed."

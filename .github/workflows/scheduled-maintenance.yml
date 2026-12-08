@@ -1,0 +1,492 @@
+
+# ============================================================
+# MEDORBITS -- SCHEDULED MAINTENANCE
+# File: .github/workflows/scheduled-maintenance.yml
+#
+# Purpose:
+#   Run periodic repository maintenance and health checks.
+#
+# Schedule:
+#   Daily at 02:30 UTC
+#   Also supports manual execution.
+#
+# Safety:
+#   - Read-only repository permissions
+#   - No automatic dependency updates
+#   - No commits or pushes
+#   - No publishing
+#   - No deployment
+#   - No automatic repair
+#
+# Runtime:
+#   Node.js 22
+#   Python 3.12
+# ============================================================
+
+name: Scheduled Maintenance
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+
+  workflow_dispatch:
+    inputs:
+      maintenance_scope:
+        description: "Select maintenance checks to execute"
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - dependencies
+          - repository
+          - security
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-maintenance-${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    name: Repository Maintenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      MAINTENANCE_SCOPE: ${{ github.event.inputs.maintenance_scope || 'all' }}
+
+    steps:
+      # --------------------------------------------------------
+      # Checkout
+      # --------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # --------------------------------------------------------
+      # Runtime setup
+      # --------------------------------------------------------
+
+      - name: Set up Node.js
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'dependencies'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Python
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'repository'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # --------------------------------------------------------
+      # Repository health
+      # --------------------------------------------------------
+
+      - name: Check repository integrity
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'repository'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          git rev-parse --is-inside-work-tree
+          git rev-parse --show-toplevel
+          git log -1 --format='Commit: %H%nAuthor: %an%nDate: %cI'
+
+          echo "Repository integrity check passed."
+
+      - name: Check required project files
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'repository'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          required_files=(
+            package.json
+            package-lock.json
+            .gitignore
+            .github/workflows
+          )
+
+          for path in "${required_files[@]}"; do
+            if [[ ! -e "$path" ]]; then
+              echo "::error file=$path::Required project path is missing."
+              exit 1
+            fi
+          done
+
+          echo "Required project paths are present."
+
+      # --------------------------------------------------------
+      # Node.js dependency maintenance
+      # --------------------------------------------------------
+
+      - name: Validate package metadata
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'dependencies'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+
+          const errors = [];
+
+          if (!pkg.name) {
+            errors.push("Missing package name.");
+          }
+
+          if (!pkg.version) {
+            errors.push("Missing package version.");
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            errors.push("Unsupported package-lock version.");
+          }
+
+          if (pkg.name && lock.name && pkg.name !== lock.name) {
+            errors.push("Package name mismatch.");
+          }
+
+          if (pkg.version && lock.version && pkg.version !== lock.version) {
+            errors.push("Package version mismatch.");
+          }
+
+          if (errors.length) {
+            for (const error of errors) {
+              console.error(`::error::${error}`);
+            }
+            process.exit(1);
+          }
+
+          console.log("Package metadata validation passed.");
+          NODE
+
+      - name: Install locked dependencies
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'dependencies'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check installed dependency tree
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'dependencies'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          npm ls --all
+
+          echo "Dependency tree validation passed."
+
+      - name: Check outdated dependency report
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'dependencies'
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          echo "Checking for outdated dependencies..."
+
+          npm outdated --long || {
+            echo "Some dependencies may have newer versions."
+            echo "This is informational; no packages will be updated."
+          }
+
+      # --------------------------------------------------------
+      # Security maintenance
+      # --------------------------------------------------------
+
+      - name: Audit npm dependencies
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'security'
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          echo "Running npm dependency security audit..."
+
+          npm audit --omit=dev --audit-level=high || {
+            echo "::warning::Production dependency audit reported findings."
+          }
+
+      - name: Check for accidentally tracked secret files
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'security'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import PurePosixPath
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          paths = [
+              item.decode("utf-8", errors="surrogateescape")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          allowed_env_examples = {
+              ".env.example",
+              ".env.sample",
+              ".env.template",
+              ".env.test.example",
+          }
+
+          prohibited = []
+
+          for raw_path in paths:
+              name = PurePosixPath(raw_path).name.lower()
+
+              if name in allowed_env_examples:
+                  continue
+
+              if name == ".env" or name.startswith(".env."):
+                  prohibited.append(raw_path)
+              elif name.endswith((".pem", ".key", ".p12", ".pfx")):
+                  prohibited.append(raw_path)
+              elif name in {
+                  "id_rsa",
+                  "id_ed25519",
+                  "id_ecdsa",
+                  "credentials.json",
+                  "service-account.json",
+              }:
+                  prohibited.append(raw_path)
+
+          if prohibited:
+              for path in sorted(set(prohibited)):
+                  print(
+                      "::error::Potential secret-bearing file is tracked: "
+                      + path
+                  )
+              sys.exit(1)
+
+          print("Secret filename hygiene check passed.")
+          PY
+
+      # --------------------------------------------------------
+      # Python maintenance
+      # --------------------------------------------------------
+
+      - name: Validate Python source syntax
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'repository'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import ast
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "*.py"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          for path in files:
+              try:
+                  ast.parse(
+                      path.read_text(encoding="utf-8"),
+                      filename=str(path),
+                  )
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} Python files.")
+          PY
+
+      # --------------------------------------------------------
+      # JSON configuration maintenance
+      # --------------------------------------------------------
+
+      - name: Validate JSON configuration
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'repository'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "*.json"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          def reject_duplicates(pairs):
+              output = {}
+              for key, value in pairs:
+                  if key in output:
+                      raise ValueError(f"Duplicate key: {key}")
+                  output[key] = value
+              return output
+
+          for path in files:
+              try:
+                  with path.open("r", encoding="utf-8") as file:
+                      json.load(
+                          file,
+                          object_pairs_hook=reject_duplicates,
+                      )
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} JSON files.")
+          PY
+
+      # --------------------------------------------------------
+      # Workflow configuration maintenance
+      # --------------------------------------------------------
+
+      - name: Validate GitHub Actions YAML
+        if: env.MAINTENANCE_SCOPE == 'all' || env.MAINTENANCE_SCOPE == 'repository'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install --disable-pip-version-check PyYAML
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          import yaml
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "*.yml", "*.yaml"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+
+          class UniqueKeyLoader(yaml.SafeLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+
+                  if key in mapping:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          f"duplicate key {key!r}",
+                          key_node.start_mark,
+                      )
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep,
+                  )
+
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping,
+          )
+
+          for path in files:
+              try:
+                  with path.open("r", encoding="utf-8") as file:
+                      yaml.load(file, Loader=UniqueKeyLoader)
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} YAML files.")
+          PY
+
+      # --------------------------------------------------------
+      # Maintenance summary
+      # --------------------------------------------------------
+
+      - name: Generate maintenance report
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "# MedOrbits Scheduled Maintenance"
+            echo ""
+            echo "- **Date:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- **Branch/ref:** $GITHUB_REF"
+            echo "- **Commit:** $GITHUB_SHA"
+            echo "- **Scope:** $MAINTENANCE_SCOPE"
+            echo ""
+            echo "## Executed maintenance areas"
+            echo ""
+            echo "- Repository integrity and required files"
+            echo "- Package metadata and dependency tree"
+            echo "- Outdated dependency report"
+            echo "- npm production dependency audit"
+            echo "- Secret-bearing filename checks"
+            echo "- Python source syntax"
+            echo "- JSON configuration syntax"
+            echo "- GitHub Actions YAML syntax"
+            echo ""
+            echo "## Execution policy"
+            echo ""
+            echo "This workflow does not modify repository files, update packages, commit, publish, or deploy."
+          } >> "$GITHUB_STEP_SUMMARY"
