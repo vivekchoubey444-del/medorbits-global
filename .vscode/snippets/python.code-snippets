@@ -1,0 +1,616 @@
+{
+  "MedOrbits Python Module Header": {
+    "prefix": "mo-py-header",
+    "body": [
+      "\"\"\"${1:Module description}.",
+      "",
+      "MedOrbits maintenance and automation module.",
+      "File: ${TM_FILENAME}",
+      "Version: ${2:1.0.0}",
+      "\"\"\"",
+      "",
+      "from __future__ import annotations",
+      "",
+      "import logging",
+      "",
+      "logger = logging.getLogger(__name__)",
+      ""
+    ],
+    "description": "Standard MedOrbits Python module header"
+  },
+  "MedOrbits Python Module": {
+    "prefix": "mo-py-module",
+    "body": [
+      "\"\"\"${1:Module description}.\"\"\"",
+      "",
+      "from __future__ import annotations",
+      "",
+      "import logging",
+      "from pathlib import Path",
+      "",
+      "logger = logging.getLogger(__name__)",
+      "ROOT = Path(__file__).resolve().parents[${2:1}]",
+      "",
+      "",
+      "def ${3:main}() -> int:",
+      "    \"\"\"${4:Describe the main operation}.\"\"\"",
+      "    logger.info(\"Starting ${5:operation}\")",
+      "    ${6:return 0}",
+      "",
+      "",
+      "if __name__ == \"__main__\":",
+      "    raise SystemExit(${3:main}())",
+      ""
+    ],
+    "description": "Complete Python maintenance module starter"
+  },
+  "MedOrbits Main Function": {
+    "prefix": "mo-py-main",
+    "body": [
+      "def main() -> int:",
+      "    \"\"\"${1:Run the main operation}.\"\"\"",
+      "    ${2:logger.info(\"Operation started\")}",
+      "    return 0",
+      "",
+      "",
+      "if __name__ == \"__main__\":",
+      "    raise SystemExit(main())",
+      ""
+    ],
+    "description": "Python main entry point"
+  },
+  "MedOrbits Typed Function": {
+    "prefix": "mo-py-function",
+    "body": [
+      "def ${1:function_name}(${2:value: str}) -> ${3:None}:",
+      "    \"\"\"${4:Describe the function}.\"\"\"",
+      "    ${5:pass}",
+      ""
+    ],
+    "description": "Typed Python function"
+  },
+  "MedOrbits Async Function": {
+    "prefix": "mo-py-async",
+    "body": [
+      "async def ${1:function_name}(${2:value: str}) -> ${3:None}:",
+      "    \"\"\"${4:Describe the asynchronous operation}.\"\"\"",
+      "    ${5:pass}",
+      ""
+    ],
+    "description": "Typed asynchronous Python function"
+  },
+  "MedOrbits Dataclass": {
+    "prefix": "mo-py-dataclass",
+    "body": [
+      "from dataclasses import dataclass",
+      "",
+      "",
+      "@dataclass(frozen=True, slots=True)",
+      "class ${1:Configuration}:",
+      "    \"\"\"${2:Describe the data structure}.\"\"\"",
+      "",
+      "    ${3:name}: str",
+      "    ${4:enabled}: bool = True",
+      ""
+    ],
+    "description": "Immutable typed dataclass"
+  },
+  "MedOrbits Enum": {
+    "prefix": "mo-py-enum",
+    "body": [
+      "from enum import StrEnum",
+      "",
+      "",
+      "class ${1:ApplicationStatus}(StrEnum):",
+      "    \"\"\"${2:Allowed status values}.\"\"\"",
+      "",
+      "    PENDING = \"pending\"",
+      "    APPROVED = \"approved\"",
+      "    REJECTED = \"rejected\"",
+      ""
+    ],
+    "description": "String enum for application states"
+  },
+  "MedOrbits Custom Exception": {
+    "prefix": "mo-py-exception",
+    "body": [
+      "class ${1:ValidationError}(ValueError):",
+      "    \"\"\"${2:Describe the application error}.\"\"\"",
+      "",
+      "    pass",
+      ""
+    ],
+    "description": "Custom application exception"
+  },
+  "MedOrbits Logging Configuration": {
+    "prefix": "mo-py-logging",
+    "body": [
+      "import logging",
+      "",
+      "",
+      "def configure_logging(level: int = logging.INFO) -> None:",
+      "    \"\"\"Configure application logging.\"\"\"",
+      "    logging.basicConfig(",
+      "        level=level,",
+      "        format=\"%(asctime)s %(levelname)s %(name)s: %(message)s\",",
+      "    )",
+      ""
+    ],
+    "description": "Basic Python logging configuration"
+  },
+  "MedOrbits Safe JSON Reader": {
+    "prefix": "mo-py-json-read",
+    "body": [
+      "import json",
+      "from pathlib import Path",
+      "from typing import Any",
+      "",
+      "",
+      "def read_json(path: Path) -> Any:",
+      "    \"\"\"Read JSON data from a UTF-8 file.\"\"\"",
+      "    try:",
+      "        with path.open(\"r\", encoding=\"utf-8\") as file:",
+      "            return json.load(file)",
+      "    except FileNotFoundError:",
+      "        logger.error(\"JSON file not found: %s\", path)",
+      "        raise",
+      "    except json.JSONDecodeError:",
+      "        logger.exception(\"Invalid JSON file: %s\", path)",
+      "        raise",
+      ""
+    ],
+    "description": "Safe JSON file reader"
+  },
+  "MedOrbits Atomic JSON Writer": {
+    "prefix": "mo-py-json-write",
+    "body": [
+      "import json",
+      "import os",
+      "import tempfile",
+      "from pathlib import Path",
+      "from typing import Any",
+      "",
+      "",
+      "def write_json_atomic(path: Path, data: Any) -> None:",
+      "    \"\"\"Write JSON through a temporary file and atomic replacement.\"\"\"",
+      "    path.parent.mkdir(parents=True, exist_ok=True)",
+      "    temporary_path: Path | None = None",
+      "",
+      "    try:",
+      "        with tempfile.NamedTemporaryFile(",
+      "            mode=\"w\",",
+      "            encoding=\"utf-8\",",
+      "            dir=path.parent,",
+      "            delete=False,",
+      "        ) as file:",
+      "            temporary_path = Path(file.name)",
+      "            json.dump(data, file, indent=2, ensure_ascii=False)",
+      "            file.write(\"\\n\")",
+      "            file.flush()",
+      "            os.fsync(file.fileno())",
+      "",
+      "        temporary_path.replace(path)",
+      "    finally:",
+      "        if temporary_path is not None:",
+      "            temporary_path.unlink(missing_ok=True)",
+      ""
+    ],
+    "description": "Atomic JSON writer for repository data files"
+  },
+  "MedOrbits JSON Validation": {
+    "prefix": "mo-py-json-validate",
+    "body": [
+      "import json",
+      "from pathlib import Path",
+      "",
+      "",
+      "def validate_json_file(path: Path) -> bool:",
+      "    \"\"\"Return whether a file contains valid JSON.\"\"\"",
+      "    try:",
+      "        with path.open(\"r\", encoding=\"utf-8\") as file:",
+      "            json.load(file)",
+      "        return True",
+      "    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:",
+      "        logger.error(\"Invalid JSON %s: %s\", path, error)",
+      "        return False",
+      ""
+    ],
+    "description": "Validate JSON syntax"
+  },
+  "MedOrbits Repository Root": {
+    "prefix": "mo-py-root",
+    "body": [
+      "from pathlib import Path",
+      "",
+      "ROOT = Path(__file__).resolve().parents[${1:1}]",
+      ""
+    ],
+    "description": "Resolve repository root relative to the current script"
+  },
+  "MedOrbits Safe Repository Path": {
+    "prefix": "mo-py-safe-path",
+    "body": [
+      "from pathlib import Path",
+      "",
+      "",
+      "def resolve_repository_path(root: Path, relative_path: str) -> Path:",
+      "    \"\"\"Resolve a path and reject paths outside the repository.\"\"\"",
+      "    candidate = (root / relative_path).resolve()",
+      "    resolved_root = root.resolve()",
+      "",
+      "    try:",
+      "        candidate.relative_to(resolved_root)",
+      "    except ValueError as error:",
+      "        raise ValueError(\"Path escapes repository root\") from error",
+      "",
+      "    return candidate",
+      ""
+    ],
+    "description": "Prevent repository-relative path traversal"
+  },
+  "MedOrbits Symlink Check": {
+    "prefix": "mo-py-symlink",
+    "body": [
+      "from pathlib import Path",
+      "",
+      "",
+      "def reject_symlink(path: Path) -> None:",
+      "    \"\"\"Reject symbolic links where regular files are required.\"\"\"",
+      "    if path.is_symlink():",
+      "        raise ValueError(f\"Symbolic links are not permitted: {path}\")",
+      ""
+    ],
+    "description": "Reject symbolic links"
+  },
+  "MedOrbits Repository Validator": {
+    "prefix": "mo-py-validator",
+    "body": [
+      "from pathlib import Path",
+      "",
+      "",
+      "REQUIRED_PATHS = (",
+      "    \"package.json\",",
+      "    \"server.js\",",
+      "    \".github/workflows\",",
+      "    \".github/scripts/validate-repository.py\",",
+      ")",
+      "",
+      "",
+      "def validate_repository(root: Path) -> list[str]:",
+      "    \"\"\"Return missing required repository paths.\"\"\"",
+      "    return [",
+      "        relative for relative in REQUIRED_PATHS",
+      "        if not (root / relative).exists()",
+      "    ]",
+      ""
+    ],
+    "description": "Basic MedOrbits repository structure validation"
+  },
+  "MedOrbits Validation Result": {
+    "prefix": "mo-py-validation-result",
+    "body": [
+      "errors: list[str] = []",
+      "warnings: list[str] = []",
+      "",
+      "if errors:",
+      "    for error in errors:",
+      "        logger.error(\"VALIDATION ERROR: %s\", error)",
+      "    return 1",
+      "",
+      "for warning in warnings:",
+      "    logger.warning(\"VALIDATION WARNING: %s\", warning)",
+      "",
+      "logger.info(\"Validation completed successfully\")",
+      "return 0",
+      ""
+    ],
+    "description": "Consistent validation result handling"
+  },
+  "MedOrbits Subprocess Runner": {
+    "prefix": "mo-py-subprocess",
+    "body": [
+      "import subprocess",
+      "from collections.abc import Sequence",
+      "",
+      "",
+      "def run_command(command: Sequence[str], cwd: Path) -> int:",
+      "    \"\"\"Run a command without invoking a shell.\"\"\"",
+      "    logger.info(\"Running command: %s\", command[0])",
+      "    result = subprocess.run(",
+      "        list(command),",
+      "        cwd=cwd,",
+      "        check=False,",
+      "        text=True,",
+      "    )",
+      "    return result.returncode",
+      ""
+    ],
+    "description": "Run external commands safely without shell interpolation"
+  },
+  "MedOrbits CLI Arguments": {
+    "prefix": "mo-py-argparse",
+    "body": [
+      "import argparse",
+      "",
+      "",
+      "def parse_args() -> argparse.Namespace:",
+      "    \"\"\"Parse command-line arguments.\"\"\"",
+      "    parser = argparse.ArgumentParser(",
+      "        description=\"${1:MedOrbits maintenance utility}\"",
+      "    )",
+      "    parser.add_argument(",
+      "        \"--root\",",
+      "        type=Path,",
+      "        default=Path.cwd(),",
+      "        help=\"Repository root directory\",",
+      "    )",
+      "    parser.add_argument(",
+      "        \"--strict\",",
+      "        action=\"store_true\",",
+      "        help=\"Treat warnings as validation failures\",",
+      "    )",
+      "    return parser.parse_args()",
+      ""
+    ],
+    "description": "Command-line argument parser"
+  },
+  "MedOrbits Environment Validation": {
+    "prefix": "mo-py-env",
+    "body": [
+      "import os",
+      "",
+      "",
+      "REQUIRED_ENV_VARS = (",
+      "    \"${1:DATABASE_URL}\",",
+      "    \"${2:SESSION_SECRET}\",",
+      ")",
+      "",
+      "",
+      "def validate_environment() -> list[str]:",
+      "    \"\"\"Return names of missing required environment variables.\"\"\"",
+      "    return [",
+      "        name for name in REQUIRED_ENV_VARS",
+      "        if not os.environ.get(name)",
+      "    ]",
+      ""
+    ],
+    "description": "Check required environment variable presence without printing values"
+  },
+  "MedOrbits Python Unit Test": {
+    "prefix": "mo-py-test",
+    "body": [
+      "import unittest",
+      "",
+      "",
+      "class Test${1:ModuleName}(unittest.TestCase):",
+      "    \"\"\"Tests for ${2:module behavior}.\"\"\"",
+      "",
+      "    def test_${3:expected_behavior}(self) -> None:",
+      "        result = ${4:function_under_test}(${5:input_value})",
+      "        self.assertEqual(result, ${6:expected_value})",
+      "",
+      "",
+      "if __name__ == \"__main__\":",
+      "    unittest.main()",
+      ""
+    ],
+    "description": "Python unittest starter"
+  },
+  "MedOrbits Pytest Test": {
+    "prefix": "mo-py-pytest",
+    "body": [
+      "import pytest",
+      "",
+      "",
+      "def test_${1:expected_behavior}() -> None:",
+      "    result = ${2:function_under_test}(${3:input_value})",
+      "    assert result == ${4:expected_value}",
+      "",
+      "",
+      "@pytest.mark.parametrize(",
+      "    \"${5:value,expected}\",",
+      "    [",
+      "        (${6:input_one}, ${7:expected_one}),",
+      "        (${8:input_two}, ${9:expected_two}),",
+      "    ],",
+      ")",
+      "def test_${10:multiple_inputs}(${5:value,expected}) -> None:",
+      "    assert ${11:function_under_test(value)} == expected",
+      ""
+    ],
+    "description": "Pytest test with parameterization"
+  },
+  "MedOrbits Temporary Directory Test": {
+    "prefix": "mo-py-tmp-test",
+    "body": [
+      "from pathlib import Path",
+      "",
+      "",
+      "def test_${1:file_operation}(tmp_path: Path) -> None:",
+      "    target = tmp_path / \"${2:test.json}\"",
+      "    ${3:target.write_text(\"{}\", encoding=\"utf-8\")}",
+      "    assert target.exists()",
+      ""
+    ],
+    "description": "Pytest file test using isolated temporary directory"
+  },
+  "MedOrbits Git Metadata": {
+    "prefix": "mo-py-git",
+    "body": [
+      "import subprocess",
+      "from pathlib import Path",
+      "",
+      "",
+      "def get_git_value(root: Path, *arguments: str) -> str | None:",
+      "    \"\"\"Read Git metadata without shell execution.\"\"\"",
+      "    result = subprocess.run(",
+      "        [\"git\", *arguments],",
+      "        cwd=root,",
+      "        capture_output=True,",
+      "        text=True,",
+      "        check=False,",
+      "    )",
+      "    if result.returncode != 0:",
+      "        return None",
+      "    return result.stdout.strip()",
+      ""
+    ],
+    "description": "Read Git metadata safely"
+  },
+  "MedOrbits Security Finding": {
+    "prefix": "mo-py-finding",
+    "body": [
+      "findings.append({",
+      "    \"rule_id\": \"${1:MO-SEC-001}\",",
+      "    \"severity\": \"${2:high}\",",
+      "    \"file\": str(path.relative_to(root)),",
+      "    \"message\": \"${3:Describe the security issue}\",",
+      "    \"recommendation\": \"${4:Describe remediation}\",",
+      "})",
+      ""
+    ],
+    "description": "Structured security scanner finding"
+  },
+  "MedOrbits Secret Pattern Scanner": {
+    "prefix": "mo-py-secret-scan",
+    "body": [
+      "import re",
+      "",
+      "",
+      "SECRET_PATTERNS = {",
+      "    \"private_key\": re.compile(r\"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----\"),",
+      "    \"generic_token_assignment\": re.compile(",
+      "        r\"(?i)\\b(?:api[_-]?key|access[_-]?token|client[_-]?secret)\\b\\s*[:=]\\s*[\\\"']?[^\\s\\\"']+\"",
+      "    ),",
+      "}",
+      "",
+      "",
+      "def detect_secret_patterns(content: str) -> list[str]:",
+      "    \"\"\"Return matching rule names, not matched secret values.\"\"\"",
+      "    return [",
+      "        name for name, pattern in SECRET_PATTERNS.items()",
+      "        if pattern.search(content)",
+      "    ]",
+      ""
+    ],
+    "description": "Basic secret-pattern detection without printing matched values"
+  },
+  "MedOrbits File Hash": {
+    "prefix": "mo-py-hash",
+    "body": [
+      "import hashlib",
+      "from pathlib import Path",
+      "",
+      "",
+      "def sha256_file(path: Path) -> str:",
+      "    \"\"\"Calculate a file SHA-256 digest.\"\"\"",
+      "    digest = hashlib.sha256()",
+      "    with path.open(\"rb\") as file:",
+      "        for chunk in iter(lambda: file.read(1024 * 1024), b\"\"):",
+      "            digest.update(chunk)",
+      "    return digest.hexdigest()",
+      ""
+    ],
+    "description": "Calculate SHA-256 file digest"
+  },
+  "MedOrbits Deployment Preflight": {
+    "prefix": "mo-py-preflight",
+    "body": [
+      "from pathlib import Path",
+      "",
+      "",
+      "def deployment_preflight(root: Path) -> list[str]:",
+      "    \"\"\"Check required deployment files before deployment.\"\"\"",
+      "    required = (",
+      "        \"package.json\",",
+      "        \"package-lock.json\",",
+      "        \"server.js\",",
+      "        \"deployment/Dockerfile\",",
+      "    )",
+      "    return [",
+      "        item for item in required",
+      "        if not (root / item).is_file()",
+      "    ]",
+      ""
+    ],
+    "description": "Deployment preflight file checks"
+  },
+  "MedOrbits Health Check": {
+    "prefix": "mo-py-health",
+    "body": [
+      "import urllib.error",
+      "import urllib.request",
+      "",
+      "",
+      "def check_health(url: str, timeout: float = 10.0) -> bool:",
+      "    \"\"\"Check an HTTP health endpoint.\"\"\"",
+      "    request = urllib.request.Request(",
+      "        url,",
+      "        headers={\"Accept\": \"application/json\"},",
+      "    )",
+      "    try:",
+      "        with urllib.request.urlopen(request, timeout=timeout) as response:",
+      "            return 200 <= response.status < 300",
+      "    except (urllib.error.URLError, TimeoutError, ValueError):",
+      "        logger.exception(\"Health check failed\")",
+      "        return False",
+      ""
+    ],
+    "description": "HTTP health check using Python standard library"
+  },
+  "MedOrbits Retry": {
+    "prefix": "mo-py-retry",
+    "body": [
+      "import time",
+      "from collections.abc import Callable",
+      "from typing import TypeVar",
+      "",
+      "T = TypeVar(\"T\")",
+      "",
+      "",
+      "def retry_operation(",
+      "    operation: Callable[[], T],",
+      "    attempts: int = 3,",
+      "    delay: float = 1.0,",
+      ") -> T:",
+      "    \"\"\"Retry an operation with bounded attempts.\"\"\"",
+      "    if attempts < 1:",
+      "        raise ValueError(\"attempts must be at least 1\")",
+      "",
+      "    for attempt in range(attempts):",
+      "        try:",
+      "            return operation()",
+      "        except (OSError, TimeoutError):",
+      "            if attempt == attempts - 1:",
+      "                raise",
+      "            time.sleep(delay * (2 ** attempt))",
+      "",
+      "    raise RuntimeError(\"Operation failed unexpectedly\")",
+      ""
+    ],
+    "description": "Bounded retry with exponential backoff"
+  },
+  "MedOrbits Script Completion": {
+    "prefix": "mo-py-exit",
+    "body": [
+      "def main() -> int:",
+      "    \"\"\"Run the script.\"\"\"",
+      "    try:",
+      "        ${1:run_operation()}",
+      "        logger.info(\"Completed successfully\")",
+      "        return 0",
+      "    except KeyboardInterrupt:",
+      "        logger.warning(\"Operation cancelled by user\")",
+      "        return 130",
+      "    except Exception:",
+      "        logger.exception(\"Operation failed\")",
+      "        return 1",
+      "",
+      "",
+      "if __name__ == \"__main__\":",
+      "    raise SystemExit(main())",
+      ""
+    ],
+    "description": "Consistent script exit handling"
+  }
+}

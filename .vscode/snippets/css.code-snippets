@@ -1,0 +1,368 @@
+{
+  "MedOrbits CSS Header": {
+    "prefix": "mo-css-header",
+    "body": [
+      "/* ============================================================================",
+      " * MedOrbits - ${1:Component Name}",
+      " * File: ${2:filename.css}",
+      " * Version: 1.0.0",
+      " * Description: ${3:Component description}",
+      " * ========================================================================== */",
+      "",
+      "@layer ${4:base} {",
+      "  $0",
+      "}"
+    ],
+    "description": "Create a documented MedOrbits CSS section"
+  },
+  "MedOrbits Design Tokens": {
+    "prefix": "mo-tokens",
+    "body": [
+      ":root {",
+      "  /* Brand colors */",
+      "  --mo-primary: #243b6b;",
+      "  --mo-primary-dark: #172747;",
+      "  --mo-secondary: #9b6b4b;",
+      "  --mo-accent: #d6b779;",
+      "",
+      "  /* Premium backgrounds */",
+      "  --mo-bg-primary: #f2eee8;",
+      "  --mo-bg-secondary: #e8e2d9;",
+      "  --mo-bg-surface: #f8f4ed;",
+      "",
+      "  /* Typography */",
+      "  --mo-text-primary: #252b36;",
+      "  --mo-text-secondary: #626a76;",
+      "  --mo-text-muted: #858b94;",
+      "",
+      "  /* Borders and shadows */",
+      "  --mo-border: rgba(36, 59, 107, 0.14);",
+      "  --mo-shadow-sm: 0 4px 14px rgba(25, 35, 55, 0.08);",
+      "  --mo-shadow-lg: 0 18px 48px rgba(25, 35, 55, 0.14);",
+      "",
+      "  /* Layout */",
+      "  --mo-radius-sm: 8px;",
+      "  --mo-radius-md: 16px;",
+      "  --mo-radius-lg: 24px;",
+      "  --mo-container: 1200px;",
+      "  --mo-transition: 220ms ease;",
+      "}"
+    ],
+    "description": "Insert MedOrbits premium design tokens"
+  },
+  "MedOrbits CSS Reset": {
+    "prefix": "mo-reset",
+    "body": [
+      "*,",
+      "*::before,",
+      "*::after {",
+      "  box-sizing: border-box;",
+      "}",
+      "",
+      "html {",
+      "  scroll-behavior: smooth;",
+      "  -webkit-text-size-adjust: 100%;",
+      "}",
+      "",
+      "body {",
+      "  margin: 0;",
+      "  min-width: 320px;",
+      "  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;",
+      "  line-height: 1.6;",
+      "  color: var(--mo-text-primary, #252b36);",
+      "  background: var(--mo-bg-primary, #f2eee8);",
+      "}",
+      "",
+      "img,",
+      "picture,",
+      "video,",
+      "canvas,",
+      "svg {",
+      "  display: block;",
+      "  max-width: 100%;",
+      "}",
+      "",
+      "button,",
+      "input,",
+      "select,",
+      "textarea {",
+      "  font: inherit;",
+      "}"
+    ],
+    "description": "Insert a responsive CSS reset"
+  },
+  "MedOrbits Container": {
+    "prefix": "mo-container",
+    "body": [
+      ".${1:mo-container} {",
+      "  width: min(100% - 2rem, var(--mo-container, 1200px));",
+      "  margin-inline: auto;",
+      "  padding-block: ${2:2rem};",
+      "}"
+    ],
+    "description": "Create a responsive content container"
+  },
+  "MedOrbits Flex Layout": {
+    "prefix": "mo-flex",
+    "body": [
+      ".${1:mo-flex} {",
+      "  display: flex;",
+      "  align-items: ${2:center};",
+      "  justify-content: ${3:space-between};",
+      "  flex-wrap: wrap;",
+      "  gap: ${4:1rem};",
+      "}"
+    ],
+    "description": "Create a flexible responsive layout"
+  },
+  "MedOrbits Grid Layout": {
+    "prefix": "mo-grid",
+    "body": [
+      ".${1:mo-grid} {",
+      "  display: grid;",
+      "  grid-template-columns: repeat(auto-fit, minmax(min(100%, ${2:260px}), 1fr));",
+      "  gap: ${3:1.5rem};",
+      "  align-items: stretch;",
+      "}"
+    ],
+    "description": "Create an adaptive responsive grid"
+  },
+  "MedOrbits Premium Card": {
+    "prefix": "mo-card",
+    "body": [
+      ".${1:mo-card} {",
+      "  position: relative;",
+      "  padding: ${2:1.5rem};",
+      "  border: 1px solid var(--mo-border, rgba(36, 59, 107, 0.14));",
+      "  border-radius: var(--mo-radius-lg, 24px);",
+      "  background: var(--mo-bg-surface, #f8f4ed);",
+      "  box-shadow: var(--mo-shadow-sm, 0 4px 14px rgba(25, 35, 55, 0.08));",
+      "  transition: transform var(--mo-transition, 220ms ease), box-shadow var(--mo-transition, 220ms ease);",
+      "}",
+      "",
+      ".${1:mo-card}:hover {",
+      "  transform: translateY(-4px);",
+      "  box-shadow: var(--mo-shadow-lg, 0 18px 48px rgba(25, 35, 55, 0.14));",
+      "}"
+    ],
+    "description": "Create a premium interactive card"
+  },
+  "MedOrbits Premium Gradient": {
+    "prefix": "mo-gradient",
+    "body": [
+      ".${1:mo-gradient} {",
+      "  background: linear-gradient(",
+      "    ${2:135deg},",
+      "    ${3:#243b6b} 0%,",
+      "    ${4:#536b91} 55%,",
+      "    ${5:#d6b779} 100%",
+      "  );",
+      "  color: #f8f4ed;",
+      "}"
+    ],
+    "description": "Create a premium gradient background"
+  },
+  "MedOrbits Animated Background": {
+    "prefix": "mo-animated-bg",
+    "body": [
+      ".${1:mo-animated-bg} {",
+      "  background: linear-gradient(",
+      "    120deg,",
+      "    #e8e2d9,",
+      "    #dce3ed,",
+      "    #eadfdc,",
+      "    #e8e2d9",
+      "  );",
+      "  background-size: 300% 300%;",
+      "  animation: ${2:mo-background-shift} 18s ease infinite;",
+      "}",
+      "",
+      "@keyframes ${2:mo-background-shift} {",
+      "  0%, 100% { background-position: 0% 50%; }",
+      "  50% { background-position: 100% 50%; }",
+      "}"
+    ],
+    "description": "Create a softly animated premium background"
+  },
+  "MedOrbits Button": {
+    "prefix": "mo-button",
+    "body": [
+      ".${1:mo-button} {",
+      "  display: inline-flex;",
+      "  align-items: center;",
+      "  justify-content: center;",
+      "  gap: 0.6rem;",
+      "  min-height: 44px;",
+      "  padding: 0.75rem 1.4rem;",
+      "  border: 1px solid transparent;",
+      "  border-radius: 999px;",
+      "  background: var(--mo-primary, #243b6b);",
+      "  color: #f8f4ed;",
+      "  font-weight: 600;",
+      "  text-align: center;",
+      "  text-decoration: none;",
+      "  cursor: pointer;",
+      "  transition: background var(--mo-transition, 220ms ease), transform var(--mo-transition, 220ms ease);",
+      "}",
+      "",
+      ".${1:mo-button}:hover {",
+      "  background: var(--mo-primary-dark, #172747);",
+      "  transform: translateY(-2px);",
+      "}",
+      "",
+      ".${1:mo-button}:focus-visible {",
+      "  outline: 3px solid var(--mo-accent, #d6b779);",
+      "  outline-offset: 3px;",
+      "}",
+      "",
+      ".${1:mo-button}:disabled,",
+      ".${1:mo-button}[aria-disabled=\"true\"] {",
+      "  opacity: 0.55;",
+      "  cursor: not-allowed;",
+      "  transform: none;",
+      "}"
+    ],
+    "description": "Create an accessible premium button"
+  },
+  "MedOrbits Form Field": {
+    "prefix": "mo-form",
+    "body": [
+      ".${1:mo-form-field} {",
+      "  display: grid;",
+      "  gap: 0.5rem;",
+      "  width: 100%;",
+      "}",
+      "",
+      ".${1:mo-form-field} label {",
+      "  color: var(--mo-text-primary, #252b36);",
+      "  font-weight: 600;",
+      "}",
+      "",
+      ".${1:mo-form-field} input,",
+      ".${1:mo-form-field} select,",
+      ".${1:mo-form-field} textarea {",
+      "  width: 100%;",
+      "  min-height: 44px;",
+      "  padding: 0.75rem 1rem;",
+      "  border: 1px solid var(--mo-border, #d8d2c9);",
+      "  border-radius: var(--mo-radius-sm, 8px);",
+      "  background: var(--mo-bg-surface, #f8f4ed);",
+      "  color: var(--mo-text-primary, #252b36);",
+      "}",
+      "",
+      ".${1:mo-form-field} input:focus-visible,",
+      ".${1:mo-form-field} select:focus-visible,",
+      ".${1:mo-form-field} textarea:focus-visible {",
+      "  outline: 3px solid var(--mo-accent, #d6b779);",
+      "  outline-offset: 2px;",
+      "}"
+    ],
+    "description": "Create accessible form field styles"
+  },
+  "MedOrbits Section": {
+    "prefix": "mo-section",
+    "body": [
+      ".${1:mo-section} {",
+      "  position: relative;",
+      "  isolation: isolate;",
+      "  padding-block: clamp(3rem, 7vw, ${2:6rem});",
+      "  padding-inline: max(1rem, calc((100% - var(--mo-container, 1200px)) / 2));",
+      "  background: var(--mo-bg-secondary, #e8e2d9);",
+      "}"
+    ],
+    "description": "Create a responsive page section"
+  },
+  "MedOrbits Responsive Breakpoints": {
+    "prefix": "mo-media",
+    "body": [
+      "@media (max-width: 768px) {",
+      "  .${1:mo-component} {",
+      "    ${2:padding: 1rem;}",
+      "  }",
+      "}",
+      "",
+      "@media (max-width: 480px) {",
+      "  .${1:mo-component} {",
+      "    ${3:gap: 0.75rem;}",
+      "  }",
+      "}"
+    ],
+    "description": "Create tablet and mobile breakpoints"
+  },
+  "MedOrbits Reduced Motion": {
+    "prefix": "mo-reduced-motion",
+    "body": [
+      "@media (prefers-reduced-motion: reduce) {",
+      "  *,",
+      "  *::before,",
+      "  *::after {",
+      "    scroll-behavior: auto !important;",
+      "    animation-duration: 0.01ms !important;",
+      "    animation-iteration-count: 1 !important;",
+      "    transition-duration: 0.01ms !important;",
+      "  }",
+      "}"
+    ],
+    "description": "Respect reduced-motion accessibility preferences"
+  },
+  "MedOrbits Visually Hidden": {
+    "prefix": "mo-sr-only",
+    "body": [
+      ".${1:sr-only} {",
+      "  position: absolute;",
+      "  width: 1px;",
+      "  height: 1px;",
+      "  padding: 0;",
+      "  margin: -1px;",
+      "  overflow: hidden;",
+      "  clip: rect(0, 0, 0, 0);",
+      "  white-space: nowrap;",
+      "  border: 0;",
+      "}"
+    ],
+    "description": "Hide content visually while keeping it accessible to screen readers"
+  },
+  "MedOrbits Loading Spinner": {
+    "prefix": "mo-spinner",
+    "body": [
+      ".${1:mo-spinner} {",
+      "  width: ${2:2rem};",
+      "  aspect-ratio: 1;",
+      "  border: 3px solid var(--mo-border, #d8d2c9);",
+      "  border-top-color: var(--mo-primary, #243b6b);",
+      "  border-radius: 50%;",
+      "  animation: ${3:mo-spin} 0.8s linear infinite;",
+      "}",
+      "",
+      "@keyframes ${3:mo-spin} {",
+      "  to { transform: rotate(360deg); }",
+      "}"
+    ],
+    "description": "Create an animated loading spinner"
+  },
+  "MedOrbits Image Cover": {
+    "prefix": "mo-image",
+    "body": [
+      ".${1:mo-image} {",
+      "  display: block;",
+      "  width: 100%;",
+      "  aspect-ratio: ${2:16 / 9};",
+      "  object-fit: cover;",
+      "  object-position: center;",
+      "  border-radius: var(--mo-radius-md, 16px);",
+      "}"
+    ],
+    "description": "Create a responsive image style"
+  },
+  "MedOrbits Text Clamp": {
+    "prefix": "mo-clamp",
+    "body": [
+      ".${1:mo-heading} {",
+      "  font-size: clamp(${2:1.5rem}, ${3:4vw}, ${4:3rem});",
+      "  line-height: 1.15;",
+      "  text-wrap: balance;",
+      "}"
+    ],
+    "description": "Create responsive typography with CSS clamp"
+  }
+}

@@ -1,0 +1,650 @@
+{
+  "MedOrbits YAML File Header": {
+    "prefix": "mo-yaml-header",
+    "body": [
+      "# =============================================================================",
+      "# ${1:MedOrbits Configuration}",
+      "# File: ${TM_FILENAME}",
+      "# Purpose: ${2:Describe the configuration}",
+      "# =============================================================================",
+      "",
+      "$0"
+    ],
+    "description": "Standard MedOrbits YAML file header"
+  },
+  "YAML Document Start": {
+    "prefix": "yaml-doc",
+    "body": [
+      "---",
+      "$0"
+    ],
+    "description": "Start a YAML document"
+  },
+  "YAML Key Value": {
+    "prefix": "yaml-kv",
+    "body": [
+      "${1:key}: ${2:value}"
+    ],
+    "description": "Basic YAML key-value pair"
+  },
+  "YAML List": {
+    "prefix": "yaml-list",
+    "body": [
+      "${1:items}:",
+      "  - ${2:first}",
+      "  - ${3:second}",
+      "  - ${4:third}"
+    ],
+    "description": "YAML list"
+  },
+  "YAML Nested Mapping": {
+    "prefix": "yaml-map",
+    "body": [
+      "${1:parent}:",
+      "  ${2:child}: ${3:value}"
+    ],
+    "description": "Nested YAML mapping"
+  },
+  "YAML Boolean Configuration": {
+    "prefix": "yaml-bool",
+    "body": [
+      "${1:enabled}: ${2|true,false|}"
+    ],
+    "description": "Boolean configuration"
+  },
+  "YAML Environment Variables": {
+    "prefix": "mo-yaml-env",
+    "body": [
+      "environment:",
+      "  NODE_ENV: ${1:production}",
+      "  PORT: ${2:3000}",
+      "  DATABASE_URL: \\${DATABASE_URL}",
+      "  SESSION_SECRET: \\${SESSION_SECRET}",
+      "  LOG_LEVEL: ${3:info}"
+    ],
+    "description": "Environment configuration with runtime variable references"
+  },
+  "YAML Node Runtime": {
+    "prefix": "mo-yaml-node",
+    "body": [
+      "node:",
+      "  version: \"22\"",
+      "  npm: \">=10.8.0\""
+    ],
+    "description": "MedOrbits Node.js runtime requirements"
+  },
+  "GitHub Actions Workflow Header": {
+    "prefix": "mo-gh-workflow",
+    "body": [
+      "name: ${1:MedOrbits CI}",
+      "",
+      "on:",
+      "  push:",
+      "    branches:",
+      "      - main",
+      "      - develop",
+      "  pull_request:",
+      "    branches:",
+      "      - main",
+      "      - develop",
+      "  workflow_dispatch:",
+      "",
+      "permissions:",
+      "  contents: read",
+      "",
+      "concurrency:",
+      "  group: \\${{ github.workflow }}-\\${{ github.ref }}",
+      "  cancel-in-progress: true",
+      "",
+      "jobs:",
+      "  ${2:validate}:",
+      "    name: ${3:Validate repository}",
+      "    runs-on: ubuntu-latest",
+      "    timeout-minutes: 15",
+      "    steps:",
+      "      - name: Checkout repository",
+      "        uses: actions/checkout@v4",
+      "",
+      "      - name: Run validation",
+      "        run: ${4:npm run validate}",
+      "$0"
+    ],
+    "description": "GitHub Actions workflow with safe default permissions"
+  },
+  "GitHub Actions Checkout": {
+    "prefix": "mo-gh-checkout",
+    "body": [
+      "- name: Checkout repository",
+      "  uses: actions/checkout@v4",
+      "  with:",
+      "    persist-credentials: false",
+      "    fetch-depth: 1"
+    ],
+    "description": "Checkout source without persisting credentials"
+  },
+  "GitHub Actions Node Setup": {
+    "prefix": "mo-gh-node",
+    "body": [
+      "- name: Setup Node.js",
+      "  uses: actions/setup-node@v4",
+      "  with:",
+      "    node-version: \"22\"",
+      "    cache: npm"
+    ],
+    "description": "Configure Node.js 22 with npm cache"
+  },
+  "GitHub Actions Python Setup": {
+    "prefix": "mo-gh-python",
+    "body": [
+      "- name: Setup Python",
+      "  uses: actions/setup-python@v5",
+      "  with:",
+      "    python-version: \"3.12\"",
+      "    cache: pip"
+    ],
+    "description": "Configure Python 3.12"
+  },
+  "GitHub Actions Install Dependencies": {
+    "prefix": "mo-gh-install",
+    "body": [
+      "- name: Install dependencies",
+      "  run: npm ci"
+    ],
+    "description": "Install dependencies from package-lock.json"
+  },
+  "GitHub Actions ESLint": {
+    "prefix": "mo-gh-eslint",
+    "body": [
+      "- name: Run ESLint",
+      "  run: npx eslint ."
+    ],
+    "description": "Run ESLint"
+  },
+  "GitHub Actions Prettier": {
+    "prefix": "mo-gh-prettier",
+    "body": [
+      "- name: Check formatting",
+      "  run: npx prettier --check ."
+    ],
+    "description": "Check formatting with Prettier"
+  },
+  "GitHub Actions Python Validator": {
+    "prefix": "mo-gh-validator",
+    "body": [
+      "- name: Validate repository",
+      "  run: python .github/scripts/validate-repository.py"
+    ],
+    "description": "Run the MedOrbits repository validator"
+  },
+  "GitHub Actions Python Compile": {
+    "prefix": "mo-gh-pycompile",
+    "body": [
+      "- name: Compile Python files",
+      "  run: python -m compileall -q ."
+    ],
+    "description": "Check Python syntax"
+  },
+  "GitHub Actions NPM Audit": {
+    "prefix": "mo-gh-audit",
+    "body": [
+      "- name: Audit dependencies",
+      "  run: npm audit --audit-level=high"
+    ],
+    "description": "Check npm dependency vulnerabilities"
+  },
+  "GitHub Actions Tests": {
+    "prefix": "mo-gh-test",
+    "body": [
+      "- name: Run tests",
+      "  run: npm test"
+    ],
+    "description": "Run the configured npm test script"
+  },
+  "GitHub Actions Build": {
+    "prefix": "mo-gh-build",
+    "body": [
+      "- name: Build application",
+      "  run: npm run build"
+    ],
+    "description": "Run the configured application build"
+  },
+  "GitHub Actions Job Permissions": {
+    "prefix": "mo-gh-permissions",
+    "body": [
+      "permissions:",
+      "  contents: read",
+      "  ${1:actions}: ${2|read,write,none|}"
+    ],
+    "description": "Explicit job-level permissions"
+  },
+  "GitHub Actions Job Timeout": {
+    "prefix": "mo-gh-timeout",
+    "body": [
+      "timeout-minutes: ${1:15}"
+    ],
+    "description": "Set a job timeout"
+  },
+  "GitHub Actions Conditional Step": {
+    "prefix": "mo-gh-if",
+    "body": [
+      "- name: ${1:Conditional operation}",
+      "  if: \\${{ ${2:github.event_name == 'push'} }}",
+      "  run: ${3:echo \"Condition matched\"}"
+    ],
+    "description": "Conditional GitHub Actions step"
+  },
+  "GitHub Actions Secret Environment": {
+    "prefix": "mo-gh-secret",
+    "body": [
+      "env:",
+      "  ${1:API_KEY}: \\${{ secrets.${2:API_KEY} }}"
+    ],
+    "description": "Reference a GitHub Actions secret without hardcoding it"
+  },
+  "GitHub Actions Matrix": {
+    "prefix": "mo-gh-matrix",
+    "body": [
+      "strategy:",
+      "  fail-fast: false",
+      "  matrix:",
+      "    node-version:",
+      "      - \"22\"",
+      "      - \"24\"",
+      "",
+      "steps:",
+      "  - uses: actions/setup-node@v4",
+      "    with:",
+      "      node-version: \\${{ matrix.node-version }}"
+    ],
+    "description": "Node.js version matrix"
+  },
+  "GitHub Actions Artifact Upload": {
+    "prefix": "mo-gh-upload",
+    "body": [
+      "- name: Upload build artifact",
+      "  uses: actions/upload-artifact@v4",
+      "  with:",
+      "    name: ${1:medorbits-build}",
+      "    path: ${2:dist/}",
+      "    if-no-files-found: error",
+      "    retention-days: 7"
+    ],
+    "description": "Upload build output"
+  },
+  "GitHub Actions Artifact Download": {
+    "prefix": "mo-gh-download",
+    "body": [
+      "- name: Download build artifact",
+      "  uses: actions/download-artifact@v4",
+      "  with:",
+      "    name: ${1:medorbits-build}",
+      "    path: ${2:dist/}"
+    ],
+    "description": "Download build output"
+  },
+  "GitHub Actions Concurrency": {
+    "prefix": "mo-gh-concurrency",
+    "body": [
+      "concurrency:",
+      "  group: \\${{ github.workflow }}-\\${{ github.ref }}",
+      "  cancel-in-progress: true"
+    ],
+    "description": "Prevent redundant concurrent workflow runs"
+  },
+  "GitHub Actions Security Permissions": {
+    "prefix": "mo-gh-security",
+    "body": [
+      "permissions:",
+      "  contents: read",
+      "  security-events: write",
+      "",
+      "jobs:",
+      "  security:",
+      "    runs-on: ubuntu-latest",
+      "    timeout-minutes: 20",
+      "    steps:",
+      "      - uses: actions/checkout@v4",
+      "        with:",
+      "          persist-credentials: false",
+      "",
+      "      - name: Initialize CodeQL",
+      "        uses: github/codeql-action/init@v3",
+      "        with:",
+      "          languages: ${1|javascript,python,javascript-python|}",
+      "",
+      "      - name: Perform CodeQL analysis",
+      "        uses: github/codeql-action/analyze@v3"
+    ],
+    "description": "CodeQL security analysis workflow fragment"
+  },
+  "Docker Compose Header": {
+    "prefix": "mo-compose",
+    "body": [
+      "services:",
+      "  ${1:app}:",
+      "    build:",
+      "      context: ..",
+      "      dockerfile: deployment/Dockerfile",
+      "    restart: unless-stopped",
+      "    env_file:",
+      "      - ../.env",
+      "    ports:",
+      "      - \"\\${APP_PORT:-3000}:3000\"",
+      "    healthcheck:",
+      "      test: [\"CMD\", \"node\", \"-e\", \"fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"]",
+      "      interval: 30s",
+      "      timeout: 5s",
+      "      retries: 3",
+      "      start_period: 20s"
+    ],
+    "description": "Docker Compose application service with health check"
+  },
+  "Docker Compose PostgreSQL": {
+    "prefix": "mo-compose-postgres",
+    "body": [
+      "  database:",
+      "    image: postgres:16-alpine",
+      "    restart: unless-stopped",
+      "    environment:",
+      "      POSTGRES_DB: \\${POSTGRES_DB:-medorbits}",
+      "      POSTGRES_USER: \\${POSTGRES_USER:-medorbits}",
+      "      POSTGRES_PASSWORD: \\${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}",
+      "    volumes:",
+      "      - postgres_data:/var/lib/postgresql/data",
+      "    healthcheck:",
+      "      test: [\"CMD-SHELL\", \"pg_isready -U \\$\\$POSTGRES_USER -d \\$\\$POSTGRES_DB\"]",
+      "      interval: 10s",
+      "      timeout: 5s",
+      "      retries: 5",
+      "",
+      "volumes:",
+      "  postgres_data:"
+    ],
+    "description": "PostgreSQL service with persistent storage and health check"
+  },
+  "Docker Compose Redis": {
+    "prefix": "mo-compose-redis",
+    "body": [
+      "  redis:",
+      "    image: redis:7-alpine",
+      "    restart: unless-stopped",
+      "    command: [\"redis-server\", \"--appendonly\", \"yes\"]",
+      "    volumes:",
+      "      - redis_data:/data",
+      "    healthcheck:",
+      "      test: [\"CMD\", \"redis-cli\", \"ping\"]",
+      "      interval: 10s",
+      "      timeout: 3s",
+      "      retries: 5",
+      "",
+      "volumes:",
+      "  redis_data:"
+    ],
+    "description": "Redis service with persistent storage"
+  },
+  "Docker Compose Networks": {
+    "prefix": "mo-compose-network",
+    "body": [
+      "networks:",
+      "  medorbits_internal:",
+      "    driver: bridge",
+      "    internal: true"
+    ],
+    "description": "Internal Docker network"
+  },
+  "Docker Compose Named Volume": {
+    "prefix": "mo-compose-volume",
+    "body": [
+      "volumes:",
+      "  ${1:app_data}:",
+      "    driver: local"
+    ],
+    "description": "Named Docker volume"
+  },
+  "Render Deployment Configuration": {
+    "prefix": "mo-render",
+    "body": [
+      "services:",
+      "  - type: web",
+      "    name: ${1:medorbits}",
+      "    runtime: node",
+      "    plan: ${2:starter}",
+      "    region: ${3:singapore}",
+      "    buildCommand: npm ci",
+      "    startCommand: npm start",
+      "    healthCheckPath: /health",
+      "    autoDeploy: false",
+      "    envVars:",
+      "      - key: NODE_ENV",
+      "        value: production",
+      "      - key: NODE_VERSION",
+      "        value: \"22\"",
+      "      - key: DATABASE_URL",
+      "        sync: false",
+      "      - key: SESSION_SECRET",
+      "        sync: false"
+    ],
+    "description": "Render web service configuration; secrets are configured in Render"
+  },
+  "Docker Health Check": {
+    "prefix": "mo-yaml-health",
+    "body": [
+      "healthcheck:",
+      "  test: [\"CMD\", \"${1:node}\", \"${2:health-check.js}\"]",
+      "  interval: 30s",
+      "  timeout: 5s",
+      "  retries: 3",
+      "  start_period: 20s"
+    ],
+    "description": "Container health check configuration"
+  },
+  "Kubernetes Deployment": {
+    "prefix": "mo-k8s-deployment",
+    "body": [
+      "apiVersion: apps/v1",
+      "kind: Deployment",
+      "metadata:",
+      "  name: ${1:medorbits}",
+      "  labels:",
+      "    app: medorbits",
+      "spec:",
+      "  replicas: ${2:2}",
+      "  selector:",
+      "    matchLabels:",
+      "      app: medorbits",
+      "  template:",
+      "    metadata:",
+      "      labels:",
+      "        app: medorbits",
+      "    spec:",
+      "      containers:",
+      "        - name: medorbits",
+      "          image: ${3:ghcr.io/owner/medorbits:latest}",
+      "          ports:",
+      "            - name: http",
+      "              containerPort: 3000",
+      "          envFrom:",
+      "            - configMapRef:",
+      "                name: medorbits-config",
+      "          resources:",
+      "            requests:",
+      "              cpu: \"100m\"",
+      "              memory: \"128Mi\"",
+      "            limits:",
+      "              cpu: \"500m\"",
+      "              memory: \"512Mi\"",
+      "          readinessProbe:",
+      "            httpGet:",
+      "              path: /health",
+      "              port: http",
+      "            periodSeconds: 10",
+      "          livenessProbe:",
+      "            httpGet:",
+      "              path: /health",
+      "              port: http",
+      "            periodSeconds: 20",
+      "$0"
+    ],
+    "description": "Kubernetes Deployment with probes and resource limits"
+  },
+  "Kubernetes Service": {
+    "prefix": "mo-k8s-service",
+    "body": [
+      "apiVersion: v1",
+      "kind: Service",
+      "metadata:",
+      "  name: ${1:medorbits}",
+      "spec:",
+      "  selector:",
+      "    app: medorbits",
+      "  ports:",
+      "    - name: http",
+      "      port: 80",
+      "      targetPort: 3000",
+      "  type: ClusterIP"
+    ],
+    "description": "Kubernetes internal service"
+  },
+  "Kubernetes ConfigMap": {
+    "prefix": "mo-k8s-configmap",
+    "body": [
+      "apiVersion: v1",
+      "kind: ConfigMap",
+      "metadata:",
+      "  name: medorbits-config",
+      "data:",
+      "  NODE_ENV: \"production\"",
+      "  PORT: \"3000\"",
+      "  LOG_LEVEL: \"info\""
+    ],
+    "description": "Kubernetes non-secret application configuration"
+  },
+  "Kubernetes Secret Reference": {
+    "prefix": "mo-k8s-secret",
+    "body": [
+      "env:",
+      "  - name: ${1:DATABASE_URL}",
+      "    valueFrom:",
+      "      secretKeyRef:",
+      "        name: ${2:medorbits-secrets}",
+      "        key: ${3:DATABASE_URL}"
+    ],
+    "description": "Reference a Kubernetes Secret; do not store secret values in source"
+  },
+  "Kubernetes Ingress": {
+    "prefix": "mo-k8s-ingress",
+    "body": [
+      "apiVersion: networking.k8s.io/v1",
+      "kind: Ingress",
+      "metadata:",
+      "  name: ${1:medorbits}",
+      "spec:",
+      "  ingressClassName: ${2:nginx}",
+      "  rules:",
+      "    - host: ${3:medorbits.example.com}",
+      "      http:",
+      "        paths:",
+      "          - path: /",
+      "            pathType: Prefix",
+      "            backend:",
+      "              service:",
+      "                name: medorbits",
+      "                port:",
+      "                  number: 80"
+    ],
+    "description": "Kubernetes HTTP ingress"
+  },
+  "YAML Security Policy": {
+    "prefix": "mo-yaml-security",
+    "body": [
+      "securityContext:",
+      "  allowPrivilegeEscalation: false",
+      "  readOnlyRootFilesystem: true",
+      "  runAsNonRoot: true",
+      "  capabilities:",
+      "    drop:",
+      "      - ALL"
+    ],
+    "description": "Container security context hardening"
+  },
+  "YAML Resource Limits": {
+    "prefix": "mo-yaml-resources",
+    "body": [
+      "resources:",
+      "  requests:",
+      "    cpu: \"${1:100m}\"",
+      "    memory: \"${2:128Mi}\"",
+      "  limits:",
+      "    cpu: \"${3:500m}\"",
+      "    memory: \"${4:512Mi}\""
+    ],
+    "description": "CPU and memory resource requests and limits"
+  },
+  "YAML Logging Configuration": {
+    "prefix": "mo-yaml-logging",
+    "body": [
+      "logging:",
+      "  level: ${1|info,debug,warn,error|}",
+      "  format: ${2|json,pretty|}",
+      "  timestamp: true",
+      "  redact:",
+      "    - password",
+      "    - token",
+      "    - authorization",
+      "    - cookie",
+      "    - session"
+    ],
+    "description": "Structured logging configuration with sensitive-field redaction"
+  },
+  "YAML Retry Policy": {
+    "prefix": "mo-yaml-retry",
+    "body": [
+      "retry:",
+      "  attempts: ${1:3}",
+      "  initialDelayMs: ${2:500}",
+      "  maxDelayMs: ${3:5000}",
+      "  backoffMultiplier: ${4:2}"
+    ],
+    "description": "Retry policy configuration"
+  },
+  "YAML Feature Flags": {
+    "prefix": "mo-yaml-features",
+    "body": [
+      "features:",
+      "  student_registration: ${1|true,false|}",
+      "  online_payments: ${2|false,true|}",
+      "  document_uploads: ${3|true,false|}",
+      "  career_services: ${4|true,false|}",
+      "  recruitment_services: ${5|true,false|}",
+      "  maintenance_mode: ${6|false,true|}"
+    ],
+    "description": "MedOrbits feature flags"
+  },
+  "YAML Locale Configuration": {
+    "prefix": "mo-yaml-i18n",
+    "body": [
+      "i18n:",
+      "  defaultLocale: ${1:en}",
+      "  supportedLocales:",
+      "    - en",
+      "    - hi",
+      "    - bn",
+      "    - as",
+      "    - ne",
+      "  fallbackLocale: en"
+    ],
+    "description": "MedOrbits internationalization configuration"
+  },
+  "YAML Documentation Details": {
+    "prefix": "mo-yaml-docs",
+    "body": [
+      "name: ${1:Configuration name}",
+      "version: \"${2:1.0.0}\"",
+      "description: >-",
+      "  ${3:Describe the purpose of this configuration.}",
+      "maintainer: ${4:MedOrbits}",
+      "environment: ${5|development,staging,production|}"
+    ],
+    "description": "Configuration metadata"
+  }
+}

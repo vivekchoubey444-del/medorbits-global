@@ -1,0 +1,607 @@
+{
+  "MedOrbits Markdown File Header": {
+    "prefix": "mo-md-header",
+    "body": [
+      "<!--",
+      "  MedOrbits Documentation",
+      "  File: ${TM_FILENAME}",
+      "  Purpose: ${1:Documentation purpose}",
+      "  Version: ${2:1.0.0}",
+      "  Last reviewed: ${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}",
+      "-->",
+      "",
+      "# ${3:Document Title}",
+      "",
+      "> ${4:Brief description of this document.}",
+      "",
+      "---",
+      "",
+      "## Table of Contents",
+      "",
+      "- [Overview](#overview)",
+      "- [Features](#features)",
+      "- [Requirements](#requirements)",
+      "- [Installation](#installation)",
+      "- [Usage](#usage)",
+      "- [Security](#security)",
+      "- [Support](#support)",
+      ""
+    ],
+    "description": "MedOrbits documentation header and table of contents"
+  },
+  "MedOrbits README": {
+    "prefix": "mo-readme",
+    "body": [
+      "# MedOrbits",
+      "",
+      "> Medical education, admissions guidance, and career support platform.",
+      "",
+      "## Overview",
+      "",
+      "${1:Describe the purpose and scope of MedOrbits.}",
+      "",
+      "## Core Features",
+      "",
+      "- Student registration and account management",
+      "- Medical course and college information",
+      "- Admission guidance and application support",
+      "- Document management",
+      "- Payment and service workflows",
+      "- Career guidance and recruitment support",
+      "",
+      "## Technology Stack",
+      "",
+      "- Runtime: Node.js 22 or later",
+      "- Package manager: npm 10.8 or later",
+      "- Backend: ${2:Describe backend framework}",
+      "- Database: ${3:Describe configured database}",
+      "- Testing: ${4:Describe testing tools}",
+      "",
+      "## Installation",
+      "",
+      "```bash",
+      "npm ci",
+      "```",
+      "",
+      "## Configuration",
+      "",
+      "1. Copy `.env.example` to `.env`.",
+      "2. Configure the required environment variables.",
+      "3. Never commit `.env` or production credentials.",
+      "",
+      "## Development",
+      "",
+      "```bash",
+      "npm run dev",
+      "```",
+      "",
+      "## Testing",
+      "",
+      "```bash",
+      "npm test",
+      "npm run lint",
+      "```",
+      "",
+      "## Security",
+      "",
+      "See [SECURITY.md](SECURITY.md) for vulnerability reporting instructions.",
+      "",
+      "## License",
+      "",
+      "${5:Specify the project's license or proprietary status.}",
+      ""
+    ],
+    "description": "Generate a MedOrbits project README"
+  },
+  "Documentation Section": {
+    "prefix": "mo-md-section",
+    "body": [
+      "## ${1:Section title}",
+      "",
+      "${2:Write section content here.}",
+      ""
+    ],
+    "description": "Standard Markdown section"
+  },
+  "Documentation Subsection": {
+    "prefix": "mo-md-subsection",
+    "body": [
+      "### ${1:Subsection title}",
+      "",
+      "${2:Write subsection content here.}",
+      ""
+    ],
+    "description": "Standard Markdown subsection"
+  },
+  "Documentation Warning": {
+    "prefix": "mo-md-warning",
+    "body": [
+      "> [!WARNING]",
+      "> ${1:Describe the risk and the action required.}",
+      ""
+    ],
+    "description": "GitHub-style warning callout"
+  },
+  "Documentation Important Note": {
+    "prefix": "mo-md-important",
+    "body": [
+      "> [!IMPORTANT]",
+      "> ${1:Important information that users must understand.}",
+      ""
+    ],
+    "description": "GitHub-style important callout"
+  },
+  "Documentation Note": {
+    "prefix": "mo-md-note",
+    "body": [
+      "> [!NOTE]",
+      "> ${1:Additional context or clarification.}",
+      ""
+    ],
+    "description": "GitHub-style note callout"
+  },
+  "Documentation Tip": {
+    "prefix": "mo-md-tip",
+    "body": [
+      "> [!TIP]",
+      "> ${1:Helpful recommendation.}",
+      ""
+    ],
+    "description": "GitHub-style tip callout"
+  },
+  "Documentation Caution": {
+    "prefix": "mo-md-caution",
+    "body": [
+      "> [!CAUTION]",
+      "> ${1:Describe an action that could have unintended consequences.}",
+      ""
+    ],
+    "description": "GitHub-style caution callout"
+  },
+  "Feature List": {
+    "prefix": "mo-md-features",
+    "body": [
+      "## Features",
+      "",
+      "- **${1:Feature name}:** ${2:Feature description}",
+      "- **${3:Feature name}:** ${4:Feature description}",
+      "- **${5:Feature name}:** ${6:Feature description}",
+      ""
+    ],
+    "description": "Structured feature list"
+  },
+  "Requirements List": {
+    "prefix": "mo-md-requirements",
+    "body": [
+      "## Requirements",
+      "",
+      "- Node.js: `>=22.0.0`",
+      "- npm: `>=10.8.0`",
+      "- ${1:Database or external service requirement}",
+      "- ${2:Additional system requirement}",
+      ""
+    ],
+    "description": "MedOrbits environment requirements"
+  },
+  "Installation Instructions": {
+    "prefix": "mo-md-install",
+    "body": [
+      "## Installation",
+      "",
+      "### Prerequisites",
+      "",
+      "- ${1:Required software}",
+      "- ${2:Required service or account}",
+      "",
+      "### Steps",
+      "",
+      "1. Clone the repository:",
+      "",
+      "   ```bash",
+      "   git clone ${3:https://github.com/vivekchoubey444-del/MedOrbits.git}",
+      "   ```",
+      "",
+      "2. Enter the project directory:",
+      "",
+      "   ```bash",
+      "   cd MedOrbits",
+      "   ```",
+      "",
+      "3. Install dependencies:",
+      "",
+      "   ```bash",
+      "   npm ci",
+      "   ```",
+      "",
+      "4. Configure environment variables using `.env.example`.",
+      "",
+      "5. Start the application:",
+      "",
+      "   ```bash",
+      "   npm start",
+      "   ```",
+      ""
+    ],
+    "description": "Installation guide"
+  },
+  "Usage Instructions": {
+    "prefix": "mo-md-usage",
+    "body": [
+      "## Usage",
+      "",
+      "### ${1:Workflow name}",
+      "",
+      "${2:Explain when and why to use this workflow.}",
+      "",
+      "```bash",
+      "${3:command}",
+      "```",
+      "",
+      "### Expected Result",
+      "",
+      "${4:Describe the expected output or behavior.}",
+      ""
+    ],
+    "description": "Usage documentation"
+  },
+  "Code Example": {
+    "prefix": "mo-md-code",
+    "body": [
+      "### ${1:Example title}",
+      "",
+      "${2:Brief explanation of the example.}",
+      "",
+      "```${3:javascript}",
+      "${4:// Add example code}",
+      "```",
+      ""
+    ],
+    "description": "Fenced code example"
+  },
+  "Command Reference": {
+    "prefix": "mo-md-commands",
+    "body": [
+      "## Command Reference",
+      "",
+      "| Command | Purpose |",
+      "|---|---|",
+      "| `npm install` | Install dependencies |",
+      "| `npm start` | Start the application |",
+      "| `npm test` | Run tests, if configured |",
+      "| `npm run lint` | Run linting, if configured |",
+      "| `${1:command}` | ${2:Description} |",
+      ""
+    ],
+    "description": "Command reference table"
+  },
+  "Configuration Table": {
+    "prefix": "mo-md-config",
+    "body": [
+      "## Configuration",
+      "",
+      "| Variable | Required | Description |",
+      "|---|---|---|",
+      "| `${1:DATABASE_URL}` | ${2:Yes/No} | ${3:Database connection configuration} |",
+      "| `${4:SESSION_SECRET}` | ${5:Yes/No} | ${6:Session signing secret} |",
+      "| `${7:API_KEY}` | ${8:Yes/No} | ${9:External service credential} |",
+      "",
+      "> Do not include actual credentials, tokens, passwords, or private keys in documentation.",
+      ""
+    ],
+    "description": "Environment variable documentation table"
+  },
+  "API Endpoint Documentation": {
+    "prefix": "mo-md-api",
+    "body": [
+      "## ${1:API Name}",
+      "",
+      "**Endpoint:** `${2:GET /api/resource}`",
+      "",
+      "**Authentication:** ${3:Required / Not required}",
+      "",
+      "**Description:** ${4:Describe the endpoint.}",
+      "",
+      "### Request",
+      "",
+      "```json",
+      "{",
+      "  \"${5:field}\": \"${6:value}\"",
+      "}",
+      "```",
+      "",
+      "### Successful Response",
+      "",
+      "```json",
+      "{",
+      "  \"success\": true,",
+      "  \"message\": \"${7:Request completed}\",",
+      "  \"data\": {}",
+      "}",
+      "```",
+      "",
+      "### Error Responses",
+      "",
+      "| Status | Meaning |",
+      "|---|---|",
+      "| `400` | Invalid request |",
+      "| `401` | Authentication required |",
+      "| `403` | Insufficient permissions |",
+      "| `404` | Resource not found |",
+      "| `500` | Internal server error |",
+      ""
+    ],
+    "description": "Document a MedOrbits API endpoint"
+  },
+  "Database Table Documentation": {
+    "prefix": "mo-md-database",
+    "body": [
+      "## ${1:Table or Collection Name}",
+      "",
+      "**Purpose:** ${2:Describe the data stored.}",
+      "",
+      "| Field | Type | Required | Description |",
+      "|---|---|---|---|",
+      "| `id` | UUID | Yes | Unique identifier |",
+      "| `${3:created_at}` | ${4:TIMESTAMP} | ${5:Yes} | ${6:Creation timestamp} |",
+      "| `${7:updated_at}` | ${8:TIMESTAMP} | ${9:No} | ${10:Last update timestamp} |",
+      "",
+      "### Relationships",
+      "",
+      "- ${11:Describe foreign keys or related entities.}",
+      ""
+    ],
+    "description": "Database documentation template"
+  },
+  "Security Policy": {
+    "prefix": "mo-md-security",
+    "body": [
+      "# Security Policy",
+      "",
+      "## Supported Versions",
+      "",
+      "| Version | Supported |",
+      "|---|---|",
+      "| `${1:3.x}` | ${2:Yes} |",
+      "",
+      "## Reporting a Vulnerability",
+      "",
+      "If you discover a security vulnerability, report it privately through:",
+      "",
+      "- ${3:Private security reporting URL or GitHub security advisory page}",
+      "",
+      "Please do not publish exploit details or sensitive information in public issues.",
+      "",
+      "## Security Expectations",
+      "",
+      "- Never commit passwords, API keys, tokens, or private keys.",
+      "- Validate and sanitize untrusted input.",
+      "- Apply authentication and authorization checks.",
+      "- Use HTTPS for production traffic.",
+      "- Keep dependencies and runtime versions maintained.",
+      "- Avoid exposing personal or student records in logs.",
+      "",
+      "## Response Process",
+      "",
+      "1. Acknowledge the report.",
+      "2. Assess severity and impact.",
+      "3. Develop and verify a fix.",
+      "4. Coordinate disclosure and release.",
+      ""
+    ],
+    "description": "Security policy template"
+  },
+  "Contributing Guide": {
+    "prefix": "mo-md-contributing",
+    "body": [
+      "# Contributing to MedOrbits",
+      "",
+      "Thank you for contributing.",
+      "",
+      "## Before You Start",
+      "",
+      "- Review the project documentation.",
+      "- Check existing issues and pull requests.",
+      "- Do not include secrets or personal data.",
+      "",
+      "## Development Workflow",
+      "",
+      "1. Create a feature branch.",
+      "2. Make focused changes.",
+      "3. Add or update tests.",
+      "4. Run applicable validation commands.",
+      "5. Review your changes.",
+      "6. Submit a pull request.",
+      "",
+      "## Quality Requirements",
+      "",
+      "- Follow the existing code style.",
+      "- Keep changes scoped and maintainable.",
+      "- Document new configuration and behavior.",
+      "- Do not disable security checks to make CI pass.",
+      "- Do not commit generated secrets or local environment files.",
+      "",
+      "## Pull Request Checklist",
+      "",
+      "- [ ] Changes have been tested.",
+      "- [ ] Linting and formatting checks pass.",
+      "- [ ] Documentation is updated.",
+      "- [ ] No credentials or personal data are included.",
+      "- [ ] Database changes include migration considerations.",
+      ""
+    ],
+    "description": "MedOrbits contribution guide"
+  },
+  "Changelog Entry": {
+    "prefix": "mo-md-changelog",
+    "body": [
+      "## [${1:3.0.0}] - ${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}",
+      "",
+      "### Added",
+      "",
+      "- ${2:New features}",
+      "",
+      "### Changed",
+      "",
+      "- ${3:Changed behavior}",
+      "",
+      "### Fixed",
+      "",
+      "- ${4:Bug fixes}",
+      "",
+      "### Security",
+      "",
+      "- ${5:Security updates}",
+      ""
+    ],
+    "description": "Structured changelog release entry"
+  },
+  "Release Checklist": {
+    "prefix": "mo-md-release",
+    "body": [
+      "## Release Checklist",
+      "",
+      "- [ ] Confirm release version.",
+      "- [ ] Review merged pull requests.",
+      "- [ ] Run automated tests.",
+      "- [ ] Run lint and formatting checks.",
+      "- [ ] Review dependency vulnerabilities.",
+      "- [ ] Verify database migrations.",
+      "- [ ] Verify environment configuration.",
+      "- [ ] Confirm deployment and rollback procedures.",
+      "- [ ] Update changelog and documentation.",
+      "- [ ] Verify production health checks.",
+      ""
+    ],
+    "description": "Release readiness checklist"
+  },
+  "Task Checklist": {
+    "prefix": "mo-md-checklist",
+    "body": [
+      "## ${1:Task List}",
+      "",
+      "- [ ] ${2:First task}",
+      "- [ ] ${3:Second task}",
+      "- [ ] ${4:Third task}",
+      ""
+    ],
+    "description": "Markdown task checklist"
+  },
+  "Decision Record": {
+    "prefix": "mo-md-decision",
+    "body": [
+      "# ADR-${1:001}: ${2:Decision title}",
+      "",
+      "**Status:** ${3:Proposed}",
+      "",
+      "**Date:** ${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}",
+      "",
+      "## Context",
+      "",
+      "${4:Describe the problem and constraints.}",
+      "",
+      "## Decision",
+      "",
+      "${5:Describe the selected approach.}",
+      "",
+      "## Alternatives Considered",
+      "",
+      "- ${6:Alternative and reason for rejection}",
+      "",
+      "## Consequences",
+      "",
+      "### Positive",
+      "",
+      "- ${7:Expected benefits}",
+      "",
+      "### Negative or Trade-offs",
+      "",
+      "- ${8:Known limitations or costs}",
+      ""
+    ],
+    "description": "Architecture decision record"
+  },
+  "Troubleshooting Guide": {
+    "prefix": "mo-md-troubleshoot",
+    "body": [
+      "## ${1:Problem title}",
+      "",
+      "**Symptom:** ${2:What the user or developer observes.}",
+      "",
+      "**Possible cause:** ${3:Likely cause.}",
+      "",
+      "### Resolution",
+      "",
+      "1. ${4:First diagnostic step}",
+      "2. ${5:Second diagnostic step}",
+      "3. ${6:Verification step}",
+      "",
+      "### Expected Result",
+      "",
+      "${7:Describe the expected behavior after resolution.}",
+      ""
+    ],
+    "description": "Troubleshooting documentation"
+  },
+  "Support Information": {
+    "prefix": "mo-md-support",
+    "body": [
+      "## Support",
+      "",
+      "For assistance, use the appropriate support channel:",
+      "",
+      "- **Technical support:** ${1:Technical support URL}",
+      "- **Admission guidance:** ${2:Admission support URL}",
+      "- **Payment support:** ${3:Payment support URL}",
+      "- **Account support:** ${4:Account support URL}",
+      "",
+      "Do not post passwords, payment card details, identity documents, or private student records in public issues.",
+      ""
+    ],
+    "description": "MedOrbits support links and privacy reminder"
+  },
+  "External Reference": {
+    "prefix": "mo-md-reference",
+    "body": [
+      "## References",
+      "",
+      "- [${1:Reference title}](${2:https://example.com}) -- ${3:Brief description}",
+      ""
+    ],
+    "description": "External documentation reference"
+  },
+  "Image with Accessible Alt Text": {
+    "prefix": "mo-md-image",
+    "body": [
+      "![${1:Meaningful description of the image}](${2:./assets/image.png})",
+      ""
+    ],
+    "description": "Markdown image with descriptive alt text"
+  },
+  "HTML Details Disclosure": {
+    "prefix": "mo-md-details",
+    "body": [
+      "<details>",
+      "<summary>${1:Expand for more information}</summary>",
+      "",
+      "${2:Additional content}",
+      "",
+      "</details>",
+      ""
+    ],
+    "description": "Collapsible details section supported by GitHub Markdown"
+  },
+  "Documentation Footer": {
+    "prefix": "mo-md-footer",
+    "body": [
+      "---",
+      "",
+      "**Maintained by:** MedOrbits",
+      "",
+      "**Last reviewed:** ${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}",
+      "",
+      "For corrections or updates, submit a pull request.",
+      ""
+    ],
+    "description": "Standard documentation footer"
+  }
+}

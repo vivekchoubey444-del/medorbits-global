@@ -1,0 +1,725 @@
+{
+  "MedOrbits HTML Document": {
+    "prefix": "mo-html",
+    "body": [
+      "<!DOCTYPE html>",
+      "<html lang=\"${1:en}\">",
+      "<head>",
+      "  <meta charset=\"UTF-8\">",
+      "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
+      "  <meta name=\"theme-color\" content=\"${2:#263b67}\">",
+      "  <title>${3:MedOrbits | Medical Education & Career Guidance}</title>",
+      "  <meta name=\"description\" content=\"${4:Medical education, admissions and career guidance by MedOrbits.}\">",
+      "  <link rel=\"stylesheet\" href=\"${5:/assets/css/style.css}\">",
+      "</head>",
+      "<body>",
+      "  <a class=\"skip-link\" href=\"#main-content\">Skip to main content</a>",
+      "  <header>",
+      "    $0",
+      "  </header>",
+      "  <main id=\"main-content\">",
+      "  </main>",
+      "  <footer>",
+      "  </footer>",
+      "  <script type=\"module\" src=\"${6:/assets/js/main.js}\"></script>",
+      "</body>",
+      "</html>"
+    ],
+    "description": "Complete semantic HTML5 document"
+  },
+  "MedOrbits HTML Head Metadata": {
+    "prefix": "mo-html-head",
+    "body": [
+      "<meta charset=\"UTF-8\">",
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
+      "<meta name=\"theme-color\" content=\"${1:#263b67}\">",
+      "<meta name=\"description\" content=\"${2:Page description}\">",
+      "<meta name=\"robots\" content=\"${3:index,follow}\">",
+      "<link rel=\"canonical\" href=\"${4:https://medorbits.in/}\">",
+      "<link rel=\"icon\" href=\"${5:/assets/images/favicon.ico}\">",
+      "<title>${6:MedOrbits}</title>"
+    ],
+    "description": "SEO-friendly document head metadata"
+  },
+  "MedOrbits Open Graph Metadata": {
+    "prefix": "mo-html-og",
+    "body": [
+      "<meta property=\"og:type\" content=\"${1:website}\">",
+      "<meta property=\"og:site_name\" content=\"MedOrbits\">",
+      "<meta property=\"og:title\" content=\"${2:Page title}\">",
+      "<meta property=\"og:description\" content=\"${3:Page description}\">",
+      "<meta property=\"og:url\" content=\"${4:https://medorbits.in/}\">",
+      "<meta property=\"og:image\" content=\"${5:https://medorbits.in/assets/images/social-preview.jpg}\">",
+      "<meta name=\"twitter:card\" content=\"summary_large_image\">"
+    ],
+    "description": "Open Graph and social sharing metadata"
+  },
+  "Semantic Section": {
+    "prefix": "mo-section",
+    "body": [
+      "<section class=\"${1:section}\" aria-labelledby=\"${2:section-title}\">",
+      "  <div class=\"container\">",
+      "    <h2 id=\"${2:section-title}\">${3:Section heading}</h2>",
+      "    <p>${4:Section introduction}</p>",
+      "    $0",
+      "  </div>",
+      "</section>"
+    ],
+    "description": "Accessible semantic content section"
+  },
+  "Responsive Container": {
+    "prefix": "mo-container",
+    "body": [
+      "<div class=\"container ${1:container-wide}\">",
+      "  $0",
+      "</div>"
+    ],
+    "description": "Reusable responsive page container"
+  },
+  "MedOrbits Header": {
+    "prefix": "mo-header",
+    "body": [
+      "<header class=\"site-header\">",
+      "  <div class=\"container header-inner\">",
+      "    <a class=\"brand\" href=\"/\" aria-label=\"MedOrbits home\">",
+      "      <img src=\"${1:/assets/images/logo.svg}\" alt=\"MedOrbits\" width=\"160\" height=\"48\">",
+      "    </a>",
+      "    <button class=\"nav-toggle\" type=\"button\" aria-expanded=\"false\" aria-controls=\"primary-navigation\">",
+      "      <span class=\"sr-only\">Toggle navigation</span>",
+      "      <span aria-hidden=\"true\">☰</span>",
+      "    </button>",
+      "    <nav id=\"primary-navigation\" class=\"primary-navigation\" aria-label=\"Main navigation\">",
+      "      <ul>",
+      "        <li><a href=\"/\">Home</a></li>",
+      "        <li><a href=\"/courses.html\">Courses</a></li>",
+      "        <li><a href=\"/colleges.html\">Colleges</a></li>",
+      "        <li><a href=\"/admissions.html\">Admissions</a></li>",
+      "        <li><a href=\"/contact.html\">Contact</a></li>",
+      "      </ul>",
+      "    </nav>",
+      "    <a class=\"button button-primary\" href=\"/login.html\">Student Login</a>",
+      "  </div>",
+      "</header>"
+    ],
+    "description": "Responsive MedOrbits website header"
+  },
+  "Accessible Navigation": {
+    "prefix": "mo-nav",
+    "body": [
+      "<nav class=\"${1:site-navigation}\" aria-label=\"${2:Main navigation}\">",
+      "  <ul>",
+      "    <li><a href=\"${3:/}\" ${4:aria-current=\"page\"}>${5:Home}</a></li>",
+      "    <li><a href=\"${6:/courses.html}\">${7:Courses}</a></li>",
+      "    <li><a href=\"${8:/contact.html}\">${9:Contact}</a></li>",
+      "  </ul>",
+      "</nav>"
+    ],
+    "description": "Accessible navigation list"
+  },
+  "Hero Section": {
+    "prefix": "mo-hero",
+    "body": [
+      "<section class=\"hero\" aria-labelledby=\"hero-title\">",
+      "  <div class=\"container hero-content\">",
+      "    <p class=\"eyebrow\">${1:Your future starts here}</p>",
+      "    <h1 id=\"hero-title\">${2:Build Your Medical Career with MedOrbits}</h1>",
+      "    <p class=\"hero-description\">${3:Explore medical courses, colleges, admissions and career opportunities.}</p>",
+      "    <div class=\"hero-actions\">",
+      "      <a class=\"button button-primary\" href=\"${4:/courses.html}\">${5:Explore Courses}</a>",
+      "      <a class=\"button button-secondary\" href=\"${6:/request-guidance.html}\">${7:Get Guidance}</a>",
+      "    </div>",
+      "  </div>",
+      "</section>"
+    ],
+    "description": "Responsive landing page hero"
+  },
+  "HTML Button": {
+    "prefix": "mo-button",
+    "body": [
+      "<button type=\"${1|button,submit,reset|}\" class=\"button ${2:button-primary}\" ${3:}>",
+      "  ${4:Continue}",
+      "</button>"
+    ],
+    "description": "Reusable accessible button"
+  },
+  "HTML Link Button": {
+    "prefix": "mo-link-button",
+    "body": [
+      "<a class=\"button ${1:button-primary}\" href=\"${2:/request-guidance.html}\">",
+      "  ${3:Get Started}",
+      "</a>"
+    ],
+    "description": "Navigation link styled as a button"
+  },
+  "Course Card": {
+    "prefix": "mo-course-card",
+    "body": [
+      "<article class=\"course-card\">",
+      "  <img src=\"${1:/assets/images/courses/mbbs.jpg}\" alt=\"${2:Medical students studying}\" loading=\"lazy\" width=\"640\" height=\"400\">",
+      "  <div class=\"course-card-content\">",
+      "    <span class=\"course-category\">${3:Medical Course}</span>",
+      "    <h3>${4:MBBS}</h3>",
+      "    <p>${5:Learn about eligibility, admission requirements and career opportunities.}</p>",
+      "    <a href=\"${6:/courses/mbbs.html}\" aria-label=\"Explore ${4:MBBS}\">Explore course</a>",
+      "  </div>",
+      "</article>"
+    ],
+    "description": "Medical course information card"
+  },
+  "College Card": {
+    "prefix": "mo-college-card",
+    "body": [
+      "<article class=\"college-card\">",
+      "  <img src=\"${1:/assets/images/colleges/college.jpg}\" alt=\"${2:College campus}\" loading=\"lazy\" width=\"640\" height=\"400\">",
+      "  <div class=\"college-card-content\">",
+      "    <h3>${3:College Name}</h3>",
+      "    <p class=\"college-location\">${4:City, State}</p>",
+      "    <p>${5:Brief college description}</p>",
+      "    <a href=\"${6:/colleges/college-details.html}\">View college details</a>",
+      "  </div>",
+      "</article>"
+    ],
+    "description": "College information card"
+  },
+  "Catalog Grid": {
+    "prefix": "mo-catalog",
+    "body": [
+      "<section class=\"catalog-section\" aria-labelledby=\"catalog-title\">",
+      "  <div class=\"container\">",
+      "    <div class=\"section-heading\">",
+      "      <h2 id=\"catalog-title\">${1:Explore Our Catalog}</h2>",
+      "      <p>${2:Discover courses and opportunities.}</p>",
+      "    </div>",
+      "    <div class=\"catalog-grid\">",
+      "      $0",
+      "    </div>",
+      "  </div>",
+      "</section>"
+    ],
+    "description": "Responsive catalog grid"
+  },
+  "Search Form": {
+    "prefix": "mo-search",
+    "body": [
+      "<form class=\"search-form\" action=\"${1:/search.html}\" method=\"get\" role=\"search\">",
+      "  <label for=\"${2:site-search}\">${3:Search courses, colleges or admissions}</label>",
+      "  <div class=\"search-input-group\">",
+      "    <input id=\"${2:site-search}\" name=\"q\" type=\"search\" placeholder=\"${4:Enter your search}\" required>",
+      "    <button type=\"submit\" class=\"button button-primary\">Search</button>",
+      "  </div>",
+      "</form>"
+    ],
+    "description": "Accessible site search form"
+  },
+  "Contact Form": {
+    "prefix": "mo-contact-form",
+    "body": [
+      "<form class=\"contact-form\" action=\"${1:/api/contact}\" method=\"post\">",
+      "  <div class=\"form-group\">",
+      "    <label for=\"contact-name\">Full name</label>",
+      "    <input id=\"contact-name\" name=\"name\" type=\"text\" autocomplete=\"name\" required>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"contact-email\">Email address</label>",
+      "    <input id=\"contact-email\" name=\"email\" type=\"email\" autocomplete=\"email\" required>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"contact-phone\">Phone number</label>",
+      "    <input id=\"contact-phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\">",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"contact-message\">Message</label>",
+      "    <textarea id=\"contact-message\" name=\"message\" rows=\"5\" required></textarea>",
+      "  </div>",
+      "  <button class=\"button button-primary\" type=\"submit\">Send message</button>",
+      "</form>"
+    ],
+    "description": "Accessible contact form"
+  },
+  "Student Registration Form": {
+    "prefix": "mo-register",
+    "body": [
+      "<form class=\"auth-form\" action=\"${1:/api/auth/register}\" method=\"post\">",
+      "  <div class=\"form-group\">",
+      "    <label for=\"student-name\">Full name</label>",
+      "    <input id=\"student-name\" name=\"name\" type=\"text\" autocomplete=\"name\" required>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"student-email\">Email address</label>",
+      "    <input id=\"student-email\" name=\"email\" type=\"email\" autocomplete=\"email\" required>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"student-phone\">Mobile number</label>",
+      "    <input id=\"student-phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\" required>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"student-password\">Password</label>",
+      "    <input id=\"student-password\" name=\"password\" type=\"password\" autocomplete=\"new-password\" minlength=\"12\" required>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label>",
+      "      <input type=\"checkbox\" name=\"termsAccepted\" value=\"true\" required>",
+      "      I agree to the terms and privacy policy.",
+      "    </label>",
+      "  </div>",
+      "  <button class=\"button button-primary\" type=\"submit\">Create account</button>",
+      "</form>"
+    ],
+    "description": "Student registration form; server must validate and hash passwords"
+  },
+  "Student Login Form": {
+    "prefix": "mo-login",
+    "body": [
+      "<form class=\"auth-form\" action=\"${1:/api/auth/login}\" method=\"post\">",
+      "  <div class=\"form-group\">",
+      "    <label for=\"login-email\">Email address</label>",
+      "    <input id=\"login-email\" name=\"email\" type=\"email\" autocomplete=\"username\" required>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"login-password\">Password</label>",
+      "    <input id=\"login-password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required>",
+      "  </div>",
+      "  <button class=\"button button-primary\" type=\"submit\">Sign in</button>",
+      "  <a href=\"${2:/forgot-password.html}\">Forgot password?</a>",
+      "</form>"
+    ],
+    "description": "Student login form"
+  },
+  "Admission Application Form": {
+    "prefix": "mo-admission-form",
+    "body": [
+      "<form class=\"admission-form\" action=\"${1:/api/applications}\" method=\"post\">",
+      "  <fieldset>",
+      "    <legend>Personal information</legend>",
+      "    <label for=\"applicant-name\">Full name</label>",
+      "    <input id=\"applicant-name\" name=\"fullName\" type=\"text\" autocomplete=\"name\" required>",
+      "    <label for=\"applicant-email\">Email</label>",
+      "    <input id=\"applicant-email\" name=\"email\" type=\"email\" autocomplete=\"email\" required>",
+      "    <label for=\"applicant-phone\">Mobile number</label>",
+      "    <input id=\"applicant-phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\" required>",
+      "  </fieldset>",
+      "  <fieldset>",
+      "    <legend>Course preferences</legend>",
+      "    <label for=\"preferred-course\">Preferred course</label>",
+      "    <select id=\"preferred-course\" name=\"course\" required>",
+      "      <option value=\"\">Select a course</option>",
+      "      <option value=\"mbbs\">MBBS</option>",
+      "      <option value=\"bds\">BDS</option>",
+      "      <option value=\"bams\">BAMS</option>",
+      "      <option value=\"bums\">BUMS</option>",
+      "    </select>",
+      "    <label for=\"exam-score\">NEET score</label>",
+      "    <input id=\"exam-score\" name=\"neetScore\" type=\"number\" min=\"0\" step=\"1\">",
+      "  </fieldset>",
+      "  <button class=\"button button-primary\" type=\"submit\">Submit application</button>",
+      "</form>"
+    ],
+    "description": "Basic medical admission application form"
+  },
+  "Document Upload Form": {
+    "prefix": "mo-upload",
+    "body": [
+      "<form class=\"document-upload-form\" action=\"${1:/api/documents}\" method=\"post\" enctype=\"multipart/form-data\">",
+      "  <div class=\"form-group\">",
+      "    <label for=\"document-type\">Document type</label>",
+      "    <select id=\"document-type\" name=\"documentType\" required>",
+      "      <option value=\"\">Select document</option>",
+      "      <option value=\"identity\">Identity proof</option>",
+      "      <option value=\"marksheet\">Marksheet</option>",
+      "      <option value=\"neet-scorecard\">NEET scorecard</option>",
+      "      <option value=\"other\">Other</option>",
+      "    </select>",
+      "  </div>",
+      "  <div class=\"form-group\">",
+      "    <label for=\"document-file\">Choose PDF document</label>",
+      "    <input id=\"document-file\" name=\"document\" type=\"file\" accept=\"application/pdf\" required>",
+      "  </div>",
+      "  <button type=\"submit\" class=\"button button-primary\">Upload document</button>",
+      "</form>"
+    ],
+    "description": "PDF upload form; enforce file size, content and authorization checks on the server"
+  },
+  "Payment Section": {
+    "prefix": "mo-payment",
+    "body": [
+      "<section class=\"payment-section\" aria-labelledby=\"payment-title\">",
+      "  <div class=\"container\">",
+      "    <h2 id=\"payment-title\">${1:Complete Your Payment}</h2>",
+      "    <p>${2:Review your order before proceeding to the payment provider.}</p>",
+      "    <div class=\"payment-summary\">",
+      "      <span>Order reference</span>",
+      "      <strong>${3:ORDER-REFERENCE}</strong>",
+      "      <span>Amount payable</span>",
+      "      <strong>${4:₹0.00}</strong>",
+      "    </div>",
+      "    <form action=\"${5:/api/payments/create-order}\" method=\"post\">",
+      "      <input type=\"hidden\" name=\"orderReference\" value=\"${3:ORDER-REFERENCE}\">",
+      "      <button type=\"submit\" class=\"button button-primary\">Proceed to secure payment</button>",
+      "    </form>",
+      "  </div>",
+      "</section>"
+    ],
+    "description": "Payment summary and server-created payment order form"
+  },
+  "Accessible Form Field": {
+    "prefix": "mo-field",
+    "body": [
+      "<div class=\"form-group\">",
+      "  <label for=\"${1:field-id}\">${2:Field label}</label>",
+      "  <input id=\"${1:field-id}\" name=\"${3:fieldName}\" type=\"${4|text,email,tel,number,date,password|}\" aria-describedby=\"${1:field-id}-help\" ${5:required}>",
+      "  <small id=\"${1:field-id}-help\">${6:Helpful field description}</small>",
+      "</div>"
+    ],
+    "description": "Accessible reusable form field"
+  },
+  "HTML Error Message": {
+    "prefix": "mo-error",
+    "body": [
+      "<p class=\"form-error\" role=\"alert\" aria-live=\"assertive\">",
+      "  ${1:An error occurred. Please try again.}",
+      "</p>"
+    ],
+    "description": "Accessible error message"
+  },
+  "HTML Success Message": {
+    "prefix": "mo-success",
+    "body": [
+      "<p class=\"form-success\" role=\"status\" aria-live=\"polite\">",
+      "  ${1:Your request was completed successfully.}",
+      "</p>"
+    ],
+    "description": "Accessible success status"
+  },
+  "Loading State": {
+    "prefix": "mo-loading",
+    "body": [
+      "<div class=\"loading-state\" role=\"status\" aria-live=\"polite\">",
+      "  <span class=\"loading-spinner\" aria-hidden=\"true\"></span>",
+      "  <span>${1:Loading, please wait...}</span>",
+      "</div>"
+    ],
+    "description": "Accessible loading state"
+  },
+  "Empty State": {
+    "prefix": "mo-empty",
+    "body": [
+      "<div class=\"empty-state\">",
+      "  <h3>${1:Nothing here yet}</h3>",
+      "  <p>${2:There are no records to display.}</p>",
+      "  <a class=\"button button-primary\" href=\"${3:/dashboard.html}\">${4:Go to dashboard}</a>",
+      "</div>"
+    ],
+    "description": "Empty state component"
+  },
+  "Student Dashboard": {
+    "prefix": "mo-dashboard",
+    "body": [
+      "<main class=\"dashboard\" id=\"main-content\">",
+      "  <div class=\"container\">",
+      "    <header class=\"dashboard-header\">",
+      "      <h1>${1:Student Dashboard}</h1>",
+      "      <p>${2:Manage your applications, documents and guidance requests.}</p>",
+      "    </header>",
+      "    <section class=\"dashboard-grid\" aria-label=\"Dashboard overview\">",
+      "      <article class=\"dashboard-card\">",
+      "        <h2>Applications</h2>",
+      "        <p>${3:0}</p>",
+      "        <a href=\"${4:/dashboard/applications.html}\">View applications</a>",
+      "      </article>",
+      "      <article class=\"dashboard-card\">",
+      "        <h2>Documents</h2>",
+      "        <p>${5:0}</p>",
+      "        <a href=\"${6:/dashboard/documents.html}\">Manage documents</a>",
+      "      </article>",
+      "      <article class=\"dashboard-card\">",
+      "        <h2>Payments</h2>",
+      "        <p>${7:0}</p>",
+      "        <a href=\"${8:/dashboard/payments.html}\">View payments</a>",
+      "      </article>",
+      "    </section>",
+      "  </div>",
+      "</main>"
+    ],
+    "description": "Student dashboard overview"
+  },
+  "Pricing Card": {
+    "prefix": "mo-pricing",
+    "body": [
+      "<article class=\"pricing-card\">",
+      "  <h3>${1:Standard Plan}</h3>",
+      "  <p class=\"pricing-amount\">${2:₹999}<span>/${3:month}</span></p>",
+      "  <p>${4:Plan description}</p>",
+      "  <ul>",
+      "    <li>${5:Feature one}</li>",
+      "    <li>${6:Feature two}</li>",
+      "    <li>${7:Feature three}</li>",
+      "  </ul>",
+      "  <a class=\"button button-primary\" href=\"${8:/pricing.html}\">${9:Choose plan}</a>",
+      "</article>"
+    ],
+    "description": "Subscription pricing card"
+  },
+  "FAQ Item": {
+    "prefix": "mo-faq",
+    "body": [
+      "<details class=\"faq-item\">",
+      "  <summary>${1:Frequently asked question}</summary>",
+      "  <div class=\"faq-answer\">",
+      "    <p>${2:Answer to the question.}</p>",
+      "  </div>",
+      "</details>"
+    ],
+    "description": "Accessible native HTML FAQ accordion"
+  },
+  "Testimonial Card": {
+    "prefix": "mo-testimonial",
+    "body": [
+      "<figure class=\"testimonial-card\">",
+      "  <blockquote>",
+      "    <p>${1:Student testimonial text.}</p>",
+      "  </blockquote>",
+      "  <figcaption>",
+      "    <strong>${2:Student name}</strong>",
+      "    <span>${3:Course or admission year}</span>",
+      "  </figcaption>",
+      "</figure>"
+    ],
+    "description": "Student testimonial"
+  },
+  "HTML Data Table": {
+    "prefix": "mo-table",
+    "body": [
+      "<div class=\"table-wrapper\" role=\"region\" aria-label=\"${1:Data table}\" tabindex=\"0\">",
+      "  <table>",
+      "    <caption>${2:Table description}</caption>",
+      "    <thead>",
+      "      <tr>",
+      "        <th scope=\"col\">${3:Column one}</th>",
+      "        <th scope=\"col\">${4:Column two}</th>",
+      "        <th scope=\"col\">${5:Column three}</th>",
+      "      </tr>",
+      "    </thead>",
+      "    <tbody>",
+      "      <tr>",
+      "        <td>${6:Value one}</td>",
+      "        <td>${7:Value two}</td>",
+      "        <td>${8:Value three}</td>",
+      "      </tr>",
+      "    </tbody>",
+      "  </table>",
+      "</div>"
+    ],
+    "description": "Accessible responsive data table"
+  },
+  "HTML Image": {
+    "prefix": "mo-img",
+    "body": [
+      "<img src=\"${1:/assets/images/image.jpg}\" alt=\"${2:Describe the image}\" width=\"${3:640}\" height=\"${4:400}\" loading=\"lazy\" decoding=\"async\">"
+    ],
+    "description": "Responsive-friendly image with dimensions and alternative text"
+  },
+  "HTML Picture Responsive Image": {
+    "prefix": "mo-picture",
+    "body": [
+      "<picture>",
+      "  <source srcset=\"${1:/assets/images/image.avif}\" type=\"image/avif\">",
+      "  <source srcset=\"${2:/assets/images/image.webp}\" type=\"image/webp\">",
+      "  <img src=\"${3:/assets/images/image.jpg}\" alt=\"${4:Describe the image}\" width=\"${5:1200}\" height=\"${6:800}\" loading=\"lazy\" decoding=\"async\">",
+      "</picture>"
+    ],
+    "description": "Responsive image with modern formats and fallback"
+  },
+  "HTML Video": {
+    "prefix": "mo-video",
+    "body": [
+      "<video controls preload=\"metadata\" width=\"${1:640}\" height=\"${2:360}\" poster=\"${3:/assets/images/video-poster.jpg}\">",
+      "  <source src=\"${4:/assets/videos/video.mp4}\" type=\"video/mp4\">",
+      "  <track kind=\"captions\" src=\"${5:/assets/videos/captions-en.vtt}\" srclang=\"en\" label=\"English\">",
+      "  Your browser does not support HTML video.",
+      "</video>"
+    ],
+    "description": "Accessible HTML video with captions track"
+  },
+  "HTML Footer": {
+    "prefix": "mo-footer",
+    "body": [
+      "<footer class=\"site-footer\">",
+      "  <div class=\"container footer-grid\">",
+      "    <section>",
+      "      <h2>MedOrbits</h2>",
+      "      <p>${1:Medical education, admission and career guidance.}</p>",
+      "    </section>",
+      "    <nav aria-label=\"Quick links\">",
+      "      <h2>Quick links</h2>",
+      "      <ul>",
+      "        <li><a href=\"/about.html\">About</a></li>",
+      "        <li><a href=\"/courses.html\">Courses</a></li>",
+      "        <li><a href=\"/contact.html\">Contact</a></li>",
+      "      </ul>",
+      "    </nav>",
+      "    <nav aria-label=\"Legal links\">",
+      "      <h2>Legal</h2>",
+      "      <ul>",
+      "        <li><a href=\"/privacy-policy.html\">Privacy policy</a></li>",
+      "        <li><a href=\"/terms.html\">Terms and conditions</a></li>",
+      "      </ul>",
+      "    </nav>",
+      "    <section>",
+      "      <h2>Contact</h2>",
+      "      <p><a href=\"mailto:${2:support@medorbits.in}\">${2:support@medorbits.in}</a></p>",
+      "    </section>",
+      "  </div>",
+      "  <div class=\"footer-bottom\">",
+      "    <p>© <span id=\"current-year\">${CURRENT_YEAR}</span> MedOrbits. All rights reserved.</p>",
+      "  </div>",
+      "</footer>"
+    ],
+    "description": "Multi-column MedOrbits footer"
+  },
+  "HTML Breadcrumbs": {
+    "prefix": "mo-breadcrumb",
+    "body": [
+      "<nav aria-label=\"Breadcrumb\" class=\"breadcrumbs\">",
+      "  <ol>",
+      "    <li><a href=\"/\">Home</a></li>",
+      "    <li><a href=\"${1:/courses.html}\">${2:Courses}</a></li>",
+      "    <li aria-current=\"page\">${3:Current page}</li>",
+      "  </ol>",
+      "</nav>"
+    ],
+    "description": "Accessible breadcrumb navigation"
+  },
+  "HTML Pagination": {
+    "prefix": "mo-pagination",
+    "body": [
+      "<nav class=\"pagination\" aria-label=\"Pagination\">",
+      "  <a href=\"${1:?page=1}\" rel=\"prev\">Previous</a>",
+      "  <a href=\"${2:?page=2}\" aria-current=\"page\">2</a>",
+      "  <a href=\"${3:?page=3}\">3</a>",
+      "  <a href=\"${4:?page=3}\" rel=\"next\">Next</a>",
+      "</nav>"
+    ],
+    "description": "Accessible pagination navigation"
+  },
+  "HTML Modal Dialog": {
+    "prefix": "mo-dialog",
+    "body": [
+      "<dialog id=\"${1:confirmation-dialog}\" class=\"modal-dialog\" aria-labelledby=\"${2:dialog-title}\">",
+      "  <form method=\"dialog\">",
+      "    <h2 id=\"${2:dialog-title}\">${3:Confirm action}</h2>",
+      "    <p>${4:Are you sure you want to continue?}</p>",
+      "    <div class=\"dialog-actions\">",
+      "      <button type=\"submit\" value=\"cancel\">Cancel</button>",
+      "      <button type=\"submit\" value=\"confirm\">Confirm</button>",
+      "    </div>",
+      "  </form>",
+      "</dialog>"
+    ],
+    "description": "Native HTML dialog element"
+  },
+  "HTML Skip Link": {
+    "prefix": "mo-skip",
+    "body": [
+      "<a class=\"skip-link\" href=\"#main-content\">Skip to main content</a>"
+    ],
+    "description": "Keyboard accessibility skip link"
+  },
+  "HTML Screen Reader Text": {
+    "prefix": "mo-sr",
+    "body": [
+      "<span class=\"sr-only\">${1:Accessible text}</span>"
+    ],
+    "description": "Screen-reader-only text"
+  },
+  "HTML External Link": {
+    "prefix": "mo-external",
+    "body": [
+      "<a href=\"${1:https://example.com}\" target=\"_blank\" rel=\"noopener noreferrer\">${2:External resource}</a>"
+    ],
+    "description": "External link with safe target attributes"
+  },
+  "HTML Structured Data JSON-LD": {
+    "prefix": "mo-jsonld",
+    "body": [
+      "<script type=\"application/ld+json\">",
+      "{",
+      "  \"@context\": \"https://schema.org\",",
+      "  \"@type\": \"Organization\",",
+      "  \"name\": \"MedOrbits\",",
+      "  \"url\": \"https://medorbits.in/\",",
+      "  \"description\": \"${1:Medical education and career guidance platform}\"",
+      "}",
+      "</script>"
+    ],
+    "description": "Organization structured data; keep properties accurate"
+  },
+  "HTML Module Script": {
+    "prefix": "mo-script",
+    "body": [
+      "<script type=\"module\" src=\"${1:/assets/js/main.js}\"></script>"
+    ],
+    "description": "Load an ES module script"
+  },
+  "HTML Stylesheet": {
+    "prefix": "mo-style",
+    "body": [
+      "<link rel=\"stylesheet\" href=\"${1:/assets/css/style.css}\">"
+    ],
+    "description": "Load a stylesheet"
+  },
+  "HTML Reduced Motion Friendly Animation": {
+    "prefix": "mo-animation",
+    "body": [
+      "<div class=\"animated-element\" aria-hidden=\"true\">",
+      "  $0",
+      "</div>"
+    ],
+    "description": "Decorative animated element; hide from assistive technology when appropriate"
+  },
+  "HTML Accessible Main": {
+    "prefix": "mo-main",
+    "body": [
+      "<main id=\"main-content\" tabindex=\"-1\">",
+      "  $0",
+      "</main>"
+    ],
+    "description": "Primary page content landmark"
+  },
+  "HTML Details Disclosure": {
+    "prefix": "mo-details",
+    "body": [
+      "<details>",
+      "  <summary>${1:More information}</summary>",
+      "  <div>",
+      "    ${2:Additional content}",
+      "  </div>",
+      "</details>"
+    ],
+    "description": "Native disclosure component"
+  },
+  "HTML Address Contact": {
+    "prefix": "mo-address",
+    "body": [
+      "<address>",
+      "  <strong>${1:MedOrbits}</strong><br>",
+      "  ${2:Business address}<br>",
+      "  <a href=\"mailto:${3:support@medorbits.in}\">${3:support@medorbits.in}</a>",
+      "</address>"
+    ],
+    "description": "Semantic contact information"
+  },
+  "HTML Page Not Found": {
+    "prefix": "mo-404",
+    "body": [
+      "<main id=\"main-content\" class=\"error-page\">",
+      "  <div class=\"container\">",
+      "    <p class=\"error-code\">404</p>",
+      "    <h1>${1:Page not found}</h1>",
+      "    <p>${2:The page you are looking for may have moved or no longer exists.}</p>",
+      "    <a class=\"button button-primary\" href=\"/\">Return to homepage</a>",
+      "  </div>",
+      "</main>"
+    ],
+    "description": "Accessible 404 page content"
+  }
+}

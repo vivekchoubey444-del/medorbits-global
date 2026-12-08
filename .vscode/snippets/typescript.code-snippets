@@ -1,0 +1,561 @@
+{
+  "MedOrbits TypeScript Header": {
+    "prefix": "mo-ts-header",
+    "body": [
+      "/**",
+      " * MedOrbits",
+      " * Module: ${1:Module name}",
+      " * Purpose: ${2:Module purpose}",
+      " * Version: ${3:1.0.0}",
+      " */",
+      ""
+    ],
+    "description": "Standard MedOrbits TypeScript file header"
+  },
+  "MedOrbits TypeScript Module": {
+    "prefix": "mo-ts-module",
+    "body": [
+      "import type { ${1:ModuleType} } from \"${2:../types/module.js}\";",
+      "",
+      "export function ${3:functionName}(input: ${1:ModuleType}): ${4:void} {",
+      "  ${5:// Implementation}",
+      "}",
+      ""
+    ],
+    "description": "Typed TypeScript module starter"
+  },
+  "MedOrbits Interface": {
+    "prefix": "mo-ts-interface",
+    "body": [
+      "export interface ${1:Entity} {",
+      "  id: string;",
+      "  ${2:name}: ${3:string};",
+      "  createdAt: Date;",
+      "  updatedAt?: Date;",
+      "}",
+      ""
+    ],
+    "description": "Reusable TypeScript interface"
+  },
+  "MedOrbits Type Alias": {
+    "prefix": "mo-ts-type",
+    "body": [
+      "export type ${1:EntityType} = {",
+      "  id: string;",
+      "  ${2:name}: ${3:string};",
+      "  ${4:status}?: ${5:string};",
+      "};",
+      ""
+    ],
+    "description": "Reusable TypeScript type alias"
+  },
+  "MedOrbits String Union": {
+    "prefix": "mo-ts-union",
+    "body": [
+      "export type ${1:ApplicationStatus} =",
+      "  | \"pending\"",
+      "  | \"under_review\"",
+      "  | \"approved\"",
+      "  | \"rejected\";",
+      ""
+    ],
+    "description": "String literal union for controlled states"
+  },
+  "MedOrbits Enum": {
+    "prefix": "mo-ts-enum",
+    "body": [
+      "export enum ${1:ApplicationStatus} {",
+      "  PENDING = \"pending\",",
+      "  UNDER_REVIEW = \"under_review\",",
+      "  APPROVED = \"approved\",",
+      "  REJECTED = \"rejected\"",
+      "}",
+      ""
+    ],
+    "description": "Typed enum"
+  },
+  "MedOrbits Generic Result": {
+    "prefix": "mo-ts-result",
+    "body": [
+      "export type Result<T, E = Error> =",
+      "  | { success: true; data: T }",
+      "  | { success: false; error: E };",
+      ""
+    ],
+    "description": "Discriminated union for operation results"
+  },
+  "MedOrbits API Success Response": {
+    "prefix": "mo-ts-response",
+    "body": [
+      "export interface ApiSuccess<T> {",
+      "  success: true;",
+      "  message: string;",
+      "  data: T;",
+      "}",
+      "",
+      "export interface ApiFailure {",
+      "  success: false;",
+      "  message: string;",
+      "  error: {",
+      "    code: string;",
+      "  };",
+      "}",
+      "",
+      "export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;",
+      ""
+    ],
+    "description": "Typed MedOrbits API response contracts"
+  },
+  "MedOrbits Pagination": {
+    "prefix": "mo-ts-pagination",
+    "body": [
+      "export interface PaginationQuery {",
+      "  page?: number;",
+      "  limit?: number;",
+      "}",
+      "",
+      "export interface PaginatedResponse<T> {",
+      "  items: T[];",
+      "  pagination: {",
+      "    page: number;",
+      "    limit: number;",
+      "    total: number;",
+      "    totalPages: number;",
+      "  };",
+      "}",
+      ""
+    ],
+    "description": "Typed pagination contracts"
+  },
+  "MedOrbits Student Model": {
+    "prefix": "mo-ts-student",
+    "body": [
+      "export interface Student {",
+      "  id: string;",
+      "  fullName: string;",
+      "  email: string;",
+      "  phone?: string;",
+      "  status: \"active\" | \"inactive\" | \"suspended\";",
+      "  createdAt: Date;",
+      "  updatedAt: Date;",
+      "}",
+      ""
+    ],
+    "description": "Student entity type"
+  },
+  "MedOrbits Admission Application": {
+    "prefix": "mo-ts-admission",
+    "body": [
+      "export interface AdmissionApplication {",
+      "  id: string;",
+      "  studentId: string;",
+      "  courseId: string;",
+      "  institutionId: string;",
+      "  academicYear: string;",
+      "  status: \"draft\" | \"submitted\" | \"under_review\" | \"approved\" | \"rejected\";",
+      "  submittedAt: Date | null;",
+      "  createdAt: Date;",
+      "}",
+      ""
+    ],
+    "description": "Admission application type"
+  },
+  "MedOrbits Course Model": {
+    "prefix": "mo-ts-course",
+    "body": [
+      "export interface Course {",
+      "  id: string;",
+      "  name: string;",
+      "  category: \"medical\" | \"dental\" | \"ayush\" | \"paramedical\" | \"other\";",
+      "  duration: string;",
+      "  eligibility: string;",
+      "  isActive: boolean;",
+      "}",
+      ""
+    ],
+    "description": "Medical education course type"
+  },
+  "MedOrbits College Model": {
+    "prefix": "mo-ts-college",
+    "body": [
+      "export interface College {",
+      "  id: string;",
+      "  name: string;",
+      "  state: string;",
+      "  city: string;",
+      "  courses: string[];",
+      "  officialWebsite?: string;",
+      "  verifiedAt?: Date;",
+      "}",
+      ""
+    ],
+    "description": "College directory type"
+  },
+  "MedOrbits Document Metadata": {
+    "prefix": "mo-ts-document",
+    "body": [
+      "export interface StudentDocument {",
+      "  id: string;",
+      "  ownerId: string;",
+      "  documentType: string;",
+      "  storageKey: string;",
+      "  mimeType: string;",
+      "  sizeBytes: number;",
+      "  status: \"pending_review\" | \"verified\" | \"rejected\";",
+      "  uploadedAt: Date;",
+      "}",
+      "",
+      "// Do not expose storage keys or document contents to unauthorized clients.",
+      ""
+    ],
+    "description": "Private student document metadata type"
+  },
+  "MedOrbits Payment Model": {
+    "prefix": "mo-ts-payment",
+    "body": [
+      "export interface Payment {",
+      "  id: string;",
+      "  userId: string;",
+      "  orderId: string;",
+      "  amountMinor: number;",
+      "  currency: \"INR\";",
+      "  status: \"pending\" | \"authorized\" | \"captured\" | \"failed\" | \"refunded\";",
+      "  providerReference?: string;",
+      "  createdAt: Date;",
+      "}",
+      "",
+      "// Verify payment status and signatures on the server.",
+      ""
+    ],
+    "description": "Payment metadata using minor currency units"
+  },
+  "MedOrbits Express Request": {
+    "prefix": "mo-ts-express-request",
+    "body": [
+      "import type { Request, Response, NextFunction } from \"express\";",
+      "",
+      "export interface AuthenticatedUser {",
+      "  id: string;",
+      "  role: string;",
+      "}",
+      "",
+      "export interface AuthenticatedRequest extends Request {",
+      "  user?: AuthenticatedUser;",
+      "}",
+      "",
+      "export type AsyncHandler = (",
+      "  req: AuthenticatedRequest,",
+      "  res: Response,",
+      "  next: NextFunction",
+      ") => Promise<void>;",
+      ""
+    ],
+    "description": "Typed Express request and authentication contracts"
+  },
+  "MedOrbits Async Controller": {
+    "prefix": "mo-ts-controller",
+    "body": [
+      "import type { Request, Response, NextFunction } from \"express\";",
+      "",
+      "export async function ${1:controllerName}(",
+      "  req: Request,",
+      "  res: Response,",
+      "  next: NextFunction",
+      "): Promise<void> {",
+      "  try {",
+      "    const result = await ${2:serviceName}(req.body);",
+      "",
+      "    res.status(${3:200}).json({",
+      "      success: true,",
+      "      message: \"${4:Operation completed}\",",
+      "      data: result",
+      "    });",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "}",
+      ""
+    ],
+    "description": "Typed Express async controller"
+  },
+  "MedOrbits Express Middleware": {
+    "prefix": "mo-ts-middleware",
+    "body": [
+      "import type { Request, Response, NextFunction } from \"express\";",
+      "",
+      "export function ${1:middlewareName}(",
+      "  req: Request,",
+      "  res: Response,",
+      "  next: NextFunction",
+      "): void {",
+      "  ${2:// Middleware logic}",
+      "  next();",
+      "}",
+      ""
+    ],
+    "description": "Typed Express middleware"
+  },
+  "MedOrbits Role Guard": {
+    "prefix": "mo-ts-role-guard",
+    "body": [
+      "import type { Request, Response, NextFunction } from \"express\";",
+      "",
+      "export function requireRoles(...roles: string[]) {",
+      "  return (req: Request & { user?: { role: string } }, res: Response, next: NextFunction): void => {",
+      "    if (!req.user || !roles.includes(req.user.role)) {",
+      "      res.status(403).json({",
+      "        success: false,",
+      "        message: \"Insufficient permissions\",",
+      "        error: { code: \"FORBIDDEN\" }",
+      "      });",
+      "      return;",
+      "    }",
+      "",
+      "    next();",
+      "  };",
+      "}",
+      ""
+    ],
+    "description": "Typed role-based authorization middleware"
+  },
+  "MedOrbits Service": {
+    "prefix": "mo-ts-service",
+    "body": [
+      "export async function ${1:serviceName}(",
+      "  input: ${2:InputType}",
+      "): Promise<${3:OutputType}> {",
+      "  ${4:// Validate business rules}",
+      "  ${5:// Perform operation}",
+      "",
+      "  return ${6:result};",
+      "}",
+      ""
+    ],
+    "description": "Typed service-layer function"
+  },
+  "MedOrbits Custom Error": {
+    "prefix": "mo-ts-error",
+    "body": [
+      "export class ${1:ApplicationError} extends Error {",
+      "  constructor(",
+      "    message: string,",
+      "    public readonly statusCode: number = 400,",
+      "    public readonly code: string = \"APPLICATION_ERROR\"",
+      "  ) {",
+      "    super(message);",
+      "    this.name = \"${1:ApplicationError}\";",
+      "  }",
+      "}",
+      ""
+    ],
+    "description": "Typed application error class"
+  },
+  "MedOrbits Zod Validation": {
+    "prefix": "mo-ts-zod",
+    "body": [
+      "import { z } from \"zod\";",
+      "",
+      "export const ${1:requestSchema} = z.object({",
+      "  ${2:name}: z.string().trim().min(1).max(255),",
+      "  ${3:email}: z.string().trim().email()",
+      "});",
+      "",
+      "export type ${4:RequestInput} = z.infer<typeof ${1:requestSchema}>;",
+      ""
+    ],
+    "description": "Zod request validation schema"
+  },
+  "MedOrbits Environment Configuration": {
+    "prefix": "mo-ts-env",
+    "body": [
+      "function requireEnv(name: string): string {",
+      "  const value = process.env[name];",
+      "",
+      "  if (!value) {",
+      "    throw new Error(`Missing required environment variable: ${name}`);",
+      "  }",
+      "",
+      "  return value;",
+      "}",
+      "",
+      "export const config = Object.freeze({",
+      "  nodeEnv: process.env.NODE_ENV ?? \"development\",",
+      "  port: Number(process.env.PORT ?? 3000),",
+      "  databaseUrl: requireEnv(\"DATABASE_URL\")",
+      "});",
+      ""
+    ],
+    "description": "Typed environment configuration"
+  },
+  "MedOrbits PostgreSQL Query": {
+    "prefix": "mo-ts-pg-query",
+    "body": [
+      "const result = await pool.query<${1:RowType}>(",
+      "  \"${2:SELECT id, name FROM students WHERE id = $1}\",",
+      "  [${3:id}]",
+      ");",
+      "",
+      "return result.rows;",
+      ""
+    ],
+    "description": "Parameterized PostgreSQL query with row typing"
+  },
+  "MedOrbits PostgreSQL Transaction": {
+    "prefix": "mo-ts-pg-transaction",
+    "body": [
+      "const client = await pool.connect();",
+      "",
+      "try {",
+      "  await client.query(\"BEGIN\");",
+      "",
+      "  ${1:// Database operations using client.query()}",
+      "",
+      "  await client.query(\"COMMIT\");",
+      "} catch (error) {",
+      "  await client.query(\"ROLLBACK\");",
+      "  throw error;",
+      "} finally {",
+      "  client.release();",
+      "}",
+      ""
+    ],
+    "description": "PostgreSQL transaction with guaranteed client release"
+  },
+  "MedOrbits Structured Logger": {
+    "prefix": "mo-ts-log",
+    "body": [
+      "logger.info({",
+      "  event: \"${1:operation_completed}\",",
+      "  requestId: ${2:requestId},",
+      "  resourceId: ${3:resourceId}",
+      "}, \"${4:Operation completed}\");",
+      "",
+      "// Never log passwords, tokens, document contents, or payment credentials.",
+      ""
+    ],
+    "description": "Structured application logging"
+  },
+  "MedOrbits Frontend API Request": {
+    "prefix": "mo-ts-fetch",
+    "body": [
+      "export async function ${1:fetchResource}(",
+      "  signal?: AbortSignal",
+      "): Promise<${2:ResourceType}> {",
+      "  const response = await fetch(\"${3:/api/resource}\", {",
+      "    method: \"GET\",",
+      "    headers: { Accept: \"application/json\" },",
+      "    credentials: \"same-origin\",",
+      "    signal",
+      "  });",
+      "",
+      "  const payload: unknown = await response.json();",
+      "",
+      "  if (!response.ok) {",
+      "    throw new Error(`Request failed with status ${response.status}`);",
+      "  }",
+      "",
+      "  return ${4:parseResource(payload)};",
+      "}",
+      ""
+    ],
+    "description": "Typed frontend fetch function"
+  },
+  "MedOrbits Safe DOM Text": {
+    "prefix": "mo-ts-safe-text",
+    "body": [
+      "const element = document.querySelector<HTMLElement>(\"${1:[data-target]}\");",
+      "",
+      "if (element) {",
+      "  element.textContent = ${2:value} ?? \"\";",
+      "}",
+      ""
+    ],
+    "description": "Safe DOM text insertion"
+  },
+  "MedOrbits Accessible Form": {
+    "prefix": "mo-ts-form",
+    "body": [
+      "const form = document.querySelector<HTMLFormElement>(\"${1:#application-form}\");",
+      "",
+      "form?.addEventListener(\"submit\", async (event: SubmitEvent) => {",
+      "  event.preventDefault();",
+      "",
+      "  const formData = new FormData(form);",
+      "  const values = Object.fromEntries(formData.entries());",
+      "",
+      "  ${2:// Validate and submit form values}",
+      "});",
+      ""
+    ],
+    "description": "Typed and accessible form event starter"
+  },
+  "MedOrbits Debounce": {
+    "prefix": "mo-ts-debounce",
+    "body": [
+      "export function debounce<T extends (...args: never[]) => void>(",
+      "  callback: T,",
+      "  delay: number",
+      "): (...args: Parameters<T>) => void {",
+      "  let timeout: ReturnType<typeof setTimeout> | undefined;",
+      "",
+      "  return (...args: Parameters<T>): void => {",
+      "    if (timeout) clearTimeout(timeout);",
+      "",
+      "    timeout = setTimeout(() => {",
+      "      callback(...args);",
+      "    }, delay);",
+      "  };",
+      "}",
+      ""
+    ],
+    "description": "Typed debounce utility"
+  },
+  "MedOrbits Test": {
+    "prefix": "mo-ts-test",
+    "body": [
+      "import { describe, it } from \"node:test\";",
+      "import assert from \"node:assert/strict\";",
+      "",
+      "describe(\"${1:moduleName}\", () => {",
+      "  it(\"${2:should behave as expected}\", async () => {",
+      "    const result = await ${3:functionUnderTest}(${4:input});",
+      "",
+      "    assert.equal(result, ${5:expected});",
+      "  });",
+      "});",
+      ""
+    ],
+    "description": "Node.js built-in TypeScript test starter"
+  },
+  "MedOrbits Feature Flags": {
+    "prefix": "mo-ts-feature",
+    "body": [
+      "export const featureFlags = {",
+      "  ${1:enableFeature}: ${2:false}",
+      "} as const;",
+      "",
+      "// Feature visibility does not replace server-side authorization.",
+      ""
+    ],
+    "description": "Type-safe feature flag configuration"
+  },
+  "MedOrbits Exhaustive Switch": {
+    "prefix": "mo-ts-exhaustive",
+    "body": [
+      "function assertNever(value: never): never {",
+      "  throw new Error(`Unexpected value: ${String(value)}`);",
+      "}",
+      "",
+      "switch (${1:status}) {",
+      "  case \"pending\":",
+      "    ${2:return handlePending();}",
+      "  case \"approved\":",
+      "    return handleApproved();",
+      "  default:",
+      "    return assertNever(${1:status});",
+      "}",
+      ""
+    ],
+    "description": "Exhaustive union type checking"
+  }
+}

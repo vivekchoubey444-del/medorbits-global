@@ -1,0 +1,466 @@
+{
+  "MedOrbits JavaScript Module Header": {
+    "prefix": "mo-js-header",
+    "body": [
+      "/**",
+      " * MedOrbits - ${1:Module Name}",
+      " * File: ${2:filename.js}",
+      " * Version: 1.0.0",
+      " * Description: ${3:Module description}",
+      " * @module ${4:module-name}",
+      " */",
+      "",
+      "import logger from \"${5:../utils/logger.js}\";",
+      "",
+      "$0"
+    ],
+    "description": "Create a documented JavaScript ES module"
+  },
+  "MedOrbits Strict ES Module": {
+    "prefix": "mo-esm",
+    "body": [
+      "import ${1:moduleName} from \"${2:module-path}\";",
+      "",
+      "const ${3:initializeModule} = async () => {",
+      "  $0",
+      "};",
+      "",
+      "export default ${3:initializeModule};"
+    ],
+    "description": "Create an asynchronous ES module"
+  },
+  "MedOrbits Named Export": {
+    "prefix": "mo-export",
+    "body": [
+      "export const ${1:functionName} = (${2:parameters}) => {",
+      "  $0",
+      "};"
+    ],
+    "description": "Create a named exported function"
+  },
+  "MedOrbits Async Function": {
+    "prefix": "mo-async",
+    "body": [
+      "export const ${1:functionName} = async (${2:parameters}) => {",
+      "  try {",
+      "    $0",
+      "  } catch (error) {",
+      "    logger.error(\"${3:Operation failed}\", { error });",
+      "    throw error;",
+      "  }",
+      "};"
+    ],
+    "description": "Create an asynchronous function with error handling"
+  },
+  "MedOrbits Express Router": {
+    "prefix": "mo-router",
+    "body": [
+      "import { Router } from \"express\";",
+      "import { ${1:controllerFunction} } from \"${2:../controllers/controller.js}\";",
+      "",
+      "const router = Router();",
+      "",
+      "router.get(\"/${3:resource}\", ${1:controllerFunction});",
+      "",
+      "export default router;"
+    ],
+    "description": "Create an Express router using ES modules"
+  },
+  "MedOrbits Express Controller": {
+    "prefix": "mo-controller",
+    "body": [
+      "import logger from \"../utils/logger.js\";",
+      "",
+      "export const ${1:getResource} = async (req, res, next) => {",
+      "  try {",
+      "    const result = ${2:null};",
+      "",
+      "    return res.status(200).json({",
+      "      success: true,",
+      "      message: \"${3:Request completed successfully}\",",
+      "      data: result",
+      "    });",
+      "  } catch (error) {",
+      "    logger.error(\"${4:Controller operation failed}\", { error });",
+      "    return next(error);",
+      "  }",
+      "};"
+    ],
+    "description": "Create an Express controller with centralized error handling"
+  },
+  "MedOrbits Express Middleware": {
+    "prefix": "mo-middleware",
+    "body": [
+      "export const ${1:middlewareName} = (req, res, next) => {",
+      "  try {",
+      "    $0",
+      "    return next();",
+      "  } catch (error) {",
+      "    return next(error);",
+      "  }",
+      "};"
+    ],
+    "description": "Create Express middleware"
+  },
+  "MedOrbits Authentication Middleware": {
+    "prefix": "mo-auth-middleware",
+    "body": [
+      "import jwt from \"jsonwebtoken\";",
+      "",
+      "export const authenticate = (req, res, next) => {",
+      "  try {",
+      "    const authorization = req.headers.authorization;",
+      "",
+      "    if (!authorization?.startsWith(\"Bearer \")) {",
+      "      return res.status(401).json({",
+      "        success: false,",
+      "        message: \"Authentication required\"",
+      "      });",
+      "    }",
+      "",
+      "    const token = authorization.slice(7);",
+      "    const decoded = jwt.verify(token, process.env.JWT_SECRET);",
+      "",
+      "    req.user = decoded;",
+      "    return next();",
+      "  } catch (error) {",
+      "    return res.status(401).json({",
+      "      success: false,",
+      "      message: \"Invalid or expired authentication token\"",
+      "    });",
+      "  }",
+      "};"
+    ],
+    "description": "Create JWT authentication middleware; configure a strong secret outside source code"
+  },
+  "MedOrbits Role Authorization": {
+    "prefix": "mo-authorize",
+    "body": [
+      "export const authorize = (...allowedRoles) => {",
+      "  return (req, res, next) => {",
+      "    if (!req.user || !allowedRoles.includes(req.user.role)) {",
+      "      return res.status(403).json({",
+      "        success: false,",
+      "        message: \"You do not have permission to perform this action\"",
+      "      });",
+      "    }",
+      "",
+      "    return next();",
+      "  };",
+      "};"
+    ],
+    "description": "Create role-based authorization middleware"
+  },
+  "MedOrbits Error Class": {
+    "prefix": "mo-error",
+    "body": [
+      "export class AppError extends Error {",
+      "  constructor(message, statusCode = 500, code = \"INTERNAL_ERROR\") {",
+      "    super(message);",
+      "    this.name = \"AppError\";",
+      "    this.statusCode = statusCode;",
+      "    this.code = code;",
+      "    this.isOperational = true;",
+      "",
+      "    Error.captureStackTrace?.(this, this.constructor);",
+      "  }",
+      "}"
+    ],
+    "description": "Create a reusable application error class"
+  },
+  "MedOrbits Error Handler": {
+    "prefix": "mo-error-handler",
+    "body": [
+      "export const errorHandler = (error, req, res, next) => {",
+      "  if (res.headersSent) {",
+      "    return next(error);",
+      "  }",
+      "",
+      "  const statusCode = Number.isInteger(error.statusCode)",
+      "    ? error.statusCode",
+      "    : 500;",
+      "",
+      "  const isProduction = process.env.NODE_ENV === \"production\";",
+      "",
+      "  return res.status(statusCode).json({",
+      "    success: false,",
+      "    message: isProduction && statusCode === 500",
+      "      ? \"An unexpected server error occurred\"",
+      "      : error.message,",
+      "    code: error.code || \"INTERNAL_ERROR\",",
+      "    ...(isProduction ? {} : { stack: error.stack })",
+      "  });",
+      "};"
+    ],
+    "description": "Create a centralized Express error handler"
+  },
+  "MedOrbits Input Validation": {
+    "prefix": "mo-validate",
+    "body": [
+      "export const ${1:validateRequest} = (req, res, next) => {",
+      "  const errors = [];",
+      "",
+      "  if (!req.body || typeof req.body !== \"object\" || Array.isArray(req.body)) {",
+      "    errors.push(\"Invalid request body\");",
+      "  }",
+      "",
+      "  if (errors.length > 0) {",
+      "    return res.status(400).json({",
+      "      success: false,",
+      "      message: \"Request validation failed\",",
+      "      errors",
+      "    });",
+      "  }",
+      "",
+      "  return next();",
+      "};"
+    ],
+    "description": "Create basic request validation middleware; add field-specific validation"
+  },
+  "MedOrbits Database Query": {
+    "prefix": "mo-db-query",
+    "body": [
+      "export const ${1:queryDatabase} = async (sql, params = []) => {",
+      "  const result = await pool.query(sql, params);",
+      "  return result;",
+      "};"
+    ],
+    "description": "Create a parameterized PostgreSQL query helper; requires a configured pool"
+  },
+  "MedOrbits PostgreSQL Transaction": {
+    "prefix": "mo-transaction",
+    "body": [
+      "export const ${1:runTransaction} = async (callback) => {",
+      "  const client = await pool.connect();",
+      "",
+      "  try {",
+      "    await client.query(\"BEGIN\");",
+      "    const result = await callback(client);",
+      "    await client.query(\"COMMIT\");",
+      "    return result;",
+      "  } catch (error) {",
+      "    await client.query(\"ROLLBACK\");",
+      "    throw error;",
+      "  } finally {",
+      "    client.release();",
+      "  }",
+      "};"
+    ],
+    "description": "Create a PostgreSQL transaction helper"
+  },
+  "MedOrbits Structured Logger": {
+    "prefix": "mo-log",
+    "body": [
+      "logger.${1|info,warn,error,debug|}(\"${2:Log message}\", {",
+      "  module: \"${3:module-name}\",",
+      "  operation: \"${4:operation-name}\",",
+      "  $0",
+      "});"
+    ],
+    "description": "Create structured application logging"
+  },
+  "MedOrbits Environment Configuration": {
+    "prefix": "mo-env",
+    "body": [
+      "const requiredEnv = [",
+      "  \"${1:DATABASE_URL}\",",
+      "  \"${2:JWT_SECRET}\"",
+      "];",
+      "",
+      "for (const key of requiredEnv) {",
+      "  if (!process.env[key]) {",
+      "    throw new Error(`Missing required environment variable: ${key}`);",
+      "  }",
+      "}",
+      "",
+      "export const config = Object.freeze({",
+      "  nodeEnv: process.env.NODE_ENV || \"development\",",
+      "  port: Number(process.env.PORT) || 3000,",
+      "  databaseUrl: process.env.DATABASE_URL",
+      "});"
+    ],
+    "description": "Validate required environment variables"
+  },
+  "MedOrbits Rate Limiter": {
+    "prefix": "mo-rate-limit",
+    "body": [
+      "import rateLimit from \"express-rate-limit\";",
+      "",
+      "export const ${1:apiLimiter} = rateLimit({",
+      "  windowMs: ${2:15 * 60 * 1000},",
+      "  limit: ${3:100},",
+      "  standardHeaders: \"draft-8\",",
+      "  legacyHeaders: false,",
+      "  message: {",
+      "    success: false,",
+      "    message: \"Too many requests. Please try again later.\"",
+      "  }",
+      "});"
+    ],
+    "description": "Create an Express rate limiter; use a shared store for multi-instance production deployments"
+  },
+  "MedOrbits CORS Configuration": {
+    "prefix": "mo-cors",
+    "body": [
+      "import cors from \"cors\";",
+      "",
+      "const allowedOrigins = (process.env.ALLOWED_ORIGINS || \"\")",
+      "  .split(\",\")",
+      "  .map((origin) => origin.trim())",
+      "  .filter(Boolean);",
+      "",
+      "export const corsOptions = {",
+      "  origin(origin, callback) {",
+      "    if (!origin || allowedOrigins.includes(origin)) {",
+      "      return callback(null, true);",
+      "    }",
+      "",
+      "    return callback(new Error(\"Origin not allowed by CORS\"));",
+      "  },",
+      "  methods: [\"GET\", \"POST\", \"PUT\", \"PATCH\", \"DELETE\"],",
+      "  allowedHeaders: [\"Content-Type\", \"Authorization\"],",
+      "  credentials: true",
+      "};",
+      "",
+      "export const corsMiddleware = cors(corsOptions);"
+    ],
+    "description": "Create an allowlist-based CORS configuration; configure exact trusted origins"
+  },
+  "MedOrbits Async Route Test": {
+    "prefix": "mo-test",
+    "body": [
+      "import { describe, it } from \"node:test\";",
+      "import assert from \"node:assert/strict\";",
+      "",
+      "describe(\"${1:Module or feature}\", () => {",
+      "  it(\"${2:should behave as expected}\", async () => {",
+      "    const result = ${3:true};",
+      "    assert.equal(result, true);",
+      "  });",
+      "});"
+    ],
+    "description": "Create a native Node.js test"
+  },
+  "MedOrbits API Response": {
+    "prefix": "mo-response",
+    "body": [
+      "return res.status(${1:200}).json({",
+      "  success: ${2:true},",
+      "  message: \"${3:Operation completed successfully}\",",
+      "  data: ${4:null}",
+      "});"
+    ],
+    "description": "Create a consistent API JSON response"
+  },
+  "MedOrbits Pagination": {
+    "prefix": "mo-pagination",
+    "body": [
+      "const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);",
+      "const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));",
+      "const offset = (page - 1) * limit;",
+      "",
+      "const result = await pool.query(",
+      "  \"SELECT * FROM ${1:table_name} ORDER BY created_at DESC LIMIT $1 OFFSET $2\",",
+      "  [limit, offset]",
+      ");",
+      "",
+      "return res.status(200).json({",
+      "  success: true,",
+      "  data: result.rows,",
+      "  pagination: { page, limit, count: result.rowCount }",
+      "});"
+    ],
+    "description": "Create a parameterized PostgreSQL pagination query"
+  },
+  "MedOrbits Frontend Fetch": {
+    "prefix": "mo-fetch",
+    "body": [
+      "export const ${1:fetchData} = async (url, options = {}) => {",
+      "  const response = await fetch(url, {",
+      "    ...options,",
+      "    headers: {",
+      "      \"Content-Type\": \"application/json\",",
+      "      ...options.headers",
+      "    }",
+      "  });",
+      "",
+      "  const data = await response.json();",
+      "",
+      "  if (!response.ok) {",
+      "    throw new Error(data.message || `Request failed: ${response.status}`);",
+      "  }",
+      "",
+      "  return data;",
+      "};"
+    ],
+    "description": "Create a reusable frontend fetch helper"
+  },
+  "MedOrbits DOM Ready": {
+    "prefix": "mo-dom",
+    "body": [
+      "document.addEventListener(\"DOMContentLoaded\", () => {",
+      "  $0",
+      "});"
+    ],
+    "description": "Run JavaScript after the DOM is ready"
+  },
+  "MedOrbits Safe DOM Text": {
+    "prefix": "mo-safe-text",
+    "body": [
+      "const ${1:element} = document.querySelector(\"${2:.selector}\");",
+      "",
+      "if (${1:element}) {",
+      "  ${1:element}.textContent = ${3:value};",
+      "}"
+    ],
+    "description": "Safely insert plain text into a DOM element"
+  },
+  "MedOrbits Debounce": {
+    "prefix": "mo-debounce",
+    "body": [
+      "export const debounce = (callback, delay = ${1:300}) => {",
+      "  let timeoutId;",
+      "",
+      "  return (...args) => {",
+      "    clearTimeout(timeoutId);",
+      "    timeoutId = setTimeout(() => callback(...args), delay);",
+      "  };",
+      "};"
+    ],
+    "description": "Create a reusable debounce utility"
+  },
+  "MedOrbits Safe JSON Parse": {
+    "prefix": "mo-json-parse",
+    "body": [
+      "export const safeJsonParse = (value, fallback = null) => {",
+      "  try {",
+      "    return JSON.parse(value);",
+      "  } catch {",
+      "    return fallback;",
+      "  }",
+      "};"
+    ],
+    "description": "Parse JSON safely with a fallback value"
+  },
+  "MedOrbits Cleanup": {
+    "prefix": "mo-cleanup",
+    "body": [
+      "const controller = new AbortController();",
+      "",
+      "try {",
+      "  const response = await fetch(\"${1:/api/resource}\", {",
+      "    signal: controller.signal",
+      "  });",
+      "",
+      "  if (!response.ok) {",
+      "    throw new Error(`Request failed: ${response.status}`);",
+      "  }",
+      "",
+      "  $0",
+      "} finally {",
+      "  controller.abort();",
+      "}"
+    ],
+    "description": "Create a cancellable fetch request"
+  }
+}

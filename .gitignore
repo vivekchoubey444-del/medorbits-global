@@ -1,18 +1,25 @@
 
 # =============================================================================
-# MedOrbits -- Git Ignore Configuration
+# MEDORBITS -- PRODUCTION GIT IGNORE CONFIGURATION
 # File: /.gitignore
-# Project: MedOrbits
-# Purpose: Protect source control from secrets, generated files and local data.
+# Version: 3.1.0
+# Purpose:
+#   Protect secrets, credentials, private data, generated artifacts,
+#   local development environments and temporary working files.
+#
+# Policy:
+#   - Source code and project configuration remain trackable.
+#   - Secrets and private runtime data must never enter Git.
+#   - Dependency lockfiles remain tracked.
+#   - Selected VS Code configuration files remain trackable.
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# 1. IDEs and editors
+# 01. IDEs AND EDITORS
 # -----------------------------------------------------------------------------
 
 .idea/
-.vscode/
 *.swp
 *.swo
 *.swn
@@ -22,9 +29,17 @@
 .settings/
 .history/
 
+# VS Code: ignore everything except explicitly maintained configuration.
+.vscode/*
+!.vscode/keybindings.json
+!.vscode/keybinding.json
+!.vscode/snippets/
+.vscode/snippets/*
+!.vscode/snippets/**
+
 
 # -----------------------------------------------------------------------------
-# 2. Operating systems
+# 02. OPERATING SYSTEMS
 # -----------------------------------------------------------------------------
 
 .DS_Store
@@ -39,7 +54,7 @@ $RECYCLE.BIN/
 
 
 # -----------------------------------------------------------------------------
-# 3. Node.js dependencies and package-manager artifacts
+# 03. NODE.JS AND PACKAGE MANAGERS
 # -----------------------------------------------------------------------------
 
 node_modules/
@@ -55,18 +70,16 @@ lerna-debug.log*
 *.tgz
 *.tar.gz
 
-# Keep lockfiles tracked for reproducible installations.
+# Preserve reproducible dependency manifests and lockfiles.
+!package.json
 !package-lock.json
 !npm-shrinkwrap.json
 !yarn.lock
 !pnpm-lock.yaml
 
-# Do not ignore package manifests.
-!package.json
-
 
 # -----------------------------------------------------------------------------
-# 4. Environment variables and secrets
+# 04. SECRETS AND ENVIRONMENT CONFIGURATION
 # -----------------------------------------------------------------------------
 
 .env
@@ -81,9 +94,8 @@ lerna-debug.log*
 secrets/
 private/
 credentials/
-certificates/
 
-# Private keys and certificates.
+# Private cryptographic keys and certificates.
 *.pem
 *.key
 *.p12
@@ -93,7 +105,7 @@ certificates/
 *.crt
 *.cer
 
-# Cloud and service credentials.
+# Service credentials.
 service-account*.json
 firebase-adminsdk*.json
 google-credentials*.json
@@ -101,13 +113,13 @@ aws-credentials*
 credentials.json
 secrets.json
 
-# Preserve explicitly named safe examples.
+# Safe documentation and example files.
 !*.example
 !*.sample
 
 
 # -----------------------------------------------------------------------------
-# 5. Build outputs and generated bundles
+# 05. BUILD OUTPUTS AND GENERATED ASSETS
 # -----------------------------------------------------------------------------
 
 dist/
@@ -115,6 +127,7 @@ build/
 out/
 release/
 artifacts/
+
 .tmp/
 temp/
 
@@ -122,23 +135,25 @@ temp/
 *.min.css
 *.bundle.js
 *.bundle.css
-*.map
 
-# Preserve intentionally maintained source maps if required:
-# Remove the *.map rule above if source maps are committed as project assets.
+# Source maps are not globally ignored.
+# Ignore only generated maps if your build process requires it.
 
 
 # -----------------------------------------------------------------------------
-# 6. Test, coverage and quality reports
+# 06. TESTING AND CODE QUALITY
 # -----------------------------------------------------------------------------
 
 coverage/
 .nyc_output/
+
 test-results/
 playwright-report/
 playwright/.cache/
+
 cypress/videos/
 cypress/screenshots/
+
 junit.xml
 test-report.xml
 
@@ -149,7 +164,7 @@ test-report.xml
 
 
 # -----------------------------------------------------------------------------
-# 7. Python
+# 07. PYTHON ENVIRONMENTS AND ARTIFACTS
 # -----------------------------------------------------------------------------
 
 __pycache__/
@@ -176,14 +191,13 @@ virtualenv/
 
 .python-version
 
-# Python packaging outputs.
 .Python
 develop-eggs/
-site/
+site-packages/
 
 
 # -----------------------------------------------------------------------------
-# 8. Framework and application caches
+# 08. FRAMEWORKS AND APPLICATION CACHES
 # -----------------------------------------------------------------------------
 
 .next/
@@ -192,19 +206,19 @@ site/
 .turbo/
 .svelte-kit/
 .angular/
+
 .parcel-cache/
 .vite/
 .webpack/
 .cache-loader/
 
-# Serverless and deployment build artifacts.
 .serverless/
 .vercel/
 .netlify/
 
 
 # -----------------------------------------------------------------------------
-# 9. Logs and temporary files
+# 09. LOGS AND TEMPORARY FILES
 # -----------------------------------------------------------------------------
 
 *.log
@@ -218,16 +232,16 @@ log/
 *.old
 *.orig
 *.rej
-*.swp
-*.swo
 
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
+*.pid
+*.seed
+*.pid.lock
+
+*.stackdump
 
 
 # -----------------------------------------------------------------------------
-# 10. Databases and local data
+# 10. DATABASES AND LOCAL DATA
 # -----------------------------------------------------------------------------
 
 *.sqlite
@@ -235,7 +249,7 @@ pnpm-debug.log*
 *.db
 *.db-journal
 
-# Database backups and dumps.
+# Database backups and exports.
 *.sql.bak
 *.dump
 *.backup.sql
@@ -246,23 +260,23 @@ data/local/
 database/local/
 storage/local/
 
-# Do not ignore schema, migration or seed source files.
+# Keep migrations, schemas and intentional SQL source files.
 
 
 # -----------------------------------------------------------------------------
-# 11. Uploads, user-generated data and runtime storage
+# 11. UPLOADS AND USER-GENERATED CONTENT
 # -----------------------------------------------------------------------------
 
-uploads/
-storage/uploads/
+uploads/*
+storage/uploads/*
 private_uploads/
 user_uploads/
 
-# Preserve explicitly maintained placeholders.
+# Preserve required directory placeholders.
 !uploads/.gitkeep
 !storage/.gitkeep
 
-# Runtime-generated files.
+# Runtime-generated content.
 runtime/
 sessions/
 tmp/
@@ -270,23 +284,23 @@ temp/
 
 
 # -----------------------------------------------------------------------------
-# 12. Application-specific generated files
+# 12. LOCAL APPLICATION CONFIGURATION
 # -----------------------------------------------------------------------------
 
-*.pid
-*.seed
-*.pid.lock
-
-.DS_Store?
-*.stackdump
-
-# Local application configuration.
 config.local.*
 settings.local.*
 
+# Local credentials and application state.
+.local/
+.local-work/
+.repair-backups/
+.repair-temp/
+
+working-copy/
+
 
 # -----------------------------------------------------------------------------
-# 13. Documentation and editor-generated files
+# 13. DOCUMENTATION TEMPORARY FILES
 # -----------------------------------------------------------------------------
 
 *.docx~
@@ -295,38 +309,38 @@ settings.local.*
 *.css~
 *.js~
 
-# Generated documentation output.
 docs/_build/
 docs/.cache/
-site-packages/
 
 
 # -----------------------------------------------------------------------------
-# 14. Docker and container artifacts
+# 14. DOCKER AND CONTAINER ARTIFACTS
 # -----------------------------------------------------------------------------
 
 .docker/
 docker-data/
 docker-volumes/
-*.tar
 
-# Keep Dockerfile, docker-compose.yml and deployment configuration tracked.
+# Generated container archives.
+*.tar
 
 
 # -----------------------------------------------------------------------------
-# 15. Infrastructure and cloud tooling
+# 15. INFRASTRUCTURE AND CLOUD TOOLING
 # -----------------------------------------------------------------------------
 
 .terraform/
 .terraform.lock.hcl.backup
+
 terraform.tfstate
 terraform.tfstate.*
 *.tfstate
 *.tfstate.*
+
 crash.log
 crash.*.log
 
-# Terraform variable files may contain secrets.
+# Terraform variables may contain sensitive values.
 *.tfvars
 *.tfvars.json
 !*.tfvars.example
@@ -336,89 +350,91 @@ crash.*.log
 
 
 # -----------------------------------------------------------------------------
-# 16. Security scanning and local audit output
+# 16. SECURITY SCANNERS AND AUDIT OUTPUT
 # -----------------------------------------------------------------------------
 
 .security-cache/
 .secret-scan-cache/
 .gitleaks-cache/
+
 .bandit/
 .safety/
 
-# Generated reports only; retain security configuration and source rules.
 security-reports/
 audit-reports/
 
 
 # -----------------------------------------------------------------------------
-# 17. Mobile and PWA development artifacts
+# 17. MOBILE AND PWA DEVELOPMENT
 # -----------------------------------------------------------------------------
 
-# Keep actual PWA source assets and manifests tracked.
-# Ignore only generated local browser and test data.
 .lighthouseci/
 .browser-profile/
 .pwa-cache/
 
+# Keep actual PWA source files and manifests tracked.
+
 
 # -----------------------------------------------------------------------------
-# 18. Local working copies and patch files
+# 18. LOCAL TOOLING AND PATCH FILES
 # -----------------------------------------------------------------------------
 
 *.patch.tmp
 *.diff.tmp
-working-copy/
-.local-work/
-.repair-backups/
-.repair-temp/
+
+# Generated editor and operating system files.
+.DS_Store?
+Thumbs.db
 
 
 # -----------------------------------------------------------------------------
-# 19. Preserve essential project configuration
+# 19. PRESERVE ESSENTIAL PROJECT CONFIGURATION
 # -----------------------------------------------------------------------------
 
-!.gitignore
-!.gitattributes
-!.editorconfig
-!.npmrc
-!.nvmrc
-!.node-version
+# Root-level configuration.
+!/.gitignore
+!/.gitattributes
+!/.editorconfig
+!/.npmrc
+!/.nvmrc
+!/.node-version
 
-!Dockerfile
-!docker-compose.yml
-!render.yaml
+# Container and deployment configuration.
+!/Dockerfile
+!/docker-compose.yml
+!/render.yaml
 
-!manifest.json
-!service-worker.js
-!pwa-register.js
+# Progressive Web App.
+!/manifest.json
+!/service-worker.js
+!/pwa-register.js
 
-# Keep source-controlled configuration, schemas, workflows and documentation.
-!.github/
-!config/
-!configs/
-!database/
-!migrations/
-!schemas/
-!scripts/
-!src/
-!server.js
-!README.md
-!LICENSE
-!NOTICE
-!SECURITY.md
-!CODE_OF_CONDUCT.md
-!CONTRIBUTING.md
+# GitHub automation and governance.
+!/.github/
+!/.github/workflows/
+!/.github/scripts/
+
+# Core source and configuration directories.
+!/config/
+!/configs/
+!/database/
+!/migrations/
+!/schemas/
+!/scripts/
+!/src/
+
+# Backend entry points.
+!/server.js
+
+# Project documentation.
+!/README.md
+!/LICENSE
+!/NOTICE
+!/SECURITY.md
+!/CODE_OF_CONDUCT.md
+!/CONTRIBUTING.md
+
 
 # =============================================================================
-# End of MedOrbits .gitignore
+# END OF MEDORBITS PRODUCTION GITIGNORE
 # =============================================================================
-!/.vscode/keybindings.json
-
-!/.vscode/keybindings.json
-
-!/.vscode/snippets/*
-
-!/.vscode/keybindings.json
-
-!/.vscode/keybindings.json
-

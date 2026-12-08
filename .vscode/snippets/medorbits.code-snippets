@@ -1,0 +1,523 @@
+{
+  "MedOrbits Project Header": {
+    "prefix": "mo-header",
+    "body": [
+      "/**",
+      " * MedOrbits",
+      " * Module: ${1:Module name}",
+      " * Purpose: ${2:Module purpose}",
+      " * Version: ${3:1.0.0}",
+      " * Runtime: Node.js >= 22",
+      " */",
+      ""
+    ],
+    "description": "Standard MedOrbits source file header"
+  },
+  "MedOrbits ESM Module": {
+    "prefix": "mo-module",
+    "body": [
+      "/** ${1:Module description}. */",
+      "",
+      "import { createLogger } from \"../utils/logger.js\";",
+      "",
+      "const logger = createLogger(\"${2:module}\");",
+      "",
+      "export function ${3:functionName}() {",
+      "  logger.info(\"${4:Operation started}\");",
+      "  ${5:// Implementation}",
+      "}",
+      ""
+    ],
+    "description": "ES module starter with logging"
+  },
+  "MedOrbits API Success Response": {
+    "prefix": "mo-response",
+    "body": [
+      "res.status(${1:200}).json({",
+      "  success: true,",
+      "  message: \"${2:Request completed successfully}\",",
+      "  data: ${3:data}",
+      "});"
+    ],
+    "description": "Standard successful API response"
+  },
+  "MedOrbits API Error Response": {
+    "prefix": "mo-error-response",
+    "body": [
+      "res.status(${1:400}).json({",
+      "  success: false,",
+      "  message: \"${2:Request could not be completed}\",",
+      "  error: {",
+      "    code: \"${3:REQUEST_ERROR}\"",
+      "  }",
+      "});"
+    ],
+    "description": "Standard API error response without sensitive details"
+  },
+  "MedOrbits Async Controller": {
+    "prefix": "mo-controller",
+    "body": [
+      "export async function ${1:controllerName}(req, res, next) {",
+      "  try {",
+      "    const result = await ${2:serviceName}(req.body);",
+      "",
+      "    return res.status(${3:200}).json({",
+      "      success: true,",
+      "      message: \"${4:Operation completed}\",",
+      "      data: result",
+      "    });",
+      "  } catch (error) {",
+      "    return next(error);",
+      "  }",
+      "}",
+      ""
+    ],
+    "description": "Async Express controller with centralized error handling"
+  },
+  "MedOrbits Express Router": {
+    "prefix": "mo-router",
+    "body": [
+      "import { Router } from \"express\";",
+      "import { ${1:controllerName} } from \"../controllers/${2:resource}.controller.js\";",
+      "import { authenticate } from \"../middleware/auth.middleware.js\";",
+      "",
+      "const router = Router();",
+      "",
+      "router.get(\"/\", authenticate, ${1:controllerName});",
+      "",
+      "export default router;",
+      ""
+    ],
+    "description": "Express router starter"
+  },
+  "MedOrbits Authentication Guard": {
+    "prefix": "mo-auth-guard",
+    "body": [
+      "export function requireAuthentication(req, res, next) {",
+      "  if (!req.user) {",
+      "    return res.status(401).json({",
+      "      success: false,",
+      "      message: \"Authentication required\",",
+      "      error: { code: \"UNAUTHENTICATED\" }",
+      "    });",
+      "  }",
+      "",
+      "  return next();",
+      "}",
+      ""
+    ],
+    "description": "Authentication guard for authenticated requests"
+  },
+  "MedOrbits Role Authorization": {
+    "prefix": "mo-role-check",
+    "body": [
+      "export function requireRoles(...allowedRoles) {",
+      "  return (req, res, next) => {",
+      "    if (!req.user || !allowedRoles.includes(req.user.role)) {",
+      "      return res.status(403).json({",
+      "        success: false,",
+      "        message: \"You do not have permission to perform this action\",",
+      "        error: { code: \"FORBIDDEN\" }",
+      "      });",
+      "    }",
+      "",
+      "    return next();",
+      "  };",
+      "}",
+      ""
+    ],
+    "description": "Role-based authorization middleware"
+  },
+  "MedOrbits Input Validation": {
+    "prefix": "mo-validate",
+    "body": [
+      "const ${1:schema} = {",
+      "  ${2:field}: {",
+      "    required: true,",
+      "    type: \"${3:string}\",",
+      "    maxLength: ${4:255}",
+      "  }",
+      "};",
+      "",
+      "// Validate with the project's approved schema validation library.",
+      ""
+    ],
+    "description": "Validation schema planning template"
+  },
+  "MedOrbits Service Function": {
+    "prefix": "mo-service",
+    "body": [
+      "export async function ${1:serviceName}(${2:input}) {",
+      "  try {",
+      "    ${3:// Validate business rules}",
+      "    ${4:// Perform operation}",
+      "",
+      "    return ${5:result};",
+      "  } catch (error) {",
+      "    throw error;",
+      "  }",
+      "}",
+      ""
+    ],
+    "description": "Service-layer function starter"
+  },
+  "MedOrbits Audit Event": {
+    "prefix": "mo-audit",
+    "body": [
+      "await auditLogger.record({",
+      "  actorId: req.user?.id ?? null,",
+      "  action: \"${1:RESOURCE_ACTION}\",",
+      "  resourceType: \"${2:resource}\",",
+      "  resourceId: ${3:resourceId},",
+      "  outcome: \"${4:success}\",",
+      "  requestId: req.id ?? null",
+      "});",
+      "",
+      "// Do not record passwords, tokens, payment credentials, or document contents."
+    ],
+    "description": "Audit event template"
+  },
+  "MedOrbits Student Object": {
+    "prefix": "mo-student",
+    "body": [
+      "const student = {",
+      "  id: ${1:studentId},",
+      "  fullName: ${2:fullName},",
+      "  email: ${3:email},",
+      "  phone: ${4:phone},",
+      "  applicationStatus: \"${5:pending}\",",
+      "  createdAt: new Date()",
+      "};",
+      ""
+    ],
+    "description": "Student entity starter; use validated values"
+  },
+  "MedOrbits Admission Application": {
+    "prefix": "mo-admission",
+    "body": [
+      "const application = {",
+      "  studentId: ${1:studentId},",
+      "  courseId: ${2:courseId},",
+      "  institutionId: ${3:institutionId},",
+      "  academicYear: \"${4:2026-2027}\",",
+      "  status: \"${5:draft}\",",
+      "  submittedAt: null,",
+      "  createdAt: new Date()",
+      "};",
+      ""
+    ],
+    "description": "Admission application object"
+  },
+  "MedOrbits Course Object": {
+    "prefix": "mo-course",
+    "body": [
+      "const course = {",
+      "  id: ${1:courseId},",
+      "  name: \"${2:MBBS}\",",
+      "  category: \"${3:medical}\",",
+      "  duration: \"${4:4.5 years plus internship}\",",
+      "  eligibility: \"${5:Eligibility requirements}\",",
+      "  isActive: true",
+      "};",
+      ""
+    ],
+    "description": "Medical course data object"
+  },
+  "MedOrbits College Object": {
+    "prefix": "mo-college",
+    "body": [
+      "const college = {",
+      "  id: \"${1:college-id}\",",
+      "  name: \"${2:College name}\",",
+      "  state: \"${3:State}\",",
+      "  city: \"${4:City}\",",
+      "  courses: [],",
+      "  officialWebsite: \"${5:https://example.edu}\",",
+      "  verifiedAt: null",
+      "};",
+      ""
+    ],
+    "description": "College directory data object"
+  },
+  "MedOrbits Document Metadata": {
+    "prefix": "mo-document",
+    "body": [
+      "const documentRecord = {",
+      "  id: ${1:documentId},",
+      "  ownerId: ${2:studentId},",
+      "  documentType: \"${3:identity}\",",
+      "  storageKey: ${4:storageKey},",
+      "  mimeType: \"${5:application/pdf}\",",
+      "  sizeBytes: ${6:sizeBytes},",
+      "  status: \"${7:pending_review}\",",
+      "  uploadedAt: new Date()",
+      "};",
+      "",
+      "// Keep document contents in controlled private storage.",
+      "// Enforce ownership and authorization on every access."
+    ],
+    "description": "Private document metadata template"
+  },
+  "MedOrbits Payment Record": {
+    "prefix": "mo-payment",
+    "body": [
+      "const payment = {",
+      "  id: ${1:paymentId},",
+      "  userId: ${2:userId},",
+      "  orderId: ${3:orderId},",
+      "  amountMinor: ${4:amountMinor},",
+      "  currency: \"${5:INR}\",",
+      "  status: \"${6:pending}\",",
+      "  providerReference: ${7:providerReference},",
+      "  createdAt: new Date()",
+      "};",
+      "",
+      "// Verify payment status server-side with the payment provider.",
+      "// Never trust a client-supplied success status."
+    ],
+    "description": "Payment metadata using minor currency units"
+  },
+  "MedOrbits PostgreSQL Query": {
+    "prefix": "mo-pg-query",
+    "body": [
+      "const result = await pool.query(",
+      "  \"${1:SELECT id, name FROM students WHERE id = $1}\",",
+      "  [${2:id}]",
+      ");",
+      "",
+      "return result.rows;",
+      ""
+    ],
+    "description": "Parameterized PostgreSQL query"
+  },
+  "MedOrbits PostgreSQL Transaction": {
+    "prefix": "mo-pg-transaction",
+    "body": [
+      "const client = await pool.connect();",
+      "",
+      "try {",
+      "  await client.query(\"BEGIN\");",
+      "",
+      "  ${1:// Database operations using client.query()}",
+      "",
+      "  await client.query(\"COMMIT\");",
+      "} catch (error) {",
+      "  await client.query(\"ROLLBACK\");",
+      "  throw error;",
+      "} finally {",
+      "  client.release();",
+      "}",
+      ""
+    ],
+    "description": "PostgreSQL transaction with rollback and release"
+  },
+  "MedOrbits Frontend Fetch": {
+    "prefix": "mo-fetch",
+    "body": [
+      "async function ${1:loadData}() {",
+      "  const response = await fetch(`${2:/api/resource}`, {",
+      "    method: \"GET\",",
+      "    headers: {",
+      "      Accept: \"application/json\"",
+      "    },",
+      "    credentials: \"same-origin\"",
+      "  });",
+      "",
+      "  const payload = await response.json();",
+      "",
+      "  if (!response.ok) {",
+      "    throw new Error(payload.message || \"Request failed\");",
+      "  }",
+      "",
+      "  return payload.data;",
+      "}",
+      ""
+    ],
+    "description": "Frontend API request with response validation"
+  },
+  "MedOrbits Safe DOM Text": {
+    "prefix": "mo-safe-text",
+    "body": [
+      "const element = document.querySelector(\"${1:[data-target]}\");",
+      "",
+      "if (element) {",
+      "  element.textContent = ${2:value} ?? \"\";",
+      "}",
+      ""
+    ],
+    "description": "Safe DOM text insertion without HTML interpretation"
+  },
+  "MedOrbits Accessible Form Field": {
+    "prefix": "mo-form-field",
+    "body": [
+      "<div class=\"form-field\">",
+      "  <label for=\"${1:fieldId}\">${2:Field label}</label>",
+      "  <input",
+      "    id=\"${1:fieldId}\"",
+      "    name=\"${3:fieldName}\"",
+      "    type=\"${4:text}\"",
+      "    autocomplete=\"${5:off}\"",
+      "    aria-describedby=\"${1:fieldId}-help ${1:fieldId}-error\"",
+      "    required",
+      "  />",
+      "  <p id=\"${1:fieldId}-help\" class=\"form-help\">${6:Helpful instructions}</p>",
+      "  <p id=\"${1:fieldId}-error\" class=\"form-error\" aria-live=\"polite\"></p>",
+      "</div>",
+      ""
+    ],
+    "description": "Accessible form field with help and error text"
+  },
+  "MedOrbits Accessible Button": {
+    "prefix": "mo-button",
+    "body": [
+      "<button",
+      "  type=\"${1:button}\"",
+      "  class=\"${2:btn btn-primary}\"",
+      "  aria-label=\"${3:Action description}\"",
+      ">",
+      "  ${4:Button text}",
+      "</button>",
+      ""
+    ],
+    "description": "Accessible button starter"
+  },
+  "MedOrbits Loading State": {
+    "prefix": "mo-loading",
+    "body": [
+      "<div class=\"loading-state\" role=\"status\" aria-live=\"polite\">",
+      "  <span class=\"loading-spinner\" aria-hidden=\"true\"></span>",
+      "  <span>${1:Loading, please wait...}</span>",
+      "</div>",
+      ""
+    ],
+    "description": "Accessible loading state"
+  },
+  "MedOrbits Empty State": {
+    "prefix": "mo-empty",
+    "body": [
+      "<section class=\"empty-state\" aria-labelledby=\"${1:empty-title}\">",
+      "  <h2 id=\"${1:empty-title}\">${2:No records found}</h2>",
+      "  <p>${3:There is currently no information to display.}</p>",
+      "</section>",
+      ""
+    ],
+    "description": "Accessible empty state"
+  },
+  "MedOrbits Error State": {
+    "prefix": "mo-ui-error",
+    "body": [
+      "<div class=\"error-state\" role=\"alert\">",
+      "  <strong>${1:Something went wrong}</strong>",
+      "  <p>${2:Please try again or contact support.}</p>",
+      "</div>",
+      ""
+    ],
+    "description": "Accessible error message"
+  },
+  "MedOrbits Reduced Motion CSS": {
+    "prefix": "mo-motion",
+    "body": [
+      "@media (prefers-reduced-motion: reduce) {",
+      "  *,",
+      "  *::before,",
+      "  *::after {",
+      "    scroll-behavior: auto !important;",
+      "    animation-duration: 0.01ms !important;",
+      "    animation-iteration-count: 1 !important;",
+      "    transition-duration: 0.01ms !important;",
+      "  }",
+      "}",
+      ""
+    ],
+    "description": "Respect reduced-motion preferences"
+  },
+  "MedOrbits Environment Variable Guard": {
+    "prefix": "mo-env",
+    "body": [
+      "function requireEnv(name) {",
+      "  const value = process.env[name];",
+      "",
+      "  if (!value) {",
+      "    throw new Error(`Missing required environment variable: ${name}`);",
+      "  }",
+      "",
+      "  return value;",
+      "}",
+      "",
+      "export const config = {",
+      "  nodeEnv: process.env.NODE_ENV || \"development\",",
+      "  port: Number(process.env.PORT || 3000),",
+      "  databaseUrl: requireEnv(\"DATABASE_URL\")",
+      "};",
+      ""
+    ],
+    "description": "Required environment configuration guard"
+  },
+  "MedOrbits Structured Logger": {
+    "prefix": "mo-log",
+    "body": [
+      "logger.info({",
+      "  event: \"${1:operation_completed}\",",
+      "  requestId: ${2:req.id ?? null},",
+      "  resourceId: ${3:resourceId ?? null}",
+      "}, \"${4:Operation completed}\");",
+      "",
+      "// Never log secrets, access tokens, passwords, or sensitive personal data."
+    ],
+    "description": "Structured application logging"
+  },
+  "MedOrbits Test Case": {
+    "prefix": "mo-test",
+    "body": [
+      "import { describe, it } from \"node:test\";",
+      "import assert from \"node:assert/strict\";",
+      "",
+      "describe(\"${1:moduleName}\", () => {",
+      "  it(\"${2:should behave as expected}\", async () => {",
+      "    const result = ${3:await functionUnderTest()};",
+      "",
+      "    assert.equal(result, ${4:expectedValue});",
+      "  });",
+      "});",
+      ""
+    ],
+    "description": "Node.js built-in test starter"
+  },
+  "MedOrbits Feature Flag": {
+    "prefix": "mo-feature-flag",
+    "body": [
+      "export const featureFlags = Object.freeze({",
+      "  ${1:enableFeature}: ${2:false}",
+      "});",
+      "",
+      "// Enforce authorization independently of feature visibility.",
+      ""
+    ],
+    "description": "Feature flag configuration"
+  },
+  "MedOrbits Pagination": {
+    "prefix": "mo-pagination",
+    "body": [
+      "const page = Math.max(1, Number(req.query.page) || 1);",
+      "const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));",
+      "const offset = (page - 1) * limit;",
+      "",
+      "const pagination = {",
+      "  page,",
+      "  limit,",
+      "  offset",
+      "};",
+      ""
+    ],
+    "description": "Bounded pagination parameters"
+  },
+  "MedOrbits TODO": {
+    "prefix": "mo-todo",
+    "body": [
+      "// TODO(${1:owner}): ${2:Describe required work}.",
+      "// Acceptance criteria: ${3:Define expected result}.",
+      ""
+    ],
+    "description": "Actionable TODO comment"
+  }
+}

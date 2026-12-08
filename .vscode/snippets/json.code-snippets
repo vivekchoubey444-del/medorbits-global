@@ -1,0 +1,415 @@
+{
+  "MedOrbits JSON File Header": {
+    "prefix": "mo-json-header",
+    "body": [
+      "{",
+      "  \"$schema\": \"${1:https://json-schema.org/draft/2020-12/schema}\",",
+      "  \"title\": \"${2:MedOrbits Configuration}\",",
+      "  \"description\": \"${3:Configuration description}\",",
+      "  \"version\": \"${4:1.0.0}\",",
+      "  \"$comment\": \"MedOrbits - ${5:Module Name}\",",
+      "  $0",
+      "}"
+    ],
+    "description": "Create a documented MedOrbits JSON file"
+  },
+  "MedOrbits Package Metadata": {
+    "prefix": "mo-json-package",
+    "body": [
+      "{",
+      "  \"name\": \"medorbits\",",
+      "  \"version\": \"${1:3.0.1}\",",
+      "  \"private\": true,",
+      "  \"description\": \"Medical Education Platform - Connect students with colleges and career guidance\",",
+      "  \"type\": \"module\",",
+      "  \"main\": \"server.js\",",
+      "  \"engines\": {",
+      "    \"node\": \">=22.0.0\",",
+      "    \"npm\": \">=10.8.0\"",
+      "  },",
+      "  \"scripts\": {",
+      "    \"start\": \"node server.js\",",
+      "    \"dev\": \"node --watch server.js\",",
+      "    \"lint\": \"eslint .\",",
+      "    \"format\": \"prettier . --write\",",
+      "    \"format:check\": \"prettier . --check\",",
+      "    \"test\": \"node --test\"",
+      "  }",
+      "}"
+    ],
+    "description": "Create a MedOrbits package.json starter; reconcile scripts with installed dependencies"
+  },
+  "MedOrbits Application Configuration": {
+    "prefix": "mo-json-config",
+    "body": [
+      "{",
+      "  \"application\": {",
+      "    \"name\": \"MedOrbits\",",
+      "    \"environment\": \"${1:development}\",",
+      "    \"version\": \"${2:3.0.1}\",",
+      "    \"defaultLocale\": \"en\",",
+      "    \"supportedLocales\": [",
+      "      \"en\",",
+      "      \"hi\",",
+      "      \"bn\",",
+      "      \"as\"",
+      "    ]",
+      "  },",
+      "  \"server\": {",
+      "    \"host\": \"127.0.0.1\",",
+      "    \"port\": 3000",
+      "  },",
+      "  \"features\": {",
+      "    \"registration\": true,",
+      "    \"authentication\": true,",
+      "    \"admissions\": true,",
+      "    \"careerSupport\": true",
+      "  }",
+      "}"
+    ],
+    "description": "Create application configuration"
+  },
+  "MedOrbits API Success Response": {
+    "prefix": "mo-json-success",
+    "body": [
+      "{",
+      "  \"success\": true,",
+      "  \"message\": \"${1:Request completed successfully}\",",
+      "  \"data\": ${2:null},",
+      "  \"meta\": {",
+      "    \"timestamp\": \"${3:2026-01-01T00:00:00.000Z}\",",
+      "    \"requestId\": \"${4:request-id}\"",
+      "  }",
+      "}"
+    ],
+    "description": "Create a standard API success response"
+  },
+  "MedOrbits API Error Response": {
+    "prefix": "mo-json-error",
+    "body": [
+      "{",
+      "  \"success\": false,",
+      "  \"message\": \"${1:An error occurred}\",",
+      "  \"code\": \"${2:VALIDATION_ERROR}\",",
+      "  \"errors\": [],",
+      "  \"meta\": {",
+      "    \"timestamp\": \"${3:2026-01-01T00:00:00.000Z}\",",
+      "    \"requestId\": \"${4:request-id}\"",
+      "  }",
+      "}"
+    ],
+    "description": "Create a standard API error response"
+  },
+  "MedOrbits Pagination JSON": {
+    "prefix": "mo-json-pagination",
+    "body": [
+      "{",
+      "  \"page\": ${1:1},",
+      "  \"limit\": ${2:20},",
+      "  \"totalItems\": ${3:0},",
+      "  \"totalPages\": ${4:0},",
+      "  \"hasNextPage\": ${5:false},",
+      "  \"hasPreviousPage\": ${6:false}",
+      "}"
+    ],
+    "description": "Create pagination metadata"
+  },
+  "MedOrbits User Record": {
+    "prefix": "mo-json-user",
+    "body": [
+      "{",
+      "  \"id\": \"${1:user-id}\",",
+      "  \"name\": \"${2:Student Name}\",",
+      "  \"email\": \"${3:student@example.com}\",",
+      "  \"role\": \"${4:student}\",",
+      "  \"status\": \"${5:active}\",",
+      "  \"emailVerified\": false,",
+      "  \"createdAt\": \"${6:2026-01-01T00:00:00.000Z}\",",
+      "  \"updatedAt\": \"${7:2026-01-01T00:00:00.000Z}\"",
+      "}"
+    ],
+    "description": "Create a sample user record without credentials"
+  },
+  "MedOrbits Course Record": {
+    "prefix": "mo-json-course",
+    "body": [
+      "{",
+      "  \"id\": \"${1:course-id}\",",
+      "  \"name\": \"${2:MBBS}\",",
+      "  \"category\": \"${3:Medical}\",",
+      "  \"level\": \"${4:Undergraduate}\",",
+      "  \"duration\": \"${5:5.5 years including internship}\",",
+      "  \"eligibility\": {",
+      "    \"entranceExam\": \"NEET-UG\",",
+      "    \"qualification\": \"10+2 or equivalent\",",
+      "    \"subjects\": [\"Physics\", \"Chemistry\", \"Biology\"]",
+      "  },",
+      "  \"description\": \"${6:Course description}\",",
+      "  \"active\": true",
+      "}"
+    ],
+    "description": "Create a medical course data record"
+  },
+  "MedOrbits College Record": {
+    "prefix": "mo-json-college",
+    "body": [
+      "{",
+      "  \"id\": \"${1:college-id}\",",
+      "  \"name\": \"${2:College Name}\",",
+      "  \"type\": \"${3:Government}\",",
+      "  \"state\": \"${4:West Bengal}\",",
+      "  \"city\": \"${5:Kolkata}\",",
+      "  \"courses\": [\"MBBS\"],",
+      "  \"affiliation\": \"${6:University Name}\",",
+      "  \"website\": \"${7:https://example.edu}\",",
+      "  \"active\": true",
+      "}"
+    ],
+    "description": "Create a college directory record"
+  },
+  "MedOrbits University Record": {
+    "prefix": "mo-json-university",
+    "body": [
+      "{",
+      "  \"id\": \"${1:university-id}\",",
+      "  \"name\": \"${2:University Name}\",",
+      "  \"type\": \"${3:Public}\",",
+      "  \"state\": \"${4:State Name}\",",
+      "  \"city\": \"${5:City Name}\",",
+      "  \"website\": \"${6:https://example.edu}\",",
+      "  \"accreditation\": [],",
+      "  \"active\": true",
+      "}"
+    ],
+    "description": "Create a university directory record"
+  },
+  "MedOrbits Admission Record": {
+    "prefix": "mo-json-admission",
+    "body": [
+      "{",
+      "  \"id\": \"${1:application-id}\",",
+      "  \"studentId\": \"${2:student-id}\",",
+      "  \"courseId\": \"${3:course-id}\",",
+      "  \"collegeId\": \"${4:college-id}\",",
+      "  \"entranceExam\": \"NEET-UG\",",
+      "  \"applicationStatus\": \"${5:submitted}\",",
+      "  \"counsellingRound\": \"${6:Round 1}\",",
+      "  \"submittedAt\": \"${7:2026-01-01T00:00:00.000Z}\",",
+      "  \"documents\": []",
+      "}"
+    ],
+    "description": "Create an admission application record using non-sensitive sample identifiers"
+  },
+  "MedOrbits Fee Structure": {
+    "prefix": "mo-json-fees",
+    "body": [
+      "{",
+      "  \"id\": \"${1:fee-id}\",",
+      "  \"courseId\": \"${2:course-id}\",",
+      "  \"collegeId\": \"${3:college-id}\",",
+      "  \"currency\": \"INR\",",
+      "  \"academicYear\": \"${4:2026-27}\",",
+      "  \"tuitionFee\": ${5:0},",
+      "  \"hostelFee\": ${6:0},",
+      "  \"otherCharges\": ${7:0},",
+      "  \"totalFee\": ${8:0},",
+      "  \"verified\": false,",
+      "  \"lastUpdated\": \"${9:2026-01-01T00:00:00.000Z}\"",
+      "}"
+    ],
+    "description": "Create a college fee structure record"
+  },
+  "MedOrbits Scholarship Record": {
+    "prefix": "mo-json-scholarship",
+    "body": [
+      "{",
+      "  \"id\": \"${1:scholarship-id}\",",
+      "  \"name\": \"${2:Scholarship Name}\",",
+      "  \"provider\": \"${3:Provider Name}\",",
+      "  \"eligibility\": \"${4:Eligibility criteria}\",",
+      "  \"amount\": ${5:0},",
+      "  \"currency\": \"INR\",",
+      "  \"deadline\": \"${6:2026-12-31}\",",
+      "  \"applicationUrl\": \"${7:https://example.com/apply}\",",
+      "  \"active\": true",
+      "}"
+    ],
+    "description": "Create a scholarship listing"
+  },
+  "MedOrbits Job Record": {
+    "prefix": "mo-json-job",
+    "body": [
+      "{",
+      "  \"id\": \"${1:job-id}\",",
+      "  \"title\": \"${2:Job Title}\",",
+      "  \"organization\": \"${3:Organization Name}\",",
+      "  \"employmentType\": \"${4:Full-time}\",",
+      "  \"location\": \"${5:India}\",",
+      "  \"experience\": \"${6:Entry-level}\",",
+      "  \"description\": \"${7:Job description}\",",
+      "  \"applicationUrl\": \"${8:https://example.com/apply}\",",
+      "  \"active\": true",
+      "}"
+    ],
+    "description": "Create a career and recruitment listing"
+  },
+  "MedOrbits FAQ Record": {
+    "prefix": "mo-json-faq",
+    "body": [
+      "{",
+      "  \"id\": \"${1:faq-id}\",",
+      "  \"category\": \"${2:Admissions}\",",
+      "  \"question\": \"${3:Frequently asked question?}\",",
+      "  \"answer\": \"${4:Answer to the question.}\",",
+      "  \"language\": \"${5:en}\",",
+      "  \"published\": true",
+      "}"
+    ],
+    "description": "Create a multilingual FAQ record"
+  },
+  "MedOrbits Notification": {
+    "prefix": "mo-json-notification",
+    "body": [
+      "{",
+      "  \"id\": \"${1:notification-id}\",",
+      "  \"title\": \"${2:Notification Title}\",",
+      "  \"message\": \"${3:Notification message}\",",
+      "  \"type\": \"${4:information}\",",
+      "  \"audience\": \"${5:all}\",",
+      "  \"published\": true,",
+      "  \"createdAt\": \"${6:2026-01-01T00:00:00.000Z}\",",
+      "  \"expiresAt\": null",
+      "}"
+    ],
+    "description": "Create a platform notification"
+  },
+  "MedOrbits Testimonial": {
+    "prefix": "mo-json-testimonial",
+    "body": [
+      "{",
+      "  \"id\": \"${1:testimonial-id}\",",
+      "  \"displayName\": \"${2:Student}\",",
+      "  \"course\": \"${3:MBBS}\",",
+      "  \"content\": \"${4:Testimonial content}\",",
+      "  \"rating\": ${5:5},",
+      "  \"verified\": false,",
+      "  \"published\": false",
+      "}"
+    ],
+    "description": "Create a testimonial record with moderation defaults"
+  },
+  "MedOrbits Environment Example": {
+    "prefix": "mo-json-env-example",
+    "body": [
+      "{",
+      "  \"NODE_ENV\": \"development\",",
+      "  \"PORT\": \"3000\",",
+      "  \"DATABASE_URL\": \"\",",
+      "  \"JWT_SECRET\": \"\",",
+      "  \"ALLOWED_ORIGINS\": \"http://localhost:3000\"",
+      "}"
+    ],
+    "description": "Create a non-secret environment configuration example"
+  },
+  "MedOrbits Feature Flags": {
+    "prefix": "mo-json-features",
+    "body": [
+      "{",
+      "  \"features\": {",
+      "    \"studentRegistration\": true,",
+      "    \"studentLogin\": true,",
+      "    \"collegeDirectory\": true,",
+      "    \"courseCatalog\": true,",
+      "    \"admissionApplications\": true,",
+      "    \"documentManagement\": true,",
+      "    \"paymentGateway\": false,",
+      "    \"careerSupport\": true,",
+      "    \"recruitment\": true,",
+      "    \"notifications\": true",
+      "  }",
+      "}"
+    ],
+    "description": "Create application feature flags"
+  },
+  "MedOrbits Locale Configuration": {
+    "prefix": "mo-json-locale",
+    "body": [
+      "{",
+      "  \"locale\": \"${1:en}\",",
+      "  \"name\": \"${2:English}\",",
+      "  \"direction\": \"${3:ltr}\",",
+      "  \"translations\": {",
+      "    \"home\": \"Home\",",
+      "    \"courses\": \"Courses\",",
+      "    \"colleges\": \"Colleges\",",
+      "    \"admissions\": \"Admissions\",",
+      "    \"contact\": \"Contact\"",
+      "  }",
+      "}"
+    ],
+    "description": "Create a localization dictionary"
+  },
+  "MedOrbits JSON Schema": {
+    "prefix": "mo-json-schema",
+    "body": [
+      "{",
+      "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",",
+      "  \"$id\": \"${1:https://medorbits.in/schemas/record.schema.json}\",",
+      "  \"title\": \"${2:MedOrbits Record}\",",
+      "  \"description\": \"${3:Record validation schema}\",",
+      "  \"type\": \"object\",",
+      "  \"additionalProperties\": false,",
+      "  \"properties\": {",
+      "    \"id\": {",
+      "      \"type\": \"string\",",
+      "      \"minLength\": 1",
+      "    },",
+      "    \"name\": {",
+      "      \"type\": \"string\",",
+      "      \"minLength\": 1",
+      "    },",
+      "    \"active\": {",
+      "      \"type\": \"boolean\"",
+      "    }",
+      "  },",
+      "  \"required\": [",
+      "    \"id\",",
+      "    \"name\"",
+      "  ]",
+      "}"
+    ],
+    "description": "Create a JSON Schema Draft 2020-12 validation schema"
+  },
+  "MedOrbits Array": {
+    "prefix": "mo-json-array",
+    "body": [
+      "[",
+      "  {",
+      "    \"id\": \"${1:item-001}\",",
+      "    \"name\": \"${2:Item Name}\",",
+      "    \"active\": true",
+      "  }",
+      "]"
+    ],
+    "description": "Create a JSON data array"
+  },
+  "MedOrbits ISO Timestamp": {
+    "prefix": "mo-json-timestamp",
+    "body": [
+      "\"${1:createdAt}\": \"${2:2026-01-01T00:00:00.000Z}\""
+    ],
+    "description": "Insert an ISO 8601 UTC timestamp example"
+  },
+  "MedOrbits Audit Metadata": {
+    "prefix": "mo-json-audit",
+    "body": [
+      "\"audit\": {",
+      "  \"createdAt\": \"${1:2026-01-01T00:00:00.000Z}\",",
+      "  \"updatedAt\": \"${2:2026-01-01T00:00:00.000Z}\",",
+      "  \"createdBy\": \"${3:system}\",",
+      "  \"version\": 1",
+      "}"
+    ],
+    "description": "Add record audit metadata"
+  }
+}

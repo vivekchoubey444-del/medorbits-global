@@ -1,0 +1,366 @@
+{
+  "MedOrbits Workflow Header": {
+    "prefix": "mo-gh-header",
+    "body": [
+      "# ============================================================================",
+      "# MedOrbits - ${1:Workflow Name}",
+      "# File: .github/workflows/${2:workflow.yml}",
+      "# Version: 1.0.0",
+      "# Description: ${3:Workflow description}",
+      "# ============================================================================",
+      "",
+      "name: ${4:MedOrbits Workflow}",
+      "",
+      "on:",
+      "  workflow_dispatch:",
+      "",
+      "permissions:",
+      "  contents: read",
+      "",
+      "jobs:",
+      "  ${5:validate}:",
+      "    name: ${6:Validate Repository}",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Checkout repository",
+      "        uses: actions/checkout@v4",
+      "",
+      "      - name: ${7:Run validation}",
+      "        run: ${8:echo \"Validation started\"}"
+    ],
+    "description": "Create a documented GitHub Actions workflow"
+  },
+  "MedOrbits Workflow Trigger": {
+    "prefix": "mo-gh-trigger",
+    "body": [
+      "on:",
+      "  push:",
+      "    branches:",
+      "      - main",
+      "      - staging",
+      "    paths-ignore:",
+      "      - \"**.md\"",
+      "      - \"docs/**\"",
+      "",
+      "  pull_request:",
+      "    branches:",
+      "      - main",
+      "      - staging",
+      "",
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      environment:",
+      "        description: Deployment environment",
+      "        required: true",
+      "        type: choice",
+      "        options:",
+      "          - staging",
+      "          - production"
+    ],
+    "description": "Add push, pull request and manual workflow triggers"
+  },
+  "MedOrbits Permissions": {
+    "prefix": "mo-gh-permissions",
+    "body": [
+      "permissions:",
+      "  contents: read",
+      "  pull-requests: read",
+      "  checks: write"
+    ],
+    "description": "Add minimum permissions for a validation workflow; review each permission against the job's needs"
+  },
+  "MedOrbits Checkout": {
+    "prefix": "mo-gh-checkout",
+    "body": [
+      "- name: Checkout repository",
+      "  uses: actions/checkout@v4",
+      "  with:",
+      "    fetch-depth: 1"
+    ],
+    "description": "Checkout repository source code"
+  },
+  "MedOrbits Node Setup": {
+    "prefix": "mo-gh-node",
+    "body": [
+      "- name: Setup Node.js",
+      "  uses: actions/setup-node@v4",
+      "  with:",
+      "    node-version: \"22\"",
+      "    cache: npm"
+    ],
+    "description": "Configure Node.js 22 and npm caching"
+  },
+  "MedOrbits Python Setup": {
+    "prefix": "mo-gh-python",
+    "body": [
+      "- name: Setup Python",
+      "  uses: actions/setup-python@v5",
+      "  with:",
+      "    python-version: \"3.12\"",
+      "    cache: pip"
+    ],
+    "description": "Configure Python 3.12"
+  },
+  "MedOrbits NPM Install": {
+    "prefix": "mo-gh-npm-install",
+    "body": [
+      "- name: Install dependencies",
+      "  run: npm ci"
+    ],
+    "description": "Install exact npm lockfile dependencies"
+  },
+  "MedOrbits ESLint": {
+    "prefix": "mo-gh-eslint",
+    "body": [
+      "- name: Run ESLint",
+      "  run: npx eslint . --max-warnings=0"
+    ],
+    "description": "Run ESLint checks"
+  },
+  "MedOrbits Prettier": {
+    "prefix": "mo-gh-prettier",
+    "body": [
+      "- name: Check formatting",
+      "  run: npx prettier . --check"
+    ],
+    "description": "Check repository formatting"
+  },
+  "MedOrbits Python Validation": {
+    "prefix": "mo-gh-pyvalidate",
+    "body": [
+      "- name: Validate repository structure",
+      "  run: python .github/scripts/validate-repository.py"
+    ],
+    "description": "Run the MedOrbits Python repository validator"
+  },
+  "MedOrbits Python Compile": {
+    "prefix": "mo-gh-pycompile",
+    "body": [
+      "- name: Check Python syntax",
+      "  run: python -m compileall -q ."
+    ],
+    "description": "Compile Python files to check syntax"
+  },
+  "MedOrbits NPM Audit": {
+    "prefix": "mo-gh-audit",
+    "body": [
+      "- name: Audit npm dependencies",
+      "  run: npm audit --audit-level=high"
+    ],
+    "description": "Fail the job on high or critical npm audit findings"
+  },
+  "MedOrbits Test": {
+    "prefix": "mo-gh-test",
+    "body": [
+      "- name: Run tests",
+      "  run: npm test"
+    ],
+    "description": "Run the configured npm test script"
+  },
+  "MedOrbits Build": {
+    "prefix": "mo-gh-build",
+    "body": [
+      "- name: Build application",
+      "  run: npm run build"
+    ],
+    "description": "Run the configured application build script"
+  },
+  "MedOrbits Dependency Cache": {
+    "prefix": "mo-gh-cache",
+    "body": [
+      "- name: Cache npm dependencies",
+      "  uses: actions/cache@v4",
+      "  with:",
+      "    path: ~/.npm",
+      "    key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}",
+      "    restore-keys: |",
+      "      npm-${{ runner.os }}-"
+    ],
+    "description": "Cache npm package downloads"
+  },
+  "MedOrbits Concurrency": {
+    "prefix": "mo-gh-concurrency",
+    "body": [
+      "concurrency:",
+      "  group: ${1:${{ github.workflow }}-${{ github.ref }}}",
+      "  cancel-in-progress: true"
+    ],
+    "description": "Prevent redundant concurrent workflow runs"
+  },
+  "MedOrbits Timeout": {
+    "prefix": "mo-gh-timeout",
+    "body": [
+      "jobs:",
+      "  ${1:validate}:",
+      "    runs-on: ubuntu-latest",
+      "    timeout-minutes: ${2:15}",
+      "    steps:",
+      "      - name: ${3:Validation step}",
+      "        run: ${4:echo \"Running validation\"}"
+    ],
+    "description": "Set a maximum job execution time"
+  },
+  "MedOrbits Security Job": {
+    "prefix": "mo-gh-security",
+    "body": [
+      "security:",
+      "  name: Security Checks",
+      "  runs-on: ubuntu-latest",
+      "  permissions:",
+      "    contents: read",
+      "  timeout-minutes: 15",
+      "  steps:",
+      "    - name: Checkout repository",
+      "      uses: actions/checkout@v4",
+      "",
+      "    - name: Initialize CodeQL",
+      "      uses: github/codeql-action/init@v3",
+      "      with:",
+      "        languages: javascript, python",
+      "",
+      "    - name: Perform CodeQL analysis",
+      "      uses: github/codeql-action/analyze@v3"
+    ],
+    "description": "Add a CodeQL security analysis job; configure supported languages for the repository"
+  },
+  "MedOrbits Secret Scan": {
+    "prefix": "mo-gh-secret-scan",
+    "body": [
+      "- name: Scan repository for exposed secrets",
+      "  uses: gitleaks/gitleaks-action@v2",
+      "  env:",
+      "    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}"
+    ],
+    "description": "Scan repository changes for potential exposed secrets; review action permissions and licensing"
+  },
+  "MedOrbits Docker Build": {
+    "prefix": "mo-gh-docker",
+    "body": [
+      "- name: Set up Docker Buildx",
+      "  uses: docker/setup-buildx-action@v3",
+      "",
+      "- name: Build Docker image",
+      "  uses: docker/build-push-action@v6",
+      "  with:",
+      "    context: .",
+      "    push: false",
+      "    tags: medorbits:ci"
+    ],
+    "description": "Build the MedOrbits Docker image without publishing it"
+  },
+  "MedOrbits Artifact Upload": {
+    "prefix": "mo-gh-upload",
+    "body": [
+      "- name: Upload build artifact",
+      "  uses: actions/upload-artifact@v4",
+      "  with:",
+      "    name: ${1:medorbits-build}",
+      "    path: ${2:dist/}",
+      "    if-no-files-found: error",
+      "    retention-days: 7"
+    ],
+    "description": "Upload a build artifact"
+  },
+  "MedOrbits Artifact Download": {
+    "prefix": "mo-gh-download",
+    "body": [
+      "- name: Download build artifact",
+      "  uses: actions/download-artifact@v4",
+      "  with:",
+      "    name: ${1:medorbits-build}",
+      "    path: ${2:dist/}"
+    ],
+    "description": "Download a previously uploaded artifact"
+  },
+  "MedOrbits Staging Deployment": {
+    "prefix": "mo-gh-staging",
+    "body": [
+      "deploy-staging:",
+      "  name: Deploy to Staging",
+      "  runs-on: ubuntu-latest",
+      "  environment: staging",
+      "  permissions:",
+      "    contents: read",
+      "  steps:",
+      "    - name: Checkout repository",
+      "      uses: actions/checkout@v4",
+      "",
+      "    - name: Deploy application",
+      "      run: ${1:echo \"Configure staging deployment command\"}",
+      "      env:",
+      "        DEPLOY_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}"
+    ],
+    "description": "Create a staging deployment job; replace the placeholder command with your provider's deployment procedure"
+  },
+  "MedOrbits Production Deployment": {
+    "prefix": "mo-gh-production",
+    "body": [
+      "deploy-production:",
+      "  name: Deploy to Production",
+      "  runs-on: ubuntu-latest",
+      "  environment: production",
+      "  permissions:",
+      "    contents: read",
+      "  steps:",
+      "    - name: Checkout repository",
+      "      uses: actions/checkout@v4",
+      "",
+      "    - name: Deploy application",
+      "      run: ${1:echo \"Configure production deployment command\"}",
+      "      env:",
+      "        DEPLOY_TOKEN: ${{ secrets.PRODUCTION_DEPLOY_TOKEN }}"
+    ],
+    "description": "Create a production deployment job with environment protection"
+  },
+  "MedOrbits Pull Request Comment": {
+    "prefix": "mo-gh-pr-comment",
+    "body": [
+      "- name: Publish pull request comment",
+      "  if: github.event_name == 'pull_request'",
+      "  uses: actions/github-script@v7",
+      "  with:",
+      "    script: |",
+      "      github.rest.issues.createComment({",
+      "        owner: context.repo.owner,",
+      "        repo: context.repo.repo,",
+      "        issue_number: context.issue.number,",
+      "        body: '${1:MedOrbits validation completed.}'",
+      "      })"
+    ],
+    "description": "Post a comment on a pull request; requires issues write permission"
+  },
+  "MedOrbits Conditional Branch": {
+    "prefix": "mo-gh-if",
+    "body": [
+      "if: ${1:github.ref == 'refs/heads/main'}"
+    ],
+    "description": "Add a GitHub Actions conditional expression"
+  },
+  "MedOrbits Environment Variables": {
+    "prefix": "mo-gh-env",
+    "body": [
+      "env:",
+      "  NODE_ENV: ${1:production}",
+      "  CI: true",
+      "  APP_NAME: MedOrbits"
+    ],
+    "description": "Define non-secret workflow environment variables"
+  },
+  "MedOrbits Matrix Strategy": {
+    "prefix": "mo-gh-matrix",
+    "body": [
+      "strategy:",
+      "  fail-fast: false",
+      "  matrix:",
+      "    node-version: [\"22\", \"24\"]",
+      "",
+      "steps:",
+      "  - name: Setup Node.js",
+      "    uses: actions/setup-node@v4",
+      "    with:",
+      "      node-version: ${{ matrix.node-version }}",
+      "      cache: npm"
+    ],
+    "description": "Test against multiple Node.js versions"
+  }
+}
