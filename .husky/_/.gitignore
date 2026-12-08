@@ -1,16 +1,10 @@
-
 # =============================================================================
 # MedOrbits -- Husky Internal Git Ignore
-# File: /.husky/_/.gitignore
 # Purpose: Exclude generated Husky internal hook dispatchers.
-#
-# IMPORTANT:
-# This directory is managed by Husky.
-# Do not store custom hooks or application scripts here.
 # =============================================================================
 
-# Ignore all generated internal dispatcher files.
-/*
+# Ignore all files and directories inside Husky's internal directory.
+ /*
 
 # Preserve this ignore configuration.
 !/.gitignore
