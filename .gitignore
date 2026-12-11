@@ -1,20 +1,19 @@
-
 # ============================================================
 # MEDORBITS -- ROOT GITIGNORE
 # File: /.gitignore
-# Version: 3.0.2
+# Version: 3.1.0
 #
 # Purpose:
-#   Protect source control from generated files, local
-#   environments, sensitive credentials, temporary artifacts,
-#   build output, caches, and development-specific files.
+#   Exclude local secrets, generated artifacts, dependencies,
+#   caches, runtime files, temporary data and build output.
 #
 # Policy:
 #   - Preserve source code and configuration templates.
-#   - Preserve package-lock.json and dependency manifests.
+#   - Preserve package manifests and lockfiles.
 #   - Preserve GitHub Actions and Husky configuration.
-#   - Never ignore application source directories globally.
-#   - Keep required directory placeholders such as .gitkeep.
+#   - Preserve database migrations and schemas.
+#   - Preserve required .gitkeep placeholders.
+#   - Never globally ignore application source directories.
 # ============================================================
 
 
@@ -22,8 +21,11 @@
 # 1. ENVIRONMENT VARIABLES AND SECRETS
 # ============================================================
 
+# Real environment files
 .env
 .env.*
+
+# Explicitly permitted environment templates
 !.env.example
 !.env.sample
 !.env.template
@@ -31,16 +33,21 @@
 !.env.production.example
 !.env.test.example
 
+# Secret and credential files
 *.secret
 *.secrets
 *.credentials
+
 credentials.json
 service-account.json
 serviceAccountKey.json
 
+# Local secret directories
 secrets/
 private-secrets/
 .local-secrets/
+.deployment-secrets/
+.deploy-credentials/
 
 # Private keys and certificates
 *.pem
@@ -50,12 +57,14 @@ private-secrets/
 *.p7b
 *.p7c
 *.p8
-*.crt
-*.cer
-*.der
 *.jks
 *.keystore
 *.mobileprovision
+
+# Certificate files (public certificates may be explicitly allowed)
+*.crt
+*.cer
+*.der
 
 # SSH private keys
 id_rsa
@@ -65,10 +74,8 @@ id_ed25519
 identity
 identity.*
 
-# Allow public key files
+# Explicit public-key exceptions
 !*.pub
-
-# Allow explicitly named public certificates
 !*.public.crt
 !*.public.pem
 
@@ -91,13 +98,12 @@ lerna-debug.log*
 .npmrc.local
 .npm-cache/
 
-# Preserve package manager lockfiles
+# Preserve package manager lockfiles:
 # package-lock.json
 # npm-shrinkwrap.json
 # yarn.lock
 # pnpm-lock.yaml
 
-# npm temporary files
 *.tgz
 .npm-tmp/
 
@@ -108,27 +114,26 @@ lerna-debug.log*
 
 .next/
 .next-cache/
+.next-build/
 out/
 
-# Next.js generated types
+# Generated Next.js types
 next-env.d.ts
 
-# Next.js build traces
-.next-build/
-
-# Preserve Next.js configuration files
+# Preserve Next.js configuration:
 # next.config.js
 # next.config.mjs
 # next.config.ts
 
 
 # ============================================================
-# 4. REACT, VITE AND FRONTEND BUILD TOOLS
+# 4. FRONTEND BUILD TOOLS
 # ============================================================
 
 dist/
 build/
 coverage/
+
 .vite/
 .turbo/
 .parcel-cache/
@@ -136,7 +141,6 @@ coverage/
 .webpack/
 .snowpack/
 
-# Storybook generated output
 storybook-static/
 
 # Angular
@@ -172,8 +176,6 @@ __pycache__/
 *.dll
 
 # Python packaging
-build/
-dist/
 eggs/
 .eggs/
 wheels/
@@ -192,7 +194,7 @@ env/
 virtualenv/
 .python-version.local
 
-# Python package managers
+# Python package managers and tooling
 .pytest_cache/
 .mypy_cache/
 .dmypy.json
@@ -204,7 +206,7 @@ virtualenv/
 # Jupyter
 .ipynb_checkpoints/
 
-# Python test and coverage reports
+# Test and coverage output
 htmlcov/
 .tox/
 .nox/
@@ -213,7 +215,7 @@ coverage.json
 nosetests.xml
 pytestdebug.log
 
-# Preserve Python project configuration
+# Preserve Python project configuration:
 # pyproject.toml
 # requirements.txt
 # requirements-dev.txt
@@ -226,15 +228,14 @@ pytestdebug.log
 # ============================================================
 
 instance/
+
 *.pid
 *.pid.lock
 *.sock
 
-# WSGI and ASGI runtime
 gunicorn.pid
 uvicorn.pid
 
-# Runtime-generated application state
 .runtime/
 .run/
 .tmp-runtime/
@@ -246,18 +247,21 @@ uvicorn.pid
 
 *.log
 *.log.*
-logs/
-log/
 
-# Preserve explicitly required placeholders
+# Ignore log contents but preserve placeholder directories.
+logs/*
 !logs/.gitkeep
+!logs/
+
+log/*
 !log/.gitkeep
+!log/
 
 # Husky logs
 .husky/logs/*
 !.husky/logs/.gitkeep
 
-# Application runtime logs
+# Runtime logs
 storage/logs/
 var/log/
 tmp/logs/
@@ -272,13 +276,13 @@ tmp/logs/
 *.sqlite-journal
 *.db-journal
 
-# Local database files
+# Local database directories
 local-database/
 database/local/
 database/runtime/
 db/local/
 
-# MySQL local files
+# MySQL runtime files
 *.ibd
 *.ibdata
 *.ibdata1
@@ -294,32 +298,29 @@ postgresql-data/
 dump.rdb
 appendonly.aof
 
-# Preserve database migrations and schema source
+# Preserve database source:
 # migrations/
 # schema/
 # database/migrations/
 
 
 # ============================================================
-# 9. UPLOADS, USER DATA AND GENERATED STORAGE
+# 9. UPLOADS AND GENERATED STORAGE
 # ============================================================
 
-# Runtime user uploads -- keep application source directories
-# and explicitly committed public assets outside these paths.
 storage/uploads/
 storage/temp/
 storage/cache/
+
 runtime/uploads/
 runtime/temp/
 runtime/cache/
 
-# Temporary document processing
 document-temp/
 file-processing-temp/
 generated-documents/
 generated-reports/
 
-# User-specific local data
 .user-data/
 .local-data/
 
@@ -328,7 +329,6 @@ generated-reports/
 # 10. TESTING AND AUTOMATION ARTIFACTS
 # ============================================================
 
-coverage/
 .nyc_output/
 test-results/
 playwright-report/
@@ -340,14 +340,14 @@ cypress/videos/
 cypress/screenshots/
 artifacts/
 
-# Test-generated files
 *.test-output
 *.test-results
 *.coverage
+
 junit.xml
 test-report.xml
 
-# Preserve test source
+# Preserve test source:
 # tests/
 # test/
 # __tests__/
@@ -363,11 +363,8 @@ test-report.xml
 .firefox/
 .webkit/
 
-# Selenium
 selenium-profile/
 webdriver-cache/
-
-# Puppeteer
 .puppeteer-cache/
 
 
@@ -380,13 +377,10 @@ webdriver-cache/
 docker-data/
 container-data/
 
-# Generated image archives
-*.tar
-*.tar.gz
-*.tar.zst
+# Generated container archives
 *.oci
 
-# Container runtime state
+# Runtime state
 container-state/
 docker-volumes/
 
@@ -396,10 +390,12 @@ docker-volumes/
 # ============================================================
 
 .terraform/
+
 *.tfstate
 *.tfstate.*
 terraform.tfstate
 terraform.tfstate.backup
+
 crash.log
 crash.*.log
 
@@ -408,20 +404,16 @@ crash.*.log
 *.tfvars.json
 !*.tfvars.example
 
-# Serverless local artifacts
+# Serverless
 .serverless/
 .aws-sam/
 .sam/
 .cdk.out/
 
-# Pulumi local state
+# Pulumi
 .pulumi/
 
-# Deployment credentials
-.deploy-credentials/
-.deployment-secrets/
-
-# Preserve deployment configuration source
+# Preserve deployment source configuration:
 # render.yaml
 # vercel.json
 # netlify.toml
@@ -432,21 +424,18 @@ crash.*.log
 # 14. GITHUB AND CI TEMPORARY ARTIFACTS
 # ============================================================
 
-# Local GitHub CLI state
 .gh/
 gh-*.json
 
-# Temporary CI outputs
 .ci-temp/
 .ci-cache/
 .workflow-cache/
 workflow-artifacts/
 
-# Temporary action output files
 github-output.tmp
 github-env.tmp
 
-# Do not ignore:
+# Preserve:
 # .github/workflows/
 # .github/actions/
 # .github/scripts/
@@ -456,13 +445,10 @@ github-env.tmp
 # 15. HUSKY AND GIT HOOKS
 # ============================================================
 
-# Preserve Husky hook definitions and scripts.
-# Ignore only generated runtime artifacts.
-
 .husky/_/husky.sh.bak
 .husky/_/*.tmp
 
-# Preserve:
+# Preserve hook definitions and scripts:
 # .husky/pre-commit
 # .husky/commit-msg
 # .husky/pre-push
@@ -555,41 +541,36 @@ $RECYCLE.BIN/
 *.old
 *.orig
 *.rej
-*.swp
-*.swo
-*.cache
-
-temp/
-tmp/
-temporary/
-.cache/
-.cache-*/
-
-# Editor and generated backups
 *.save
 *.copy
 *.disabled
 *.broken
 *.corrupt
 
+temp/
+tmp/
+temporary/
+
+.cache/
+.cache-*/
+
+# Preserve source-controlled cache configuration where intentional.
+
 
 # ============================================================
 # 19. GENERATED MEDIA AND DOCUMENT ARTIFACTS
 # ============================================================
 
-# Generated processing output
 processed/
 transcoded/
 thumbnails/generated/
 media/generated/
 
-# Generated office and PDF previews
 *.pdf.tmp
 *.docx.tmp
 *.xlsx.tmp
 *.pptx.tmp
 
-# Generated archives
 *.zip.tmp
 *.7z.tmp
 *.rar.tmp
@@ -600,13 +581,9 @@ media/generated/
 # ============================================================
 
 *.tsbuildinfo
-*.js.map
-*.mjs.map
-*.cjs.map
-*.css.map
 
-# Preserve source maps if intentionally committed:
-# Remove the patterns above if production debugging requires them.
+# Source maps are intentionally NOT ignored globally.
+# They may be required for production debugging or deployment.
 
 
 # ============================================================
@@ -614,12 +591,14 @@ media/generated/
 # ============================================================
 
 *.class
-*.jar
 *.war
 *.ear
+
 target/
 .gradle/
 gradle-app.setting
+
+# Preserve Gradle wrapper
 !gradle-wrapper.jar
 
 # Kotlin
@@ -652,7 +631,6 @@ vendor/bundle/
 
 /vendor/
 *.test
-*.out
 
 
 # ============================================================
@@ -702,29 +680,24 @@ typedoc/
 docs/generated/
 
 # Preserve authored API specifications:
-# openai/openapi.yaml
 # openapi.yaml
 # swagger.yaml
+# openai/openapi.yaml
 
 
 # ============================================================
 # 29. AI AND MACHINE LEARNING LOCAL ARTIFACTS
 # ============================================================
 
-# Model weights and local inference caches
-*.onnx
-*.pt
-*.pth
-*.ckpt
-*.safetensors
-
+# Local model caches
 .model-cache/
 .models-cache/
 .huggingface/
 .transformers-cache/
 .ml-cache/
 
-# Preserve model configuration and source code.
+# Do not globally ignore *.onnx, *.pt, *.pth, or
+# *.safetensors. Model assets may be intentional project files.
 
 
 # ============================================================
@@ -735,6 +708,7 @@ security-reports/
 scanner-reports/
 dependency-reports/
 secret-scan-reports/
+
 gitleaks-report.json
 gitleaks-report.sarif
 trivy-report.json
@@ -753,12 +727,10 @@ semgrep-report.json
 .nvmrc.local
 .node-version.local
 
-# Local package manager state
 .yarn-integrity
 .pnpm-store/
 .pnpm-debug.log
 
-# Local task runner state
 .task/
 .just-cache/
 
@@ -798,7 +770,7 @@ semgrep-report.json
 # tools/
 # openai/openapi.yaml
 #
-# Do not add broad rules that hide these source directories.
+# Do not add broad rules that hide source directories.
 
 
 # ============================================================

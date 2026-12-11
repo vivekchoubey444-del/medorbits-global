@@ -1,8 +1,7 @@
-
 # =============================================================================
-# MedOrbits -- CodeQL Security Analysis
+# MEDORBITS -- CODEQL SECURITY ANALYSIS
 # File: .github/workflows/codeql.yml
-# Version: 3.0.1
+# Version: 3.1.0
 #
 # Purpose:
 #   Perform automated static application security testing (SAST).
@@ -23,18 +22,24 @@
 #   - Workflow security weaknesses
 #
 # Analysis:
-#   - CodeQL security-extended queries
-#   - Automated vulnerability detection
+#   - CodeQL default security queries
+#   - CodeQL security-extended query suite
 #   - GitHub Code Scanning integration
+#   - Independent language analysis
 #
 # Security:
 #   - Least-privilege permissions
 #   - No production secrets
 #   - No deployment operations
-#   - Separate language analysis jobs
+#   - No publishing operations
+#   - Checkout credentials disabled
+#
+# Runtime:
+#   - Ubuntu latest
+#   - CodeQL Action v4
 # =============================================================================
 
-name: MedOrbits CodeQL Security Analysis
+name: "MedOrbits -- CodeQL Security Analysis"
 
 on:
   push:
@@ -70,58 +75,125 @@ concurrency:
 jobs:
 
   # ---------------------------------------------------------------------------
-  # 1. CodeQL security analysis
+  # JOB 1: CodeQL security analysis
   # ---------------------------------------------------------------------------
 
   analyze:
-    name: CodeQL -- ${{ matrix.language }}
+    name: "CodeQL -- ${{ matrix.language }}"
+
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+
+    timeout-minutes: 60
 
     permissions:
+      actions: read
       contents: read
       security-events: write
 
     strategy:
       fail-fast: false
+
       matrix:
-        language:
-          - javascript-typescript
-          - python
-          - actions
+        include:
+          - language: javascript-typescript
+            build-mode: none
+
+          - language: python
+            build-mode: none
+
+          - language: actions
+            build-mode: none
 
     steps:
 
       # -----------------------------------------------------------------------
-      # Checkout source
+      # Checkout repository
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 1
 
       # -----------------------------------------------------------------------
       # Initialize CodeQL
       # -----------------------------------------------------------------------
 
       - name: Initialize CodeQL
+        id: init
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          build-mode: none
+          build-mode: ${{ matrix.build-mode }}
           queries: security-extended
 
       # -----------------------------------------------------------------------
-      # Perform security analysis
+      # JavaScript / TypeScript analysis preparation
       # -----------------------------------------------------------------------
 
-      - name: Analyze source code
+      - name: Set up Node.js for JavaScript analysis
+        if: matrix.language == 'javascript-typescript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # -----------------------------------------------------------------------
+      # Python analysis preparation
+      # -----------------------------------------------------------------------
+
+      - name: Set up Python for Python analysis
+        if: matrix.language == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # -----------------------------------------------------------------------
+      # Analyze source code and upload SARIF results
+      # -----------------------------------------------------------------------
+
+      - name: Perform CodeQL Analysis
+        id: analyze
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
           upload: always
+          output: sarif-results
+
+      # -----------------------------------------------------------------------
+      # Report analysis completion
+      # -----------------------------------------------------------------------
+
+      - name: Report analysis result
+        if: always()
+        shell: bash
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          INIT_OUTCOME: ${{ steps.init.outcome }}
+          ANALYSIS_OUTCOME: ${{ steps.analyze.outcome }}
+        run: |
+          set -euo pipefail
+
+          echo "=========================================="
+          echo "MEDORBITS CODEQL SECURITY REPORT"
+          echo "=========================================="
+
+          echo "Language: $LANGUAGE"
+          echo "Initialization: $INIT_OUTCOME"
+          echo "Analysis: $ANALYSIS_OUTCOME"
+
+          if [[ "$INIT_OUTCOME" != "success" ]]; then
+            echo "::error::CodeQL initialization failed for $LANGUAGE."
+            exit 1
+          fi
+
+          if [[ "$ANALYSIS_OUTCOME" != "success" ]]; then
+            echo "::error::CodeQL analysis failed for $LANGUAGE."
+            exit 1
+          fi
+
+          echo "CodeQL analysis completed for $LANGUAGE."
 
 # =============================================================================
-# End of MedOrbits CodeQL Workflow
+# END OF MEDORBITS CODEQL WORKFLOW
 # =============================================================================

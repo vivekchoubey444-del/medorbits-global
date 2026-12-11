@@ -1,8 +1,11 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/repair-config.schema.json",
+  "title": "MedOrbits Repository Repair Configuration",
+  "description": "Safety-first configuration for inspecting, validating, and repairing the MedOrbits repository.",
   "name": "MedOrbits Repository Repair Configuration",
-  "version": "1.0.0",
+  "version": "1.1.0",
+
   "project": {
     "name": "MedOrbits",
     "runtime": "node",
@@ -11,6 +14,7 @@
     "python_minimum": "3.10",
     "module_system": "esm"
   },
+
   "repair": {
     "enabled": true,
     "mode": "safe",
@@ -23,12 +27,18 @@
     "preserve_encoding": true,
     "max_file_size_mb": 10,
     "max_changes_per_run": 100,
+    "max_execution_time_seconds": 900,
     "stop_on_unexpected_error": true,
     "allow_empty_files": false,
     "allow_file_deletion": false,
     "allow_directory_deletion": false,
-    "allow_git_history_rewrite": false
+    "allow_git_history_rewrite": false,
+    "allow_outside_repository_paths": false,
+    "atomic_writes": true,
+    "verify_file_hash_before_write": true,
+    "require_change_review": true
   },
+
   "scope": {
     "include": [
       ".github/workflows/**/*.yml",
@@ -48,20 +58,34 @@
       "*.yaml",
       "*.yml"
     ],
+
     "exclude": [
       ".git/**",
       "node_modules/**",
       ".venv/**",
       "venv/**",
+      "ENV/**",
       "dist/**",
       "build/**",
+      "out/**",
+      "target/**",
       "coverage/**",
       ".next/**",
+      ".nuxt/**",
       ".cache/**",
+      ".pytest_cache/**",
+      ".mypy_cache/**",
+      ".ruff_cache/**",
       "storage/**",
       "uploads/**",
-      "logs/**"
+      "logs/**",
+      ".repair-backups/**",
+      "reports/repair/**",
+      "test-results/**",
+      "__pycache__/**",
+      "*.egg-info/**"
     ],
+
     "protected": [
       ".env",
       ".env.*",
@@ -69,20 +93,29 @@
       "*.key",
       "*.p12",
       "*.pfx",
+      "*.crt",
+      "*.cer",
       "id_rsa",
       "id_ed25519",
       "package-lock.json",
+      "npm-shrinkwrap.json",
       "pnpm-lock.yaml",
       "yarn.lock",
       "composer.lock",
       "Cargo.lock",
+      "Pipfile.lock",
       "poetry.lock",
       "uv.lock",
       "database/**",
+      "db/**",
       "migrations/**",
-      "backups/**"
+      "backups/**",
+      "certificates/**",
+      "credentials/**",
+      "secrets/**"
     ]
   },
+
   "allowed_repairs": {
     "json": {
       "enabled": true,
@@ -95,6 +128,7 @@
       ],
       "automatic_rewrite": false
     },
+
     "javascript": {
       "enabled": true,
       "actions": [
@@ -104,6 +138,7 @@
       ],
       "automatic_rewrite": false
     },
+
     "python": {
       "enabled": true,
       "actions": [
@@ -114,6 +149,7 @@
       ],
       "automatic_rewrite": false
     },
+
     "yaml": {
       "enabled": true,
       "actions": [
@@ -123,6 +159,7 @@
       ],
       "automatic_rewrite": false
     },
+
     "toml": {
       "enabled": true,
       "actions": [
@@ -131,6 +168,7 @@
       ],
       "automatic_rewrite": false
     },
+
     "markdown": {
       "enabled": true,
       "actions": [
@@ -139,6 +177,7 @@
       ],
       "automatic_rewrite": false
     },
+
     "git": {
       "enabled": true,
       "actions": [
@@ -149,6 +188,7 @@
       "automatic_rewrite": false
     }
   },
+
   "forbidden_operations": [
     "disable_security_workflows",
     "remove_failing_tests",
@@ -165,20 +205,37 @@
     "disable_authorization",
     "disable_payment_verification",
     "suppress_all_lint_errors",
-    "mark_failed_checks_as_passed"
+    "mark_failed_checks_as_passed",
+    "disable_secret_scanning",
+    "disable_dependency_scanning",
+    "bypass_file_protection",
+    "write_outside_repository_root"
   ],
+
   "backup": {
     "enabled": true,
     "directory": ".repair-backups",
     "preserve_original": true,
     "include_timestamp": true,
     "backup_before_write": true,
-    "exclude_from_git": true
+    "exclude_from_git": true,
+    "preserve_permissions": true,
+    "preserve_metadata": true,
+    "verify_backup_hash": true,
+    "fail_if_backup_fails": true,
+    "retention": {
+      "enabled": false,
+      "max_backup_sets": 20,
+      "delete_automatically": false
+    }
   },
+
   "validation": {
     "enabled": true,
     "run_after_repair": true,
     "fail_on_validation_error": true,
+    "continue_after_independent_check_failure": true,
+
     "checks": [
       "git_diff_check",
       "json_validation",
@@ -191,7 +248,9 @@
       "pytest",
       "npm_test"
     ],
+
     "commands": {
+      "git_diff_check": "git diff --check",
       "json": "python -m json.tool",
       "eslint": "npx eslint .",
       "prettier": "npx prettier --check .",
@@ -199,8 +258,20 @@
       "mypy": "python -m mypy",
       "pytest": "python -m pytest",
       "npm_test": "npm test"
-    }
+    },
+
+    "timeouts": {
+      "default_seconds": 120,
+      "eslint_seconds": 180,
+      "prettier_seconds": 180,
+      "pytest_seconds": 300,
+      "npm_test_seconds": 300
+    },
+
+    "require_clean_diff": true,
+    "verify_expected_files_only": true
   },
+
   "security": {
     "enabled": true,
     "scan_secrets_before_changes": true,
@@ -209,8 +280,15 @@
     "restrict_repository_root": true,
     "never_log_secret_values": true,
     "never_modify_env_files": true,
-    "require_explicit_approval_for_protected_files": true
+    "require_explicit_approval_for_protected_files": true,
+    "verify_real_paths": true,
+    "reject_special_files": true,
+    "reject_hard_linked_files": true,
+    "validate_backup_directory": true,
+    "sanitize_error_messages": true,
+    "never_execute_repository_supplied_commands_without_approval": true
   },
+
   "logging": {
     "enabled": true,
     "directory": "logs/repair",
@@ -220,8 +298,15 @@
     "record_validation_results": true,
     "record_backup_locations": true,
     "record_error_messages": true,
-    "record_secret_values": false
+    "record_secret_values": false,
+    "record_file_hashes": true,
+    "record_repair_mode": true,
+    "record_approval_status": true,
+    "rotate_logs": true,
+    "max_file_size_mb": 5,
+    "max_files": 10
   },
+
   "reporting": {
     "enabled": true,
     "output_directory": "reports/repair",
@@ -235,16 +320,25 @@
       "proposed_changes",
       "applied_changes",
       "skipped_files",
+      "protected_files",
       "backup_references",
       "validation_results",
-      "remaining_failures"
-    ]
+      "remaining_failures",
+      "execution_summary",
+      "approval_history"
+    ],
+    "include_secret_values": false,
+    "include_absolute_paths": false
   },
+
   "approval": {
     "automatic_changes": false,
     "require_approval_for_protected_files": true,
     "require_approval_for_security_configuration": true,
     "require_approval_for_database_changes": true,
-    "require_approval_for_dependency_changes": true
+    "require_approval_for_dependency_changes": true,
+    "require_approval_for_workflow_changes": true,
+    "require_approval_for_deletions": true,
+    "require_approval_for_permission_changes": true
   }
 }

@@ -1,8 +1,8 @@
-
 /**
- * MedOrbits -- Vitest Configuration
+ * =============================================================================
+ * MEDORBITS -- VITEST CONFIGURATION
  * File: /vitest.config.js
- * Version: 2.1.0
+ * Version: 2.2.0
  *
  * Runtime:
  *   Node.js >= 22
@@ -10,11 +10,18 @@
  *
  * Features:
  *   - Unit and integration testing
- *   - JavaScript, TypeScript and ESM support
+ *   - JavaScript, TypeScript and ESM test discovery
  *   - V8 code coverage
  *   - JUnit CI reporting
  *   - Test isolation and mock cleanup
- *   - CI-safe execution
+ *   - Controlled CI execution
+ *   - Explicit test discovery and exclusions
+ *
+ * Notes:
+ *   - Coverage is enabled through the CLI or npm script.
+ *   - TypeScript type checking is handled separately.
+ *   - No browser environment is assumed.
+ * =============================================================================
  */
 
 import { defineConfig } from 'vitest/config';
@@ -23,9 +30,22 @@ import { defineConfig } from 'vitest/config';
 // ENVIRONMENT
 // -----------------------------------------------------------------------------
 
-const isCI = ['true', '1'].includes(
-  String(process.env.CI || '').toLowerCase()
-);
+const normalizeBoolean = (value) =>
+  ['true', '1', 'yes'].includes(String(value ?? '').trim().toLowerCase());
+
+const isCI =
+  normalizeBoolean(process.env.CI) ||
+  normalizeBoolean(process.env.GITHUB_ACTIONS);
+
+const isCoverageEnabled = normalizeBoolean(process.env.VITEST_COVERAGE);
+
+// -----------------------------------------------------------------------------
+// PATHS
+// -----------------------------------------------------------------------------
+
+const junitReport = './test-results/vitest-junit.xml';
+
+const coverageDirectory = './coverage/vitest';
 
 // -----------------------------------------------------------------------------
 // CONFIGURATION
@@ -42,7 +62,7 @@ export default defineConfig({
       'test/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
       'src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
       'api/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
-      'server/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'
+      'server/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
     ],
 
     exclude: [
@@ -54,10 +74,14 @@ export default defineConfig({
       '**/.next/**',
       '**/.nuxt/**',
       '**/.output/**',
+      '**/.cache/**',
       '**/test-results/**',
       '**/playwright-report/**',
+      '**/playwright/**',
       '**/cypress/**',
-      '**/deployment/status/**'
+      '**/deployment/status/**',
+      '**/generated/**',
+      '**/fixtures/**',
     ],
 
     // -------------------------------------------------------------------------
@@ -77,7 +101,9 @@ export default defineConfig({
     fileParallelism: !isCI,
 
     sequence: {
-      shuffle: false
+      shuffle: false,
+      hooks: 'stack',
+      setupFiles: 'list',
     },
 
     maxConcurrency: 5,
@@ -108,7 +134,9 @@ export default defineConfig({
 
     // -------------------------------------------------------------------------
     // RETRIES
-    // -------------------------------------------------------------------------
+    // -----------------------------------------------------------------------------
+    // One CI retry helps diagnose intermittent infrastructure failures.
+    // It should not replace fixing nondeterministic tests.
 
     retry: isCI ? 1 : 0,
 
@@ -122,7 +150,7 @@ export default defineConfig({
 
     outputFile: isCI
       ? {
-          junit: './test-results/vitest-junit.xml'
+          junit: junitReport,
         }
       : undefined,
 
@@ -131,11 +159,11 @@ export default defineConfig({
     // -------------------------------------------------------------------------
 
     coverage: {
-      enabled: false,
+      enabled: isCoverageEnabled,
 
       provider: 'v8',
 
-      reportsDirectory: './coverage/vitest',
+      reportsDirectory: coverageDirectory,
 
       reporter: [
         'text',
@@ -143,7 +171,7 @@ export default defineConfig({
         'json',
         'json-summary',
         'html',
-        'lcov'
+        'lcov',
       ],
 
       include: [
@@ -157,7 +185,7 @@ export default defineConfig({
         'middleware/**/*.{js,mjs,cjs,ts,mts,cts}',
         'validators/**/*.{js,mjs,cjs,ts,mts,cts}',
         'utils/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'server.js'
+        'server.js',
       ],
 
       exclude: [
@@ -172,12 +200,12 @@ export default defineConfig({
         '**/*.config.*',
         '**/generated/**',
         '**/migrations/**',
-        '**/fixtures/**'
+        '**/fixtures/**',
       ],
 
       clean: true,
 
-      skipFull: true
+      skipFull: true,
     },
 
     // -------------------------------------------------------------------------
@@ -195,11 +223,12 @@ export default defineConfig({
     logHeapUsage: isCI,
 
     // -------------------------------------------------------------------------
-    // TYPE CHECKING
+    // SNAPSHOTS
     // -------------------------------------------------------------------------
 
-    typecheck: {
-      enabled: false
-    }
-  }
+    snapshotFormat: {
+      escapeString: false,
+      printBasicPrototype: false,
+    },
+  },
 });

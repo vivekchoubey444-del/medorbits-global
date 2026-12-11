@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 “””
 MedOrbits Continuous Repository Runner
@@ -8,7 +7,7 @@ File:
     tools/continuous_runner.py
 
 Version:
-    2.0.0
+    2.1.0
 
 Python:
     >= 3.10
@@ -22,20 +21,15 @@ Safety:
     - No execution without —execute.
     - No dependency installation.
     - No Git reset, clean, commit, push or deployment.
-    - No automatic page generation.
+    - No automatic page generation unless —apply-pages is supplied.
     - Repository-manager commands run only when the manager script is
       explicitly present in repair-config.json’s approved_python_scripts.
-    - No symbolic-link traversal during repository scans.
+    - Symbolic-link traversal is rejected during repository scans.
     - Checkpoint and log paths are restricted to the repository.
     - Existing checkpoint files are validated before being loaded.
-
-Examples:
-    python tools/continuous_runner.py —list
-    python tools/continuous_runner.py
-    python tools/continuous_runner.py —execute
-    python tools/continuous_runner.py —execute —resume
-    python tools/continuous_runner.py —execute —resume —retry-failed
-    python tools/continuous_runner.py —execute —apply-pages
+    - Commands are executed without a shell.
+    - Subprocess output is captured to a temporary file and bounded
+      when read back into memory.
 
 Important:
     This runner does not override the repository’s execution policy.
@@ -48,18 +42,19 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 import datetime as dt
-import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
 import sys
 import tempfile
 import time
 from typing import Any
 
-VERSION = “2.0.0”
+
+VERSION = “2.1.0”
 
 RETRIES = 2
 RETRY_DELAY_SECONDS = 3
@@ -69,6 +64,10 @@ MAX_SCAN_FILES = 20_000
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_OUTPUT_CHARS = 20_000
 MAX_CHECKPOINT_BYTES = 5 * 1024 * 1024
+MAX_POLICY_BYTES = 1024 * 1024
+MAX_LOG_BYTES = 50 * 1024 * 1024
+MAX_REPORT_BYTES = 20 * 1024 * 1024
+MAX_JSON_FILES = 20_000
 
 EXCLUDED_DIRS = {
     “.git”,
@@ -117,11 +116,12 @@ class RunnerError(RuntimeError):
 
 
 def now() -> str:
-    “””Return an offset-aware UTC timestamp compatible with Python 3.10+.”””
+    “””Return an offset-aware UTC timestamp.”””
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec=“seconds”)
 
 
 def is_inside(path: Path, root: Path) -> bool:
+    “””Return True only when path is lexically inside root.”””
     try:
         path.relative_to(root)
         return True
@@ -142,62 +142,65 @@ def reject_symlink_components(path: Path, root: Path) -> None:
     if not is_inside(path, root):
         raise RunnerError(f”Path is outside the repository: {path}”)
 
+    try:
+        root_info = root.lstat()
+    except OSError as exc:
+        raise RunnerError(f”Cannot inspect repository root: {exc}”) from exc
+
+    if stat.S_ISLNK(root_info.st_mode) or not stat.S_ISDIR(root_info.st_mode):
+        raise RunnerError(“Repository root must be a real directory.”)
+
     current = root
 
-    if current.is_symlink():
-        raise RunnerError(f”Repository root must not be a symlink: {current}”)
-
-    relative = path.relative_to(root)
-
-    for part in relative.parts:
+    for index, part in enumerate(path.relative_to(root).parts):
         current = current / part
 
         try:
             info = current.lstat()
         except FileNotFoundError:
             continue
+        except OSError as exc:
+            raise RunnerError(f”Cannot inspect path component {current}: {exc}”) from exc
 
-        if current.is_symlink():
+        if stat.S_ISLNK(info.st_mode):
             raise RunnerError(f”Symbolic links are not allowed here: {current}”)
 
-        if current != path and not current.is_dir():
+        remaining = path.relative_to(root).parts[index + 1:]
+        if remaining and not stat.S_ISDIR(info.st_mode):
             raise RunnerError(f”Expected a directory in path: {current}”)
 
 
 def validate_root(root_input: Path) -> Path:
     “””Validate and return the canonical repository directory.”””
-    supplied = root_input.expanduser()
+    supplied = root_input.expanduser().absolute()
 
     try:
         info = supplied.lstat()
     except OSError as exc:
         raise RunnerError(f”Cannot inspect repository root: {exc}”) from exc
 
-    if supplied.is_symlink():
+    if stat.S_ISLNK(info.st_mode):
         raise RunnerError(“Repository root must not be a symbolic link.”)
 
-    if not supplied.is_dir():
+    if not stat.S_ISDIR(info.st_mode):
         raise RunnerError(f”Repository root is not a directory: {supplied}”)
 
-    root = supplied.resolve(strict=True)
-
-    if not root.is_dir():
-        raise RunnerError(f”Invalid repository root: {root}”)
-
-    return root
+    return supplied.resolve(strict=True)
 
 
 def ensure_directory(path: Path, root: Path) -> None:
-    “””Create missing directories one level at a time, rejecting symlinks.”””
+    “””Create missing directories one component at a time.”””
     path = Path(os.path.abspath(path))
+    root = Path(os.path.abspath(root))
 
     if not is_inside(path, root):
         raise RunnerError(f”Directory is outside the repository: {path}”)
 
-    relative = path.relative_to(root)
+    reject_symlink_components(root, root)
+
     current = root
 
-    for part in relative.parts:
+    for part in path.relative_to(root).parts:
         current = current / part
 
         try:
@@ -219,12 +222,18 @@ def ensure_directory(path: Path, root: Path) -> None:
                     f”Could not verify directory {current}: {exc}”
                 ) from exc
 
-        if current.is_symlink() or not current.is_dir():
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
             raise RunnerError(f”Unsafe directory path: {current}”)
 
 
-def ensure_regular_file(path: Path, root: Path, *, allow_missing: bool) -> bool:
-    “””Validate a repository file path. Return False when it is missing.”””
+def ensure_regular_file(
+    path: Path,
+    root: Path,
+    *,
+    allow_missing: bool,
+) -> bool:
+    “””Validate a repository file path; return False when it is missing.”””
+    path = Path(os.path.abspath(path))
     reject_symlink_components(path, root)
 
     try:
@@ -236,7 +245,7 @@ def ensure_regular_file(path: Path, root: Path, *, allow_missing: bool) -> bool:
     except OSError as exc:
         raise RunnerError(f”Cannot inspect file {path}: {exc}”) from exc
 
-    if path.is_symlink() or not path.is_file():
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
         raise RunnerError(f”Expected a regular, non-symlink file: {path}”)
 
     return True
@@ -249,6 +258,7 @@ def read_regular_file(
     max_bytes: int,
 ) -> bytes:
     “””Read a bounded regular file without following its final symlink.”””
+    path = Path(os.path.abspath(path))
     ensure_regular_file(path, root, allow_missing=False)
 
     flags = os.O_RDONLY
@@ -260,7 +270,7 @@ def read_regular_file(
     try:
         info = os.fstat(descriptor)
 
-        if not os.path.isfile(path):
+        if not stat.S_ISREG(info.st_mode):
             raise RunnerError(f”Not a regular file: {path}”)
 
         if info.st_size > max_bytes:
@@ -272,7 +282,18 @@ def read_regular_file(
         total = 0
 
         while True:
-            chunk = os.read(descriptor, min(1024 * 1024, max_bytes + 1 - total))
+            remaining = max_bytes + 1 - total
+
+            if remaining <= 0:
+                raise RunnerError(
+                    f”File exceeded the read limit while reading: {path}”
+                )
+
+            chunk = os.read(
+                descriptor,
+                min(1024 * 1024, remaining),
+            )
+
             if not chunk:
                 break
 
@@ -286,22 +307,95 @@ def read_regular_file(
             chunks.append(chunk)
 
         return b””.join(chunks)
+
     finally:
         os.close(descriptor)
 
 
-def atomic_json(path: Path, value: dict[str, Any], root: Path) -> None:
+def write_all(descriptor: int, data: bytes) -> None:
+    “””Write all bytes, handling partial operating-system writes.”””
+    view = memoryview(data)
+
+    while view:
+        written = os.write(descriptor, view)
+
+        if written <= 0:
+            raise OSError(“Could not complete file write.”)
+
+        view = view[written:]
+
+
+def duplicate_key_object(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    “””JSON object hook that rejects duplicate keys.”””
+    result: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f”Duplicate JSON object key: {key}”)
+
+        result[key] = value
+
+    return result
+
+
+def reject_json_constant(value: str) -> None:
+    “””Reject NaN and Infinity, which are not valid strict JSON values.”””
+    raise ValueError(f”Invalid JSON numeric constant: {value}”)
+
+
+def load_json_object(
+    raw: bytes,
+    *,
+    label: str,
+) -> dict[str, Any]:
+    “””Decode strict UTF-8 JSON and require a JSON object at the root.”””
+    try:
+        value = json.loads(
+            raw.decode(“utf-8”),
+            object_pairs_hook=duplicate_key_object,
+            parse_constant=reject_json_constant,
+        )
+    except (UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        raise RunnerError(f”{label} is not valid strict JSON: {exc}”) from exc
+
+    if not isinstance(value, dict):
+        raise RunnerError(f”{label} must contain a JSON object.”)
+
+    return value
+
+
+def atomic_json(
+    path: Path,
+    value: dict[str, Any],
+    root: Path,
+) -> None:
     “””Atomically write JSON inside the repository.”””
+    path = Path(os.path.abspath(path))
     ensure_directory(path.parent, root)
 
     if path.exists() or path.is_symlink():
         ensure_regular_file(path, root, allow_missing=False)
 
     payload = (
-        json.dumps(value, indent=2, ensure_ascii=False, sort_keys=True) + “\n”
+        json.dumps(
+            value,
+            indent=2,
+            ensure_ascii=False,
+            sort_keys=True,
+            allow_nan=False,
+        )
+        + “\n”
     ).encode(“utf-8”)
 
+    if len(payload) > MAX_REPORT_BYTES:
+        raise RunnerError(
+            f”JSON output exceeds the {MAX_REPORT_BYTES:,}-byte limit: {path}”
+        )
+
     temporary_path: Path | None = None
+    descriptor: int | None = None
 
     try:
         descriptor, temporary_name = tempfile.mkstemp(
@@ -311,39 +405,38 @@ def atomic_json(path: Path, value: dict[str, Any], root: Path) -> None:
         )
         temporary_path = Path(temporary_name)
 
+        os.fchmod(descriptor, 0o600)
+
+        with os.fdopen(descriptor, “wb”) as stream:
+            descriptor = None
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        reject_symlink_components(path.parent, root)
+
+        if path.exists() or path.is_symlink():
+            ensure_regular_file(path, root, allow_missing=False)
+
+        os.replace(temporary_path, path)
+        temporary_path = None
+
         try:
-            os.fchmod(descriptor, 0o600)
-
-            with os.fdopen(descriptor, “wb”) as stream:
-                stream.write(payload)
-                stream.flush()
-                os.fsync(stream.fileno())
-
-            reject_symlink_components(path.parent, root)
-
-            if path.exists() or path.is_symlink():
-                ensure_regular_file(path, root, allow_missing=False)
-
-            os.replace(temporary_path, path)
-            temporary_path = None
-
+            directory_fd = os.open(path.parent, os.O_RDONLY)
             try:
-                directory_fd = os.open(path.parent, os.O_RDONLY)
-                try:
-                    os.fsync(directory_fd)
-                finally:
-                    os.close(directory_fd)
-            except OSError:
-                pass
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+        except OSError:
+            pass
 
-        except Exception:
+    finally:
+        if descriptor is not None:
             try:
                 os.close(descriptor)
             except OSError:
                 pass
-            raise
 
-    finally:
         if temporary_path is not None:
             try:
                 temporary_path.unlink(missing_ok=True)
@@ -351,14 +444,23 @@ def atomic_json(path: Path, value: dict[str, Any], root: Path) -> None:
                 pass
 
 
-def append_log(path: Path, root: Path, message: str) -> None:
-    “””Append one log line to a private regular file.”””
+def append_log(
+    path: Path,
+    root: Path,
+    message: str,
+) -> None:
+    “””Append one bounded log line to a private regular file.”””
+    path = Path(os.path.abspath(path))
     ensure_directory(path.parent, root)
 
     if path.exists() or path.is_symlink():
         ensure_regular_file(path, root, allow_missing=False)
 
+    line = f”[{now()}] {message}\n”
+    encoded = line.encode(“utf-8”, errors=“replace”)
+
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
+
     if hasattr(os, “O_NOFOLLOW”):
         flags |= os.O_NOFOLLOW
 
@@ -367,32 +469,18 @@ def append_log(path: Path, root: Path, message: str) -> None:
     try:
         info = os.fstat(descriptor)
 
-        if not os.path.isfile(path):
+        if not stat.S_ISREG(info.st_mode):
             raise RunnerError(f”Unsafe log file: {path}”)
 
-        if info.st_size > 50 * 1024 * 1024:
-            raise RunnerError(“Runner log exceeded the 50 MB safety limit.”)
+        if info.st_size + len(encoded) > MAX_LOG_BYTES:
+            raise RunnerError(
+                “Runner log would exceed the 50 MB safety limit.”
+            )
 
-        line = f”[{now()}] {message}\n”
-        os.write(descriptor, line.encode(“utf-8”, errors=“replace”))
+        write_all(descriptor, encoded)
+
     finally:
         os.close(descriptor)
-
-
-def duplicate_key_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    “””JSON object hook that rejects duplicate keys.”””
-    result: dict[str, Any] = {}
-
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f”Duplicate JSON object key: {key}”)
-        result[key] = value
-
-    return result
-
-
-def reject_json_constant(value: str) -> None:
-    raise ValueError(f”Invalid JSON numeric constant: {value}”)
 
 
 def discover_files(
@@ -409,6 +497,7 @@ def discover_files(
     silently returning a partial result when the file limit is exceeded.
     “””
     found: list[Path] = []
+    seen: set[Path] = set()
 
     if directories is None:
         scan_roots = [root]
@@ -419,14 +508,16 @@ def discover_files(
             candidate = root / name
 
             if candidate.is_symlink():
-                raise RunnerError(f”Scan directory is a symlink: {candidate}”)
+                raise RunnerError(
+                    f”Scan directory is a symlink: {candidate}”
+                )
 
             if candidate.is_dir():
                 scan_roots.append(candidate)
 
-    seen: set[Path] = set()
-
     for scan_root in scan_roots:
+        reject_symlink_components(scan_root, root)
+
         for current_text, dirs, filenames in os.walk(
             scan_root,
             topdown=True,
@@ -434,20 +525,42 @@ def discover_files(
         ):
             current = Path(current_text)
 
-            dirs[:] = sorted(
-                name
-                for name in dirs
-                if name not in EXCLUDED
-                and not (current / name).is_symlink()
-            )
+            safe_dirs: list[str] = []
+
+            for name in sorted(dirs):
+                child = current / name
+
+                if name in EXCLUDED_DIRS:
+                    continue
+
+                try:
+                    info = child.lstat()
+                except OSError:
+                    continue
+
+                if (
+                    stat.S_ISDIR(info.st_mode)
+                    and not stat.S_ISLNK(info.st_mode)
+                ):
+                    safe_dirs.append(name)
+
+            dirs[:] = safe_dirs
 
             for filename in sorted(filenames):
                 path = current / filename
 
-                if path.is_symlink() or not path.is_file():
+                if path.suffix.lower() not in suffixes:
                     continue
 
-                if path.suffix.lower() not in suffixes:
+                try:
+                    info = path.lstat()
+                except OSError:
+                    continue
+
+                if (
+                    stat.S_ISLNK(info.st_mode)
+                    or not stat.S_ISREG(info.st_mode)
+                ):
                     continue
 
                 try:
@@ -455,7 +568,7 @@ def discover_files(
                 except ValueError:
                     continue
 
-                if any(part in EXCLUDED for part in relative.parts):
+                if any(part in EXCLUDED_DIRS for part in relative.parts):
                     continue
 
                 resolved = path.resolve(strict=True)
@@ -474,11 +587,20 @@ def discover_files(
                         f”Scan limit exceeded: more than {max_files:,} files.”
                     )
 
-    return sorted(found, key=lambda item: item.relative_to(root).as_posix())
+    return sorted(
+        found,
+        key=lambda item: item.relative_to(root).as_posix(),
+    )
 
 
 class Runner:
-    def __init__(self, root: Path, args: argparse.Namespace):
+    “””Coordinate repository checks and persist resumable execution state.”””
+
+    def __init__(
+        self,
+        root: Path,
+        args: argparse.Namespace,
+    ) -> None:
         self.root = root
         self.args = args
 
@@ -491,7 +613,9 @@ class Runner:
 
         self.report_dir = root / “reports” / “continuous-runner”
 
-        self.run_id = dt.datetime.now().strftime(“%Y%m%d-%H%M%S”)
+        self.run_id = dt.datetime.now(
+            dt.timezone.utc
+        ).strftime(“%Y%m%d-%H%M%S-%f”)
 
         self.state: dict[str, Any] = {
             “schema_version”: 2,
@@ -501,7 +625,6 @@ class Runner:
 
         self.manager_help: dict[str, str] = {}
         self.results: list[dict[str, Any]] = []
-        self.execution_allowed = False
 
     def log(self, message: str) -> None:
         line = f”[{now()}] {message}”
@@ -528,13 +651,7 @@ class Runner:
             max_bytes=MAX_CHECKPOINT_BYTES,
         )
 
-        try:
-            old = json.loads(raw.decode(“utf-8”))
-        except (UnicodeError, json.JSONDecodeError) as exc:
-            raise RunnerError(f”Checkpoint is not valid UTF-8 JSON: {exc}”) from exc
-
-        if not isinstance(old, dict):
-            raise RunnerError(“Checkpoint root must be a JSON object.”)
+        old = load_json_object(raw, label=“Checkpoint”)
 
         if old.get(“schema_version”) not in {1, 2}:
             raise RunnerError(“Unsupported checkpoint schema version.”)
@@ -544,10 +661,30 @@ class Runner:
         if not isinstance(jobs, dict):
             raise RunnerError(“Checkpoint jobs field is invalid.”)
 
+        validated_jobs: dict[str, dict[str, Any]] = {}
+
+        for key, value in jobs.items():
+            if not isinstance(key, str) or not isinstance(value, dict):
+                raise RunnerError(“Checkpoint contains an invalid job record.”)
+
+            status = value.get(“status”)
+
+            if status not in {
+                “running”,
+                “success”,
+                “failed”,
+                “skipped”,
+            }:
+                raise RunnerError(
+                    f”Checkpoint contains an invalid status for job {key!r}.”
+                )
+
+            validated_jobs[key] = value
+
         self.state = {
             “schema_version”: 2,
             “runner_version”: VERSION,
-            “jobs”: jobs,
+            “jobs”: validated_jobs,
             “last_summary”: old.get(“last_summary”),
         }
 
@@ -560,27 +697,31 @@ class Runner:
         Missing policy means no repository-manager script is authorized.
         “””
         if not self.policy_file.exists():
-            self.log(“Execution policy not found; repository scripts are blocked.”)
+            self.log(
+                “Execution policy not found; repository scripts are blocked.”
+            )
             return set()
 
         raw = read_regular_file(
             self.policy_file,
             self.root,
-            max_bytes=1024 * 1024,
+            max_bytes=MAX_POLICY_BYTES,
         )
 
-        try:
-            config = json.loads(raw.decode(“utf-8”))
-        except (UnicodeError, json.JSONDecodeError) as exc:
-            raise RunnerError(f”Invalid repair-config.json: {exc}”) from exc
+        config = load_json_object(
+            raw,
+            label=“repair-config.json”,
+        )
 
-        if not isinstance(config, dict):
-            raise RunnerError(“repair-config.json must contain an object.”)
+        policy = config.get(
+            “execution_policy”,
+            “explicit_allowlist”,
+        )
 
-        policy = config.get(“execution_policy”, “explicit_allowlist”)
         if policy != “explicit_allowlist”:
             self.log(
-                f”Unsupported execution policy {policy!r}; repository scripts blocked.”
+                f”Unsupported execution policy {policy!r}; “
+                “repository scripts blocked.”
             )
             return set()
 
@@ -597,21 +738,32 @@ class Runner:
             if not isinstance(item, str) or not item.strip():
                 continue
 
-            normalized = item.strip().replace(“\\”, “/“).lstrip(“./“)
+            normalized = item.strip().replace(“\\”, “/“)
+            candidate = PurePosixPath(normalized)
 
-            if normalized.startswith(“/“) or “..” in Path(normalized).parts:
+            if (
+                candidate.is_absolute()
+                or not candidate.parts
+                or any(part in {“”, “.”, “..”} for part in candidate.parts)
+            ):
                 continue
 
-            result.add(normalized)
+            result.add(candidate.as_posix())
 
         return result
 
     def manager_is_approved(self) -> bool:
         if not self.manager.exists():
-            self.log(“Repository manager not found; manager tasks are unavailable.”)
+            self.log(
+                “Repository manager not found; manager tasks are unavailable.”
+            )
             return False
 
-        ensure_regular_file(self.manager, self.root, allow_missing=False)
+        ensure_regular_file(
+            self.manager,
+            self.root,
+            allow_missing=False,
+        )
 
         approved = self.policy_approved_scripts()
         manager_relative = self.manager.relative_to(self.root).as_posix()
@@ -619,8 +771,8 @@ class Runner:
         if manager_relative not in approved:
             self.log(
                 “Repository manager blocked by execution policy. “
-                f”Add {manager_relative!r} to approved_python_scripts only “
-                “if you explicitly authorize it.”
+                f”Add {manager_relative!r} to approved_python_scripts “
+                “only if you explicitly authorize it.”
             )
             return False
 
@@ -632,9 +784,12 @@ class Runner:
         command: list[str],
         timeout: int = COMMAND_TIMEOUT_SECONDS,
     ) -> tuple[int, str]:
-        “””Run one explicitly approved command without a shell.”””
+        “””Run one approved command without a shell.”””
         if not self.args.execute:
             return 0, “PLAN ONLY: command was not executed.”
+
+        if not command or not all(isinstance(part, str) for part in command):
+            return 2, “Invalid command argument list.”
 
         self.log(f”START {label}: {command!r}”)
 
@@ -642,41 +797,60 @@ class Runner:
         env[“PYTHONDONTWRITEBYTECODE”] = “1”
         env[“PYTHONUNBUFFERED”] = “1”
 
-        try:
-            result = subprocess.run(
-                command,
-                cwd=self.root,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                errors=“replace”,
-                timeout=timeout,
-                check=False,
-                shell=False,
-            )
+        output = “”
 
-            output = result.stdout or “”
+        try:
+            # Redirect process output to a temporary file so a noisy child
+            # process cannot consume unbounded Python memory.
+            with tempfile.TemporaryFile(mode=“w+b”) as output_file:
+                try:
+                    result = subprocess.run(
+                        command,
+                        cwd=self.root,
+                        env=env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=output_file,
+                        stderr=subprocess.STDOUT,
+                        timeout=timeout,
+                        check=False,
+                        shell=False,
+                    )
+                    exit_code = result.returncode
+
+                except subprocess.TimeoutExpired:
+                    exit_code = 124
+                    output_file.flush()
+                    output_file.seek(0, os.SEEK_END)
+                    file_size = output_file.tell()
+                    output_file.seek(
+                        max(0, file_size - MAX_OUTPUT_CHARS * 4)
+                    )
+                    raw = output_file.read(MAX_OUTPUT_CHARS * 4)
+                    output = raw.decode(“utf-8”, errors=“replace”)
+                    output = “[Process timed out; output tail follows]\n” + output
+
+                if not output:
+                    output_file.flush()
+                    output_file.seek(0, os.SEEK_END)
+                    file_size = output_file.tell()
+                    output_file.seek(
+                        max(0, file_size - MAX_OUTPUT_CHARS * 4)
+                    )
+                    raw = output_file.read(MAX_OUTPUT_CHARS * 4)
+                    output = raw.decode(“utf-8”, errors=“replace”)
 
             if len(output) > MAX_OUTPUT_CHARS:
                 output = output[-MAX_OUTPUT_CHARS:]
                 output = “[Earlier output truncated]\n” + output
 
             if output:
-                print(output, end=“” if output.endswith(“\n”) else “\n”)
+                print(
+                    output,
+                    end=“” if output.endswith(“\n”) else “\n”,
+                )
 
-            self.log(f”END {label}: exit={result.returncode}”)
-            return result.returncode, output
-
-        except subprocess.TimeoutExpired as exc:
-            output = exc.stdout or “”
-
-            if isinstance(output, bytes):
-                output = output.decode(“utf-8”, errors=“replace”)
-
-            self.log(f”TIMEOUT {label} after {timeout}s”)
-            return 124, output[-MAX_OUTPUT_CHARS:]
+            self.log(f”END {label}: exit={exit_code}”)
+            return exit_code, output
 
         except OSError as exc:
             self.log(f”ERROR {label}: {exc}”)
@@ -709,12 +883,20 @@ class Runner:
         *,
         optional: bool = True,
     ) -> bool:
-        old = self.state.setdefault(“jobs”, {}).get(key, {})
+        jobs = self.state.setdefault(“jobs”, {})
+        old = jobs.get(key, {})
 
         if self.args.resume and old.get(“status”) == “success”:
             if not self.args.retry_all:
-                self.log(f”SKIP {title}: already successful in checkpoint.”)
-                self.record_result(key, title, “checkpoint_skipped”)
+                self.log(
+                    f”SKIP {title}: already successful in checkpoint.”
+                )
+                self.record_result(
+                    key,
+                    title,
+                    “checkpoint_skipped”,
+                    exit_code=0,
+                )
                 return True
 
         if (
@@ -722,8 +904,16 @@ class Runner:
             and old.get(“status”) == “failed”
             and not (self.args.retry_failed or self.args.retry_all)
         ):
-            self.log(f”SKIP {title}: previously failed; use —retry-failed.”)
-            self.record_result(key, title, “previously_failed”)
+            self.log(
+                f”SKIP {title}: previously failed; use —retry-failed.”
+            )
+            self.record_result(
+                key,
+                title,
+                “previously_failed”,
+                exit_code=old.get(“exit_code”),
+                details=old.get(“output_tail”, “”),
+            )
             return False
 
         record: dict[str, Any] = {
@@ -733,7 +923,7 @@ class Runner:
             “attempts”: 0,
         }
 
-        self.state[“jobs”][key] = record
+        jobs[key] = record
         self.save_state()
 
         for attempt in range(1, RETRIES + 2):
@@ -771,7 +961,8 @@ class Runner:
         self.save_state()
 
         self.log(
-            f”{‘OPTIONAL ‘ if optional else ‘’}JOB FAILED: {title}; continuing.”
+            f”{‘OPTIONAL ‘ if optional else ‘’}”
+            f”JOB FAILED: {title}; continuing.”
         )
 
         self.record_result(
@@ -781,6 +972,7 @@ class Runner:
             exit_code=record.get(“exit_code”),
             details=record.get(“output_tail”, “”),
         )
+
         return False
 
     def python_syntax_check(self) -> tuple[int, str]:
@@ -801,10 +993,23 @@ class Runner:
                     max_bytes=MAX_FILE_BYTES,
                 )
                 source = content.decode(“utf-8”)
-                compile(source, str(path), “exec”, dont_inherit=True)
+                compile(
+                    source,
+                    str(path),
+                    “exec”,
+                    dont_inherit=True,
+                )
                 checked += 1
-            except (OSError, UnicodeError, SyntaxError, RunnerError) as exc:
-                errors.append(f”{path.relative_to(self.root)}: {exc}”)
+
+            except (
+                OSError,
+                UnicodeError,
+                SyntaxError,
+                RunnerError,
+            ) as exc:
+                errors.append(
+                    f”{path.relative_to(self.root)}: {exc}”
+                )
 
         output = [f”Python files syntax-checked: {checked}”]
 
@@ -820,6 +1025,7 @@ class Runner:
             self.root,
             None,
             suffixes={“.json”},
+            max_files=MAX_JSON_FILES,
         )
 
         errors: list[str] = []
@@ -835,12 +1041,14 @@ class Runner:
                     self.root,
                     max_bytes=MAX_FILE_BYTES,
                 )
+
                 json.loads(
                     content.decode(“utf-8”),
                     object_pairs_hook=duplicate_key_object,
                     parse_constant=reject_json_constant,
                 )
                 checked += 1
+
             except (
                 OSError,
                 UnicodeError,
@@ -848,7 +1056,9 @@ class Runner:
                 ValueError,
                 RunnerError,
             ) as exc:
-                errors.append(f”{path.relative_to(self.root)}: {exc}”)
+                errors.append(
+                    f”{path.relative_to(self.root)}: {exc}”
+                )
 
         output = [f”JSON files checked: {checked}”]
 
@@ -860,13 +1070,17 @@ class Runner:
         return 0, “\n”.join(output)
 
     def inspect_manager(self) -> bool:
-        “””Inspect manager help only after policy approval.”””
+        “””Inspect manager help only after explicit policy approval.”””
         if not self.manager_is_approved():
             return False
 
-        code, output = self.command(
+        code, _ = self.command(
             “repository-manager-help”,
-            [sys.executable, str(self.manager), “—help”],
+            [
+                sys.executable,
+                str(self.manager),
+                “—help”,
+            ],
             timeout=60,
         )
 
@@ -877,7 +1091,12 @@ class Runner:
         for subcommand in MANAGER_TASKS:
             subcode, subhelp = self.command(
                 f”repository-manager-{subcommand}-help”,
-                [sys.executable, str(self.manager), subcommand, “—help”],
+                [
+                    sys.executable,
+                    str(self.manager),
+                    subcommand,
+                    “—help”,
+                ],
                 timeout=60,
             )
 
@@ -902,8 +1121,14 @@ class Runner:
 
         for option in arguments:
             if option.startswith(“—“) and option not in help_output:
-                self.log(f”SKIP {title}: {option} is not advertised by help.”)
-                self.record_result(key, title, “unsupported_option”)
+                self.log(
+                    f”SKIP {title}: {option} is not advertised by help.”
+                )
+                self.record_result(
+                    key,
+                    title,
+                    “unsupported_option”,
+                )
                 return True
 
         command = [
@@ -962,8 +1187,6 @@ class Runner:
         if not self.args.execute:
             return self.plan()
 
-        self.execution_allowed = True
-
         ensure_directory(self.state_dir, self.root)
         ensure_directory(self.report_dir, self.root)
 
@@ -982,7 +1205,11 @@ class Runner:
                 “Repository inspection”,
                 lambda: self.command(
                     “repository-manager-inspect”,
-                    [sys.executable, str(self.manager), “inspect”],
+                    [
+                        sys.executable,
+                        str(self.manager),
+                        “inspect”,
+                    ],
                     timeout=COMMAND_TIMEOUT_SECONDS,
                 ),
             )
@@ -990,7 +1217,10 @@ class Runner:
             validate_args: list[str] = []
 
             if “—json-report” in self.manager_help.get(“validate”, “”):
-                report = self.report_dir / f”repository-report-{self.run_id}.json”
+                report = (
+                    self.report_dir
+                    / f”repository-report-{self.run_id}.json”
+                )
                 validate_args = [
                     “—json-report”,
                     report.relative_to(self.root).as_posix(),
@@ -1027,13 +1257,15 @@ class Runner:
                     )
                 else:
                     self.log(
-                        “SKIP page generation: manager help does not advertise —apply.”
+                        “SKIP page generation: manager help does not “
+                        “advertise —apply.”
                     )
                     self.record_result(
                         “pages-apply”,
                         “Explicit page generation”,
                         “unsupported_option”,
                     )
+
         else:
             self.log(“Repository-manager tasks skipped.”)
 
@@ -1053,6 +1285,7 @@ class Runner:
             item[“status”] in {“success”, “checkpoint_skipped”}
             for item in self.results
         )
+
         failed_count = sum(
             item[“status”] in {“failed”, “previously_failed”}
             for item in self.results
@@ -1073,7 +1306,9 @@ class Runner:
             “deploys”: False,
         }
 
-        summary_path = self.report_dir / f”summary-{self.run_id}.json”
+        summary_path = (
+            self.report_dir / f”summary-{self.run_id}.json”
+        )
 
         atomic_json(summary_path, summary, self.root)
 
@@ -1081,10 +1316,12 @@ class Runner:
         self.save_state()
 
         self.log(
-            f”Finished: {success_count} successful; {failed_count} failed.”
+            f”Finished: {success_count} successful; “
+            f”{failed_count} failed.”
         )
         self.log(
-            f”Summary: {summary_path.relative_to(self.root).as_posix()}”
+            “Summary: “
+            f”{summary_path.relative_to(self.root).as_posix()}”
         )
 
         return 1 if failed_count else 0
@@ -1161,6 +1398,9 @@ def main() -> int:
     if args.retry_all and not args.resume:
         parser.error(“—retry-all requires —resume.”)
 
+    if args.retry_failed and args.retry_all:
+        parser.error(“—retry-failed and —retry-all cannot be combined.”)
+
     if args.apply_pages and not args.execute:
         parser.error(“—apply-pages requires —execute.”)
 
@@ -1178,7 +1418,10 @@ def main() -> int:
         return 130
 
     except (RunnerError, OSError, ValueError) as exc:
-        print(f”MedOrbits Continuous Runner: {exc}”, file=sys.stderr)
+        print(
+            f”MedOrbits Continuous Runner: {exc}”,
+            file=sys.stderr,
+        )
         return 2
 
     except Exception as exc:

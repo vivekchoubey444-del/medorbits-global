@@ -1,21 +1,35 @@
 {
-  // ==========================================================
-  // MEDORBITS - VISUAL STUDIO CODE WORKSPACE SETTINGS
+  // ===========================================================================
+  // MEDORBITS -- VISUAL STUDIO CODE WORKSPACE SETTINGS
   // File: .vscode/settings.json
-  // Version: 4.0.0
+  // Version: 6.0.0
+  // Policy: MO-DEV-VSCODE-002
   //
-  // Platform: MedOrbits
-  // Node.js: >=22
-  // npm: >=10.8
+  // Project: MedOrbits
+  // Website: https://medorbits.in
+  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
+  //
+  // Runtime:
+  //   Node.js >= 22.0.0
+  //   npm >= 10.8.0
+  //   Python >= 3.10
   //
   // Purpose:
-  // Consistent development, formatting, linting,
-  // validation and debugging experience.
-  // ==========================================================
+  //   Standardize editing, formatting, linting, testing, debugging,
+  //   accessibility, repository navigation and secure development.
+  //
+  // Governance:
+  //   - CI remains the authoritative validation environment.
+  //   - Project configuration files remain authoritative.
+  //   - Recommended extensions must be installed separately.
+  //   - Workspace settings must never contain credentials or secrets.
+  //   - Workspace trust must be reviewed before running automation.
+  //   - This file uses JSONC and permits comments and trailing commas.
+  // ===========================================================================
 
-  // ----------------------------------------------------------
-  // 1. GENERAL EDITOR CONFIGURATION
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 01. GENERAL EDITOR CONFIGURATION
+  // ---------------------------------------------------------------------------
 
   "editor.fontSize": 14,
   "editor.fontFamily": "Consolas, 'Courier New', monospace",
@@ -49,9 +63,9 @@
   "editor.snippetSuggestions": "top",
   "editor.accessibilitySupport": "auto",
 
-  // ----------------------------------------------------------
-  // 2. FORMAT ON SAVE
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 02. FORMATTING AND SAVE ACTIONS
+  // ---------------------------------------------------------------------------
 
   "editor.formatOnSave": true,
   "editor.formatOnPaste": false,
@@ -63,9 +77,9 @@
     "source.organizeImports": "explicit"
   },
 
-  // ----------------------------------------------------------
-  // 3. FILE MANAGEMENT
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 03. FILE MANAGEMENT
+  // ---------------------------------------------------------------------------
 
   "files.encoding": "utf8",
   "files.eol": "\n",
@@ -73,18 +87,22 @@
   "files.trimTrailingWhitespace": true,
   "files.autoSave": "off",
   "files.autoGuessEncoding": false,
+
   "files.associations": {
     "*.yml": "yaml",
     "*.yaml": "yaml",
     "*.sh": "shellscript",
-    "*.env.example": "dotenv",
+    "*.env": "dotenv",
+    "*.env.*": "dotenv",
     "Dockerfile*": "dockerfile",
-    "docker-compose*": "dockercompose"
+    "docker-compose*": "dockercompose",
+    "compose.yaml": "yaml",
+    "compose.yml": "yaml"
   },
 
-  // ----------------------------------------------------------
-  // 4. EXPLORER EXCLUSIONS
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 04. EXPLORER EXCLUSIONS
+  // ---------------------------------------------------------------------------
 
   "files.exclude": {
     "**/.git": true,
@@ -96,34 +114,53 @@
     "**/dist": true,
     "**/build": true,
     "**/.next": true,
+    "**/.nuxt": true,
     "**/.cache": true,
     "**/__pycache__": true,
     "**/.pytest_cache": true,
     "**/.mypy_cache": true,
     "**/.ruff_cache": true,
     "**/.venv": true,
-    "**/venv": true
+    "**/venv": true,
+    "**/.tox": true,
+    "**/.turbo": true,
+    "**/test-results": true,
+    "**/playwright-report": true
   },
 
-  // ----------------------------------------------------------
-  // 5. SEARCH EXCLUSIONS
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 05. SEARCH EXCLUSIONS
+  // ---------------------------------------------------------------------------
 
   "search.exclude": {
     "**/node_modules": true,
     "**/coverage": true,
+    "**/.nyc_output": true,
     "**/dist": true,
     "**/build": true,
     "**/.git": true,
     "**/.next": true,
+    "**/.nuxt": true,
+    "**/.cache": true,
     "**/__pycache__": true,
     "**/.pytest_cache": true,
-    "**/.venv": true
+    "**/.mypy_cache": true,
+    "**/.ruff_cache": true,
+    "**/.venv": true,
+    "**/venv": true,
+    "**/.tox": true,
+    "**/.turbo": true,
+    "**/test-results": true,
+    "**/playwright-report": true
   },
 
-  // ----------------------------------------------------------
-  // 6. JAVASCRIPT AND TYPESCRIPT
-  // ----------------------------------------------------------
+  "search.useIgnoreFiles": true,
+  "search.useGlobalIgnoreFiles": true,
+  "search.followSymlinks": false,
+
+  // ---------------------------------------------------------------------------
+  // 06. JAVASCRIPT AND TYPESCRIPT
+  // ---------------------------------------------------------------------------
 
   "javascript.updateImportsOnFileMove.enabled": "always",
   "typescript.updateImportsOnFileMove.enabled": "always",
@@ -135,10 +172,12 @@
   "typescript.inlayHints.variableTypes.enabled": true,
   "typescript.inlayHints.functionLikeReturnTypes.enabled": true,
   "typescript.tsserver.maxTsServerMemory": 4096,
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.disableAutomaticTypeAcquisition": false,
 
-  // ----------------------------------------------------------
-  // 7. ESLINT CONFIGURATION
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 07. ESLINT
+  // ---------------------------------------------------------------------------
 
   "eslint.enable": true,
   "eslint.validate": [
@@ -154,23 +193,30 @@
     }
   ],
   "eslint.format.enable": false,
+  "eslint.lintTask.enable": true,
+  "eslint.probe": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact",
+    "html",
+    "markdown"
+  ],
 
-  // ----------------------------------------------------------
-  // 8. PRETTIER CONFIGURATION
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 08. PRETTIER
+  // ---------------------------------------------------------------------------
 
   "prettier.requireConfig": true,
   "prettier.useEditorConfig": true,
-  "prettier.singleQuote": true,
-  "prettier.semi": true,
-  "prettier.trailingComma": "all",
-  "prettier.printWidth": 100,
-  "prettier.tabWidth": 2,
-  "prettier.endOfLine": "lf",
+  "prettier.enableDebugLogs": false,
 
-  // ----------------------------------------------------------
-  // 9. LANGUAGE FORMATTERS
-  // ----------------------------------------------------------
+  // Formatting rules are maintained centrally in .prettierrc.json.
+  // Python and TOML use their dedicated formatters.
+
+  // ---------------------------------------------------------------------------
+  // 09. LANGUAGE-SPECIFIC FORMATTERS
+  // ---------------------------------------------------------------------------
 
   "[javascript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -205,26 +251,49 @@
   "[markdown]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
+  "[markdown]": {
+    "editor.formatOnSave": true
+  },
   "[yaml]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[python]": {
-    "editor.defaultFormatter": "ms-python.black-formatter",
-    "editor.tabSize": 4
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
   },
   "[shellscript]": {
     "editor.tabSize": 2
   },
+  "[dockerfile]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[toml]": {
+    "editor.tabSize": 2
+  },
 
-  // ----------------------------------------------------------
-  // 10. PYTHON CONFIGURATION
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 10. PYTHON
+  // ---------------------------------------------------------------------------
 
   "python.analysis.typeCheckingMode": "basic",
   "python.analysis.autoImportCompletions": true,
   "python.analysis.indexing": true,
   "python.analysis.diagnosticMode": "workspace",
   "python.analysis.completeFunctionParens": true,
+  "python.analysis.autoSearchPaths": true,
+  "python.analysis.exclude": [
+    "**/node_modules",
+    "**/dist",
+    "**/build",
+    "**/__pycache__",
+    "**/.venv",
+    "**/venv",
+    "**/.pytest_cache",
+    "**/.ruff_cache",
+    "**/coverage"
+  ],
+
   "python.terminal.activateEnvironment": true,
   "python.testing.pytestEnabled": true,
   "python.testing.unittestEnabled": false,
@@ -232,21 +301,22 @@
     "tests"
   ],
   "python.testing.autoTestDiscoverOnSaveEnabled": true,
-  "python.analysis.exclude": [
-    "**/node_modules",
-    "**/dist",
-    "**/build",
-    "**/__pycache__"
-  ],
+  "python.testing.cwd": "${workspaceFolder}",
 
-  // ----------------------------------------------------------
+  "ruff.nativeServer": "on",
+  "ruff.lint.run": "onType",
+  "ruff.organizeImports": true,
+
+  // ---------------------------------------------------------------------------
   // 11. YAML AND GITHUB ACTIONS
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "yaml.validate": true,
   "yaml.format.enable": true,
   "yaml.completion": true,
   "yaml.hover": true,
+  "yaml.schemaStore.enable": true,
+
   "yaml.schemas": {
     "https://json.schemastore.org/github-workflow.json": [
       ".github/workflows/*.yml",
@@ -257,43 +327,47 @@
     ]
   },
 
-  // ----------------------------------------------------------
-  // 12. JSON VALIDATION
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 12. JSON AND JSONC VALIDATION
+  // ---------------------------------------------------------------------------
 
   "json.validate.enable": true,
   "json.format.enable": true,
   "json.schemaDownload.enable": true,
 
-  // ----------------------------------------------------------
+  // VS Code workspace configuration files use JSONC.
+  // CI must parse these files as JSONC, not strict JSON.
+
+  // ---------------------------------------------------------------------------
   // 13. HTML AND CSS
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "html.format.indentInnerHtml": false,
   "html.format.wrapLineLength": 100,
   "html.suggest.html5": true,
+  "html.validate.scripts": true,
+  "html.validate.styles": true,
+
   "css.validate": true,
   "scss.validate": true,
   "less.validate": true,
   "css.lint.unknownProperties": "warning",
   "css.lint.duplicateProperties": "warning",
+  "css.lint.emptyRules": "warning",
+  "css.lint.vendorPrefix": "warning",
 
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
   // 14. NPM AND NODE.JS
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "npm.enableRunFromFolder": true,
   "npm.packageManager": "npm",
   "npm.scriptExplorerAction": "run",
-  "nodejs-testing.extensions": [
-    "js",
-    "mjs",
-    "cjs"
-  ],
+  "npm.autoDetect": "on",
 
-  // ----------------------------------------------------------
-  // 15. GIT CONFIGURATION
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 15. GIT AND VERSION CONTROL
+  // ---------------------------------------------------------------------------
 
   "git.autofetch": true,
   "git.confirmSync": true,
@@ -302,36 +376,42 @@
   "git.detectSubmodules": true,
   "git.decorations.enabled": true,
   "git.mergeEditor": true,
+  "git.ignoreLimitWarning": true,
+  "git.followTagsWhenSync": false,
 
-  // ----------------------------------------------------------
-  // 16. TERMINAL CONFIGURATION
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 16. INTEGRATED TERMINAL
+  // ---------------------------------------------------------------------------
 
   "terminal.integrated.scrollback": 10000,
   "terminal.integrated.enableMultiLinePasteWarning": "auto",
   "terminal.integrated.confirmOnExit": "never",
+  "terminal.integrated.detectLocale": "auto",
+  "terminal.integrated.copyOnSelection": false,
+
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "terminal.integrated.defaultProfile.linux": "bash",
   "terminal.integrated.defaultProfile.osx": "zsh",
 
-  // ----------------------------------------------------------
-  // 17. SECURITY AND WORKSPACE TRUST
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 17. WORKSPACE TRUST AND SECURITY
+  // ---------------------------------------------------------------------------
 
   "security.workspace.trust.enabled": true,
   "security.workspace.trust.startupPrompt": "always",
   "security.workspace.trust.untrustedFiles": "prompt",
   "security.workspace.trust.banner": "untilDismissed",
 
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
   // 18. ACCESSIBILITY AND USABILITY
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "workbench.reduceMotion": "auto",
   "workbench.list.smoothScrolling": true,
   "workbench.tree.indent": 16,
   "workbench.editor.enablePreview": false,
   "workbench.startupEditor": "welcomePage",
+
   "accessibility.signals.lineHasError": {
     "sound": "auto"
   },
@@ -339,40 +419,40 @@
     "sound": "auto"
   },
 
-  // ----------------------------------------------------------
-  // 19. ERROR VISIBILITY
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 19. PROBLEMS AND ERROR VISIBILITY
+  // ---------------------------------------------------------------------------
 
   "problems.autoReveal": true,
   "problems.decorations.enabled": true,
   "debug.showInlineBreakpointCandidates": true,
 
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
   // 20. EXPLORER SAFETY
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "explorer.confirmDelete": true,
   "explorer.confirmDragAndDrop": true,
   "explorer.compactFolders": true,
 
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
   // 21. EDITOR WORKSPACE BEHAVIOUR
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "workbench.editor.limit.enabled": true,
   "workbench.editor.limit.value": 20,
   "workbench.editor.limit.perEditorGroup": true,
 
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
   // 22. DEBUGGING
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "debug.javascript.autoAttachFilter": "smart",
   "debug.onTaskErrors": "prompt",
 
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
   // 23. TELEMETRY
-  // ----------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   "telemetry.telemetryLevel": "off"
 }

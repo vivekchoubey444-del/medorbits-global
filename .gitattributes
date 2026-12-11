@@ -1,19 +1,22 @@
-
 # ==============================================================================
 # MEDORBITS GLOBAL -- GIT ATTRIBUTES
 # File: /.gitattributes
-# Version: 4.1.0
+# Version: 4.2.0
 #
 # Purpose:
-#   - Normalize text files to LF.
+#   - Normalize repository text files to LF.
 #   - Preserve binary file integrity.
 #   - Standardize cross-platform line endings.
-#   - Improve GitHub language statistics.
-#   - Configure sensible diff and merge behavior.
+#   - Improve Git diff and merge behavior.
+#   - Identify generated and vendored files for GitHub.
 #
 # Compatibility:
 #   Git >= 2.20
 #   Node.js >= 22
+#
+# IMPORTANT:
+#   .gitattributes controls Git content handling.
+#   It does not replace .gitignore or secret scanning.
 # ==============================================================================
 
 
@@ -23,64 +26,72 @@
 
 * text=auto
 
-# General documentation.
-*.txt text eol=lf
-*.md text eol=lf
-*.mdx text eol=lf
-*.rst text eol=lf
-*.adoc text eol=lf
-*.asciidoc text eol=lf
+# Documentation.
+*.txt       text eol=lf
+*.md        text eol=lf
+*.mdx       text eol=lf
+*.rst       text eol=lf
+*.adoc      text eol=lf
+*.asciidoc  text eol=lf
 
 
 # ==============================================================================
 # 02. JAVASCRIPT AND TYPESCRIPT
 # ==============================================================================
 
-*.js text eol=lf diff=javascript
-*.cjs text eol=lf diff=javascript
-*.mjs text eol=lf diff=javascript
-*.jsx text eol=lf diff=javascript
+*.js        text eol=lf
+*.cjs       text eol=lf
+*.mjs       text eol=lf
+*.jsx       text eol=lf
 
-*.ts text eol=lf
-*.cts text eol=lf
-*.mts text eol=lf
-*.tsx text eol=lf
+*.ts        text eol=lf
+*.cts       text eol=lf
+*.mts       text eol=lf
+*.tsx       text eol=lf
 
-*.vue text eol=lf
-*.svelte text eol=lf
-*.astro text eol=lf
+*.vue       text eol=lf
+*.svelte    text eol=lf
+*.astro     text eol=lf
 
 
 # ==============================================================================
 # 03. JSON AND CONFIGURATION
 # ==============================================================================
 
-*.json text eol=lf
-*.jsonc text eol=lf
-*.json5 text eol=lf
+*.json      text eol=lf
+*.jsonc     text eol=lf
+*.json5     text eol=lf
 
-*.yaml text eol=lf
-*.yml text eol=lf
-*.toml text eol=lf
-*.ini text eol=lf
-*.conf text eol=lf
-*.config text eol=lf
+*.yaml      text eol=lf
+*.yml       text eol=lf
+*.toml      text eol=lf
+*.ini       text eol=lf
+*.conf      text eol=lf
+*.config    text eol=lf
 *.properties text eol=lf
+
+*.xml       text eol=lf
 *.env.example text eol=lf
+*.env.test.example text eol=lf
+*.env.development.example text eol=lf
+*.env.production.example text eol=lf
+*.env.sample text eol=lf
+*.env.template text eol=lf
 
 
 # ==============================================================================
 # 04. PYTHON
 # ==============================================================================
 
-*.py text eol=lf diff=python
-*.pyi text eol=lf
-*.pyx text eol=lf
-*.pxd text eol=lf
-*.pyw text eol=lf
+*.py        text eol=lf
+*.pyi       text eol=lf
+*.pyx       text eol=lf
+*.pxd       text eol=lf
+*.pyw       text eol=lf
 
 requirements*.txt text eol=lf
-Pipfile text eol=lf
+
+Pipfile     text eol=lf
 Pipfile.lock text eol=lf
 pyproject.toml text eol=lf
 poetry.lock text eol=lf
@@ -90,60 +101,57 @@ poetry.lock text eol=lf
 # 05. WEB TECHNOLOGIES
 # ==============================================================================
 
-*.html text eol=lf diff=html
-*.htm text eol=lf
-*.xhtml text eol=lf
+*.html      text eol=lf
+*.htm       text eol=lf
+*.xhtml     text eol=lf
 
-*.css text eol=lf
-*.scss text eol=lf
-*.sass text eol=lf
-*.less text eol=lf
+*.css       text eol=lf
+*.scss      text eol=lf
+*.sass      text eol=lf
+*.less      text eol=lf
 
-*.svg text eol=lf
-*.xml text eol=lf
+*.svg       text eol=lf
 *.webmanifest text eol=lf
 
 
 # ==============================================================================
-# 06. SHELL AND AUTOMATION SCRIPTS
+# 06. SHELL AND AUTOMATION
 # ==============================================================================
 
-*.sh text eol=lf
-*.bash text eol=lf
-*.zsh text eol=lf
-*.fish text eol=lf
+*.sh        text eol=lf
+*.bash      text eol=lf
+*.zsh       text eol=lf
+*.fish      text eol=lf
 
-*.ps1 text eol=lf
-*.psm1 text eol=lf
-*.psd1 text eol=lf
+*.ps1       text eol=lf
+*.psm1      text eol=lf
+*.psd1      text eol=lf
 
-# Windows command scripts retain CRLF.
-*.bat text eol=crlf
-*.cmd text eol=crlf
+# Windows command scripts.
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
 
 
 # ==============================================================================
 # 07. DOCKER AND DEPLOYMENT
 # ==============================================================================
 
-Dockerfile text eol=lf
-dockerfile text eol=lf
+Dockerfile          text eol=lf
+dockerfile          text eol=lf
+*.dockerfile        text eol=lf
+.dockerignore       text eol=lf
 
-*.dockerfile text eol=lf
-.dockerignore text eol=lf
-
-docker-compose.yml text eol=lf
+docker-compose.yml  text eol=lf
 docker-compose.yaml text eol=lf
-compose.yml text eol=lf
-compose.yaml text eol=lf
+compose.yml         text eol=lf
+compose.yaml        text eol=lf
 
-*.service text eol=lf
-*.conf text eol=lf
+*.service           text eol=lf
+Procfile            text eol=lf
 
-Procfile text eol=lf
-render.yaml text eol=lf
-vercel.json text eol=lf
-netlify.toml text eol=lf
+render.yaml         text eol=lf
+vercel.json         text eol=lf
+netlify.toml        text eol=lf
 
 
 # ==============================================================================
@@ -151,232 +159,252 @@ netlify.toml text eol=lf
 # ==============================================================================
 
 .gitattributes text eol=lf
-.gitignore text eol=lf
-.gitmodules text eol=lf
-.editorconfig text eol=lf
+.gitignore     text eol=lf
+.gitmodules    text eol=lf
+.editorconfig  text eol=lf
 
-*.patch text eol=lf
-*.diff text eol=lf
+*.patch        text eol=lf
+*.diff         text eol=lf
 
 
 # ==============================================================================
-# 09. GITHUB ACTIONS
+# 09. GITHUB CONFIGURATION AND AUTOMATION
 # ==============================================================================
 
-.github/workflows/** text eol=lf
-.github/scripts/** text eol=lf
-.github/ISSUE_TEMPLATE/** text eol=lf
+.github/workflows/**       text eol=lf
+.github/scripts/**         text eol=lf
+.github/ISSUE_TEMPLATE/**  text eol=lf
 
-.github/CODEOWNERS text eol=lf
-.github/FUNDING.yml text eol=lf
+.github/CODEOWNERS         text eol=lf
+.github/FUNDING.yml        text eol=lf
+.github/SECURITY.md        text eol=lf
+.github/PULL_REQUEST_TEMPLATE.md text eol=lf
 
 
 # ==============================================================================
 # 10. DATABASE AND SQL
 # ==============================================================================
 
-*.sql text eol=lf diff=sql
-*.prisma text eol=lf
-
-*.pgsql text eol=lf
-*.psql text eol=lf
+*.sql        text eol=lf
+*.pgsql      text eol=lf
+*.psql       text eol=lf
+*.prisma     text eol=lf
 
 
 # ==============================================================================
 # 11. PROGRAMMING LANGUAGES
 # ==============================================================================
 
-*.java text eol=lf
-*.c text eol=lf
-*.h text eol=lf
-*.cpp text eol=lf
-*.hpp text eol=lf
-*.cc text eol=lf
-*.cs text eol=lf
+*.java       text eol=lf
+*.c          text eol=lf
+*.h          text eol=lf
+*.cpp        text eol=lf
+*.hpp        text eol=lf
+*.cc         text eol=lf
+*.cs         text eol=lf
 
-*.go text eol=lf
-*.rs text eol=lf
-*.rb text eol=lf
-*.php text eol=lf
+*.go         text eol=lf
+*.rs         text eol=lf
+*.rb         text eol=lf
+*.php        text eol=lf
 
-*.swift text eol=lf
-*.kt text eol=lf
-*.kts text eol=lf
-*.scala text eol=lf
-*.dart text eol=lf
+*.swift      text eol=lf
+*.kt         text eol=lf
+*.kts        text eol=lf
+*.scala      text eol=lf
+*.dart       text eol=lf
 
 
 # ==============================================================================
-# 12. MAKEFILES
+# 12. BUILD SYSTEMS AND MAKEFILES
 # ==============================================================================
 
-Makefile text eol=lf
-makefile text eol=lf
-GNUmakefile text eol=lf
+Makefile     text eol=lf
+makefile     text eol=lf
+GNUmakefile  text eol=lf
+
+*.mk         text eol=lf
 
 
 # ==============================================================================
 # 13. ENVIRONMENT TEMPLATES
 # ==============================================================================
 
-.env.example text eol=lf
-.env.test.example text eol=lf
-.env.development.example text eol=lf
-.env.production.example text eol=lf
+.env.example               text eol=lf
+.env.sample                text eol=lf
+.env.template              text eol=lf
+.env.test.example          text eol=lf
+.env.development.example   text eol=lf
+.env.production.example    text eol=lf
 
-# Actual environment files must not be committed.
-# Their exclusion belongs in .gitignore.
+# Actual environment files must never be committed.
+# Their exclusion belongs in .gitignore and secret-scanning policies.
 
 
 # ==============================================================================
 # 14. BINARY FILES
 # ==============================================================================
 
+# Explicit binary classification prevents text conversion and text diffs.
+
 # Images.
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.gif binary
-*.webp binary
-*.ico binary
-*.icns binary
-*.avif binary
-*.bmp binary
-*.tiff binary
-*.heic binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.webp      binary
+*.ico       binary
+*.icns      binary
+*.avif      binary
+*.bmp       binary
+*.tif       binary
+*.tiff      binary
+*.heic      binary
 
 # Fonts.
-*.woff binary
-*.woff2 binary
-*.ttf binary
-*.otf binary
-*.eot binary
+*.woff      binary
+*.woff2     binary
+*.ttf       binary
+*.otf       binary
+*.eot       binary
 
 # Audio.
-*.mp3 binary
-*.wav binary
-*.ogg binary
-*.m4a binary
-*.aac binary
-*.flac binary
+*.mp3       binary
+*.wav       binary
+*.ogg       binary
+*.m4a       binary
+*.aac       binary
+*.flac      binary
 
 # Video.
-*.mp4 binary
-*.mov binary
-*.avi binary
-*.webm binary
-*.mkv binary
+*.mp4       binary
+*.mov       binary
+*.avi       binary
+*.webm      binary
+*.mkv       binary
 
 # Archives.
-*.zip binary
-*.rar binary
-*.7z binary
-*.tar binary
-*.gz binary
-*.tgz binary
-*.bz2 binary
-*.xz binary
+*.zip       binary
+*.rar       binary
+*.7z        binary
+*.tar       binary
+*.gz        binary
+*.tgz       binary
+*.bz2       binary
+*.xz        binary
 
 # Documents.
-*.pdf binary
-*.doc binary
-*.docx binary
-*.xls binary
-*.xlsx binary
-*.ppt binary
-*.pptx binary
+*.pdf       binary
+*.doc       binary
+*.docx      binary
+*.xls       binary
+*.xlsx      binary
+*.ppt       binary
+*.pptx      binary
 
 # Compiled and executable files.
-*.exe binary
-*.dll binary
-*.so binary
-*.dylib binary
-*.bin binary
-*.class binary
-*.jar binary
-*.war binary
-*.wasm binary
-*.o binary
-*.a binary
-*.lib binary
+*.exe       binary
+*.dll       binary
+*.so        binary
+*.dylib     binary
+*.bin       binary
+*.class     binary
+*.jar       binary
+*.war       binary
+*.wasm      binary
+*.o         binary
+*.a          binary
+*.lib       binary
 
 # Database files.
-*.db binary
-*.sqlite binary
-*.sqlite3 binary
+*.db        binary
+*.sqlite    binary
+*.sqlite3   binary
+
+# Other common binary formats.
+*.pyc       binary
+*.pyo       binary
+*.whl       binary
+*.node      binary
 
 
 # ==============================================================================
 # 15. LOCKFILES
 # ==============================================================================
 
+# Lockfiles remain text files with normal Git diffs.
+
 package-lock.json text eol=lf diff
 npm-shrinkwrap.json text eol=lf diff
-yarn.lock text eol=lf diff
-pnpm-lock.yaml text eol=lf diff
 
-Pipfile.lock text eol=lf diff
-poetry.lock text eol=lf diff
+yarn.lock       text eol=lf diff
+pnpm-lock.yaml  text eol=lf diff
+
+Pipfile.lock    text eol=lf diff
+poetry.lock     text eol=lf diff
 
 
 # ==============================================================================
 # 16. DOCUMENTATION AND LICENSE
 # ==============================================================================
 
-LICENSE text eol=lf
-NOTICE text eol=lf
+LICENSE          text eol=lf
+NOTICE           text eol=lf
 
-CHANGELOG.md text eol=lf
-CONTRIBUTING.md text eol=lf
+CHANGELOG.md      text eol=lf
+CONTRIBUTING.md   text eol=lf
 CODE_OF_CONDUCT.md text eol=lf
-SECURITY.md text eol=lf
-README text eol=lf
-README.md text eol=lf
+SECURITY.md       text eol=lf
+
+README            text eol=lf
+README.md         text eol=lf
 
 
 # ==============================================================================
-# 17. MERGE AND DIFF BEHAVIOR
+# 17. DIFF AND MERGE BEHAVIOR
 # ==============================================================================
 
-# Generated and minified assets are not useful for line-based diffs.
-*.min.js -diff
+# Minified files are poor candidates for line-based diffs.
+*.min.js  -diff
 *.min.css -diff
 
-# Binary assets must not use text-based merge.
-*.png -merge
-*.jpg -merge
-*.jpeg -merge
-*.gif -merge
-*.webp -merge
-*.pdf -merge
-*.woff -merge
-*.woff2 -merge
-*.ttf -merge
-*.otf -merge
-*.mp4 -merge
-*.zip -merge
+# Generated bundles.
+*.bundle.js -diff
+*.bundle.css -diff
 
-# Lockfiles retain normal text diffs.
-package-lock.json diff
-npm-shrinkwrap.json diff
-yarn.lock diff
-pnpm-lock.yaml diff
+# Binary files must not use text-based merge.
+*.png   -merge
+*.jpg   -merge
+*.jpeg  -merge
+*.gif   -merge
+*.webp  -merge
+*.pdf   -merge
+
+*.woff  -merge
+*.woff2 -merge
+*.ttf   -merge
+*.otf   -merge
+
+*.mp4   -merge
+*.zip   -merge
 
 
 # ==============================================================================
 # 18. GENERATED AND VENDORED FILE MARKERS
 # ==============================================================================
 
-# Explicitly generated files.
-*.generated.js linguist-generated=true
-*.generated.css linguist-generated=true
-*.generated.ts linguist-generated=true
+# Apply only to genuinely generated source files.
+*.generated.js   linguist-generated=true
+*.generated.css  linguist-generated=true
+*.generated.ts   linguist-generated=true
+*.generated.jsx  linguist-generated=true
+*.generated.tsx  linguist-generated=true
 
-# Vendored third-party code.
-vendor/** linguist-vendored=true
-third_party/** linguist-vendored=true
+# Vendored third-party source.
+vendor/**       linguist-vendored=true
+third_party/**  linguist-vendored=true
 
 
 # ==============================================================================
-# END OF MEDORBITS GIT ATTRIBUTES
+# 19. END OF MEDORBITS GIT ATTRIBUTES
 # ==============================================================================

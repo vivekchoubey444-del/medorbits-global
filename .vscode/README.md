@@ -1,30 +1,92 @@
-MedOrbits — VS Code Workspace Configuration
+MEDORBITS
 
+Visual Studio Code Workspace Configuration & Developer Environment
+
+Document ID: MO-DEV-VSCODE-README-001
+Version: 6.0.0
+Status: Maintained
+Category: Developer Experience / Engineering Standards
 Project: MedOrbits
-Directory: .vscode/
-Purpose: Standardized development environment, code quality, debugging, automation, and developer productivity.
+Website: https://medorbits.in
+Repository: https://github.com/vivekchoubey444-del/MedOrbits
+Configuration Directory: .vscode/
+Last Updated: 12 December 2026
 
 ⸻
 
-1. Overview
+1. Executive Overview
 
-The .vscode directory contains workspace-level configuration files that help developers maintain a consistent development environment across the MedOrbits repository.
+The MedOrbits Visual Studio Code workspace configuration provides a standardized development environment for contributors, maintainers, and engineering teams.
 
-It provides:
+It establishes a consistent foundation for:
 
-* Standardized editor settings.
-* Recommended VS Code extensions.
-* Debugging configurations.
-* Automated development tasks.
-* Custom keyboard shortcuts.
+* Editor configuration and developer productivity.
+* JavaScript and Node.js development.
+* Python development and repository automation.
+* Formatting, linting, and static analysis.
+* Application debugging and troubleshooting.
+* Reusable development tasks.
 * Language-specific code snippets.
-* Consistent formatting and code-quality workflows.
+* Git and GitHub workflows.
+* Database and API development.
+* Accessibility and security-oriented development practices.
 
-These configurations support the MedOrbits JavaScript/Node.js and Python development environments.
+The workspace configuration is designed to complement the project’s existing application architecture, package manifests, language tooling, and CI/CD pipelines.
 
-2. Directory Structure
+It does not independently enforce application security, authorization, deployment approval, or production readiness.
+
+1.1 Primary objectives
+
+1. Standardize commonly used editor settings.
+2. Reduce repetitive development operations.
+3. Encourage consistent formatting and coding practices.
+4. Simplify debugging of application and validation processes.
+5. Provide reusable project-specific snippets.
+6. Improve discoverability of approved development tools.
+7. Reduce configuration drift between contributors.
+8. Maintain compatibility with the repository’s actual runtime and tooling.
+
+⸻
+
+2. Scope and Applicability
+
+This document governs the intended configuration and maintenance of the MedOrbits .vscode/ directory.
+
+In scope
+
+* Workspace settings.
+* Extension recommendations.
+* Debug configurations.
+* Development tasks.
+* Optional keyboard shortcut references.
+* Custom snippet libraries.
+* Workspace documentation.
+* Configuration validation.
+* Developer environment troubleshooting.
+
+Out of scope
+
+* Production server configuration.
+* Database credentials and production secrets.
+* Backend authorization and access control.
+* Application runtime dependency management.
+* Production deployment approvals.
+* GitHub branch protection configuration.
+* CI/CD security enforcement.
+* Database migration execution.
+* Infrastructure provisioning.
+
+These responsibilities remain governed by their respective project configurations and operational policies.
+
+⸻
+
+3. Workspace Architecture
+
+3.1 Intended directory structure
 
 .vscode/
+│
+├── README.md
 │
 ├── settings.json
 ├── extensions.json
@@ -32,140 +94,286 @@ These configurations support the MedOrbits JavaScript/Node.js and Python develop
 ├── tasks.json
 ├── keybindings.json
 │
-├── snippets/
-│   ├── css.code-snippets
-│   ├── github-actions.code-snippets
-│   ├── javascript.code-snippets
-│   ├── json.code-snippets
-│   ├── markdown.code-snippets
-│   ├── medorbits.code-snippets
-│   ├── python.code-snippets
-│   ├── typescript.code-snippets
-│   ├── yaml.code-snippets
-│   └── html.code-snippets
-│
-└── README.md
+└── snippets/
+    │
+    ├── css.code-snippets
+    ├── github-actions.code-snippets
+    ├── javascript.code-snippets
+    ├── json.code-snippets
+    ├── markdown.code-snippets
+    ├── medorbits.code-snippets
+    ├── python.code-snippets
+    ├── typescript.code-snippets
+    ├── yaml.code-snippets
+    └── html.code-snippets
 
-Only retain files that actually exist in the repository. The list above represents the intended workspace structure.
+Important: This is the intended architecture, not a declaration that every listed file currently exists. Maintain the directory according to the files actually committed to the repository.
 
-3. Requirements
+3.2 Configuration ownership
+
+File	Responsibility	Format
+settings.json	Workspace editor settings	JSONC
+extensions.json	Extension recommendations	JSONC
+launch.json	Debugging configurations	JSONC
+tasks.json	Development automation	JSONC
+keybindings.json	Optional shortcut reference	JSONC
+snippets/*.code-snippets	Reusable code templates	JSON/JSONC-compatible
+README.md	Workspace documentation	Markdown
+
+VS Code uses JSON with Comments (JSONC) for several workspace configuration files.
+
+Do not apply a strict JSON parser indiscriminately to JSONC files.
+
+⸻
+
+4. Development Environment Requirements
+
+4.1 Supported tooling baseline
 
 Component	Requirement
 Visual Studio Code	Current stable release
 Node.js	22 or newer
 npm	10.8 or newer
 Python	3.12 recommended
-Git	Current stable version
-ESLint	Project-configured
-Prettier	Project-configured
-TypeScript	Optional, if configured
+Git	Current stable release
+ESLint	Repository-configured version
+Prettier	Repository-configured version
+TypeScript	Optional, when configured
+PostgreSQL	Only when required by the active backend
+Docker	Optional, when required by the development environment
 
-The project uses ECMAScript modules. Maintain compatibility with the repository’s existing package.json and eslint.config.js.
+4.2 Runtime compatibility
 
-4. Workspace Files
+The repository’s package.json, lockfile, Python dependency manifests, and CI workflows remain authoritative.
 
-settings.json
+Workspace settings must not independently introduce unsupported runtime requirements.
 
-Defines editor behavior and workspace preferences.
+4.3 ECMAScript modules
 
-Typical configuration responsibilities:
+MedOrbits uses an ECMAScript module-oriented Node.js environment.
 
-* Automatic formatting.
+Developers must preserve compatibility with:
+
+* The root package.json.
+* The active module configuration.
+* eslint.config.js, where present.
+* Existing import and export conventions.
+* The project’s Node.js engine requirement.
+* The configured test and build tools.
+
+Do not introduce CommonJS-only assumptions into ESM application code without an explicit compatibility requirement.
+
+⸻
+
+5. Workspace Configuration Specifications
+
+5.1 settings.json — Editor Configuration
+
+Purpose: Establish consistent editor behaviour.
+
+Responsibilities include:
+
+* Indentation and formatting preferences.
+* Word wrapping and editor navigation.
 * ESLint integration.
 * Prettier integration.
-* File exclusions.
-* Python interpreter and formatting.
-* JSON and YAML validation.
-* Git integration.
-* Terminal preferences.
-* Editor accessibility.
-
-Important: Settings should not assume that an extension is installed or that a package exists in the repository.
-
-extensions.json
-
-Lists recommended extensions for developers.
-
-Recommended extension categories:
-
-* JavaScript and Node.js development.
-* ESLint and Prettier.
-* Python and Pylance.
+* Python development preferences.
 * YAML and JSON validation.
-* Git and GitHub integration.
-* Docker development.
-* Markdown editing.
-* Database development.
+* Git integration.
+* Terminal configuration.
+* Accessibility preferences.
+* Search and file exclusions.
 
-Extensions are recommendations, not mandatory runtime dependencies.
+Configuration principles
 
-launch.json
+1. Prefer project-level formatter configuration.
+2. Avoid duplicating Prettier settings across multiple locations.
+3. Do not assume an optional extension is installed.
+4. Keep language-specific formatters explicitly configured where necessary.
+5. Exclude generated files and dependency directories from routine searches.
+6. Preserve source files and important project metadata.
+7. Keep workspace trust enabled.
 
-Contains debugging configurations for:
+Source of truth
 
-* MedOrbits Node.js server.
-* Node.js debugging on port 9229.
-* Current JavaScript file.
-* Python repository validator.
-* Current Python file.
-* Combined debugging sessions, where supported.
+The following project files should take precedence when present:
 
-Before debugging, verify the configured script paths and ensure the corresponding files exist.
+* .editorconfig
+* .prettierrc
+* prettier.config.js
+* eslint.config.js
+* pyproject.toml
+* package.json
 
-tasks.json
+Workspace settings provide editor integration; they should not silently override established project conventions.
 
-Provides reusable development tasks.
+5.2 extensions.json — Extension Recommendations
 
-Expected task categories:
+Purpose: Recommend development extensions.
 
-Task	Purpose
-Install dependencies	Run npm ci
-Start application	Run the configured start script
-ESLint	Check JavaScript code
-ESLint fix	Apply supported automatic fixes
-Prettier	Check and format files
-Python validation	Run repository validator
-Python compilation	Check Python syntax
-Dependency audit	Run npm security audit
-Tests	Run configured tests
-Git status	Inspect working-tree changes
-Full quality check	Run configured validation tasks
+Recommended categories:
 
-Tasks must reference scripts that actually exist in package.json or the repository.
+Category	Responsibility
+JavaScript	JavaScript and Node.js development
+Python	Python language support and debugging
+Frontend	HTML, CSS and frontend development
+Configuration	JSON, YAML, TOML and environment files
+Git	Version control and GitHub integration
+Containers	Docker and development containers
+Databases	SQL and database development
+API	REST client and OpenAPI support
+Testing	Test discovery and coverage
+Accessibility	Accessibility inspection
+Security	Dependency and static analysis
+Documentation	Markdown and spelling
 
-keybindings.json
+Extension governance
 
-Contains optional workspace-related keyboard shortcut mappings.
+* Recommendations do not force-install extensions.
+* Verify publisher identity before installation.
+* Review extension maintenance and compatibility.
+* Avoid redundant extensions with overlapping responsibilities.
+* Prefer established publishers and supported releases.
+* Remove obsolete recommendations.
+* Never treat an extension as a runtime dependency.
 
-These shortcuts are developer-specific and may conflict with existing VS Code or operating-system shortcuts.
+An extension recommendation does not guarantee that the extension is installed, configured, or available on every developer’s machine.
 
-Review them before using them on another machine.
+5.3 launch.json — Debugging Configuration
 
-5. Code Snippet Library
+Purpose: Standardize application and script debugging.
 
-Custom snippets accelerate development and promote consistent coding patterns.
+Intended configurations:
 
-Snippet file	Primary purpose
+Configuration	Purpose
+MedOrbits Debug Server	Debug the Node.js application
+Attach to Node.js	Attach to an existing process
+Debug Current Node.js File	Debug the active JavaScript file
+Run Python Validator	Debug repository validation
+Debug Current Python File	Debug the active Python file
+Compound Debugging	Run selected debugging configurations together
+
+Node.js debugging
+
+Before using the server configuration:
+
+1. Confirm the application entry point.
+2. Install dependencies.
+3. Verify the environment file.
+4. Confirm the runtime version.
+5. Check that source maps are available where required.
+
+The debugger should use loopback-only inspector access.
+
+Example:
+
+node —inspect=127.0.0.1:9229 —enable-source-maps server.js
+
+Never expose the Node.js inspector to an untrusted network.
+
+Python debugging
+
+Before launching Python debugging:
+
+* Confirm the selected interpreter.
+* Verify Python dependencies.
+* Check the validator path.
+* Confirm the workspace working directory.
+* Ensure the Python Debugger extension is installed.
+
+Compound debugging is a convenience feature. It does not establish an integration test or guarantee that the Python validator interacts with the running application.
+
+5.4 tasks.json — Development Automation
+
+Purpose: Provide repeatable local development commands.
+
+Task	Function
+Install Dependencies	Run npm ci
+Start Server	Run the configured start script
+Run ESLint	Check supported source files
+Fix ESLint Issues	Apply supported automatic fixes
+Check Formatting	Run Prettier in check mode
+Format Files	Apply Prettier formatting
+Validate Repository	Execute the repository validator
+Python Compile Check	Check Python syntax
+NPM Security Audit	Inspect reported dependency vulnerabilities
+Check Outdated Packages	Identify outdated dependencies
+Run Tests	Execute configured tests
+Git Status	Inspect working-tree state
+Git Diff Check	Detect whitespace errors
+Full Quality Check	Run the selected validation sequence
+
+Task safety requirements
+
+* Use npm ci when the relevant lockfile exists and is valid.
+* Do not silently install packages during linting or formatting tasks.
+* Do not automatically publish packages.
+* Do not deploy to production.
+* Review all automatic fixes.
+* Do not assume an npm script exists without checking package.json.
+* Do not assume the API is part of the root npm workspace.
+* Do not assume the root test command covers every subproject.
+
+Tasks should fail visibly when a required dependency or script is missing.
+
+5.5 keybindings.json — Optional Keyboard Shortcuts
+
+Purpose: Document useful developer shortcuts.
+
+Potential shortcut categories:
+
+* Command palette.
+* Build and task execution.
+* File operations.
+* Explorer and source control navigation.
+* Problems and output panels.
+* Formatting and code editing.
+* Terminal access.
+* Debugging.
+
+Important VS Code limitation
+
+keybindings.json is normally a user-profile configuration.
+
+Placing a file at .vscode/keybindings.json does not automatically activate its shortcuts as workspace settings.
+
+Developers who want to use the supplied shortcuts must review and merge them into their personal VS Code keyboard shortcuts JSON.
+
+Shortcut assignments must be reviewed for:
+
+* Operating-system conflicts.
+* Keyboard-layout differences.
+* Existing VS Code defaults.
+* Extension-provided commands.
+* Accessibility requirements.
+
+Do not overwrite a developer’s existing keybinding configuration without review.
+
+⸻
+
+6. Code Snippet Library
+
+6.1 Purpose
+
+The snippet library promotes consistent, reusable implementation patterns.
+
+Snippets should accelerate development without concealing application logic or encouraging unsafe copy-and-paste practices.
+
+6.2 Snippet inventory
+
+Snippet file	Responsibility
 css.code-snippets	Design tokens, layouts, cards, forms, animations and responsive CSS
-github-actions.code-snippets	CI/CD workflows, validation, security and deployment
-javascript.code-snippets	ESM modules, API controllers, services, middleware and tests
-json.code-snippets	Configuration objects, metadata and application data
-markdown.code-snippets	README files, technical documentation and project guides
-medorbits.code-snippets	Project-specific APIs, admissions, student records and application components
-python.code-snippets	Repository validation, file operations, testing and automation
-typescript.code-snippets	Type definitions, interfaces, API types and TypeScript patterns
-yaml.code-snippets	GitHub Actions, Docker Compose and deployment configuration
-html.code-snippets	Semantic HTML, forms, navigation, SEO and dashboard components
+github-actions.code-snippets	CI workflows, validation and security automation
+javascript.code-snippets	ESM modules, controllers, services, middleware and tests
+json.code-snippets	Metadata, configuration objects and application data
+markdown.code-snippets	README files and technical documentation
+medorbits.code-snippets	Project-specific admissions and application components
+python.code-snippets	Repository validation, file operations and automation
+typescript.code-snippets	Interfaces, types and TypeScript implementation patterns
+yaml.code-snippets	GitHub Actions and infrastructure configuration
+html.code-snippets	Semantic HTML, forms, navigation, SEO and dashboard layouts
 
-Using snippets
-
-1. Open the appropriate file type in VS Code.
-2. Type the snippet prefix.
-3. Select the matching suggestion.
-4. Press Tab to move through editable placeholders.
-5. Replace example values with actual project values.
-
-Example prefixes include:
+6.3 Example snippet prefixes
 
 mo-html
 mo-gh-workflow
@@ -182,13 +390,51 @@ mo-py-validator
 mo-ts-interface
 mo-course-card
 
-Snippet prefixes are shortcuts, not executable application functionality.
+These are suggested naming conventions. A prefix becomes available only after its corresponding snippet has been defined.
 
-6. Formatting and Code Quality
+6.4 Snippet development standards
 
-MedOrbits should use the repository’s root configuration as the source of truth.
+Every snippet should:
 
-Recommended checks:
+1. Have a descriptive name.
+2. Use a unique prefix where practical.
+3. Include a meaningful description.
+4. Use tab stops for editable values.
+5. Avoid hardcoded secrets.
+6. Avoid invented production identifiers.
+7. Follow the project’s actual module and naming conventions.
+8. Be tested in its intended language context.
+
+6.5 Snippet usage
+
+1. Open the relevant source file.
+2. Type the snippet prefix.
+3. Select the intended completion.
+4. Press Tab to navigate editable placeholders.
+5. Replace example values with valid project values.
+6. Review the generated code before saving.
+
+Snippets are text-generation templates, not executable application functionality.
+
+⸻
+
+7. Formatting and Code Quality Standards
+
+7.1 Configuration ownership
+
+MedOrbits should maintain a single authoritative formatting and linting policy.
+
+Tool	Authoritative configuration
+ESLint	eslint.config.js or configured ESLint file
+Prettier	.prettierrc or prettier.config.js
+Editor formatting	.editorconfig and workspace settings
+npm scripts	package.json
+Python tooling	pyproject.toml or approved Python manifests
+CI validation	.github/workflows/
+
+7.2 Routine validation
+
+Execute only commands supported by the actual repository.
 
 npm ci
 npx eslint .
@@ -198,41 +444,78 @@ npm audit —audit-level=high
 python -m compileall -q .
 python .github/scripts/validate-repository.py
 
-Run only commands supported by the actual repository.
+These commands are examples of the intended workflow, not proof that every corresponding dependency or script currently exists.
 
-To apply formatting:
+7.3 Automatic formatting
 
 npx prettier —write .
 
-To apply supported ESLint fixes:
+7.4 Automatic ESLint fixes
 
 npx eslint . —fix
 
-Automatic fixes should always be reviewed before committing.
+Review all modifications before committing.
 
-7. Debugging
+7.5 Quality gate requirements
 
-Node.js application
+The local quality gate should:
 
-1. Open the repository root in VS Code.
-2. Install project dependencies.
-3. Verify the server entry point.
-4. Open the Run and Debug panel.
-5. Select the MedOrbits server configuration.
-6. Start debugging.
+* Stop when a required check fails.
+* Display actionable errors.
+* Avoid silently skipping mandatory validation.
+* Avoid modifying source files during check-only operations.
+* Distinguish unavailable optional tools from failed mandatory checks.
 
-Python validation
+Local validation is supplementary. GitHub Actions remains the repository’s automated CI enforcement mechanism.
 
-1. Select the configured Python interpreter.
-2. Confirm Python dependencies are installed.
-3. Verify .github/scripts/validate-repository.py exists.
-4. Run the Python validator configuration.
+⸻
 
-Do not assume that all launch configurations work without checking their referenced files.
+8. Debugging and Troubleshooting
 
-8. Security Guidelines
+8.1 Node.js application debugging
 
-The .vscode directory must not contain credentials or production secrets.
+Recommended procedure:
+
+1. Open the repository root.
+2. Confirm the active Node.js version.
+3. Install dependencies using the appropriate lockfile.
+4. Verify the application entry point.
+5. Confirm required environment variables.
+6. Open Run and Debug.
+7. Select the MedOrbits server configuration.
+8. Start debugging.
+9. Inspect application output and breakpoints.
+
+8.2 Python validator debugging
+
+1. Select the correct Python interpreter.
+2. Install the required development dependencies.
+3. Verify .github/scripts/validate-repository.py.
+4. Select the Python validator configuration.
+5. Start debugging.
+6. Review errors and stack traces.
+
+8.3 Common troubleshooting matrix
+
+Problem	Investigation
+Snippets unavailable	Check snippet paths, syntax and language scope
+Formatting unavailable	Verify Prettier installation and project configuration
+ESLint configuration error	Inspect ESLint version and configuration
+Debugger cannot find entry point	Verify the program path
+Python debugging unavailable	Verify Python Debugger extension and interpreter
+npm task fails	Check scripts and lockfile
+Task runs in wrong directory	Inspect cwd
+Git task fails	Verify Git installation and repository state
+Extension unavailable	Verify Marketplace publisher and extension ID
+JSON validation fails	Determine whether the file is JSON or JSONC
+
+⸻
+
+9. Security and Workspace Trust
+
+9.1 Secret management
+
+The .vscode/ directory must not contain production credentials or private operational information.
 
 Never commit:
 
@@ -242,37 +525,75 @@ Never commit:
 * Session secrets.
 * Payment gateway credentials.
 * Private certificates.
-* Student personal documents.
+* Student identity documents.
+* Personal admissions records.
 * Production environment files.
 
-Use environment variables and the approved secret-management system.
+Use approved environment-variable and secret-management mechanisms.
 
-Additional security requirements:
+9.2 Workspace security
 
-* Keep workspace trust enabled.
-* Review extension permissions and publishers.
-* Avoid installing untrusted extensions.
-* Do not disable ESLint or security checks simply to make a workflow pass.
-* Keep .env and other sensitive files out of version control.
-* Review changes produced by automatic code fixes.
+Developers must:
 
-9. Database and Backend Development
+* Keep workspace trust protections enabled.
+* Review repositories before trusting them.
+* Install extensions from verified publishers.
+* Review extension permissions and capabilities.
+* Avoid executing unfamiliar workspace tasks.
+* Avoid exposing debug inspector ports.
+* Keep sensitive files outside version control.
+* Review changes generated by automated fixes.
 
-MedOrbits backend configuration should remain consistent with the database actually used by the application.
+9.3 Environment files
 
-For PostgreSQL-based deployments:
+A local .env file may be referenced by debugging configurations.
+
+It must remain excluded from version control.
+
+A sanitized .env.example may document required variable names without containing actual credentials.
+
+⸻
+
+10. Backend, API and Database Development
+
+Workspace snippets and editor tools should reflect the actual MedOrbits backend architecture.
+
+10.1 Database standards
+
+For PostgreSQL-based implementations:
 
 * Use parameterized SQL queries.
-* Keep database credentials outside source files.
-* Use connection pooling.
-* Apply schema migrations through controlled deployment processes.
-* Do not expose database connections to browser-side JavaScript.
+* Keep credentials outside source files.
+* Use controlled connection pooling.
+* Maintain schema migrations.
+* Validate database access permissions.
+* Avoid exposing database credentials to browser-side code.
+* Review destructive schema changes before execution.
 
-If the project uses a different database adapter, update the related snippets and development instructions accordingly.
+If the active project uses MySQL or another database adapter, update database-specific snippets and documentation accordingly.
 
-10. Git Workflow
+Do not assume that a database extension establishes a database connection or grants access to production systems.
 
-Recommended workflow:
+10.2 API development
+
+API-related snippets should follow the actual project conventions for:
+
+* Request validation.
+* Authentication.
+* Authorization.
+* Error handling.
+* Logging.
+* Rate limiting.
+* Response serialization.
+* API documentation.
+
+Example API snippets must not imply that authentication or authorization is implemented simply because a template contains a middleware placeholder.
+
+⸻
+
+11. Git and Contribution Workflow
+
+11.1 Recommended workflow
 
 git status
 git pull —rebase
@@ -280,85 +601,223 @@ npm ci
 npx eslint .
 npx prettier —check .
 npm test
+git diff —check
 git diff
 git add .
 git commit -m “chore: improve development configuration”
 git push
 
-Review the complete diff before committing.
+Run only commands that match the repository’s configured tools and scripts.
 
-Do not commit generated files, dependency directories, local environment files, or personal editor settings unless they are intentionally part of the project.
+11.2 Before committing
 
-11. Troubleshooting
+Review:
 
-Snippets do not appear
+* Modified source files.
+* Generated files.
+* Dependency lockfiles.
+* Workspace configuration.
+* Environment files.
+* Secret exposure.
+* Formatting changes.
+* Unintended file deletions.
 
-* Confirm the file is inside .vscode/snippets/.
-* Check that the JSON syntax is valid.
-* Verify the file extension.
-* Reload VS Code.
-* Check the snippet prefix.
+11.3 Generated and local files
 
-Formatting does not work
+Do not commit the following unless explicitly required:
 
-* Verify Prettier is installed.
-* Check that the root configuration exists.
-* Confirm the correct default formatter.
-* Review extension conflicts.
+* node_modules/
+* Python virtual environments.
+* Runtime caches.
+* Coverage outputs.
+* Temporary debugging files.
+* Local credentials.
+* Personal machine-specific configuration.
 
-ESLint reports configuration errors
-
-* Verify eslint.config.js.
-* Confirm installed ESLint version.
-* Check Node.js compatibility.
-* Run npx eslint . directly.
-
-Debugger cannot find the application
-
-* Verify the configured entry point.
-* Check the workspace root.
-* Confirm dependencies are installed.
-* Update launch.json to match the actual repository structure.
-
-Tasks fail
-
-* Verify the task command.
-* Confirm the referenced npm script exists.
-* Check the configured working directory.
-* Run the command directly in the terminal.
-
-12. Maintenance Policy
-
-Update workspace configurations whenever:
-
-* Node.js requirements change.
-* npm scripts are added or removed.
-* ESLint or Prettier configuration changes.
-* Python validator paths change.
-* New development tools are adopted.
-* Application architecture changes.
-* New snippet libraries are introduced.
-
-Avoid duplicate configuration between workspace files and root project configuration.
-
-13. Final Verification Checklist
-
-* [ ]	All referenced workspace files exist.
-* [ ]	All snippet files contain valid JSON.
-* [ ]	Snippet prefixes are unique where practical.
-* [ ]	Settings reference supported VS Code options.
-* [ ]	Extensions are legitimate and maintained.
-* [ ]	Debugging paths are correct.
-* [ ]	Tasks reference real scripts.
-* [ ]	No credentials are stored in workspace files.
-* [ ]	Formatting works.
-* [ ]	ESLint works.
-* [ ]	Python validation works.
-* [ ]	Git changes have been reviewed.
-* [ ]	Documentation reflects the actual repository.
+Workspace configuration intended for shared use should remain portable across supported operating systems.
 
 ⸻
 
-MedOrbits Development Environment
+12. JSON and JSONC Validation Policy
 
-The .vscode directory is a developer productivity and consistency layer. It does not replace application security controls, CI/CD validation, backend authorization, database migrations, or production deployment safeguards.
+VS Code workspace files may contain comments and trailing commas.
+
+Examples:
+
+* .vscode/settings.json
+* .vscode/extensions.json
+* .vscode/launch.json
+* .vscode/tasks.json
+
+These are JSONC documents.
+
+12.1 Validation requirements
+
+The CI pipeline should:
+
+1. Identify strict JSON files.
+2. Identify JSONC files.
+3. Validate strict JSON using a strict parser.
+4. Validate JSONC using a JSONC-aware parser.
+5. Reject duplicate keys where supported.
+6. Report file paths and line numbers.
+7. Return a nonzero exit code when validation fails.
+
+12.2 Recommended tooling
+
+jsonc-parser may be used for JSONC validation.
+
+Strict JSON files should retain duplicate-key detection.
+
+Do not solve JSONC validation errors by indiscriminately deleting comments from workspace configuration files.
+
+⸻
+
+13. Cross-Platform Compatibility
+
+Workspace configuration should support developers working on:
+
+* Windows.
+* Linux.
+* macOS.
+
+Compatibility requirements
+
+* Prefer ${workspaceFolder} instead of machine-specific absolute paths.
+* Use portable npm scripts where possible.
+* Avoid hardcoded local executable paths.
+* Keep environment variables outside committed configuration.
+* Review terminal profile differences.
+* Test shell commands on supported platforms.
+* Avoid assuming that python and python3 are interchangeable everywhere.
+
+A configuration that works on one developer’s machine is not automatically portable.
+
+⸻
+
+14. Maintenance and Change Management
+
+Update workspace configuration whenever:
+
+* Node.js requirements change.
+* npm scripts are introduced or removed.
+* ESLint configuration changes.
+* Prettier configuration changes.
+* Python tooling changes.
+* Validator paths change.
+* The application entry point changes.
+* Database architecture changes.
+* Development extensions are replaced.
+* New snippet libraries are introduced.
+* CI validation rules change.
+
+14.1 Change review
+
+Workspace changes should be reviewed for:
+
+* Syntax validity.
+* VS Code compatibility.
+* Extension availability.
+* Correct file paths.
+* Portability.
+* Security implications.
+* Duplicate configuration.
+* CI compatibility.
+* Documentation accuracy.
+
+14.2 Versioning
+
+Use semantic document versioning for significant workspace documentation and policy revisions.
+
+Version numbers in configuration comments are informational and do not replace actual package or runtime version checks.
+
+⸻
+
+15. Verification Checklist
+
+Workspace structure
+
+* [ ]	.vscode/ exists.
+* [ ]	All documented configuration files exist or are explicitly marked planned.
+* [ ]	Snippet directories match the documented structure.
+* [ ]	No obsolete workspace files remain.
+
+Configuration validity
+
+* [ ]	JSONC syntax is valid.
+* [ ]	Strict JSON files pass strict parsing.
+* [ ]	Duplicate keys are rejected.
+* [ ]	Settings use supported VS Code options.
+* [ ]	Debug paths point to existing files.
+* [ ]	Task commands match actual project scripts.
+* [ ]	Extension identifiers are verified.
+
+Development quality
+
+* [ ]	Formatting works.
+* [ ]	ESLint works.
+* [ ]	Python validation works.
+* [ ]	Debugging works.
+* [ ]	Required tests pass.
+* [ ]	Dependency audit runs.
+* [ ]	Git diff is reviewed.
+
+Security
+
+* [ ]	No credentials are committed.
+* [ ]	Workspace trust is enabled.
+* [ ]	Debug inspector is not publicly exposed.
+* [ ]	Extension publishers are reviewed.
+* [ ]	Local environment files are excluded.
+* [ ]	Automatic code fixes are reviewed.
+
+Documentation
+
+* [ ]	Directory structure reflects actual files.
+* [ ]	Commands are supported by the repository.
+* [ ]	Runtime requirements match project manifests.
+* [ ]	Snippet prefixes match actual snippet definitions.
+* [ ]	Troubleshooting instructions remain current.
+
+⸻
+
+16. Limitations and Governance
+
+The MedOrbits VS Code workspace configuration is a developer productivity and consistency layer.
+
+It does not replace:
+
+* Application security controls.
+* Authentication and authorization.
+* Database access controls.
+* CI/CD validation.
+* Dependency vulnerability management.
+* Production deployment safeguards.
+* Branch protection and code review.
+* Incident response procedures.
+* Data protection and privacy requirements.
+
+A successful local VS Code task does not prove that the application is secure, compliant, or production-ready.
+
+All production-facing changes must pass the repository’s applicable review, testing, security and deployment processes.
+
+⸻
+
+17. Document Control
+
+Attribute	Value
+Document	VS Code Workspace Configuration
+Document ID	MO-DEV-VSCODE-README-001
+Version	6.0.0
+Project	MedOrbits
+Directory	.vscode/
+Owner	Repository maintainers
+Status	Maintained
+Review frequency	At major tooling and architecture changes
+Authority	Repository configuration and approved engineering policies
+
+End of document.
+
+⸻
+
+MEDORBITS — Engineering Consistency. Secure Development. Maintainable Software.

@@ -1,23 +1,37 @@
 {
-  // ==========================================================
-  // MEDORBITS - RECOMMENDED VS CODE EXTENSIONS
+  // ===========================================================================
+  // MEDORBITS -- WORKSPACE EXTENSION RECOMMENDATIONS
   // File: .vscode/extensions.json
-  // Version: 4.0.0
+  // Version: 6.1.0
+  // Policy: MO-DEV-VSCODE-001
   //
-  // Platform: MedOrbits
-  // Node.js: >=22
-  // npm: >=10.8
+  // Project: MedOrbits
+  // Website: https://medorbits.in
+  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
+  //
+  // Runtime:
+  //   Node.js >= 22.0.0
+  //   npm >= 10.8.0
+  //   Python >= 3.10
   //
   // Purpose:
-  // Standardize development tools, code quality,
-  // security, testing and repository maintenance.
-  // ==========================================================
+  //   Recommend useful development extensions for JavaScript,
+  //   TypeScript, Python, frontend, GitHub, containers, databases,
+  //   API development, testing, accessibility and security.
+  //
+  // Governance:
+  //   - Recommendations never force-install extensions.
+  //   - Verify publisher identity before installation.
+  //   - Avoid redundant tools with overlapping responsibilities.
+  //   - Project dependencies and CI remain authoritative.
+  //   - Review extension permissions before installation.
+  //   - Extensions must not replace repository security checks.
+  // ===========================================================================
 
   "recommendations": [
-
-    // --------------------------------------------------------
-    // 1. JAVASCRIPT AND TYPESCRIPT
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 01. JAVASCRIPT AND TYPESCRIPT
+    // -------------------------------------------------------------------------
 
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
@@ -25,128 +39,130 @@
     "christian-kohler.path-intellisense",
     "yoavbls.pretty-ts-errors",
 
-    // --------------------------------------------------------
-    // 2. PYTHON DEVELOPMENT
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 02. PYTHON DEVELOPMENT
+    // -------------------------------------------------------------------------
 
     "ms-python.python",
     "ms-python.vscode-pylance",
-    "ms-python.black-formatter",
     "ms-python.debugpy",
     "charliermarsh.ruff",
 
-    // --------------------------------------------------------
-    // 3. HTML, CSS AND FRONTEND
-    // --------------------------------------------------------
+    // Ruff is the preferred Python linting and formatting tool.
+    // Do not install a second formatter unless the project requires it.
+
+    // -------------------------------------------------------------------------
+    // 03. HTML, CSS AND FRONTEND
+    // -------------------------------------------------------------------------
 
     "ecmel.vscode-html-css",
     "formulahendry.auto-rename-tag",
     "formulahendry.auto-close-tag",
     "bradlc.vscode-tailwindcss",
-    "zignd.html-css-class-completion",
 
-    // --------------------------------------------------------
-    // 4. JSON, YAML AND CONFIGURATION
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 04. CONFIGURATION AND ENVIRONMENT FILES
+    // -------------------------------------------------------------------------
 
     "redhat.vscode-yaml",
     "tamasfe.even-better-toml",
     "mikestead.dotenv",
     "usernamehw.errorlens",
+    "editorconfig.editorconfig",
 
-    // --------------------------------------------------------
-    // 5. GITHUB AND VERSION CONTROL
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 05. GITHUB AND VERSION CONTROL
+    // -------------------------------------------------------------------------
 
     "github.vscode-github-actions",
     "github.vscode-pull-request-github",
     "eamodio.gitlens",
-    "mhutchie.git-graph",
+
+    // -------------------------------------------------------------------------
+    // 06. AI-ASSISTED DEVELOPMENT
+    // -------------------------------------------------------------------------
+
+    // Optional AI assistance. Installation and account access
+    // remain under individual developer control.
+
     "github.copilot",
 
-    // --------------------------------------------------------
-    // 6. DOCKER AND CONTAINER DEVELOPMENT
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 07. DOCKER AND CONTAINER DEVELOPMENT
+    // -------------------------------------------------------------------------
 
-    "ms-azuretools.vscode-docker",
+    "docker.docker",
     "ms-vscode-remote.remote-containers",
 
-    // --------------------------------------------------------
-    // 7. DATABASE DEVELOPMENT
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 08. DATABASE DEVELOPMENT
+    // -------------------------------------------------------------------------
 
     "mtxr.sqltools",
     "mtxr.sqltools-driver-pg",
     "mtxr.sqltools-driver-mysql",
-    "cweijan.vscode-database-client2",
 
-    // --------------------------------------------------------
-    // 8. API DEVELOPMENT AND TESTING
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 09. API DEVELOPMENT AND OPENAPI
+    // -------------------------------------------------------------------------
 
     "humao.rest-client",
-    "rangav.vscode-thunder-client",
+    "42crunch.vscode-openapi",
 
-    // --------------------------------------------------------
-    // 9. TESTING AND QUALITY ASSURANCE
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 10. TESTING AND CODE COVERAGE
+    // -------------------------------------------------------------------------
 
-    "hbenl.vscode-mocha-test-adapter",
-    "orta.vscode-jest",
+    // Vitest is the project's configured JavaScript test runner.
+
+    "vitest.explorer",
     "ryanluker.vscode-coverage-gutters",
 
-    // --------------------------------------------------------
-    // 10. ACCESSIBILITY
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 11. ACCESSIBILITY
+    // -------------------------------------------------------------------------
 
     "deque-systems.vscode-axe-linter",
-    "maxvanderschee.web-accessibility",
 
-    // --------------------------------------------------------
-    // 11. SECURITY AND CODE ANALYSIS
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 12. SECURITY AND STATIC ANALYSIS
+    // -------------------------------------------------------------------------
 
     "snyk-security.snyk-vulnerability-scanner",
     "sonarsource.sonarlint-vscode",
-    "42crunch.vscode-openapi",
 
-    // --------------------------------------------------------
-    // 12. DOCUMENTATION AND SPELL CHECKING
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 13. DOCUMENTATION AND SPELL CHECKING
+    // -------------------------------------------------------------------------
 
     "yzhang.markdown-all-in-one",
     "davidanson.vscode-markdownlint",
     "streetsidesoftware.code-spell-checker",
 
-    // --------------------------------------------------------
-    // 13. SHELL AND AUTOMATION
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 14. SHELL AND AUTOMATION
+    // -------------------------------------------------------------------------
 
     "timonwong.shellcheck",
     "foxundermoon.shell-format",
 
-    // --------------------------------------------------------
-    // 14. LIVE DEVELOPMENT
-    // --------------------------------------------------------
-
-    "ritwickdey.liveserver",
-    "ms-vscode.live-server",
-
-    // --------------------------------------------------------
-    // 15. FILE AND PROJECT UTILITIES
-    // --------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 15. DEVELOPMENT UTILITIES
+    // -------------------------------------------------------------------------
 
     "alefragnani.project-manager",
-    "gruntfuggly.todo-tree",
-    "editorconfig.editorconfig"
+    "gruntfuggly.todo-tree"
   ],
 
+  // ---------------------------------------------------------------------------
+  // EXTENSIONS NOT RECOMMENDED FOR THIS WORKSPACE
+  // ---------------------------------------------------------------------------
+
   "unwantedRecommendations": [
+    // Avoid preview TypeScript language-service builds unless required.
+    "ms-vscode.vscode-typescript-next",
 
-    // --------------------------------------------------------
-    // AVOID REDUNDANT OR UNNECESSARY TOOLS
-    // --------------------------------------------------------
-
-    "ms-vscode.vscode-typescript-next"
+    // Vitest is used instead of Jest for the configured test suite.
+    "orta.vscode-jest"
   ]
 }

@@ -1,25 +1,26 @@
-
 #!/usr/bin/env python3
 “””
 MedOrbits Education Repository Builder
-======================================
+Version: 2.1.0
+Python: 3.10+
+Dependencies: Python standard library only.
 
-Python 3.10+ | Standard library only
-
-Usage from repository root:
+Usage:
     python tools/build_education_repository.py —dry-run
     python tools/build_education_repository.py
     python tools/build_education_repository.py —validate
     python tools/build_education_repository.py —force
+    python tools/build_education_repository.py —root .
+    python tools/build_education_repository.py —site-url https://medorbits.in
 
 Safety:
-    - Writes only inside the repository root.
+    - Writes only inside the selected repository root.
+    - Rejects symlinked output paths and unsafe path traversal.
     - Existing files are skipped unless —force is supplied.
     - Forced replacements are backed up under .local-agent/backups/.
-    - Rejects symlinks in output paths.
-    - Uses atomic file replacement.
-    - Does not install packages, download resources, execute generated code,
-      run SQL, deploy, or mutate Git state.
+    - Writes use temporary files and atomic replacement.
+    - Does not install packages, download resources, execute generated
+      code, run SQL, deploy, or mutate Git state.
 “””
 
 from __future__ import annotations
@@ -28,32 +29,49 @@ import argparse
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import sys
 import tempfile
+
 from datetime import datetime, timezone
 from html import escape
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 
 
-VERSION = “1.1.0”
+# ==============================================================================
+# 01. CONFIGURATION
+# ==============================================================================
+
+VERSION = “2.1.0”
+
 DEFAULT_SITE_URL = “https://medorbits.in”
 
 EDU = Path(“education”)
 BACKUPS = Path(“.local-agent”) / “backups”
 
 MAX_FILE_BYTES = 2_000_000
-MAX_ARTIFACTS = 100
+MAX_URL_LENGTH = 2048
 
+Artifact = tuple[str, str, str]
+
+
+# ==============================================================================
+# 02. GENERAL UTILITIES
+# ==============================================================================
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def stamp() -> str:
+def build_timestamp() -> str:
+    return now_utc().isoformat(timespec=“seconds”)
+
+
+def backup_stamp() -> str:
     return now_utc().strftime(“%Y%m%dT%H%M%SZ”)
 
 
@@ -67,64 +85,156 @@ def dump_json(value: Any) -> str:
 
 
 def digest(value: str) -> str:
-    return hashlib.sha256(value.encode(“utf-8”)).hexdigest()
+    return hashlib.sha256(
+        value.encode(“utf-8”)
+    ).hexdigest()
+
+
+def byte_size(value: str) -> int:
+    return len(value.encode(“utf-8”))
 
 
 def safe_path(value: str) -> Path:
-    “””Validate a repository-relative path.”””
-    if not isinstance(value, str) or not value or “\x00” in value:
-        raise ValueError(f”Invalid output path: {value!r}”)
+    “””Accept only safe repository-relative paths.”””
+    if not isinstance(value, str) or not value:
+        raise ValueError(“Output path must be a non-empty string.”)
 
-    windows_path = PureWindowsPath(value)
+    if “\x00” in value:
+        raise ValueError(“Null bytes are not permitted in paths.”)
+
     path = Path(value)
 
-    if (
-        path.is_absolute()
-        or windows_path.is_absolute()
-        or windows_path.drive
-        or “..” in path.parts
-        or “..” in windows_path.parts
-    ):
-        raise ValueError(f”Unsafe output path: {value}”)
+    if path.is_absolute():
+        raise ValueError(f”Absolute output path is forbidden: {value}”)
 
-    if not path.parts or any(part in {“”, “.”} for part in path.parts):
+    if “..” in path.parts:
+        raise ValueError(f”Path traversal is forbidden: {value}”)
+
+    if not path.parts:
+        raise ValueError(f”Invalid output path: {value}”)
+
+    if any(part in {“”, “.”, “..”} for part in path.parts):
         raise ValueError(f”Invalid output path: {value}”)
 
     return path
 
 
-def ensure_inside_root(root: Path, relative: str) -> Path:
-    “””Check every existing path component and reject symlinks.”””
-    rel = safe_path(relative)
+def validate_site_url(value: str) -> str:
+    “””Validate a public HTTP or HTTPS origin.”””
+    if not value or len(value) > MAX_URL_LENGTH:
+        raise ValueError(“Site URL is empty or too long.”)
+
+    if any(ord(char) < 32 for char in value):
+        raise ValueError(“Site URL contains control characters.”)
+
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f”Invalid site URL: {exc}”) from exc
+
+    if parsed.scheme.lower() not in {“http”, “https”}:
+        raise ValueError(“Site URL must use HTTP or HTTPS.”)
+
+    if not parsed.netloc or not hostname:
+        raise ValueError(“Site URL must contain a hostname.”)
+
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(“Credentials are not permitted in the site URL.”)
+
+    if parsed.query or parsed.fragment:
+        raise ValueError(“Site URL cannot contain a query or fragment.”)
+
+    if parsed.path not in {“”, “/“}:
+        raise ValueError(“Site URL must be an origin without a path.”)
+
+    if any(char.isspace() for char in hostname):
+        raise ValueError(“Invalid whitespace in hostname.”)
+
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError(“Invalid site URL port.”)
+
+    return value.rstrip(“/“)
+
+
+def resolve_root(value: Path) -> Path:
+    root = value.resolve(strict=True)
+
+    if not root.is_dir():
+        raise ValueError(f”Repository root is not a directory: {root}”)
+
+    return root
+
+
+# ==============================================================================
+# 03. PATH SAFETY
+# ==============================================================================
+
+def checked_path(root: Path, relative: Path) -> Path:
+    “””
+    Resolve a repository-relative path while rejecting symlink components.
+
+    This is a defensive check, not a substitute for filesystem isolation
+    against a concurrently malicious process changing directories.
+    “””
+    relative = safe_path(relative.as_posix())
     current = root
 
-    for index, part in enumerate(rel.parts):
+    for part in relative.parts:
         current = current / part
 
-        try:
-            info = current.lstat()
-        except FileNotFoundError:
-            continue
-
         if current.is_symlink():
-            raise ValueError(f”Symlink is not allowed in output path: {relative}”)
+            raise ValueError(
+                f”Symlinked output path is forbidden: {relative}”
+            )
 
-        if index < len(rel.parts) - 1 and not current.is_dir():
-            raise ValueError(f”Parent path is not a directory: {current}”)
-
-        if index == len(rel.parts) - 1 and not (
-            current.is_file() or current.is_dir()
-        ):
-            raise ValueError(f”Unsupported filesystem object: {current}”)
-
-    resolved = current.resolve(strict=False)
-    root_resolved = root.resolve()
-
-    if resolved != root_resolved and root_resolved not in resolved.parents:
-        raise ValueError(f”Output escapes repository root: {relative}”)
+    try:
+        current.resolve(strict=False).relative_to(root)
+    except ValueError as exc:
+        raise ValueError(
+            f”Output path escapes repository root: {relative}”
+        ) from exc
 
     return current
 
+
+def ensure_parent(root: Path, relative: Path) -> Path:
+    target = checked_path(root, relative)
+    parent = target.parent
+
+    missing: list[Path] = []
+    current = parent
+
+    while not current.exists():
+        missing.append(current)
+        current = current.parent
+
+    if current.is_symlink() or not current.is_dir():
+        raise ValueError(f”Unsafe parent directory: {current}”)
+
+    for directory in reversed(missing):
+        directory.mkdir()
+
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError(
+                f”Unsafe directory encountered: {directory}”
+            )
+
+    return checked_path(root, relative)
+
+
+def require_regular_file(path: Path, label: str) -> None:
+    if path.is_symlink():
+        raise ValueError(f”Symlink file is not permitted: {label}”)
+
+    if not path.is_file():
+        raise ValueError(f”Expected a regular file: {label}”)
+
+
+# ==============================================================================
+# 04. EDUCATION PAGES
+# ==============================================================================
 
 PAGES: list[dict[str, Any]] = [
     {
@@ -136,9 +246,7 @@ PAGES: list[dict[str, Any]] = [
             “Explore universities, colleges, courses, admissions, “
             “scholarships, and study pathways with MedOrbits.”
         ),
-        “intro”: (
-            “Clear information for every step of your education journey.”
-        ),
+        “intro”: “Clear information for every step of your education journey.”,
         “sections”: [
             (
                 “Explore academic pathways”,
@@ -170,25 +278,26 @@ PAGES: list[dict[str, Any]] = [
                 “Research before you shortlist”,
                 “Review location, institution type, available programs, “
                 “and official recognition information. Confirm current “
-                “details directly with the institution and relevant regulator.”,
+                “details directly with the institution and regulator.”,
             ),
         ],
     },
     {
-        “file”: “universitiy.html”,
+        “file”: “university.html”,
         “title”: “University Guide”,
         “headline”: “University guide<br>and planning resources”,
         “eyebrow”: “UNIVERSITY GUIDE”,
         “description”: “A university planning guide from MedOrbits.”,
         “intro”: (
-            “Use this guide to organize your research and compare study options.”
+            “Use this guide to organize your research “
+            “and compare study options.”
         ),
         “sections”: [
             (
                 “Verify official information”,
-                “Institution status, program availability, fees, and admission “
-                “rules can change. Check the institution’s official website “
-                “and applicable regulator before making decisions.”,
+                “Institution status, program availability, fees, and “
+                “admission rules can change. Check the institution’s “
+                “official website and applicable regulator.”,
             ),
         ],
     },
@@ -198,11 +307,12 @@ PAGES: list[dict[str, Any]] = [
         “headline”: “Discover colleges<br>and study options”,
         “eyebrow”: “COLLEGE DIRECTORY”,
         “description”: (
-            “Explore college information and compare possible study destinations.”
+            “Explore college information and compare possible “
+            “study destinations.”
         ),
         “intro”: (
-            “Build a shortlist using course fit, location, facilities, fees, “
-            “and verified admission information.”
+            “Build a shortlist using course fit, location, facilities, “
+            “fees, and verified admission information.”
         ),
         “sections”: [
             (
@@ -218,7 +328,8 @@ PAGES: list[dict[str, Any]] = [
         “headline”: “Choose a course<br>with a clear direction”,
         “eyebrow”: “COURSE EXPLORER”,
         “description”: (
-            “Explore academic and professional courses across education pathways.”
+            “Explore academic and professional courses “
+            “across education pathways.”
         ),
         “intro”: (
             “Understand course levels, eligibility, duration, “
@@ -239,7 +350,8 @@ PAGES: list[dict[str, Any]] = [
         “headline”: “Understand the<br>admission process”,
         “eyebrow”: “ADMISSION PLANNING”,
         “description”: (
-            “Plan applications, counselling, documents, and admission milestones.”
+            “Plan applications, counselling, documents, “
+            “and admission milestones.”
         ),
         “intro”: (
             “A practical overview of the steps commonly involved “
@@ -248,9 +360,9 @@ PAGES: list[dict[str, Any]] = [
         “sections”: [
             (
                 “Prepare in advance”,
-                “Track application windows, eligibility criteria, entrance “
-                “requirements, counselling notices, document verification, “
-                “fee payment, and reporting instructions.”,
+                “Track application windows, eligibility criteria, “
+                “entrance requirements, counselling notices, “
+                “document verification, fee payment, and reporting.”,
             ),
         ],
     },
@@ -272,7 +384,7 @@ PAGES: list[dict[str, Any]] = [
                 “Use authoritative sources”,
                 “Eligibility, seat matrix, reservation, fee, counselling “
                 “schedules, and admission rules are notification-specific. “
-                “Rely on the current official bulletin and counselling authority.”,
+                “Rely on the current official bulletin and authority.”,
             ),
             (
                 “No admission guarantees”,
@@ -288,18 +400,19 @@ PAGES: list[dict[str, Any]] = [
         “headline”: “Prepare for entrance<br>examinations”,
         “eyebrow”: “EXAM PLANNING”,
         “description”: (
-            “Review entrance examination planning and preparation resources.”
+            “Review entrance examination planning “
+            “and preparation resources.”
         ),
         “intro”: (
-            “Organize examination dates, eligibility, syllabus, application “
-            “steps, and preparation milestones.”
+            “Organize examination dates, eligibility, syllabus, “
+            “application steps, and preparation milestones.”
         ),
         “sections”: [
             (
                 “Follow the current bulletin”,
                 “Exam dates, syllabus, eligibility, fees, and application “
-                “procedures can change each year. Confirm details from “
-                “the official examination authority.”,
+                “procedures can change each year. Confirm details “
+                “from the official examination authority.”,
             ),
         ],
     },
@@ -313,8 +426,8 @@ PAGES: list[dict[str, Any]] = [
             “and education funding.”
         ),
         “intro”: (
-            “Identify potential funding sources and prepare supporting “
-            “documents early.”
+            “Identify potential funding sources “
+            “and prepare supporting documents early.”
         ),
         “sections”: [
             (
@@ -331,11 +444,12 @@ PAGES: list[dict[str, Any]] = [
         “headline”: “Plan your study<br>abroad journey”,
         “eyebrow”: “GLOBAL EDUCATION”,
         “description”: (
-            “Explore the key considerations for international education planning.”
+            “Explore the key considerations “
+            “for international education planning.”
         ),
         “intro”: (
-            “Compare destinations, institutions, costs, entry requirements, “
-            “and student support.”
+            “Compare destinations, institutions, costs, “
+            “entry requirements, and student support.”
         ),
         “sections”: [
             (
@@ -352,24 +466,28 @@ PAGES: list[dict[str, Any]] = [
         “headline”: “Keep your documents<br>ready and organized”,
         “eyebrow”: “DOCUMENT CHECKLIST”,
         “description”: (
-            “Prepare a checklist of common education and admission documents.”
+            “Prepare a checklist of common education “
+            “and admission documents.”
         ),
         “intro”: (
-            “Document requirements vary by course, institution, category, “
-            “and admission authority.”
+            “Document requirements vary by course, institution, “
+            “category, and admission authority.”
         ),
         “sections”: [
             (
                 “Common document groups”,
                 “Academic records, identity and address proof, entrance “
-                “examination records, photographs, category or domicile “
-                “certificates where applicable, and payment receipts “
-                “may be requested.”,
+                “examination records, photographs, applicable category “
+                “or domicile certificates, and payment receipts.”,
             ),
         ],
     },
 ]
 
+
+# ==============================================================================
+# 05. STARTER DATA
+# ==============================================================================
 
 COURSES = [
     {
@@ -378,12 +496,8 @@ COURSES = [
         “category”: “Medical”,
         “level”: “Undergraduate”,
         “description”: “Bachelor of Medicine and Bachelor of Surgery.”,
-        “eligibility_note”: (
-            “Confirm current eligibility and admission rules from official sources.”
-        ),
-        “duration_note”: (
-            “Confirm the current approved course and internship structure.”
-        ),
+        “eligibility_note”: “Confirm current eligibility and admission rules from official sources.”,
+        “duration_note”: “Confirm the current approved course and internship structure.”,
     },
     {
         “id”: “course-bds”,
@@ -391,13 +505,8 @@ COURSES = [
         “category”: “Dental”,
         “level”: “Undergraduate”,
         “description”: “Bachelor of Dental Surgery.”,
-        “eligibility_note”: (
-            “Confirm current eligibility and entrance requirements “
-            “from official sources.”
-        ),
-        “duration_note”: (
-            “Confirm the current approved academic and internship structure.”
-        ),
+        “eligibility_note”: “Confirm current eligibility and entrance requirements from official sources.”,
+        “duration_note”: “Confirm the current approved academic and internship structure.”,
     },
     {
         “id”: “course-bams”,
@@ -405,12 +514,8 @@ COURSES = [
         “category”: “Ayush”,
         “level”: “Undergraduate”,
         “description”: “Bachelor of Ayurvedic Medicine and Surgery.”,
-        “eligibility_note”: (
-            “Confirm current eligibility and counselling requirements.”
-        ),
-        “duration_note”: (
-            “Refer to the current regulator-approved course structure.”
-        ),
+        “eligibility_note”: “Confirm current eligibility and counselling requirements.”,
+        “duration_note”: “Refer to the current regulator-approved course structure.”,
     },
     {
         “id”: “course-bhms”,
@@ -418,12 +523,8 @@ COURSES = [
         “category”: “Ayush”,
         “level”: “Undergraduate”,
         “description”: “Bachelor of Homeopathic Medicine and Surgery.”,
-        “eligibility_note”: (
-            “Confirm current eligibility and counselling requirements.”
-        ),
-        “duration_note”: (
-            “Refer to the current regulator-approved course structure.”
-        ),
+        “eligibility_note”: “Confirm current eligibility and counselling requirements.”,
+        “duration_note”: “Refer to the current regulator-approved course structure.”,
     },
     {
         “id”: “course-bpt”,
@@ -431,9 +532,7 @@ COURSES = [
         “category”: “Allied Health”,
         “level”: “Undergraduate”,
         “description”: “Bachelor of Physiotherapy.”,
-        “eligibility_note”: (
-            “Requirements vary by institution and applicable rules.”
-        ),
+        “eligibility_note”: “Requirements vary by institution and applicable rules.”,
         “duration_note”: “Check the institution’s current program structure.”,
     },
     {
@@ -442,9 +541,7 @@ COURSES = [
         “category”: “Nursing”,
         “level”: “Undergraduate”,
         “description”: “Bachelor of Science in Nursing.”,
-        “eligibility_note”: (
-            “Check current subject, age, entrance, and institution requirements.”
-        ),
+        “eligibility_note”: “Check current subject, age, entrance, and institution requirements.”,
         “duration_note”: “Check the current approved program structure.”,
     },
 ]
@@ -463,10 +560,10 @@ UNIVERSITIES = [
         “verification_status”: “placeholder”,
         “last_verified”: None,
         “notes”: (
-            “Placeholder only. Replace with verified institution data “
-            “and official source references.”
+            “Placeholder only. Replace with verified institution “
+            “data and official source references.”
         ),
-    }
+    },
 ]
 
 
@@ -529,15 +626,19 @@ FAQS = [
     {
         “question”: “Can admission requirements change?”,
         “answer”: (
-            “Yes. Eligibility, fees, dates, seat availability, and procedures “
-            “may change. Confirm the current official notification.”
+            “Yes. Eligibility, fees, dates, seat availability, and “
+            “procedures may change. Confirm the current official notification.”
         ),
     },
 ]
 
 
+# ==============================================================================
+# 06. CSS
+# ==============================================================================
+
 def css() -> str:
-    return r”””/* MedOrbits Education - premium tinted responsive design */
+    return r’’’/* MedOrbits Education — premium responsive design */
 :root {
   color-scheme: light;
   —ink: #26354a;
@@ -768,7 +869,6 @@ a:hover { color: var(—navy); }
 }
 .empty-state { padding: 1.2rem; color: var(—muted); }
 [hidden] { display: none !important; }
-
 @media(max-width:850px) {
   .card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
@@ -800,11 +900,15 @@ a:hover { color: var(—navy); }
     to { opacity: 1; transform: translateY(0); }
   }
 }
-“””
+‘’’
 
+
+# ==============================================================================
+# 07. JAVASCRIPT
+# ==============================================================================
 
 def javascript() -> str:
-    return r”””/* MedOrbits Education - navigation and catalog search */
+    return r’’’/* MedOrbits Education — navigation and catalog search */
 (() => {
   “use strict”;
 
@@ -835,237 +939,33 @@ def javascript() -> str:
       let visible = 0;
 
       for (const card of cards) {
-        const content = (card.textContent || “”).toLocaleLowerCase();
-        const match = !query || content.includes(query);
+        const match = !query ||
+          (card.textContent || “”)
+            .toLocaleLowerCase()
+            .includes(query);
 
         card.hidden = !match;
-        if (match) visible += 1;
+
+        if (match) {
+          visible += 1;
+        }
       }
 
-      if (empty) empty.hidden = visible !== 0;
+      if (empty) {
+        empty.hidden = visible !== 0;
+      }
     };
 
     input.addEventListener(“input”, update);
     update();
   }
 })();
-“””
+‘’’
 
 
-def render_page(page: dict[str, Any], site_url: str) -> str:
-    nav_items = [
-        (“index.html”, “Overview”),
-        (“universities.html”, “Universities”),
-        (“colleges.html”, “Colleges”),
-        (“courses.html”, “Courses”),
-        (“admissions.html”, “Admissions”),
-        (“medical-admissions.html”, “Medical”),
-        (“scholarships.html”, “Scholarships”),
-    ]
-
-    nav_parts = []
-
-    for href, label in nav_items:
-        current = (
-            ‘ aria-current=“page”’
-            if href == page[“file”]
-            else “”
-        )
-        nav_parts.append(
-            f’<a href=“{escape(href, quote=True)}”{current}>’
-            f”{escape(label)}</a>”
-        )
-
-    nav = “\n”.join(nav_parts)
-
-    sections = “\n”.join(
-        (
-            ‘<article class=“card”>’
-            f”<h3>{escape(title)}</h3>”
-            f”<p>{escape(body)}</p>”
-            “</article>”
-        )
-        for title, body in page[“sections”]
-    )
-
-    cards: list[str] = []
-
-    tones = (
-        “tone-blue”,
-        “tone-sand”,
-        “tone-sage”,
-        “tone-lavender”,
-    )
-
-    for index, item in enumerate(PAGES):
-        if item[“file”] in {page[“file”], “universitiy.html”}:
-            continue
-
-        tone = tones[index % len(tones)]
-        filename = escape(item[“file”], quote=True)
-        title = escape(item[“title”])
-        description = escape(item[“description”])
-
-        cards.append(
-            f’<article class=“card {tone}” data-search-item>’
-            f”<h3>{title}</h3>”
-            f”<p>{description}</p>”
-            f’<a href=“{filename}”>Explore {title} &rarr;</a>’
-            “</article>”
-        )
-
-    canonical = (
-        f’{site_url.rstrip(“/“)}/education/{page[“file”]}’
-    )
-
-    return f”””<!doctype html>
-<html lang=“en”>
-<head>
-  <meta charset=“utf-8”>
-  <meta name=“viewport” content=“width=device-width, initial-scale=1”>
-  <meta name=“description” content=“{escape(page[“description”], quote=True)}”>
-  <meta name=“robots” content=“index, follow”>
-  <title>{escape(page[“title”])} | MedOrbits Education</title>
-  <link rel=“canonical” href=“{escape(canonical, quote=True)}”>
-  <link rel=“stylesheet” href=“assets/css/education.css”>
-  <script src=“assets/js/education.js” defer></script>
-</head>
-<body>
-  <a class=“skip-link” href=“#main-content”>Skip to content</a>
-
-  <header class=“site-header”>
-    <div class=“nav-wrap”>
-      <a class=“brand” href=“index.html”>
-        MEDORBITS
-        <small>EDUCATION</small>
-      </a>
-
-      <button
-        class=“menu-toggle”
-        type=“button”
-        data-menu-toggle
-        aria-expanded=“false”
-        aria-controls=“primary-nav”
-      >Menu</button>
-
-      <nav
-        class=“nav-links”
-        id=“primary-nav”
-        data-primary-nav
-        aria-label=“Primary navigation”
-      >
-        {nav}
-      </nav>
-    </div>
-  </header>
-
-  <main id=“main-content”>
-    <section class=“hero”>
-      <div class=“container”>
-        <span class=“eyebrow”>{escape(page[“eyebrow”])}</span>
-        <h1>{page[“headline”]}</h1>
-        <p>{escape(page[“intro”])}</p>
-
-        <div class=“hero-actions”>
-          <a class=“button” href=“courses.html”>Explore courses</a>
-          <a class=“button secondary” href=“admissions.html”>
-            Admission guidance
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class=“section”>
-      <div class=“container”>
-        <div class=“section-heading”>
-          <h2>Useful information and resources</h2>
-          <p>Start with the topic that matches your next step.</p>
-        </div>
-
-        <div class=“card-grid”>
-          {sections}
-        </div>
-      </div>
-    </section>
-
-    <section class=“section”>
-      <div class=“container”>
-        <div class=“section-heading”>
-          <h2>Explore the education directory</h2>
-          <p>Search the available MedOrbits education sections.</p>
-        </div>
-
-        <div class=“search-panel”>
-          <input
-            type=“search”
-            data-catalog-search
-            aria-label=“Search education resources”
-            placeholder=“Search universities, courses, admissions...”
-          >
-        </div>
-
-        <div class=“card-grid” data-catalog>
-          {“”.join(cards)}
-        </div>
-
-        <p class=“empty-state” data-empty-state hidden>
-          No matching resources found.
-        </p>
-      </div>
-    </section>
-
-    <section class=“section”>
-      <div class=“container”>
-        <div class=“notice”>
-          <strong>Important:</strong>
-          Admission rules, fees, eligibility, recognition, and deadlines
-          may change. Verify current information with the relevant official
-          authority. MedOrbits does not guarantee admission.
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class=“site-footer”>
-    <div class=“container”>
-      <div class=“footer-grid”>
-        <div>
-          <div class=“footer-title”>MedOrbits Education</div>
-          <p>
-            Education information and guidance to help students research
-            academic pathways with greater clarity.
-          </p>
-        </div>
-
-        <div>
-          <div class=“footer-title”>Explore</div>
-          <p>
-            <a href=“universities.html”>Universities</a><br>
-            <a href=“colleges.html”>Colleges</a><br>
-            <a href=“courses.html”>Courses</a>
-          </p>
-        </div>
-
-        <div>
-          <div class=“footer-title”>Plan</div>
-          <p>
-            <a href=“admissions.html”>Admissions</a><br>
-            <a href=“documents.html”>Documents</a><br>
-            <a href=“scholarships.html”>Scholarships</a>
-          </p>
-        </div>
-      </div>
-
-      <div class=“small-print”>
-        &copy; {now_utc().year} MedOrbits.
-        Verify all admission information with official sources.
-      </div>
-    </div>
-  </footer>
-</body>
-</html>
-“””
-
+# ==============================================================================
+# 08. JSON SCHEMAS
+# ==============================================================================
 
 def university_schema() -> dict[str, Any]:
     return {
@@ -1097,7 +997,7 @@ def university_schema() -> dict[str, Any]:
                     “pending”,
                     “placeholder”,
                     “unverified”,
-                ]
+                ],
             },
             “last_verified”: {
                 “type”: [“string”, “null”],
@@ -1134,14 +1034,20 @@ def course_schema() -> dict[str, Any]:
     }
 
 
+# ==============================================================================
+# 09. XML AND README
+# ==============================================================================
+
 def sitemap(site_url: str) -> str:
-    namespace = “http://www.sitemaps.org/schemas/sitemap/0.9”
-    root = ET.Element(“urlset”, xmlns=namespace)
+    root = ET.Element(
+        “urlset”,
+        xmlns=“http://www.sitemaps.org/schemas/sitemap/0.9”,
+    )
 
     for page in PAGES:
         node = ET.SubElement(root, “url”)
         ET.SubElement(node, “loc”).text = (
-            f’{site_url.rstrip(“/“)}/education/{page[“file”]}’
+            f’{site_url}/education/{page[“file”]}’
         )
 
     ET.indent(root, space=“  “)
@@ -1154,7 +1060,7 @@ def sitemap(site_url: str) -> str:
 
 
 def readme(site_url: str) -> str:
-    return f”””# MedOrbits Education
+    return f’’’# MedOrbits Education
 
 Static education pages and starter catalogs generated by
 `tools/build_education_repository.py`.
@@ -1163,25 +1069,29 @@ Static education pages and starter catalogs generated by
 
 - HTML pages for universities, colleges, courses, admissions,
   medical admissions, exams, scholarships, study abroad, and documents.
-- Shared responsive CSS and accessible navigation/search JavaScript.
-- JSON catalogs under `data/` and JSON Schemas under `schemas/`.
-- `sitemap.xml`, `build-manifest.json`, and `build-report.json`.
+- Shared responsive CSS.
+- Accessible navigation and client-side catalog search.
+- JSON catalogs under `data/`.
+- JSON Schemas under `schemas/`.
+- `sitemap.xml`.
+- `build-manifest.json`.
+- `build-report.json`.
 
 ## Configuration
 
-Public site: {site_url.rstrip(“/“)}
-
+Public site: {site_url}
 Education path: `/education/`
 
 ## Data quality
 
-The university catalog includes a placeholder record only. Replace it
-with verified institution data before publication. Store official source
-references in your own data workflow and update `last_verified` accurately.
+The university catalog includes a placeholder record only.
+Replace it with verified institution data before publication.
 
-Admission eligibility, dates, seat availability, fees, recognition, and
-counselling rules can change. Verify current official notifications before
-advising students.
+Store official source references in your data-management workflow
+and update `last_verified` accurately.
+
+Admission eligibility, dates, seat availability, fees, recognition,
+and counselling rules can change. Verify current official notifications.
 
 ## Commands
 
@@ -1196,413 +1106,461 @@ python tools/build_education_repository.py —force
 
 ## Scope
 
-This builder creates static pages and catalogs. It does not implement
-student login, registration, payments, live admission feeds, a live
-university API, or real-time notifications. Those require separately
-designed backend services.
-“””
+This builder creates static pages and catalogs.
+
+It does not implement student login, registration, payments,
+live admission feeds, a live university API, or real-time notifications.
+Those require separately designed backend services.
+‘’’
 
 
-def build(site_url: str) -> list[tuple[str, str, str]]:
-    result: list[tuple[str, str, str]] = []
+# ==============================================================================
+# 10. ARTIFACT GENERATION
+# ==============================================================================
+
+def build_base(site_url: str) -> list[Artifact]:
+    result: list[Artifact] = []
 
     for page in PAGES:
-        result.append(
-            (
-                str(EDU / page[“file”]),
-                render_page(page, site_url),
-                “html”,
-            )
-        )
+        result.append((
+            str(EDU / page[“file”]),
+            render_page(page, site_url),
+            “html”,
+        ))
 
-    config = {
-        “name”: “MedOrbits Education”,
-        “version”: VERSION,
-        “site_url”: site_url.rstrip(“/“),
-        “base_path”: “/education/“,
-        “language”: “en”,
-        “generated_by”: “tools/build_education_repository.py”,
-        “features”: {
-            “static_catalogs”: True,
-            “client_side_search”: True,
-            “live_admission_data”: False,
-            “student_authentication”: False,
-            “payment_processing”: False,
-        },
+    result.extend([
+        (
+            str(EDU / “assets/css/education.css”),
+            css(),
+            “css”,
+        ),
+        (
+            str(EDU / “assets/js/education.js”),
+            javascript(),
+            “javascript”,
+        ),
+        (
+            str(EDU / “data/universities.json”),
+            dump_json(UNIVERSITIES),
+            “json”,
+        ),
+        (
+            str(EDU / “data/courses.json”),
+            dump_json(COURSES),
+            “json”,
+        ),
+        (
+            str(EDU / “data/categories.json”),
+            dump_json(CATEGORIES),
+            “json”,
+        ),
+        (
+            str(EDU / “data/faqs.json”),
+            dump_json(FAQS),
+            “json”,
+        ),
+        (
+            str(EDU / “data/education-config.json”),
+            dump_json({
+                “name”: “MedOrbits Education”,
+                “version”: VERSION,
+                “site_url”: site_url,
+                “base_path”: “/education/“,
+                “language”: “en”,
+                “generated_by”: (
+                    “tools/build_education_repository.py”
+                ),
+                “features”: {
+                    “static_catalogs”: True,
+                    “client_side_search”: True,
+                    “live_admission_data”: False,
+                    “student_authentication”: False,
+                    “payment_processing”: False,
+                },
+            }),
+            “json”,
+        ),
+        (
+            str(EDU / “schemas/universities.schema.json”),
+            dump_json(university_schema()),
+            “json”,
+        ),
+        (
+            str(EDU / “schemas/courses.schema.json”),
+            dump_json(course_schema()),
+            “json”,
+        ),
+        (
+            str(EDU / “README.md”),
+            readme(site_url),
+            “markdown”,
+        ),
+        (
+            str(EDU / “sitemap.xml”),
+            sitemap(site_url),
+            “xml”,
+        ),
+        (
+            “robots.txt”,
+            (
+                “User-agent: *\n”
+                “Allow: /\n”
+                f”Sitemap: {site_url}/education/sitemap.xml\n”
+            ),
+            “text”,
+        ),
+    ])
+
+    return result
+
+
+def build(
+    site_url: str,
+    generated_at: str | None = None,
+) -> list[Artifact]:
+    “””
+    Build the complete artifact list using one shared timestamp.
+
+    The manifest includes all generated files except itself.
+    Its own hash cannot be included without creating a circular digest.
+    “””
+    timestamp = generated_at or build_timestamp()
+
+    result = build_base(site_url)
+
+    report = {
+        “builder”: “MedOrbits Education Repository Builder”,
+        “builder_version”: VERSION,
+        “generated_at”: timestamp,
+        “artifact_count”: len(result) + 2,
+        “status”: “generated”,
+        “notes”: [
+            “Catalog records are starter data and must be verified.”,
+            “The university catalog contains a placeholder record.”,
+            “No live admissions integration is created.”,
+            “No authentication or payment integration is created.”,
+            “The manifest does not include its own hash.”,
+        ],
     }
 
-    result.extend(
-        [
-            (
-                str(EDU / “assets/css/education.css”),
-                css(),
-                “css”,
-            ),
-            (
-                str(EDU / “assets/js/education.js”),
-                javascript(),
-                “javascript”,
-            ),
-            (
-                str(EDU / “data/universities.json”),
-                dump_json(UNIVERSITIES),
-                “json”,
-            ),
-            (
-                str(EDU / “data/courses.json”),
-                dump_json(COURSES),
-                “json”,
-            ),
-            (
-                str(EDU / “data/categories.json”),
-                dump_json(CATEGORIES),
-                “json”,
-            ),
-            (
-                str(EDU / “data/faqs.json”),
-                dump_json(FAQS),
-                “json”,
-            ),
-            (
-                str(EDU / “data/education-config.json”),
-                dump_json(config),
-                “json”,
-            ),
-            (
-                str(EDU / “schemas/universities.schema.json”),
-                dump_json(university_schema()),
-                “json”,
-            ),
-            (
-                str(EDU / “schemas/courses.schema.json”),
-                dump_json(course_schema()),
-                “json”,
-            ),
-            (
-                str(EDU / “README.md”),
-                readme(site_url),
-                “markdown”,
-            ),
-            (
-                str(EDU / “sitemap.xml”),
-                sitemap(site_url),
-                “xml”,
-            ),
-            (
-                “robots.txt”,
-                (
-                    “User-agent: *\n”
-                    “Allow: /\n”
-                    f’Sitemap: {site_url.rstrip(“/“)}/education/sitemap.xml\n’
-                ),
-                “text”,
-            ),
-        ]
-    )
+    report_content = dump_json(report)
+
+    result.append((
+        str(EDU / “build-report.json”),
+        report_content,
+        “json”,
+    ))
 
     manifest = {
         “builder”: “MedOrbits Education Repository Builder”,
         “builder_version”: VERSION,
-        “generated_at”: now_utc().isoformat(),
-        “site_url”: site_url.rstrip(“/“),
+        “generated_at”: timestamp,
+        “site_url”: site_url,
         “files”: [
             {
                 “path”: path,
                 “kind”: kind,
                 “sha256”: digest(content),
-                “bytes”: len(content.encode(“utf-8”)),
+                “bytes”: byte_size(content),
             }
             for path, content, kind in result
         ],
+        “manifest_policy”: (
+            “The manifest intentionally excludes its own hash.”
+        ),
     }
 
-    result.append(
-        (
-            str(EDU / “build-manifest.json”),
-            dump_json(manifest),
-            “json”,
-        )
-    )
-
-    report = {
-        “builder_version”: VERSION,
-        “generated_at”: now_utc().isoformat(),
-        “artifact_count”: len(result) + 1,
-        “status”: “generated”,
-        “notes”: [
-            (
-                “Catalog records are starter data and must be verified “
-                “before publication.”
-            ),
-            (
-                “No live admissions, authentication, payment, “
-                “or notification integration is created.”
-            ),
-        ],
-    }
-
-    result.append(
-        (
-            str(EDU / “build-report.json”),
-            dump_json(report),
-            “json”,
-        )
-    )
-
-    if len(result) > MAX_ARTIFACTS:
-        raise ValueError(
-            f”Artifact count exceeds safety limit: {len(result)}”
-        )
+    result.append((
+        str(EDU / “build-manifest.json”),
+        dump_json(manifest),
+        “json”,
+    ))
 
     return result
 
 
-def validate(
-    root: Path,
-    artifacts: list[tuple[str, str, str]],
+# ==============================================================================
+# 11. VALIDATION
+# ==============================================================================
+
+def reject_duplicate_json_keys(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f”Duplicate JSON key: {key}”)
+        result[key] = value
+
+    return result
+
+
+def reject_json_constant(value: str) -> None:
+    raise ValueError(f”Invalid JSON constant: {value}”)
+
+
+def validate_json(content: str) -> None:
+    json.loads(
+        content,
+        object_pairs_hook=reject_duplicate_json_keys,
+        parse_constant=reject_json_constant,
+    )
+
+
+def validate_content(
+    relative: str,
+    content: str,
+    kind: str,
 ) -> list[str]:
     errors: list[str] = []
 
-    for relative, _expected, kind in artifacts:
+    if byte_size(content) > MAX_FILE_BYTES:
+        errors.append(f”File exceeds size limit: {relative}”)
+
+    if not content.endswith(“\n”):
+        errors.append(f”Missing final newline: {relative}”)
+
+    if “\r” in content:
+        errors.append(f”Unexpected CR line ending: {relative}”)
+
+    if kind == “json”:
         try:
-            path = ensure_inside_root(root, relative)
-        except (OSError, ValueError) as exc:
-            errors.append(f”Unsafe path {relative}: {exc}”)
-            continue
+            validate_json(content)
+        except (json.JSONDecodeError, ValueError) as exc:
+            errors.append(f”Invalid JSON in {relative}: {exc}”)
 
-        if not path.exists():
-            errors.append(f”Missing file: {relative}”)
-            continue
-
-        if path.is_symlink() or not path.is_file():
-            errors.append(f”Not a regular file: {relative}”)
-            continue
-
+    elif kind == “xml”:
         try:
-            info = path.stat()
+            ET.fromstring(content)
+        except ET.ParseError as exc:
+            errors.append(f”Invalid XML in {relative}: {exc}”)
 
-            if info.st_size > MAX_FILE_BYTES:
+    elif kind == “html”:
+        lowered = content.lower()
+
+        required = [
+            (“<!doctype html>”, “doctype”),
+            (‘name=“description”’, “meta description”),
+            (‘name=“robots” content=“index, follow”’, “robots directive”),
+            (“<title>”, “title”),
+            (“<h1”, “H1”),
+            (‘id=“main-content”’, “main content landmark”),
+        ]
+
+        for token, label in required:
+            if token not in lowered:
+                errors.append(f”Missing {label}: {relative}”)
+
+    return errors
+
+
+def read_existing_timestamp(root: Path) -> str:
+    “””
+    Read the previous report timestamp so validation can recreate
+    the same timestamp-dependent manifest and report.
+    “””
+    relative = EDU / “build-report.json”
+    path = checked_path(root, relative)
+
+    if not path.exists():
+        raise ValueError(
+            “Cannot validate: education/build-report.json is missing. “
+            “Run the builder first.”
+        )
+
+    require_regular_file(path, relative.as_posix())
+
+    if path.stat().st_size > MAX_FILE_BYTES:
+        raise ValueError(“Existing build report exceeds the size limit.”)
+
+    content = path.read_text(encoding=“utf-8”)
+    validate_json(content)
+
+    report = json.loads(content)
+    timestamp = report.get(“generated_at”)
+
+    if not isinstance(timestamp, str) or not timestamp:
+        raise ValueError(
+            “Build report has no valid generated_at timestamp.”
+        )
+
+    try:
+        parsed = datetime.fromisoformat(timestamp)
+    except ValueError as exc:
+        raise ValueError(
+            “Build report generated_at is not a valid ISO timestamp.”
+        ) from exc
+
+    if parsed.tzinfo is None:
+        raise ValueError(“Build report timestamp must include a timezone.”)
+
+    return timestamp
+
+
+def validate(
+    root: Path,
+    artifacts: list[Artifact],
+) -> list[str]:
+    errors: list[str] = []
+
+    for relative, expected, kind in artifacts:
+        try:
+            rel = safe_path(relative)
+            target = checked_path(root, rel)
+
+            if not target.exists():
+                errors.append(f”Missing generated file: {relative}”)
+                continue
+
+            require_regular_file(target, relative)
+
+            if target.stat().st_size > MAX_FILE_BYTES:
                 errors.append(
                     f”File exceeds {MAX_FILE_BYTES} bytes: {relative}”
                 )
                 continue
 
-            content = path.read_text(encoding=“utf-8”)
+            actual = target.read_text(encoding=“utf-8”)
 
-        except (OSError, UnicodeError) as exc:
-            errors.append(f”Cannot read {relative}: {exc}”)
-            continue
+            errors.extend(
+                validate_content(relative, actual, kind)
+            )
 
-        if kind == “json”:
-            try:
-                json.loads(content)
-            except (json.JSONDecodeError, ValueError) as exc:
-                errors.append(f”Invalid JSON in {relative}: {exc}”)
+            if actual != expected:
+                errors.append(
+                    f”Generated content mismatch: {relative}”
+                )
 
-        elif kind == “xml”:
-            try:
-                ET.fromstring(content)
-            except ET.ParseError as exc:
-                errors.append(f”Invalid XML in {relative}: {exc}”)
-
-        elif kind == “html”:
-            lowered = content.lower()
-
-            required_items = [
-                (“<!doctype html>”, “doctype”),
-                (‘name=“description”’, “meta description”),
-                (‘name=“robots” content=“index, follow”’, “robots directive”),
-                (“<title>”, “title”),
-                (“<h1”, “H1”),
-            ]
-
-            for required, label in required_items:
-                if required not in lowered:
-                    errors.append(f”Missing {label}: {relative}”)
+        except (OSError, UnicodeError, ValueError) as exc:
+            errors.append(f”Cannot validate {relative}: {exc}”)
 
     return errors
 
 
-def write_all(fd: int, data: bytes) -> None:
-    “””Write all bytes, handling partial writes.”””
-    view = memoryview(data)
-
-    while view:
-        written = os.write(fd, view)
-
-        if written <= 0:
-            raise OSError(“File write returned no progress”)
-
-        view = view[written:]
-
+# ==============================================================================
+# 12. ATOMIC WRITES AND BACKUPS
+# ==============================================================================
 
 def atomic_write(target: Path, content: str) -> None:
-    “””Write content to a temporary file and atomically replace target.”””
-    target.parent.mkdir(parents=True, exist_ok=True)
-
-    if target.parent.is_symlink():
-        raise ValueError(f”Symlink parent directory rejected: {target.parent}”)
-
-    existing_mode = None
+    “””Write safely to a temporary file and atomically replace the target.”””
+    fd = -1
+    temporary: Path | None = None
 
     try:
-        info = target.lstat()
+        fd, temp_name = tempfile.mkstemp(
+            prefix=f”.{target.name}.”,
+            suffix=“.tmp”,
+            dir=str(target.parent),
+        )
 
-        if target.is_symlink() or not target.is_file():
-            raise ValueError(f”Refusing to replace non-regular file: {target}”)
+        temporary = Path(temp_name)
 
-        existing_mode = info.st_mode & 0o777
-
-    except FileNotFoundError:
-        pass
-
-    fd, temp_name = tempfile.mkstemp(
-        prefix=f”.{target.name}.”,
-        suffix=“.tmp”,
-        dir=str(target.parent),
-    )
-
-    temp_path = Path(temp_name)
-
-    try:
-        data = content.encode(“utf-8”)
-
-        with os.fdopen(fd, “wb”) as handle:
-            handle.write(data)
+        with os.fdopen(
+            fd,
+            “w”,
+            encoding=“utf-8”,
+            newline=“\n”,
+        ) as handle:
+            fd = -1
+            handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
 
-        if existing_mode is not None:
-            os.chmod(temp_path, existing_mode)
+        if temporary.is_symlink():
+            raise ValueError(“Temporary file unexpectedly became a symlink.”)
 
-        # Recheck the destination immediately before replacement.
-        try:
-            latest = target.lstat()
-
-            if target.is_symlink() or not target.is_file():
-                raise ValueError(
-                    f”Destination changed to an unsafe object: {target}”
-                )
-
-            if existing_mode is not None and (
-                latest.st_mode & 0o777
-            ) != existing_mode:
-                raise ValueError(
-                    f”Destination permissions changed during write: {target}”
-                )
-
-        except FileNotFoundError:
-            if existing_mode is not None:
-                raise ValueError(
-                    f”Destination disappeared during write: {target}”
-                )
-
-        os.replace(temp_path, target)
-
-        try:
-            directory_fd = os.open(
-                target.parent,
-                getattr(os, “O_DIRECTORY”, 0) | os.O_RDONLY,
-            )
-            try:
-                os.fsync(directory_fd)
-            finally:
-                os.close(directory_fd)
-        except (OSError, AttributeError):
-            pass
+        os.replace(temporary, target)
+        temporary = None
 
     finally:
-        try:
-            temp_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if fd >= 0:
+            os.close(fd)
+
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
-def create_backup(
+def backup_file(
     root: Path,
     source: Path,
     relative: Path,
     backup_root: Path,
 ) -> Path:
-    “””Create a timestamped backup without overwriting an earlier backup.”””
-    backup = backup_root / relative
-    backup = ensure_inside_root(root, str(backup.relative_to(root)))
+    backup_relative = backup_root / relative
+    destination = ensure_parent(root, backup_relative)
 
-    if backup.exists() or backup.is_symlink():
-        raise FileExistsError(f”Backup already exists: {backup}”)
+    require_regular_file(source, relative.as_posix())
 
-    backup.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        raise FileExistsError(
+            f”Backup already exists: {destination}”
+        )
 
-    if backup.parent.is_symlink():
-        raise ValueError(f”Backup directory is a symlink: {backup.parent}”)
+    shutil.copy2(source, destination)
 
-    source_info = source.lstat()
-
-    if source.is_symlink() or not source.is_file():
-        raise ValueError(f”Refusing to back up non-regular file: {source}”)
-
-    shutil.copy2(source, backup)
-
-    backup_info = backup.lstat()
-
-    if not backup.is_file() or backup.is_symlink():
-        raise OSError(f”Backup verification failed: {backup}”)
-
-    if backup_info.st_size != source_info.st_size:
-        raise OSError(f”Backup size verification failed: {backup}”)
-
-    return backup
+    return destination
 
 
 def write_files(
     root: Path,
-    artifacts: list[tuple[str, str, str]],
+    artifacts: list[Artifact],
     force: bool,
     dry_run: bool,
 ) -> tuple[int, int]:
     created = 0
     skipped = 0
 
-    backup_root = root / BACKUPS / stamp()
+    backup_root = (
+        BACKUPS
+        / f”{backup_stamp()}-{secrets.token_hex(4)}”
+    )
 
     for relative, content, _kind in artifacts:
-        target = ensure_inside_root(root, relative)
+        rel = safe_path(relative)
+        target = checked_path(root, rel)
 
-        exists = target.exists() or target.is_symlink()
+        if target.exists():
+            require_regular_file(target, relative)
 
-        if exists and target.is_symlink():
-            raise ValueError(f”Refusing to write through symlink: {relative}”)
+            if not force:
+                print(
+                    f”SKIP   {relative} “
+                    “(exists; use —force to replace)”
+                )
+                skipped += 1
+                continue
 
-        if exists and not target.is_file():
-            raise ValueError(f”Target is not a regular file: {relative}”)
-
-        if exists and not force:
-            print(f”SKIP   {relative} (exists; use —force to replace)”)
-            skipped += 1
-            continue
-
-        if exists and force:
-            backup_relative = target.relative_to(root)
-            backup_display = backup_root / backup_relative
+            backup_relative = backup_root / rel
 
             print(
                 f”BACKUP {relative} -> “
-                f”{backup_display.relative_to(root)}”
+                f”{backup_relative.as_posix()}”
             )
 
             if not dry_run:
-                create_backup(
+                saved = backup_file(
                     root,
                     target,
-                    backup_relative,
+                    rel,
                     backup_root,
+                )
+                print(
+                    f”       Backup created: “
+                    f”{saved.relative_to(root).as_posix()}”
                 )
 
         print(f”WRITE  {relative}”)
 
         if not dry_run:
-            # Recheck path components before creating directories or writing.
-            target = ensure_inside_root(root, relative)
+            target = ensure_parent(root, rel)
+
+            if target.exists():
+                require_regular_file(target, relative)
+
             atomic_write(target, content)
 
         created += 1
@@ -1610,9 +1568,15 @@ def write_files(
     return created, skipped
 
 
+# ==============================================================================
+# 13. COMMAND-LINE ARGUMENTS
+# ==============================================================================
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=“Build the MedOrbits static education section.”
+        description=(
+            “Build the MedOrbits static education section.”
+        )
     )
 
     parser.add_argument(
@@ -1620,27 +1584,27 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         type=Path,
         default=None,
         help=(
-            “Repository root; defaults to the parent of this script’s “
-            “tools directory.”
+            “Repository root. Defaults to the parent of this “
+            “script’s tools directory.”
         ),
     )
 
     parser.add_argument(
         “—site-url”,
         default=DEFAULT_SITE_URL,
-        help=f”Canonical public URL (default: {DEFAULT_SITE_URL}).”,
+        help=f”Canonical public site origin (default: {DEFAULT_SITE_URL}).”,
     )
 
     parser.add_argument(
         “—dry-run”,
         action=“store_true”,
-        help=“Print planned file operations without writing.”,
+        help=“Print planned operations without writing files.”,
     )
 
     parser.add_argument(
         “—validate”,
         action=“store_true”,
-        help=“Validate generated files without writing.”,
+        help=“Validate existing files without writing.”,
     )
 
     parser.add_argument(
@@ -1649,76 +1613,73 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help=“Back up and replace existing generated files.”,
     )
 
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”%(prog)s {VERSION}”,
+    )
+
     args = parser.parse_args(argv)
 
-    if args.dry_run and args.validate:
-        parser.error(“—dry-run and —validate cannot be used together”)
+    if args.validate and (args.force or args.dry_run):
+        parser.error(“—validate cannot be combined with —force or —dry-run”)
 
-    if args.force and args.validate:
-        parser.error(“—force cannot be used with —validate”)
+    if args.force and args.dry_run:
+        parser.error(“—force cannot be combined with —dry-run”)
 
     return args
 
+
+# ==============================================================================
+# 14. MAIN
+# ==============================================================================
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(
         argv if argv is not None else sys.argv[1:]
     )
 
-    parsed = urlparse(args.site_url)
-
-    if (
-        parsed.scheme not in {“http”, “https”}
-        or not parsed.netloc
-        or parsed.username
-        or parsed.password
-    ):
-        print(
-            “ERROR: —site-url must be an absolute HTTP or HTTPS URL “
-            “without embedded credentials.”,
-            file=sys.stderr,
-        )
-        return 2
-
     try:
-        if args.root:
-            root = args.root.expanduser().resolve(strict=True)
+        site_url = validate_site_url(args.site_url)
+
+        if args.root is not None:
+            root = resolve_root(args.root)
         else:
-            root = Path(__file__).resolve().parent.parent
-
-        if not root.is_dir():
-            print(
-                f”ERROR: Repository root is not a directory: {root}”,
-                file=sys.stderr,
+            root = resolve_root(
+                Path(__file__).resolve().parent.parent
             )
-            return 2
-
-        artifacts = build(args.site_url)
 
         if args.validate:
+            timestamp = read_existing_timestamp(root)
+            artifacts = build(site_url, generated_at=timestamp)
+
             errors = validate(root, artifacts)
 
             if errors:
-                print(“VALIDATION FAILED”)
+                print(“\nVALIDATION FAILED”)
 
                 for error in errors:
-                    print(f” - {error}”)
+                    print(f”  - {error}”)
 
+                print(f”\nTotal errors: {len(errors)}”)
                 return 1
 
             print(
-                f”VALIDATION PASSED: {len(artifacts)} generated files checked.”
+                f”VALIDATION PASSED: “
+                f”{len(artifacts)} generated files checked.”
             )
             return 0
 
-        print(f”MedOrbits Education Builder v{VERSION}”)
-        print(f”Repository root: {root}”)
+        artifacts = build(site_url)
 
-        mode = “DRY RUN” if args.dry_run else “WRITE”
-        if args.force:
-            mode += “ WITH BACKUPS”
-
-        print(f”Mode: {mode}”)
+        print(“=“ * 68)
+        print(f”MEDORBITS EDUCATION BUILDER v{VERSION}”)
+        print(“=“ * 68)
+        print(f”Repository root : {root}”)
+        print(f”Public site     : {site_url}”)
+        print(f”Artifacts       : {len(artifacts)}”)
+        print(f”Mode            : {‘DRY RUN’ if args.dry_run else ‘WRITE’}”)
+        print()
 
         created, skipped = write_files(
             root=root,
@@ -1727,22 +1688,25 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
         )
 
-        print(
-            f”\nPlanned/written: {created} | “
-            f”Skipped: {skipped} | “
-            f”Total: {len(artifacts)}”
-        )
+        print()
+        print(“=“ * 68)
+        print(f”Planned/written : {created}”)
+        print(f”Skipped         : {skipped}”)
+        print(f”Total           : {len(artifacts)}”)
+        print(“=“ * 68)
 
         if args.dry_run:
-            print(“Dry run complete; no files changed.”)
+            print(“Dry run complete. No files were intentionally changed.”)
         else:
+            print(“Build complete.”)
             print(
-                “Build complete. Run with —validate to check generated files.”
+                “Run —validate to check generated files “
+                “against the build manifest and expected content.”
             )
 
         return 0
 
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         print(f”ERROR: {exc}”, file=sys.stderr)
         return 2
 

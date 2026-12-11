@@ -1,11 +1,12 @@
-
 #!/usr/bin/env python3
 “””
 MedOrbits GitHub Configuration Setup
-=====================================
+====================================
 
 File: tools/setup_github_files.py
-Version: 2.1.0
+Version: 2.2.0
+Python: >= 3.10
+Dependencies: Python standard library only
 
 Creates or prepares:
     .github/SECURITY.md
@@ -16,9 +17,10 @@ Safety:
     - Existing files are preserved by default.
     - —force backs up existing files before replacement.
     - —backup backs up existing files without replacing them.
+    - —force —backup backs up and replaces existing files.
     - Symlinked targets and parent directories are rejected.
-    - Writes use temporary files and atomic operations.
-    - No files are deleted intentionally.
+    - Writes use temporary files and atomic publication.
+    - No files are intentionally deleted.
     - No dependencies are installed by this setup script.
     - No GitHub changes are pushed.
     - Generated configuration must be reviewed before use.
@@ -41,17 +43,17 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import os
-from pathlib import Path, PurePosixPath
 import secrets
 import stat
 import sys
 import tempfile
-from typing import Any
+
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 
 
-VERSION = “2.1.0”
+VERSION = “2.2.0”
 
 SCRIPT_PATH = Path(__file__).absolute()
 DEFAULT_ROOT = SCRIPT_PATH.parent.parent
@@ -210,6 +212,20 @@ jobs:
               “.cache”,
               “coverage”,
               “.repair-backups”,
+              “repository-reports”,
+          }
+
+          EXTENSIONS = {
+              “.json”,
+              “.yaml”,
+              “.yml”,
+              “.toml”,
+              “.py”,
+              “.js”,
+              “.mjs”,
+              “.cjs”,
+              “.sh”,
+              “.bash”,
           }
 
           root = Path(“.”).resolve()
@@ -250,11 +266,7 @@ jobs:
                       if path.is_symlink() or not path.is_file():
                           continue
 
-                      if path.suffix.lower() not in {
-                          “.json”, “.yaml”, “.yml”, “.toml”,
-                          “.py”, “.js”, “.mjs”, “.cjs”,
-                          “.sh”, “.bash”,
-                      }:
+                      if path.suffix.lower() not in EXTENSIONS:
                           continue
 
                       files.append(path)
@@ -326,7 +338,10 @@ jobs:
           def relative(path):
               return path.relative_to(root).as_posix()
 
-          def check_size(path):
+          def check_file(path):
+              if path.is_symlink():
+                  raise ValueError(“symbolic links are not accepted”)
+
               info = path.stat()
 
               if not path.is_file():
@@ -355,9 +370,12 @@ jobs:
               )
 
           def validate_json(path):
-              check_size(path)
+              check_file(path)
 
-              with path.open(“r”, encoding=“utf-8-sig”) as handle:
+              with path.open(
+                  “r”,
+                  encoding=“utf-8-sig”,
+              ) as handle:
                   json.load(
                       handle,
                       object_pairs_hook=reject_duplicate_json_keys,
@@ -365,9 +383,12 @@ jobs:
                   )
 
           def validate_yaml(path):
-              check_size(path)
+              check_file(path)
 
-              with path.open(“r”, encoding=“utf-8-sig”) as handle:
+              with path.open(
+                  “r”,
+                  encoding=“utf-8-sig”,
+              ) as handle:
                   for _ in yaml.load_all(
                       handle,
                       Loader=UniqueKeyLoader,
@@ -375,19 +396,19 @@ jobs:
                       pass
 
           def validate_toml(path):
-              check_size(path)
+              check_file(path)
 
               with path.open(“rb”) as handle:
                   tomllib.load(handle)
 
           def validate_python(path):
-              check_size(path)
+              check_file(path)
 
-              source = path.read_text(encoding=“utf-8”)
+              source = path.read_text(encoding=“utf-8-sig”)
               ast.parse(source, filename=relative(path))
 
           def validate_command(command, path):
-              check_size(path)
+              check_file(path)
 
               result = subprocess.run(
                   [*command, str(path)],
@@ -398,9 +419,13 @@ jobs:
               )
 
               if result.returncode != 0:
-                  detail = result.stderr.strip() or result.stdout.strip()
+                  detail = (
+                      result.stderr.strip()
+                      or result.stdout.strip()
+                  )
                   raise ValueError(
-                      detail or f”validator exited with {result.returncode}”
+                      detail
+                      or f”validator exited with {result.returncode}”
                   )
 
           for path in files:
@@ -453,6 +478,7 @@ jobs:
 
           if errors:
               print(“\nValidation failures:”)
+
               for error in errors:
                   print(f”ERROR: {error}”)
 
@@ -518,8 +544,8 @@ def parse_args() -> argparse.Namespace:
 
     args = parser.parse_args()
 
-    if args.check and (args.force or args.backup):
-        parser.error(“—check cannot be combined with —force or —backup”)
+    if args.check and (args.force or args.backup or args.dry_run):
+        parser.error(“—check cannot be combined with —force, —backup or —dry-run”)
 
     return args
 
@@ -573,11 +599,7 @@ def is_repository_root(root: Path) -> bool:
         if entry == github_dir and not stat.S_ISDIR(info.st_mode):
             return False
 
-        if entry == git_entry:
-            return True
-
-        if entry == github_dir:
-            return True
+        return True
 
     return False
 
@@ -586,6 +608,14 @@ def validate_relative_path(relative: str) -> Path:
     “””Accept only safe repository-relative POSIX paths.”””
     if not isinstance(relative, str) or not relative:
         raise ValueError(“Target path must be a non-empty string.”)
+
+    if “\x00” in relative:
+        raise ValueError(“NUL byte is not allowed in target path.”)
+
+    if “\\” in relative:
+        raise ValueError(
+            f”Backslash is not allowed in target path: {relative}”
+        )
 
     pure = PurePosixPath(relative)
 
@@ -598,14 +628,6 @@ def validate_relative_path(relative: str) -> Path:
         part in {“”, “.”, “..”} for part in pure.parts
     ):
         raise ValueError(f”Unsafe target path: {relative}”)
-
-    if “\\” in relative:
-        raise ValueError(
-            f”Backslash is not allowed in target path: {relative}”
-        )
-
-    if “\x00” in relative:
-        raise ValueError(“NUL byte is not allowed in target path.”)
 
     return Path(*pure.parts)
 
@@ -663,7 +685,7 @@ def validate_target(root: Path, relative: str) -> Path:
     except FileNotFoundError:
         return target
 
-    if not stat.S_ISREG(info.st_mode):
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
         raise ValueError(
             f”Target is not a regular file: {relative}”
         )
@@ -707,11 +729,7 @@ def secure_mkdirs(root: Path, directory: Path) -> None:
 
 def open_regular_file_no_follow(path: Path):
     “””Open a regular file without following a final-component symlink.”””
-    flags = os.O_RDONLY
-
-    if hasattr(os, “O_NOFOLLOW”):
-        flags |= os.O_NOFOLLOW
-
+    flags = os.O_RDONLY | getattr(os, “O_NOFOLLOW”, 0)
     descriptor = os.open(path, flags)
 
     try:
@@ -741,7 +759,6 @@ def backup_file(source: Path, root: Path) -> Path:
         “%Y%m%dT%H%M%S%fZ”
     )
 
-    # Add a random component to avoid timestamp collisions.
     backup_root = (
         root
         / “.repair-backups”
@@ -755,9 +772,7 @@ def backup_file(source: Path, root: Path) -> Path:
 
     with open_regular_file_no_follow(source) as src:
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-
-        if hasattr(os, “O_NOFOLLOW”):
-            flags |= os.O_NOFOLLOW
+        flags |= getattr(os, “O_NOFOLLOW”, 0)
 
         descriptor = os.open(destination, flags, 0o600)
 
@@ -798,6 +813,7 @@ def atomic_write(
     target: Path,
     content: str,
     overwrite: bool,
+    expected_identity: tuple[int, int] | None = None,
 ) -> None:
     “””
     Write a same-directory temporary file and publish atomically.
@@ -805,7 +821,8 @@ def atomic_write(
     New files use exclusive hard-link publication so an existing target
     cannot be overwritten by a race.
 
-    Existing files use os.replace only after their path has been checked.
+    Existing files are replaced only if their identity has not changed
+    since the original inspection.
     “””
     inspect_components(root, target)
     secure_mkdirs(root, target.parent)
@@ -839,10 +856,18 @@ def atomic_write(
                     f”Refusing to replace unsafe target: {target}”
                 )
 
+            if expected_identity is not None:
+                actual_identity = (info.st_dev, info.st_ino)
+
+                if actual_identity != expected_identity:
+                    raise ValueError(
+                        f”Target changed during setup; replacement cancelled: {target}”
+                    )
+
             os.replace(temporary, target)
 
         else:
-            # link() fails if the destination already exists.
+            # Hard-link publication is exclusive: it fails if target exists.
             os.link(temporary, target)
             temporary.unlink()
 
@@ -870,12 +895,13 @@ def write_file(
         target = validate_target(root, relative)
 
         try:
-            target.lstat()
+            original_stat = target.lstat()
             exists = True
         except FileNotFoundError:
+            original_stat = None
             exists = False
 
-        if exists and not force:
+        if exists and original_stat is not None:
             if backup_only:
                 if dry_run:
                     print(f”DRY-RUN: Would back up {relative}”)
@@ -890,9 +916,10 @@ def write_file(
                 )
                 return
 
-            preserved.append(relative)
-            print(f”PRESERVED: {relative}”)
-            return
+            if not force:
+                preserved.append(relative)
+                print(f”PRESERVED: {relative}”)
+                return
 
         if dry_run:
             action = “update” if exists else “create”
@@ -900,6 +927,8 @@ def write_file(
             return
 
         if exists:
+            assert original_stat is not None
+
             backup = backup_file(target, root)
 
             print(
@@ -907,7 +936,6 @@ def write_file(
                 f”{backup.relative_to(root).as_posix()}”
             )
 
-            # Recheck after backup before replacing the target.
             target = validate_target(root, relative)
 
             atomic_write(
@@ -915,6 +943,10 @@ def write_file(
                 target=target,
                 content=content,
                 overwrite=True,
+                expected_identity=(
+                    original_stat.st_dev,
+                    original_stat.st_ino,
+                ),
             )
 
             updated.append(relative)

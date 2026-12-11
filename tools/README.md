@@ -1,4 +1,3 @@
-
 # MedOrbits Repository Reports
 
 **Directory:** `tools/repository-reports/`

@@ -1,48 +1,54 @@
 #!/usr/bin/env python3
-"""
+“””
 ===============================================================================
 MedOrbits Repository Completer
 File: tools/repository_completer.py
-Version: 2.0.0
+Version: 3.0.0
 Python: 3.10+
 
 PURPOSE
-    Audit repository completeness and apply a limited set of safe repairs.
+    Audit repository completeness and apply a limited set of deterministic,
+    safe repairs without inventing application business logic.
 
 FEATURES
-    - Inventory of repository text files.
-    - Detection of empty and suspiciously small files.
-    - Detection of TODOs, placeholders and merge conflict markers.
+    - Repository text-file inventory.
+    - Empty and suspiciously small file detection.
+    - TODO, placeholder and merge-conflict detection.
     - Python, JSON, TOML and optional YAML validation.
     - JavaScript syntax validation when Node.js is available.
     - Shell syntax validation when Bash is available.
-    - XML validation and HTML structural parsing.
+    - Hardened XML parsing using defusedxml.
+    - HTML parser-level structural validation.
     - Internal HTML reference checking.
-    - Safe creation of root-level README.md, .gitignore and .editorconfig.
+    - Safe root README.md, .gitignore and .editorconfig creation.
     - Backups before modifying existing support files.
     - Atomic file replacement.
     - JSON audit report.
-    - Audit-only, apply and strict modes.
+    - Audit-only, apply, dry-run and strict modes.
 
 SAFETY
     - Does not invent application business logic.
     - Does not execute application scripts.
     - Does not install dependencies.
-    - Does not modify package.json or lockfiles.
-    - Does not follow symbolic links during repository scanning.
+    - Does not modify package manifests or lockfiles.
+    - Does not follow symbolic links during scanning.
     - Does not overwrite existing non-empty support files.
     - Does not write reports outside the repository.
     - Does not compile Python files to bytecode.
+    - Uses defusedxml to reject dangerous XML constructs.
+
+DEPENDENCY
+    defusedxml>=0.7.1,<1.0
 
 USAGE
     python tools/repository_completer.py
     python tools/repository_completer.py —root .
+    python tools/repository_completer.py —dry-run
     python tools/repository_completer.py —apply
     python tools/repository_completer.py —strict
     python tools/repository_completer.py —validate-python
-    python tools/repository_completer.py —dry-run
 ===============================================================================
-"""
+“””
 
 from __future__ import annotations
 
@@ -62,129 +68,83 @@ import sys
 import tempfile
 from typing import Any
 from urllib.parse import unquote, urlsplit
-import xml.etree.ElementTree as ET
 
-VERSION = "2.0.0"
+from defusedxml import ElementTree as SafeET
+from defusedxml.common import DefusedXmlException
 
+
+VERSION = “3.0.0”
 MAX_FILE_BYTES = 5 * 1024 * 1024
+MAX_REPORT_BYTES = 10 * 1024 * 1024
+SUBPROCESS_TIMEOUT = 30
 
 IGNORED_DIRS = {
-    ".git",
-    ".hg",
-    ".svn",
-    ".venv",
-    "venv",
-    "env",
-    "node_modules",
-    "__pycache__",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".tox",
-    "dist",
-    "build",
-    "coverage",
-    ".next",
-    ".nuxt",
-    "target",
-    "vendor",
-    ".idea",
-    ".vscode",
-    "site-packages",
-    ".repository-completer-backups",
-    "repository-reports",
+    “.git”,
+    “.hg”,
+    “.svn”,
+    “.venv”,
+    “venv”,
+    “env”,
+    “node_modules”,
+    “__pycache__”,
+    “.pytest_cache”,
+    “.mypy_cache”,
+    “.ruff_cache”,
+    “.tox”,
+    “dist”,
+    “build”,
+    “coverage”,
+    “.next”,
+    “.nuxt”,
+    “target”,
+    “vendor”,
+    “.idea”,
+    “.vscode”,
+    “site-packages”,
+    “.repository-completer-backups”,
+    “repository-reports”,
 }
 
 IGNORED_SUFFIXES = {
-    ".pyc",
-    ".pyo",
-    ".so",
-    ".dll",
-    ".dylib",
-    ".exe",
-    ".class",
-    ".jar",
-    ".zip",
-    ".gz",
-    ".tar",
-    ".rar",
-    ".7z",
-    ".pdf",
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".gif",
-    ".webp",
-    ".ico",
-    ".woff",
-    ".woff2",
-    ".ttf",
-    ".otf",
-    ".mp3",
-    ".mp4",
-    ".mov",
-    ".sqlite",
-    ".db",
+    “.pyc”, “.pyo”, “.so”, “.dll”, “.dylib”, “.exe”,
+    “.class”, “.jar”, “.zip”, “.gz”, “.tar”, “.rar”,
+    “.7z”, “.pdf”, “.png”, “.jpg”, “.jpeg”, “.gif”,
+    “.webp”, “.ico”, “.woff”, “.woff2”, “.ttf”, “.otf”,
+    “.mp3”, “.mp4”, “.mov”, “.sqlite”, “.db”,
 }
 
 TEXT_SUFFIXES = {
-    ".py",
-    ".pyi",
-    ".js",
-    ".mjs",
-    ".cjs",
-    ".jsx",
-    ".ts",
-    ".tsx",
-    ".html",
-    ".htm",
-    ".css",
-    ".scss",
-    ".sass",
-    ".less",
-    ".json",
-    ".toml",
-    ".yaml",
-    ".yml",
-    ".xml",
-    ".svg",
-    ".md",
-    ".rst",
-    ".txt",
-    ".sh",
-    ".bash",
-    ".ps1",
-    ".bat",
-    ".cmd",
-    ".sql",
-    ".ini",
-    ".cfg",
-    ".conf",
-    ".sample",
-    ".properties",
-    ".graphql",
-    ".proto",
+    “.py”, “.pyi”, “.js”, “.mjs”, “.cjs”, “.jsx”,
+    “.ts”, “.tsx”, “.html”, “.htm”, “.css”, “.scss”,
+    “.sass”, “.less”, “.json”, “.toml”, “.yaml”, “.yml”,
+    “.xml”, “.svg”, “.md”, “.rst”, “.txt”, “.sh”,
+    “.bash”, “.ps1”, “.bat”, “.cmd”, “.sql”, “.ini”,
+    “.cfg”, “.conf”, “.sample”, “.properties”,
+    “.graphql”, “.proto”,
 }
 
 SPECIAL_TEXT_FILES = {
-    "license",
-    "licence",
-    "makefile",
-    "dockerfile",
-    "procfile",
-    "justfile",
-    "gemfile",
-    "rakefile",
-    ".gitignore",
-    ".gitattributes",
-    ".editorconfig",
-    ".dockerignore",
-    ".npmrc",
-    ".nvmrc",
+    “license”,
+    “licence”,
+    “makefile”,
+    “dockerfile”,
+    “procfile”,
+    “justfile”,
+    “gemfile”,
+    “rakefile”,
+    “.gitignore”,
+    “.gitattributes”,
+    “.editorconfig”,
+    “.dockerignore”,
+    “.npmrc”,
+    “.nvmrc”,
+    “.prettierrc”,
+    “.eslintrc”,
+    “.browserslistrc”,
 }
 
 SAFE_DEFAULTS = {
-    ".gitignore": """# Python
+    “.gitignore”: “””# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -222,8 +182,8 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
-""",
-    ".editorconfig": """root = true
+“””,
+    “.editorconfig”: “””root = true
 
 [*]
 charset = utf-8
@@ -241,10 +201,10 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
-""",
+“””,
 }
 
-DEFAULT_README = """# MedOrbits
+DEFAULT_README = “””# MedOrbits
 
 MedOrbits is an education, medical admissions, career guidance,
 recruitment and consultancy platform.
@@ -255,51 +215,49 @@ recruitment and consultancy platform.
 - Preserve existing application architecture and API contracts.
 - Document configuration and environment variables.
 - Validate changes before deployment.
-- Review generated reports before applying changes.
+- Review generated audit reports before applying changes.
 
 ## Validation
 
-Run the repository's configured validation and test commands
+Run the repository’s configured validation and test commands
 before deploying changes.
-"""
+“””
 
 
 # =============================================================================
 # REPORT MODEL
 # =============================================================================
 
-
 class AuditReport:
     def __init__(self, root: Path, mode: str) -> None:
         self.data: dict[str, Any] = {
-            "tool": "MedOrbits Repository Completer",
-            "version": VERSION,
-            "root": str(root),
-            "started_at": self.now(),
-            "mode": mode,
-            "summary": {},
-            "files": [],
-            "created_files": [],
-            "modified_files": [],
-            "backups": [],
-            "link_issues": [],
-            "validation_skips": [],
-            "errors": [],
-            "warnings": [],
+            “tool”: “MedOrbits Repository Completer”,
+            “version”: VERSION,
+            “root”: str(root),
+            “started_at”: self.now(),
+            “mode”: mode,
+            “summary”: {},
+            “files”: [],
+            “created_files”: [],
+            “modified_files”: [],
+            “backups”: [],
+            “link_issues”: [],
+            “validation_skips”: [],
+            “errors”: [],
+            “warnings”: [],
         }
 
     @staticmethod
     def now() -> str:
-        return dt.datetime.now(dt.UTC).isoformat()
+        return dt.datetime.now(dt.timezone.utc).isoformat()
 
     def finish(self) -> None:
-        self.data["finished_at"] = self.now()
+        self.data[“finished_at”] = self.now()
 
 
 # =============================================================================
 # FILESYSTEM SAFETY
 # =============================================================================
-
 
 def reject_symlink(path: Path) -> None:
     try:
@@ -308,7 +266,7 @@ def reject_symlink(path: Path) -> None:
         return
 
     if stat.S_ISLNK(metadata.st_mode):
-        raise ValueError(f"Symbolic link is not permitted: {path}")
+        raise ValueError(f”Symbolic link is not permitted: {path}”)
 
 
 def verify_regular_file(path: Path) -> bool:
@@ -318,10 +276,10 @@ def verify_regular_file(path: Path) -> bool:
         return False
 
     if stat.S_ISLNK(metadata.st_mode):
-        raise ValueError(f"Symbolic-link file rejected: {path}")
+        raise ValueError(f”Symbolic-link file rejected: {path}”)
 
     if not stat.S_ISREG(metadata.st_mode):
-        raise ValueError(f"Not a regular file: {path}")
+        raise ValueError(f”Not a regular file: {path}”)
 
     return True
 
@@ -330,7 +288,9 @@ def verify_directory_path(root: Path, directory: Path) -> None:
     try:
         relative = directory.relative_to(root)
     except ValueError as exc:
-        raise ValueError(f"Directory is outside repository: {directory}") from exc
+        raise ValueError(
+            f”Directory is outside repository: {directory}”
+        ) from exc
 
     current = root
 
@@ -343,17 +303,21 @@ def verify_directory_path(root: Path, directory: Path) -> None:
             continue
 
         if stat.S_ISLNK(metadata.st_mode):
-            raise ValueError(f"Symbolic-link directory component rejected: {current}")
+            raise ValueError(
+                f”Symbolic-link directory component rejected: {current}”
+            )
 
         if not stat.S_ISDIR(metadata.st_mode):
-            raise ValueError(f"Directory component is not a directory: {current}")
+            raise ValueError(
+                f”Directory component is not a directory: {current}”
+            )
 
 
 def resolve_root(value: str) -> Path:
     root = Path(value).expanduser().resolve(strict=True)
 
     if not root.is_dir():
-        raise ValueError(f"Repository root is not a directory: {root}")
+        raise ValueError(f”Repository root is not a directory: {root}”)
 
     return root
 
@@ -362,10 +326,25 @@ def relative_path(path: Path, root: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
+def ensure_inside_root(root: Path, path: Path) -> Path:
+    “””
+    Resolve a candidate path and ensure it remains inside the repository.
+    Existing symlink components are rejected separately.
+    “””
+    try:
+        resolved = path.resolve(strict=False)
+        resolved.relative_to(root)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise ValueError(
+            f”Path is outside repository or cannot be resolved: {path}”
+        ) from exc
+
+    return resolved
+
+
 # =============================================================================
 # FILE CLASSIFICATION
 # =============================================================================
-
 
 def is_ignored(path: Path, root: Path) -> bool:
     try:
@@ -376,10 +355,7 @@ def is_ignored(path: Path, root: Path) -> bool:
     if any(part in IGNORED_DIRS for part in relative.parts):
         return True
 
-    if path.suffix.lower() in IGNORED_SUFFIXES:
-        return True
-
-    return False
+    return path.suffix.lower() in IGNORED_SUFFIXES
 
 
 def is_text_file(path: Path) -> bool:
@@ -388,7 +364,7 @@ def is_text_file(path: Path) -> bool:
     if name in SPECIAL_TEXT_FILES:
         return True
 
-    if name.endswith((".env.example", ".env.sample")):
+    if name.endswith((“.env.example”, “.env.sample”)):
         return True
 
     return path.suffix.lower() in TEXT_SUFFIXES
@@ -399,80 +375,88 @@ def classify_file(path: Path, root: Path) -> str:
     name = path.name.lower()
     suffix = path.suffix.lower()
 
-    if relative.startswith(".github/workflows/"):
-        return "workflow"
+    if relative.startswith(“.github/workflows/“):
+        return “workflow”
 
-    if name == "package.json":
-        return "node-manifest"
+    if name == “package.json”:
+        return “node-manifest”
 
-    if name == "pyproject.toml":
-        return "python-manifest"
+    if name == “pyproject.toml”:
+        return “python-manifest”
 
-    if name.startswith("readme"):
-        return "documentation"
+    if name.startswith(“readme”):
+        return “documentation”
 
-    if name in {"license", "licence"}:
-        return "license"
+    if name in {“license”, “licence”}:
+        return “license”
 
     categories = {
-        ".py": "python",
-        ".pyi": "python-stub",
-        ".json": "json",
-        ".toml": "toml",
-        ".yaml": "yaml",
-        ".yml": "yaml",
-        ".js": "javascript",
-        ".mjs": "javascript",
-        ".cjs": "javascript",
-        ".jsx": "javascript",
-        ".ts": "typescript",
-        ".tsx": "typescript",
-        ".html": "html",
-        ".htm": "html",
-        ".css": "stylesheet",
-        ".scss": "stylesheet",
-        ".sass": "stylesheet",
-        ".less": "stylesheet",
-        ".xml": "xml",
-        ".svg": "svg",
-        ".sh": "shell",
-        ".bash": "shell",
-        ".sql": "sql",
-        ".md": "markdown",
-        ".rst": "documentation",
+        “.py”: “python”,
+        “.pyi”: “python-stub”,
+        “.json”: “json”,
+        “.toml”: “toml”,
+        “.yaml”: “yaml”,
+        “.yml”: “yaml”,
+        “.js”: “javascript”,
+        “.mjs”: “javascript”,
+        “.cjs”: “javascript”,
+        “.jsx”: “javascript”,
+        “.ts”: “typescript”,
+        “.tsx”: “typescript”,
+        “.html”: “html”,
+        “.htm”: “html”,
+        “.css”: “stylesheet”,
+        “.scss”: “stylesheet”,
+        “.sass”: “stylesheet”,
+        “.less”: “stylesheet”,
+        “.xml”: “xml”,
+        “.svg”: “svg”,
+        “.sh”: “shell”,
+        “.bash”: “shell”,
+        “.sql”: “sql”,
+        “.md”: “markdown”,
+        “.rst”: “documentation”,
     }
 
-    return categories.get(suffix, "text")
+    return categories.get(suffix, “text”)
 
 
 # =============================================================================
 # FILE READING AND HASHING
 # =============================================================================
 
-
 def read_text(path: Path) -> str:
     if not verify_regular_file(path):
-        raise ValueError(f"Not a regular file: {path}")
+        raise ValueError(f”Not a regular file: {path}”)
 
-    if path.stat().st_size > MAX_FILE_BYTES:
-        raise ValueError(f"File exceeds {MAX_FILE_BYTES} byte scan limit.")
+    metadata = path.stat()
 
-    return path.read_text(
-        encoding="utf-8-sig",
-        errors="strict",
+    if metadata.st_size > MAX_FILE_BYTES:
+        raise ValueError(
+            f”File exceeds {MAX_FILE_BYTES} byte scan limit.”
+        )
+
+    content = path.read_text(
+        encoding=“utf-8-sig”,
+        errors=“strict”,
     )
+
+    if len(content.encode(“utf-8”)) > MAX_FILE_BYTES:
+        raise ValueError(“Decoded file exceeds scan size limit.”)
+
+    return content
 
 
 def sha256_file(path: Path) -> str:
     if not verify_regular_file(path):
-        raise ValueError(f"Not a regular file: {path}")
+        raise ValueError(f”Not a regular file: {path}”)
 
     digest = hashlib.sha256()
 
-    with path.open("rb") as stream:
+    with path.open(“rb”) as stream:
         for chunk in iter(
             lambda: stream.read(1024 * 1024),
-            b"",
+            b””,
         ):
             digest.update(chunk)
 
@@ -483,7 +467,6 @@ def sha256_file(path: Path) -> str:
 # DISCOVERY
 # =============================================================================
 
-
 def discover_files(
     root: Path,
     report_path: Path,
@@ -492,19 +475,14 @@ def discover_files(
 
     discovered: list[Path] = []
 
-    try:
-        report_relative = report_path.relative_to(root)
-    except ValueError:
-        raise ValueError("Report path must be inside repository.")
+    report_path = ensure_inside_root(root, report_path)
 
     def on_error(exc: OSError) -> None:
-        report.data["warnings"].append(
-            {
-                "category": "filesystem",
-                "path": str(exc.filename or ""),
-                "message": str(exc),
-            }
-        )
+        report.data[“warnings”].append({
+            “category”: “filesystem”,
+            “path”: str(exc.filename or “”),
+            “message”: str(exc),
+        })
 
     for current, directories, filenames in os.walk(
         root,
@@ -513,8 +491,7 @@ def discover_files(
         onerror=on_error,
     ):
         current_path = Path(current)
-
-        filtered = []
+        filtered: list[str] = []
 
         for directory in directories:
             if directory in IGNORED_DIRS:
@@ -525,23 +502,19 @@ def discover_files(
             try:
                 metadata = candidate.lstat()
             except OSError as exc:
-                report.data["warnings"].append(
-                    {
-                        "category": "filesystem",
-                        "path": str(candidate),
-                        "message": str(exc),
-                    }
-                )
+                report.data[“warnings”].append({
+                    “category”: “filesystem”,
+                    “path”: str(candidate),
+                    “message”: str(exc),
+                })
                 continue
 
             if stat.S_ISLNK(metadata.st_mode):
-                report.data["warnings"].append(
-                    {
-                        "category": "symlink",
-                        "path": relative_path(candidate, root),
-                        "message": "Symbolic-link directory skipped.",
-                    }
-                )
+                report.data[“warnings”].append({
+                    “category”: “symlink”,
+                    “path”: relative_path(candidate, root),
+                    “message”: “Symbolic-link directory skipped.”,
+                })
                 continue
 
             if stat.S_ISDIR(metadata.st_mode):
@@ -555,29 +528,25 @@ def discover_files(
             if is_ignored(path, root):
                 continue
 
-            if path == report_path or path == report_relative:
+            if path == report_path:
                 continue
 
             try:
                 metadata = path.lstat()
             except OSError as exc:
-                report.data["warnings"].append(
-                    {
-                        "category": "filesystem",
-                        "path": str(path),
-                        "message": str(exc),
-                    }
-                )
+                report.data[“warnings”].append({
+                    “category”: “filesystem”,
+                    “path”: str(path),
+                    “message”: str(exc),
+                })
                 continue
 
             if stat.S_ISLNK(metadata.st_mode):
-                report.data["warnings"].append(
-                    {
-                        "category": "symlink",
-                        "path": relative_path(path, root),
-                        "message": "Symbolic-link file skipped.",
-                    }
-                )
+                report.data[“warnings”].append({
+                    “category”: “symlink”,
+                    “path”: relative_path(path, root),
+                    “message”: “Symbolic-link file skipped.”,
+                })
                 continue
 
             if not stat.S_ISREG(metadata.st_mode):
@@ -596,7 +565,6 @@ def discover_files(
 # SUSPICIOUS CONTENT
 # =============================================================================
 
-
 def detect_suspicious_content(
     path: Path,
     content: str,
@@ -608,51 +576,41 @@ def detect_suspicious_content(
     suffix = path.suffix.lower()
 
     if not stripped:
-        findings.append("empty_file")
-        return findings
+        return [“empty_file”]
 
     if size <= 16 and suffix in {
-        ".py",
-        ".js",
-        ".mjs",
-        ".cjs",
-        ".ts",
-        ".tsx",
-        ".html",
-        ".css",
-        ".json",
-        ".yaml",
-        ".yml",
+        “.py”, “.js”, “.mjs”, “.cjs”, “.ts”, “.tsx”,
+        “.html”, “.css”, “.json”, “.yaml”, “.yml”,
     }:
-        findings.append("suspiciously_small_file")
+        findings.append(“suspiciously_small_file”)
 
     if stripped in {
-        "TODO",
-        "FIXME",
-        "PLACEHOLDER",
-        "IMPLEMENT ME",
-        "IMPLEMENT_ME",
-        "pass",
-        "...",
-        "// TODO",
-        "/* TODO */",
-        "# TODO",
+        “TODO”,
+        “FIXME”,
+        “PLACEHOLDER”,
+        “IMPLEMENT ME”,
+        “IMPLEMENT_ME”,
+        “pass”,
+        “...”,
+        “// TODO”,
+        “/* TODO */“,
+        “# TODO”,
     }:
-        findings.append("placeholder_only")
+        findings.append(“placeholder_only”)
 
     if re.search(
-        r"(?m)^\s*(?:<<<<<<<|=======|>>>>>>>)",
+        r”(?m)^\s*(?:<<<<<<<|=======|>>>>>>>)”,
         content,
     ):
-        findings.append("merge_conflict_marker")
+        findings.append(“merge_conflict_marker”)
 
     if re.search(
-        r"(?im)^\s*(?:TODO|FIXME|IMPLEMENT\s+ME|IMPLEMENT_ME)\b",
+        r”(?im)^\s*(?:TODO|FIXME|IMPLEMENT\s+ME|IMPLEMENT_ME)\b”,
         content,
     ):
-        findings.append("todo_marker")
+        findings.append(“todo_marker”)
 
-    if suffix in {".py", ".pyi"}:
+    if suffix in {“.py”, “.pyi”}:
         try:
             tree = ast.parse(content, filename=str(path))
         except SyntaxError:
@@ -660,7 +618,6 @@ def detect_suspicious_content(
         else:
             body = list(tree.body)
 
-            # Ignore a module docstring when checking for implementation.
             if (
                 body
                 and isinstance(body[0], ast.Expr)
@@ -669,31 +626,35 @@ def detect_suspicious_content(
             ):
                 body = body[1:]
 
-            if not body or all(isinstance(node, ast.Pass) for node in body):
-                findings.append("python_module_without_implementation")
+            if not body or all(
+                isinstance(node, ast.Pass) for node in body
+            ):
+                findings.append(
+                    “python_module_without_implementation”
+                )
 
-    if suffix in {".html", ".htm"}:
+    if suffix in {“.html”, “.htm”}:
         if re.search(
-            r"<script\b[^>]*>\s*</script\s*>",
+            r”<script\b[^>]*>\s*</script\s*>”,
             content,
             re.IGNORECASE,
         ):
-            findings.append("empty_script_element")
+            findings.append(“empty_script_element”)
 
         if re.search(
-            r"<style\b[^>]*>\s*</style\s*>",
+            r”<style\b[^>]*>\s*</style\s*>”,
             content,
             re.IGNORECASE,
         ):
-            findings.append("empty_style_element")
+            findings.append(“empty_style_element”)
 
-    if suffix in {".js", ".mjs", ".cjs", ".ts", ".tsx"}:
+    if suffix in {“.js”, “.mjs”, “.cjs”, “.ts”, “.tsx”}:
         if re.search(
-            r"(?m)^\s*(?:export\s+)?function\s+\w+\s*"
-            r"\([^)]*\)\s*\{\s*\}",
+            r”(?m)^\s*(?:export\s+)?function\s+\w+\s*”
+            r”\([^)]*\)\s*\{\s*\}”,
             content,
         ):
-            findings.append("empty_function_body")
+            findings.append(“empty_function_body”)
 
     return findings
 
@@ -702,13 +663,14 @@ def detect_suspicious_content(
 # VALIDATION
 # =============================================================================
 
-
 def validate_python(content: str, filename: str) -> list[str]:
     try:
         ast.parse(content, filename=filename)
         return []
     except SyntaxError as exc:
-        return [f"Python syntax error at line {exc.lineno}: {exc.msg}"]
+        return [
+            f”Python syntax error at line {exc.lineno}: {exc.msg}”
+        ]
 
 
 def validate_json(content: str) -> list[str]:
@@ -716,7 +678,10 @@ def validate_json(content: str) -> list[str]:
         json.loads(content)
         return []
     except json.JSONDecodeError as exc:
-        return [f"JSON error at line {exc.lineno}, column {exc.colno}: {exc.msg}"]
+        return [
+            f”JSON error at line {exc.lineno}, “
+            f”column {exc.colno}: {exc.msg}”
+        ]
 
 
 def validate_toml(content: str) -> list[str]:
@@ -726,7 +691,9 @@ def validate_toml(content: str) -> list[str]:
         try:
             import tomli
         except ImportError:
-            return ["TOML validation skipped: install tomli for Python 3.10."]
+            return [
+                “TOML validation skipped: install tomli for Python 3.10.”
+            ]
         parser = tomli
     else:
         parser = tomllib
@@ -735,31 +702,35 @@ def validate_toml(content: str) -> list[str]:
         parser.loads(content)
         return []
     except Exception as exc:
-        return [f"TOML parsing error: {exc}"]
+        return [f”TOML parsing error: {exc}”]
 
 
 def validate_yaml(content: str) -> list[str]:
     try:
         import yaml
     except ImportError:
-        return ["YAML validation skipped: PyYAML is not installed."]
+        return [
+            “YAML validation skipped: PyYAML is not installed.”
+        ]
 
     try:
         yaml.safe_load(content)
         return []
     except Exception as exc:
-        return [f"YAML parsing error: {exc}"]
+        return [f”YAML parsing error: {exc}”]
 
 
 class HTMLStructureParser(HTMLParser):
-    """Checks HTML parser-level syntax; not a full HTML conformance validator."""
+    “””Checks HTML parser-level syntax, not full HTML conformance.”””
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.errors: list[str] = []
 
     def unknown_decl(self, data: str) -> None:
-        self.errors.append(f"Unrecognized declaration: {data[:100]}")
+        self.errors.append(
+            f”Unrecognized declaration: {data[:100]}”
+        )
 
 
 def validate_html(content: str) -> list[str]:
@@ -769,17 +740,35 @@ def validate_html(content: str) -> list[str]:
         parser.feed(content)
         parser.close()
     except Exception as exc:
-        return [f"HTML parsing error: {exc}"]
+        return [f”HTML parsing error: {exc}”]
 
     return parser.errors
 
 
 def validate_xml(content: str) -> list[str]:
+    “””
+    Validate XML with hardened parsing.
+
+    DTDs, entity declarations and external entities are prohibited.
+    This applies to XML and SVG files.
+    “””
     try:
-        ET.fromstring(content)
+        SafeET.fromstring(
+            content,
+            forbid_dtd=True,
+            forbid_entities=True,
+            forbid_external=True,
+        )
         return []
-    except ET.ParseError as exc:
-        return [f"XML parsing error: {exc}"]
+
+    except DefusedXmlException as exc:
+        return [f”Unsafe XML rejected: {exc}”]
+
+    except SafeET.ParseError as exc:
+        return [f”XML parsing error: {exc}”]
+
+    except (ValueError, TypeError) as exc:
+        return [f”Invalid XML input: {exc}”]
 
 
 def run_syntax_check(
@@ -792,9 +781,9 @@ def run_syntax_check(
 
     if executable is None:
         return {
-            "file": relative,
-            "status": "skipped",
-            "message": f"{command[0]} is not installed.",
+            “file”: relative,
+            “status”: “skipped”,
+            “message”: f”{command[0]} is not installed.”,
         }
 
     try:
@@ -803,30 +792,35 @@ def run_syntax_check(
             cwd=root,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=SUBPROCESS_TIMEOUT,
             check=False,
+            shell=False,
         )
 
         return {
-            "file": relative,
-            "status": "passed" if result.returncode == 0 else "failed",
-            "returncode": result.returncode,
-            "stdout": result.stdout[-2000:],
-            "stderr": result.stderr[-2000:],
+            “file”: relative,
+            “status”: (
+                “passed” if result.returncode == 0 else “failed”
+            ),
+            “returncode”: result.returncode,
+            “stdout”: result.stdout[-2000:],
+            “stderr”: result.stderr[-2000:],
         }
 
     except subprocess.TimeoutExpired:
         return {
-            "file": relative,
-            "status": "timeout",
-            "message": "Syntax check exceeded 30 seconds.",
+            “file”: relative,
+            “status”: “timeout”,
+            “message”: (
+                f”Syntax check exceeded {SUBPROCESS_TIMEOUT} seconds.”
+            ),
         }
 
     except OSError as exc:
         return {
-            "file": relative,
-            "status": "error",
-            "message": str(exc),
+            “file”: relative,
+            “status”: “error”,
+            “message”: str(exc),
         }
 
 
@@ -843,60 +837,57 @@ def validate_file(
     errors: list[str] = []
     tool_checks: list[dict[str, Any]] = []
 
-    if suffix in {".py", ".pyi"}:
+    if suffix in {“.py”, “.pyi”}:
         errors.extend(validate_python(content, relative))
 
-    elif suffix == ".json":
+    elif suffix == “.json”:
         errors.extend(validate_json(content))
 
-    elif suffix == ".toml":
+    elif suffix == “.toml”:
         errors.extend(validate_toml(content))
 
-    elif suffix in {".yaml", ".yml"}:
+    elif suffix in {“.yaml”, “.yml”}:
         errors.extend(validate_yaml(content))
 
-    elif suffix in {".html", ".htm"}:
+    elif suffix in {“.html”, “.htm”}:
         errors.extend(validate_html(content))
 
-    elif suffix in {".xml", ".svg"}:
+    elif suffix in {“.xml”, “.svg”}:
         errors.extend(validate_xml(content))
 
-    elif suffix in {".js", ".mjs", ".cjs"}:
+    elif suffix in {“.js”, “.mjs”, “.cjs”}:
         tool_checks.append(
             run_syntax_check(
-                ["node", "—check", str(path)],
+                [“node”, “—check”, str(path)],
                 root,
                 relative,
             )
         )
 
-    elif suffix in {".sh", ".bash"}:
+    elif suffix in {“.sh”, “.bash”}:
         tool_checks.append(
             run_syntax_check(
-                ["bash", "-n", str(path)],
+                [“bash”, “-n”, str(path)],
                 root,
                 relative,
             )
         )
 
-    elif suffix in {".ps1"}:
-        tool_checks.append(
-            {
-                "file": relative,
-                "status": "skipped",
-                "message": "PowerShell syntax validation is not configured.",
-            }
-        )
+    elif suffix == “.ps1”:
+        tool_checks.append({
+            “file”: relative,
+            “status”: “skipped”,
+            “message”: (
+                “PowerShell syntax validation is not configured.”
+            ),
+        })
 
-    if validate_python_flag and suffix in {".py", ".pyi"}:
-        # AST parsing above validates syntax without generating .pyc files.
-        tool_checks.append(
-            {
-                "file": relative,
-                "status": "passed" if not errors else "failed",
-                "message": "Python AST validation.",
-            }
-        )
+    if validate_python_flag and suffix in {“.py”, “.pyi”}:
+        tool_checks.append({
+            “file”: relative,
+            “status”: “passed” if not errors else “failed”,
+            “message”: “Python AST validation.”,
+        })
 
     return errors, tool_checks
 
@@ -904,7 +895,6 @@ def validate_file(
 # =============================================================================
 # HTML INTERNAL REFERENCES
 # =============================================================================
-
 
 class HTMLLinkParser(HTMLParser):
     def __init__(self) -> None:
@@ -920,9 +910,10 @@ class HTMLLinkParser(HTMLParser):
         line = self.getpos()[0]
 
         for attribute, value in attrs:
-            if attribute.lower() in {"href", "src", "action", "poster"}:
-                if value:
-                    self.links.append((value.strip(), line))
+            if attribute.lower() in {
+                “href”, “src”, “action”, “poster”
+            } and value:
+                self.links.append((value.strip(), line))
 
 
 def check_internal_html_links(
@@ -949,33 +940,31 @@ def check_internal_html_links(
         if not target:
             continue
 
-        if target.startswith(
-            (
-                "#",
-                "?",
-                "//",
-                "http://",
-                "https://",
-                "mailto:",
-                "tel:",
-                "data:",
-                "blob:",
-                "javascript:",
-            )
-        ):
+        lowered = target.lower()
+
+        if lowered.startswith((
+            “#”,
+            “?”,
+            “//“,
+            “http://“,
+            “https://“,
+            “mailto:”,
+            “tel:”,
+            “data:”,
+            “blob:”,
+            “javascript:”,
+        )):
             continue
 
         try:
             parsed = urlsplit(target)
         except ValueError:
-            issues.append(
-                {
-                    "file": relative_path(html_path, root),
-                    "target": target,
-                    "line": line,
-                    "problem": "invalid_url",
-                }
-            )
+            issues.append({
+                “file”: relative_path(html_path, root),
+                “target”: target,
+                “line”: line,
+                “problem”: “invalid_url”,
+            })
             continue
 
         if parsed.scheme or parsed.netloc:
@@ -986,51 +975,42 @@ def check_internal_html_links(
         if not local_target:
             continue
 
-        if "\\" in local_target or "\x00" in local_target:
-            issues.append(
-                {
-                    "file": relative_path(html_path, root),
-                    "target": target,
-                    "line": line,
-                    "problem": "unsafe_reference",
-                }
-            )
+        if “\\” in local_target or “\x00” in local_target:
+            issues.append({
+                “file”: relative_path(html_path, root),
+                “target”: target,
+                “line”: line,
+                “problem”: “unsafe_reference”,
+            })
             continue
 
-        if local_target.startswith("/"):
-            candidate = root / local_target.lstrip("/")
+        if local_target.startswith(“/“):
+            candidate = root / local_target.lstrip(“/“)
         else:
             candidate = html_path.parent / local_target
 
         try:
-            resolved = candidate.resolve(strict=False)
-            resolved.relative_to(root)
-        except (OSError, ValueError, RuntimeError):
-            issues.append(
-                {
-                    "file": relative_path(html_path, root),
-                    "target": target,
-                    "line": line,
-                    "problem": "reference_outside_repository",
-                }
-            )
+            resolved = ensure_inside_root(root, candidate)
+        except ValueError:
+            issues.append({
+                “file”: relative_path(html_path, root),
+                “target”: target,
+                “line”: line,
+                “problem”: “reference_outside_repository”,
+            })
             continue
 
         if not resolved.exists():
-            issues.append(
-                {
-                    "file": relative_path(html_path, root),
-                    "target": target,
-                    "line": line,
-                    "problem": "missing_internal_reference",
-                }
-            )
+            issues.append({
+                “file”: relative_path(html_path, root),
+                “target”: target,
+                “line”: line,
+                “problem”: “missing_internal_reference”,
+            })
             continue
 
-        # Do not silently accept a symlinked target.
         try:
             relative = resolved.relative_to(root)
-
             current = root
             symlink_found = False
 
@@ -1038,24 +1018,29 @@ def check_internal_html_links(
                 current = current / part
 
                 try:
-                    if stat.S_ISLNK(current.lstat().st_mode):
-                        symlink_found = True
-                        break
+                    metadata = current.lstat()
                 except FileNotFoundError:
                     break
 
-            if symlink_found:
-                issues.append(
-                    {
-                        "file": relative_path(html_path, root),
-                        "target": target,
-                        "line": line,
-                        "problem": "symlink_reference",
-                    }
-                )
+                if stat.S_ISLNK(metadata.st_mode):
+                    symlink_found = True
+                    break
 
-        except OSError:
-            pass
+            if symlink_found:
+                issues.append({
+                    “file”: relative_path(html_path, root),
+                    “target”: target,
+                    “line”: line,
+                    “problem”: “symlink_reference”,
+                })
+
+        except (OSError, ValueError):
+            issues.append({
+                “file”: relative_path(html_path, root),
+                “target”: target,
+                “line”: line,
+                “problem”: “reference_check_error”,
+            })
 
     return issues
 
@@ -1064,12 +1049,11 @@ def check_internal_html_links(
 # BACKUPS AND ATOMIC WRITES
 # =============================================================================
 
-
 def backup_file(path: Path, root: Path) -> Path:
     if not verify_regular_file(path):
-        raise ValueError(f"Cannot back up non-regular file: {path}")
+        raise ValueError(f”Cannot back up non-regular file: {path}”)
 
-    backup_root = root / ".repository-completer-backups"
+    backup_root = root / “.repository-completer-backups”
 
     verify_directory_path(root, backup_root)
     backup_root.mkdir(parents=True, exist_ok=True)
@@ -1079,46 +1063,67 @@ def backup_file(path: Path, root: Path) -> Path:
 
     verify_directory_path(root, destination_dir)
     destination_dir.mkdir(parents=True, exist_ok=True)
-
     verify_directory_path(root, destination_dir)
 
-    base = destination_dir / f"{path.name}.{dt.datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.bak"
+    timestamp = dt.datetime.now().strftime(
+        “%Y%m%d-%H%M%S-%f”
+    )
+
+    destination = (
+        destination_dir / f”{path.name}.{timestamp}.bak”
+    )
 
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
 
-    if hasattr(os, "O_NOFOLLOW"):
+    if hasattr(os, “O_NOFOLLOW”):
         flags |= os.O_NOFOLLOW
 
-    descriptor = os.open(base, flags, 0o600)
+    destination_fd = os.open(
+        destination,
+        flags,
+        0o600,
+    )
+
+    source_fd = -1
 
     try:
         source_flags = os.O_RDONLY
 
-        if hasattr(os, "O_NOFOLLOW"):
+        if hasattr(os, “O_NOFOLLOW”):
             source_flags |= os.O_NOFOLLOW
 
-        source_descriptor = os.open(path, source_flags)
+        source_fd = os.open(path, source_flags)
 
-        with os.fdopen(source_descriptor, "rb") as source:
-            with os.fdopen(descriptor, "wb") as target:
-                descriptor = -1
+        source_metadata = os.fstat(source_fd)
+
+        if not stat.S_ISREG(source_metadata.st_mode):
+            raise ValueError(“Backup source is not a regular file.”)
+
+        with os.fdopen(source_fd, “rb”) as source:
+            source_fd = -1
+
+            with os.fdopen(destination_fd, “wb”) as target:
+                destination_fd = -1
 
                 shutil.copyfileobj(source, target)
                 target.flush()
                 os.fsync(target.fileno())
 
     except Exception:
-        if descriptor >= 0:
-            os.close(descriptor)
+        if source_fd >= 0:
+            os.close(source_fd)
+
+        if destination_fd >= 0:
+            os.close(destination_fd)
 
         try:
-            base.unlink()
+            destination.unlink()
         except OSError:
             pass
 
         raise
 
-    return base
+    return destination
 
 
 def atomic_write(
@@ -1130,46 +1135,78 @@ def atomic_write(
     try:
         path.relative_to(root)
     except ValueError as exc:
-        raise ValueError(f"Refusing to write outside repository: {path}") from exc
+        raise ValueError(
+            f”Refusing to write outside repository: {path}”
+        ) from exc
 
     verify_directory_path(root, path.parent)
+    ensure_inside_root(root, path.parent)
 
     if path.parent.exists():
-        path_parent = path.parent.resolve(strict=True)
-        path_parent.relative_to(root)
+        resolved_parent = path.parent.resolve(strict=True)
+        resolved_parent.relative_to(root)
 
-    verify_regular_file(path) if path.exists() else reject_symlink(path)
+    if path.exists():
+        verify_regular_file(path)
+    else:
+        reject_symlink(path)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     verify_directory_path(root, path.parent)
 
+    existing_mode: int | None = None
+
+    if path.exists():
+        existing_mode = stat.S_IMODE(path.lstat().st_mode)
+
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
+        prefix=f”.{path.name}.”,
+        suffix=“.tmp”,
         dir=str(path.parent),
     )
 
     temporary = Path(temporary_name)
 
     try:
+        os.fchmod(
+            descriptor,
+            existing_mode if existing_mode is not None else 0o644,
+        )
+
         with os.fdopen(
             descriptor,
-            "w",
-            encoding="utf-8",
-            newline="\n",
+            “w”,
+            encoding=“utf-8”,
+            newline=“\n”,
         ) as stream:
             stream.write(content)
 
-            if content and not content.endswith("\n"):
-                stream.write("\n")
+            if content and not content.endswith(“\n”):
+                stream.write(“\n”)
 
             stream.flush()
             os.fsync(stream.fileno())
 
-        # Refuse a symlink that appeared before replacement.
+        verify_directory_path(root, path.parent)
         reject_symlink(path)
 
+        if path.exists():
+            verify_regular_file(path)
+
         os.replace(temporary, path)
+
+        try:
+            directory_fd = os.open(path.parent, os.O_RDONLY)
+        except OSError:
+            directory_fd = -1
+
+        if directory_fd >= 0:
+            try:
+                os.fsync(directory_fd)
+            except OSError:
+                pass
+            finally:
+                os.close(directory_fd)
 
     finally:
         try:
@@ -1182,14 +1219,13 @@ def atomic_write(
 # DEFAULT FILES
 # =============================================================================
 
-
 def create_default_files(root: Path) -> dict[str, str]:
     defaults = dict(SAFE_DEFAULTS)
 
-    readme = root / "README.md"
+    readme = root / “README.md”
 
     if not readme.exists():
-        defaults["README.md"] = DEFAULT_README
+        defaults[“README.md”] = DEFAULT_README
 
     return defaults
 
@@ -1209,84 +1245,73 @@ def apply_default_files(
             reject_symlink(destination)
 
             if destination.exists():
-                if not destination.is_file():
-                    report.data["errors"].append(
-                        {
-                            "file": relative,
-                            "error": "Expected a regular file.",
-                        }
-                    )
+                if not verify_regular_file(destination):
+                    report.data[“errors”].append({
+                        “file”: relative,
+                        “error”: “Expected a regular file.”,
+                    })
                     continue
 
                 if destination.stat().st_size > 0:
                     continue
 
-                if relative == "README.md":
-                    # Do not invent README content for an existing blank file.
-                    report.data["warnings"].append(
-                        {
-                            "file": relative,
-                            "message": "Existing empty README preserved for review.",
-                        }
-                    )
+                if relative == “README.md”:
+                    report.data[“warnings”].append({
+                        “file”: relative,
+                        “message”: (
+                            “Existing empty README preserved for review.”
+                        ),
+                    })
                     continue
 
                 if dry_run:
-                    report.data["modified_files"].append(
-                        {
-                            "file": relative,
-                            "action": "would_fill_empty_support_file",
-                        }
-                    )
+                    report.data[“modified_files”].append({
+                        “file”: relative,
+                        “action”: “would_fill_empty_support_file”,
+                    })
                     changed += 1
                     continue
 
                 backup = backup_file(destination, root)
 
-                report.data["backups"].append(relative_path(backup, root))
+                report.data[“backups”].append(
+                    relative_path(backup, root)
+                )
 
                 atomic_write(destination, content, root)
 
-                report.data["modified_files"].append(
-                    {
-                        "file": relative,
-                        "action": "filled_empty_support_file",
-                    }
-                )
+                report.data[“modified_files”].append({
+                    “file”: relative,
+                    “action”: “filled_empty_support_file”,
+                })
 
                 changed += 1
-                print(f"REPAIRED {relative}")
+                print(f”REPAIRED {relative}”)
                 continue
 
             if dry_run:
-                report.data["created_files"].append(
-                    {
-                        "file": relative,
-                        "action": "would_create",
-                    }
-                )
+                report.data[“created_files”].append({
+                    “file”: relative,
+                    “action”: “would_create”,
+                })
                 changed += 1
                 continue
 
             atomic_write(destination, content, root)
 
-            report.data["created_files"].append(
-                {
-                    "file": relative,
-                    "action": "created",
-                }
-            )
+            report.data[“created_files”].append({
+                “file”: relative,
+                “action”: “created”,
+            })
 
             changed += 1
-            print(f"CREATED  {relative}")
+            print(f”CREATED  {relative}”)
 
         except (OSError, ValueError) as exc:
-            report.data["errors"].append(
-                {
-                    "file": relative,
-                    "error": str(exc),
-                }
-            )
+            report.data[“errors”].append({
+                “file”: relative,
+                “error”: str(exc),
+            })
 
     return changed
 
@@ -1294,7 +1319,6 @@ def apply_default_files(
 # =============================================================================
 # REPORT WRITING
 # =============================================================================
-
 
 def write_report(
     root: Path,
@@ -1305,12 +1329,17 @@ def write_report(
     try:
         report_path.relative_to(root)
     except ValueError as exc:
-        raise ValueError("Report path must remain inside the repository.") from exc
+        raise ValueError(
+            “Report path must remain inside the repository.”
+        ) from exc
 
     verify_directory_path(root, report_path.parent)
+    ensure_inside_root(root, report_path.parent)
 
     if report_path.exists():
         verify_regular_file(report_path)
+        if report_path.stat().st_size > MAX_REPORT_BYTES:
+            raise ValueError(“Existing report exceeds permitted size.”)
     else:
         reject_symlink(report_path)
 
@@ -1320,8 +1349,11 @@ def write_report(
             indent=2,
             ensure_ascii=False,
         )
-        + "\n"
+        + “\n”
     )
+
+    if len(content.encode(“utf-8”)) > MAX_REPORT_BYTES:
+        raise ValueError(“Generated report exceeds permitted size.”)
 
     atomic_write(report_path, content, root)
 
@@ -1329,7 +1361,6 @@ def write_report(
 # =============================================================================
 # AUDIT
 # =============================================================================
-
 
 def audit_repository(
     root: Path,
@@ -1344,13 +1375,13 @@ def audit_repository(
         relative = relative_path(path, root)
 
         entry: dict[str, Any] = {
-            "path": relative,
-            "kind": classify_file(path, root),
-            "size_bytes": None,
-            "sha256": None,
-            "findings": [],
-            "validation_errors": [],
-            "action": "none",
+            “path”: relative,
+            “kind”: classify_file(path, root),
+            “size_bytes”: None,
+            “sha256”: None,
+            “findings”: [],
+            “validation_errors”: [],
+            “action”: “none”,
         }
 
         try:
@@ -1360,28 +1391,26 @@ def audit_repository(
                 continue
 
             if metadata.st_size > MAX_FILE_BYTES:
-                entry["findings"].append("file_too_large")
-                entry["size_bytes"] = metadata.st_size
-                report.data["files"].append(entry)
+                entry[“findings”].append(“file_too_large”)
+                entry[“size_bytes”] = metadata.st_size
+                report.data[“files”].append(entry)
                 continue
 
             content = read_text(path)
 
-            entry["size_bytes"] = metadata.st_size
-            entry["sha256"] = sha256_file(path)
+            entry[“size_bytes”] = metadata.st_size
+            entry[“sha256”] = sha256_file(path)
 
         except (OSError, UnicodeError, ValueError) as exc:
-            entry["findings"].append("read_error")
-            entry["validation_errors"].append(str(exc))
+            entry[“findings”].append(“read_error”)
+            entry[“validation_errors”].append(str(exc))
 
-            report.data["errors"].append(
-                {
-                    "file": relative,
-                    "error": str(exc),
-                }
-            )
+            report.data[“errors”].append({
+                “file”: relative,
+                “error”: str(exc),
+            })
 
-            report.data["files"].append(entry)
+            report.data[“files”].append(entry)
             continue
 
         findings = detect_suspicious_content(
@@ -1390,7 +1419,7 @@ def audit_repository(
             metadata.st_size,
         )
 
-        entry["findings"] = findings
+        entry[“findings”] = findings
 
         validation_errors, tool_checks = validate_file(
             path,
@@ -1399,64 +1428,82 @@ def audit_repository(
             validate_python_flag,
         )
 
-        entry["validation_errors"] = validation_errors
+        entry[“validation_errors”] = validation_errors
 
-        if tool_checks:
-            report.data["validation_skips"].extend(
-                item for item in tool_checks if item["status"] in {"skipped", "timeout", "error"}
-            )
+        for check in tool_checks:
+            if check[“status”] in {
+                “skipped”,
+                “timeout”,
+                “error”,
+            }:
+                report.data[“validation_skips”].append(check)
 
-            for check in tool_checks:
-                if check["status"] == "failed":
-                    entry["validation_errors"].append(
-                        check.get("stderr", "External syntax check failed.")
+            if check[“status”] == “failed”:
+                entry[“validation_errors”].append(
+                    check.get(
+                        “stderr”,
+                        “External syntax check failed.”,
                     )
+                )
 
-        if "empty_file" in findings:
-            entry["action"] = "review_required"
+        if “empty_file” in findings:
+            entry[“action”] = “review_required”
 
-        elif validation_errors:
-            entry["action"] = "syntax_or_format_fix_required"
+        elif entry[“validation_errors”]:
+            entry[“action”] = “syntax_or_format_fix_required”
 
         elif findings:
-            entry["action"] = "review_required"
+            entry[“action”] = “review_required”
 
-        report.data["files"].append(entry)
+        report.data[“files”].append(entry)
 
-        if path.suffix.lower() in {".html", ".htm"}:
-            report.data["link_issues"].extend(check_internal_html_links(root, path))
+        if path.suffix.lower() in {“.html”, “.htm”}:
+            report.data[“link_issues”].extend(
+                check_internal_html_links(root, path)
+            )
 
 
 # =============================================================================
 # SUMMARY
 # =============================================================================
 
-
 def build_summary(
     report: AuditReport,
     modified_count: int,
 ) -> None:
 
-    files = report.data["files"]
+    files = report.data[“files”]
 
-    empty_files = sum("empty_file" in item["findings"] for item in files)
+    empty_files = sum(
+        “empty_file” in item[“findings”]
+        for item in files
+    )
 
-    suspicious_files = sum(bool(item["findings"]) for item in files)
+    suspicious_files = sum(
+        bool(item[“findings”])
+        for item in files
+    )
 
-    validation_errors = sum(len(item["validation_errors"]) for item in files)
+    validation_errors = sum(
+        len(item[“validation_errors”])
+        for item in files
+    )
 
-    report.data["summary"] = {
-        "scanned_text_files": len(files),
-        "empty_files_detected": empty_files,
-        "files_with_findings": suspicious_files,
-        "validation_errors": validation_errors,
-        "missing_or_unsafe_internal_links": len(report.data["link_issues"]),
-        "created_files": len(report.data["created_files"]),
-        "modified_files": len(report.data["modified_files"]),
-        "backups_created": len(report.data["backups"]),
-        "files_changed_or_planned": modified_count,
-        "errors": len(report.data["errors"]),
-        "warnings": len(report.data["warnings"]),
+    report.data[“summary”] = {
+        “scanned_text_files”: len(files),
+        “empty_files_detected”: empty_files,
+        “files_with_findings”: suspicious_files,
+        “validation_errors”: validation_errors,
+        “missing_or_unsafe_internal_links”: len(
+            report.data[“link_issues”]
+        ),
+        “created_files”: len(report.data[“created_files”]),
+        “modified_files”: len(report.data[“modified_files”]),
+        “backups_created”: len(report.data[“backups”]),
+        “files_changed_or_planned”: modified_count,
+        “errors”: len(report.data[“errors”]),
+        “warnings”: len(report.data[“warnings”]),
+        “validation_skips”: len(report.data[“validation_skips”]),
     }
 
 
@@ -1464,46 +1511,49 @@ def build_summary(
 # CLI
 # =============================================================================
 
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Audit and safely complete a MedOrbits repository."
+        description=(
+            “Audit and safely complete a MedOrbits repository.”
+        )
     )
 
     parser.add_argument(
-        "—root",
-        default=".",
-        help="Repository root directory.",
+        “—root”,
+        default=“.”,
+        help=“Repository root directory.”,
     )
 
     parser.add_argument(
-        "—apply",
-        action="store_true",
-        help="Apply supported deterministic repairs.",
+        “—apply”,
+        action=“store_true”,
+        help=“Apply supported deterministic repairs.”,
     )
 
     parser.add_argument(
-        "—dry-run",
-        action="store_true",
-        help="Preview repairs without modifying source files.",
+        “—dry-run”,
+        action=“store_true”,
+        help=“Preview repairs without modifying source files.”,
     )
 
     parser.add_argument(
-        "—strict",
-        action="store_true",
-        help="Return a nonzero exit code when audit issues remain.",
+        “—strict”,
+        action=“store_true”,
+        help=(
+            “Return a nonzero exit code when audit issues remain.”
+        ),
     )
 
     parser.add_argument(
-        "—report",
-        default="repository-completer-report.json",
-        help="Report path relative to repository root.",
+        “—report”,
+        default=“repository-completer-report.json”,
+        help=“Report path relative to repository root.”,
     )
 
     parser.add_argument(
-        "—validate-python",
-        action="store_true",
-        help="Include explicit Python AST validation status.",
+        “—validate-python”,
+        action=“store_true”,
+        help=“Include explicit Python AST validation status.”,
     )
 
     return parser.parse_args()
@@ -1514,7 +1564,7 @@ def main() -> int:
 
     if args.apply and args.dry_run:
         print(
-            "ERROR: Choose either —apply or —dry-run, not both.",
+            “ERROR: Choose either —apply or —dry-run, not both.”,
             file=sys.stderr,
         )
         return 2
@@ -1522,27 +1572,32 @@ def main() -> int:
     try:
         root = resolve_root(args.root)
 
-        report_path = Path(args.report)
+        raw_report_path = Path(args.report).expanduser()
 
-        if not report_path.is_absolute():
-            report_path = root / report_path
+        if raw_report_path.is_absolute():
+            report_path = raw_report_path
         else:
-            report_path = report_path.resolve(strict=False)
+            report_path = root / raw_report_path
 
-        try:
-            report_path.relative_to(root)
-        except ValueError:
-            raise ValueError("Report output must be inside the repository.")
+        report_path = ensure_inside_root(root, report_path)
 
-        mode = "apply" if args.apply else "dry-run" if args.dry_run else "audit"
+        verify_directory_path(root, report_path.parent)
+
+        mode = (
+            “apply”
+            if args.apply
+            else “dry-run”
+            if args.dry_run
+            else “audit”
+        )
 
         report = AuditReport(root, mode)
 
-        print("MedOrbits Repository Completer")
-        print("=" * 48)
-        print(f"Version: {VERSION}")
-        print(f"Root:    {root}")
-        print(f"Mode:    {mode}")
+        print(“MedOrbits Repository Completer”)
+        print(“=“ * 48)
+        print(f”Version: {VERSION}”)
+        print(f”Root:    {root}”)
+        print(f”Mode:    {mode}”)
 
         planned_changes = 0
 
@@ -1574,56 +1629,87 @@ def main() -> int:
                 report,
             )
 
-        summary = report.data["summary"]
+        summary = report.data[“summary”]
 
-        print("\nRepository audit summary")
-        print("-" * 48)
-        print(f"Text files scanned:    {summary['scanned_text_files']}")
-        print(f"Empty files:           {summary['empty_files_detected']}")
-        print(f"Files with findings:   {summary['files_with_findings']}")
-        print(f"Validation errors:     {summary['validation_errors']}")
-        print(f"Internal link issues:  {summary['missing_or_unsafe_internal_links']}")
-        print(f"Files changed/planned: {planned_changes}")
-        print(f"Errors:                {summary['errors']}")
-        print(f"Warnings:              {summary['warnings']}")
+        print(“\nRepository audit summary”)
+        print(“-“ * 48)
+        print(
+            f”Text files scanned:    “
+            f”{summary[‘scanned_text_files’]}”
+        )
+        print(
+            f”Empty files:           “
+            f”{summary[‘empty_files_detected’]}”
+        )
+        print(
+            f”Files with findings:   “
+            f”{summary[‘files_with_findings’]}”
+        )
+        print(
+            f”Validation errors:     “
+            f”{summary[‘validation_errors’]}”
+        )
+        print(
+            f”Internal link issues:  “
+            f”{summary[‘missing_or_unsafe_internal_links’]}”
+        )
+        print(
+            f”Files changed/planned: “
+            f”{planned_changes}”
+        )
+        print(f”Errors:                {summary[‘errors’]}”)
+        print(f”Warnings:              {summary[‘warnings’]}”)
+        print(
+            f”Validation skips:      “
+            f”{summary[‘validation_skips’]}”
+        )
 
         if args.dry_run:
-            print("\nDRY-RUN: No files were modified.")
-            print("No report was written.")
+            print(“\nDRY-RUN: No files were modified.”)
+            print(“No report was written.”)
         else:
-            print(f"\nReport: {report_path}")
+            print(f”\nReport: {report_path}”)
 
-        print("\nAutomatic repair policy:")
-        print("- Missing root support files may be created.")
-        print("- Empty root .gitignore and .editorconfig may be backed up and filled.")
-        print("- Existing application source files are never automatically rewritten.")
-        print("- Uncertain issues are reported for manual review.")
+        print(“\nAutomatic repair policy:”)
+        print(“- Missing root support files may be created.”)
+        print(
+            “- Empty root .gitignore and .editorconfig “
+            “may be backed up and filled.”
+        )
+        print(
+            “- Existing application source files are “
+            “never automatically rewritten.”
+        )
+        print(
+            “- Uncertain issues are reported for manual review.”
+        )
 
-        strict_failure = (
-            summary["empty_files_detected"]
-            or summary["validation_errors"]
-            or summary["missing_or_unsafe_internal_links"]
-            or summary["errors"]
+        strict_failure = bool(
+            summary[“empty_files_detected”]
+            or summary[“validation_errors”]
+            or summary[“missing_or_unsafe_internal_links”]
+            or summary[“errors”]
+            or summary[“files_with_findings”]
         )
 
         if args.strict and strict_failure:
-            print("\nSTRICT AUDIT FAILED.")
+            print(“\nSTRICT AUDIT FAILED.”)
             return 1
 
-        print("\nRepository completer finished.")
+        print(“\nRepository completer finished.”)
         return 0
 
     except KeyboardInterrupt:
-        print("\nInterrupted.", file=sys.stderr)
+        print(“\nInterrupted.”, file=sys.stderr)
         return 130
 
     except (OSError, ValueError, RuntimeError) as exc:
         print(
-            f"ERROR: {exc}",
+            f”ERROR: {exc}”,
             file=sys.stderr,
         )
         return 2
 
 
-if __name__ == "__main__":
+if __name__ == “__main__”:
     raise SystemExit(main())

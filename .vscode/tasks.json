@@ -1,35 +1,95 @@
 {
+  // ===========================================================================
+  // MEDORBITS -- VISUAL STUDIO CODE TASK AUTOMATION
+  // File: .vscode/tasks.json
+  // Version: 5.0.0
+  // Policy: MO-DEV-VSCODE-003
+  //
+  // Project: MedOrbits
+  // Website: https://medorbits.in
+  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
+  //
+  // Runtime:
+  //   Node.js >= 22.0.0
+  //   npm >= 10.8.0
+  //   Python >= 3.10
+  //
+  // Purpose:
+  //   Standardize local installation, development, testing,
+  //   formatting, security and repository validation.
+  //
+  // Governance:
+  //   - Tasks execute only when explicitly invoked.
+  //   - No production deployment or publishing tasks are included.
+  //   - Dependency installation requires a valid lockfile.
+  //   - Local tasks do not replace GitHub Actions CI.
+  // ===========================================================================
+
   "version": "2.0.0",
+
   "tasks": [
+    // -----------------------------------------------------------------------
+    // 01. DEPENDENCY INSTALLATION
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Install Dependencies",
       "type": "shell",
       "command": "npm",
-      "args": ["install"],
+      "args": [
+        "ci"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
       "group": "build",
-      "detail": "Install project dependencies."
+      "detail": "Install exact dependencies from package-lock.json."
     },
+
+    // -----------------------------------------------------------------------
+    // 02. APPLICATION DEVELOPMENT
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Start Server",
       "type": "shell",
       "command": "npm",
-      "args": ["start"],
+      "args": [
+        "start"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "isBackground": true,
-      "problemMatcher": [],
-      "detail": "Start the MedOrbits application."
+      "problemMatcher": {
+        "pattern": [
+          {
+            "regexp": "^(.*)$",
+            "message": 1
+          }
+        ],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "MEDORBITS_SERVER_READY"
+        }
+      },
+      "detail": "Start the application. Configure the server to emit MEDORBITS_SERVER_READY when ready."
     },
+
+    // -----------------------------------------------------------------------
+    // 03. ESLINT
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Run ESLint",
       "type": "shell",
-      "command": "npx",
+      "command": "npm",
       "args": [
+        "exec",
+        "--no",
+        "--",
         "eslint",
         ".",
         "--max-warnings=0"
@@ -41,13 +101,17 @@
         "$eslint-stylish"
       ],
       "group": "test",
-      "detail": "Check JavaScript and supported files with ESLint."
+      "detail": "Run the locally installed ESLint without downloading packages."
     },
+
     {
       "label": "MedOrbits: Fix ESLint Issues",
       "type": "shell",
-      "command": "npx",
+      "command": "npm",
       "args": [
+        "exec",
+        "--no",
+        "--",
         "eslint",
         ".",
         "--fix"
@@ -60,11 +124,19 @@
       ],
       "detail": "Automatically fix supported ESLint issues."
     },
+
+    // -----------------------------------------------------------------------
+    // 04. PRETTIER FORMATTING
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Check Formatting",
       "type": "shell",
-      "command": "npx",
+      "command": "npm",
       "args": [
+        "exec",
+        "--no",
+        "--",
         "prettier",
         ".",
         "--check"
@@ -74,13 +146,17 @@
       },
       "problemMatcher": [],
       "group": "test",
-      "detail": "Check formatting without modifying files."
+      "detail": "Check project formatting without modifying files."
     },
+
     {
       "label": "MedOrbits: Format Files",
       "type": "shell",
-      "command": "npx",
+      "command": "npm",
       "args": [
+        "exec",
+        "--no",
+        "--",
         "prettier",
         ".",
         "--write"
@@ -89,8 +165,13 @@
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "detail": "Format supported project files."
+      "detail": "Format supported files using project Prettier configuration."
     },
+
+    // -----------------------------------------------------------------------
+    // 05. REPOSITORY VALIDATION
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Validate Repository",
       "type": "shell",
@@ -99,12 +180,17 @@
         ".github/scripts/validate-repository.py"
       ],
       "options": {
-        "cwd": "${workspaceFolder"
+        "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
       "group": "test",
-      "detail": "Run the repository structure validator."
+      "detail": "Validate repository structure and required project files."
     },
+
+    // -----------------------------------------------------------------------
+    // 06. PYTHON VALIDATION
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Python Compile Check",
       "type": "shell",
@@ -113,28 +199,38 @@
         "-m",
         "compileall",
         "-q",
+        "-x",
+        "(^|[/\\\\])(node_modules|\\.git|\\.venv|venv|__pycache__|\\.pytest_cache|\\.ruff_cache)([/\\\\]|$)",
         "."
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "detail": "Check Python files for syntax errors."
+      "group": "test",
+      "detail": "Compile Python files while excluding dependency and cache directories."
     },
+
+    // -----------------------------------------------------------------------
+    // 07. DEPENDENCY SECURITY
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: NPM Security Audit",
       "type": "shell",
       "command": "npm",
       "args": [
-        "audit"
+        "audit",
+        "--audit-level=high"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
       "group": "test",
-      "detail": "Check installed dependencies for reported vulnerabilities."
+      "detail": "Check dependencies for high and critical reported vulnerabilities."
     },
+
     {
       "label": "MedOrbits: Check Outdated Packages",
       "type": "shell",
@@ -146,8 +242,13 @@
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "detail": "List outdated npm dependencies."
+      "detail": "Report outdated npm dependencies. Nonzero exit can indicate outdated packages."
     },
+
+    // -----------------------------------------------------------------------
+    // 08. AUTOMATED TESTING
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Run Tests",
       "type": "shell",
@@ -162,6 +263,11 @@
       "group": "test",
       "detail": "Run the project's configured test script."
     },
+
+    // -----------------------------------------------------------------------
+    // 09. GIT VALIDATION
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Git Status",
       "type": "shell",
@@ -175,8 +281,9 @@
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "detail": "Show the current Git working tree status."
+      "detail": "Display the current Git working tree status."
     },
+
     {
       "label": "MedOrbits: Git Diff Check",
       "type": "shell",
@@ -190,8 +297,13 @@
       },
       "problemMatcher": [],
       "group": "test",
-      "detail": "Check for whitespace errors in Git changes."
+      "detail": "Detect whitespace errors in unstaged Git changes."
     },
+
+    // -----------------------------------------------------------------------
+    // 10. FULL QUALITY GATE
+    // -----------------------------------------------------------------------
+
     {
       "label": "MedOrbits: Full Quality Check",
       "dependsOrder": "sequence",
@@ -209,7 +321,7 @@
         "kind": "build",
         "isDefault": true
       },
-      "detail": "Run the configured quality checks in sequence."
+      "detail": "Execute the local quality checks sequentially."
     }
   ]
 }

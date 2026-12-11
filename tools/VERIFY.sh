@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # ==============================================================================
 # MEDORBITS -- INDEPENDENT REPOSITORY VERIFICATION

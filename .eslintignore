@@ -1,33 +1,53 @@
-
 # ==============================================================================
 # MEDORBITS GLOBAL -- ESLINT IGNORE RULES
 # File: /.eslintignore
-# Version: 4.1.0
-#
-# Purpose:
-#   - Exclude dependencies, generated files and build artifacts.
-#   - Avoid linting private data and external vendor code.
-#   - Preserve source files, configuration and test templates.
+# Version: 4.2.0
 #
 # Compatibility:
-#   - ESLint legacy configuration (ESLint 8).
-#   - For Flat Config, migrate these exclusions to eslint.config.js.
+#   - ESLint 8 legacy configuration.
+#   - For ESLint 9 flat configuration, migrate these rules to eslint.config.js.
+#
+# PURPOSE:
+#   - Exclude dependencies and generated artifacts.
+#   - Exclude private runtime data and local credentials.
+#   - Preserve application source, configuration and test templates.
+#   - Keep linting focused on maintainable first-party code.
+#
+# IMPORTANT:
+#   Do not use this file as a substitute for .gitignore or secret scanning.
 # ==============================================================================
 
 
 # ==============================================================================
-# 01. DEPENDENCIES
+# 01. NODE.JS DEPENDENCIES
 # ==============================================================================
 
 node_modules/
 **/node_modules/
 
-vendor/
-**/vendor/
+bower_components/
+**/bower_components/
 
 
 # ==============================================================================
-# 02. BUILD OUTPUT
+# 02. THIRD-PARTY AND VENDORED DEPENDENCIES
+# ==============================================================================
+
+vendor/
+**/vendor/
+
+third_party/
+**/third_party/
+
+third-party/
+**/third-party/
+
+external/
+**/external/
+
+
+# ==============================================================================
+# 03. BUILD OUTPUT
 # ==============================================================================
 
 dist/
@@ -40,15 +60,46 @@ out/
 **/out/
 
 .next/
-.nuxt/
-.output/
+**/.next/
 
-coverage/
-.nyc_output/
+.nuxt/
+**/.nuxt/
+
+.output/
+**/.output/
+
+.release/
+**/.release/
+
+storybook-static/
+**/storybook-static/
 
 
 # ==============================================================================
-# 03. GENERATED ASSETS
+# 04. COVERAGE AND TEST REPORTS
+# ==============================================================================
+
+coverage/
+**/coverage/
+
+.nyc_output/
+**/.nyc_output/
+
+test-results/
+**/test-results/
+
+playwright-report/
+**/playwright-report/
+
+allure-results/
+**/allure-results/
+
+allure-report/
+**/allure-report/
+
+
+# ==============================================================================
+# 05. GENERATED ASSETS
 # ==============================================================================
 
 public/assets/generated/
@@ -57,39 +108,72 @@ assets/generated/
 generated/
 **/generated/
 
-*.min.js
-*.bundle.js
-*.chunk.js
+*.generated.js
+*.generated.cjs
+*.generated.mjs
 
-
-# ==============================================================================
-# 04. COMPILED AND GENERATED SOURCE
-# ==============================================================================
+*.generated.jsx
+*.generated.ts
+*.generated.tsx
 
 *.compiled.js
-*.generated.js
+*.compiled.cjs
+*.compiled.mjs
 
-# Declaration files are not executable JavaScript source.
-*.d.ts
+*.bundle.js
+*.bundle.cjs
+*.bundle.mjs
+
+*.chunk.js
+*.chunk.cjs
+*.chunk.mjs
+
+*.min.js
+*.min.cjs
+*.min.mjs
+
+*.min.jsx
 
 
 # ==============================================================================
-# 05. CACHE AND TEMPORARY FILES
+# 06. TYPESCRIPT DECLARATION FILES
+# ==============================================================================
+
+*.d.ts
+*.d.cts
+*.d.mts
+
+
+# ==============================================================================
+# 07. CACHE AND TEMPORARY FILES
 # ==============================================================================
 
 .cache/
+**/.cache/
+
 .parcel-cache/
-.eslintcache
+**/.parcel-cache/
+
 .turbo/
+**/.turbo/
+
+.eslintcache
 
 .temp/
+**/.temp/
+
 .tmp/
+**/.tmp/
+
 temp/
+**/temp/
+
 tmp/
+**/tmp/
 
 
 # ==============================================================================
-# 06. PYTHON ARTIFACTS
+# 08. PYTHON ARTIFACTS
 # ==============================================================================
 
 __pycache__/
@@ -99,114 +183,219 @@ __pycache__/
 *.pyo
 
 .venv/
+**/.venv/
+
 venv/
-env/
+**/venv/
 
 .pytest_cache/
+**/.pytest_cache/
+
 .mypy_cache/
+**/.mypy_cache/
+
 .ruff_cache/
+**/.ruff_cache/
 
 
 # ==============================================================================
-# 07. LOGS
+# 09. LOGS AND DEBUG OUTPUT
 # ==============================================================================
 
 logs/
 **/logs/
 
 *.log
+
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
+debug.log
+error.log
+
 
 # ==============================================================================
-# 08. TEST ARTIFACTS
+# 10. BROWSER TEST ARTIFACTS
 # ==============================================================================
-
-test-results/
-playwright-report/
 
 cypress/videos/
 cypress/screenshots/
 
-.nyc_output/
+**/cypress/videos/
+**/cypress/screenshots/
+
+blob-report/
+**/blob-report/
 
 
 # ==============================================================================
-# 09. LOCAL ENVIRONMENT FILES
+# 11. LOCAL ENVIRONMENT FILES
 # ==============================================================================
 
 .env
 .env.*
 
-# Keep safe example templates available for validation.
+**/.env
+**/.env.*
+
+# Preserve approved environment templates.
 !.env.example
+!.env.sample
+!.env.template
 !.env.test.example
 !.env.development.example
 !.env.production.example
 
+# Nested approved templates.
+!**/.env.example
+!**/.env.sample
+!**/.env.template
+!**/.env.test.example
+!**/.env.development.example
+!**/.env.production.example
+
 
 # ==============================================================================
-# 10. PRIVATE CREDENTIALS AND CERTIFICATES
+# 12. PRIVATE CREDENTIALS AND CERTIFICATES
 # ==============================================================================
 
 secrets/
 **/secrets/
 
-private/
-**/private/
+credentials/
+**/credentials/
 
 certificates/
 **/certificates/
-
-credentials/
-**/credentials/
 
 *.pem
 *.key
 *.p12
 *.pfx
+*.p8
+
+id_rsa
+id_ed25519
+
+**/id_rsa
+**/id_ed25519
 
 
 # ==============================================================================
-# 11. USER-GENERATED AND PRIVATE DATA
+# 13. USER-GENERATED AND PRIVATE DATA
 # ==============================================================================
 
 uploads/
+**/uploads/
+
 user-uploads/
+**/user-uploads/
+
 user-documents/
+**/user-documents/
+
 private-documents/
+**/private-documents/
 
 storage/private/
+**/storage/private/
+
 backups/
+**/backups/
+
 database/backups/
+**/database/backups/
+
+storage/test-uploads/
+storage/test-tmp/
+storage/test-backups/
 
 
 # ==============================================================================
-# 12. OPERATING SYSTEM FILES
+# 14. DATABASE RUNTIME ARTIFACTS
+# ==============================================================================
+
+*.sqlite
+*.sqlite3
+*.db
+
+*.dump
+*.bak
+
+database/runtime/
+database/data/
+
+
+# ==============================================================================
+# 15. OPERATING SYSTEM FILES
 # ==============================================================================
 
 .DS_Store
+**/.DS_Store
+
 Thumbs.db
+**/Thumbs.db
+
 desktop.ini
+**/desktop.ini
 
 
 # ==============================================================================
-# 13. IDE FILES
+# 16. IDE AND EDITOR FILES
 # ==============================================================================
 
 .idea/
+**/.idea/
+
 .vscode/
+**/.vscode/
+
+*.swp
+*.swo
+
+*.swn
+
+*~
+*.orig
+*.rej
 
 
 # ==============================================================================
-# 14. THIRD-PARTY AND EXTERNAL SOURCE
+# 17. GENERATED DOCUMENTATION
 # ==============================================================================
 
-third_party/
-third-party/
-external/
+docs/generated/
+**/docs/generated/
+
+documentation/generated/
+**/documentation/generated/
+
+
+# ==============================================================================
+# 18. SOURCE PRESERVATION POLICY
+# ==============================================================================
+
+# Do not globally ignore:
+#
+#   src/
+#   app/
+#   api/
+#   config/
+#   controllers/
+#   models/
+#   services/
+#   routes/
+#   middleware/
+#   tests/
+#   tools/
+#   scripts/
+#   migrations/
+#   database/migrations/
+#   .github/
+#
+# These directories may contain first-party source code
+# and should remain eligible for linting.
 
 
 # ==============================================================================

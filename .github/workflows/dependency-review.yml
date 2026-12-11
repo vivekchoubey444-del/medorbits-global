@@ -1,34 +1,40 @@
-
 # =============================================================================
-# MedOrbits -- Dependency Review
+# MEDORBITS -- DEPENDENCY REVIEW
 # File: .github/workflows/dependency-review.yml
-# Version: 3.0.1
+# Version: 3.0.2
+# Policy: MO-SEC-DEPENDENCY-REVIEW-001
 #
-# Purpose:
-#   Review dependency changes introduced through pull requests.
+# PURPOSE
+#   Review dependency changes introduced through pull requests,
+#   merge queues and authorized manual security reviews.
 #
-# Security coverage:
+# SECURITY COVERAGE
 #   - Known vulnerable dependencies
-#   - CVE severity assessment
-#   - Dependency manifest changes
-#   - Lockfile changes
-#   - License policy enforcement
-#   - Supply-chain risk reduction
+#   - CVE and GitHub Security Advisory severity
+#   - Direct and transitive dependency changes
+#   - Package manifest and lockfile changes
+#   - Runtime, development and unknown dependency scopes
+#   - Prohibited open-source licenses
 #
-# Policy:
-#   - Fail on HIGH and CRITICAL vulnerabilities
-#   - Reject explicitly prohibited licenses
-#   - Review direct and transitive dependency changes
-#   - No automatic dependency installation
-#   - No deployment operations
+# ENFORCEMENT
+#   - Fail on HIGH and CRITICAL vulnerabilities.
+#   - Reject explicitly prohibited licenses.
+#   - Do not use simultaneous license allowlists and denylists.
+#   - Do not automatically install or upgrade dependencies.
+#   - Do not deploy application code.
 #
-# Requirements:
-#   - GitHub Dependency Graph enabled
-#   - Dependency Review support enabled
-#   - Pull request base and head commits available
+# REQUIREMENTS
+#   - GitHub Dependency Graph enabled.
+#   - Dependency Review support available.
+#   - Pull request comparison refs available.
+#   - Appropriate GitHub Actions permissions.
 # =============================================================================
 
 name: MedOrbits Dependency Review
+
+# -----------------------------------------------------------------------------
+# WORKFLOW TRIGGERS
+# -----------------------------------------------------------------------------
 
 on:
   pull_request:
@@ -43,65 +49,131 @@ on:
       - checks_requested
 
   workflow_dispatch:
+    inputs:
+      base_ref:
+        description: "Base branch or commit SHA for dependency comparison"
+        required: true
+        type: string
+
+      head_ref:
+        description: "Head branch or commit SHA for dependency comparison"
+        required: true
+        type: string
+
+# -----------------------------------------------------------------------------
+# GLOBAL PERMISSIONS
+# -----------------------------------------------------------------------------
 
 permissions:
   contents: read
+
+# -----------------------------------------------------------------------------
+# CONCURRENCY CONTROL
+# -----------------------------------------------------------------------------
 
 concurrency:
   group: medorbits-dependency-review-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# =============================================================================
+# JOBS
+# =============================================================================
+
 jobs:
 
   # ---------------------------------------------------------------------------
-  # 1. Dependency vulnerability and license review
+  # 1. DEPENDENCY SECURITY REVIEW
   # ---------------------------------------------------------------------------
 
   dependency-review:
+
     name: Dependency Security Review
+
     runs-on: ubuntu-latest
+
     timeout-minutes: 15
 
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write
 
     steps:
 
       # -----------------------------------------------------------------------
-      # Checkout source
+      # 1.1 CHECKOUT REPOSITORY
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
+
         uses: actions/checkout@v4
+
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       # -----------------------------------------------------------------------
-      # Review dependency changes
+      # 1.2 REVIEW DEPENDENCY CHANGES
       # -----------------------------------------------------------------------
 
       - name: Review dependency changes
+
         uses: actions/dependency-review-action@v4
+
         with:
+
+          # -------------------------------------------------------------------
+          # VULNERABILITY POLICY
+          # -------------------------------------------------------------------
+
           fail-on-severity: high
 
-          # Reject licenses only when explicitly prohibited by project policy.
-          deny-licenses: GPL-3.0-only;GPL-3.0-or-later;AGPL-3.0-only;AGPL-3.0-or-later
+          fail-on-scopes: runtime, development, unknown
 
-          # Fail if a dependency has an explicitly prohibited license.
-          allow-licenses: MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0
+          vulnerability-check: true
 
-          # Include dependency changes in manifests and lockfiles.
-          comment-summary-in-pr: always
+          license-check: true
 
-          # Report dependency changes.
-          warn-only: false
+          # -------------------------------------------------------------------
+          # LICENSE POLICY
+          #
+          # Only prohibited licenses are listed.
+          # Do not configure allow-licenses simultaneously.
+          # Values must be comma-separated SPDX identifiers.
+          # -------------------------------------------------------------------
 
-          # Fail if a dependency introduces a vulnerability at or above
-          # the configured severity threshold.
+          deny-licenses: >-
+            GPL-3.0-only,
+            GPL-3.0-or-later,
+            AGPL-3.0-only,
+            AGPL-3.0-or-later
+
+          # -------------------------------------------------------------------
+          # PULL REQUEST REPORTING
+          #
+          # Always comment on pull requests.
+          # Do not attempt PR comments for merge_group or manual runs.
+          # -------------------------------------------------------------------
+
+          comment-summary-in-pr: ${{ github.event_name == 'pull_request' && 'always' || 'never' }}
+
+          # -------------------------------------------------------------------
+          # COMPARISON REFERENCES
+          #
+          # Pull requests: use their actual base and head commit SHAs.
+          # Merge queues: use the merge group's base and head SHAs.
+          # Manual runs: use the explicitly supplied references.
+          # -------------------------------------------------------------------
+
+          base-ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || inputs.base_ref }}
+
+          head-ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event_name == 'merge_group' && github.event.merge_group.head_sha || inputs.head_ref }}
+
+          # -------------------------------------------------------------------
+          # SNAPSHOT HANDLING
+          # -------------------------------------------------------------------
+
           retry-on-snapshot-warnings: true
 
 # =============================================================================
-# End of MedOrbits Dependency Review
+# END OF MEDORBITS DEPENDENCY REVIEW
 # =============================================================================

@@ -1,12 +1,11 @@
-
 #!/usr/bin/env python3
 “””
 MedOrbits - Page-Type-Aware Design Enforcement
 ================================================
 
 File: tools/enforce-folder-index-design.py
-Version: 2.1.0
-Python: >=3.10
+Version: 2.2.0
+Python: >= 3.10
 
 PURPOSE
 - Classify HTML pages into page-specific design categories.
@@ -49,29 +48,48 @@ import tempfile
 from typing import Any
 
 
-VERSION = “2.1.0”
+VERSION = “2.2.0”
 
 REPORT_DIR = “.design-audit”
 BACKUP_DIR = “.design-backups”
 INSTRUCTION_FILE = “tools/DESIGN-ENFORCEMENT-INSTRUCTIONS.md”
 
-DEFAULT_MAX_FILES = 20000
+DEFAULT_MAX_FILES = 20_000
 DEFAULT_MAX_BYTES = 10 * 1024 * 1024
+
 MAX_REPORT_BYTES = 20 * 1024 * 1024
 MAX_BACKUP_BYTES = 10 * 1024 * 1024
-READ_CHUNK_SIZE = 65536
+READ_CHUNK_SIZE = 65_536
 
 EXCLUDED_DIRS = {
-    “.git”, “.github”, “.next”, “.nuxt”, “.cache”,
-    “.design-audit”, “.design-backups”, “node_modules”,
-    “vendor”, “dist”, “build”, “coverage”, “__pycache__”,
-    “.venv”, “venv”, “.pytest_cache”, “.mypy_cache”,
-    “.ruff_cache”, “templates”, “template”, “partials”,
+    “.git”,
+    “.github”,
+    “.next”,
+    “.nuxt”,
+    “.cache”,
+    “.design-audit”,
+    “.design-backups”,
+    “node_modules”,
+    “vendor”,
+    “dist”,
+    “build”,
+    “coverage”,
+    “__pycache__”,
+    “.venv”,
+    “venv”,
+    “.pytest_cache”,
+    “.mypy_cache”,
+    “.ruff_cache”,
+    “templates”,
+    “template”,
+    “partials”,
     “includes”,
 }
 
 EXCLUDED_FILES = {
-    “index.html”, “404.html”, “offline.html”,
+    “index.html”,
+    “404.html”,
+    “offline.html”,
 }
 
 
@@ -382,7 +400,10 @@ PAGE_PROFILES: dict[str, dict[str, Any]] = {
     “generic”: {
         “label”: “General / Unclassified”,
         “keywords”: [],
-        “required”: [“main”, “page heading”],
+        “required”: [
+            “main”,
+            “page heading”,
+        ],
         “recommended”: [
             “appropriate page-specific sections”,
             “consistent navigation”,
@@ -471,11 +492,11 @@ IMPLEMENTATION SAFETY
 
 
 # =============================================================================
-# LOGGING AND PATH HELPERS
+# PATH AND FILE SAFETY
 # =============================================================================
 
 def log(message: str) -> None:
-    print(message)
+    print(message, flush=True)
 
 
 def relative_path(path: Path, root: Path) -> str:
@@ -501,10 +522,14 @@ def validate_root(value: Path) -> Path:
         ) from exc
 
     if stat.S_ISLNK(metadata.st_mode):
-        raise ValueError(“Repository root cannot be a symbolic link.”)
+        raise ValueError(
+            “Repository root cannot be a symbolic link.”
+        )
 
     if not stat.S_ISDIR(metadata.st_mode):
-        raise ValueError(“Repository root is not a directory.”)
+        raise ValueError(
+            “Repository root is not a directory.”
+        )
 
     try:
         root = candidate.resolve(strict=True)
@@ -514,7 +539,9 @@ def validate_root(value: Path) -> Path:
         ) from exc
 
     if not root.is_dir():
-        raise ValueError(“Resolved repository root is not a directory.”)
+        raise ValueError(
+            “Resolved repository root is not a directory.”
+        )
 
     return root
 
@@ -525,14 +552,19 @@ def safe_path(
     allow_missing: bool = False,
 ) -> bool:
     “””Reject symlink components beneath the repository root.”””
-
     try:
         absolute = Path(os.path.abspath(path))
+
         if not is_within(absolute, root):
             return False
 
         relative = absolute.relative_to(root)
         current = root
+
+        root_info = root.lstat()
+
+        if stat.S_ISLNK(root_info.st_mode):
+            return False
 
         for component in relative.parts:
             current = current / component
@@ -562,6 +594,7 @@ def read_regular_file(
         raise ValueError(f”Unsafe file path: {path}”)
 
     flags = os.O_RDONLY
+
     if hasattr(os, “O_NOFOLLOW”):
         flags |= os.O_NOFOLLOW
 
@@ -571,16 +604,23 @@ def read_regular_file(
         metadata = os.fstat(descriptor)
 
         if not stat.S_ISREG(metadata.st_mode):
-            raise ValueError(f”Not a regular file: {path}”)
+            raise ValueError(
+                f”Not a regular file: {path}”
+            )
 
         if metadata.st_size > max_bytes:
-            raise ValueError(f”File exceeds size limit: {path}”)
+            raise ValueError(
+                f”File exceeds size limit: {path}”
+            )
 
         chunks: list[bytes] = []
         total = 0
 
         while True:
-            chunk = os.read(descriptor, READ_CHUNK_SIZE)
+            chunk = os.read(
+                descriptor,
+                READ_CHUNK_SIZE,
+            )
 
             if not chunk:
                 break
@@ -588,7 +628,9 @@ def read_regular_file(
             total += len(chunk)
 
             if total > max_bytes:
-                raise ValueError(f”File exceeds size limit: {path}”)
+                raise ValueError(
+                    f”File exceeds size limit: {path}”
+                )
 
             chunks.append(chunk)
 
@@ -596,6 +638,42 @@ def read_regular_file(
 
     finally:
         os.close(descriptor)
+
+
+def ensure_directory(
+    directory: Path,
+    root: Path,
+) -> None:
+    “””Create directories without accepting symlink components.”””
+    directory = Path(os.path.abspath(directory))
+
+    if not is_within(directory, root):
+        raise ValueError(
+            f”Directory is outside repository: {directory}”
+        )
+
+    current = root
+
+    for component in directory.relative_to(root).parts:
+        current = current / component
+
+        try:
+            metadata = current.lstat()
+        except FileNotFoundError:
+            try:
+                current.mkdir(mode=0o700)
+            except FileExistsError:
+                pass
+
+            metadata = current.lstat()
+
+        if (
+            stat.S_ISLNK(metadata.st_mode)
+            or not stat.S_ISDIR(metadata.st_mode)
+        ):
+            raise ValueError(
+                f”Unsafe directory: {current}”
+            )
 
 
 # =============================================================================
@@ -611,13 +689,17 @@ class PageInspector(HTMLParser):
         self.tags: dict[str, int] = {}
         self.ids: list[str] = []
         self.images: list[dict[str, str | None]] = []
+
         self.forms = 0
         self.inputs = 0
         self.buttons = 0
         self.links = 0
+
         self.title_text: list[str] = []
         self.in_title = False
+
         self.meta: dict[str, str] = {}
+
         self.stylesheets = 0
         self.scripts = 0
         self.inline_style_count = 0
@@ -628,9 +710,9 @@ class PageInspector(HTMLParser):
         attrs: list[tuple[str, str | None]],
     ) -> None:
         tag = tag.lower()
-        self.tags[tag] = self.tags.get(tag, 0) + 1
-
         values = dict(attrs)
+
+        self.tags[tag] = self.tags.get(tag, 0) + 1
 
         if values.get(“id”):
             self.ids.append(str(values[“id”]))
@@ -656,22 +738,32 @@ class PageInspector(HTMLParser):
         if tag == “script”:
             self.scripts += 1
 
-        if tag == “style” or values.get(“style”):
+        if tag == “style” or values.get(“style”) is not None:
             self.inline_style_count += 1
 
         if tag == “link”:
             rel = (values.get(“rel”) or “”).lower().split()
+
             if “stylesheet” in rel:
                 self.stylesheets += 1
 
         if tag == “meta”:
             name = (values.get(“name”) or “”).lower()
             content = values.get(“content”) or “”
+
             if name:
                 self.meta[name] = content
 
         if tag == “title”:
             self.in_title = True
+
+    def handle_startendtag(
+        self,
+        tag: str,
+        attrs: list[tuple[str, str | None]],
+    ) -> None:
+        self.handle_starttag(tag, attrs)
+        self.handle_endtag(tag)
 
     def handle_endtag(self, tag: str) -> None:
         if tag.lower() == “title”:
@@ -687,34 +779,63 @@ def inspect_page(
     root: Path,
     max_bytes: int,
 ) -> dict[str, Any]:
-    source = read_regular_file(path, root, max_bytes)
-    parser = PageInspector()
+    source = read_regular_file(
+        path,
+        root,
+        max_bytes,
+    )
 
+    parser = PageInspector()
     parser.feed(source)
     parser.close()
 
     lower = source.lower()
 
     id_counts: dict[str, int] = {}
+
     for value in parser.ids:
         id_counts[value] = id_counts.get(value, 0) + 1
 
     duplicates = sorted(
-        key for key, count in id_counts.items()
+        key
+        for key, count in id_counts.items()
         if count > 1
     )
 
     missing_alt = sum(
-        1 for image in parser.images
+        1
+        for image in parser.images
         if image[“alt”] is None
     )
+
+    canonical = False
+
+    for match in re.finditer(
+        r”<link\b[^>]*>”,
+        source,
+        re.IGNORECASE,
+    ):
+        tag = match.group(0)
+
+        rel_match = re.search(
+            r”””\brel\s*=\s*[“’]([^”’]+)[“’]”””,
+            tag,
+            re.IGNORECASE,
+        )
+
+        if rel_match:
+            relations = rel_match.group(1).lower().split()
+
+            if “canonical” in relations:
+                canonical = True
+                break
 
     return {
         “path”: relative_path(path, root),
         “bytes”: path.stat().st_size,
         “title”: “ “.join(parser.title_text).strip() or None,
         “has_doctype”: bool(
-            re.search(r”<!doctype\s+html”, source, re.I)
+            re.search(r”<!doctype\s+html”, source, re.IGNORECASE)
         ),
         “has_viewport”: “viewport” in parser.meta,
         “has_title”: parser.tags.get(“title”, 0) > 0,
@@ -736,13 +857,7 @@ def inspect_page(
             “prefers-reduced-motion” in lower
         ),
         “has_responsive_css”: “@media” in lower,
-        “has_canonical”: bool(
-            re.search(
-                r”<link\b[^>]*\brel\s*=\s*[\”’]canonical[\”’]”,
-                source,
-                re.I,
-            )
-        ),
+        “has_canonical”: canonical,
         “has_description”: “description” in parser.meta,
         “duplicate_ids”: duplicates,
     }
@@ -752,7 +867,10 @@ def inspect_page(
 # HTML DISCOVERY
 # =============================================================================
 
-def should_skip(path: Path, root: Path) -> bool:
+def should_skip(
+    path: Path,
+    root: Path,
+) -> bool:
     try:
         relative = path.relative_to(root)
     except ValueError:
@@ -778,18 +896,19 @@ def discover_html(
     max_files: int,
 ) -> tuple[list[Path], bool]:
     “””Discover HTML pages without following symbolic links.”””
-
     found: list[Path] = []
     truncated = False
 
     for current, dirs, files in os.walk(
         root,
+        topdown=True,
         followlinks=False,
     ):
         current_path = Path(current)
 
         dirs[:] = sorted(
-            name for name in dirs
+            name
+            for name in dirs
             if name.lower() not in EXCLUDED_DIRS
             and not (current_path / name).is_symlink()
         )
@@ -825,10 +944,7 @@ def classify_page(
     root: Path,
     source: str,
 ) -> tuple[str, str]:
-    “””
-    Classify by complete path tokens rather than arbitrary substrings.
-    “””
-
+    “””Classify by path tokens and limited HTML content signals.”””
     relative = relative_path(path, root).lower()
     filename = path.stem.lower()
 
@@ -867,8 +983,11 @@ def classify_page(
         and any(
             term in lower
             for term in (
-                “password”, “otp”, “sign in”,
-                “login”, “log in”,
+                “password”,
+                “otp”,
+                “sign in”,
+                “login”,
+                “log in”,
             )
         )
     ):
@@ -881,7 +1000,11 @@ def classify_page(
         re.search(r”<form\b”, lower)
         and any(
             term in lower
-            for term in (“application”, “upload”, “admission”)
+            for term in (
+                “application”,
+                “upload”,
+                “admission”,
+            )
         )
     ):
         return (
@@ -899,12 +1022,21 @@ def classify_page(
         )
 
     if re.search(r”<article\b”, lower):
-        return “content-article”, “article element detected”
+        return (
+            “content-article”,
+            “article element detected”,
+        )
 
     if filename in {“home”, “homepage”, “landing”}:
-        return “landing”, “homepage filename detected”
+        return (
+            “landing”,
+            “homepage filename detected”,
+        )
 
-    return “generic”, “no specific page type detected”
+    return (
+        “generic”,
+        “no specific page type detected”,
+    )
 
 
 # =============================================================================
@@ -920,7 +1052,6 @@ def find_reference(
 
     The target page itself is never accepted as its own reference.
     “””
-
     current = target.parent
 
     while is_within(current, root):
@@ -932,7 +1063,10 @@ def find_reference(
             except OSError:
                 metadata = None
 
-            if metadata is not None and stat.S_ISREG(metadata.st_mode):
+            if (
+                metadata is not None
+                and stat.S_ISREG(metadata.st_mode)
+            ):
                 return candidate
 
         if current == root:
@@ -956,11 +1090,13 @@ def build_type_directive(page_type: str) -> str:
     profile = PAGE_PROFILES[page_type]
 
     required = “\n”.join(
-        f”- {item}” for item in profile[“required”]
+        f”- {item}”
+        for item in profile[“required”]
     )
 
     recommended = “\n”.join(
-        f”- {item}” for item in profile[“recommended”]
+        f”- {item}”
+        for item in profile[“recommended”]
     )
 
     return (
@@ -986,8 +1122,10 @@ def build_instruction() -> str:
         “”,
         f”Version: {VERSION}”,
         “”,
-        “This directive defines separate structural design requirements “
-        “for different page categories.”,
+        (
+            “This directive defines separate structural design “
+            “requirements for different page categories.”
+        ),
         “”,
         GLOBAL_DIRECTIVE.strip(),
     ]
@@ -1019,12 +1157,20 @@ def audit_repository(
     max_bytes: int,
 ) -> dict[str, Any]:
 
-    pages, truncated = discover_html(root, max_files)
+    pages, truncated = discover_html(
+        root,
+        max_files,
+    )
+
     results: list[dict[str, Any]] = []
 
     for page in pages:
         try:
-            source = read_regular_file(page, root, max_bytes)
+            source = read_regular_file(
+                page,
+                root,
+                max_bytes,
+            )
 
             page_type, reason = classify_page(
                 page,
@@ -1038,7 +1184,11 @@ def audit_repository(
                 max_bytes,
             )
 
-            reference = find_reference(page, root)
+            reference = find_reference(
+                page,
+                root,
+            )
+
             warnings: list[str] = []
 
             if not target_info[“has_doctype”]:
@@ -1158,7 +1308,8 @@ def audit_repository(
 
     type_counts = {
         name: sum(
-            1 for item in results
+            1
+            for item in results
             if item.get(“page_type”) == name
         )
         for name in PAGE_PROFILES
@@ -1167,7 +1318,9 @@ def audit_repository(
     return {
         “project”: “MedOrbits”,
         “version”: VERSION,
-        “generated_at_utc”: datetime.now(timezone.utc).isoformat(),
+        “generated_at_utc”: datetime.now(
+            timezone.utc
+        ).isoformat(),
         “root”: str(root),
         “mode”: “audit-only”,
         “strict”: strict,
@@ -1218,7 +1371,9 @@ def write_all(
         written = os.write(descriptor, view)
 
         if written <= 0:
-            raise OSError(“Write operation did not make progress.”)
+            raise OSError(
+                “Write operation did not make progress.”
+            )
 
         view = view[written:]
 
@@ -1228,30 +1383,31 @@ def backup_file(
     root: Path,
 ) -> Path:
     if not safe_path(source, root):
-        raise ValueError(f”Unsafe backup source: {source}”)
+        raise ValueError(
+            f”Unsafe backup source: {source}”
+        )
 
     timestamp = datetime.now(
         timezone.utc
     ).strftime(“%Y%m%dT%H%M%S%fZ”)
 
     relative = source.relative_to(root)
-    destination = (
-        root / BACKUP_DIR / timestamp / relative
+
+    backup_root = root / BACKUP_DIR
+    destination = backup_root / timestamp / relative
+
+    ensure_directory(
+        destination.parent,
+        root,
     )
 
-    if not safe_path(destination, root, allow_missing=True):
+    if not safe_path(
+        destination,
+        root,
+        allow_missing=True,
+    ):
         raise ValueError(
             f”Unsafe backup destination: {destination}”
-        )
-
-    destination.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    if not safe_path(destination, root, allow_missing=True):
-        raise ValueError(
-            “Backup destination became unsafe.”
         )
 
     source_flags = os.O_RDONLY
@@ -1259,17 +1415,25 @@ def backup_file(
     if hasattr(os, “O_NOFOLLOW”):
         source_flags |= os.O_NOFOLLOW
 
-    source_fd = os.open(source, source_flags)
+    source_fd = os.open(
+        source,
+        source_flags,
+    )
+
     destination_fd = None
 
     try:
         metadata = os.fstat(source_fd)
 
         if not stat.S_ISREG(metadata.st_mode):
-            raise ValueError(“Backup source is not a regular file.”)
+            raise ValueError(
+                “Backup source is not a regular file.”
+            )
 
         if metadata.st_size > MAX_BACKUP_BYTES:
-            raise ValueError(“Backup source exceeds the size limit.”)
+            raise ValueError(
+                “Backup source exceeds the size limit.”
+            )
 
         destination_fd = os.open(
             destination,
@@ -1280,7 +1444,10 @@ def backup_file(
         total = 0
 
         while True:
-            chunk = os.read(source_fd, READ_CHUNK_SIZE)
+            chunk = os.read(
+                source_fd,
+                READ_CHUNK_SIZE,
+            )
 
             if not chunk:
                 break
@@ -1288,9 +1455,14 @@ def backup_file(
             total += len(chunk)
 
             if total > MAX_BACKUP_BYTES:
-                raise ValueError(“Backup exceeded the size limit.”)
+                raise ValueError(
+                    “Backup exceeded the size limit.”
+                )
 
-            write_all(destination_fd, chunk)
+            write_all(
+                destination_fd,
+                chunk,
+            )
 
         os.fsync(destination_fd)
 
@@ -1334,17 +1506,18 @@ def atomic_write(
             f”Output exceeds configured size limit: {destination}”
         )
 
-    if not safe_path(destination, root, allow_missing=True):
-        raise ValueError(f”Unsafe destination: {destination}”)
-
-    destination.parent.mkdir(
-        parents=True,
-        exist_ok=True,
+    ensure_directory(
+        destination.parent,
+        root,
     )
 
-    if not safe_path(destination, root, allow_missing=True):
+    if not safe_path(
+        destination,
+        root,
+        allow_missing=True,
+    ):
         raise ValueError(
-            “Destination became unsafe after directory creation.”
+            f”Unsafe destination: {destination}”
         )
 
     existed_before = destination.exists()
@@ -1358,8 +1531,14 @@ def atomic_write(
             )
 
         if backup_existing:
-            backup = backup_file(destination, root)
-            log(f”BACKUP: {relative_path(backup, root)}”)
+            backup = backup_file(
+                destination,
+                root,
+            )
+
+            log(
+                f”BACKUP: {relative_path(backup, root)}”
+            )
 
     old_mode = 0o644
 
@@ -1380,7 +1559,10 @@ def atomic_write(
 
         temporary = Path(temporary_name)
 
-        os.fchmod(descriptor, old_mode)
+        os.fchmod(
+            descriptor,
+            old_mode,
+        )
 
         with os.fdopen(
             descriptor,
@@ -1391,12 +1573,20 @@ def atomic_write(
             handle.flush()
             os.fsync(handle.fileno())
 
-        if not safe_path(destination, root, allow_missing=True):
+        if not safe_path(
+            destination,
+            root,
+            allow_missing=True,
+        ):
             raise ValueError(
                 “Destination became unsafe before replacement.”
             )
 
-        os.replace(temporary, destination)
+        os.replace(
+            temporary,
+            destination,
+        )
+
         temporary = None
 
         try:
@@ -1442,6 +1632,7 @@ def apply_outputs(
             report,
             indent=2,
             ensure_ascii=False,
+            allow_nan=False,
         )
         + “\n”
     )
@@ -1461,6 +1652,7 @@ def apply_outputs(
             “PRESERVED: Existing design directive. “
             “Use —force to replace it.”
         )
+
     else:
         was_existing = instruction_path.exists()
 
@@ -1530,7 +1722,7 @@ def parse_args() -> argparse.Namespace:
         “—max-files”,
         type=int,
         default=DEFAULT_MAX_FILES,
-        help=f”Maximum HTML pages to scan (default: {DEFAULT_MAX_FILES}).”,
+        help=“Maximum HTML pages to scan.”,
     )
 
     parser.add_argument(
@@ -1572,8 +1764,12 @@ def main() -> int:
 
     try:
         root = validate_root(args.root)
+
     except ValueError as exc:
-        print(f”ERROR: {exc}”, file=sys.stderr)
+        print(
+            f”ERROR: {exc}”,
+            file=sys.stderr,
+        )
         return 2
 
     print(“=“ * 72)
@@ -1593,6 +1789,7 @@ def main() -> int:
             max_files=args.max_files,
             max_bytes=args.max_bytes,
         )
+
     except (OSError, ValueError) as exc:
         print(
             f”ERROR: Audit failed: {exc}”,
@@ -1632,13 +1829,19 @@ def main() -> int:
             )
 
             if item.get(“page_type”):
-                print(f”  Type: {item[‘page_type’]}”)
+                print(
+                    f”  Type: {item[‘page_type’]}”
+                )
 
             if item.get(“reference”):
-                print(f”  Reference: {item[‘reference’]}”)
+                print(
+                    f”  Reference: {item[‘reference’]}”
+                )
 
-            for item_warning in item.get(“warnings”, []):
-                print(f”  WARNING: {item_warning}”)
+            for warning in item.get(“warnings”, []):
+                print(
+                    f”  WARNING: {warning}”
+                )
 
     if report[“scan_truncated”]:
         print(
@@ -1654,6 +1857,7 @@ def main() -> int:
                 report,
                 args.force,
             )
+
         except (OSError, ValueError) as exc:
             print(
                 f”ERROR: Could not write outputs: {exc}”,
@@ -1665,15 +1869,25 @@ def main() -> int:
         print()
         print(“AUDIT-ONLY MODE”)
         print(“No files were created or modified.”)
-        print(“Use —apply to create the report and design directive.”)
+        print(
+            “Use —apply to create the report and design directive.”
+        )
 
     print()
     print(“IMPORTANT”)
     print(“-“ * 72)
-    print(“Each page type receives its own design requirements.”)
-    print(“The nearest valid folder index.html remains its visual reference.”)
-    print(“This tool does not automatically redesign HTML pages.”)
-    print(“An implementation process must apply and validate the requirements.”)
+    print(
+        “Each page type receives its own design requirements.”
+    )
+    print(
+        “The nearest valid folder index.html remains its visual reference.”
+    )
+    print(
+        “This tool does not automatically redesign HTML pages.”
+    )
+    print(
+        “An implementation process must apply and validate the requirements.”
+    )
 
     if (
         report[“scan_truncated”]

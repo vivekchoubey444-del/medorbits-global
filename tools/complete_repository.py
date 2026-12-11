@@ -1,57 +1,47 @@
-
 #!/usr/bin/env python3
 “””
-MedOrbits Adaptive Repository Completer & Website Expander
-==========================================================
+MEDORBITS - ADAPTIVE REPOSITORY COMPLETER AND WEBSITE EXPANDER
+==============================================================
 
-File:
-    tools/complete_repository.py
+File: tools/complete_repository.py
+Version: 4.0.0
+Policy: MO-TOOLS-REPOSITORY-COMPLETER-004
+Python: >= 3.10
 
-Version:
-    3.1.0
-
-Python:
-    >= 3.10
-
-Features:
-    - Discover existing HTML pages and index pages.
-    - Detect missing local HTML links.
-    - Discover related MedOrbits topic pages from a built-in catalog.
-    - Generate topic-specific editorial starter pages.
-    - Generate a related-resources hub.
-    - Detect empty and unusually small text files.
-    - Identify thin HTML pages.
-    - Create separate upgrade proposals without modifying originals.
-    - Save structured JSON reports.
-    - Enforce file-count and file-size limits.
-    - Reject symbolic links and paths outside the repository.
-    - Never execute repository code.
+Purpose:
+    Audit local HTML links.
+    Discover related educational topic pages.
+    Identify missing local HTML resources.
+    Identify small and thin files.
+    Generate separate editorial upgrade proposals.
+    Create a related-resources hub.
+    Produce bounded JSON reports.
 
 Safety:
     - Dry-run is the default.
     - File creation requires —apply.
     - Existing files are never overwritten.
-    - File creation uses exclusive mode.
-    - No deletion, installation, Git operations or deployment.
-    - Generated content is not verified admissions information.
-    - Review all generated pages before publication.
+    - Files are created exclusively.
+    - Partial files are removed after write failures.
+    - Symbolic links are rejected.
+    - Paths outside the repository are rejected.
+    - Repository code is never executed.
+    - No files are deleted.
+    - No dependencies are installed.
+    - No Git operations are performed.
+    - No deployment is performed.
+    - Generated educational content requires editorial review.
 
-Examples:
-    python tools/complete_repository.py —list-catalog
-    python tools/complete_repository.py
-    python tools/complete_repository.py —expand-related
-    python tools/complete_repository.py —apply
-    python tools/complete_repository.py —expand-related —apply
-    python tools/complete_repository.py —expand-related —upgrade-thin —apply
-    python tools/complete_repository.py —expand-related —max-create 50
-    python tools/complete_repository.py —report
-    python tools/complete_repository.py —report —apply
+Important:
+    Generated admissions content is generic editorial scaffolding.
+    It is not verified admissions information or official guidance.
+    Review and verify all content before publication.
 “””
 
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+from collections import defaultdict
 from datetime import datetime, timezone
 from html import escape
 from html.parser import HTMLParser
@@ -65,7 +55,46 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 
-VERSION = “3.1.0”
+# ============================================================================
+# 01. APPLICATION METADATA
+# ============================================================================
+
+VERSION = “4.0.0”
+
+TOOL_NAME = (
+    “MedOrbits Adaptive Repository Completer “
+    “& Website Expander”
+)
+
+POLICY = “MO-TOOLS-REPOSITORY-COMPLETER-004”
+
+
+# ============================================================================
+# 02. RESOURCE LIMITS
+# ============================================================================
+
+MAX_FILES_DEFAULT = 20_000
+
+MAX_FILE_BYTES_DEFAULT = 10 * 1024 * 1024
+
+MAX_TOTAL_BYTES_DEFAULT = 500 * 1024 * 1024
+
+MAX_HTML_LINKS_PER_PAGE = 10_000
+
+MAX_CATALOG_MATCHES_DEFAULT = 12
+
+MAX_OUTPUT_BYTES = 5 * 1024 * 1024
+
+MAX_REPORT_BYTES = 20 * 1024 * 1024
+
+MAX_PROPOSALS_DEFAULT = 200
+
+MAX_HTML_CONTEXT_BYTES = 20_000
+
+
+# ============================================================================
+# 03. REPOSITORY EXCLUSIONS
+# ============================================================================
 
 IGNORED_DIRS = {
     “.git”,
@@ -83,9 +112,11 @@ IGNORED_DIRS = {
     “.mypy_cache”,
     “.cache”,
     “.turbo”,
+    “.tox”,
     “vendor”,
     “.repository-autofill-backups”,
     “.medorbits-runner”,
+    “.repair-backups”,
 }
 
 TEXT_EXTENSIONS = {
@@ -106,154 +137,329 @@ TEXT_EXTENSIONS = {
     “.toml”,
 }
 
-HTML_EXTENSIONS = {“.html”, “.htm”}
+HTML_EXTENSIONS = {
+    “.html”,
+    “.htm”,
+}
 
-MAX_FILES_DEFAULT = 20_000
-MAX_FILE_BYTES_DEFAULT = 10 * 1024 * 1024
-MAX_TOTAL_BYTES_DEFAULT = 500 * 1024 * 1024
-MAX_HTML_LINKS_PER_PAGE = 10_000
-MAX_CATALOG_MATCHES_DEFAULT = 12
-MAX_OUTPUT_BYTES = 5 * 1024 * 1024
-MAX_REPORT_BYTES = 20 * 1024 * 1024
 
+# ============================================================================
+# 04. RELATED PAGE CATALOG
+# ============================================================================
 
 RELATED_PAGE_CATALOG: list[dict[str, Any]] = [
     {
         “path”: “pages/medical-admissions.html”,
         “title”: “Medical Admissions Guide”,
-        “description”: “Explore medical admissions pathways, eligibility, counselling and documentation.”,
-        “keywords”: [“medical”, “mbbs”, “neet”, “admission”, “healthcare”],
+        “description”: (
+            “Explore medical admissions pathways, eligibility, “
+            “counselling and documentation.”
+        ),
+        “keywords”: [
+            “medical”,
+            “mbbs”,
+            “neet”,
+            “admission”,
+            “healthcare”,
+        ],
     },
     {
         “path”: “pages/mbbs-admission-guide.html”,
         “title”: “MBBS Admission Guide”,
-        “description”: “Understand MBBS admission processes, eligibility and counselling stages.”,
-        “keywords”: [“mbbs”, “medical”, “neet”, “medicine”],
+        “description”: (
+            “Understand MBBS admission processes, eligibility “
+            “and counselling stages.”
+        ),
+        “keywords”: [
+            “mbbs”,
+            “medical”,
+            “neet”,
+            “medicine”,
+        ],
     },
     {
         “path”: “pages/bds-admissions.html”,
         “title”: “BDS Admissions”,
-        “description”: “Explore dental education pathways, eligibility and admission preparation.”,
-        “keywords”: [“bds”, “dental”, “dentistry”, “neet”],
+        “description”: (
+            “Explore dental education pathways, eligibility “
+            “and admission preparation.”
+        ),
+        “keywords”: [
+            “bds”,
+            “dental”,
+            “dentistry”,
+            “neet”,
+        ],
     },
     {
         “path”: “pages/bams-admissions.html”,
         “title”: “BAMS Admissions”,
-        “description”: “Explore Ayurveda education pathways and admission preparation.”,
-        “keywords”: [“bams”, “ayurveda”, “medical”, “neet”],
+        “description”: (
+            “Explore Ayurveda education pathways “
+            “and admission preparation.”
+        ),
+        “keywords”: [
+            “bams”,
+            “ayurveda”,
+            “medical”,
+            “neet”,
+        ],
     },
     {
         “path”: “pages/paramedical-courses.html”,
         “title”: “Paramedical Courses”,
-        “description”: “Explore paramedical study pathways and healthcare career options.”,
-        “keywords”: [“paramedical”, “healthcare”, “courses”, “career”],
+        “description”: (
+            “Explore paramedical study pathways “
+            “and healthcare career options.”
+        ),
+        “keywords”: [
+            “paramedical”,
+            “healthcare”,
+            “courses”,
+            “career”,
+        ],
     },
     {
         “path”: “pages/college-finder.html”,
         “title”: “College Finder”,
-        “description”: “Organize college searches by course, location and admission requirements.”,
-        “keywords”: [“college”, “university”, “courses”, “admission”],
+        “description”: (
+            “Organize college searches by course, “
+            “location and admission requirements.”
+        ),
+        “keywords”: [
+            “college”,
+            “university”,
+            “courses”,
+            “admission”,
+        ],
     },
     {
         “path”: “pages/college-comparison.html”,
         “title”: “College Comparison Guide”,
-        “description”: “Compare colleges using verified fees, recognition and course information.”,
-        “keywords”: [“college”, “university”, “comparison”, “fees”],
+        “description”: (
+            “Compare colleges using verified fees, “
+            “recognition and course information.”
+        ),
+        “keywords”: [
+            “college”,
+            “university”,
+            “comparison”,
+            “fees”,
+        ],
     },
     {
         “path”: “pages/fee-structure-guide.html”,
         “title”: “Fee Structure Guide”,
-        “description”: “Review tuition, hostel, counselling and other education-related costs.”,
-        “keywords”: [“fees”, “fee”, “cost”, “college”, “admission”],
+        “description”: (
+            “Review tuition, hostel, counselling “
+            “and other education-related costs.”
+        ),
+        “keywords”: [
+            “fees”,
+            “fee”,
+            “cost”,
+            “college”,
+            “admission”,
+        ],
     },
     {
         “path”: “pages/scholarships.html”,
         “title”: “Scholarships and Financial Aid”,
-        “description”: “Explore scholarship research and financial-aid planning.”,
-        “keywords”: [“scholarship”, “financial”, “funding”, “student”],
+        “description”: (
+            “Explore scholarship research “
+            “and financial-aid planning.”
+        ),
+        “keywords”: [
+            “scholarship”,
+            “financial”,
+            “funding”,
+            “student”,
+        ],
     },
     {
         “path”: “pages/admission-documents.html”,
         “title”: “Admission Documents Checklist”,
-        “description”: “Prepare and verify common documents used during education admissions.”,
-        “keywords”: [“documents”, “certificate”, “admission”, “application”],
+        “description”: (
+            “Prepare and verify common documents “
+            “used during education admissions.”
+        ),
+        “keywords”: [
+            “documents”,
+            “certificate”,
+            “admission”,
+            “application”,
+        ],
     },
     {
         “path”: “pages/counselling-guide.html”,
         “title”: “Counselling Guide”,
-        “description”: “Understand counselling workflows, choice filling and allotment stages.”,
-        “keywords”: [“counselling”, “counseling”, “neet”, “admission”],
+        “description”: (
+            “Understand counselling workflows, “
+            “choice filling and allotment stages.”
+        ),
+        “keywords”: [
+            “counselling”,
+            “counseling”,
+            “neet”,
+            “admission”,
+        ],
     },
     {
         “path”: “pages/study-abroad.html”,
         “title”: “Study Abroad Guide”,
-        “description”: “Plan international education research, applications and documentation.”,
-        “keywords”: [“abroad”, “international”, “overseas”, “study”],
+        “description”: (
+            “Plan international education research, “
+            “applications and documentation.”
+        ),
+        “keywords”: [
+            “abroad”,
+            “international”,
+            “overseas”,
+            “study”,
+        ],
     },
     {
         “path”: “pages/study-in-germany.html”,
         “title”: “Study in Germany”,
-        “description”: “Research German education pathways and application requirements.”,
-        “keywords”: [“germany”, “german”, “abroad”, “international”],
+        “description”: (
+            “Research German education pathways “
+            “and application requirements.”
+        ),
+        “keywords”: [
+            “germany”,
+            “german”,
+            “abroad”,
+            “international”,
+        ],
     },
     {
         “path”: “pages/study-in-poland.html”,
         “title”: “Study in Poland”,
-        “description”: “Research Polish universities, courses and international applications.”,
-        “keywords”: [“poland”, “abroad”, “international”, “university”],
+        “description”: (
+            “Research Polish universities, courses “
+            “and international applications.”
+        ),
+        “keywords”: [
+            “poland”,
+            “abroad”,
+            “international”,
+            “university”,
+        ],
     },
     {
         “path”: “pages/career-guidance.html”,
         “title”: “Career Guidance”,
-        “description”: “Explore career planning, skills development and employment pathways.”,
-        “keywords”: [“career”, “jobs”, “employment”, “guidance”],
+        “description”: (
+            “Explore career planning, skills development “
+            “and employment pathways.”
+        ),
+        “keywords”: [
+            “career”,
+            “jobs”,
+            “employment”,
+            “guidance”,
+        ],
     },
     {
         “path”: “pages/jobs-and-apprenticeships.html”,
         “title”: “Jobs and Apprenticeships”,
-        “description”: “Explore employment preparation, apprenticeships and career development.”,
-        “keywords”: [“jobs”, “job”, “apprenticeship”, “career”, “recruitment”],
+        “description”: (
+            “Explore employment preparation, apprenticeships “
+            “and career development.”
+        ),
+        “keywords”: [
+            “jobs”,
+            “job”,
+            “apprenticeship”,
+            “career”,
+            “recruitment”,
+        ],
     },
     {
         “path”: “pages/entrance-exams.html”,
         “title”: “Entrance Exam Guide”,
-        “description”: “Organize exam eligibility, preparation resources and official notices.”,
-        “keywords”: [“entrance”, “exam”, “neet”, “test”, “admission”],
+        “description”: (
+            “Organize exam eligibility, preparation resources “
+            “and official notices.”
+        ),
+        “keywords”: [
+            “entrance”,
+            “exam”,
+            “neet”,
+            “test”,
+            “admission”,
+        ],
     },
     {
         “path”: “pages/online-consultation.html”,
         “title”: “Online Consultation”,
-        “description”: “Prepare questions and documents for an education consultation.”,
-        “keywords”: [“consultation”, “consultancy”, “guidance”, “support”],
+        “description”: (
+            “Prepare questions and documents “
+            “for an education consultation.”
+        ),
+        “keywords”: [
+            “consultation”,
+            “consultancy”,
+            “guidance”,
+            “support”,
+        ],
     },
     {
         “path”: “pages/faqs.html”,
         “title”: “Frequently Asked Questions”,
-        “description”: “Find answers to common education planning and application questions.”,
-        “keywords”: [“faq”, “faqs”, “help”, “support”, “questions”],
+        “description”: (
+            “Find answers to common education planning “
+            “and application questions.”
+        ),
+        “keywords”: [
+            “faq”,
+            “faqs”,
+            “help”,
+            “support”,
+            “questions”,
+        ],
     },
     {
         “path”: “pages/contact.html”,
         “title”: “Contact MedOrbits”,
-        “description”: “Find contact and support information for MedOrbits services.”,
-        “keywords”: [“contact”, “support”, “help”, “consultation”],
+        “description”: (
+            “Find contact and support information “
+            “for MedOrbits services.”
+        ),
+        “keywords”: [
+            “contact”,
+            “support”,
+            “help”,
+            “consultation”,
+        ],
     },
 ]
 
 
-class CompleterError(RuntimeError):
-    “””Raised when a repository operation cannot be completed safely.”””
+# ============================================================================
+# 05. EXCEPTIONS
+# ============================================================================
 
+class CompleterError(RuntimeError):
+    “””Raised when an operation cannot be completed safely.”””
+
+
+# ============================================================================
+# 06. HTML INSPECTION
+# ============================================================================
 
 class HTMLInspector(HTMLParser):
-    “””Extract HTML links and basic document metadata.”””
+    “””Extract local links and basic HTML document metadata.”””
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
+
         self.links: list[str] = []
         self.title_parts: list[str] = []
         self.headings: list[str] = []
+
         self.description = “”
+
         self.in_title = False
         self.heading_tag: str | None = None
         self.heading_buffer: list[str] = []
@@ -276,10 +482,11 @@ class HTMLInspector(HTMLParser):
 
         if tag == “meta”:
             name = (attributes.get(“name”) or “”).lower()
+
             if name == “description”:
                 self.description = attributes.get(“content”) or “”
 
-        if tag in {“h1”, “h2”, “h3”}:
+        if tag in {“h1”, “h2”, “h3”} and self.heading_tag is None:
             self.heading_tag = tag
             self.heading_buffer = []
 
@@ -290,7 +497,10 @@ class HTMLInspector(HTMLParser):
             self.in_title = False
 
         if self.heading_tag == tag:
-            heading = “ “.join(“ “.join(self.heading_buffer).split())
+            heading = “ “.join(
+                “ “.join(self.heading_buffer).split()
+            )
+
             if heading:
                 self.headings.append(heading)
 
@@ -305,11 +515,19 @@ class HTMLInspector(HTMLParser):
             self.heading_buffer.append(data)
 
 
+# ============================================================================
+# 07. GENERAL UTILITIES
+# ============================================================================
+
 def utc_now() -> str:
+    “””Return a timezone-aware UTC timestamp.”””
+
     return datetime.now(timezone.utc).isoformat(timespec=“seconds”)
 
 
 def is_inside(path: Path, root: Path) -> bool:
+    “””Return True when path is contained within root.”””
+
     try:
         path.relative_to(root)
         return True
@@ -317,24 +535,38 @@ def is_inside(path: Path, root: Path) -> bool:
         return False
 
 
+def relative_path(path: Path, root: Path) -> str:
+    “””Return a normalized repository-relative path.”””
+
+    return path.relative_to(root).as_posix()
+
+
 def validate_root(value: str) -> Path:
+    “””Validate and resolve the repository root.”””
+
     supplied = Path(value).expanduser().absolute()
 
     if supplied.is_symlink():
-        raise CompleterError(“Repository root must not be a symbolic link.”)
+        raise CompleterError(
+            “Repository root must not be a symbolic link.”
+        )
 
     if not supplied.exists() or not supplied.is_dir():
-        raise CompleterError(f”Repository root is not a directory: {supplied}”)
+        raise CompleterError(
+            f”Repository root is not a directory: {supplied}”
+        )
 
     return supplied.resolve(strict=True)
 
 
-def relative_path(path: Path, root: Path) -> str:
-    return path.relative_to(root).as_posix()
-
-
 def safe_path(root: Path, candidate: Path) -> Path | None:
-    “””Return a repository path only when it contains no symlink components.”””
+    “””
+    Reject paths outside the repository and existing symlink components.
+
+    This is a path validation layer, not a complete defence against
+    concurrent filesystem changes by another process.
+    “””
+
     root = Path(os.path.abspath(root))
     candidate = Path(os.path.abspath(candidate))
 
@@ -343,51 +575,44 @@ def safe_path(root: Path, candidate: Path) -> Path | None:
 
     current = root
 
-    for part in candidate.relative_to(root).parts:
-        current = current / part
+    try:
+        for part in candidate.relative_to(root).parts:
+            current = current / part
 
-        try:
-            info = current.lstat()
-        except FileNotFoundError:
-            continue
-        except OSError:
-            return None
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                return None
 
-        if stat.S_ISLNK(info.st_mode):
-            return None
+            if stat.S_ISLNK(info.st_mode):
+                return None
+
+    except (OSError, ValueError):
+        return None
 
     return candidate
 
 
-def ensure_safe_parent(root: Path, parent: Path) -> None:
-    “””Create missing parent directories without accepting symlink components.”””
-    checked = safe_path(root, parent)
+def is_ignored(path: Path, root: Path) -> bool:
+    “””Check whether a path belongs to an excluded directory.”””
 
-    if checked is None:
-        raise CompleterError(f”Unsafe directory path: {parent}”)
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError:
+        return True
 
-    relative = checked.relative_to(root)
-    current = root
+    return any(part in IGNORED_DIRS for part in parts)
 
-    for part in relative.parts:
-        current = current / part
 
-        try:
-            info = current.lstat()
-        except FileNotFoundError:
-            try:
-                current.mkdir(mode=0o755)
-            except FileExistsError:
-                pass
-
-            info = current.lstat()
-
-        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
-            raise CompleterError(f”Unsafe directory component: {current}”)
-
+# ============================================================================
+# 08. SAFE FILE READING
+# ============================================================================
 
 def read_bytes_limited(path: Path, max_bytes: int) -> bytes:
-    “””Read a regular file with a strict size limit and no final symlink.”””
+    “””Read a regular file with a strict byte limit.”””
+
     flags = os.O_RDONLY
 
     if hasattr(os, “O_NOFOLLOW”):
@@ -399,20 +624,30 @@ def read_bytes_limited(path: Path, max_bytes: int) -> bytes:
         info = os.fstat(descriptor)
 
         if not stat.S_ISREG(info.st_mode):
-            raise CompleterError(f”Not a regular file: {path}”)
+            raise CompleterError(
+                f”Not a regular file: {path}”
+            )
 
         if info.st_size > max_bytes:
-            raise CompleterError(f”File exceeds size limit: {path}”)
+            raise CompleterError(
+                f”File exceeds size limit: {path}”
+            )
 
         chunks: list[bytes] = []
         total = 0
 
         while True:
             remaining = max_bytes + 1 - total
-            if remaining <= 0:
-                raise CompleterError(f”File exceeded size limit: {path}”)
 
-            chunk = os.read(descriptor, min(1024 * 1024, remaining))
+            if remaining <= 0:
+                raise CompleterError(
+                    f”File exceeded size limit: {path}”
+                )
+
+            chunk = os.read(
+                descriptor,
+                min(1024 * 1024, remaining),
+            )
 
             if not chunk:
                 break
@@ -427,21 +662,37 @@ def read_bytes_limited(path: Path, max_bytes: int) -> bytes:
             chunks.append(chunk)
 
         return b””.join(chunks)
+
     finally:
         os.close(descriptor)
 
 
-def read_text(path: Path, max_bytes: int = MAX_FILE_BYTES_DEFAULT) -> str:
+def read_text(
+    path: Path,
+    max_bytes: int = MAX_FILE_BYTES_DEFAULT,
+) -> str:
+    “””Read UTF-8 text without propagating ordinary read failures.”””
+
     try:
-        return read_bytes_limited(path, max_bytes).decode(
+        return read_bytes_limited(
+            path,
+            max_bytes,
+        ).decode(
             “utf-8-sig”,
             errors=“replace”,
         )
+
     except (OSError, CompleterError):
         return “”
 
 
+# ============================================================================
+# 09. HTML DOCUMENT UTILITIES
+# ============================================================================
+
 def inspect_html(path: Path) -> HTMLInspector:
+    “””Parse an HTML file without executing scripts.”””
+
     result = HTMLInspector()
 
     try:
@@ -453,93 +704,14 @@ def inspect_html(path: Path) -> HTMLInspector:
     return result
 
 
-def is_ignored(path: Path, root: Path) -> bool:
-    try:
-        parts = path.relative_to(root).parts
-    except ValueError:
-        return True
-
-    return any(part in IGNORED_DIRS for part in parts)
-
-
-def discover_files(
-    root: Path,
-    *,
-    max_files: int,
-    max_file_bytes: int,
-    max_total_bytes: int,
-) -> tuple[list[Path], int]:
-    “””Discover text files deterministically, with bounded scan size.”””
-    found: list[Path] = []
-    total_bytes = 0
-
-    for directory, dirs, filenames in os.walk(
-        root,
-        topdown=True,
-        followlinks=False,
-    ):
-        current = Path(directory)
-
-        safe_dirs: list[str] = []
-
-        for name in sorted(dirs):
-            child = current / name
-
-            if name in IGNORED_DIRS:
-                continue
-
-            try:
-                info = child.lstat()
-            except OSError:
-                continue
-
-            if stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode):
-                safe_dirs.append(name)
-
-        dirs[:] = safe_dirs
-
-        for filename in sorted(filenames):
-            path = current / filename
-
-            if path.suffix.lower() not in TEXT_EXTENSIONS:
-                continue
-
-            if is_ignored(path, root):
-                continue
-
-            try:
-                info = path.lstat()
-            except OSError as exc:
-                raise CompleterError(
-                    f”Cannot inspect {path}: {exc}”
-                ) from exc
-
-            if not stat.S_ISREG(info.st_mode):
-                continue
-
-            if info.st_size > max_file_bytes:
-                continue
-
-            total_bytes += info.st_size
-
-            if total_bytes > max_total_bytes:
-                raise CompleterError(
-                    f”Repository scan exceeded {max_total_bytes:,} total bytes.”
-                )
-
-            found.append(path)
-
-            if len(found) > max_files:
-                raise CompleterError(
-                    f”Repository scan exceeded {max_files:,} files.”
-                )
-
-    return sorted(found), total_bytes
-
-
 def page_title(path: Path, root: Path) -> str:
+    “””Extract a page title or create a readable fallback.”””
+
     parsed = inspect_html(path)
-    title = “ “.join(“ “.join(parsed.title_parts).split())
+
+    title = “ “.join(
+        “ “.join(parsed.title_parts).split()
+    )
 
     if title:
         title = re.sub(
@@ -548,12 +720,22 @@ def page_title(path: Path, root: Path) -> str:
             title,
             flags=re.I,
         )
+
         return title.strip()
 
-    name = path.stem.replace(“-“, “ “).replace(“_”, “ “).strip()
+    name = (
+        path.stem
+        .replace(“-“, “ “)
+        .replace(“_”, “ “)
+        .strip()
+    )
 
     if name.lower() == “index”:
-        name = path.parent.name.replace(“-“, “ “).replace(“_”, “ “)
+        name = (
+            path.parent.name
+            .replace(“-“, “ “)
+            .replace(“_”, “ “)
+        )
 
     return name.title() or “MedOrbits Resource”
 
@@ -563,12 +745,17 @@ def nearest_index(
     root: Path,
     indexes: list[Path],
 ) -> Path | None:
-    “””Find the nearest index page, preferring the root index as fallback.”””
-    ancestors = [target.parent, *target.parent.parents]
+    “””Find the nearest index page, with root index as fallback.”””
 
-    index_by_parent = {index.parent: index for index in indexes}
+    index_by_parent = {
+        index.parent: index
+        for index in indexes
+    }
 
-    for ancestor in ancestors:
+    for ancestor in (
+        target.parent,
+        *target.parent.parents,
+    ):
         if not is_inside(ancestor, root):
             continue
 
@@ -589,37 +776,66 @@ def nearest_index(
     return min(
         indexes,
         key=lambda item: len(
-            Path(os.path.relpath(target.parent, item.parent)).parts
+            Path(
+                os.path.relpath(
+                    target.parent,
+                    item.parent,
+                )
+            ).parts
         ),
     )
 
+
+# ============================================================================
+# 10. LOCAL LINK RESOLUTION
+# ============================================================================
 
 def local_html_target(
     source: Path,
     href: str,
     root: Path,
-) -> Path | None:
-    “””Resolve a local HTML link while rejecting external and escaping paths.”””
+) -> tuple[Path | None, str]:
+    “””
+    Resolve a local HTML link.
+
+    Returns:
+        (target, reason)
+
+    reason is one of:
+        resolved
+        ignored
+        external
+        malformed
+        unsafe
+        unsupported
+    “””
+
     href = href.strip()
 
     if not href or href.startswith(“#”):
-        return None
+        return None, “ignored”
 
     try:
         parsed = urlsplit(href)
     except ValueError:
-        return None
+        return None, “malformed”
 
     if parsed.scheme or parsed.netloc:
-        return None
+        return None, “external”
 
-    raw_path = unquote(parsed.path)
+    try:
+        raw_path = unquote(
+            parsed.path,
+            errors=“strict”,
+        )
+    except (UnicodeDecodeError, ValueError):
+        return None, “malformed”
 
     if not raw_path:
-        return None
+        return None, “ignored”
 
     if “\x00” in raw_path or “\\” in raw_path:
-        return None
+        return None, “unsafe”
 
     if raw_path.startswith(“/“):
         candidate = root / raw_path.lstrip(“/“)
@@ -628,33 +844,153 @@ def local_html_target(
 
     if raw_path.endswith(“/“):
         candidate = candidate / “index.html”
+
     elif not candidate.suffix:
-        return None
+        return None, “unsupported”
 
     if candidate.suffix.lower() not in HTML_EXTENSIONS:
-        return None
+        return None, “unsupported”
 
     checked = safe_path(root, candidate)
 
-    if checked is None or is_ignored(checked, root):
-        return None
+    if checked is None:
+        return None, “unsafe”
 
-    return checked
+    if is_ignored(checked, root):
+        return None, “ignored”
+
+    return checked, “resolved”
 
 
-def relative_href(source_dir: Path, destination: Path) -> str:
-    href = os.path.relpath(destination, source_dir).replace(os.sep, “/“)
+def relative_href(
+    source_dir: Path,
+    destination: Path,
+) -> str:
+    “””Build a portable relative URL.”””
 
-    if not href.startswith(“.”):
-        href = “./“ + href
+    href = os.path.relpath(
+        destination,
+        source_dir,
+    ).replace(os.sep, “/“)
 
-    return href
+    return href if href.startswith(“.”) else “./“ + href
 
+
+# ============================================================================
+# 11. REPOSITORY DISCOVERY
+# ============================================================================
+
+def discover_files(
+    root: Path,
+    *,
+    max_files: int,
+    max_file_bytes: int,
+    max_total_bytes: int,
+) -> tuple[list[Path], int, list[dict[str, Any]]]:
+    “””
+    Discover eligible text files deterministically.
+
+    Oversized files are skipped and reported.
+    Symlinks and non-regular files are excluded.
+    “””
+
+    found: list[Path] = []
+    skipped: list[dict[str, Any]] = []
+
+    total_bytes = 0
+
+    for directory, dirs, filenames in os.walk(
+        root,
+        topdown=True,
+        followlinks=False,
+    ):
+        current = Path(directory)
+
+        safe_dirs: list[str] = []
+
+        for name in sorted(dirs):
+            child = current / name
+
+            if name in IGNORED_DIRS:
+                continue
+
+            try:
+                info = child.lstat()
+            except OSError:
+                skipped.append({
+                    “path”: relative_path(child, root),
+                    “reason”: “directory inspection failed”,
+                })
+                continue
+
+            if (
+                stat.S_ISDIR(info.st_mode)
+                and not stat.S_ISLNK(info.st_mode)
+            ):
+                safe_dirs.append(name)
+
+        dirs[:] = safe_dirs
+
+        for filename in sorted(filenames):
+            path = current / filename
+
+            if path.suffix.lower() not in TEXT_EXTENSIONS:
+                continue
+
+            if is_ignored(path, root):
+                continue
+
+            try:
+                info = path.lstat()
+            except OSError as exc:
+                skipped.append({
+                    “path”: relative_path(path, root),
+                    “reason”: f”inspection failed: {exc}”,
+                })
+                continue
+
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or stat.S_ISLNK(info.st_mode)
+            ):
+                continue
+
+            if info.st_size > max_file_bytes:
+                skipped.append({
+                    “path”: relative_path(path, root),
+                    “reason”: “individual file size limit exceeded”,
+                    “bytes”: info.st_size,
+                })
+                continue
+
+            total_bytes += info.st_size
+
+            if total_bytes > max_total_bytes:
+                raise CompleterError(
+                    “Repository scan exceeded “
+                    f”{max_total_bytes:,} total bytes.”
+                )
+
+            found.append(path)
+
+            if len(found) > max_files:
+                raise CompleterError(
+                    f”Repository scan exceeded {max_files:,} files.”
+                )
+
+    return sorted(found), total_bytes, skipped
+
+
+# ============================================================================
+# 12. CATALOG MATCHING
+# ============================================================================
 
 def catalog_path(
     item: dict[str, Any],
     root: Path,
 ) -> Path | None:
+    “””Validate a catalog target.”””
+
     raw = item.get(“path”)
 
     if not isinstance(raw, str) or not raw.strip():
@@ -672,13 +1008,19 @@ def matching_catalog_items(
     index: Path,
     root: Path,
 ) -> list[dict[str, Any]]:
-    “””Select related topics using the index title, path and bounded page text.”””
+    “””Select related topics using bounded page content.”””
+
     title = page_title(index, root).lower()
-    content = read_text(index, max_bytes=MAX_FILE_BYTES_DEFAULT).lower()
+
+    content = read_text(
+        index,
+        max_bytes=MAX_FILE_BYTES_DEFAULT,
+    ).lower()
 
     context = (
         f”{index.relative_to(root).as_posix().lower()} “
-        f”{title} {content[:20_000]}”
+        f”{title} “
+        f”{content[:MAX_HTML_CONTEXT_BYTES]}”
     )
 
     if index.parent == root:
@@ -692,17 +1034,31 @@ def matching_catalog_items(
         score = sum(
             1
             for keyword in keywords
-            if isinstance(keyword, str)
-            and keyword.lower() in context
+            if (
+                isinstance(keyword, str)
+                and keyword.lower() in context
+            )
         )
 
         if score:
             matches.append((score, item))
 
-    matches.sort(key=lambda pair: (-pair[0], pair[1][“title”]))
+    matches.sort(
+        key=lambda pair: (
+            -pair[0],
+            pair[1][“title”],
+        )
+    )
 
-    return [item for _, item in matches]
+    return [
+        item
+        for _, item in matches
+    ]
 
+
+# ============================================================================
+# 13. EDITORIAL PAGE GENERATION
+# ============================================================================
 
 def create_page_html(
     target: Path,
@@ -711,7 +1067,8 @@ def create_page_html(
     *,
     catalog_item: dict[str, Any] | None = None,
 ) -> str:
-    “””Create a safe, clearly labelled editorial starter page.”””
+    “””Build a generic editorial starter page.”””
+
     title = (
         catalog_item.get(“title”)
         if catalog_item
@@ -721,46 +1078,67 @@ def create_page_html(
     description = (
         catalog_item.get(“description”)
         if catalog_item
-        else f”Explore {title} resources, guidance and related information from MedOrbits.”
+        else (
+            f”Explore {title} resources, guidance “
+            “and related information from MedOrbits.”
+        )
     )
 
     relative = relative_path(target, root)
 
-    breadcrumbs = [
-        ‘<a href=“’
-        + escape(relative_href(target.parent, root / “index.html”), quote=True)
-        + ‘”>Home</a>’
+    home_href = escape(
+        relative_href(
+            target.parent,
+            root / “index.html”,
+        ),
+        quote=True,
+    )
+
+    breadcrumb_parts = [
+        f’<a href=“{home_href}”>Home</a>’
     ]
 
     if context_index and context_index != target:
-        breadcrumbs.append(
-            ‘<a href=“’
-            + escape(relative_href(target.parent, context_index), quote=True)
-            + ‘”>’
-            + escape(page_title(context_index, root))
-            + “</a>”
+        context_href = escape(
+            relative_href(
+                target.parent,
+                context_index,
+            ),
+            quote=True,
         )
 
-    breadcrumb_html = (
-        ‘\n      <span aria-hidden=“true”>/</span>\n      ‘.join(breadcrumbs)
+        context_title = escape(
+            page_title(context_index, root)
+        )
+
+        breadcrumb_parts.append(
+            f’<a href=“{context_href}”>{context_title}</a>’
+        )
+
+    breadcrumb_parts.append(
+        ‘<span aria-current=“page”>’
+        + escape(str(title))
+        + “</span>”
+    )
+
+    breadcrumbs = “\n      / \n      “.join(
+        breadcrumb_parts
     )
 
     return f”””<!doctype html>
 <html lang=“en”>
 <head>
   <meta charset=“utf-8”>
-  <meta name=“viewport” content=“width=device-width, initial-scale=1, viewport-fit=cover”>
+  <meta name=“viewport” content=“width=device-width, initial-scale=1”>
   <meta name=“description” content=“{escape(str(description), quote=True)}”>
   <meta name=“theme-color” content=“#162d25”>
-  <meta name=“robots” content=“index,follow”>
+  <meta name=“robots” content=“noindex,follow”>
   <title>{escape(str(title))} | MedOrbits</title>
 </head>
 <body>
   <header class=“site-header”>
     <nav aria-label=“Breadcrumb”>
-      {breadcrumb_html}
-      <span aria-hidden=“true”>/</span>
-      <span aria-current=“page”>{escape(str(title))}</span>
+      {breadcrumbs}
     </nav>
     <p>MedOrbits Education &amp; Career Guidance</p>
   </header>
@@ -776,8 +1154,9 @@ def create_page_html(
       <section aria-labelledby=“overview”>
         <h2 id=“overview”>Overview</h2>
         <p>
-          Use this guide to organize your research, compare relevant options
-          and identify the official information needed before making a decision.
+          Use this guide to organize your research, compare relevant
+          options and identify the official information needed before
+          making a decision.
         </p>
       </section>
 
@@ -785,28 +1164,28 @@ def create_page_html(
         <h2 id=“planning”>Planning checklist</h2>
         <ul>
           <li>Confirm eligibility using the latest official notification.</li>
-          <li>Check deadlines, application procedures and applicable fees.</li>
-          <li>Verify recognition, accreditation and course-specific requirements.</li>
-          <li>Keep copies of required documents and application receipts.</li>
-          <li>Record the official source and date for important information.</li>
+          <li>Check deadlines, procedures and applicable fees.</li>
+          <li>Verify recognition, accreditation and course requirements.</li>
+          <li>Keep copies of documents and application receipts.</li>
+          <li>Record official sources and publication dates.</li>
         </ul>
       </section>
 
       <section aria-labelledby=“verification”>
         <h2 id=“verification”>Verify before applying</h2>
         <p>
-          Requirements can change by institution, course, jurisdiction and
-          admission cycle. Confirm current details with the relevant official
-          authority. This starter page is not an official notification.
+          Requirements can change by institution, course, jurisdiction
+          and admission cycle. Confirm current details with the relevant
+          official authority. This starter page is not an official notice.
         </p>
       </section>
 
       <aside aria-label=“Editorial notice”>
         <h2>Editorial status</h2>
         <p>
-          This page contains generated starter content and requires editorial
-          review. Add verified topic-specific information and official references
-          before publication.
+          This page contains generated starter content and requires
+          editorial review. Add verified topic-specific information
+          and official references before publication.
         </p>
       </aside>
     </article>
@@ -826,28 +1205,44 @@ def create_related_hub_html(
     root: Path,
     pages: list[Path],
 ) -> str:
+    “””Create a related-resources index page.”””
+
     entries: list[str] = []
 
     for page in sorted(set(pages)):
         if page == hub:
             continue
 
-        href = relative_href(hub.parent, page)
+        if safe_path(root, page) is None:
+            continue
 
-        entries.append(
-            ‘      <li><a href=“’
-            + escape(href, quote=True)
-            + ‘”>’
-            + escape(page_title(page, root))
-            + “</a></li>”
+        href = escape(
+            relative_href(hub.parent, page),
+            quote=True,
         )
 
-    listing = “\n”.join(entries) or (
-        “      <li>Resources will be added after editorial review.</li>”
-    )
+        title = escape(
+            page_title(page, root)
+        )
+
+        entries.append(
+            f’      <li><a href=“{href}”>{title}</a></li>’
+        )
+
+    listing = “\n”.join(entries)
+
+    if not listing:
+        listing = (
+            “      <li>”
+            “Resources will be added after editorial review.”
+            “</li>”
+        )
 
     home_href = escape(
-        relative_href(hub.parent, root / “index.html”),
+        relative_href(
+            hub.parent,
+            root / “index.html”,
+        ),
         quote=True,
     )
 
@@ -858,6 +1253,7 @@ def create_related_hub_html(
   <meta name=“viewport” content=“width=device-width, initial-scale=1”>
   <meta name=“description” content=“Browse related MedOrbits education and career resources.”>
   <meta name=“theme-color” content=“#162d25”>
+  <meta name=“robots” content=“noindex,follow”>
   <title>Related Resources | MedOrbits</title>
 </head>
 <body>
@@ -871,13 +1267,15 @@ def create_related_hub_html(
   <main>
     <h1>Related Resources</h1>
     <p>
-      Browse related guides and review each page for current, verified information.
+      Browse related guides and review each page for current,
+      verified information.
     </p>
     <ul>
 {listing}
     </ul>
     <p>
-      Verify admission, fee, eligibility and deadline information with official sources.
+      Verify admission, fee, eligibility and deadline information
+      with official sources.
     </p>
   </main>
 
@@ -889,14 +1287,21 @@ def create_related_hub_html(
 “””
 
 
-def create_upgrade_proposal(source: Path, root: Path) -> str:
-    “””Create a separate proposal that preserves the original as escaped text.”””
+def create_upgrade_proposal(
+    source: Path,
+    root: Path,
+) -> str:
+    “””Create a separate proposal without modifying the source page.”””
+
     original = read_text(source)
+
     parsed = inspect_html(source)
+
     title = page_title(source, root)
 
-    description = parsed.description or (
-        f”Explore verified information and resources about {title}.”
+    description = (
+        parsed.description
+        or f”Explore verified information and resources about {title}.”
     )
 
     return f”””<!doctype html>
@@ -906,6 +1311,7 @@ def create_upgrade_proposal(source: Path, root: Path) -> str:
   <meta name=“viewport” content=“width=device-width, initial-scale=1”>
   <meta name=“description” content=“{escape(description, quote=True)}”>
   <meta name=“theme-color” content=“#162d25”>
+  <meta name=“robots” content=“noindex,nofollow”>
   <title>Upgrade Proposal: {escape(title)} | MedOrbits</title>
 </head>
 <body>
@@ -943,15 +1349,66 @@ def create_upgrade_proposal(source: Path, root: Path) -> str:
 “””
 
 
-def write_all(descriptor: int, data: bytes) -> None:
-    “””Write every byte, handling partial operating-system writes.”””
+# ============================================================================
+# 14. SAFE FILE CREATION
+# ============================================================================
+
+def ensure_safe_parent(
+    root: Path,
+    parent: Path,
+) -> None:
+    “””Create missing parent directories while rejecting symlinks.”””
+
+    checked = safe_path(root, parent)
+
+    if checked is None:
+        raise CompleterError(
+            f”Unsafe directory path: {parent}”
+        )
+
+    current = root
+
+    for part in checked.relative_to(root).parts:
+        current = current / part
+
+        try:
+            info = current.lstat()
+
+        except FileNotFoundError:
+            try:
+                current.mkdir(mode=0o755)
+            except FileExistsError:
+                pass
+
+            info = current.lstat()
+
+        if (
+            stat.S_ISLNK(info.st_mode)
+            or not stat.S_ISDIR(info.st_mode)
+        ):
+            raise CompleterError(
+                f”Unsafe directory component: {current}”
+            )
+
+
+def write_all(
+    descriptor: int,
+    data: bytes,
+) -> None:
+    “””Write all bytes, handling partial operating-system writes.”””
+
     view = memoryview(data)
 
     while view:
-        written = os.write(descriptor, view)
+        written = os.write(
+            descriptor,
+            view,
+        )
 
         if written <= 0:
-            raise OSError(“Could not finish writing output file.”)
+            raise OSError(
+                “Could not finish writing output file.”
+            )
 
         view = view[written:]
 
@@ -962,40 +1419,65 @@ def create_exclusive_file(
     content: str,
 ) -> bool:
     “””
-    Create a new file without overwriting.
+    Create a file exclusively.
 
-    Returns False when the target already exists.
+    Returns:
+        True: file created.
+        False: target already exists.
+
+    Existing files are never overwritten.
     “””
+
     data = content.encode(“utf-8”)
 
     if len(data) > MAX_OUTPUT_BYTES:
         raise CompleterError(
-            f”Generated output exceeds {MAX_OUTPUT_BYTES:,} bytes: {target}”
+            f”Generated output exceeds “
+            f”{MAX_OUTPUT_BYTES:,} bytes: {target}”
         )
 
     checked = safe_path(root, target)
 
     if checked is None:
-        raise CompleterError(f”Unsafe output path: {target}”)
+        raise CompleterError(
+            f”Unsafe output path: {target}”
+        )
 
-    ensure_safe_parent(root, target.parent)
+    ensure_safe_parent(
+        root,
+        target.parent,
+    )
 
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags = (
+        os.O_WRONLY
+        | os.O_CREAT
+        | os.O_EXCL
+    )
 
     if hasattr(os, “O_NOFOLLOW”):
         flags |= os.O_NOFOLLOW
 
     try:
-        descriptor = os.open(target, flags, 0o644)
+        descriptor = os.open(
+            target,
+            flags,
+            0o644,
+        )
+
     except FileExistsError:
         return False
 
     completed = False
 
     try:
-        write_all(descriptor, data)
+        write_all(
+            descriptor,
+            data,
+        )
+
         os.fsync(descriptor)
         completed = True
+
     finally:
         os.close(descriptor)
 
@@ -1008,45 +1490,62 @@ def create_exclusive_file(
     return True
 
 
+# ============================================================================
+# 15. JSON REPORTS
+# ============================================================================
+
 def save_report(
     root: Path,
     report: dict[str, Any],
     report_path: Path | None,
 ) -> Path:
-    “””Save a JSON report without overwriting an existing report.”””
+    “””Save a bounded JSON report without overwriting existing files.”””
+
     if report_path is None:
-        timestamp = datetime.now(timezone.utc).strftime(“%Y%m%d-%H%M%S-%f”)
+        timestamp = datetime.now(
+            timezone.utc
+        ).strftime(“%Y%m%d-%H%M%S-%f”)
+
         report_path = (
             root
             / “reports”
             / “repository-completer”
             / f”report-{timestamp}.json”
         )
+
     elif not report_path.is_absolute():
         report_path = root / report_path
 
-    report_path = Path(os.path.abspath(report_path))
+    report_path = Path(
+        os.path.abspath(report_path)
+    )
 
-    checked = safe_path(root, report_path)
-
-    if checked is None:
+    if safe_path(root, report_path) is None:
         raise CompleterError(
-            “Report path must be inside the repository and contain no symlinks.”
+            “Report path must be inside the repository “
+            “and contain no symbolic links.”
         )
 
-    payload = json.dumps(
-        report,
-        indent=2,
-        ensure_ascii=False,
-        sort_keys=True,
-    ) + “\n”
+    payload = (
+        json.dumps(
+            report,
+            indent=2,
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        + “\n”
+    )
 
     if len(payload.encode(“utf-8”)) > MAX_REPORT_BYTES:
-        raise CompleterError(“JSON report exceeds the configured safety limit.”)
+        raise CompleterError(
+            “JSON report exceeds the configured safety limit.”
+        )
 
-    created = create_exclusive_file(root, report_path, payload)
-
-    if not created:
+    if not create_exclusive_file(
+        root,
+        report_path,
+        payload,
+    ):
         raise CompleterError(
             f”Report already exists; refusing to overwrite: {report_path}”
         )
@@ -1054,9 +1553,17 @@ def save_report(
     return report_path
 
 
+# ============================================================================
+# 16. COMMAND-LINE INTERFACE
+# ============================================================================
+
 def build_parser() -> argparse.ArgumentParser:
+    “””Build the command-line interface.”””
+
     parser = argparse.ArgumentParser(
-        description=“Safely audit and expand the MedOrbits repository.”
+        description=(
+            “Safely audit and expand the MedOrbits repository.”
+        )
     )
 
     parser.add_argument(
@@ -1068,7 +1575,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         “—apply”,
         action=“store_true”,
-        help=“Create missing pages and requested proposal files.”,
+        help=“Create requested files. Dry-run is the default.”,
     )
 
     parser.add_argument(
@@ -1092,7 +1599,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         “—report-file”,
         type=Path,
-        help=“Custom report path inside the repository. Implies —report.”,
+        help=“Custom report path inside the repository; implies —report.”,
     )
 
     parser.add_argument(
@@ -1113,7 +1620,14 @@ def build_parser() -> argparse.ArgumentParser:
         “—max-create”,
         type=int,
         default=200,
-        help=“Maximum number of new topic/link pages per run.”,
+        help=“Maximum number of new topic, link and hub pages per run.”,
+    )
+
+    parser.add_argument(
+        “—max-proposals”,
+        type=int,
+        default=MAX_PROPOSALS_DEFAULT,
+        help=“Maximum number of upgrade proposals per run.”,
     )
 
     parser.add_argument(
@@ -1147,7 +1661,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         “—list-catalog”,
         action=“store_true”,
-        help=“List available catalog pages without scanning or writing.”,
+        help=“List catalog pages without scanning or writing.”,
     )
 
     parser.add_argument(
@@ -1159,18 +1673,69 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def validate_args(
+    parser: argparse.ArgumentParser,
+    args: argparse.Namespace,
+) -> None:
+    “””Validate command-line limits.”””
+
+    if args.min_bytes < 0:
+        parser.error(
+            “—min-bytes cannot be negative.”
+        )
+
+    if args.thin_html_bytes < 0:
+        parser.error(
+            “—thin-html-bytes cannot be negative.”
+        )
+
+    positive_limits = (
+        “max_create”,
+        “max_proposals”,
+        “max_related_per_index”,
+        “max_files”,
+    )
+
+    for name in positive_limits:
+        if getattr(args, name) < 1:
+            option = name.replace(“_”, “-“)
+
+            parser.error(
+                f”—{option} must be at least 1.”
+            )
+
+    if (
+        args.max_file_bytes < 1
+        or args.max_total_bytes < 1
+    ):
+        parser.error(
+            “File-size limits must be greater than zero.”
+        )
+
+
+# ============================================================================
+# 17. REPOSITORY AUDIT
+# ============================================================================
+
 def run(args: argparse.Namespace) -> int:
+    “””Execute the repository audit and optional generation.”””
+
     root = validate_root(args.root)
 
     if args.list_catalog:
-        print(f”MedOrbits page catalog ({len(RELATED_PAGE_CATALOG)} entries)”)
+        print(
+            f”MedOrbits page catalog “
+            f”({len(RELATED_PAGE_CATALOG)} entries)”
+        )
 
         for item in RELATED_PAGE_CATALOG:
-            print(f”- {item[‘path’]} | {item[‘title’]}”)
+            print(
+                f”- {item[‘path’]} | {item[‘title’]}”
+            )
 
         return 0
 
-    files, total_bytes = discover_files(
+    files, total_bytes, scan_skipped = discover_files(
         root,
         max_files=args.max_files,
         max_file_bytes=args.max_file_bytes,
@@ -1178,40 +1743,58 @@ def run(args: argparse.Namespace) -> int:
     )
 
     html_files = [
-        path for path in files
+        path
+        for path in files
         if path.suffix.lower() in HTML_EXTENSIONS
     ]
 
     indexes = [
-        path for path in html_files
+        path
+        for path in html_files
         if path.name.lower() == “index.html”
     ]
 
     missing: dict[Path, Path | None] = {}
+
+    catalog_for_target: dict[
+        Path,
+        dict[str, Any],
+    ] = {}
+
     broken_links: list[dict[str, str]] = []
+
+    unsafe_links: list[dict[str, str]] = []
+
+    malformed_links: list[dict[str, str]] = []
+
     small_files: list[dict[str, Any]] = []
+
     thin_pages: list[Path] = []
+
+    # ————————————————————————
+    # 17.1. Small-file audit
+    # ————————————————————————
 
     for path in files:
         try:
-            info = path.lstat()
-            size = info.st_size
+            size = path.lstat().st_size
         except OSError:
             continue
 
         if size < args.min_bytes:
-            small_files.append(
-                {
-                    “file”: relative_path(path, root),
-                    “bytes”: size,
-                    “action”: “review_only”,
-                }
-            )
+            small_files.append({
+                “file”: relative_path(path, root),
+                “bytes”: size,
+                “action”: “review_only”,
+            })
+
+    # ————————————————————————
+    # 17.2. HTML page and link audit
+    # ————————————————————————
 
     for source in html_files:
         try:
-            source_info = source.lstat()
-            size = source_info.st_size
+            size = source.lstat().st_size
         except OSError:
             continue
 
@@ -1222,71 +1805,144 @@ def run(args: argparse.Namespace) -> int:
 
         if len(parsed.links) > MAX_HTML_LINKS_PER_PAGE:
             raise CompleterError(
-                f”Too many links in one HTML page: {relative_path(source, root)}”
+                “Too many links in one HTML page: “
+                f”{relative_path(source, root)}”
             )
 
         for href in parsed.links:
-            target = local_html_target(source, href, root)
+            target, reason = local_html_target(
+                source,
+                href,
+                root,
+            )
+
+            if reason in {“ignored”, “external”, “unsupported”}:
+                continue
+
+            if reason == “unsafe”:
+                unsafe_links.append({
+                    “source”: relative_path(source, root),
+                    “href”: href,
+                    “reason”: “unsafe or out-of-repository target”,
+                })
+                continue
+
+            if reason == “malformed”:
+                malformed_links.append({
+                    “source”: relative_path(source, root),
+                    “href”: href,
+                    “reason”: “malformed local URL”,
+                })
+                continue
 
             if target is None:
                 continue
 
             try:
                 target_info = target.lstat()
-                target_exists = True
+
             except FileNotFoundError:
-                target_exists = False
-                target_info = None
-
-            if target_exists:
-                if target_info and stat.S_ISREG(target_info.st_mode):
-                    continue
-
-                broken_links.append(
-                    {
-                        “source”: relative_path(source, root),
-                        “href”: href,
-                        “target”: relative_path(target, root),
-                        “reason”: “target exists but is not a regular file”,
-                    }
+                context = nearest_index(
+                    target,
+                    root,
+                    indexes,
                 )
-                continue
 
-            context = nearest_index(target, root, indexes)
-            missing.setdefault(target, context)
+                missing.setdefault(
+                    target,
+                    context,
+                )
 
-            broken_links.append(
-                {
+                broken_links.append({
                     “source”: relative_path(source, root),
                     “href”: href,
                     “target”: relative_path(target, root),
                     “reason”: “missing local HTML target”,
-                }
-            )
+                })
+
+                continue
+
+            except OSError as exc:
+                broken_links.append({
+                    “source”: relative_path(source, root),
+                    “href”: href,
+                    “target”: relative_path(target, root),
+                    “reason”: f”target inspection failed: {exc}”,
+                })
+
+                continue
+
+            if (
+                not stat.S_ISREG(target_info.st_mode)
+                or stat.S_ISLNK(target_info.st_mode)
+            ):
+                broken_links.append({
+                    “source”: relative_path(source, root),
+                    “href”: href,
+                    “target”: relative_path(target, root),
+                    “reason”: “target is not a regular file”,
+                })
+
+    # ————————————————————————
+    # 17.3. Related catalog discovery
+    # ————————————————————————
 
     related_by_index: dict[str, list[str]] = {}
-    catalog_for_target: dict[Path, dict[str, Any]] = {}
 
     if args.expand_related:
         for index in indexes:
-            selected = matching_catalog_items(index, root)
-            selected = selected[:args.max_related_per_index]
+            selected = matching_catalog_items(
+                index,
+                root,
+            )[:args.max_related_per_index]
 
             selected_paths: list[str] = []
 
             for item in selected:
-                candidate = catalog_path(item, root)
+                candidate = catalog_path(
+                    item,
+                    root,
+                )
 
                 if candidate is None:
                     continue
 
-                selected_paths.append(relative_path(candidate, root))
+                selected_paths.append(
+                    relative_path(candidate, root)
+                )
 
-                if not candidate.exists():
-                    missing.setdefault(candidate, index)
+                try:
+                    candidate_info = candidate.lstat()
+
+                except FileNotFoundError:
+                    missing.setdefault(
+                        candidate,
+                        index,
+                    )
+
                     catalog_for_target[candidate] = item
 
-            related_by_index[relative_path(index, root)] = selected_paths
+                except OSError:
+                    continue
+
+                else:
+                    if (
+                        not stat.S_ISREG(candidate_info.st_mode)
+                        or stat.S_ISLNK(candidate_info.st_mode)
+                    ):
+                        unsafe_links.append({
+                            “source”: relative_path(index, root),
+                            “href”: item[“path”],
+                            “reason”: “catalog target is not a regular file”,
+                        })
+
+            related_by_index[
+                relative_path(index, root)
+            ] = selected_paths
+
+    # ————————————————————————
+    # 17.4. Candidate selection
+    # ————————————————————————
 
     all_candidates = sorted(
         missing.items(),
@@ -1294,131 +1950,245 @@ def run(args: argparse.Namespace) -> int:
     )
 
     limited_candidates = all_candidates[:args.max_create]
+
     truncated_candidates = max(
         0,
         len(all_candidates) - len(limited_candidates),
     )
 
     created: list[str] = []
+
     skipped: list[str] = []
+
     creation_errors: list[dict[str, str]] = []
 
-    for target, context in limited_candidates:
-        relative = relative_path(target, root)
+    # ————————————————————————
+    # 17.5. Related hub candidate
+    # ————————————————————————
 
-        if target.exists():
-            skipped.append(relative)
-            continue
+    hub = root / “related-resources.html”
 
-        if not args.apply:
-            continue
+    hub_candidate = False
 
-        try:
-            content = create_page_html(
+    hub_created = False
+
+    hub_skipped = False
+
+    if args.expand_related:
+        if safe_path(root, hub) is None:
+            creation_errors.append({
+                “file”: “related-resources.html”,
+                “error”: “Unsafe hub path.”,
+            })
+
+        else:
+            try:
+                hub_info = hub.lstat()
+
+                if (
+                    not stat.S_ISREG(hub_info.st_mode)
+                    or stat.S_ISLNK(hub_info.st_mode)
+                ):
+                    creation_errors.append({
+                        “file”: “related-resources.html”,
+                        “error”: “Hub target is not a regular file.”,
+                    })
+                else:
+                    hub_skipped = True
+
+            except FileNotFoundError:
+                hub_candidate = True
+
+    # The hub shares the same —max-create limit as ordinary pages.
+    page_slots_remaining = (
+        args.max_create - len(limited_candidates)
+    )
+
+    if hub_candidate and page_slots_remaining <= 0:
+        hub_candidate = False
+        hub_skipped = True
+
+    # ————————————————————————
+    # 17.6. Create missing pages
+    # ————————————————————————
+
+    if args.apply:
+        for target, context in limited_candidates:
+            relative = relative_path(
                 target,
                 root,
-                context,
-                catalog_item=catalog_for_target.get(target),
             )
 
-            if create_exclusive_file(root, target, content):
-                created.append(relative)
-            else:
-                skipped.append(relative)
+            try:
+                content = create_page_html(
+                    target,
+                    root,
+                    context,
+                    catalog_item=catalog_for_target.get(target),
+                )
 
-        except (OSError, CompleterError) as exc:
-            creation_errors.append(
-                {
+                if create_exclusive_file(
+                    root,
+                    target,
+                    content,
+                ):
+                    created.append(relative)
+                else:
+                    skipped.append(relative)
+
+            except (OSError, CompleterError) as exc:
+                creation_errors.append({
                     “file”: relative,
                     “error”: str(exc),
-                }
-            )
+                })
+
+    # ————————————————————————
+    # 17.7. Thin HTML proposals
+    # ————————————————————————
 
     proposal_candidates: list[Path] = []
+
     proposals_created: list[str] = []
 
+    proposal_truncated = 0
+
     if args.upgrade_thin:
+        eligible: list[Path] = []
+
         for source in thin_pages:
-            proposal = source.with_name(source.stem + “.proposed.html”)
-            checked = safe_path(root, proposal)
+            proposal = source.with_name(
+                source.stem + “.proposed.html”
+            )
 
-            if checked is None or is_ignored(proposal, root):
-                skipped.append(relative_path(proposal, root))
-                continue
-
-            if proposal.exists():
-                skipped.append(relative_path(proposal, root))
-                continue
-
-            proposal_candidates.append(source)
-
-            if not args.apply:
+            if safe_path(root, proposal) is None:
+                skipped.append(
+                    relative_path(proposal, root)
+                )
                 continue
 
             try:
-                content = create_upgrade_proposal(source, root)
+                proposal.lstat()
 
-                if create_exclusive_file(root, proposal, content):
-                    proposals_created.append(relative_path(proposal, root))
-                else:
-                    skipped.append(relative_path(proposal, root))
-
-            except (OSError, CompleterError) as exc:
-                creation_errors.append(
-                    {
-                        “file”: relative_path(proposal, root),
-                        “error”: str(exc),
-                    }
+                skipped.append(
+                    relative_path(proposal, root)
                 )
 
-    hub = root / “related-resources.html”
-    hub_candidate = False
-    hub_created = False
+            except FileNotFoundError:
+                eligible.append(source)
 
-    if args.expand_related:
-        checked_hub = safe_path(root, hub)
+        proposal_candidates = eligible[:args.max_proposals]
 
-        if checked_hub is None:
-            creation_errors.append(
-                {
-                    “file”: “related-resources.html”,
-                    “error”: “Unsafe hub path.”,
-                }
-            )
-        elif not hub.exists():
-            hub_candidate = True
+        proposal_truncated = max(
+            0,
+            len(eligible) - len(proposal_candidates),
+        )
 
-            if args.apply:
-                hub_pages = [
-                    target
-                    for target, _ in limited_candidates
-                    if target.suffix.lower() in HTML_EXTENSIONS
-                ]
-
-                for item in RELATED_PAGE_CATALOG:
-                    candidate = catalog_path(item, root)
-
-                    if candidate and candidate.is_file():
-                        hub_pages.append(candidate)
+        if args.apply:
+            for source in proposal_candidates:
+                proposal = source.with_name(
+                    source.stem + “.proposed.html”
+                )
 
                 try:
-                    content = create_related_hub_html(hub, root, hub_pages)
-                    hub_created = create_exclusive_file(root, hub, content)
-
-                except (OSError, CompleterError) as exc:
-                    creation_errors.append(
-                        {
-                            “file”: “related-resources.html”,
-                            “error”: str(exc),
-                        }
+                    content = create_upgrade_proposal(
+                        source,
+                        root,
                     )
 
+                    if create_exclusive_file(
+                        root,
+                        proposal,
+                        content,
+                    ):
+                        proposals_created.append(
+                            relative_path(proposal, root)
+                        )
+                    else:
+                        skipped.append(
+                            relative_path(proposal, root)
+                        )
+
+                except (OSError, CompleterError) as exc:
+                    creation_errors.append({
+                        “file”: relative_path(proposal, root),
+                        “error”: str(exc),
+                    })
+
+    # ————————————————————————
+    # 17.8. Create related hub
+    # ————————————————————————
+
+    if hub_candidate and args.apply:
+        hub_pages = [
+            target
+            for target, _ in limited_candidates
+            if target.suffix.lower() in HTML_EXTENSIONS
+        ]
+
+        for item in RELATED_PAGE_CATALOG:
+            candidate = catalog_path(
+                item,
+                root,
+            )
+
+            if candidate is None:
+                continue
+
+            try:
+                info = candidate.lstat()
+
+            except FileNotFoundError:
+                continue
+
+            except OSError:
+                continue
+
+            if (
+                stat.S_ISREG(info.st_mode)
+                and not stat.S_ISLNK(info.st_mode)
+            ):
+                hub_pages.append(candidate)
+
+        try:
+            content = create_related_hub_html(
+                hub,
+                root,
+                hub_pages,
+            )
+
+            hub_created = create_exclusive_file(
+                root,
+                hub,
+                content,
+            )
+
+            if hub_created:
+                created.append(
+                    relative_path(hub, root)
+                )
+            else:
+                skipped.append(
+                    relative_path(hub, root)
+                )
+
+        except (OSError, CompleterError) as exc:
+            creation_errors.append({
+                “file”: “related-resources.html”,
+                “error”: str(exc),
+            })
+
+    # ————————————————————————
+    # 17.9. Build report
+    # ————————————————————————
+
     report: dict[str, Any] = {
-        “tool”: “MedOrbits Adaptive Repository Completer & Website Expander”,
+        “tool”: TOOL_NAME,
         “version”: VERSION,
+        “policy”: POLICY,
         “timestamp”: utc_now(),
         “repository”: str(root),
         “mode”: “apply” if args.apply else “dry-run”,
+
         “scan”: {
             “files_scanned”: len(files),
             “html_pages_found”: len(html_files),
@@ -1427,43 +2197,68 @@ def run(args: argparse.Namespace) -> int:
             “max_files”: args.max_files,
             “max_file_bytes”: args.max_file_bytes,
             “max_total_bytes”: args.max_total_bytes,
+            “skipped_files”: scan_skipped,
         },
+
         “missing_page_candidates”: [
             {
                 “target”: relative_path(target, root),
                 “context_index”: (
-                    relative_path(context, root) if context else None
+                    relative_path(context, root)
+                    if context
+                    else None
                 ),
                 “catalog_page”: target in catalog_for_target,
             }
             for target, context in limited_candidates
         ],
+
         “candidate_limit”: {
             “maximum”: args.max_create,
             “total_candidates”: len(all_candidates),
+            “selected_candidates”: len(limited_candidates),
             “truncated_candidates”: truncated_candidates,
         },
+
         “related_pages_by_index”: related_by_index,
+
         “related_hub”: {
             “path”: “related-resources.html”,
             “candidate”: hub_candidate,
             “created”: hub_created,
+            “skipped”: hub_skipped,
         },
+
         “small_files_review_only”: small_files,
+
         “thin_html_pages”: [
-            relative_path(path, root) for path in thin_pages
+            relative_path(path, root)
+            for path in thin_pages
         ],
+
         “upgrade_proposals”: {
             “requested”: args.upgrade_thin,
+            “maximum”: args.max_proposals,
             “candidate_sources”: [
-                relative_path(path, root) for path in proposal_candidates
+                relative_path(path, root)
+                for path in proposal_candidates
             ],
+            “truncated_candidates”: proposal_truncated,
             “created”: proposals_created,
         },
+
         “broken_local_html_links”: broken_links,
+
+        “unsafe_links”: unsafe_links,
+
+        “malformed_links”: malformed_links,
+
         “created”: created,
+
         “skipped”: sorted(set(skipped)),
+
         “creation_errors”: creation_errors,
+
         “safety”: {
             “dry_run_by_default”: True,
             “existing_files_overwritten”: False,
@@ -1474,85 +2269,137 @@ def run(args: argparse.Namespace) -> int:
             “git_operations_performed”: False,
             “deployment_performed”: False,
             “generated_pages_require_editorial_review”: True,
+            “generated_pages_use_noindex”: True,
         },
     }
+
+    # ————————————————————————
+    # 17.10. Save optional report
+    # ————————————————————————
 
     report_path: Path | None = None
 
     if args.report or args.report_file:
-        report_path = save_report(root, report, args.report_file)
+        report_path = save_report(
+            root,
+            report,
+            args.report_file,
+        )
 
-    print(f”MedOrbits Repository Completer {VERSION}”)
+    # ————————————————————————
+    # 17.11. Console summary
+    # ————————————————————————
+
+    print(
+        f”MedOrbits Repository Completer {VERSION}”
+    )
+
     print(f”Repository: {root}”)
-    print(f”Mode: {report[‘mode’]}”)
-    print()
+
+    print(f”Mode: {report[‘mode’]}\n”)
+
     print(f”Files scanned: {len(files)}”)
+
     print(f”HTML pages: {len(html_files)}”)
+
     print(f”Index pages: {len(indexes)}”)
+
     print(f”Missing page candidates: {len(all_candidates)}”)
+
     print(f”Small files for review: {len(small_files)}”)
+
     print(f”Thin HTML pages: {len(thin_pages)}”)
+
     print(f”Broken local HTML links: {len(broken_links)}”)
 
+    print(f”Unsafe links: {len(unsafe_links)}”)
+
+    print(f”Malformed links: {len(malformed_links)}”)
+
     if args.expand_related:
-        print(“Related-page discovery: enabled”)
-        print(f”Related hub candidate: {hub_candidate}”)
+        print(“\nRelated-page discovery: enabled”)
+
+        print(
+            f”Related hub candidate: {hub_candidate}”
+        )
 
     if args.apply:
-        print()
-        print(f”Pages created: {len(created)}”)
-        print(f”Upgrade proposals created: {len(proposals_created)}”)
-        print(f”Files skipped: {len(set(skipped))}”)
-        print(f”Creation errors: {len(creation_errors)}”)
+        print(f”\nPages created: {len(created)}”)
+
+        print(
+            f”Upgrade proposals created: {len(proposals_created)}”
+        )
+
+        print(
+            f”Files skipped: {len(set(skipped))}”
+        )
+
+        print(
+            f”Creation errors: {len(creation_errors)}”
+        )
+
     else:
-        print()
-        print(“DRY RUN: no repository files were created.”)
+        print(
+            “\nDRY RUN: no repository pages were created.”
+        )
 
         for target, _ in limited_candidates:
-            print(f”  WOULD CREATE {relative_path(target, root)}”)
+            print(
+                f”  WOULD CREATE {relative_path(target, root)}”
+            )
 
         if args.upgrade_thin:
             for source in proposal_candidates:
-                proposal = source.with_name(source.stem + “.proposed.html”)
+                proposal = source.with_name(
+                    source.stem + “.proposed.html”
+                )
+
                 print(
-                    f”  WOULD CREATE PROPOSAL {relative_path(proposal, root)}”
+                    “  WOULD CREATE PROPOSAL “
+                    f”{relative_path(proposal, root)}”
                 )
 
         if hub_candidate:
-            print(“  WOULD CREATE related-resources.html”)
+            print(
+                “  WOULD CREATE related-resources.html”
+            )
+
+        if hub_skipped:
+            print(
+                “  HUB SKIPPED: existing file or creation limit.”
+            )
 
     if report_path:
-        print()
-        print(f”JSON report: {relative_path(report_path, root)}”)
+        print(
+            f”\nJSON report: {relative_path(report_path, root)}”
+        )
 
-    print()
-    print(“Existing pages are never overwritten.”)
-    print(“Generated content requires editorial review.”)
+    print(
+        “\nExisting pages are never overwritten.”
+    )
+
+    print(
+        “Generated content requires editorial review.”
+    )
 
     return 1 if creation_errors else 0
 
 
+# ============================================================================
+# 18. APPLICATION ENTRY POINT
+# ============================================================================
+
 def main() -> int:
+    “””Run the command-line application.”””
+
     parser = build_parser()
+
     args = parser.parse_args()
 
-    if args.min_bytes < 0:
-        parser.error(“—min-bytes cannot be negative.”)
-
-    if args.thin_html_bytes < 0:
-        parser.error(“—thin-html-bytes cannot be negative.”)
-
-    if args.max_create < 1:
-        parser.error(“—max-create must be at least 1.”)
-
-    if args.max_related_per_index < 1:
-        parser.error(“—max-related-per-index must be at least 1.”)
-
-    if args.max_files < 1:
-        parser.error(“—max-files must be at least 1.”)
-
-    if args.max_file_bytes < 1 or args.max_total_bytes < 1:
-        parser.error(“File-size limits must be greater than zero.”)
+    validate_args(
+        parser,
+        args,
+    )
 
     try:
         return run(args)
@@ -1564,8 +2411,15 @@ def main() -> int:
         )
         return 130
 
-    except (CompleterError, OSError, ValueError) as exc:
-        print(f”Repository Completer error: {exc}”, file=sys.stderr)
+    except (
+        CompleterError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(
+            f”Repository Completer error: {exc}”,
+            file=sys.stderr,
+        )
         return 2
 
     except Exception as exc:

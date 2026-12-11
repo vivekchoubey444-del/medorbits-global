@@ -1,35 +1,38 @@
-
 # ============================================================
 # MEDORBITS -- JAVASCRIPT QUALITY VALIDATION
 # File: .github/workflows/javascript-quality.yml
-# Version: 3.0.0
+# Version: 3.1.0
 #
 # Purpose:
-#   Enforce JavaScript and TypeScript code quality standards.
+#   Enforce JavaScript and TypeScript quality standards.
 #
 # Validation:
-#   - Node.js compatibility
-#   - JavaScript syntax checks
+#   - Node.js runtime validation
+#   - Package metadata validation
+#   - Package-lock consistency
+#   - JavaScript syntax validation
 #   - ESLint static analysis
 #   - Prettier formatting verification
 #   - TypeScript type checking
-#   - Package metadata validation
-#   - Dependency lockfile consistency
+#   - Dependency tree validation
+#
+# Runtime:
+#   - Node.js 22
+#   - npm supplied by the Node.js runtime
 #
 # Security:
-#   - Read-only repository permissions
-#   - No secrets
-#   - No automatic fixes
+#   - Least-privilege repository permissions
+#   - Checkout credentials disabled
+#   - No repository secrets
+#   - No automatic source modifications
 #   - No publishing
 #   - No deployment
-#   - No repository modifications
 #
-# Requirements:
-#   - package.json
-#   - package-lock.json
-#   - ESLint configuration
-#   - Prettier configuration (recommended)
-#   - TypeScript configuration (if TypeScript is used)
+# Notes:
+#   - Root package.json and package-lock.json are required.
+#   - Optional quality tools are detected automatically.
+#   - TypeScript requires a root tsconfig.json.
+#   - VS Code JSONC files are excluded from Prettier checks.
 # ============================================================
 
 name: "MedOrbits -- JavaScript Quality"
@@ -53,6 +56,7 @@ on:
       - ".prettierrc*"
       - "prettier.config.*"
       - "tsconfig*.json"
+      - ".prettierignore"
       - ".github/workflows/javascript-quality.yml"
 
   pull_request:
@@ -73,6 +77,7 @@ on:
       - ".prettierrc*"
       - "prettier.config.*"
       - "tsconfig*.json"
+      - ".prettierignore"
       - ".github/workflows/javascript-quality.yml"
 
   workflow_dispatch:
@@ -87,6 +92,8 @@ concurrency:
 env:
   CI: "true"
   NODE_ENV: test
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
 
 jobs:
 
@@ -102,6 +109,7 @@ jobs:
       contents: read
 
     outputs:
+      has_javascript: ${{ steps.detect.outputs.has_javascript }}
       has_typescript: ${{ steps.detect.outputs.has_typescript }}
       has_eslint: ${{ steps.detect.outputs.has_eslint }}
       has_prettier: ${{ steps.detect.outputs.has_prettier }}
@@ -116,37 +124,115 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
 
-      - name: Validate package metadata
+      - name: Validate Node.js and npm versions
         shell: bash
         run: |
           set -euo pipefail
 
-          test -s package.json
-          test -s package-lock.json
+          node --version
+          npm --version
 
-          npm pkg get name version scripts engines
+          node --input-type=module <<'NODE'
+          const major = Number(process.versions.node.split(".")[0]);
+
+          if (major < 22) {
+            throw new Error("Node.js 22 or later is required.");
+          }
+
+          console.log(`Node.js ${process.version} validated.`);
+          NODE
+
+      - name: Validate package metadata and lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -s package.json || {
+            echo "::error::Root package.json is missing or empty."
+            exit 1
+          }
+
+          test -s package-lock.json || {
+            echo "::error::Root package-lock.json is missing or empty."
+            exit 1
+          }
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          if (!pkg.name || !pkg.version) {
-            throw new Error("Package name or version is missing.");
+          function readJson(file) {
+            try {
+              return JSON.parse(fs.readFileSync(file, "utf8"));
+            } catch (error) {
+              throw new Error(`${file} is invalid: ${error.message}`);
+            }
           }
 
-          if (pkg.engines?.node) {
-            console.log(`Node requirement: ${pkg.engines.node}`);
+          const pkg = readJson("package.json");
+          const lock = readJson("package-lock.json");
+
+          if (
+            typeof pkg.name !== "string" ||
+            !pkg.name.trim()
+          ) {
+            throw new Error("package.json must define a package name.");
+          }
+
+          if (
+            typeof pkg.version !== "string" ||
+            !pkg.version.trim()
+          ) {
+            throw new Error("package.json must define a package version.");
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error(
+              `Unsupported package-lock version: ${lock.lockfileVersion}`
+            );
+          }
+
+          if (!lock.packages || typeof lock.packages !== "object") {
+            throw new Error(
+              "package-lock.json must contain a packages object."
+            );
+          }
+
+          const root = lock.packages[""];
+
+          if (!root || typeof root !== "object") {
+            throw new Error(
+              "package-lock.json is missing its root package entry."
+            );
+          }
+
+          if (root.name && root.name !== pkg.name) {
+            throw new Error(
+              "package.json name does not match package-lock.json."
+            );
+          }
+
+          if (root.version && root.version !== pkg.version) {
+            throw new Error(
+              "package.json version does not match package-lock.json."
+            );
+          }
+
+          if (
+            pkg.engines?.node &&
+            typeof pkg.engines.node !== "string"
+          ) {
+            throw new Error("package.json engines.node must be a string.");
           }
 
           console.log("Package metadata validated.");
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
+          console.log(`Node requirement: ${pkg.engines?.node ?? "Not specified"}`);
           NODE
 
-      - name: Detect quality tools
+      - name: Detect source files and quality tools
         id: detect
         shell: bash
         run: |
@@ -154,48 +240,150 @@ jobs:
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
+          import path from "node:path";
+          import { execFileSync } from "node:child_process";
 
           const pkg = JSON.parse(
             fs.readFileSync("package.json", "utf8")
           );
 
-          const deps = {
+          const dependencies = {
             ...pkg.dependencies,
-            ...pkg.devDependencies
+            ...pkg.devDependencies,
+            ...pkg.optionalDependencies
           };
 
-          const hasTypeScript =
-            Boolean(deps.typescript) ||
-            fs.existsSync("tsconfig.json");
+          const excluded = new Set([
+            ".git",
+            "node_modules",
+            ".next",
+            ".nuxt",
+            ".output",
+            ".vercel",
+            "dist",
+            "build",
+            "coverage",
+            "vendor"
+          ]);
 
-          const hasESLint =
-            Boolean(deps.eslint) ||
-            fs.existsSync("eslint.config.js") ||
-            fs.existsSync("eslint.config.mjs") ||
-            fs.existsSync("eslint.config.cjs") ||
-            fs.existsSync("eslint.config.ts");
+          const trackedFiles = execFileSync(
+            "git",
+            ["ls-files", "-co", "--exclude-standard", "-z"],
+            { encoding: "utf8" }
+          ).split("\0").filter(Boolean);
 
-          const hasPrettier =
-            Boolean(deps.prettier) ||
-            fs.existsSync(".prettierrc") ||
-            fs.existsSync(".prettierrc.json") ||
-            fs.existsSync("prettier.config.js") ||
-            fs.existsSync("prettier.config.mjs");
+          const sourceFiles = trackedFiles.filter((file) => {
+            const parts = file.split(/[\\/]/);
 
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            [
-              `has_typescript=${hasTypeScript}`,
-              `has_eslint=${hasESLint}`,
-              `has_prettier=${hasPrettier}`
-            ].join("\n") + "\n"
+            if (parts.some((part) => excluded.has(part))) {
+              return false;
+            }
+
+            try {
+              return fs.lstatSync(file).isFile();
+            } catch {
+              return false;
+            }
+          });
+
+          const hasJavaScript = sourceFiles.some((file) =>
+            /\.(?:js|mjs|cjs)$/i.test(file)
           );
 
-          console.log({hasTypeScript, hasESLint, hasPrettier});
+          const typescriptFiles = sourceFiles.filter((file) =>
+            /\.(?:ts|tsx|mts|cts)$/i.test(file)
+          );
+
+          const hasTsConfig = fs.existsSync("tsconfig.json");
+          const hasTypeScript = Boolean(
+            dependencies.typescript && hasTsConfig
+          );
+
+          const eslintConfigs = [
+            "eslint.config.js",
+            "eslint.config.mjs",
+            "eslint.config.cjs",
+            "eslint.config.ts",
+            "eslint.config.mts",
+            "eslint.config.cts",
+            ".eslintrc",
+            ".eslintrc.js",
+            ".eslintrc.cjs",
+            ".eslintrc.json",
+            ".eslintrc.yaml",
+            ".eslintrc.yml"
+          ];
+
+          const hasEslint = Boolean(
+            dependencies.eslint ||
+            eslintConfigs.some((file) => fs.existsSync(file))
+          );
+
+          const prettierConfigs = [
+            ".prettierrc",
+            ".prettierrc.json",
+            ".prettierrc.yml",
+            ".prettierrc.yaml",
+            ".prettierrc.json5",
+            ".prettierrc.js",
+            ".prettierrc.cjs",
+            ".prettierrc.mjs",
+            ".prettierrc.toml",
+            "prettier.config.js",
+            "prettier.config.cjs",
+            "prettier.config.mjs"
+          ];
+
+          const hasPrettier = Boolean(
+            dependencies.prettier ||
+            prettierConfigs.some((file) => fs.existsSync(file))
+          );
+
+          if (typescriptFiles.length > 0 && !hasTsConfig) {
+            throw new Error(
+              "TypeScript source files were found, but root tsconfig.json is missing."
+            );
+          }
+
+          if (hasTsConfig && !dependencies.typescript) {
+            throw new Error(
+              "tsconfig.json exists, but TypeScript is not declared in package.json."
+            );
+          }
+
+          if (hasEslint && !dependencies.eslint) {
+            throw new Error(
+              "ESLint configuration exists, but eslint is not declared in package.json."
+            );
+          }
+
+          if (hasPrettier && !dependencies.prettier) {
+            throw new Error(
+              "Prettier configuration exists, but prettier is not declared in package.json."
+            );
+          }
+
+          const values = {
+            has_javascript: hasJavaScript,
+            has_typescript: hasTypeScript,
+            has_eslint: hasEslint,
+            has_prettier: hasPrettier
+          };
+
+          const output = Object.entries(values)
+            .map(([key, value]) => `${key}=${String(value)}`)
+            .join("\n") + "\n";
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, output);
+
+          console.log("Quality tool detection:");
+          console.log(JSON.stringify(values, null, 2));
+          console.log(`TypeScript source files: ${typescriptFiles.length}`);
+          console.log(`Source files discovered: ${sourceFiles.length}`);
           NODE
 
   # ----------------------------------------------------------
-  # JOB 2: Install dependencies
+  # JOB 2: Dependency and lockfile validation
   # ----------------------------------------------------------
   dependencies:
     name: "Dependency Validation"
@@ -217,13 +405,47 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
 
-      - name: Validate lockfile consistency
-        run: npm ci
+      - name: Validate npm lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      - name: Verify dependency tree
-        run: npm ls --depth=0
+          npm ci --no-audit --no-fund
+
+      - name: Validate dependency tree
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          npm ls --depth=0
+
+      - name: Validate declared package scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const scripts = pkg.scripts ?? {};
+
+          if (typeof scripts !== "object" || Array.isArray(scripts)) {
+            throw new Error("package.json scripts must be an object.");
+          }
+
+          for (const [name, command] of Object.entries(scripts)) {
+            if (typeof command !== "string" || !command.trim()) {
+              throw new Error(`Invalid package script: ${name}`);
+            }
+          }
+
+          console.log(`Validated ${Object.keys(scripts).length} package scripts.`);
+          NODE
 
   # ----------------------------------------------------------
   # JOB 3: JavaScript syntax validation
@@ -231,7 +453,11 @@ jobs:
   syntax:
     name: "JavaScript Syntax Validation"
 
-    needs: dependencies
+    needs:
+      - validate
+      - dependencies
+
+    if: needs.validate.outputs.has_javascript == 'true'
 
     runs-on: ubuntu-latest
 
@@ -254,37 +480,74 @@ jobs:
         run: |
           set -euo pipefail
 
-          mapfile -d '' files < <(
-            find . \
-              -type d \( \
-                -name node_modules \
-                -o -name .git \
-                -o -name .next \
-                -o -name dist \
-                -o -name build \
-                -o -name coverage \
-              \) -prune -o \
-              -type f \( \
-                -name '*.js' \
-                -o -name '*.mjs' \
-                -o -name '*.cjs' \
-              \) -print0
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { execFileSync, spawnSync } from "node:child_process";
+
+          const excluded = new Set([
+            ".git",
+            "node_modules",
+            ".next",
+            ".nuxt",
+            ".output",
+            ".vercel",
+            "dist",
+            "build",
+            "coverage",
+            "vendor"
+          ]);
+
+          const files = execFileSync(
+            "git",
+            ["ls-files", "-co", "--exclude-standard", "-z"],
+            { encoding: "utf8" }
           )
+            .split("\0")
+            .filter(Boolean)
+            .filter((file) => /\.(?:js|mjs|cjs)$/i.test(file))
+            .filter((file) => !file.split(/[\\/]/).some((part) => excluded.has(part)))
+            .filter((file) => {
+              try {
+                return fs.lstatSync(file).isFile();
+              } catch {
+                return false;
+              }
+            })
+            .sort();
 
-          if (( ${#files[@]} == 0 )); then
-            echo "No JavaScript files found."
-            exit 0
-          fi
+          if (files.length === 0) {
+            console.log("No JavaScript source files found.");
+            process.exit(0);
+          }
 
-          for file in "${files[@]}"; do
-            echo "Checking: $file"
-            node --check "$file"
-          done
+          let failures = 0;
 
-          echo "JavaScript syntax validation passed."
+          for (const file of files) {
+            console.log(`Checking: ${file}`);
+
+            const result = spawnSync(
+              process.execPath,
+              ["--check", file],
+              { stdio: "inherit" }
+            );
+
+            if (result.status !== 0) {
+              failures++;
+              console.error(`Syntax error: ${file}`);
+            }
+          }
+
+          console.log(`JavaScript files checked: ${files.length}`);
+
+          if (failures > 0) {
+            throw new Error(`${failures} JavaScript file(s) failed syntax validation.`);
+          }
+
+          console.log("JavaScript syntax validation passed.");
+          NODE
 
   # ----------------------------------------------------------
-  # JOB 4: ESLint
+  # JOB 4: ESLint static analysis
   # ----------------------------------------------------------
   eslint:
     name: "ESLint Static Analysis"
@@ -310,16 +573,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Run ESLint
-        run: npx --no-install eslint .
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          npx --no-install eslint .
 
   # ----------------------------------------------------------
-  # JOB 5: Prettier formatting
+  # JOB 5: Prettier formatting validation
   # ----------------------------------------------------------
   prettier:
     name: "Prettier Formatting Validation"
@@ -345,20 +611,87 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Check formatting
+        shell: bash
         run: |
-          npx --no-install prettier \
-            --check \
-            "**/*.{js,jsx,mjs,cjs,ts,tsx,json,css,scss,md,yml,yaml}" \
-            --ignore-unknown
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { execFileSync, spawnSync } from "node:child_process";
+
+          const excluded = new Set([
+            ".git",
+            "node_modules",
+            ".next",
+            ".nuxt",
+            ".output",
+            ".vercel",
+            "dist",
+            "build",
+            "coverage",
+            "vendor"
+          ]);
+
+          const supported = /\.(?:js|jsx|mjs|cjs|ts|tsx|json|css|scss|md|yml|yaml|html)$/i;
+
+          const files = execFileSync(
+            "git",
+            ["ls-files", "-co", "--exclude-standard", "-z"],
+            { encoding: "utf8" }
+          )
+            .split("\0")
+            .filter(Boolean)
+            .filter((file) => supported.test(file))
+            .filter((file) => !file.split(/[\\/]/).some((part) => excluded.has(part)))
+            // VS Code .json files support JSONC comments.
+            .filter((file) => ![
+              ".vscode/settings.json",
+              ".vscode/extensions.json"
+            ].includes(file))
+            .filter((file) => {
+              try {
+                return fs.lstatSync(file).isFile();
+              } catch {
+                return false;
+              }
+            })
+            .sort();
+
+          if (files.length === 0) {
+            console.log("No supported files found for Prettier.");
+            process.exit(0);
+          }
+
+          const result = spawnSync(
+            "npx",
+            [
+              "--no-install",
+              "prettier",
+              "--check",
+              "--ignore-unknown",
+              ...files
+            ],
+            { stdio: "inherit" }
+          );
+
+          if (result.error) {
+            throw result.error;
+          }
+
+          if (result.status !== 0) {
+            process.exit(result.status ?? 1);
+          }
+
+          console.log(`Prettier checked ${files.length} files.`);
+          NODE
 
   # ----------------------------------------------------------
-  # JOB 6: TypeScript validation
+  # JOB 6: TypeScript type checking
   # ----------------------------------------------------------
   typescript:
     name: "TypeScript Type Checking"
@@ -384,16 +717,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Run TypeScript compiler
-        run: npx --no-install tsc --noEmit
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          npx --no-install tsc --noEmit --project tsconfig.json
 
   # ----------------------------------------------------------
-  # JOB 7: Final quality gate
+  # JOB 7: Final JavaScript quality gate
   # ----------------------------------------------------------
   quality-summary:
     name: "JavaScript Quality Gate"
@@ -425,9 +761,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "===================================="
+          echo "======================================"
           echo "MEDORBITS JAVASCRIPT QUALITY REPORT"
-          echo "===================================="
+          echo "======================================"
 
           echo "Configuration: $VALIDATE"
           echo "Dependencies: $DEPENDENCIES"
@@ -435,6 +771,8 @@ jobs:
           echo "ESLint: $ESLINT"
           echo "Prettier: $PRETTIER"
           echo "TypeScript: $TYPESCRIPT"
+
+          failed=0
 
           for result in \
             "$VALIDATE" \
@@ -445,9 +783,13 @@ jobs:
             "$TYPESCRIPT"
           do
             if [[ "$result" != "success" && "$result" != "skipped" ]]; then
-              echo "::error::JavaScript quality validation failed."
-              exit 1
+              failed=1
             fi
           done
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "::error::JavaScript quality validation failed."
+            exit 1
+          fi
 
           echo "All applicable JavaScript quality checks passed."

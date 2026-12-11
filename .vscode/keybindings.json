@@ -1,29 +1,77 @@
-
 [
+  // ===========================================================================
+  // MEDORBITS -- VISUAL STUDIO CODE KEYBOARD SHORTCUTS
+  // File: .vscode/keybindings.json
+  // Version: 5.0.0
+  // Policy: MO-DEV-VSCODE-005
+  //
+  // Project: MedOrbits
+  // Website: https://medorbits.in
+  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
+  //
+  // Purpose:
+  //   Workspace-oriented keyboard shortcuts for editing,
+  //   navigation, debugging, formatting and task execution.
+  //
+  // Note:
+  //   VS Code keybindings are user-profile settings.
+  //   This file is a reference configuration, not an automatically
+  //   activated workspace keybindings file.
+  // ===========================================================================
+
+  // ---------------------------------------------------------------------------
+  // 01. COMMAND PALETTE AND WORKSPACE
+  // ---------------------------------------------------------------------------
+
   {
     "key": "ctrl+shift+p",
     "command": "workbench.action.showCommands"
-  },
-  {
-    "key": "ctrl+shift+b",
-    "command": "workbench.action.tasks.build"
-  },
-  {
-    "key": "ctrl+shift+t",
-    "command": "workbench.action.terminal.new"
   },
   {
     "key": "ctrl+shift+r",
     "command": "workbench.action.reloadWindow"
   },
   {
-    "key": "ctrl+alt+f",
-    "command": "editor.action.formatDocument"
+    "key": "ctrl+shift+n",
+    "command": "workbench.action.files.newUntitledFile"
   },
+
+  // ---------------------------------------------------------------------------
+  // 02. BUILD AND TASK EXECUTION
+  // ---------------------------------------------------------------------------
+
+  {
+    "key": "ctrl+shift+b",
+    "command": "workbench.action.tasks.build"
+  },
+  {
+    "key": "ctrl+shift+t",
+    "command": "workbench.action.tasks.runTask"
+  },
+
+  // ---------------------------------------------------------------------------
+  // 03. FILE OPERATIONS
+  // ---------------------------------------------------------------------------
+
   {
     "key": "ctrl+alt+l",
     "command": "workbench.action.files.save"
   },
+  {
+    "key": "ctrl+alt+f",
+    "command": "editor.action.formatDocument",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+f",
+    "command": "editor.action.formatSelection",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+
+  // ---------------------------------------------------------------------------
+  // 04. WORKSPACE NAVIGATION
+  // ---------------------------------------------------------------------------
+
   {
     "key": "ctrl+shift+e",
     "command": "workbench.view.explorer"
@@ -37,6 +85,15 @@
     "command": "workbench.view.extensions"
   },
   {
+    "key": "ctrl+shift+d",
+    "command": "workbench.view.debug"
+  },
+
+  // ---------------------------------------------------------------------------
+  // 05. OUTPUT, PROBLEMS AND PANEL
+  // ---------------------------------------------------------------------------
+
+  {
     "key": "ctrl+shift+m",
     "command": "workbench.actions.view.problems"
   },
@@ -45,36 +102,86 @@
     "command": "workbench.action.togglePanel"
   },
   {
-    "key": "ctrl+shift+d",
-    "command": "workbench.view.debug"
-  },
-  {
     "key": "ctrl+shift+u",
     "command": "workbench.action.output.toggleOutput"
   },
+
+  // ---------------------------------------------------------------------------
+  // 06. CODE EDITING
+  // ---------------------------------------------------------------------------
+
   {
     "key": "ctrl+shift+/",
-    "command": "editor.action.commentLine"
+    "command": "editor.action.commentLine",
+    "when": "editorTextFocus && !editorReadonly"
   },
   {
     "key": "ctrl+shift+]",
-    "command": "editor.action.indentLines"
+    "command": "editor.action.indentLines",
+    "when": "editorTextFocus && !editorReadonly"
   },
   {
     "key": "ctrl+shift+[",
-    "command": "editor.action.outdentLines"
+    "command": "editor.action.outdentLines",
+    "when": "editorTextFocus && !editorReadonly"
   },
+
+  // ---------------------------------------------------------------------------
+  // 07. LINE DUPLICATION
+  // ---------------------------------------------------------------------------
+
   {
     "key": "ctrl+alt+down",
-    "command": "editor.action.copyLinesDownAction"
+    "command": "editor.action.copyLinesDownAction",
+    "when": "editorTextFocus && !editorReadonly"
   },
   {
     "key": "ctrl+alt+up",
-    "command": "editor.action.copyLinesUpAction"
+    "command": "editor.action.copyLinesUpAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+
+  // ---------------------------------------------------------------------------
+  // 08. DEBUGGING
+  // ---------------------------------------------------------------------------
+
+  {
+    "key": "f5",
+    "command": "workbench.action.debug.start"
   },
   {
-    "key": "ctrl+shift+alt+f",
-    "command": "editor.action.formatSelection"
+    "key": "shift+f5",
+    "command": "workbench.action.debug.stop"
+  },
+  {
+    "key": "f9",
+    "command": "editor.debug.action.toggleBreakpoint",
+    "when": "editorTextFocus"
+  },
+  {
+    "key": "f10",
+    "command": "workbench.action.debug.stepOver"
+  },
+  {
+    "key": "f11",
+    "command": "workbench.action.debug.stepInto"
+  },
+  {
+    "key": "shift+f11",
+    "command": "workbench.action.debug.stepOut"
+  },
+
+  // ---------------------------------------------------------------------------
+  // 09. EDITOR AND TERMINAL
+  // ---------------------------------------------------------------------------
+
+  {
+    "key": "ctrl+`",
+    "command": "workbench.action.terminal.toggleTerminal"
+  },
+  {
+    "key": "ctrl+shift+`",
+    "command": "workbench.action.terminal.new"
   },
   {
     "key": "ctrl+shift+alt+n",

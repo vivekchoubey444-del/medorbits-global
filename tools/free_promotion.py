@@ -1,11 +1,10 @@
-
 #!/usr/bin/env python3
 “””
 MedOrbits Free Promotion Toolkit
 ================================
 
 File: tools/free_promotion.py
-Version: 2.1.0
+Version: 2.2.0
 Python: >=3.10
 
 Requirements:
@@ -58,7 +57,8 @@ from urllib.parse import urlsplit
 # ============================================================
 
 TOOL_NAME = “MedOrbits Free Promotion Toolkit”
-VERSION = “2.1.0”
+VERSION = “2.2.0”
+SCHEMA_VERSION = “2.2”
 
 DEFAULT_BRAND = “MedOrbits”
 DEFAULT_WEBSITE = “https://medorbits.in/“
@@ -68,7 +68,7 @@ MAX_OUTPUT_BYTES = 5 * 1024 * 1024
 MAX_BRAND_LENGTH = 100
 MAX_OFFER_LENGTH = 200
 MAX_URL_LENGTH = 2048
-MAX_CAMPAIGN_DAYS = 30
+MAX_FILENAME_LENGTH = 180
 
 COMMANDS = (
     “campaign”,
@@ -107,16 +107,11 @@ def clean_text(
         )
 
     if any(
-        ord(char) < 32 and char not in “\t\n\r”
+        ord(char) < 32 or 127 <= ord(char) <= 159
         for char in value
     ):
         raise ValueError(
             f”{field} contains invalid control characters.”
-        )
-
-    if “\x00” in value:
-        raise ValueError(
-            f”{field} contains an invalid character.”
         )
 
     return value
@@ -136,6 +131,11 @@ def validate_website(value: str) -> str:
             “Website URL cannot contain whitespace.”
         )
 
+    if “\\” in value:
+        raise ValueError(
+            “Website URL cannot contain backslashes.”
+        )
+
     try:
         parsed = urlsplit(value)
         hostname = parsed.hostname
@@ -150,12 +150,12 @@ def validate_website(value: str) -> str:
             “Website must use HTTP or HTTPS.”
         )
 
-    if not hostname:
+    if not parsed.netloc or not hostname:
         raise ValueError(
             “Website URL must contain a hostname.”
         )
 
-    if parsed.username or parsed.password:
+    if parsed.username is not None or parsed.password is not None:
         raise ValueError(
             “Website URL must not contain embedded credentials.”
         )
@@ -170,7 +170,10 @@ def validate_website(value: str) -> str:
             “Website URL contains an invalid port.”
         )
 
-    if any(char in value for char in (“\r”, “\n”, “\x00”)):
+    if any(
+        char in value
+        for char in (“\r”, “\n”, “\x00”)
+    ):
         raise ValueError(
             “Website URL contains invalid characters.”
         )
@@ -191,7 +194,7 @@ def slugify(value: str) -> str:
 
 
 def validate_start_date(value: str) -> date:
-    “””Parse an ISO date.”””
+    “””Parse a strict ISO-8601 calendar date.”””
 
     try:
         parsed = date.fromisoformat(value)
@@ -203,6 +206,11 @@ def validate_start_date(value: str) -> date:
     if parsed.isoformat() != value:
         raise ValueError(
             “Start date must use YYYY-MM-DD format.”
+        )
+
+    if not 2000 <= parsed.year <= 9998:
+        raise ValueError(
+            “Start date year must be between 2000 and 9998.”
         )
 
     return parsed
@@ -268,6 +276,8 @@ def build_captions(
 # ============================================================
 
 def build_platform_strategy() -> list[dict[str, Any]]:
+    “””Return organic platform recommendations.”””
+
     return [
         {
             “platform”: “Instagram”,
@@ -345,6 +355,7 @@ def build_seo(
     offer: str,
     website: str,
 ) -> dict[str, Any]:
+    “””Build basic, non-guaranteed SEO recommendations.”””
 
     keywords = [
         “education guidance”,
@@ -411,6 +422,7 @@ def build_promotion_ideas(
     offer: str,
     website: str,
 ) -> list[dict[str, str]]:
+    “””Generate practical organic promotion ideas.”””
 
     return [
         {
@@ -498,6 +510,7 @@ def build_referral_ideas(
     brand: str,
     website: str,
 ) -> list[dict[str, str]]:
+    “””Generate voluntary, privacy-conscious referral ideas.”””
 
     return [
         {
@@ -548,6 +561,7 @@ def build_referral_ideas(
 # ============================================================
 
 def build_repurposing_ideas() -> list[dict[str, Any]]:
+    “””Suggest ways to repurpose existing educational content.”””
 
     return [
         {
@@ -600,6 +614,7 @@ def build_calendar(
     website: str,
     start_date: date | None = None,
 ) -> list[dict[str, str]]:
+    “””Build a seven-day organic content calendar.”””
 
     first_day = start_date or date.today()
 
@@ -646,9 +661,7 @@ def build_calendar(
 
     return [
         {
-            “date”: (
-                first_day + timedelta(days=index)
-            ).isoformat(),
+            “date”: (first_day + timedelta(days=index)).isoformat(),
             “day”: f”Day {index + 1}”,
             “brand”: brand,
             “content”: title,
@@ -671,13 +684,14 @@ def build_campaign(
     website: str,
     start_date: date | None = None,
 ) -> dict[str, Any]:
+    “””Build the complete organic promotion campaign.”””
 
     campaign_date = start_date or date.today()
 
     return {
         “tool”: TOOL_NAME,
         “version”: VERSION,
-        “schema_version”: “2.1”,
+        “schema_version”: SCHEMA_VERSION,
         “generated_at”: datetime.now().astimezone().isoformat(),
         “campaign_name”: f”{slugify(brand)}-organic-promotion”,
         “campaign_start_date”: campaign_date.isoformat(),
@@ -742,22 +756,31 @@ def build_campaign(
 # ============================================================
 
 def markdown_escape(value: Any) -> str:
-    “””Escape basic Markdown table separators.”””
+    “””Escape Markdown table separators and line breaks.”””
 
-    return str(value).replace(“|”, r”\|”).replace(“\n”, “ “)
+    text_value = str(value)
+
+    return (
+        text_value
+        .replace(“\\”, “\\\\”)
+        .replace(“|”, r”\|”)
+        .replace(“\r”, “ “)
+        .replace(“\n”, “ “)
+    )
 
 
 def build_markdown_report(
     campaign: dict[str, Any],
 ) -> str:
+    “””Render a complete campaign as a Markdown report.”””
 
     lines = [
-        f”# {campaign[‘brand’]} Organic Promotion Campaign”,
+        f”# {markdown_escape(campaign[‘brand’])} Organic Promotion Campaign”,
         “”,
-        f”**Campaign:** {campaign[‘campaign_name’]}”,
-        f”**Website:** {campaign[‘website’]}”,
-        f”**Offer:** {campaign[‘offer’]}”,
-        f”**Start date:** {campaign[‘campaign_start_date’]}”,
+        f”**Campaign:** {markdown_escape(campaign[‘campaign_name’])}”,
+        f”**Website:** {markdown_escape(campaign[‘website’])}”,
+        f”**Offer:** {markdown_escape(campaign[‘offer’])}”,
+        f”**Start date:** {markdown_escape(campaign[‘campaign_start_date’])}”,
         “**Status:** Draft”,
         “**Paid advertising spend:** 0”,
         “”,
@@ -767,7 +790,7 @@ def build_markdown_report(
 
     for platform, caption in campaign[“captions”].items():
         lines.extend([
-            f”### {platform}”,
+            f”### {markdown_escape(platform)}”,
             “”,
             caption,
             “”,
@@ -778,9 +801,9 @@ def build_markdown_report(
     lines.extend([
         “## SEO Recommendations”,
         “”,
-        f”**Suggested title:** {seo[‘suggested_title’]}”,
+        f”**Suggested title:** {markdown_escape(seo[‘suggested_title’])}”,
         “”,
-        f”**Meta description:** {seo[‘suggested_meta_description’]}”,
+        f”**Meta description:** {markdown_escape(seo[‘suggested_meta_description’])}”,
         “”,
         “**Keyword ideas:**”,
         “”,
@@ -794,7 +817,7 @@ def build_markdown_report(
         “## Seven-Day Calendar”,
         “”,
         “| Date | Day | Content | Channel |”,
-        “|—|—|—|—|”,
+        “| — | — | — | — |”,
     ])
 
     for item in campaign[“calendar”]:
@@ -815,12 +838,12 @@ def build_markdown_report(
 
     for item in campaign[“promotion_ideas”]:
         lines.extend([
-            f”### {item[‘channel’]}”,
+            f”### {markdown_escape(item[‘channel’])}”,
             “”,
             item[“action”],
             “”,
-            f”- Frequency: {item[‘frequency’]}”,
-            f”- Cost: {item[‘cost’]}”,
+            f”- Frequency: {markdown_escape(item[‘frequency’])}”,
+            f”- Cost: {markdown_escape(item[‘cost’])}”,
             “”,
         ])
 
@@ -831,7 +854,7 @@ def build_markdown_report(
 
     for item in campaign[“referral_ideas”]:
         lines.extend([
-            f”### {item[‘idea’]}”,
+            f”### {markdown_escape(item[‘idea’])}”,
             “”,
             item[“action”],
             “”,
@@ -846,7 +869,7 @@ def build_markdown_report(
 
     for item in campaign[“content_repurposing”]:
         lines.extend([
-            f”### {item[‘source’]}”,
+            f”### {markdown_escape(item[‘source’])}”,
             “”,
         ])
 
@@ -882,8 +905,11 @@ def prepare_output_path(output: Path) -> Path:
     “””
     Prepare an output path.
 
-    Rejects symbolic-link components and does not overwrite files.
-    Creates missing parent directories when necessary.
+    Reject symbolic-link directory components and existing files.
+    Create missing parent directories when necessary.
+
+    This is defensive path validation, not a guarantee against
+    concurrent filesystem changes by another process.
     “””
 
     output = output.expanduser()
@@ -896,7 +922,7 @@ def prepare_output_path(output: Path) -> Path:
     if output.name in {“”, “.”, “..”}:
         raise ValueError(“Invalid output filename.”)
 
-    if len(output.name) > 180:
+    if len(output.name) > MAX_FILENAME_LENGTH:
         raise ValueError(“Output filename is too long.”)
 
     parent = output.parent
@@ -914,7 +940,8 @@ def prepare_output_path(output: Path) -> Path:
             if current.exists():
                 if not current.is_dir():
                     raise ValueError(
-                        f”Output parent component is not a directory: {current}”
+                        “Output parent component is not a directory: “
+                        f”{current}”
                     )
             else:
                 current.mkdir()
@@ -926,7 +953,8 @@ def prepare_output_path(output: Path) -> Path:
 
     if output.exists() or output.is_symlink():
         raise FileExistsError(
-            f”Output already exists; refusing to overwrite: {output}”
+            “Output already exists; refusing to overwrite: “
+            f”{output}”
         )
 
     return output
@@ -954,23 +982,37 @@ def write_new_file(
         | getattr(os, “O_NOFOLLOW”, 0)
     )
 
-    descriptor = os.open(
-        destination,
-        flags,
-        stat.S_IRUSR | stat.S_IWUSR,
-    )
+    try:
+        descriptor = os.open(
+            destination,
+            flags,
+            stat.S_IRUSR | stat.S_IWUSR,
+        )
+    except FileExistsError:
+        raise FileExistsError(
+            “Output already exists; refusing to overwrite: “
+            f”{destination}”
+        ) from None
 
     try:
         with os.fdopen(
             descriptor,
-            “w”,
-            encoding=“utf-8”,
-            newline=“\n”,
+            “wb”,
         ) as handle:
             descriptor = -1
-            handle.write(content)
+            handle.write(encoded)
             handle.flush()
             os.fsync(handle.fileno())
+
+    except OSError:
+        # Do not silently leave a partially written report.
+        # The path is removed only if it is still a regular file.
+        try:
+            if destination.is_file() and not destination.is_symlink():
+                destination.unlink()
+        except OSError:
+            pass
+        raise
 
     finally:
         if descriptor >= 0:
@@ -983,6 +1025,7 @@ def save_json(
     data: Any,
     output: Path,
 ) -> Path:
+    “””Serialize JSON and create a new report file.”””
 
     content = (
         json.dumps(
@@ -1004,6 +1047,7 @@ def save_markdown(
     content: str,
     output: Path,
 ) -> Path:
+    “””Create a new Markdown report file.”””
 
     return write_new_file(
         output,
@@ -1019,36 +1063,38 @@ def add_common_arguments(
     parser: argparse.ArgumentParser,
     suppress_defaults: bool = False,
 ) -> None:
-    default = argparse.SUPPRESS if suppress_defaults else None
+    “””Add common options to the root parser or a subparser.”””
+
+    suppressed = argparse.SUPPRESS
 
     parser.add_argument(
         “—brand”,
-        default=default if suppress_defaults else DEFAULT_BRAND,
+        default=suppressed if suppress_defaults else DEFAULT_BRAND,
         help=“Brand name.”,
     )
 
     parser.add_argument(
         “—offer”,
-        default=default if suppress_defaults else DEFAULT_OFFER,
+        default=suppressed if suppress_defaults else DEFAULT_OFFER,
         help=“Description of the service or offer.”,
     )
 
     parser.add_argument(
         “—website”,
-        default=default if suppress_defaults else DEFAULT_WEBSITE,
+        default=suppressed if suppress_defaults else DEFAULT_WEBSITE,
         help=“Public website URL.”,
     )
 
     parser.add_argument(
         “—start-date”,
-        default=default,
+        default=suppressed,
         help=“Campaign start date in YYYY-MM-DD format.”,
     )
 
     parser.add_argument(
         “—output”,
         type=Path,
-        default=default,
+        default=suppressed,
         help=(
             “Output file path. Existing files are never overwritten. “
             “Defaults to reports/free-promotion.json for campaign/all.”
@@ -1058,12 +1104,14 @@ def add_common_arguments(
     parser.add_argument(
         “—format”,
         choices=(“json”, “markdown”),
-        default=default if suppress_defaults else “json”,
+        default=suppressed if suppress_defaults else “json”,
         help=“Output format.”,
     )
 
 
 def build_parser() -> argparse.ArgumentParser:
+    “””Construct the command-line interface.”””
+
     parser = argparse.ArgumentParser(
         description=TOOL_NAME,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -1088,7 +1136,8 @@ def build_parser() -> argparse.ArgumentParser:
             help=f”Generate {command} content.”,
         )
 
-        # Allow common options either before or after the subcommand.
+        # Suppressed subparser defaults preserve options supplied
+        # before the subcommand while also accepting them after it.
         add_common_arguments(
             subparser,
             suppress_defaults=True,
@@ -1132,6 +1181,8 @@ def generate_result(
 
 
 def main() -> int:
+    “””Run the selected toolkit command.”””
+
     parser = build_parser()
     args = parser.parse_args()
 
@@ -1155,11 +1206,6 @@ def main() -> int:
         else:
             start_date = date.today()
 
-        if start_date.year < 2000 or start_date.year > 9998:
-            raise ValueError(
-                “Start date year must be between 2000 and 9998.”
-            )
-
         campaign = build_campaign(
             brand,
             offer,
@@ -1175,7 +1221,8 @@ def main() -> int:
         if args.format == “markdown”:
             if args.command not in {“campaign”, “all”}:
                 raise ValueError(
-                    “Markdown format is available only for campaign and all commands.”
+                    “Markdown format is available only for “
+                    “campaign and all commands.”
                 )
 
             output = args.output or Path(

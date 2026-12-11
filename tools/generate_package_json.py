@@ -1,10 +1,9 @@
-
 #!/usr/bin/env python3
 “””
 ===============================================================================
 MedOrbits Package JSON Generator
 File: tools/generate_package_json.py
-Version: 2.2.0
+Version: 2.3.0
 Python: >=3.10
 
 PURPOSE
@@ -18,8 +17,8 @@ FEATURES
 - Detect duplicate JSON keys.
 - Create exclusive timestamped backups before replacement.
 - Avoid unnecessary rewrites.
-- Reject symbolic-link package files.
-- Use atomic replacement.
+- Reject symbolic-link package files and project detection paths.
+- Use same-directory temporary files and atomic replacement.
 - Warn when package-lock.json may need review.
 
 SAFETY
@@ -32,10 +31,10 @@ SAFETY
 - Defaults to preview mode unless —apply is supplied.
 
 USAGE
-python tools/generate_package_json.py —dry-run
-python tools/generate_package_json.py —apply
-python tools/generate_package_json.py —root .
-python tools/generate_package_json.py —force —apply
+    python tools/generate_package_json.py —dry-run
+    python tools/generate_package_json.py —apply
+    python tools/generate_package_json.py —root .
+    python tools/generate_package_json.py —force —apply
 ===============================================================================
 “””
 
@@ -53,11 +52,12 @@ import tempfile
 from typing import Any
 
 
-VERSION = “2.2.0”
+VERSION = “2.3.0”
 
 MAX_PACKAGE_SIZE = 5 * 1024 * 1024
 MAX_BACKUP_SIZE = 5 * 1024 * 1024
 READ_CHUNK_SIZE = 64 * 1024
+MAX_DETECTED_PATHS = 100
 
 DEFAULT_PACKAGE: dict[str, Any] = {
     “name”: “medorbits”,
@@ -90,6 +90,30 @@ OBJECT_SECTIONS = (
 
 PACKAGE_NAME_PATTERN = re.compile(
     r”^[a-z0-9][a-z0-9._-]{0,213}$”
+)
+
+PROJECT_FILES = (
+    “server.js”,
+    “index.js”,
+    “app.js”,
+    “vite.config.js”,
+    “vite.config.mjs”,
+    “vite.config.ts”,
+    “eslint.config.js”,
+    “eslint.config.mjs”,
+    “eslint.config.cjs”,
+    “tsconfig.json”,
+    “vitest.config.js”,
+    “vitest.config.mjs”,
+    “vitest.config.ts”,
+    “jest.config.js”,
+    “jest.config.cjs”,
+    “jest.config.mjs”,
+    “pytest.ini”,
+    “pyproject.toml”,
+    “tools/TEST.sh”,
+    “tools/VERIFY.sh”,
+    “tests”,
 )
 
 
@@ -230,7 +254,7 @@ def inspect_regular_file(file_path: Path) -> bool:
         return False
     except OSError as exc:
         raise ValueError(
-            f”Cannot inspect {file_path.name}: {exc}”
+            f”Cannot inspect {file_path}: {exc}”
         ) from exc
 
     if stat.S_ISLNK(metadata.st_mode):
@@ -246,22 +270,126 @@ def inspect_regular_file(file_path: Path) -> bool:
     return True
 
 
+def inspect_directory(directory: Path) -> bool:
+    “””Return True for a real directory, rejecting symlinks.”””
+
+    try:
+        metadata = directory.lstat()
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise ValueError(
+            f”Cannot inspect directory {directory}: {exc}”
+        ) from exc
+
+    if stat.S_ISLNK(metadata.st_mode):
+        raise ValueError(
+            f”Symbolic-link directory is not permitted: {directory}”
+        )
+
+    if not stat.S_ISDIR(metadata.st_mode):
+        return False
+
+    return True
+
+
+def safe_project_path(
+    root: Path,
+    relative: str,
+) -> Path:
+    “””
+    Resolve a repository-relative detection path.
+
+    Reject symlink components and paths escaping the repository root.
+    “””
+
+    relative_path = Path(relative)
+
+    if relative_path.is_absolute():
+        raise ValueError(
+            f”Absolute project detection path rejected: {relative}”
+        )
+
+    if any(part in {“”, “.”, “..”} for part in relative_path.parts):
+        raise ValueError(
+            f”Unsafe project detection path: {relative}”
+        )
+
+    current = root
+
+    for index, part in enumerate(relative_path.parts):
+        current = current / part
+
+        try:
+            metadata = current.lstat()
+        except FileNotFoundError:
+            return current
+        except OSError as exc:
+            raise ValueError(
+                f”Cannot inspect project path {current}: {exc}”
+            ) from exc
+
+        if stat.S_ISLNK(metadata.st_mode):
+            raise ValueError(
+                f”Symbolic-link project path rejected: {current}”
+            )
+
+        is_last = index == len(relative_path.parts) - 1
+
+        if not is_last and not stat.S_ISDIR(metadata.st_mode):
+            return current
+
+    try:
+        current.resolve(strict=False).relative_to(root)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise ValueError(
+            f”Project path escapes repository root: {relative}”
+        ) from exc
+
+    return current
+
+
+def is_regular_file(root: Path, relative: str) -> bool:
+    candidate = safe_project_path(root, relative)
+
+    try:
+        metadata = candidate.lstat()
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise ValueError(
+            f”Cannot inspect project file {relative}: {exc}”
+        ) from exc
+
+    return stat.S_ISREG(metadata.st_mode)
+
+
+def is_directory(root: Path, relative: str) -> bool:
+    candidate = safe_project_path(root, relative)
+
+    try:
+        metadata = candidate.lstat()
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise ValueError(
+            f”Cannot inspect project directory {relative}: {exc}”
+        ) from exc
+
+    return stat.S_ISDIR(metadata.st_mode)
+
+
 def read_regular_file(file_path: Path) -> str:
     “””Read a bounded regular file without following a final symlink.”””
 
     if not inspect_regular_file(file_path):
         return “”
 
-    flags = os.O_RDONLY
-
-    if hasattr(os, “O_NOFOLLOW”):
-        flags |= os.O_NOFOLLOW
-
-    descriptor = None
+    flags = os.O_RDONLY | getattr(os, “O_NOFOLLOW”, 0)
+    descriptor: int | None = None
 
     try:
         descriptor = os.open(file_path, flags)
-
         metadata = os.fstat(descriptor)
 
         if not stat.S_ISREG(metadata.st_mode):
@@ -360,10 +488,12 @@ def read_package(
             object_pairs_hook=reject_duplicate_keys,
         )
 
-    except (json.JSONDecodeError, UnicodeError, ValueError) as exc:
-        error(
-            f”Existing package.json is malformed: {exc}”
-        )
+    except (
+        json.JSONDecodeError,
+        UnicodeError,
+        ValueError,
+    ) as exc:
+        error(f”Existing package.json is malformed: {exc}”)
         return None, True
 
     if not isinstance(data, dict):
@@ -430,6 +560,7 @@ def valid_package_name(name: str) -> str:
 def validate_existing_sections(
     package: dict[str, Any],
 ) -> list[str]:
+    “””Validate known package.json sections without discarding data.”””
 
     issues: list[str] = []
 
@@ -513,34 +644,11 @@ def validate_existing_sections(
 # PROJECT FILE DETECTION
 # =============================================================================
 
-def is_regular_file(root: Path, relative: str) -> bool:
-    candidate = root / relative
-
-    try:
-        metadata = candidate.lstat()
-    except OSError:
-        return False
-
-    return stat.S_ISREG(metadata.st_mode)
-
-
-def is_directory(root: Path, relative: str) -> bool:
-    candidate = root / relative
-
-    try:
-        metadata = candidate.lstat()
-    except OSError:
-        return False
-
-    return stat.S_ISDIR(metadata.st_mode)
-
-
 def detect_scripts(root: Path) -> dict[str, str]:
     “””
     Detect scripts only when their actual entry points exist.
 
-    Does not create fake test, lint, HTML, or build commands.
-    Does not execute detected scripts.
+    These commands are registered in package.json but never executed here.
     “””
 
     scripts: dict[str, str] = {}
@@ -623,13 +731,16 @@ def detect_scripts(root: Path) -> dict[str, str]:
         scripts[“test:python”] = “python -m pytest”
 
     # Existing project-specific scripts.
-    # These are registered, never executed by this generator.
-
     if is_regular_file(root, “tools/TEST.sh”):
         scripts[“test:repository”] = “bash tools/TEST.sh”
 
     if is_regular_file(root, “tools/VERIFY.sh”):
         scripts[“verify:repository”] = “bash tools/VERIFY.sh”
+
+    if len(scripts) > MAX_DETECTED_PATHS:
+        raise ValueError(
+            “Detected script count exceeds the configured limit.”
+        )
 
     return scripts
 
@@ -642,8 +753,8 @@ def build_package(
     root: Path,
     existing: dict[str, Any],
 ) -> dict[str, Any]:
+    “””Build the manifest while preserving valid existing configuration.”””
 
-    # Use a deep JSON-compatible copy of defaults.
     package = json.loads(
         json.dumps(DEFAULT_PACKAGE)
     )
@@ -659,12 +770,8 @@ def build_package(
 
     package.setdefault(“private”, True)
 
-    # Preserve existing engine declarations.
-    # Add missing default engine declarations.
-    engines = package.setdefault(
-        “engines”,
-        {},
-    )
+    # Existing engine declarations are preserved.
+    engines = package.setdefault(“engines”, {})
 
     for name, version in DEFAULT_PACKAGE[“engines”].items():
         engines.setdefault(name, version)
@@ -678,14 +785,14 @@ def build_package(
     for name, command in detected_scripts.items():
         package[“scripts”].setdefault(name, command)
 
-    # Add a package JSON validation command.
-    # This command is registered but never executed here.
+    # This script is registered but never executed by this generator.
     package[“scripts”].setdefault(
         “check:package”,
         (
-            ‘node -e “JSON.parse(‘
-            “require(‘node:fs’).readFileSync(‘package.json’, ‘utf8’)”
-            ‘); console.log(\’package.json is valid\’)”’
+            “node -e “
+            “\”JSON.parse(require(‘node:fs’).readFileSync(“
+            “’package.json’, ‘utf8’)); “
+            “console.log(‘package.json is valid’)\””
         ),
     )
 
@@ -716,15 +823,16 @@ def create_backup(package_path: Path) -> Path:
     base_name = f”{package_path.name}.{timestamp}.bak”
     counter = 0
 
-    source_descriptor = None
-    target_descriptor = None
-    backup_path = None
+    source_descriptor: int | None = None
+    target_descriptor: int | None = None
+    backup_path: Path | None = None
+    backup_complete = False
 
     try:
-        source_flags = os.O_RDONLY
-
-        if hasattr(os, “O_NOFOLLOW”):
-            source_flags |= os.O_NOFOLLOW
+        source_flags = (
+            os.O_RDONLY
+            | getattr(os, “O_NOFOLLOW”, 0)
+        )
 
         source_descriptor = os.open(
             package_path,
@@ -740,7 +848,7 @@ def create_backup(package_path: Path) -> Path:
 
         if source_metadata.st_size > MAX_BACKUP_SIZE:
             raise ValueError(
-                “Backup source exceeds the configured size limit.”
+                “Backup source exceeds the size limit.”
             )
 
         while True:
@@ -754,10 +862,8 @@ def create_backup(package_path: Path) -> Path:
                 os.O_WRONLY
                 | os.O_CREAT
                 | os.O_EXCL
+                | getattr(os, “O_NOFOLLOW”, 0)
             )
-
-            if hasattr(os, “O_NOFOLLOW”):
-                target_flags |= os.O_NOFOLLOW
 
             try:
                 target_descriptor = os.open(
@@ -811,22 +917,21 @@ def create_backup(package_path: Path) -> Path:
         os.close(source_descriptor)
         source_descriptor = None
 
+        backup_complete = True
         return backup_path
 
-    except Exception:
+    finally:
         if target_descriptor is not None:
             os.close(target_descriptor)
 
         if source_descriptor is not None:
             os.close(source_descriptor)
 
-        if backup_path is not None:
+        if not backup_complete and backup_path is not None:
             try:
                 backup_path.unlink()
             except OSError:
                 pass
-
-        raise
 
 
 # =============================================================================
@@ -841,7 +946,9 @@ def write_package(
     “””
     Write through a same-directory temporary file and atomic replacement.
 
-    The temporary file is created exclusively.
+    The temporary file is created exclusively. The destination is checked
+    again before replacement. Filesystem races involving other processes
+    cannot be completely eliminated with portable path-based operations.
     “””
 
     inspect_regular_file(package_path)
@@ -849,12 +956,19 @@ def write_package(
     existing_mode = 0o644
 
     if package_path.exists():
+        existing_metadata = package_path.lstat()
+
+        if not stat.S_ISREG(existing_metadata.st_mode):
+            raise ValueError(
+                “Existing package.json is not a regular file.”
+            )
+
         existing_mode = stat.S_IMODE(
-            package_path.lstat().st_mode
+            existing_metadata.st_mode
         )
 
-    descriptor = None
-    temporary_path = None
+    descriptor: int | None = None
+    temporary_path: Path | None = None
 
     try:
         descriptor, temporary_name = tempfile.mkstemp(
@@ -882,7 +996,7 @@ def write_package(
             handle.flush()
             os.fsync(handle.fileno())
 
-        # Recheck the final destination.
+        # Confirm the destination has not become a symlink.
         inspect_regular_file(package_path)
 
         os.replace(
@@ -980,6 +1094,7 @@ def main() -> int:
                 package,
                 indent=2,
                 ensure_ascii=False,
+                allow_nan=False,
             )
             + “\n”
         )
@@ -1023,10 +1138,16 @@ def main() -> int:
         )
 
         if lock_path.exists() or lock_path.is_symlink():
-            warning(
-                “package-lock.json exists. Review its root metadata “
-                “after changing package.json.”
-            )
+            if lock_path.is_symlink():
+                warning(
+                    “package-lock.json is a symbolic link. “
+                    “It was not read or modified.”
+                )
+            else:
+                warning(
+                    “package-lock.json exists. Review its root metadata “
+                    “after changing package.json.”
+                )
 
         if package_path.exists():
             current = read_regular_file(package_path)

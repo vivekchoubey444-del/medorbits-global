@@ -1,34 +1,34 @@
-
 # ============================================================
 # MEDORBITS -- JSON VALIDATION
-# File: .github/workflows/json-validation.yml
-# Version: 3.0.0
+# File: /.github/workflows/json-validation.yml
+# Version: 4.1.0
 #
 # Purpose:
-#   Validate JSON configuration, data files and schemas.
+#   Validate repository JSON, JSONC, JSON Schema files,
+#   package metadata and npm lockfiles.
 #
 # Features:
-#   - Repository-wide JSON discovery
-#   - Strict JSON syntax validation
+#   - Repository-wide JSON and JSONC discovery
+#   - Explicit VS Code JSONC support
+#   - Strict UTF-8 validation and BOM rejection
 #   - Duplicate JSON key detection
-#   - UTF-8 encoding validation
-#   - JSON Schema validation
-#   - JSONC configuration validation
-#   - Package and lockfile validation
-#   - Structural integrity checks
-#   - Validation summary
+#   - Rejection of NaN and Infinity
+#   - JSON Schema draft detection and meta-schema validation
+#   - Package and package-lock consistency checks
+#   - Exact file diagnostics
+#   - GitHub Actions summary
 #
 # Security:
 #   - Read-only repository permissions
 #   - No secrets
-#   - No automatic file modifications
-#   - No publishing
-#   - No deployment
+#   - No file modifications
+#   - No publishing or deployment
+#   - Symlink directories are not traversed
 #
-# Requirements:
-#   - Python 3.12+
-#   - package.json and package-lock.json (if applicable)
-#   - JSON Schema files (optional)
+# Runtime:
+#   - Python 3.12
+#   - Node.js 22
+#   - npm >= 10.8
 # ============================================================
 
 name: "MedOrbits -- JSON Validation"
@@ -41,7 +41,10 @@ on:
     paths:
       - "**/*.json"
       - "**/*.jsonc"
+      - "**/package.json"
+      - "**/package-lock.json"
       - "**/*.schema.json"
+      - ".vscode/**"
       - ".github/workflows/json-validation.yml"
 
   pull_request:
@@ -51,7 +54,10 @@ on:
     paths:
       - "**/*.json"
       - "**/*.jsonc"
+      - "**/package.json"
+      - "**/package-lock.json"
       - "**/*.schema.json"
+      - ".vscode/**"
       - ".github/workflows/json-validation.yml"
 
   workflow_dispatch:
@@ -66,396 +72,872 @@ concurrency:
 jobs:
 
   # ----------------------------------------------------------
-  # JOB 1: Discover and validate repository JSON files
+  # JOB 1: JSON, JSONC AND JSON SCHEMA VALIDATION
   # ----------------------------------------------------------
+
   json-validation:
-    name: "JSON Syntax and Integrity"
+    name: "JSON Syntax, Integrity and Schema"
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     permissions:
       contents: read
 
     steps:
+      # ------------------------------------------------------
+      # CHECKOUT
+      # ------------------------------------------------------
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      # ------------------------------------------------------
+      # PYTHON
+      # ------------------------------------------------------
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
 
-      - name: Install JSON validation dependencies
-        run: |
-          python -m pip install --disable-pip-version-check \
-            jsonschema \
-            json5
-
-      - name: Validate JSON files
+      - name: Install validation dependencies
         shell: bash
         run: |
           set -euo pipefail
 
-          python <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-          from typing import Any
+          python -m pip install \
+            --disable-pip-version-check \
+            --no-input \
+            "jsonschema>=4.20,<5"
 
-          ROOT = Path.cwd()
-
-          EXCLUDED = {
-              ".git",
-              "node_modules",
-              ".next",
-              "dist",
-              "build",
-              "coverage",
-              ".venv",
-              "venv",
-              "__pycache__",
-          }
-
-          def reject_duplicates(
-              pairs: list[tuple[str, Any]]
-          ) -> dict[str, Any]:
-              result = {}
-
-              for key, value in pairs:
-                  if key in result:
-                      raise ValueError(
-                          f"Duplicate JSON key: {key!r}"
-                      )
-
-                  result[key] = value
-
-              return result
-
-          def validate_json(path: Path) -> None:
-              relative = path.relative_to(ROOT)
-
-              try:
-                  content = path.read_bytes()
-                  text = content.decode("utf-8")
-
-                  if text.startswith("\ufeff"):
-                      raise ValueError(
-                          "UTF-8 BOM is not permitted."
-                      )
-
-                  json.loads(
-                      text,
-                      object_pairs_hook=reject_duplicates,
-                      parse_constant=lambda value: (
-                          (_ for _ in ()).throw(
-                              ValueError(
-                                  f"Invalid JSON constant: {value}"
-                              )
-                          )
-                      ),
-                  )
-
-                  print(f"PASS: {relative}")
-
-              except (
-                  UnicodeDecodeError,
-                  json.JSONDecodeError,
-                  ValueError,
-                  OSError,
-              ) as error:
-                  raise ValueError(
-                      f"{relative}: {error}"
-                  ) from error
-
-          files = []
-
-          for path in ROOT.rglob("*.json"):
-              if any(
-                  part in EXCLUDED
-                  for part in path.relative_to(ROOT).parts
-              ):
-                  continue
-
-              if path.is_file() and not path.is_symlink():
-                  files.append(path)
-
-          if not files:
-              print("No JSON files found.")
-
-          errors = []
-
-          for path in sorted(files):
-              try:
-                  validate_json(path)
-              except ValueError as error:
-                  errors.append(str(error))
-
-          print()
-          print(f"JSON files checked: {len(files)}")
-          print(f"Validation errors: {len(errors)}")
-
-          if errors:
-              for error in errors:
-                  print(f"ERROR: {error}", file=sys.stderr)
-
-              sys.exit(1)
-
-          print("JSON syntax and integrity validation passed.")
-          PY
-
-      - name: Validate JSONC configuration files
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          python <<'PY'
-          import json5
-          from pathlib import Path
-
-          root = Path.cwd()
-
-          excluded = {
-              ".git",
-              "node_modules",
-              ".next",
-              "dist",
-              "build",
-              "coverage",
-              ".venv",
-              "venv",
-          }
-
-          files = [
-              path
-              for path in root.rglob("*.jsonc")
-              if not any(
-                  part in excluded
-                  for part in path.relative_to(root).parts
-              )
-              and path.is_file()
-              and not path.is_symlink()
-          ]
-
-          errors = []
-
-          for path in sorted(files):
-              try:
-                  json5.loads(path.read_text(encoding="utf-8"))
-                  print(f"PASS: {path.relative_to(root)}")
-              except Exception as error:
-                  errors.append(f"{path}: {error}")
-
-          if errors:
-              for error in errors:
-                  print(f"ERROR: {error}")
-
-              raise SystemExit(1)
-
-          print(f"JSONC files checked: {len(files)}")
-          PY
-
-      - name: Validate package metadata and lockfile
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [[ -f package.json ]]; then
-            node --input-type=module <<'NODE'
-          import fs from "node:fs";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          if (!pkg.name || !pkg.version) {
-            throw new Error(
-              "package.json requires name and version."
-            );
-          }
-
-          if (fs.existsSync("package-lock.json")) {
-            const lock = JSON.parse(
-              fs.readFileSync("package-lock.json", "utf8")
-            );
-
-            if (lock.name && lock.name !== pkg.name) {
-              throw new Error(
-                "package-lock.json name mismatch."
-              );
-            }
-
-            if (
-              lock.version &&
-              lock.version !== pkg.version
-            ) {
-              throw new Error(
-                "package-lock.json version mismatch."
-              );
-            }
-
-            if (
-              lock.lockfileVersion !== 2 &&
-              lock.lockfileVersion !== 3
-            ) {
-              throw new Error(
-                "Unsupported package lockfile version."
-              );
-            }
-          }
-
-          console.log("Package metadata validation passed.");
-          NODE
-          fi
-
-      - name: Validate JSON Schema files
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          python <<'PY'
-          import json
-          from pathlib import Path
-          from jsonschema import Draft202012Validator
-
-          root = Path.cwd()
-
-          excluded = {
-              ".git",
-              "node_modules",
-              ".next",
-              "dist",
-              "build",
-              "coverage",
-              ".venv",
-              "venv",
-          }
-
-          schemas = [
-              path
-              for path in root.rglob("*.schema.json")
-              if not any(
-                  part in excluded
-                  for part in path.relative_to(root).parts
-              )
-              and path.is_file()
-              and not path.is_symlink()
-          ]
-
-          for path in sorted(schemas):
-              schema = json.loads(
-                  path.read_text(encoding="utf-8")
-              )
-
-              Draft202012Validator.check_schema(schema)
-
-              print(
-                  f"PASS: {path.relative_to(root)}"
-              )
-
-          print(f"JSON schemas checked: {len(schemas)}")
-          print("Schema validation passed.")
-          PY
-
-  # ----------------------------------------------------------
-  # JOB 2: Validate JSON formatting
-  # ----------------------------------------------------------
-  formatting:
-    name: "JSON Formatting"
-
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      # ------------------------------------------------------
+      # NODE.JS
+      # ------------------------------------------------------
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Check JSON formatting
+      - name: Verify runtime versions
         shell: bash
         run: |
           set -euo pipefail
 
-          mapfile -d '' files < <(
-            find . \
-              -type d \( \
-                -name .git \
-                -o -name node_modules \
-                -o -name .next \
-                -o -name dist \
-                -o -name build \
-                -o -name coverage \
-              \) -prune -o \
-              -type f -name '*.json' -print0
+          python --version
+          node --version
+          npm --version
+
+          node -e "
+            const major = Number(process.versions.node.split('.')[0]);
+
+            if (major < 22) {
+              console.error('Node.js 22 or later is required.');
+              process.exit(1);
+            }
+          "
+
+          npm --version | python -c "
+          import sys
+
+          version = sys.stdin.read().strip()
+          major, minor, *_ = map(int, version.split('.'))
+
+          if (major < 10 or (major == 10 and minor < 8)):
+              raise SystemExit('npm 10.8.0 or later is required.')
+          "
+
+      # ------------------------------------------------------
+      # JSON, JSONC AND SCHEMA VALIDATION
+      # ------------------------------------------------------
+
+      - name: Validate JSON, JSONC and JSON Schema files
+        id: json-check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import json
+          import os
+          import sys
+
+          from pathlib import Path
+          from typing import Any
+
+          from jsonschema.validators import validator_for
+
+          ROOT = Path.cwd().resolve()
+
+          EXCLUDED_DIRS = {
+              ".git",
+              "node_modules",
+              ".next",
+              ".nuxt",
+              "dist",
+              "build",
+              "out",
+              "coverage",
+              ".venv",
+              "venv",
+              "ENV",
+              "__pycache__",
+              ".pytest_cache",
+              ".mypy_cache",
+              ".ruff_cache",
+              ".repair-backups",
+          }
+
+          JSONC_FILES = {
+              ".vscode/extensions.json",
+              ".vscode/settings.json",
+          }
+
+          errors: list[str] = []
+          warnings: list[str] = []
+
+          json_data: dict[Path, Any] = {}
+
+          jsonc_count = 0
+          schema_count = 0
+
+          # --------------------------------------------------
+          # GITHUB DIAGNOSTICS
+          # --------------------------------------------------
+
+          def relative_path(path: Path) -> str:
+              return path.relative_to(ROOT).as_posix()
+
+          def record_error(
+              path: Path,
+              error: Exception | str,
+          ) -> None:
+              message = f"{relative_path(path)}: {error}"
+              errors.append(message)
+
+              print(
+                  f"::error file={relative_path(path)}::{error}"
+              )
+
+          def record_warning(
+              path: Path,
+              message: str,
+          ) -> None:
+              result = f"{relative_path(path)}: {message}"
+              warnings.append(result)
+
+              print(
+                  f"::warning file={relative_path(path)}::{message}"
+              )
+
+          # --------------------------------------------------
+          # SAFE FILE DISCOVERY
+          # --------------------------------------------------
+
+          def discover_files(
+              suffix: str,
+          ) -> list[Path]:
+              found: list[Path] = []
+
+              for current, directories, filenames in os.walk(
+                  ROOT,
+                  topdown=True,
+                  followlinks=False,
+              ):
+                  current_path = Path(current)
+
+                  directories[:] = [
+                      name
+                      for name in directories
+                      if name not in EXCLUDED_DIRS
+                      and not (current_path / name).is_symlink()
+                  ]
+
+                  for filename in filenames:
+                      candidate = current_path / filename
+
+                      if not filename.endswith(suffix):
+                          continue
+
+                      if candidate.is_symlink():
+                          continue
+
+                      if not candidate.is_file():
+                          continue
+
+                      found.append(candidate)
+
+              return sorted(found)
+
+          # --------------------------------------------------
+          # DUPLICATE KEY DETECTION
+          # --------------------------------------------------
+
+          def reject_duplicate_keys(
+              pairs: list[tuple[str, Any]],
+          ) -> dict[str, Any]:
+              result: dict[str, Any] = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(
+                          f"duplicate JSON object key: {key!r}"
+                      )
+
+                  result[key] = value
+
+              return result
+
+          def reject_non_json_constant(
+              value: str,
+          ) -> None:
+              raise ValueError(
+                  f"non-standard JSON constant is not permitted: {value}"
+              )
+
+          # --------------------------------------------------
+          # UTF-8 VALIDATION
+          # --------------------------------------------------
+
+          def read_utf8(path: Path) -> str:
+              raw = path.read_bytes()
+              text = raw.decode("utf-8")
+
+              if text.startswith("\ufeff"):
+                  raise ValueError(
+                      "UTF-8 BOM is not permitted"
+                  )
+
+              return text
+
+          # --------------------------------------------------
+          # JSONC PARSER
+          # --------------------------------------------------
+
+          def strip_jsonc(text: str) -> str:
+              """
+              Remove JSONC comments and trailing commas.
+
+              Preserves string contents and line positions.
+              Does not permit JSON5-only syntax.
+              """
+
+              output: list[str] = []
+              index = 0
+              in_string = False
+              escaped = False
+
+              # Pass 1: Remove comments outside strings.
+              while index < len(text):
+                  char = text[index]
+
+                  next_char = (
+                      text[index + 1]
+                      if index + 1 < len(text)
+                      else ""
+                  )
+
+                  if in_string:
+                      output.append(char)
+
+                      if escaped:
+                          escaped = False
+                      elif char == "\\":
+                          escaped = True
+                      elif char == '"':
+                          in_string = False
+
+                      index += 1
+                      continue
+
+                  if char == '"':
+                      in_string = True
+                      output.append(char)
+                      index += 1
+                      continue
+
+                  if char == "/" and next_char == "/":
+                      output.extend((" ", " "))
+                      index += 2
+
+                      while (
+                          index < len(text)
+                          and text[index] not in "\r\n"
+                      ):
+                          output.append(" ")
+                          index += 1
+
+                      continue
+
+                  if char == "/" and next_char == "*":
+                      output.extend((" ", " "))
+                      index += 2
+
+                      closed = False
+
+                      while index < len(text):
+                          if (
+                              text[index] == "*"
+                              and index + 1 < len(text)
+                              and text[index + 1] == "/"
+                          ):
+                              output.extend((" ", " "))
+                              index += 2
+                              closed = True
+                              break
+
+                          char = text[index]
+
+                          output.append(
+                              char if char in "\r\n" else " "
+                          )
+
+                          index += 1
+
+                      if not closed:
+                          raise ValueError(
+                              "unterminated JSONC block comment"
+                          )
+
+                      continue
+
+                  output.append(char)
+                  index += 1
+
+              if in_string:
+                  raise ValueError(
+                      "unterminated JSON string"
+                  )
+
+              source = "".join(output)
+
+              # Pass 2: Remove trailing commas outside strings.
+              cleaned: list[str] = []
+
+              index = 0
+              in_string = False
+              escaped = False
+
+              while index < len(source):
+                  char = source[index]
+
+                  if in_string:
+                      cleaned.append(char)
+
+                      if escaped:
+                          escaped = False
+                      elif char == "\\":
+                          escaped = True
+                      elif char == '"':
+                          in_string = False
+
+                      index += 1
+                      continue
+
+                  if char == '"':
+                      in_string = True
+                      cleaned.append(char)
+                      index += 1
+                      continue
+
+                  if char == ",":
+                      lookahead = index + 1
+
+                      while (
+                          lookahead < len(source)
+                          and source[lookahead].isspace()
+                      ):
+                          lookahead += 1
+
+                      if (
+                          lookahead < len(source)
+                          and source[lookahead] in "}]"
+                      ):
+                          cleaned.append(" ")
+                          index += 1
+                          continue
+
+                  cleaned.append(char)
+                  index += 1
+
+              return "".join(cleaned)
+
+          # --------------------------------------------------
+          # STRICT JSON VALIDATION
+          # --------------------------------------------------
+
+          json_files = discover_files(".json")
+
+          for path in json_files:
+              try:
+                  text = read_utf8(path)
+
+                  relative = relative_path(path)
+
+                  is_jsonc = (
+                      path.suffix == ".json"
+                      and relative in JSONC_FILES
+                  )
+
+                  if is_jsonc:
+                      text = strip_jsonc(text)
+                      jsonc_count += 1
+
+                  data = json.loads(
+                      text,
+                      object_pairs_hook=reject_duplicate_keys,
+                      parse_constant=reject_non_json_constant,
+                  )
+
+                  json_data[path] = data
+
+                  file_type = (
+                      "JSONC"
+                      if is_jsonc
+                      else "JSON"
+                  )
+
+                  print(
+                      f"PASS {file_type}: {relative}"
+                  )
+
+              except (
+                  OSError,
+                  UnicodeError,
+                  json.JSONDecodeError,
+                  ValueError,
+              ) as exc:
+                  record_error(path, exc)
+
+          # --------------------------------------------------
+          # JSONC FILE VALIDATION
+          # --------------------------------------------------
+
+          jsonc_files = discover_files(".jsonc")
+
+          for path in jsonc_files:
+              try:
+                  text = read_utf8(path)
+                  text = strip_jsonc(text)
+
+                  json.loads(
+                      text,
+                      object_pairs_hook=reject_duplicate_keys,
+                      parse_constant=reject_non_json_constant,
+                  )
+
+                  jsonc_count += 1
+
+                  print(
+                      f"PASS JSONC: {relative_path(path)}"
+                  )
+
+              except (
+                  OSError,
+                  UnicodeError,
+                  json.JSONDecodeError,
+                  ValueError,
+              ) as exc:
+                  record_error(path, exc)
+
+          # --------------------------------------------------
+          # JSON SCHEMA VALIDATION
+          # --------------------------------------------------
+
+          schema_files = [
+              path
+              for path in json_files
+              if path.name.endswith(".schema.json")
+          ]
+
+          for path in schema_files:
+              if path not in json_data:
+                  continue
+
+              schema = json_data[path]
+
+              if not isinstance(schema, (dict, bool)):
+                  record_error(
+                      path,
+                      "JSON Schema must be an object or boolean",
+                  )
+                  continue
+
+              try:
+                  selected_validator = validator_for(schema)
+
+                  selected_validator.check_schema(schema)
+
+                  schema_count += 1
+
+                  print(
+                      "PASS SCHEMA: "
+                      f"{relative_path(path)} "
+                      f"({selected_validator.__name__})"
+                  )
+
+              except Exception as exc:
+                  record_error(
+                      path,
+                      f"invalid JSON Schema: {exc}",
+                  )
+
+          # --------------------------------------------------
+          # SCHEMA FILENAME WARNINGS
+          # --------------------------------------------------
+
+          for path in json_files:
+              if path.name.endswith(".shema.json"):
+                  record_warning(
+                      path,
+                      "filename contains '.shema.json'; "
+                      "review whether it should be '.schema.json'",
+                  )
+
+          # --------------------------------------------------
+          # SUMMARY
+          # --------------------------------------------------
+
+          print()
+          print("=" * 60)
+          print("MEDORBITS JSON VALIDATION")
+          print("=" * 60)
+
+          print(f"JSON files discovered: {len(json_files)}")
+          print(f"JSON files parsed: {len(json_data)}")
+          print(f"JSONC files discovered: {len(jsonc_files)}")
+          print(f"JSONC files parsed: {jsonc_count}")
+          print(f"JSON schemas discovered: {len(schema_files)}")
+          print(f"JSON schemas validated: {schema_count}")
+          print(f"Warnings: {len(warnings)}")
+          print(f"Errors: {len(errors)}")
+
+          if warnings:
+              print("\nWARNINGS:")
+
+              for warning in warnings:
+                  print(f" - {warning}")
+
+          if errors:
+              print("\nVALIDATION ERRORS:")
+
+              for error in errors:
+                  print(f" - {error}")
+
+              sys.exit(1)
+
+          print()
+          print(
+              "All JSON, JSONC and JSON Schema checks passed."
           )
+          PY
 
-          if (( ${#files[@]} == 0 )); then
-            echo "No JSON files found."
-            exit 0
-          fi
+      # ------------------------------------------------------
+      # PACKAGE METADATA AND LOCKFILES
+      # ------------------------------------------------------
 
-          for file in "${files[@]}"; do
-            node -e '
-              const fs = require("node:fs");
-              const file = process.argv[1];
-              const data = JSON.parse(
-                fs.readFileSync(file, "utf8")
+      - name: Validate package metadata and lockfiles
+        id: package-check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const root = process.cwd();
+
+          const excluded = new Set([
+            '.git',
+            'node_modules',
+            '.next',
+            '.nuxt',
+            'dist',
+            'build',
+            'out',
+            'coverage',
+            '.venv',
+            'venv',
+            '__pycache__',
+          ]);
+
+          const errors = [];
+          const packageFiles = [];
+          const lockFiles = [];
+
+          function walk(directory) {
+            const entries = fs.readdirSync(directory, {
+              withFileTypes: true,
+            });
+
+            for (const entry of entries) {
+              if (entry.isSymbolicLink()) {
+                continue;
+              }
+
+              if (entry.isDirectory()) {
+                if (excluded.has(entry.name)) {
+                  continue;
+                }
+
+                walk(path.join(directory, entry.name));
+                continue;
+              }
+
+              if (!entry.isFile()) {
+                continue;
+              }
+
+              const fullPath = path.join(directory, entry.name);
+
+              if (entry.name === 'package.json') {
+                packageFiles.push(fullPath);
+              }
+
+              if (entry.name === 'package-lock.json') {
+                lockFiles.push(fullPath);
+              }
+            }
+          }
+
+          function readJson(file) {
+            const content = fs.readFileSync(file, 'utf8');
+
+            if (content.startsWith('\uFEFF')) {
+              throw new Error('UTF-8 BOM is not permitted');
+            }
+
+            return JSON.parse(content);
+          }
+
+          function reportError(file, message) {
+            const relative = path.relative(root, file);
+            errors.push(`${relative}: ${message}`);
+
+            console.error(
+              `::error file=${relative}::${message}`
+            );
+          }
+
+          walk(root);
+
+          const packageDirectories = new Set(
+            packageFiles.map((file) => path.dirname(file))
+          );
+
+          const checkedLocks = new Set();
+
+          for (const packageFile of packageFiles.sort()) {
+            const directory = path.dirname(packageFile);
+
+            const relative = path.relative(
+              root,
+              packageFile
+            );
+
+            try {
+              const pkg = readJson(packageFile);
+
+              if (
+                typeof pkg !== 'object' ||
+                pkg === null ||
+                Array.isArray(pkg)
+              ) {
+                throw new Error(
+                  'package.json root must be an object'
+                );
+              }
+
+              if (
+                typeof pkg.name !== 'string' ||
+                !pkg.name.trim()
+              ) {
+                throw new Error(
+                  'package.json requires a non-empty name'
+                );
+              }
+
+              if (
+                typeof pkg.version !== 'string' ||
+                !pkg.version.trim()
+              ) {
+                throw new Error(
+                  'package.json requires a non-empty version'
+                );
+              }
+
+              const lockFile = path.join(
+                directory,
+                'package-lock.json'
               );
-              if (data === undefined) process.exit(1);
-            ' "$file"
-          done
 
-          echo "JSON formatting syntax checks passed."
+              if (!fs.existsSync(lockFile)) {
+                console.log(
+                  `PASS PACKAGE: ${relative} (no local lockfile)`
+                );
+
+                continue;
+              }
+
+              const lock = readJson(lockFile);
+
+              if (
+                ![2, 3].includes(lock.lockfileVersion)
+              ) {
+                throw new Error(
+                  `unsupported package-lock version: ${lock.lockfileVersion}`
+                );
+              }
+
+              if (
+                lock.name &&
+                lock.name !== pkg.name
+              ) {
+                throw new Error(
+                  `package-lock name mismatch: ${lock.name} != ${pkg.name}`
+                );
+              }
+
+              if (
+                lock.version &&
+                lock.version !== pkg.version
+              ) {
+                throw new Error(
+                  `package-lock version mismatch: ${lock.version} != ${pkg.version}`
+                );
+              }
+
+              const rootPackage = lock.packages?.[''];
+
+              if (!rootPackage) {
+                throw new Error(
+                  'package-lock is missing packages[""] root metadata'
+                );
+              }
+
+              if (
+                rootPackage.name &&
+                rootPackage.name !== pkg.name
+              ) {
+                throw new Error(
+                  `lock root package name mismatch: ${rootPackage.name}`
+                );
+              }
+
+              if (
+                rootPackage.version &&
+                rootPackage.version !== pkg.version
+              ) {
+                throw new Error(
+                  `lock root package version mismatch: ${rootPackage.version}`
+                );
+              }
+
+              checkedLocks.add(lockFile);
+
+              console.log(
+                `PASS PACKAGE: ${relative}`
+              );
+            } catch (error) {
+              reportError(
+                packageFile,
+                error.message
+              );
+            }
+          }
+
+          // Detect lockfiles that have no matching package.json.
+          for (const lockFile of lockFiles.sort()) {
+            const directory = path.dirname(lockFile);
+
+            if (!packageDirectories.has(directory)) {
+              reportError(
+                lockFile,
+                'orphaned package-lock.json: matching package.json not found'
+              );
+            }
+          }
+
+          console.log('');
+          console.log(
+            `package.json files discovered: ${packageFiles.length}`
+          );
+
+          console.log(
+            `package-lock.json files discovered: ${lockFiles.length}`
+          );
+
+          console.log(
+            `Package metadata errors: ${errors.length}`
+          );
+
+          if (errors.length > 0) {
+            for (const error of errors) {
+              console.error(` - ${error}`);
+            }
+
+            process.exit(1);
+          }
+
+          console.log(
+            'Package metadata and lockfile validation passed.'
+          );
+          NODE
 
   # ----------------------------------------------------------
-  # JOB 3: Final validation gate
+  # JOB 2: FINAL VALIDATION GATE
   # ----------------------------------------------------------
+
   json-summary:
     name: "JSON Validation Summary"
 
     needs:
       - json-validation
-      - formatting
 
     if: always()
 
     runs-on: ubuntu-latest
 
+    timeout-minutes: 2
+
     permissions: {}
 
     steps:
-      - name: Evaluate validation results
+      - name: Evaluate validation result
         env:
           JSON_RESULT: ${{ needs.json-validation.result }}
-          FORMATTING_RESULT: ${{ needs.formatting.result }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          COMMIT_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
 
-          echo "=================================="
+          {
+            echo "# MedOrbits JSON Validation"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| JSON, JSONC and JSON Schema | ${JSON_RESULT} |"
+            echo ""
+            echo "Workflow: ${WORKFLOW_NAME}"
+            echo ""
+            echo "Commit: \`${COMMIT_SHA}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          echo "=========================================="
           echo "MEDORBITS JSON VALIDATION REPORT"
-          echo "=================================="
+          echo "=========================================="
 
-          echo "JSON integrity: $JSON_RESULT"
-          echo "JSON formatting: $FORMATTING_RESULT"
+          echo "JSON validation: ${JSON_RESULT}"
 
-          for result in \
-            "$JSON_RESULT" \
-            "$FORMATTING_RESULT"
-          do
-            if [[ "$result" != "success" ]]; then
-              echo "::error::JSON validation failed."
-              exit 1
-            fi
-          done
+          if [[ "${JSON_RESULT}" != "success" ]]; then
+            echo "::error::JSON validation failed."
+            exit 1
+          fi
 
           echo "All JSON validation stages passed."

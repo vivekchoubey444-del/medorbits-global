@@ -5,7 +5,7 @@ MedOrbits Repository Health Checker
 ====================================
 
 File: tools/validate_repository.py
-Version: 3.0.1
+Version: 3.1.0
 
 Python: 3.10+
 Dependencies: Python standard library only
@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “3.0.1”
+VERSION = “3.1.0”
 
 MAX_SOURCE_FILE_SIZE = 10 * 1024 * 1024
 DEFAULT_MAX_FILES = 20000
