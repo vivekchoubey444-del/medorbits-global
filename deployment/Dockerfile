@@ -9,7 +9,7 @@
 # Application: Main MedOrbits web application
 # ============================================================
 
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 
 # ------------------------------------------------------------
 # Runtime metadata
