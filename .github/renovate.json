@@ -1,7 +1,6 @@
-
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "MedOrbits enterprise dependency management, security updates, and software supply-chain automation",
+  "description": "MedOrbits Enterprise Dependency Governance | Automated Updates, Vulnerability Remediation, Supply-Chain Security and Release Management",
 
   "extends": [
     "config:recommended",
@@ -18,37 +17,44 @@
   ],
   "updateNotScheduled": false,
 
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "MedOrbits | Dependency and Security Dashboard",
-  "dependencyDashboardHeader": "Centralized review of dependency updates, security fixes, major upgrades, and lockfile maintenance.",
-
-  "configMigration": true,
-  "requireConfig": "required",
   "onboarding": true,
+  "requireConfig": "required",
+  "configMigration": true,
+
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "MedOrbits | Enterprise Dependency Governance",
+  "dependencyDashboardHeader": "Centralized governance for dependency updates, vulnerability remediation, breaking changes, supply-chain integrity, lockfile maintenance and release readiness.",
+  "dependencyDashboardAutoclose": false,
 
   "prHourlyLimit": 2,
   "prConcurrentLimit": 6,
   "branchConcurrentLimit": 8,
+  "commitHourlyLimit": 4,
 
   "rangeStrategy": "bump",
   "rebaseWhen": "conflicted",
+  "recreateWhen": "auto",
 
   "labels": [
     "dependencies",
     "automated",
-    "review-required"
+    "review-required",
+    "medorbits"
   ],
 
   "assigneesFromCodeOwners": true,
+  "reviewersFromCodeOwners": true,
 
   "semanticCommits": "enabled",
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
+
   "commitMessageAction": "update",
   "commitMessageTopic": "{{depName}}",
   "commitMessageExtra": "to {{newVersion}}",
-
+  "commitMessageSuffix": "",
   "commitBodyTable": true,
+
   "prCreation": "immediate",
   "draftPR": false,
 
@@ -56,7 +62,8 @@
   "platformAutomerge": false,
 
   "major": {
-    "dependencyDashboardApproval": true
+    "dependencyDashboardApproval": true,
+    "automerge": false
   },
 
   "vulnerabilityAlerts": {
@@ -65,13 +72,17 @@
       "security",
       "dependencies",
       "vulnerability",
-      "review-required"
+      "priority-high",
+      "review-required",
+      "medorbits"
     ],
     "assigneesFromCodeOwners": true,
+    "reviewersFromCodeOwners": true,
     "automerge": false,
     "vulnerabilityFixStrategy": "lowest",
-    "prConcurrentLimit": 5,
-    "commitMessageSuffix": "[SECURITY]"
+    "prCreation": "immediate",
+    "commitMessageSuffix": "[SECURITY]",
+    "prConcurrentLimit": 5
   },
 
   "lockFileMaintenance": {
@@ -84,7 +95,8 @@
       "dependencies",
       "lockfile",
       "maintenance",
-      "review-required"
+      "review-required",
+      "medorbits"
     ],
     "commitMessageAction": "refresh",
     "commitMessageTopic": "dependency lock files",
@@ -104,13 +116,14 @@
         "minor",
         "patch"
       ],
-      "groupName": "MedOrbits production dependencies",
+      "groupName": "MedOrbits | Production Dependencies",
       "addLabels": [
         "javascript",
         "production"
       ],
       "automerge": false
     },
+
     {
       "description": "Group npm development dependency minor and patch updates",
       "matchManagers": [
@@ -123,13 +136,14 @@
         "minor",
         "patch"
       ],
-      "groupName": "MedOrbits development dependencies",
+      "groupName": "MedOrbits | Development Dependencies",
       "addLabels": [
         "javascript",
         "development"
       ],
       "automerge": false
     },
+
     {
       "description": "Require dashboard approval for npm major upgrades",
       "matchManagers": [
@@ -145,6 +159,7 @@
       ],
       "automerge": false
     },
+
     {
       "description": "Group GitHub Actions minor and patch updates",
       "matchManagers": [
@@ -154,7 +169,7 @@
         "minor",
         "patch"
       ],
-      "groupName": "MedOrbits GitHub Actions",
+      "groupName": "MedOrbits | GitHub Actions",
       "addLabels": [
         "github-actions",
         "ci",
@@ -162,8 +177,9 @@
       ],
       "automerge": false
     },
+
     {
-      "description": "Review GitHub Actions digest updates separately",
+      "description": "Review GitHub Actions digest and pinning updates separately",
       "matchManagers": [
         "github-actions"
       ],
@@ -174,10 +190,28 @@
       "addLabels": [
         "github-actions",
         "supply-chain",
+        "security-review",
         "review-required"
       ],
       "automerge": false
     },
+
+    {
+      "description": "Protect GitHub reusable workflow references",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "workflow"
+      ],
+      "addLabels": [
+        "github-actions",
+        "workflow-security",
+        "review-required"
+      ],
+      "automerge": false
+    },
+
     {
       "description": "Pin Docker image digests for reproducible builds",
       "matchManagers": [
@@ -190,10 +224,12 @@
       "pinDigests": true,
       "addLabels": [
         "docker",
-        "supply-chain"
+        "supply-chain",
+        "infrastructure"
       ],
       "automerge": false
     },
+
     {
       "description": "Group Docker image minor and patch updates",
       "matchManagers": [
@@ -204,7 +240,7 @@
         "minor",
         "patch"
       ],
-      "groupName": "MedOrbits Docker dependencies",
+      "groupName": "MedOrbits | Docker Dependencies",
       "addLabels": [
         "docker",
         "infrastructure",
@@ -212,8 +248,9 @@
       ],
       "automerge": false
     },
+
     {
-      "description": "Require manual review for Docker major upgrades",
+      "description": "Require dashboard approval for Docker major upgrades",
       "matchManagers": [
         "dockerfile",
         "docker-compose"
@@ -229,6 +266,7 @@
       ],
       "automerge": false
     },
+
     {
       "description": "Require manual review for all major dependency updates",
       "matchUpdateTypes": [
@@ -241,6 +279,20 @@
       ],
       "automerge": false
     },
+
+    {
+      "description": "Require manual review for dependency replacements",
+      "matchUpdateTypes": [
+        "replacement"
+      ],
+      "dependencyDashboardApproval": true,
+      "addLabels": [
+        "replacement",
+        "review-required"
+      ],
+      "automerge": false
+    },
+
     {
       "description": "Require manual review for lockfile maintenance",
       "matchUpdateTypes": [
@@ -253,16 +305,27 @@
       ],
       "automerge": false
     },
+
     {
-      "description": "Require manual review for dependency replacements",
-      "matchUpdateTypes": [
-        "replacement"
+      "description": "Keep security-sensitive dependency updates under manual review",
+      "matchPackageNames": [
+        "express",
+        "jsonwebtoken",
+        "jose",
+        "bcrypt",
+        "bcryptjs",
+        "helmet",
+        "cors",
+        "pg",
+        "mysql2",
+        "sequelize",
+        "prisma",
+        "@prisma/client"
       ],
       "addLabels": [
-        "replacement",
+        "security-sensitive",
         "review-required"
       ],
-      "dependencyDashboardApproval": true,
       "automerge": false
     }
   ]

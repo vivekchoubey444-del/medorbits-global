@@ -1,18 +1,47 @@
-
 # =============================================================================
-# MEDORBITS -- AUTOMATED PULL REQUEST LABEL RULES
-# File: .github/labeler.yml
-# Compatible with: actions/labeler@v6
-# Purpose: Categorize pull requests using changed repository paths
+# MEDORBITS | ENTERPRISE AUTOMATED PULL REQUEST LABELING POLICY
+# =============================================================================
+#
+# File             : .github/labeler.yml
+# Project          : MedOrbits
+# Policy ID        : MO-GOV-LABELER-001
+# Version          : 3.0.0
+# Status           : ACTIVE
+# Compatible With  : actions/labeler@v6.1.0+
+# Runtime          : Node.js 24
+# Maintainer       : @vivekchoubey444-del
+#
+# PURPOSE
+#   Automatically categorize pull requests using modified repository paths.
+#
+# OBJECTIVES
+#   - Standardize pull request classification.
+#   - Improve review routing and repository visibility.
+#   - Identify security-sensitive modifications.
+#   - Categorize application and infrastructure changes.
+#   - Support release management and CI/CD governance.
+#
+# LABELING BEHAVIOR
+#   Labels are cumulative.
+#   A pull request can receive multiple matching labels.
+#   Labels are not mutually exclusive.
+#
+# SAFETY LIMITS
+#   If max-files-changed is exceeded, file-based labeling is skipped.
+#   If changed-files-labels-limit is exceeded, changed-file labels
+#   are not applied for that run.
+#
+# =============================================================================
+# 01. GLOBAL SAFETY AND EXECUTION CONTROLS
 # =============================================================================
 
-# Safety limits: avoid excessive labeling on unusually large pull requests.
 max-files-changed: 300
 changed-files-labels-limit: 20
 
-# -----------------------------------------------------------------------------
-# APPLICATION LAYERS
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 02. APPLICATION ARCHITECTURE
+# =============================================================================
 
 frontend:
   - changed-files:
@@ -25,14 +54,18 @@ frontend:
           - "pages/**"
           - "components/**"
           - "views/**"
+          - "layouts/**"
           - "frontend/**"
+          - "ui/**"
           - "src/components/**"
           - "src/pages/**"
           - "src/frontend/**"
           - "**/*.html"
+          - "**/*.htm"
           - "**/*.css"
           - "**/*.scss"
           - "**/*.sass"
+          - "**/*.less"
           - "**/*.jsx"
           - "**/*.tsx"
           - "**/*.vue"
@@ -42,6 +75,8 @@ backend:
   - changed-files:
       - any-glob-to-any-file:
           - "server.js"
+          - "app.js"
+          - "index.js"
           - "server/**"
           - "backend/**"
           - "node/**"
@@ -51,6 +86,9 @@ backend:
           - "services/**"
           - "middleware/**"
           - "models/**"
+          - "handlers/**"
+          - "functions/**"
+          - "lib/**"
           - "src/server/**"
           - "src/api/**"
           - "src/controllers/**"
@@ -73,9 +111,10 @@ api:
           - "**/*controller*"
           - "**/*route*"
 
-# -----------------------------------------------------------------------------
-# DATA AND DATABASE
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 03. DATABASE AND DATA GOVERNANCE
+# =============================================================================
 
 database:
   - changed-files:
@@ -85,6 +124,7 @@ database:
           - "migrations/**"
           - "seeds/**"
           - "schema/**"
+          - "schemas/**"
           - "prisma/**"
           - "drizzle/**"
           - "knex/**"
@@ -93,6 +133,7 @@ database:
           - "database-scripts/**"
           - "**/*.sql"
           - "**/*.prisma"
+          - "**/*.graphql"
           - "**/prisma/**"
           - "**/drizzle/**"
           - "**/knexfile.*"
@@ -114,6 +155,7 @@ education:
           - "entrance-exams/**"
           - "fees/**"
           - "hostels/**"
+          - "documents-data/**"
           - "**/colleges.json"
           - "**/universities.json"
           - "**/courses.json"
@@ -124,18 +166,22 @@ education:
           - "**/documents.json"
           - "**/hostels.json"
 
-# -----------------------------------------------------------------------------
-# SECURITY, IDENTITY AND PRIVACY
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 04. SECURITY, IDENTITY AND PRIVACY
+# =============================================================================
 
 security:
   - changed-files:
       - any-glob-to-any-file:
           - "security/**"
           - "policies/**"
+          - "access-control/**"
+          - "permissions/**"
           - ".github/workflows/codeql.yml"
+          - ".github/workflows/codeql.yaml"
           - ".github/workflows/security*.yml"
-          - ".github/workflows/*security*.yaml"
+          - ".github/workflows/security*.yaml"
           - ".github/scripts/security/**"
           - "middleware/security/**"
           - "src/middleware/security/**"
@@ -149,12 +195,15 @@ security:
           - "**/*secret*"
           - "**/*token*"
           - "**/*privacy*"
+          - "**/*cryptograph*"
+          - "**/*certificate*"
 
 authentication:
   - changed-files:
       - any-glob-to-any-file:
           - "auth/**"
           - "authentication/**"
+          - "authorization/**"
           - "users/**"
           - "accounts/**"
           - "identity/**"
@@ -162,16 +211,21 @@ authentication:
           - "middleware/auth/**"
           - "src/auth/**"
           - "src/users/**"
+          - "src/identity/**"
           - "**/*login*"
           - "**/*register*"
           - "**/*authentication*"
           - "**/*authorization*"
           - "**/*identity*"
           - "**/*session*"
+          - "**/*jwt*"
+          - "**/*oauth*"
+          - "**/*password*"
 
-# -----------------------------------------------------------------------------
-# PAYMENTS AND DOCUMENT MANAGEMENT
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 05. FINANCIAL TRANSACTIONS AND DOCUMENT MANAGEMENT
+# =============================================================================
 
 payments:
   - changed-files:
@@ -181,13 +235,16 @@ payments:
           - "subscriptions/**"
           - "transactions/**"
           - "invoices/**"
+          - "refunds/**"
           - "webhooks/payments/**"
           - "src/payments/**"
+          - "src/billing/**"
           - "**/*payment*"
           - "**/*billing*"
           - "**/*subscription*"
           - "**/*invoice*"
           - "**/*refund*"
+          - "**/*transaction*"
 
 documents:
   - changed-files:
@@ -203,26 +260,42 @@ documents:
           - "**/*upload*"
           - "**/*file-access*"
           - "**/*storage*"
+          - "**/*attachment*"
 
-# -----------------------------------------------------------------------------
-# AI, SEARCH AND COMMUNICATION
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 06. ARTIFICIAL INTELLIGENCE AND INTELLIGENT SERVICES
+# =============================================================================
 
 ai:
   - changed-files:
       - any-glob-to-any-file:
           - "ai/**"
+          - "agent/**"
+          - "agents/**"
           - "artificial-intelligence/**"
           - "machine-learning/**"
           - "ml/**"
+          - "local-agent/**"
+          - "local_agent/**"
+          - "embeddings/**"
+          - "vector-db/**"
+          - "vectorstore/**"
+          - "rag/**"
+          - "inference/**"
+          - "training/**"
+          - "ollama/**"
+          - "llm/**"
+          - "prompts/**"
+          - "models/ai/**"
           - "src/ai/**"
           - "src/ml/**"
-          - "models/ai/**"
           - "**/*openai*"
           - "**/*llm*"
           - "**/*embedding*"
           - "**/*prompt*"
           - "**/*machine-learning*"
+          - "**/*inference*"
 
 search:
   - changed-files:
@@ -233,6 +306,7 @@ search:
           - "**/*search*"
           - "**/*filter*"
           - "**/*discovery*"
+          - "**/*indexing*"
 
 notifications:
   - changed-files:
@@ -247,10 +321,12 @@ notifications:
           - "**/*notification*"
           - "**/*mailer*"
           - "**/*messaging*"
+          - "**/*email-template*"
 
-# -----------------------------------------------------------------------------
-# CAREERS AND CONSULTANCY SERVICES
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 07. CAREER, ADMISSION AND CONSULTANCY SERVICES
+# =============================================================================
 
 careers:
   - changed-files:
@@ -263,6 +339,8 @@ careers:
           - "src/careers/**"
           - "**/jobs.json"
           - "**/career-options.json"
+          - "**/*career*"
+          - "**/*recruitment*"
 
 consultancy:
   - changed-files:
@@ -272,13 +350,29 @@ consultancy:
           - "guidance/**"
           - "student-services/**"
           - "src/consultancy/**"
+          - "src/counselling/**"
           - "**/*consultancy*"
           - "**/*counselling*"
           - "**/*guidance*"
+          - "**/*student-service*"
 
-# -----------------------------------------------------------------------------
-# QUALITY, TESTING AND ACCESSIBILITY
-# -----------------------------------------------------------------------------
+admissions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "admissions/**"
+          - "admission/**"
+          - "counselling/**"
+          - "entrance-exams/**"
+          - "src/admissions/**"
+          - "**/*admission*"
+          - "**/*counselling*"
+          - "**/*eligibility*"
+          - "**/*quota*"
+
+
+# =============================================================================
+# 08. SOFTWARE QUALITY, TESTING AND ACCESSIBILITY
+# =============================================================================
 
 tests:
   - changed-files:
@@ -304,6 +398,7 @@ tests:
           - "**/*.spec.tsx"
           - "**/*.test.py"
           - "**/*.spec.py"
+          - "**/*test*.py"
 
 accessibility:
   - changed-files:
@@ -313,6 +408,7 @@ accessibility:
           - "**/*accessibility*"
           - "**/*a11y*"
           - "**/*aria*"
+          - "**/*screen-reader*"
 
 performance:
   - changed-files:
@@ -325,10 +421,12 @@ performance:
           - "**/*optimization*"
           - "**/*benchmark*"
           - "**/*lazy-load*"
+          - "**/*profiling*"
 
-# -----------------------------------------------------------------------------
-# DESIGN, ASSETS AND INTERNATIONALIZATION
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 09. DESIGN SYSTEM, MEDIA AND INTERNATIONALIZATION
+# =============================================================================
 
 design:
   - changed-files:
@@ -341,6 +439,7 @@ design:
           - "**/*theme*"
           - "**/*design-system*"
           - "**/*tokens*"
+          - "**/*typography*"
 
 assets:
   - changed-files:
@@ -366,10 +465,12 @@ i18n:
           - "**/*.po"
           - "**/*.pot"
           - "**/*.arb"
+          - "**/*translation*"
 
-# -----------------------------------------------------------------------------
-# DEPENDENCIES AND CONFIGURATION
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 10. DEPENDENCIES AND SOFTWARE CONFIGURATION
+# =============================================================================
 
 dependencies:
   - changed-files:
@@ -378,6 +479,7 @@ dependencies:
           - "**/package-lock.json"
           - "**/npm-shrinkwrap.json"
           - "**/pnpm-lock.yaml"
+          - "**/pnpm-workspace.yaml"
           - "**/yarn.lock"
           - "**/bun.lock"
           - "**/bun.lockb"
@@ -427,10 +529,12 @@ configuration:
           - "**/*.yml"
           - "**/*.toml"
           - "**/*.ini"
+          - "**/*.conf"
 
-# -----------------------------------------------------------------------------
-# GITHUB, CI/CD AND INFRASTRUCTURE
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 11. GITHUB AUTOMATION AND CI/CD GOVERNANCE
+# =============================================================================
 
 github-actions:
   - changed-files:
@@ -455,6 +559,7 @@ ci-cd:
           - "deploy/**"
           - "scripts/deploy/**"
           - "Dockerfile"
+          - "Dockerfile.*"
           - "docker-compose*"
           - "compose.yaml"
           - "compose.yml"
@@ -476,6 +581,7 @@ infrastructure:
           - "deployment/**"
           - "deploy/**"
           - "Dockerfile"
+          - "Dockerfile.*"
           - "docker-compose*"
           - "compose.yaml"
           - "compose.yml"
@@ -484,9 +590,10 @@ infrastructure:
           - "**/*.tfvars"
           - "**/Chart.yaml"
 
-# -----------------------------------------------------------------------------
-# DOCUMENTATION AND REPOSITORY GOVERNANCE
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 12. DOCUMENTATION AND REPOSITORY GOVERNANCE
+# =============================================================================
 
 documentation:
   - changed-files:
@@ -499,6 +606,7 @@ documentation:
           - "SUPPORT*"
           - "GOVERNANCE*"
           - "LICENSE*"
+          - "NOTICE*"
           - "docs/**"
           - "documentation/**"
           - "guides/**"
@@ -526,14 +634,94 @@ release:
       - any-glob-to-any-file:
           - "CHANGELOG*"
           - "VERSION"
-          - "package.json"
-          - "package-lock.json"
           - ".release-please-manifest.json"
           - "release-please-config.json"
           - ".github/workflows/release*.yml"
           - ".github/workflows/release*.yaml"
           - "scripts/release/**"
+          - "release/**"
+          - "releases/**"
+
 
 # =============================================================================
-# END OF MEDORBITS LABEL RULES
+# 13. OBSERVABILITY AND MONITORING
+# =============================================================================
+
+monitoring:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "monitoring/**"
+          - "observability/**"
+          - "logging/**"
+          - "telemetry/**"
+          - "metrics/**"
+          - "prometheus/**"
+          - "grafana/**"
+          - "**/*monitoring*"
+          - "**/*observability*"
+          - "**/*telemetry*"
+          - "**/*logging*"
+
+
+# =============================================================================
+# 14. PROJECT-SPECIFIC REVIEW CLASSIFICATION
+# =============================================================================
+
+breaking-change:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "database/migrations/**"
+          - "migrations/**"
+          - "schemas/**"
+          - "api/openapi.yaml"
+          - "openapi.yaml"
+          - "package.json"
+          - "server.js"
+
+high-impact:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "server.js"
+          - "database/**"
+          - "db/**"
+          - "auth/**"
+          - "security/**"
+          - "infrastructure/**"
+          - ".github/workflows/**"
+          - "render.yaml"
+
+# =============================================================================
+# 15. POLICY MAINTENANCE
+# =============================================================================
+#
+# IMPORTANT OPERATIONAL REQUIREMENTS:
+#
+# 1. Create all configured labels in the GitHub repository before relying
+#    on automated labeling.
+#
+# 2. Use actions/labeler@v6.1.0 or a compatible later v6 release.
+#
+# 3. GitHub-hosted runners must meet the Node.js 24 runtime requirements
+#    for actions/labeler v6.
+#
+# 4. Grant the workflow the necessary pull-requests: write permission.
+#
+# 5. Ensure the workflow executes for pull_request_target or pull_request
+#    according to the repository's security model.
+#
+# 6. For untrusted fork PRs, do not execute untrusted code with elevated
+#    permissions or expose repository secrets.
+#
+# 7. Keep label names synchronized with the repository's label registry.
+#
+# 8. Test glob patterns against representative pull requests before
+#    adopting new classification rules.
+#
+# 9. Labels are organizational metadata, not merge authorization.
+#    Branch protection and required checks remain separate controls.
+#
+# =============================================================================
+# END OF MEDORBITS AUTOMATED LABELING POLICY
+# POLICY ID: MO-GOV-LABELER-001
+# VERSION: 3.0.0
 # =============================================================================

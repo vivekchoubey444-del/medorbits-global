@@ -1,55 +1,277 @@
+# =============================================================================
+# MEDORBITS | COMMUNITY FUNDING AND SPONSORSHIP CONFIGURATION
+# =============================================================================
+#
+# File             : .github/FUNDING.yml
+# Project          : MedOrbits
+# Policy ID        : MO-GOV-FUNDING-001
+# Version          : 2.0.0
+# Status           : INACTIVE UNTIL VERIFIED
+# Classification   : Community Relations and Financial Governance
+# Maintainer       : @vivekchoubey444-del
+#
+# PURPOSE
+#   Define officially approved community funding and sponsorship channels
+#   displayed through the GitHub repository Sponsor button.
+#
+# PRINCIPLES
+#   - Transparency
+#   - Accountability
+#   - Voluntary participation
+#   - Verified payment destinations
+#   - Responsible financial management
+#   - No preferential treatment for sponsors
+#
+# IMPORTANT
+#   Only activate funding providers controlled by MedOrbits.
+#   Never publish placeholder accounts as active funding destinations.
+#
+# =============================================================================
+# 01. GITHUB SPONSORS
+# =============================================================================
+#
+# Activate only after the official GitHub Sponsors profile is approved.
+#
+# github: [YOUR_VERIFIED_GITHUB_SPONSORS_USERNAME]
+#
+# Organization sponsorship is also supported:
+#
+# github: [YOUR_VERIFIED_ORGANIZATION_SLUG]
+#
+# =============================================================================
+# 02. COMMUNITY SPONSORSHIP PROVIDERS
+# =============================================================================
+
+# Patreon:
+# patreon: YOUR_VERIFIED_PATREON_USERNAME
+
+# Open Collective:
+# open_collective: YOUR_VERIFIED_OPEN_COLLECTIVE_SLUG
+
+# Ko-fi:
+# ko_fi: YOUR_VERIFIED_KOFI_USERNAME
+
+# Liberapay:
+# liberapay: YOUR_VERIFIED_LIBERAPAY_USERNAME
+
+# IssueHunt:
+# issuehunt: YOUR_VERIFIED_ISSUEHUNT_USERNAME
+
+# Community Bridge:
+# community_bridge: YOUR_VERIFIED_PROJECT_NAME
+
+# LFX Crowdfunding:
+# lfx_crowdfunding: YOUR_VERIFIED_PROJECT_SLUG
+
+# Tidelift:
+# tidelift: npm/YOUR_VERIFIED_PACKAGE_NAME
 
 # =============================================================================
-# MEDORBITS -- COMMUNITY FUNDING CONFIGURATION
-# File: .github/FUNDING.yml
-# Purpose: Display verified project sponsorship options on GitHub
+# 03. OFFICIAL SPONSORSHIP DESTINATIONS
 # =============================================================================
-
-# GitHub Sponsors username or organization slug.
-# Uncomment and replace only after enabling GitHub Sponsors.
-# github: [YOUR_GITHUB_SPONSORS_USERNAME]
-
-# Patreon creator username.
-# patreon: YOUR_PATREON_USERNAME
-
-# Open Collective project slug.
-# open_collective: YOUR_OPEN_COLLECTIVE_SLUG
-
-# Ko-fi creator username.
-# ko_fi: YOUR_KOFI_USERNAME
-
-# Tidelift package identifier.
-# tidelift: npm/YOUR_PACKAGE_NAME
-
-# Community funding through community_bridge.
-# community_bridge: YOUR_PROJECT_NAME
-
-# Liberapay username.
-# liberapay: YOUR_LIBERAPAY_USERNAME
-
-# IssueHunt username.
-# issuehunt: YOUR_ISSUEHUNT_USERNAME
-
-# LFX crowdfunding project slug.
-# lfx_crowdfunding: YOUR_PROJECT_NAME
-
-# Custom sponsorship URLs.
-# GitHub permits up to four custom URLs.
-# Replace each example with a real, publicly accessible funding page.
+#
+# Custom sponsorship URLs:
+#
+# GitHub supports up to four custom sponsorship URLs.
+#
+# Add only verified, publicly accessible URLs controlled by MedOrbits.
+#
 # custom:
-#   - "https://example.com/sponsor-medorbits"
-#   - "https://example.com/support-medorbits"
-
+#   - "https://YOUR-VERIFIED-DOMAIN/sponsor"
+#   - "https://YOUR-VERIFIED-DOMAIN/community-support"
+#
+# Do not activate example URLs or unverified payment destinations.
+#
 # =============================================================================
-# FUNDING POLICY
+# 04. FUNDING PURPOSE AND ALLOCATION
 # =============================================================================
-# 1. Only activate funding providers officially controlled by MedOrbits.
-# 2. Verify ownership and account access before publishing a funding link.
-# 3. Never publish bank account credentials, UPI PINs, passwords, API keys,
-#    payment gateway secrets, or private financial information here.
-# 4. Do not imply that sponsorship guarantees admission, employment,
-#    counselling outcomes, preferential treatment, or platform access.
-# 5. Clearly disclose the intended use of sponsorship funds on the funding page.
-# 6. Keep financial records and comply with applicable laws and platform terms.
-# 7. Review all active funding links periodically.
+#
+# Sponsorship contributions may support the following legitimate
+# project-development activities:
+#
+#   01. Platform infrastructure and hosting.
+#   02. Software development and maintenance.
+#   03. Cybersecurity and vulnerability remediation.
+#   04. Accessibility and inclusive design.
+#   05. Educational content and documentation.
+#   06. Research and technical development.
+#   07. Open-source tools and community resources.
+#   08. Testing, monitoring and service reliability.
+#   09. Translation and localization.
+#   10. Community engagement and support.
+#
+# Actual allocation and reporting must match the disclosures
+# published on the official sponsorship page.
+#
+# =============================================================================
+# 05. FINANCIAL TRANSPARENCY
+# =============================================================================
+#
+# MedOrbits should maintain appropriate financial records for
+# contributions received through activated sponsorship channels.
+#
+# GOVERNANCE REQUIREMENTS:
+#
+#   - Identify the legal recipient of contributions.
+#   - Disclose the intended use of collected funds.
+#   - Maintain appropriate transaction records.
+#   - Review recurring sponsorship arrangements.
+#   - Publish material funding disclosures where appropriate.
+#   - Comply with applicable Indian laws and platform requirements.
+#
+# Tax receipts, exemptions and donation classifications must not be
+# advertised unless the recipient is legally eligible to provide them.
+#
+# =============================================================================
+# 06. ETHICAL SPONSORSHIP POLICY
+# =============================================================================
+#
+# Sponsorship is voluntary.
+#
+# Financial contributions do not guarantee:
+#
+#   - MBBS, BDS or other educational admissions.
+#   - Admission through any quota or counselling process.
+#   - Employment or recruitment outcomes.
+#   - Preferential counselling or application processing.
+#   - Examination results or academic benefits.
+#   - Special access to government services.
+#   - Guaranteed platform availability or service outcomes.
+#
+# Sponsorship must remain independent of admissions decisions,
+# educational eligibility and recruitment outcomes.
+#
+# =============================================================================
+# 07. SECURITY AND PAYMENT PROTECTION
+# =============================================================================
+#
+# STRICTLY PROHIBITED:
+#
+#   - Publishing UPI PINs.
+#   - Publishing banking passwords.
+#   - Publishing card verification values.
+#   - Publishing payment gateway secret keys.
+#   - Publishing private API credentials.
+#   - Publishing authentication tokens.
+#   - Publishing private financial records.
+#   - Publishing confidential donor information.
+#
+# PAYMENT SECURITY:
+#
+#   - Use verified payment processors.
+#   - Use HTTPS-protected payment destinations.
+#   - Verify ownership of every sponsorship account.
+#   - Never request passwords or PINs from sponsors.
+#   - Do not collect payment credentials through GitHub issues.
+#
+# =============================================================================
+# 08. SPONSOR PRIVACY AND DATA PROTECTION
+# =============================================================================
+#
+# Sponsor information must be handled responsibly.
+#
+# REQUIREMENTS:
+#
+#   - Collect only necessary information.
+#   - Protect personal and financial information.
+#   - Do not publish donor identities without appropriate permission.
+#   - Do not expose transaction references or confidential receipts.
+#   - Follow applicable privacy and data-protection requirements.
+#   - Maintain an appropriate retention and deletion policy.
+#
+# =============================================================================
+# 09. SPONSORSHIP ELIGIBILITY AND ACCEPTANCE
+# =============================================================================
+#
+# MedOrbits may review sponsorship arrangements for:
+#
+#   - Authenticity of the sponsoring organization.
+#   - Relevance to project objectives.
+#   - Legal and regulatory compliance.
+#   - Conflicts of interest.
+#   - Reputational and security risks.
+#
+# Sponsorship arrangements must not compromise editorial independence,
+# platform security or the interests of students and applicants.
+#
+# =============================================================================
+# 10. PROVIDER VERIFICATION AND MAINTENANCE
+# =============================================================================
+#
+# Before enabling any funding provider:
+#
+#   [ ] Verify account ownership.
+#   [ ] Verify public sponsorship URL.
+#   [ ] Verify payment processor authenticity.
+#   [ ] Review provider terms and eligibility.
+#   [ ] Confirm legal recipient details.
+#   [ ] Publish funding purpose and disclosures.
+#   [ ] Test the public sponsorship destination.
+#   [ ] Review security and privacy implications.
+#
+# REVIEW FREQUENCY:
+#
+#   - Verify links before activation.
+#   - Review active links periodically.
+#   - Remove compromised or expired destinations promptly.
+#   - Update this file when providers change.
+#
+# =============================================================================
+# 11. CONTRIBUTION AND COMMUNITY GUIDANCE
+# =============================================================================
+#
+# Community members can support MedOrbits through:
+#
+#   - Code contributions.
+#   - Bug reports.
+#   - Documentation improvements.
+#   - Accessibility improvements.
+#   - Security reports through approved channels.
+#   - Voluntary sponsorship through verified destinations.
+#
+# Sponsorship is optional and is not a prerequisite for contributing.
+#
+# =============================================================================
+# 12. CONFIGURATION STATUS
+# =============================================================================
+#
+# Current funding activation:
+#
+#   GitHub Sponsors    : Not configured
+#   Patreon            : Not configured
+#   Open Collective    : Not configured
+#   Ko-fi              : Not configured
+#   Liberapay          : Not configured
+#   IssueHunt          : Not configured
+#   Community Bridge   : Not configured
+#   LFX Crowdfunding   : Not configured
+#   Tidelift           : Not configured
+#   Custom URLs        : Not configured
+#
+# All provider entries remain inactive until independently verified.
+#
+# =============================================================================
+# 13. POLICY ADMINISTRATION
+# =============================================================================
+#
+# Policy Owner:
+#   @vivekchoubey444-del
+#
+# Policy Review:
+#   Review when funding providers, legal arrangements or sponsorship
+#   practices change.
+#
+# Policy Changes:
+#   Changes must be reviewed before activation.
+#
+# Enforcement:
+#   This document describes repository funding governance.
+#   It does not independently establish legal or tax-exempt status.
+#
+# =============================================================================
+# END OF MEDORBITS FUNDING CONFIGURATION
+#
+# MEDORBITS
+# MO-GOV-FUNDING-001
+# VERSION 2.0.0
 # =============================================================================
