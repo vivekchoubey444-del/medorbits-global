@@ -1,0 +1,544 @@
+# =============================================================================
+# MEDORBITS -- DOCUMENTATION IMPROVEMENT ISSUE FORM
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/documentation.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Standardize documentation corrections, additions, reviews
+#   and improvements across the MedOrbits ecosystem.
+#
+# COVERAGE
+#   - Project documentation
+#   - Technical architecture
+#   - API documentation
+#   - Frontend and backend documentation
+#   - Database schemas and data dictionaries
+#   - Admission and counselling information
+#   - College and university documentation
+#   - Developer onboarding
+#   - Installation and configuration
+#   - Deployment and DevOps
+#   - Security and compliance documentation
+#   - User guides and FAQs
+#   - Accessibility documentation
+#
+# DOCUMENTATION STANDARDS
+#   - Accuracy and verifiability
+#   - Consistent Markdown formatting
+#   - Version-aware documentation
+#   - Clear technical explanations
+#   - Official-source references
+#   - Maintainable documentation structure
+#
+# =============================================================================
+
+name: "📚 Documentation Improvement"
+
+description: >
+  Report incorrect, missing, outdated, incomplete or unclear
+  documentation, or propose new documentation for MedOrbits.
+
+title: "[DOCS]: "
+
+labels:
+  - documentation
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        # MedOrbits -- Documentation Improvement
+
+        Help us maintain accurate, comprehensive and developer-friendly
+        documentation across MedOrbits.
+
+        Use this form to report documentation defects, request missing
+        documentation or propose improvements.
+
+        Before submitting:
+
+        - Search existing documentation issues.
+        - Verify the relevant file or documentation URL.
+        - Include exact section names or file paths.
+        - Provide reliable references where applicable.
+        - Remove credentials and confidential information.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- DOCUMENTATION CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: documentation_category
+    attributes:
+      label: "1. Documentation Category"
+      description: "Select the primary documentation area."
+      options:
+        - Project Overview / README
+        - Installation and Setup
+        - Developer Onboarding
+        - Architecture and System Design
+        - Frontend Documentation
+        - Backend Documentation
+        - API Documentation
+        - Database Documentation
+        - Data Models and Schemas
+        - Authentication and Authorization
+        - Security Documentation
+        - Configuration and Environment Variables
+        - Deployment and Infrastructure
+        - Docker and Containerization
+        - CI / CD and GitHub Actions
+        - Testing and Quality Assurance
+        - Admission and Counselling Guides
+        - MBBS / BDS Documentation
+        - BAMS / BHMS / BUMS Documentation
+        - NEET UG / PG Documentation
+        - College and University Information
+        - Course and Program Information
+        - Fee Structure and Scholarships
+        - Student User Guides
+        - Admin User Guides
+        - Career and Recruitment Services
+        - Accessibility Documentation
+        - Troubleshooting Guides
+        - FAQ and Help Centre
+        - Contribution Guidelines
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: "2. Documentation Request Type"
+      options:
+        - Incorrect Information
+        - Missing Documentation
+        - Outdated Instructions
+        - Incomplete Explanation
+        - Typographical / Grammar Error
+        - Broken Link
+        - Incorrect Code Example
+        - Incorrect API Reference
+        - Incorrect Architecture Diagram
+        - New Documentation Proposal
+        - Documentation Restructuring
+        - Formatting Improvement
+        - Other
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- AFFECTED DOCUMENTATION
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: documentation_location
+    attributes:
+      label: "3. Documentation Location"
+      description: "Provide the file path or public documentation URL."
+      placeholder: "Example: docs/architecture/README.md"
+    validations:
+      required: true
+
+  - type: input
+    id: documentation_section
+    attributes:
+      label: "4. Affected Section / Heading"
+      description: "Identify the specific heading, paragraph or section."
+      placeholder: "Example: Database Configuration"
+    validations:
+      required: false
+
+  - type: input
+    id: affected_version
+    attributes:
+      label: "5. Applicable Version"
+      description: "Provide the application or documentation version."
+      placeholder: "Example: v1.0.0, main branch"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: audience
+    attributes:
+      label: "6. Intended Documentation Audience"
+      multiple: true
+      options:
+        - New Contributors
+        - Experienced Developers
+        - System Administrators
+        - DevOps Engineers
+        - API Consumers
+        - Students / Applicants
+        - Parents / Guardians
+        - Educational Consultants
+        - Counsellors
+        - College Administrators
+        - MedOrbits Administrators
+        - General Website Visitors
+        - Other
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- ISSUE DESCRIPTION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: issue_summary
+    attributes:
+      label: "7. Documentation Issue Summary"
+      description: "Clearly describe the documentation problem."
+      placeholder: |
+        What is incorrect, missing or unclear?
+
+        Which readers or workflows are affected?
+    validations:
+      required: true
+
+  - type: textarea
+    id: existing_content
+    attributes:
+      label: "8. Existing Documentation"
+      description: "Quote the relevant text or describe the current content."
+      placeholder: |
+        Existing heading:
+        Existing explanation:
+        Relevant code example:
+    validations:
+      required: false
+
+  - type: textarea
+    id: proposed_content
+    attributes:
+      label: "9. Proposed Correction / New Content"
+      description: "Provide suggested wording, instructions or technical details."
+      placeholder: |
+        Suggested heading:
+        Corrected explanation:
+        Expected code example:
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected_result
+    attributes:
+      label: "10. Expected Documentation Outcome"
+      description: "Explain what the improved documentation should achieve."
+      placeholder: |
+        The updated documentation should:
+        - Explain...
+        - Clarify...
+        - Include...
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- TECHNICAL DOCUMENTATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: technical_area
+    attributes:
+      label: "11. Technical Area"
+      description: "Select the relevant technical domain."
+      options:
+        - HTML / CSS
+        - JavaScript / TypeScript
+        - React / Next.js
+        - Node.js
+        - Python
+        - REST API
+        - PostgreSQL
+        - MySQL
+        - JSON Data
+        - Authentication
+        - AI Integration
+        - Docker
+        - GitHub Actions
+        - Render / Deployment
+        - Cloudflare / DNS
+        - Testing Framework
+        - Security
+        - Not Applicable
+        - Other
+    validations:
+      required: false
+
+  - type: textarea
+    id: technical_details
+    attributes:
+      label: "12. Technical Details"
+      description: "Provide relevant implementation details or technical references."
+      placeholder: |
+        Framework:
+        Runtime:
+        Relevant module:
+        Configuration:
+        Expected implementation:
+      render: text
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- ADMISSION DOCUMENTATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: admission_documentation
+    attributes:
+      label: "13. Admission Documentation Category"
+      options:
+        - NEET UG
+        - NEET PG
+        - MBBS Admission
+        - BDS Admission
+        - BAMS Admission
+        - BHMS Admission
+        - BUMS Admission
+        - Paramedical Admission
+        - Eligibility Criteria
+        - Counselling Process
+        - Seat Matrix
+        - Cutoff Information
+        - Fee Structure
+        - Domicile Requirements
+        - Scholarship Information
+        - Admission Documents
+        - College Information
+        - University Information
+        - Not Applicable
+        - Other
+    validations:
+      required: false
+
+  - type: input
+    id: academic_session
+    attributes:
+      label: "14. Applicable Academic Session"
+      description: "Required when reporting time-sensitive admission content."
+      placeholder: "Example: 2026-27"
+    validations:
+      required: false
+
+  - type: textarea
+    id: official_references
+    attributes:
+      label: "15. Official Sources and References"
+      description: >
+        Provide official government, university, examination authority
+        or counselling authority references for admission-related content.
+      placeholder: |
+        Official URL:
+        Issuing Authority:
+        Notification Title:
+        Publication Date:
+        Relevant Section:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- CODE AND API EXAMPLES
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: code_examples
+    attributes:
+      label: "16. Code / API Documentation Examples"
+      description: "Include sanitized examples if relevant."
+      placeholder: |
+        Existing example:
+
+        Expected example:
+
+        Expected response:
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: api_reference
+    attributes:
+      label: "17. API Documentation Details"
+      description: "Provide relevant endpoint or schema information."
+      placeholder: |
+        HTTP Method:
+        Endpoint:
+        Request Parameters:
+        Expected Response:
+        Authentication Requirements:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- EVIDENCE AND REFERENCES
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: supporting_references
+    attributes:
+      label: "18. Supporting References"
+      description: "Provide authoritative links or technical references."
+      placeholder: |
+        Reference 1:
+        Reference 2:
+        Official Documentation:
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "19. Screenshots / Visual References"
+      description: "Describe or attach relevant documentation screenshots."
+      placeholder: "Attach screenshots after creating the issue."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- PRIORITY AND IMPACT
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: documentation_priority
+    attributes:
+      label: "20. Suggested Priority"
+      options:
+        - Critical -- Incorrect information may cause serious consequences
+        - High -- Important documentation is unavailable or incorrect
+        - Medium -- Significant clarity or completeness improvement
+        - Low -- Minor formatting or editorial improvement
+        - Informational -- Future documentation enhancement
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: "21. Documentation Impact"
+      options:
+        - Platform-Wide
+        - Multiple Modules
+        - Single Module
+        - Developer Experience
+        - Student / Applicant Experience
+        - Internal Documentation Only
+        - Not Yet Determined
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- CONTRIBUTION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: contribution_availability
+    attributes:
+      label: "22. Contribution Availability"
+      options:
+        - I can submit the documentation correction.
+        - I can write new documentation.
+        - I can review technical accuracy.
+        - I can provide official references.
+        - I can help with diagrams and examples.
+        - I can provide feedback only.
+        - I am not available to contribute.
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "23. Additional Information"
+      description: "Provide any additional context relevant to the proposal."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- ACCEPTANCE CRITERIA
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "24. Documentation Acceptance Criteria"
+      description: "Describe how the documentation improvement should be verified."
+      placeholder: |
+        - [ ] Information is factually accurate.
+        - [ ] Instructions are complete.
+        - [ ] Internal links are valid.
+        - [ ] Code examples are tested.
+        - [ ] Markdown formatting is correct.
+        - [ ] Relevant official sources are referenced.
+        - [ ] Documentation follows repository conventions.
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- SUBMISSION CHECKLIST
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: "25. Submission Verification"
+      description: "Confirm the following before submitting."
+      options:
+        - label: I have searched existing documentation issues.
+          required: true
+
+        - label: I have identified the affected file or documentation location.
+          required: true
+
+        - label: I have provided an accurate description of the problem.
+          required: true
+
+        - label: I have checked relevant official references where applicable.
+          required: true
+
+        - label: I have removed credentials and confidential information.
+          required: true
+
+        - label: I understand that proposed documentation changes require review.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 13 -- CLOSING INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## MedOrbits Documentation Quality Standards
+
+        Documentation changes should follow these principles:
+
+        1. Technical and factual accuracy.
+        2. Clear and consistent terminology.
+        3. Accessible language and formatting.
+        4. Tested code examples.
+        5. Valid internal and external references.
+        6. Version-aware instructions.
+        7. Official sources for admission-related information.
+        8. Reviewable and maintainable Markdown.
+
+        Documentation proposals are reviewed before merging.
+
+        Thank you for improving MedOrbits documentation.
+
+# =============================================================================
+# END OF MEDORBITS DOCUMENTATION IMPROVEMENT FORM
+# =============================================================================

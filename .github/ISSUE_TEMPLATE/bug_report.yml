@@ -1,0 +1,424 @@
+# =============================================================================
+# MEDORBITS -- BUG REPORT ISSUE FORM
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/bug_report.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Standardize defect reporting across the MedOrbits platform.
+#
+# COVERAGE
+#   - Frontend and user interface
+#   - Backend and API services
+#   - Authentication and authorization
+#   - Database and data integrity
+#   - Admission and counselling modules
+#   - College and university datasets
+#   - Performance and accessibility
+#   - Deployment and infrastructure
+#
+# GOVERNANCE
+#   - Mandatory reproducibility information
+#   - Severity-based triage
+#   - Environment and version identification
+#   - Privacy-conscious diagnostic reporting
+#   - No public disclosure of security vulnerabilities
+#
+# SECURITY
+#   Never include passwords, API keys, access tokens,
+#   session cookies, student records or confidential data.
+#
+# =============================================================================
+
+name: "🐛 Bug Report"
+
+description: >
+  Report a reproducible defect, unexpected behaviour,
+  application failure or technical malfunction in MedOrbits.
+
+title: "[BUG]: "
+
+labels:
+  - bug
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ## MedOrbits -- Technical Bug Report
+
+        Thank you for helping improve MedOrbits.
+
+        Use this form to report reproducible software defects,
+        unexpected application behaviour or technical failures.
+
+        **Before submitting:**
+        - Search existing issues for duplicates.
+        - Verify that the problem is reproducible.
+        - Include relevant technical information.
+        - Remove all confidential information.
+
+        > Security vulnerabilities must be reported privately
+        > through the repository's SECURITY.md instructions.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- ISSUE CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: "1. Bug Severity"
+      description: "Select the highest applicable impact level."
+      options:
+        - "Critical -- Platform-wide outage or major data integrity failure"
+        - "High -- Major functionality unavailable"
+        - "Medium -- Important functionality partially affected"
+        - "Low -- Minor defect with limited impact"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: bug_category
+    attributes:
+      label: "2. Bug Category"
+      description: "Identify the primary area affected."
+      options:
+        - Frontend / User Interface
+        - Backend / Server
+        - API / REST Endpoints
+        - Authentication / Authorization
+        - Database / Data Integrity
+        - Admission / Counselling
+        - College / University Database
+        - Course / Program Information
+        - Search / Filtering
+        - Student Dashboard
+        - Admin Dashboard
+        - AI / Automation
+        - Payment / Transactions
+        - File Upload / Documents
+        - Performance / Loading
+        - Accessibility
+        - Responsive Design
+        - SEO / Metadata
+        - PWA / Service Worker
+        - Deployment / Infrastructure
+        - Build / CI / GitHub Actions
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: affected_environment
+    attributes:
+      label: "3. Environment"
+      description: "Where does the defect occur?"
+      options:
+        - Production
+        - Staging
+        - Development / Local
+        - CI / GitHub Actions
+        - Build / Deployment
+        - Multiple Environments
+        - Unknown
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- COMPONENT DETAILS
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: affected_component
+    attributes:
+      label: "4. Affected Component"
+      description: "Provide the module, service or application component."
+      placeholder: "Example: Authentication, Admissions API, Search Module"
+    validations:
+      required: true
+
+  - type: input
+    id: affected_file
+    attributes:
+      label: "5. Affected File or Directory"
+      description: "Provide the repository path if known."
+      placeholder: "Example: app/api/auth/route.js"
+    validations:
+      required: false
+
+  - type: input
+    id: affected_url
+    attributes:
+      label: "6. Affected Page or Endpoint"
+      description: "Provide a public URL or sanitized API endpoint."
+      placeholder: "Example: /admissions/mbbs or /api/colleges"
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: "7. Application Version / Commit"
+      description: "Provide the release version, branch or commit SHA."
+      placeholder: "Example: v1.0.0 or commit SHA"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- BUG DESCRIPTION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: "8. Bug Summary"
+      description: "Provide a concise description of the defect."
+      placeholder: |
+        Describe the problem in a few sentences.
+
+        What is failing?
+        Which functionality is affected?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction_steps
+    attributes:
+      label: "9. Steps to Reproduce"
+      description: "Provide clear, sequential reproduction instructions."
+      placeholder: |
+        1. Open the MedOrbits application.
+        2. Navigate to the affected module.
+        3. Perform the relevant action.
+        4. Observe the unexpected behaviour.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_behavior
+    attributes:
+      label: "10. Expected Behaviour"
+      description: "Explain what should happen."
+      placeholder: "Describe the intended application behaviour."
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual_behavior
+    attributes:
+      label: "11. Actual Behaviour"
+      description: "Explain what actually happens."
+      placeholder: "Describe the observed failure or unexpected result."
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- FREQUENCY AND IMPACT
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: reproducibility
+    attributes:
+      label: "12. Reproducibility"
+      options:
+        - Always
+        - Frequently
+        - Intermittently
+        - Once
+        - Unable to reproduce consistently
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: "13. Occurrence Frequency"
+      options:
+        - Every attempt
+        - Several times per day
+        - Once per day
+        - Occasionally
+        - Unknown
+    validations:
+      required: false
+
+  - type: dropdown
+    id: user_impact
+    attributes:
+      label: "14. Functional Impact"
+      options:
+        - Entire application unavailable
+        - Multiple users affected
+        - Single module unavailable
+        - Specific functionality affected
+        - Visual or cosmetic issue
+        - No confirmed user impact
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- TECHNICAL ENVIRONMENT
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: operating_system
+    attributes:
+      label: "15. Operating System"
+      placeholder: "Example: Windows 11, macOS, Ubuntu, Android, iOS"
+    validations:
+      required: false
+
+  - type: input
+    id: browser
+    attributes:
+      label: "16. Browser and Version"
+      placeholder: "Example: Chrome 131, Safari 18"
+    validations:
+      required: false
+
+  - type: input
+    id: runtime
+    attributes:
+      label: "17. Runtime / Framework Versions"
+      placeholder: "Example: Node.js 22, Next.js 15"
+    validations:
+      required: false
+
+  - type: input
+    id: database
+    attributes:
+      label: "18. Database / Version"
+      placeholder: "Example: PostgreSQL 16 or MySQL 8"
+    validations:
+      required: false
+
+  - type: input
+    id: deployment_platform
+    attributes:
+      label: "19. Deployment Platform"
+      placeholder: "Example: Render, Vercel, Docker, Local"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- ERROR DIAGNOSTICS
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: error_message
+    attributes:
+      label: "20. Error Message"
+      description: "Paste the exact sanitized error message."
+      placeholder: |
+        Example:
+        TypeError: Cannot read properties of undefined
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "21. Relevant Logs"
+      description: >
+        Include sanitized browser console, server, build or deployment logs.
+        Never include credentials, tokens, cookies or personal information.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: network_details
+    attributes:
+      label: "22. Network / API Diagnostics"
+      description: >
+        Include sanitized HTTP status codes, endpoint paths,
+        response errors or request identifiers.
+      placeholder: |
+        HTTP Status:
+        Endpoint:
+        Response:
+        Request ID:
+      render: text
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- VISUAL EVIDENCE
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "23. Screenshots or Screen Recording"
+      description: >
+        Attach screenshots or recordings demonstrating the issue.
+        Remove personal, student and confidential information.
+      placeholder: "Drag and drop permitted attachments into the issue after creation."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- WORKAROUND
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: "24. Temporary Workaround"
+      description: "Mention any temporary solution, if available."
+      placeholder: "Describe how the issue can temporarily be avoided."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- ADDITIONAL INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "25. Additional Technical Context"
+      description: "Include any additional information useful for investigation."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- SUBMISSION CHECKLIST
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: "26. Submission Verification"
+      description: "Confirm the following before submitting."
+      options:
+        - label: I have searched existing issues for duplicates.
+          required: true
+
+        - label: I have provided accurate reproduction steps.
+          required: true
+
+        - label: I have removed passwords, API keys and access tokens.
+          required: true
+
+        - label: I have removed personal and confidential information.
+          required: true
+
+        - label: I understand that security vulnerabilities must be reported privately.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # END OF MEDORBITS BUG REPORT FORM
+  # ---------------------------------------------------------------------------

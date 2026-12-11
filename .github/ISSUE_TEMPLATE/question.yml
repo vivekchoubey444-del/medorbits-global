@@ -1,0 +1,447 @@
+# =============================================================================
+# MEDORBITS -- GENERAL QUESTION ISSUE FORM
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/question.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Provide a structured channel for non-bug-related questions,
+#   technical clarification and project guidance.
+#
+# COVERAGE
+#   - Project architecture and organization
+#   - Development and contribution
+#   - Frontend and backend implementation
+#   - APIs and integrations
+#   - Database and data management
+#   - Admission information and datasets
+#   - Deployment and infrastructure
+#   - Testing and CI/CD
+#   - Documentation and configuration
+#   - General project enquiries
+#
+# GOVERNANCE
+#   - Clear and searchable questions
+#   - Relevant technical context
+#   - Duplicate question prevention
+#   - Appropriate issue categorization
+#
+# SECURITY
+#   Never disclose credentials, API keys, access tokens,
+#   student records or confidential information.
+#
+# =============================================================================
+
+name: "❓ General Question"
+
+description: >
+  Ask a question about MedOrbits architecture, development,
+  configuration, APIs, documentation, admission datasets or contributions.
+
+title: "[QUESTION]: "
+
+labels:
+  - question
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        # MedOrbits -- General Questions
+
+        Welcome to MedOrbits community support.
+
+        Use this form for questions that do not represent a software defect,
+        feature proposal, security vulnerability or admission data correction.
+
+        Before submitting:
+
+        - Search existing issues and discussions.
+        - Review the repository README.
+        - Check relevant project documentation.
+        - Provide enough context to understand your question.
+        - Remove credentials and confidential information.
+
+        **Please note:** This repository is intended for project-related
+        technical and documentation questions.
+
+        For admission consultancy enquiries, use the official website:
+        https://medorbits.in
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- QUESTION CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: question_category
+    attributes:
+      label: "1. Question Category"
+      description: "Select the primary subject of your question."
+      options:
+        - General Project Information
+        - Project Architecture
+        - Repository Structure
+        - Installation and Setup
+        - Local Development
+        - Frontend Development
+        - Backend Development
+        - API Development
+        - Database Configuration
+        - Authentication and Authorization
+        - JSON Data Management
+        - College / University Database
+        - Admission and Counselling Information
+        - NEET UG / PG Information
+        - Course and Program Management
+        - AI / Machine Learning
+        - Third-Party Integrations
+        - Payment Integration
+        - Document Management
+        - Security and Privacy
+        - Testing and Quality Assurance
+        - GitHub Actions / CI/CD
+        - Docker / Containerization
+        - Deployment and Hosting
+        - Performance Optimization
+        - Accessibility
+        - Documentation
+        - Contribution Guidelines
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: question_type
+    attributes:
+      label: "2. Question Type"
+      options:
+        - Technical Clarification
+        - How-To Question
+        - Configuration Guidance
+        - Architecture Explanation
+        - Implementation Guidance
+        - Troubleshooting Guidance
+        - Documentation Clarification
+        - Best Practice Recommendation
+        - Compatibility Question
+        - General Enquiry
+        - Other
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- QUESTION DETAILS
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: question_title
+    attributes:
+      label: "3. Question Title"
+      description: "Provide a concise and searchable question."
+      placeholder: "Example: How should API authentication be configured?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: question_description
+    attributes:
+      label: "4. Your Question"
+      description: "Clearly explain what you want to understand."
+      placeholder: |
+        Describe your question in detail.
+
+        What are you trying to achieve?
+        What information do you need?
+        Which part of MedOrbits is involved?
+    validations:
+      required: true
+
+  - type: textarea
+    id: background_context
+    attributes:
+      label: "5. Background / Context"
+      description: "Provide relevant background information."
+      placeholder: |
+        Explain the situation that led to this question.
+
+        Current implementation:
+        Intended outcome:
+        Relevant project module:
+    validations:
+      required: false
+
+  - type: textarea
+    id: attempted_solutions
+    attributes:
+      label: "6. What Have You Already Tried?"
+      description: "Mention your research, implementation or troubleshooting."
+      placeholder: |
+        Attempt 1:
+        Attempt 2:
+        Documentation reviewed:
+        Current result:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- AFFECTED PROJECT AREA
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: affected_module
+    attributes:
+      label: "7. Relevant MedOrbits Module"
+      multiple: true
+      options:
+        - Root Configuration
+        - Frontend Application
+        - Backend Application
+        - API Services
+        - Authentication
+        - Authorization
+        - Database
+        - JSON Datasets
+        - College Directory
+        - University Directory
+        - MBBS Admissions
+        - BDS Admissions
+        - AYUSH Admissions
+        - Paramedical Admissions
+        - NEET / Counselling
+        - Student Dashboard
+        - Admin Dashboard
+        - AI Services
+        - Document Management
+        - Payment Services
+        - Notification Services
+        - Analytics
+        - Career / Recruitment
+        - Testing Infrastructure
+        - GitHub Workflows
+        - Docker / Deployment
+        - Documentation
+        - Other
+    validations:
+      required: false
+
+  - type: input
+    id: related_file
+    attributes:
+      label: "8. Related File / Directory"
+      description: "Provide the repository path if known."
+      placeholder: "Example: app/api/auth/route.js"
+    validations:
+      required: false
+
+  - type: input
+    id: related_issue
+    attributes:
+      label: "9. Related Issue / Pull Request"
+      description: "Link any related GitHub issue or pull request."
+      placeholder: "Example: #123"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- TECHNICAL ENVIRONMENT
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: operating_system
+    attributes:
+      label: "10. Operating System"
+      placeholder: "Example: Windows 11, Ubuntu, macOS"
+    validations:
+      required: false
+
+  - type: input
+    id: runtime
+    attributes:
+      label: "11. Runtime / Framework"
+      placeholder: "Example: Node.js 22, Next.js 15"
+    validations:
+      required: false
+
+  - type: input
+    id: database
+    attributes:
+      label: "12. Database"
+      placeholder: "Example: PostgreSQL 16, MySQL 8"
+    validations:
+      required: false
+
+  - type: input
+    id: deployment
+    attributes:
+      label: "13. Development / Deployment Environment"
+      placeholder: "Example: Local, Render, Docker"
+    validations:
+      required: false
+
+  - type: input
+    id: application_version
+    attributes:
+      label: "14. Application Version / Branch"
+      placeholder: "Example: main, develop, v1.0.0"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- TECHNICAL EXAMPLES
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: code_example
+    attributes:
+      label: "15. Relevant Code / Configuration"
+      description: >
+        Include a minimal sanitized code example if it helps explain
+        your question. Never include secrets or private data.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: error_details
+    attributes:
+      label: "16. Error Message / Logs"
+      description: "Include relevant sanitized diagnostic information."
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: documentation_references
+    attributes:
+      label: "17. Documentation / References Reviewed"
+      description: "Provide relevant documentation URLs."
+      placeholder: |
+        Official documentation:
+        Repository documentation:
+        External technical reference:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- EXPECTED GUIDANCE
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: expected_response
+    attributes:
+      label: "18. What Kind of Guidance Do You Need?"
+      multiple: true
+      options:
+        - Conceptual Explanation
+        - Step-by-Step Instructions
+        - Code Example
+        - Configuration Example
+        - Architecture Recommendation
+        - Database Guidance
+        - API Integration Guidance
+        - Debugging Guidance
+        - Documentation Reference
+        - Best Practice Recommendation
+        - Other
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected_outcome
+    attributes:
+      label: "19. Expected Outcome"
+      description: "Explain what a useful answer should help you accomplish."
+      placeholder: |
+        After receiving guidance, I want to:
+
+        - Understand...
+        - Configure...
+        - Implement...
+        - Resolve...
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- ADDITIONAL INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "20. Additional Context"
+      description: "Include any other information relevant to your question."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- SUBMISSION VERIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: "21. Submission Checklist"
+      description: "Confirm the following before submitting."
+      options:
+        - label: I have searched existing issues and documentation.
+          required: true
+
+        - label: My question is related to the MedOrbits project.
+          required: true
+
+        - label: I have provided sufficient context.
+          required: true
+
+        - label: I have removed passwords, API keys and access tokens.
+          required: true
+
+        - label: I have removed personal and confidential information.
+          required: true
+
+        - label: I understand that questions may require further clarification.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- CLOSING INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## MedOrbits Community Support Guidelines
+
+        To receive effective guidance:
+
+        1. Ask one clearly defined question.
+        2. Provide relevant technical context.
+        3. Include minimal reproducible examples where appropriate.
+        4. Reference the affected project module.
+        5. Follow repository contribution guidelines.
+        6. Keep discussions professional and constructive.
+
+        **Issue routing:**
+
+        - Bugs → Bug Report
+        - New functionality → Feature Request
+        - Security vulnerabilities → Private Security Reporting
+        - Admission data corrections → Admission Data Correction
+        - Documentation changes → Documentation Improvement
+        - Integrations → Integration Request
+        - Performance problems → Performance Issue
+
+        Thank you for contributing to MedOrbits.
+
+# =============================================================================
+# END OF MEDORBITS GENERAL QUESTION FORM
+# =============================================================================

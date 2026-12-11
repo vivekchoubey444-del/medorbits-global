@@ -1,0 +1,521 @@
+# =============================================================================
+# MEDORBITS -- ACCESSIBILITY ISSUE REPORT
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/accessibility_issue.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Identify, document and improve accessibility barriers throughout
+#   the MedOrbits platform.
+#
+# COVERAGE
+#   - WCAG accessibility compliance
+#   - Semantic HTML and document structure
+#   - Keyboard navigation
+#   - Screen reader compatibility
+#   - ARIA attributes and accessible components
+#   - Color contrast and visual accessibility
+#   - Forms and validation accessibility
+#   - Responsive and mobile accessibility
+#   - Focus management
+#   - Captions, transcripts and alternative text
+#   - Accessible authentication and navigation
+#
+# GOVERNANCE
+#   - Structured accessibility reporting
+#   - Reproducible testing instructions
+#   - Assistive technology compatibility
+#   - Impact-based prioritization
+#   - Inclusive design improvements
+#
+# STANDARDS
+#   Target: WCAG 2.2 Level AA
+#   Reference: https://www.w3.org/TR/WCAG22/
+#
+# =============================================================================
+
+name: "♿ Accessibility Issue"
+
+description: >
+  Report accessibility barriers, WCAG violations,
+  assistive technology incompatibilities or inclusive
+  design problems within MedOrbits.
+
+title: "[ACCESSIBILITY]: "
+
+labels:
+  - accessibility
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        # MedOrbits -- Accessibility Report
+
+        Thank you for helping make MedOrbits accessible to everyone.
+
+        Use this form to report accessibility barriers affecting
+        users with different abilities, devices and assistive technologies.
+
+        **Accessibility target:** WCAG 2.2 Level AA.
+
+        Before submitting:
+        - Search existing accessibility issues.
+        - Provide reproducible testing steps.
+        - Identify the affected page or component.
+        - Include assistive technology details when applicable.
+        - Do not include personal or sensitive user information.
+
+        Official reference:
+        https://www.w3.org/TR/WCAG22/
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- ACCESSIBILITY CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: issue_category
+    attributes:
+      label: "1. Accessibility Issue Category"
+      description: "Select the primary accessibility barrier."
+      options:
+        - Keyboard Navigation
+        - Screen Reader Compatibility
+        - Color Contrast
+        - Visual Accessibility
+        - Semantic HTML
+        - ARIA Implementation
+        - Focus Management
+        - Form Accessibility
+        - Error Identification and Validation
+        - Accessible Authentication
+        - Navigation and Landmarks
+        - Heading Structure
+        - Images and Alternative Text
+        - Audio / Video Captions
+        - Motion and Animation
+        - Responsive Accessibility
+        - Mobile Accessibility
+        - Touch Target Accessibility
+        - Tables and Data Presentation
+        - Dialogs / Modals
+        - Notifications and Live Regions
+        - Language and Localization
+        - Cognitive Accessibility
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: accessibility_severity
+    attributes:
+      label: "2. Accessibility Impact"
+      description: "Describe the impact on affected users."
+      options:
+        - Critical -- Essential functionality is inaccessible
+        - High -- Major user journey is significantly obstructed
+        - Medium -- Important functionality has accessibility barriers
+        - Low -- Minor accessibility inconvenience
+        - Informational -- Improvement recommendation
+    validations:
+      required: true
+
+  - type: dropdown
+    id: wcag_level
+    attributes:
+      label: "3. Relevant WCAG Conformance Level"
+      description: "Select the suspected requirement, if known."
+      options:
+        - WCAG 2.2 Level A
+        - WCAG 2.2 Level AA
+        - WCAG 2.2 Level AAA
+        - General Accessibility Concern
+        - Not Sure
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- AFFECTED COMPONENT
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: affected_module
+    attributes:
+      label: "4. Affected MedOrbits Module"
+      options:
+        - Homepage
+        - Navigation / Header
+        - Footer
+        - Search and Filtering
+        - Authentication / Login
+        - Registration
+        - Student Dashboard
+        - Admin Dashboard
+        - MBBS Admissions
+        - BDS Admissions
+        - BAMS / BHMS / BUMS Admissions
+        - Paramedical Admissions
+        - NEET / Counselling
+        - College Directory
+        - University Directory
+        - Course Information
+        - Fee Structure
+        - Scholarship Information
+        - Document Management
+        - Forms and Applications
+        - Career and Job Assistance
+        - Notifications
+        - Modal / Dialog Components
+        - Data Tables
+        - Charts and Statistics
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: affected_page
+    attributes:
+      label: "5. Affected Page or URL"
+      description: "Provide the public page URL or application route."
+      placeholder: "Example: /admissions/mbbs"
+    validations:
+      required: true
+
+  - type: input
+    id: affected_element
+    attributes:
+      label: "6. Affected UI Element"
+      description: "Identify the relevant component if known."
+      placeholder: "Example: Search button, navigation menu, admission form"
+    validations:
+      required: false
+
+  - type: input
+    id: affected_file
+    attributes:
+      label: "7. Relevant Source File"
+      description: "Provide the repository path if known."
+      placeholder: "Example: components/navigation/header.html"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- USER IMPACT
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: affected_user_group
+    attributes:
+      label: "8. Potentially Affected Users"
+      multiple: true
+      options:
+        - Keyboard-Only Users
+        - Screen Reader Users
+        - Users with Low Vision
+        - Users with Color Vision Deficiencies
+        - Users with Hearing Disabilities
+        - Users with Motor Disabilities
+        - Users with Cognitive Disabilities
+        - Users with Reading Difficulties
+        - Users Using Mobile Devices
+        - Users with Temporary Disabilities
+        - General Users
+        - Not Yet Determined
+    validations:
+      required: true
+
+  - type: textarea
+    id: user_impact
+    attributes:
+      label: "9. Accessibility Impact Description"
+      description: "Explain how the barrier affects users."
+      placeholder: |
+        Describe:
+        - What the user cannot do.
+        - Which interaction is affected.
+        - Whether a workaround exists.
+        - Whether essential functionality is blocked.
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- ACCESSIBILITY STANDARDS
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: wcag_principle
+    attributes:
+      label: "10. Relevant WCAG Principle"
+      description: "Select the relevant POUR principle."
+      options:
+        - Perceivable
+        - Operable
+        - Understandable
+        - Robust
+        - Multiple Principles
+        - Not Sure
+    validations:
+      required: true
+
+  - type: input
+    id: wcag_success_criterion
+    attributes:
+      label: "11. WCAG Success Criterion"
+      description: "Provide the criterion number if known."
+      placeholder: "Example: 2.4.7 Focus Visible or 1.4.3 Contrast (Minimum)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: standards_reference
+    attributes:
+      label: "12. Standards or Reference Documentation"
+      description: "Provide relevant official references."
+      placeholder: |
+        WCAG reference:
+        WAI-ARIA reference:
+        Other accessibility guidance:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- ASSISTIVE TECHNOLOGY
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: assistive_technology
+    attributes:
+      label: "13. Assistive Technology Used"
+      multiple: true
+      options:
+        - NVDA
+        - JAWS
+        - VoiceOver
+        - TalkBack
+        - Narrator
+        - Dragon NaturallySpeaking
+        - Keyboard Only
+        - Screen Magnifier
+        - High Contrast Mode
+        - Other
+        - Not Applicable
+        - Not Tested
+    validations:
+      required: false
+
+  - type: input
+    id: assistive_technology_version
+    attributes:
+      label: "14. Assistive Technology Version"
+      placeholder: "Example: NVDA version or VoiceOver OS version"
+    validations:
+      required: false
+
+  - type: input
+    id: browser
+    attributes:
+      label: "15. Browser and Version"
+      placeholder: "Example: Chrome, Firefox, Safari or Edge"
+    validations:
+      required: false
+
+  - type: input
+    id: operating_system
+    attributes:
+      label: "16. Operating System / Device"
+      placeholder: "Example: Windows 11, macOS, Android or iOS"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- REPRODUCTION DETAILS
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: reproduction_steps
+    attributes:
+      label: "17. Steps to Reproduce"
+      description: "Provide clear instructions to reproduce the issue."
+      placeholder: |
+        1. Open the affected page.
+        2. Navigate to the affected component.
+        3. Use the relevant keyboard or assistive technology.
+        4. Observe the accessibility barrier.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_accessibility
+    attributes:
+      label: "18. Expected Accessible Behaviour"
+      description: "Describe the expected accessible experience."
+      placeholder: |
+        Explain how the component should behave
+        for users with different accessibility needs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual_accessibility
+    attributes:
+      label: "19. Actual Behaviour"
+      description: "Describe the observed accessibility failure."
+      placeholder: |
+        Explain what currently happens
+        and why it creates an accessibility barrier.
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- TECHNICAL AND VISUAL EVIDENCE
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: technical_details
+    attributes:
+      label: "20. Technical Observations"
+      description: "Include relevant non-sensitive technical information."
+      placeholder: |
+        HTML semantics:
+        ARIA attributes:
+        Keyboard behaviour:
+        Focus behaviour:
+        Accessibility testing results:
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "21. Screenshots / Visual Evidence"
+      description: >
+        Attach relevant screenshots or recordings.
+        Remove personal and confidential information.
+      placeholder: "Attach evidence after creating the issue."
+    validations:
+      required: false
+
+  - type: textarea
+    id: testing_tools
+    attributes:
+      label: "22. Accessibility Testing Tools"
+      description: "List tools used to identify the issue."
+      placeholder: |
+        Example:
+        - axe DevTools
+        - Lighthouse
+        - WAVE
+        - Accessibility Insights
+        - Manual keyboard testing
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- RECOMMENDED IMPROVEMENT
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: "23. Proposed Accessibility Improvement"
+      description: "Describe a potential correction."
+      placeholder: |
+        Suggested improvements:
+        - Correct semantic HTML
+        - Accessible labels
+        - Keyboard support
+        - Visible focus indicators
+        - Improved color contrast
+        - Appropriate ARIA attributes
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "24. Accessibility Acceptance Criteria"
+      description: "Describe how the correction should be verified."
+      placeholder: |
+        - [ ] Component is keyboard accessible.
+        - [ ] Focus is visible and logically managed.
+        - [ ] Accessible names are available.
+        - [ ] Screen reader output is meaningful.
+        - [ ] Color contrast meets applicable WCAG requirements.
+        - [ ] No new accessibility regressions are introduced.
+        - [ ] Relevant automated and manual tests pass.
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- CONTRIBUTION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: contribution_interest
+    attributes:
+      label: "25. Contribution Availability"
+      options:
+        - I can implement the correction.
+        - I can help with accessibility testing.
+        - I can provide design recommendations.
+        - I can help with documentation.
+        - I can provide feedback only.
+        - I am not available to contribute.
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- ADDITIONAL CONTEXT
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "26. Additional Information"
+      description: "Provide any additional relevant information."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- SUBMISSION VERIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: "27. Submission Checklist"
+      description: "Confirm the following before submitting."
+      options:
+        - label: I have searched existing accessibility issues.
+          required: true
+
+        - label: I have provided reproducible testing steps.
+          required: true
+
+        - label: I have identified the affected component or page.
+          required: true
+
+        - label: I have removed personal and confidential information.
+          required: true
+
+        - label: I understand that accessibility issues require technical verification.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # END OF MEDORBITS ACCESSIBILITY ISSUE FORM
+  # ---------------------------------------------------------------------------
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

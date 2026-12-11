@@ -1,0 +1,546 @@
+# =============================================================================
+# MEDORBITS -- FEATURE REQUEST ISSUE FORM
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/feature_request.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Standardize feature proposals, product enhancements and platform
+#   improvement requests across the MedOrbits ecosystem.
+#
+# COVERAGE
+#   - Student and applicant experience
+#   - MBBS, BDS, BAMS and other admission workflows
+#   - College and university discovery
+#   - Admission and counselling intelligence
+#   - AI-powered services and automation
+#   - Backend, API and database architecture
+#   - Security, privacy and compliance
+#   - Career assistance and recruitment
+#   - Performance, accessibility and scalability
+#
+# GOVERNANCE
+#   - Structured product requirements
+#   - Business value assessment
+#   - Technical feasibility considerations
+#   - Acceptance criteria
+#   - Duplicate request prevention
+#
+# =============================================================================
+
+name: "✨ Feature Request"
+
+description: >
+  Propose a new feature, product capability, technical enhancement
+  or user experience improvement for MedOrbits.
+
+title: "[FEATURE]: "
+
+labels:
+  - enhancement
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ## MedOrbits -- Feature Proposal
+
+        Thank you for contributing to the evolution of MedOrbits.
+
+        Use this form to propose new functionality, improvements,
+        integrations or architectural enhancements.
+
+        Before submitting:
+        - Search existing feature requests.
+        - Clearly explain the problem being addressed.
+        - Describe the expected outcome.
+        - Consider usability, accessibility and security.
+        - Avoid including personal or confidential information.
+
+        All proposals are subject to product review, technical
+        feasibility assessment and project prioritization.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- FEATURE CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: feature_category
+    attributes:
+      label: "1. Feature Category"
+      description: "Select the primary area of the proposed enhancement."
+      options:
+        - Student / Applicant Experience
+        - MBBS Admissions
+        - BDS Admissions
+        - BAMS / BHMS / BUMS Admissions
+        - Paramedical Admissions
+        - NEET UG / PG Integration
+        - Medical Counselling
+        - College and University Discovery
+        - Course and Program Management
+        - Admission Eligibility and Cutoffs
+        - Fee Structure and Financial Information
+        - Scholarship Management
+        - Student Dashboard
+        - Admin Dashboard
+        - Authentication and Authorization
+        - AI / Machine Learning
+        - Search and Recommendation Engine
+        - API and Backend Services
+        - Database and Data Management
+        - Document Management
+        - Payment and Transactions
+        - Career Guidance and Job Assistance
+        - Recruitment Services
+        - Communication and Notifications
+        - Analytics and Reporting
+        - Performance and Scalability
+        - Security and Privacy
+        - Accessibility and Inclusive Design
+        - UI / UX and Design System
+        - Mobile Experience / PWA
+        - DevOps / CI / Deployment
+        - Third-Party Integration
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: "2. Request Type"
+      description: "Identify the nature of the proposal."
+      options:
+        - New Feature
+        - Existing Feature Enhancement
+        - Workflow Improvement
+        - Automation
+        - Third-Party Integration
+        - Architecture Improvement
+        - Developer Experience
+        - User Experience Improvement
+        - Technical Modernization
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target_audience
+    attributes:
+      label: "3. Primary Target Audience"
+      description: "Who will primarily benefit from this feature?"
+      options:
+        - Students
+        - Parents / Guardians
+        - Admission Applicants
+        - Educational Consultants
+        - Counsellors
+        - College Administrators
+        - Recruitment Partners
+        - MedOrbits Administrators
+        - Developers / Contributors
+        - All Platform Users
+        - Other
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- FEATURE OVERVIEW
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: feature_name
+    attributes:
+      label: "4. Proposed Feature Name"
+      description: "Provide a short and descriptive feature name."
+      placeholder: "Example: AI-Powered College Recommendation Engine"
+    validations:
+      required: true
+
+  - type: textarea
+    id: feature_summary
+    attributes:
+      label: "5. Feature Summary"
+      description: "Explain the proposed feature in a few sentences."
+      placeholder: |
+        What is the feature?
+        What will it do?
+        How will users interact with it?
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem_statement
+    attributes:
+      label: "6. Problem Statement"
+      description: "Describe the existing problem or unmet requirement."
+      placeholder: |
+        What problem currently exists?
+        Who experiences this problem?
+        Why should MedOrbits address it?
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- PROPOSED SOLUTION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: "7. Proposed Solution"
+      description: "Explain how the proposed feature should work."
+      placeholder: |
+        Describe the intended solution.
+
+        Include:
+        - Main functionality
+        - User interactions
+        - Expected system behaviour
+        - Important business rules
+    validations:
+      required: true
+
+  - type: textarea
+    id: user_workflow
+    attributes:
+      label: "8. Expected User Workflow"
+      description: "Describe the expected workflow from beginning to end."
+      placeholder: |
+        1. User opens...
+        2. User selects...
+        3. System processes...
+        4. User receives...
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "9. Acceptance Criteria"
+      description: "Define measurable conditions for considering the feature complete."
+      placeholder: |
+        - [ ] Feature works as expected.
+        - [ ] Input validation is implemented.
+        - [ ] Appropriate error handling is provided.
+        - [ ] Responsive layout is supported.
+        - [ ] Accessibility requirements are satisfied.
+        - [ ] Relevant tests are passing.
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- BUSINESS VALUE AND PRIORITY
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: business_value
+    attributes:
+      label: "10. Expected Business Value"
+      description: "What is the expected value of this feature?"
+      options:
+        - Critical Business Requirement
+        - Significant User Experience Improvement
+        - Operational Efficiency
+        - Improved Data Accuracy
+        - Increased Platform Engagement
+        - Revenue / Business Opportunity
+        - Technical Stability
+        - Long-Term Strategic Improvement
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "11. Suggested Priority"
+      description: "Indicate the requested implementation priority."
+      options:
+        - P0 -- Critical
+        - P1 -- High
+        - P2 -- Normal
+        - P3 -- Low
+        - P4 -- Future Consideration
+    validations:
+      required: true
+
+  - type: dropdown
+    id: expected_impact
+    attributes:
+      label: "12. Expected Impact"
+      options:
+        - Platform-Wide
+        - Multiple Modules
+        - Single Module
+        - Limited User Group
+        - Internal Development Only
+        - Not Yet Determined
+    validations:
+      required: true
+
+  - type: dropdown
+    id: user_benefit
+    attributes:
+      label: "13. Expected User Benefit"
+      options:
+        - Saves Time
+        - Simplifies Admissions
+        - Improves Decision-Making
+        - Improves Information Accuracy
+        - Improves Accessibility
+        - Improves Security
+        - Reduces Operational Work
+        - Introduces New Capabilities
+        - Other
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- TECHNICAL CONSIDERATIONS
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: technical_scope
+    attributes:
+      label: "14. Technical Scope"
+      description: "Select the components potentially affected."
+      multiple: true
+      options:
+        - Frontend
+        - Backend
+        - REST API
+        - Database
+        - Authentication
+        - Authorization
+        - AI / ML
+        - External Services
+        - File Storage
+        - Payment Gateway
+        - Notification Services
+        - Search Engine
+        - Analytics
+        - Infrastructure
+        - CI / CD
+        - Documentation
+        - Testing Infrastructure
+        - Not Yet Determined
+    validations:
+      required: false
+
+  - type: textarea
+    id: technical_requirements
+    attributes:
+      label: "15. Technical Requirements"
+      description: "Mention any known implementation requirements."
+      placeholder: |
+        Framework:
+        API:
+        Database:
+        Dependencies:
+        External Services:
+        Infrastructure:
+    validations:
+      required: false
+
+  - type: textarea
+    id: integration_requirements
+    attributes:
+      label: "16. Integration Requirements"
+      description: "Mention any third-party integrations or dependencies."
+      placeholder: |
+        Integration:
+        Purpose:
+        Required Data:
+        Authentication Requirements:
+    validations:
+      required: false
+
+  - type: dropdown
+    id: compatibility
+    attributes:
+      label: "17. Compatibility Requirements"
+      multiple: true
+      options:
+        - Desktop Browsers
+        - Mobile Browsers
+        - iOS
+        - Android
+        - Tablet Devices
+        - Existing API Consumers
+        - Existing Database Schema
+        - Backward Compatibility
+        - Accessibility Standards
+        - Not Applicable
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- SECURITY, PRIVACY AND COMPLIANCE
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: compliance_considerations
+    attributes:
+      label: "18. Potential Compliance Considerations"
+      description: "Select any relevant considerations."
+      options:
+        - label: Student / Applicant Data Privacy
+        - label: Personal Information Protection
+        - label: Authentication and Access Control
+        - label: Payment Data Protection
+        - label: Educational Data Accuracy
+        - label: Accessibility Compliance
+        - label: Data Retention Requirements
+        - label: Audit Logging
+        - label: No Special Considerations Identified
+
+  - type: textarea
+    id: security_considerations
+    attributes:
+      label: "19. Security and Privacy Considerations"
+      description: "Describe relevant safeguards and access restrictions."
+      placeholder: |
+        Consider:
+        - Role-based permissions
+        - Data minimization
+        - Input validation
+        - Secure API communication
+        - Audit trails
+        - Data retention and deletion
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- DESIGN AND REFERENCES
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: design_references
+    attributes:
+      label: "20. Design References / UI Suggestions"
+      description: "Provide wireframes, screenshots or design references."
+      placeholder: |
+        Describe the desired interface or attach relevant references.
+        Do not include confidential information.
+    validations:
+      required: false
+
+  - type: textarea
+    id: reference_links
+    attributes:
+      label: "21. Related Links and References"
+      description: "Provide relevant documentation, official references or examples."
+      placeholder: |
+        Documentation:
+        Official Reference:
+        Related Repository:
+        Similar Implementation:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- ALTERNATIVES AND DEPENDENCIES
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "22. Alternatives Considered"
+      description: "Describe alternative approaches and why they may be insufficient."
+    validations:
+      required: false
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: "23. Dependencies and Blockers"
+      description: "Mention prerequisites, external dependencies or potential blockers."
+      placeholder: |
+        Required modules:
+        External dependencies:
+        Required approvals:
+        Known blockers:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- IMPLEMENTATION AND CONTRIBUTION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: contribution_interest
+    attributes:
+      label: "24. Contribution Availability"
+      description: "Are you interested in contributing to implementation?"
+      options:
+        - I can implement the feature.
+        - I can help with development.
+        - I can help with testing.
+        - I can help with documentation.
+        - I can provide feedback only.
+        - I am not available to contribute.
+    validations:
+      required: false
+
+  - type: textarea
+    id: implementation_notes
+    attributes:
+      label: "25. Implementation Suggestions"
+      description: "Optional architecture, algorithm or implementation recommendations."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- ADDITIONAL CONTEXT
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "26. Additional Information"
+      description: "Provide any other relevant information."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- SUBMISSION VERIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: "27. Submission Checklist"
+      description: "Confirm the following before submitting your proposal."
+      options:
+        - label: I have searched existing issues for duplicate proposals.
+          required: true
+
+        - label: I have clearly described the problem and proposed solution.
+          required: true
+
+        - label: I have provided appropriate acceptance criteria.
+          required: true
+
+        - label: I have considered security and privacy implications.
+          required: true
+
+        - label: I have not included passwords, API keys or confidential information.
+          required: true
+
+        - label: I understand that feature requests require review and approval.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # END OF MEDORBITS FEATURE REQUEST FORM
+  # ---------------------------------------------------------------------------

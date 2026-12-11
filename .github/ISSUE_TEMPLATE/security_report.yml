@@ -1,0 +1,183 @@
+# =============================================================================
+# MEDORBITS -- SECURITY REPORT GUIDANCE
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/security_report.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Direct security researchers and contributors to secure vulnerability
+#   disclosure channels while preventing accidental public exposure.
+#
+# SECURITY POLICY
+#   This form does NOT collect vulnerability details.
+#   Actual security vulnerabilities MUST be submitted privately.
+#
+# COVERAGE
+#   - Application security
+#   - Authentication and authorization
+#   - API security
+#   - Database security
+#   - Infrastructure security
+#   - Dependency vulnerabilities
+#   - Privacy and data protection
+#   - Access control
+#
+# =============================================================================
+
+name: "🔐 Security Report Guidance"
+
+description: >
+  Security concern or vulnerability reporting guidance.
+  Actual vulnerabilities must be disclosed privately.
+
+title: "[SECURITY]: "
+
+labels:
+  - security
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- SECURITY WARNING
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        # 🔐 MedOrbits Security Reporting
+
+        Thank you for helping protect MedOrbits.
+
+        **IMPORTANT: DO NOT DISCLOSE SECURITY VULNERABILITIES HERE.**
+
+        This is a public GitHub issue. Information submitted here may
+        become publicly visible.
+
+        If you have discovered a security vulnerability:
+
+        1. Stop testing if further activity could expose real user data.
+        2. Do not access, modify, download or disclose other users' information.
+        3. Do not publish exploit instructions or proof-of-concept payloads.
+        4. Submit your report through GitHub Private Vulnerability Reporting.
+
+        **Private reporting:**
+
+        https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
+
+        Review the repository's SECURITY.md before reporting.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- REPORT CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: concern_category
+    attributes:
+      label: "1. General Security Concern"
+      description: >
+        Select the general category only. Do not disclose vulnerability details.
+      options:
+        - General Security Policy Question
+        - Responsible Disclosure Enquiry
+        - Security Documentation Improvement
+        - Security Contact Enquiry
+        - Security Awareness Suggestion
+        - Other Non-Sensitive Security Question
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- AFFECTED AREA
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: affected_area
+    attributes:
+      label: "2. Potentially Affected Area"
+      description: "Do not include sensitive technical details."
+      options:
+        - Website / Frontend
+        - Backend / API
+        - Authentication
+        - Authorization / Access Control
+        - Database
+        - File Upload / Document Management
+        - Third-Party Dependencies
+        - Infrastructure / Deployment
+        - Privacy / Data Protection
+        - Not Yet Determined
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- NON-SENSITIVE SUMMARY
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: general_summary
+    attributes:
+      label: "3. Non-Sensitive Summary"
+      description: >
+        For general policy or documentation enquiries only.
+        Do not describe an exploit, vulnerability, attack method,
+        affected private records or sensitive implementation details.
+      placeholder: >
+        Example: I would like clarification about the responsible
+        disclosure process.
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- PRIVATE REPORTING CONFIRMATION
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: private_reporting
+    attributes:
+      label: "4. Security Disclosure Confirmation"
+      description: "Confirm that this public issue contains no sensitive details."
+      options:
+        - label: I understand that public GitHub issues are not confidential.
+          required: true
+
+        - label: I have not included passwords, API keys, access tokens or cookies.
+          required: true
+
+        - label: I have not included personal, student or confidential information.
+          required: true
+
+        - label: I understand that actual vulnerability reports must use private disclosure.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- CLOSING GUIDANCE
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## Responsible Disclosure
+
+        MedOrbits encourages responsible security research.
+
+        Please use the repository's private vulnerability reporting
+        channel for all actual security vulnerabilities.
+
+        **Private Security Reporting:**
+
+        https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
+
+        Do not publish vulnerability details until the issue has been
+        investigated and disclosure has been coordinated.
+
+        Thank you for helping keep MedOrbits secure.
+
+# =============================================================================
+# END OF SECURITY REPORT GUIDANCE
+# =============================================================================

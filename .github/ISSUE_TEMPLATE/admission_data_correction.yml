@@ -1,0 +1,614 @@
+# =============================================================================
+# MEDORBITS -- ADMISSION DATA CORRECTION ISSUE FORM
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/admission_data_correction.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Establish a structured and verifiable process for reporting,
+#   reviewing and correcting educational admission information.
+#
+# COVERAGE
+#   - MBBS / BDS / BAMS / BHMS / BUMS
+#   - NEET UG / NEET PG
+#   - Medical and paramedical admissions
+#   - College and university information
+#   - Counselling authorities and schedules
+#   - Eligibility and domicile requirements
+#   - Seat matrices and reservation information
+#   - Cutoffs and merit information
+#   - Tuition fees and other charges
+#   - Scholarships and financial assistance
+#   - Admission notifications and deadlines
+#
+# DATA GOVERNANCE
+#   - Official-source-first verification
+#   - No unverified admission claims
+#   - No student personal information
+#   - Source URL and publication date tracking
+#   - Review before publishing corrections
+#   - Preserve data provenance and audit history
+#
+# IMPORTANT
+#   Admission information is time-sensitive.
+#   Every proposed correction requires independent verification.
+#
+# =============================================================================
+
+name: "🎓 Admission Data Correction"
+
+description: >
+  Report inaccurate, outdated, incomplete or inconsistent
+  admission information, college records, eligibility criteria,
+  counselling details, fees or seat matrix data.
+
+title: "[ADMISSION-DATA]: "
+
+labels:
+  - admission-data
+  - verification-required
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        # MedOrbits -- Admission Data Correction
+
+        Thank you for helping maintain accurate admission information.
+
+        Use this form to report incorrect, outdated, missing or
+        inconsistent educational and medical admission data.
+
+        **Important verification requirements:**
+
+        - Prefer official government and counselling authority sources.
+        - Provide the relevant academic admission session.
+        - Include the source publication date where available.
+        - Distinguish official information from estimates or opinions.
+        - Do not submit student names, application numbers, roll numbers,
+          phone numbers, medical records or confidential documents.
+        - Do not upload copyrighted documents unless authorized.
+
+        All corrections are subject to independent review before publication.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- DATA CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: data_category
+    attributes:
+      label: "1. Admission Data Category"
+      description: "Select the primary information requiring correction."
+      options:
+        - College Information
+        - University Information
+        - Course / Program Information
+        - Admission Eligibility
+        - NEET UG Information
+        - NEET PG Information
+        - Counselling Schedule
+        - Counselling Authority
+        - State Counselling
+        - All India Quota Counselling
+        - Cutoff Information
+        - Merit List Information
+        - Seat Matrix
+        - Reservation Policy
+        - Fee Structure
+        - Scholarship Information
+        - Domicile Requirements
+        - Document Requirements
+        - Internship Information
+        - Admission Notifications
+        - Application Deadlines
+        - Hostel / Accommodation Information
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: correction_type
+    attributes:
+      label: "2. Type of Correction"
+      options:
+        - Incorrect Information
+        - Outdated Information
+        - Missing Information
+        - Duplicate Record
+        - Inconsistent Information
+        - Incorrect Official Link
+        - Incorrect Fee / Financial Data
+        - Incorrect Eligibility Criteria
+        - Incorrect Seat Availability
+        - Incorrect Admission Deadline
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: admission_level
+    attributes:
+      label: "3. Admission Level"
+      options:
+        - Undergraduate
+        - Postgraduate
+        - Diploma
+        - Certificate
+        - Doctoral
+        - Fellowship
+        - Not Applicable
+        - Other
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- COURSE AND EXAMINATION DETAILS
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: course_category
+    attributes:
+      label: "4. Course Category"
+      options:
+        - MBBS
+        - BDS
+        - BAMS
+        - BHMS
+        - BUMS
+        - BSMS
+        - BPT / Physiotherapy
+        - B.Sc Nursing
+        - Paramedical
+        - MD
+        - MS
+        - MDS
+        - M.Sc Nursing
+        - Other Medical Courses
+        - Non-Medical Courses
+        - Not Applicable
+    validations:
+      required: true
+
+  - type: dropdown
+    id: entrance_exam
+    attributes:
+      label: "5. Entrance Examination"
+      options:
+        - NEET UG
+        - NEET PG
+        - NEET MDS
+        - INI-CET
+        - CUET
+        - State Entrance Examination
+        - University Entrance Examination
+        - Merit-Based Admission
+        - No Entrance Examination
+        - Other
+        - Not Applicable
+    validations:
+      required: true
+
+  - type: input
+    id: academic_session
+    attributes:
+      label: "6. Academic Admission Session"
+      description: "Specify the exact admission year or session."
+      placeholder: "Example: 2026-27"
+    validations:
+      required: true
+
+  - type: input
+    id: counselling_round
+    attributes:
+      label: "7. Counselling Round / Phase"
+      placeholder: "Example: Round 1, Round 2, Mop-Up, Stray Vacancy"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- INSTITUTION IDENTIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: institution_name
+    attributes:
+      label: "8. College / University / Institution Name"
+      placeholder: "Enter the official institution name."
+    validations:
+      required: false
+
+  - type: input
+    id: institution_location
+    attributes:
+      label: "9. State / Union Territory"
+      placeholder: "Example: West Bengal"
+    validations:
+      required: true
+
+  - type: input
+    id: institution_city
+    attributes:
+      label: "10. City / District"
+      placeholder: "Enter the institution location."
+    validations:
+      required: false
+
+  - type: input
+    id: institution_code
+    attributes:
+      label: "11. Institution / Counselling Code"
+      description: "Provide the official code if available."
+      placeholder: "College code, institute code or counselling identifier"
+    validations:
+      required: false
+
+  - type: input
+    id: official_institution_url
+    attributes:
+      label: "12. Official Institution Website"
+      placeholder: "https://example.edu.in"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- EXISTING DATA AND PROPOSED CORRECTION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: existing_information
+    attributes:
+      label: "13. Existing Information"
+      description: "Describe or quote the information currently displayed."
+      placeholder: |
+        Existing information:
+        Source page / URL:
+        Academic session:
+        Relevant field:
+    validations:
+      required: true
+
+  - type: textarea
+    id: corrected_information
+    attributes:
+      label: "14. Proposed Correct Information"
+      description: "Provide the corrected information with precise values."
+      placeholder: |
+        Correct information:
+        Applicable academic session:
+        Relevant category / quota:
+        Effective date:
+    validations:
+      required: true
+
+  - type: textarea
+    id: correction_reason
+    attributes:
+      label: "15. Reason for Correction"
+      description: "Explain why the existing information is inaccurate."
+      placeholder: |
+        Explain the discrepancy.
+        Mention whether the information is outdated,
+        incorrectly transcribed or contradicted by an official source.
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- ADMISSION ELIGIBILITY
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: eligibility_category
+    attributes:
+      label: "16. Eligibility Information Category"
+      options:
+        - Educational Qualification
+        - Minimum Marks
+        - Age Requirements
+        - Entrance Examination
+        - Domicile Requirements
+        - Reservation Eligibility
+        - Category Certificate
+        - PwD Eligibility
+        - Nationality Requirements
+        - Other
+        - Not Applicable
+    validations:
+      required: false
+
+  - type: textarea
+    id: eligibility_details
+    attributes:
+      label: "17. Eligibility Details"
+      description: "Provide the applicable official eligibility requirements."
+      placeholder: |
+        Qualification:
+        Minimum Marks:
+        Age Criteria:
+        Examination Requirement:
+        Domicile:
+        Applicable Categories:
+        Academic Session:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- SEAT MATRIX AND CUTOFF
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: seat_quota
+    attributes:
+      label: "18. Seat Quota / Admission Category"
+      options:
+        - All India Quota
+        - State Quota
+        - Management Quota
+        - NRI Quota
+        - Institutional Quota
+        - Reserved Category
+        - EWS
+        - PwD
+        - Other
+        - Not Applicable
+    validations:
+      required: false
+
+  - type: input
+    id: seat_information
+    attributes:
+      label: "19. Seat Matrix Information"
+      description: "Provide the corrected seat count if relevant."
+      placeholder: "Example: Course, category, quota and seat count"
+    validations:
+      required: false
+
+  - type: textarea
+    id: cutoff_information
+    attributes:
+      label: "20. Cutoff / Merit Information"
+      description: "Specify the examination year, category and cutoff type."
+      placeholder: |
+        Examination:
+        Academic Session:
+        Category:
+        Quota:
+        Rank / Score:
+        Round:
+        Official Source:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- FEES AND FINANCIAL INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: financial_category
+    attributes:
+      label: "21. Financial Information Category"
+      options:
+        - Tuition Fees
+        - Admission Fees
+        - Hostel Fees
+        - Examination Fees
+        - Security Deposit
+        - Counselling Registration Fees
+        - Other Charges
+        - Scholarship / Financial Aid
+        - Not Applicable
+    validations:
+      required: false
+
+  - type: textarea
+    id: financial_details
+    attributes:
+      label: "22. Fee / Financial Details"
+      description: "Include applicable session, currency and fee frequency."
+      placeholder: |
+        Existing Amount:
+        Corrected Amount:
+        Currency:
+        Annual / Semester / One-Time:
+        Applicable Category:
+        Academic Session:
+        Official Source:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- OFFICIAL SOURCE AND EVIDENCE
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: official_source
+    attributes:
+      label: "23. Official Source / Evidence"
+      description: >
+        Provide the exact official source supporting the correction.
+        Prefer government notifications, counselling authority
+        portals, university prospectuses and official college websites.
+      placeholder: |
+        Official URL:
+        Issuing Authority:
+        Notification / Document Title:
+        Publication Date:
+        Page Number:
+        Relevant Section:
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: source_publication_date
+    attributes:
+      label: "24. Source Publication Date"
+      description: "Use YYYY-MM-DD where available."
+      placeholder: "2026-12-01"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: source_authority
+    attributes:
+      label: "25. Source Authority Type"
+      options:
+        - Government of India
+        - National Medical Commission
+        - MCC / DGHS
+        - NTA
+        - State Counselling Authority
+        - State Government
+        - University
+        - Official Medical College
+        - Official Examination Authority
+        - Other Official Authority
+        - Secondary Source Only
+    validations:
+      required: true
+
+  - type: dropdown
+    id: source_verification
+    attributes:
+      label: "26. Source Verification Status"
+      options:
+        - Verified Against Official Publication
+        - Official Website Reference Available
+        - Official Notification Available
+        - Awaiting Official Confirmation
+        - Secondary Source Only
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- DATA VALIDITY
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: validity_period
+    attributes:
+      label: "27. Information Validity"
+      description: "Specify the period for which the correction applies."
+      options:
+        - Current Academic Session Only
+        - Multiple Academic Sessions
+        - Permanent Institutional Information
+        - Effective From a Specific Date
+        - Historical Information
+        - Not Yet Determined
+    validations:
+      required: true
+
+  - type: input
+    id: effective_date
+    attributes:
+      label: "28. Effective Date"
+      description: "If applicable, use YYYY-MM-DD."
+      placeholder: "2026-12-11"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- MEDORBITS DATA LOCATION
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: repository_file
+    attributes:
+      label: "29. Relevant MedOrbits Data File"
+      description: "Provide the file path if known."
+      placeholder: "Example: data/colleges.json"
+    validations:
+      required: false
+
+  - type: input
+    id: record_identifier
+    attributes:
+      label: "30. Record Identifier"
+      description: "Provide a non-personal database or record identifier."
+      placeholder: "Example: COL-WB-001"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- ADDITIONAL CONTEXT
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "31. Additional Information"
+      description: "Provide any other relevant context."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 13 -- VERIFICATION CHECKLIST
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: verification_checklist
+    attributes:
+      label: "32. Submission Verification"
+      description: "Confirm the following before submitting."
+      options:
+        - label: I have checked the existing MedOrbits information.
+          required: true
+
+        - label: I have specified the relevant academic session.
+          required: true
+
+        - label: I have provided a supporting source or official reference.
+          required: true
+
+        - label: I have distinguished official information from estimates.
+          required: true
+
+        - label: I have not included student personal information.
+          required: true
+
+        - label: I understand that corrections require independent verification.
+          required: true
+
+        - label: I have not presented unverified information as officially confirmed.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 14 -- CLOSING INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## MedOrbits Data Quality Commitment
+
+        Every admission correction is subject to:
+
+        1. Source authenticity verification.
+        2. Academic-session validation.
+        3. Institution and course identification.
+        4. Quota and category validation where applicable.
+        5. Independent review before publication.
+        6. Audit history and correction traceability.
+
+        **Submission does not guarantee immediate publication.**
+
+        MedOrbits reserves the right to request clarification
+        or reject corrections that cannot be independently verified.
+
+        Thank you for helping maintain reliable admission information.
+
+# =============================================================================
+# END OF MEDORBITS ADMISSION DATA CORRECTION FORM
+# =============================================================================

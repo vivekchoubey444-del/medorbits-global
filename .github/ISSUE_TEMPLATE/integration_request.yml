@@ -1,0 +1,750 @@
+# =============================================================================
+# MEDORBITS -- INTEGRATION REQUEST ISSUE FORM
+# =============================================================================
+# File: /.github/ISSUE_TEMPLATE/integration_request.yml
+# Platform: GitHub Issue Forms
+# Project: MedOrbits
+#
+# PURPOSE
+#   Standardize proposals for integrating external platforms,
+#   APIs, services, infrastructure and technology providers.
+#
+# INTEGRATION COVERAGE
+#   - Government and educational APIs
+#   - Medical admission and counselling services
+#   - College and university databases
+#   - AI / ML providers
+#   - Payment gateways
+#   - Authentication providers
+#   - Email and SMS services
+#   - WhatsApp and communication platforms
+#   - Cloud storage and infrastructure
+#   - Analytics and monitoring
+#   - Maps and geolocation services
+#   - CRM and business automation
+#   - Recruitment and job platforms
+#   - Document processing services
+#
+# GOVERNANCE
+#   - Integration feasibility assessment
+#   - API compatibility verification
+#   - Authentication and authorization review
+#   - Data privacy assessment
+#   - Reliability and performance assessment
+#   - Cost and licensing evaluation
+#   - Documentation and testing requirements
+#
+# SECURITY
+#   Never submit API keys, passwords, tokens, credentials,
+#   private endpoints or confidential integration data.
+#
+# =============================================================================
+
+name: "🔌 Integration Request"
+
+description: >
+  Propose a new third-party API, external service,
+  platform integration or technology connection for MedOrbits.
+
+title: "[INTEGRATION]: "
+
+labels:
+  - integration
+  - needs-triage
+
+assignees: []
+
+body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        # MedOrbits -- Integration Proposal
+
+        Thank you for proposing an integration for MedOrbits.
+
+        Use this form to request connections with external services,
+        APIs, platforms, infrastructure providers or technology systems.
+
+        Before submitting:
+
+        - Search existing integration requests.
+        - Explain the business or technical requirement.
+        - Provide official provider documentation.
+        - Identify required data exchanges.
+        - Consider security, privacy and licensing.
+        - Never include credentials or API secrets.
+
+        Every integration is subject to technical feasibility,
+        security, compliance and cost review.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- INTEGRATION CLASSIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: integration_category
+    attributes:
+      label: "1. Integration Category"
+      description: "Select the primary integration type."
+      options:
+        - Government API
+        - Educational Institution API
+        - College / University Database
+        - Medical Admission / Counselling API
+        - NEET / Examination Data
+        - AI / Machine Learning Service
+        - Payment Gateway
+        - Banking / Financial Service
+        - Authentication / Identity Provider
+        - Email Service
+        - SMS Gateway
+        - WhatsApp / Communication Platform
+        - Cloud Storage
+        - Cloud Infrastructure
+        - Maps / Geolocation
+        - Analytics / Reporting
+        - CRM / Business Automation
+        - Recruitment / Job Platform
+        - Document Processing / OCR
+        - Search / Recommendation Engine
+        - Monitoring / Logging
+        - Security / Fraud Detection
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: integration_type
+    attributes:
+      label: "2. Integration Type"
+      options:
+        - REST API
+        - GraphQL API
+        - Webhook
+        - SDK / Software Library
+        - OAuth / SSO
+        - Database Connection
+        - File Import / Export
+        - Event-Driven Integration
+        - Embedded Service
+        - Cloud Service Connection
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: integration_scope
+    attributes:
+      label: "3. Integration Scope"
+      options:
+        - Frontend
+        - Backend
+        - Full-Stack
+        - Database
+        - Infrastructure
+        - Internal Administration
+        - Multiple Platform Modules
+        - Not Yet Determined
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- PROVIDER INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: provider_name
+    attributes:
+      label: "4. Service Provider / Platform Name"
+      description: "Enter the official provider or product name."
+      placeholder: "Example: Google Maps Platform"
+    validations:
+      required: true
+
+  - type: input
+    id: provider_website
+    attributes:
+      label: "5. Official Provider Website"
+      placeholder: "https://example.com"
+    validations:
+      required: true
+
+  - type: input
+    id: api_documentation
+    attributes:
+      label: "6. Official API / Developer Documentation"
+      placeholder: "https://developer.example.com/docs"
+    validations:
+      required: false
+
+  - type: input
+    id: provider_contact
+    attributes:
+      label: "7. Provider Contact / Support Reference"
+      description: "Provide a public support page or official contact URL."
+      placeholder: "https://example.com/support"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: provider_type
+    attributes:
+      label: "8. Provider Type"
+      options:
+        - Government Organization
+        - Educational Institution
+        - Public Sector Organization
+        - Commercial Technology Provider
+        - Open-Source Project
+        - Non-Profit Organization
+        - Internal MedOrbits Service
+        - Other
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- BUSINESS REQUIREMENTS
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: integration_name
+    attributes:
+      label: "9. Proposed Integration Name"
+      placeholder: "Example: Automated Admission Notification Integration"
+    validations:
+      required: true
+
+  - type: textarea
+    id: business_problem
+    attributes:
+      label: "10. Business / Technical Problem"
+      description: "Explain the problem this integration will solve."
+      placeholder: |
+        Current limitation:
+        Affected workflow:
+        Why is an external integration necessary?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: "11. Proposed Integration Solution"
+      description: "Explain how the external service should work with MedOrbits."
+      placeholder: |
+        Describe:
+        - Integration purpose
+        - Main functionality
+        - Expected user experience
+        - System responsibilities
+    validations:
+      required: true
+
+  - type: dropdown
+    id: business_value
+    attributes:
+      label: "12. Expected Business Value"
+      options:
+        - Critical Operational Requirement
+        - Improved Student Experience
+        - Improved Admission Accuracy
+        - Workflow Automation
+        - Revenue Opportunity
+        - Improved Data Synchronization
+        - Improved Security
+        - Better Analytics
+        - Performance Improvement
+        - Long-Term Strategic Enhancement
+        - Other
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- MEDORBITS MODULES
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: affected_module
+    attributes:
+      label: "13. Affected MedOrbits Module"
+      multiple: true
+      options:
+        - Website / Frontend
+        - Backend / API
+        - Authentication
+        - Student Dashboard
+        - Admin Dashboard
+        - College Database
+        - University Database
+        - MBBS Admissions
+        - BDS Admissions
+        - AYUSH Admissions
+        - Paramedical Admissions
+        - NEET / Counselling
+        - Course Management
+        - Fee Management
+        - Scholarship Management
+        - Document Management
+        - Application Management
+        - Payment Management
+        - AI Services
+        - Search and Recommendations
+        - Notifications
+        - Career / Recruitment
+        - Analytics
+        - Database
+        - Infrastructure
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target_users
+    attributes:
+      label: "14. Primary Beneficiaries"
+      multiple: true
+      options:
+        - Students
+        - Parents / Guardians
+        - Admission Applicants
+        - Educational Consultants
+        - Counsellors
+        - College Administrators
+        - Recruitment Partners
+        - MedOrbits Administrators
+        - Developers
+        - All Platform Users
+        - Other
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- API AND DATA REQUIREMENTS
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: data_direction
+    attributes:
+      label: "15. Data Exchange Direction"
+      options:
+        - External Service to MedOrbits
+        - MedOrbits to External Service
+        - Bidirectional Synchronization
+        - Event / Webhook Based
+        - No Data Exchange
+        - Not Yet Determined
+    validations:
+      required: true
+
+  - type: textarea
+    id: data_requirements
+    attributes:
+      label: "16. Data Requirements"
+      description: "Describe the type of information exchanged."
+      placeholder: |
+        Data received:
+        Data transmitted:
+        Data format:
+        Update frequency:
+        Data ownership:
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: data_format
+    attributes:
+      label: "17. Expected Data Format"
+      multiple: true
+      options:
+        - JSON
+        - XML
+        - CSV
+        - PDF
+        - Multipart / Form Data
+        - Binary Files
+        - Database Records
+        - Webhook Events
+        - Other
+    validations:
+      required: false
+
+  - type: input
+    id: expected_endpoints
+    attributes:
+      label: "18. Relevant API Endpoints"
+      description: "Provide public documentation paths only."
+      placeholder: "Example: /api/v1/institutions"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: synchronization_frequency
+    attributes:
+      label: "19. Synchronization Frequency"
+      options:
+        - Real-Time
+        - Event-Driven
+        - Every Few Minutes
+        - Hourly
+        - Daily
+        - Weekly
+        - Manual
+        - On-Demand
+        - Not Applicable
+        - Not Yet Determined
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- AUTHENTICATION AND SECURITY
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: authentication_method
+    attributes:
+      label: "20. Expected Authentication Method"
+      options:
+        - OAuth 2.0
+        - OpenID Connect
+        - API Key
+        - JWT
+        - Mutual TLS
+        - Basic Authentication
+        - Signed Webhooks
+        - No Authentication
+        - Other
+        - Not Yet Determined
+    validations:
+      required: false
+
+  - type: textarea
+    id: security_requirements
+    attributes:
+      label: "21. Security Requirements"
+      description: "Describe required security controls without including secrets."
+      placeholder: |
+        Consider:
+        - Secure credential storage
+        - Token rotation
+        - Encryption in transit
+        - Access restrictions
+        - Webhook signature verification
+        - Rate limiting
+        - Audit logging
+        - Data minimization
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: sensitive_data
+    attributes:
+      label: "22. Data Privacy Considerations"
+      description: "Select all relevant data categories."
+      options:
+        - label: Student / Applicant Information
+        - label: Personal Information
+        - label: Educational Records
+        - label: Financial Information
+        - label: Authentication Information
+        - label: Document / File Data
+        - label: Public Institutional Data
+        - label: No Sensitive Data Expected
+        - label: Not Yet Determined
+
+  - type: textarea
+    id: compliance_requirements
+    attributes:
+      label: "23. Privacy / Compliance Requirements"
+      description: "Describe applicable legal, contractual and policy requirements."
+      placeholder: |
+        Data protection:
+        Retention:
+        Consent:
+        Data residency:
+        Provider agreements:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- PERFORMANCE AND RELIABILITY
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: reliability_requirements
+    attributes:
+      label: "24. Reliability Expectations"
+      options:
+        - High Availability Required
+        - Standard Availability
+        - Best-Effort Integration
+        - Offline Fallback Required
+        - Not Yet Determined
+    validations:
+      required: false
+
+  - type: textarea
+    id: performance_requirements
+    attributes:
+      label: "25. Performance Requirements"
+      description: "Mention expected latency, volume or throughput if known."
+      placeholder: |
+        Expected response time:
+        Estimated request volume:
+        Concurrent requests:
+        Rate limits:
+        Retry requirements:
+    validations:
+      required: false
+
+  - type: textarea
+    id: failure_handling
+    attributes:
+      label: "26. Failure Handling and Fallback"
+      description: "Explain expected behaviour when the provider is unavailable."
+      placeholder: |
+        Timeout handling:
+        Retry strategy:
+        Circuit breaker:
+        Fallback behaviour:
+        User notification:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- COST AND LICENSING
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: pricing_model
+    attributes:
+      label: "27. Provider Pricing Model"
+      options:
+        - Free
+        - Open Source
+        - Freemium
+        - Pay As You Go
+        - Monthly Subscription
+        - Annual Subscription
+        - Enterprise Licensing
+        - Government / Institutional Access
+        - Unknown
+    validations:
+      required: false
+
+  - type: textarea
+    id: cost_estimate
+    attributes:
+      label: "28. Estimated Integration Cost"
+      description: "Provide known subscription, usage or implementation costs."
+      placeholder: |
+        Subscription:
+        Usage charges:
+        Currency:
+        Free-tier limits:
+        Implementation cost:
+    validations:
+      required: false
+
+  - type: textarea
+    id: licensing
+    attributes:
+      label: "29. Licensing and Usage Restrictions"
+      description: "Mention licensing, attribution and redistribution restrictions."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- TECHNICAL IMPLEMENTATION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: technical_requirements
+    attributes:
+      label: "30. Technical Implementation Requirements"
+      description: "Mention potential implementation details."
+      placeholder: |
+        Framework:
+        Runtime:
+        Backend module:
+        Database changes:
+        Required dependencies:
+        Deployment requirements:
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: architecture_suggestions
+    attributes:
+      label: "31. Architecture / Integration Design"
+      description: "Describe the suggested integration architecture."
+      placeholder: |
+        MedOrbits Component
+                |
+                v
+        Integration Service
+                |
+                v
+        External Provider
+
+        Include any relevant data flows or design considerations.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: testing_requirements
+    attributes:
+      label: "32. Testing Requirements"
+      description: "Describe how the integration should be tested."
+      placeholder: |
+        Unit tests:
+        Integration tests:
+        API contract tests:
+        Security tests:
+        Failure scenarios:
+        Sandbox requirements:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- PRIORITY AND IMPLEMENTATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "33. Suggested Priority"
+      options:
+        - P0 -- Critical
+        - P1 -- High
+        - P2 -- Normal
+        - P3 -- Low
+        - P4 -- Future Consideration
+    validations:
+      required: true
+
+  - type: dropdown
+    id: implementation_timeline
+    attributes:
+      label: "34. Suggested Implementation Timeline"
+      options:
+        - Immediate
+        - Within 2 Weeks
+        - Within 1 Month
+        - Within 3 Months
+        - Future Release
+        - No Specific Timeline
+    validations:
+      required: false
+
+  - type: dropdown
+    id: contribution_interest
+    attributes:
+      label: "35. Contribution Availability"
+      options:
+        - I can implement the integration.
+        - I can help with API development.
+        - I can help with testing.
+        - I can provide provider documentation.
+        - I can help with security review.
+        - I can provide feedback only.
+        - I am not available to contribute.
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- REFERENCES AND ADDITIONAL INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: related_references
+    attributes:
+      label: "36. Related References"
+      description: "Provide public technical references and related issues."
+      placeholder: |
+        Official documentation:
+        API reference:
+        Related GitHub issue:
+        Related pull request:
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "37. Additional Information"
+      description: "Provide any other relevant technical or business context."
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 13 -- SUBMISSION VERIFICATION
+  # ---------------------------------------------------------------------------
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: "38. Integration Request Checklist"
+      description: "Confirm the following before submitting."
+      options:
+        - label: I have searched existing integration requests.
+          required: true
+
+        - label: I have provided the official provider name and website.
+          required: true
+
+        - label: I have explained the business or technical requirement.
+          required: true
+
+        - label: I have considered security and privacy implications.
+          required: true
+
+        - label: I have not included API keys, passwords or access tokens.
+          required: true
+
+        - label: I have considered licensing and provider restrictions.
+          required: true
+
+        - label: I understand that integrations require technical review and approval.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 14 -- CLOSING INFORMATION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## MedOrbits Integration Governance
+
+        Every proposed integration is subject to:
+
+        1. Provider authenticity verification.
+        2. Official API documentation review.
+        3. Technical feasibility assessment.
+        4. Authentication and authorization review.
+        5. Privacy and data protection assessment.
+        6. Licensing and cost evaluation.
+        7. Performance and reliability testing.
+        8. Integration and regression testing.
+        9. Deployment and operational approval.
+
+        Submission does not guarantee implementation.
+
+        MedOrbits may reject integrations that introduce
+        unacceptable security, privacy, licensing or operational risks.
+
+        Thank you for helping expand the MedOrbits ecosystem.
+
+# =============================================================================
+# END OF MEDORBITS INTEGRATION REQUEST FORM
+# =============================================================================
