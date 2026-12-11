@@ -1,158 +1,273 @@
-MedOrbits — Support and Assistance Policy
+<!—
+===============================================================================
+MEDORBITS | SUPPORT, ASSISTANCE & SERVICE OPERATIONS POLICY
+===============================================================================
 
-Project: MedOrbits
-Website: https://medorbits.in
-Repository: https://github.com/vivekchoubey444-del/MedOrbits
-Policy Version: 2.0.0
-Document Status: Maintainer configuration required
-Effective Date: 8 December 2026
-Last Updated: 8 December 2026
-Policy Owner: MedOrbits Maintainers
+File:             /SUPPORT.md
+Project:          MedOrbits
+Website:          https://medorbits.in
+Repository:       https://github.com/vivekchoubey444-del/MedOrbits
 
-⸻
+Policy ID:        MEDORBITS-POL-SUPPORT-001
+Policy Version:   3.0.0
+Document Status:  Maintainer configuration required
+Policy Owner:     MedOrbits Maintainers
+Effective Date:   08 December 2026
+Last Updated:     11 December 2026
+Review Cycle:     At least annually and after material operational changes
+Classification:   Public
 
-1. Purpose and Commitment
+IMPORTANT:
+This document describes the intended support framework. It does not
+certify that every listed support facility, communication channel,
+monitoring process, or service is currently operational.
 
-Welcome to MedOrbits.
+Before publication, maintainers must verify every linked resource,
+enable required repository features, assign operational ownership,
+and confirm that response targets are achievable.
 
-MedOrbits is committed to providing accessible, professional, and reliable assistance to users, students, applicants, contributors, developers, and visitors using the platform.
+===============================================================================
+—>
 
-This policy explains how to:
+# MedOrbits — Support, Assistance and Service Operations Policy
 
-* Obtain website and account assistance.
-* Report technical problems and software defects.
-* Request features and improvements.
-* Seek educational and admission-related guidance.
-* Obtain contributor and development assistance.
-* Report security concerns.
-* Submit feedback and complaints.
-* Communicate with MedOrbits maintainers through appropriate channels.
+**Project:** MedOrbits  
+**Website:** https://medorbits.in  
+**Repository:** https://github.com/vivekchoubey444-del/MedOrbits  
+**Policy ID:** `MEDORBITS-POL-SUPPORT-001`  
+**Policy Version:** `3.0.0`  
+**Document Status:** Maintainer configuration required  
+**Effective Date:** 8 December 2026  
+**Last Updated:** 11 December 2026  
+**Policy Owner:** MedOrbits Maintainers  
+**Review Cycle:** At least annually
 
-Our objective is to handle enquiries responsibly, protect user information, and provide accurate information within the scope of our services and available resources.
+—
 
-⸻
+## 1. Purpose
 
-2. About MedOrbits
+MedOrbits is committed to providing accessible, responsible, transparent, and reliable assistance to users, students, applicants, contributors, developers, and visitors.
 
-MedOrbits is an education, admissions, and career guidance platform.
+This policy establishes a consistent framework for:
 
-The platform aims to provide information, resources, and assistance relating to:
+- Website and application assistance.
+- Account and registration support.
+- Technical defect reporting.
+- Feature requests and improvement proposals.
+- Educational and admission-related enquiries.
+- Career and employment-related information.
+- Contributor and developer assistance.
+- Security vulnerability reporting.
+- Privacy-related requests.
+- Complaints, feedback, and escalation.
+- Support-request handling and operational accountability.
 
-* Educational institutions and universities.
-* MBBS, BDS, BAMS, and other academic courses.
-* Admission processes and eligibility information.
-* NEET UG and other entrance examinations.
-* Counselling procedures and admission documentation.
-* Scholarships and educational opportunities.
-* Career guidance and employment resources.
-* Recruitment and professional development.
-* Digital education and information services.
+The objectives are to:
 
-Official website:
-https://medorbits.in
+1. Direct requests to the appropriate communication channel.
+2. Protect personal information and confidential records.
+3. Distinguish verified information from estimates and assumptions.
+4. Establish reasonable support acknowledgment targets.
+5. Provide consistent triage and escalation procedures.
+6. Communicate limitations and unresolved issues transparently.
+7. Improve the reliability and accessibility of MedOrbits services.
 
-Official repository:
-https://github.com/vivekchoubey444-del/MedOrbits
+This policy describes support objectives and operational expectations. It does not create a guaranteed service-level agreement unless a separate written agreement expressly provides otherwise.
 
-⸻
+## 2. Scope and Applicability
 
-3. Support Principles
+This policy applies to support requests relating to MedOrbits-controlled websites, applications, software repositories, documentation, and services.
 
-MedOrbits aims to handle support requests according to the following principles.
+It is intended for:
 
-3.1 Accuracy
+- Website visitors.
+- Registered users, where registration is available.
+- Students and prospective applicants.
+- Parents and guardians contacting the platform.
+- Contributors and maintainers.
+- Developers and integration partners.
+- Individuals submitting feedback or complaints.
 
-Information should be clear, relevant, and supported by reliable sources wherever possible.
+### 2.1 Supported subject areas
 
-3.2 Privacy
+MedOrbits may provide information and assistance relating to:
 
-Personal information, educational records, credentials, and confidential documents must be handled responsibly.
+| Area | Examples |
+|—|—|
+| Education | Courses, institutions, universities |
+| Medical admissions | MBBS, BDS, BAMS and related pathways |
+| Entrance examinations | NEET UG and other relevant examinations |
+| Counselling | Eligibility, procedures and documentation |
+| Scholarships | Published opportunities and eligibility information |
+| Student services | Educational resources and application assistance |
+| Careers | Career planning and professional development |
+| Recruitment | Employment information and recruitment resources |
+| Technology | Website, APIs, accounts and application functionality |
+| Contributions | Repository setup, documentation and development |
 
-3.3 Transparency
+Actual support availability depends on the services MedOrbits has implemented and is actively maintaining.
 
-Support responses should distinguish verified information from estimates, assumptions, and matters requiring confirmation.
+### 2.2 Out-of-scope matters
 
-3.4 Fairness
+Unless separately agreed or expressly offered, MedOrbits support does not constitute:
 
-Requests should be handled respectfully without discrimination, harassment, or inappropriate preferential treatment.
+- Official government or institutional decision-making.
+- Legal representation or legal advice.
+- Medical diagnosis or treatment.
+- Guaranteed admission or seat allocation.
+- Guaranteed employment or recruitment.
+- Guaranteed scholarship approval.
+- Financial, banking, or investment services.
+- A substitute for official examination or counselling authorities.
 
-3.5 Security
+## 3. About MedOrbits
 
-Sensitive technical and security-related matters must be directed to appropriate private reporting channels.
+MedOrbits is an education, admissions, and career guidance platform intended to make relevant information and resources more accessible.
 
-3.6 Accountability
+Official resources:
 
-Support requests should be handled within available operational capacity, with reasonable communication about delays or limitations.
+- Website: https://medorbits.in
+- Repository: https://github.com/vivekchoubey444-del/MedOrbits
+- Public issue tracker: https://github.com/vivekchoubey444-del/MedOrbits/issues
 
-⸻
+The availability and functionality of individual services may change as the platform develops.
 
-4. Select the Appropriate Support Channel
+## 4. Support Principles
 
-Use the channel that corresponds to the nature of your request.
+All support activities should follow these principles.
 
-Support category	Recommended channel
-Website problems	GitHub Issues or official website contact channel
-Technical bugs	GitHub Issues
-Feature requests	GitHub Issues
-Development questions	GitHub Discussions, if enabled
-Contribution assistance	CONTRIBUTING.md
-Conduct-related concerns	CODE_OF_CONDUCT.md
-Security vulnerabilities	SECURITY.md
-Admission guidance	Official MedOrbits website contact channel
-General enquiries	Official website contact channel
-Privacy-related concerns	Officially published private contact channel
+### 4.1 Accuracy
 
-Important channel restrictions
+Responses should be based on reliable information, appropriate documentation, and relevant official sources wherever possible.
 
-* Do not publish passwords, OTPs, access tokens, payment information, or private documents in public channels.
-* Do not submit security vulnerabilities through public GitHub issues.
-* Do not assume that a general admissions enquiry channel is suitable for confidential technical or privacy matters.
-* GitHub Discussions must be enabled in repository settings before being treated as an active support channel.
-* Use only contact details published through official MedOrbits properties.
+### 4.2 Privacy and confidentiality
 
-⸻
+Support personnel should collect and process only information reasonably necessary to investigate a request.
 
-5. Website and Technical Support
+### 4.3 Transparency
+
+Responses should distinguish:
+
+- Verified facts.
+- Published official information.
+- Estimates and projections.
+- Unconfirmed reports.
+- Technical assumptions.
+- Matters requiring further investigation.
+
+### 4.4 Fairness
+
+Requests should be handled respectfully and without inappropriate discrimination or preferential treatment.
+
+### 4.5 Security
+
+Security vulnerabilities, suspected account compromises, and confidential incidents must use appropriate private reporting procedures.
+
+### 4.6 Accountability
+
+Each support process should have an identifiable responsible maintainer or operational owner.
+
+### 4.7 Accessibility
+
+Support documentation and communication should be understandable, navigable, and reasonably accessible to users with different needs.
+
+### 4.8 Proportionality
+
+The urgency of a request should be assessed according to its actual impact, affected users, security implications, and available evidence.
+
+## 5. Official Support Channels
+
+Select the channel according to the nature of the request.
+
+| Request category | Intended channel |
+|—|—|
+| Website problems | Official website contact channel or GitHub Issues |
+| Technical defects | GitHub Issues |
+| Feature requests | GitHub Issues |
+| Development questions | GitHub Discussions, if enabled |
+| Contribution assistance | `CONTRIBUTING.md` |
+| Conduct-related complaints | `CODE_OF_CONDUCT.md` |
+| Security vulnerabilities | `SECURITY.md` and private reporting, if enabled |
+| Admission enquiries | Official website contact channel |
+| General enquiries | Official website contact channel |
+| Privacy-related requests | Officially published private contact channel |
+
+### 5.1 Repository resources
+
+- [MedOrbits repository](https://github.com/vivekchoubey444-del/MedOrbits)
+- [GitHub Issues](https://github.com/vivekchoubey444-del/MedOrbits/issues)
+- [GitHub Discussions](https://github.com/vivekchoubey444-del/MedOrbits/discussions)
+- [Repository security information](https://github.com/vivekchoubey444-del/MedOrbits/security)
+
+**Availability condition:** A link to a GitHub feature does not establish that the feature is enabled, monitored, or actively supported. Maintainers must verify repository settings before advertising it as an operational channel.
+
+### 5.2 Channel restrictions
+
+Never publish the following in public repository channels:
+
+- Passwords or one-time passwords.
+- Authentication tokens or recovery codes.
+- API keys and private credentials.
+- Payment card or bank information.
+- Government identification numbers.
+- Private admission or academic documents.
+- Confidential application records.
+- Medical records or sensitive personal information.
+- Other individuals’ private information.
+
+Security vulnerabilities must not be disclosed through ordinary public issues.
+
+Do not use an admissions enquiry channel for confidential security or privacy incidents.
+
+Only use contact information published through verified official MedOrbits properties.
+
+## 6. Website and Technical Support
 
 Technical support covers problems involving the website, application functionality, APIs, and repository-related software.
 
 Examples include:
 
-* Pages that fail to load.
-* Broken navigation or links.
-* Search functionality problems.
-* Registration or login errors.
-* Application submission failures.
-* Incorrect display or responsive layout.
-* API errors.
-* Unexpected application behavior.
-* Performance and compatibility problems.
+- Pages failing to load.
+- Broken navigation and links.
+- Search or filtering failures.
+- Registration and authentication errors.
+- Application submission failures.
+- Incorrect page rendering.
+- Responsive layout problems.
+- API errors.
+- Unexpected application behavior.
+- Performance and browser compatibility problems.
+- Accessibility defects.
+- Errors involving supported integrations.
 
-5.1 Information to provide
+### 6.1 Required report information
 
-A technical support request should include:
+Where applicable, include:
 
-1. A clear description of the problem.
-2. The affected page, feature, or endpoint.
-3. Browser and operating system information.
-4. Device type, where relevant.
-5. Steps required to reproduce the issue.
-6. Expected behavior.
-7. Actual behavior.
-8. Relevant error messages.
-9. Approximate time of occurrence, including timezone where useful.
-10. Screenshots or sanitized logs, if appropriate.
+1. A concise issue title.
+2. A description of the problem.
+3. The affected page, feature, or API endpoint.
+4. Browser and browser version.
+5. Operating system.
+6. Device type.
+7. Steps to reproduce the problem.
+8. Expected behavior.
+9. Actual behavior.
+10. Relevant error messages.
+11. Approximate occurrence time and timezone.
+12. Sanitized screenshots, logs, or other evidence.
 
-5.2 Example technical report
+Do not include credentials, private URLs containing tokens, session cookies, or personal records.
 
-Title: Admission search page remains in loading state
+### 6.2 Example technical report
 
-Affected feature: Admission search
+**Title:** Admission search page remains in loading state
 
-Description:
-The admission search page does not display results after submitting a search request.
+**Affected feature:** Admission search
 
-Steps to reproduce:
+**Description:** The search page does not display results after submitting a search request.
+
+**Steps to reproduce:**
 
 1. Open the MedOrbits website.
 2. Navigate to the admission search page.
@@ -160,531 +275,874 @@ Steps to reproduce:
 4. Submit the search request.
 5. Observe the loading indicator.
 
-Expected behavior:
-Relevant admission results should appear.
+**Expected behavior:** Relevant admission results should appear.
 
-Actual behavior:
-The page remains in a loading state.
+**Actual behavior:** The page remains in a loading state.
 
-Environment:
+**Environment:**
 
-* Browser: Chrome
-* Device: Desktop
-* Operating system: Windows
+- Browser: Chrome
+- Device: Desktop
+- Operating system: Windows
 
-Evidence:
-Attach a screenshot with personal information removed.
+**Evidence:** Attach a screenshot after removing personal information.
 
-5.3 Technical troubleshooting
+### 6.3 Basic troubleshooting
 
-Before submitting a report, users may try:
+Users may try:
 
-* Refreshing the page.
-* Checking their internet connection.
-* Updating their browser.
-* Clearing relevant browser cache.
-* Trying another supported browser.
-* Retrying after a short interval.
+- Refreshing the page.
+- Checking their internet connection.
+- Updating their browser.
+- Clearing relevant browser cache.
+- Trying another supported browser.
+- Retrying after a reasonable interval.
 
-Do not delete account information or application records as a troubleshooting step unless specifically instructed through an authorized process.
+Do not delete application records, account information, or submitted documents as a troubleshooting measure unless an authorized procedure specifically requires it.
 
-⸻
+### 6.4 Technical investigation
 
-6. Website Account and Registration Assistance
+Maintainers may:
 
-Account support may involve:
+- Request additional reproduction details.
+- Attempt to reproduce the defect.
+- Review relevant sanitized logs.
+- Check supported browser behavior.
+- Investigate related application components.
+- Identify a workaround.
+- Refer the defect to the responsible developer.
+- Close the request when it is resolved, duplicated, invalid, or outside project scope.
 
-* Registration difficulties.
-* Login failures.
-* Password-reset problems.
-* Account verification.
-* Profile information errors.
-* Session or access problems.
-* Account closure requests, where supported.
+A reported defect is not considered resolved merely because it has been acknowledged.
 
-6.1 Account security requirements
+## 7. Account and Registration Assistance
 
-Never share:
+Where account functionality is available, support may cover:
 
-* Passwords.
-* One-time passwords.
-* Authentication tokens.
-* Recovery codes.
-* Private API credentials.
-* Full payment card details.
+- Registration difficulties.
+- Login failures.
+- Password-reset problems.
+- Account verification.
+- Profile correction requests.
+- Session and access problems.
+- Account closure requests, where supported.
 
-MedOrbits representatives should never require your account password to investigate a support request.
+### 7.1 Account security
 
-6.2 Account recovery
+Never disclose:
 
-For account recovery requests, use the officially provided account recovery functionality or an officially published support channel.
+- Passwords.
+- OTPs.
+- Authentication tokens.
+- Recovery codes.
+- Private API credentials.
+- Complete payment card details.
 
-A support team may need to verify account ownership before processing sensitive account changes.
+MedOrbits representatives should never ask users to disclose their account password.
 
-Do not send government identification documents or other sensitive material unless an authorized, secure verification process specifically requires them.
+### 7.2 Account recovery
 
-⸻
+Use the officially implemented account recovery process or an officially published support channel.
 
-7. Admissions and Educational Assistance
+Sensitive account changes may require reasonable verification of account ownership.
 
-MedOrbits provides educational information and admission-related guidance within the scope of its services.
+Government identification documents and other sensitive material must not be requested through public support channels.
 
-Support topics may include:
+If identity verification is necessary, the process should be proportionate, securely implemented, and limited to the information required.
 
-* Course selection and academic pathways.
-* College and university information.
-* Eligibility requirements.
-* NEET UG and other entrance examinations.
-* Counselling procedures.
-* Admission documentation.
-* Fee structure information.
-* Scholarship opportunities.
-* Academic planning.
-* Career pathways.
+### 7.3 Unauthorized access concerns
 
-7.1 Information to include in an enquiry
+If a user suspects account compromise:
 
-For an initial admission enquiry, provide only the information necessary to understand your question.
+1. Stop sharing account information.
+2. Use the official password-reset or account-recovery process, if available.
+3. Secure the associated email account.
+4. Report the suspected compromise through an appropriate private channel.
+5. Do not publish session information, authentication tokens, or private logs.
+
+## 8. Admissions and Educational Assistance
+
+MedOrbits may provide information and assistance concerning:
+
+- Course selection.
+- College and university information.
+- Admission eligibility.
+- NEET UG and other entrance examinations.
+- Counselling procedures.
+- Admission documentation.
+- Published fee information.
+- Scholarships.
+- Academic planning.
+- Educational pathways.
+- Related student services.
+
+### 8.1 Initial admission enquiries
+
+Provide only the information reasonably necessary to understand the enquiry.
 
 Useful details may include:
 
-* Course of interest.
-* Academic session.
-* Entrance examination.
-* General eligibility question.
-* Preferred state or institution.
-* Counselling authority, where relevant.
-* The specific admission rule requiring clarification.
+- Course of interest.
+- Academic session.
+- Entrance examination.
+- General eligibility question.
+- Preferred state or institution.
+- Relevant counselling authority.
+- The specific admission rule requiring clarification.
 
-Avoid sending complete personal records or confidential documents in an initial enquiry.
+Do not attach complete personal records or confidential documents to an initial enquiry.
 
-7.2 Official information verification
+### 8.2 Official information verification
 
-Admission rules, seat availability, eligibility criteria, counselling schedules, fees, quotas, and institutional policies may change.
+Admission requirements may change between academic sessions.
 
-Users should verify important decisions through the relevant official authorities, counselling bodies, universities, medical colleges, examination authorities, and regulatory institutions.
+Users should independently verify material information through the relevant:
 
-Where information is time-sensitive, users should confirm the applicable academic session and publication date.
+- Government departments.
+- Examination authorities.
+- Counselling authorities.
+- Universities.
+- Medical colleges.
+- Regulatory institutions.
+- Official admission notifications and prospectuses.
 
-7.3 Admission limitations and disclaimers
+Where information is time-sensitive, verify the applicable academic session, publication date, issuing authority, and any subsequent amendments.
+
+Where appropriate, MedOrbits responses should identify the official source used and indicate when the information was last checked.
+
+### 8.3 Admission information quality controls
+
+Maintainers and authorized content contributors should aim to:
+
+1. Identify the relevant academic session.
+2. Prefer official notifications and prospectuses.
+3. Distinguish general rules from state-specific requirements.
+4. Avoid presenting estimates as confirmed eligibility decisions.
+5. Identify missing or conflicting source information.
+6. Correct outdated information when identified.
+7. Avoid publishing unverified seat availability or quota claims.
+
+### 8.4 Admission limitations
 
 MedOrbits does not guarantee:
 
-* Admission to any institution.
-* Allocation of a particular seat or quota.
-* A particular examination result or rank.
-* Relaxation of official eligibility criteria.
-* Scholarships or financial assistance.
-* Employment or placement.
-* A particular counselling outcome.
+- Admission to any institution.
+- Allocation of a particular seat or quota.
+- A particular examination result or rank.
+- Relaxation of official eligibility requirements.
+- Scholarship approval.
+- A specific counselling outcome.
+- Acceptance of submitted documents.
 
-Admission decisions remain subject to applicable official rules, merit, eligibility, counselling procedures, institutional decisions, and seat availability.
+Admission remains subject to applicable rules, merit, eligibility, counselling procedures, institutional decisions, and actual seat availability.
 
 Users should not make financial or academic decisions solely on the basis of unverified information or informal communication.
 
-⸻
+## 9. Career and Employment Assistance
 
-8. Career and Employment Assistance
+MedOrbits may provide information or assistance concerning:
 
-MedOrbits may provide information and assistance relating to:
+- Career planning.
+- Academic progression.
+- Professional development.
+- Employment opportunities.
+- Recruitment information.
+- Resume and application preparation.
+- Skills development.
+- Career pathways.
 
-* Career planning.
-* Academic progression.
-* Professional development.
-* Employment opportunities.
-* Recruitment information.
-* Resume and application preparation.
-* Skills development.
-* Career pathways.
-
-Any employment, recruitment, or placement-related assistance is subject to the availability and scope of the relevant service.
+The availability of these services depends on the actual scope and operational status of the relevant MedOrbits offering.
 
 MedOrbits does not guarantee:
 
-* Employment.
-* Selection by an employer.
-* Interview invitations.
-* A particular salary.
-* Professional licensing or registration.
-* Job offers or recruitment outcomes.
+- Employment.
+- Employer selection.
+- Interview invitations.
+- A particular salary.
+- Job offers.
+- Professional licensing or registration.
+- Recruitment outcomes.
 
-Users should verify employment opportunities directly with the relevant employer and exercise caution when asked to make payments or disclose sensitive information.
+Users should verify employment opportunities directly with the relevant employer.
 
-⸻
+Exercise caution when a person or organization requests payment, credentials, identity documents, or confidential information in exchange for an alleged employment opportunity.
 
-9. Bug Reports and Feature Requests
+## 10. Bug Reports and Feature Requests
 
-Repository issues should be used for appropriate technical problems and development proposals.
+GitHub Issues is the intended public repository channel for appropriate technical defects and development proposals.
 
-GitHub Issues:
-https://github.com/vivekchoubey444-del/MedOrbits/issues
+[Open MedOrbits Issues](https://github.com/vivekchoubey444-del/MedOrbits/issues)
 
-9.1 Before creating an issue
+### 10.1 Before submitting an issue
 
 1. Search existing issues.
 2. Check whether the problem has already been reported.
-3. Select an appropriate issue category or template, if available.
-4. Use a concise and descriptive title.
-5. Include relevant reproduction details.
-6. Remove credentials and confidential information.
+3. Select an appropriate issue template, if available.
+4. Write a concise and descriptive title.
+5. Include reproduction details.
+6. Remove confidential information.
+7. Attach only relevant, sanitized evidence.
 
-9.2 Feature request requirements
+### 10.2 Feature request requirements
 
-A useful feature request should explain:
+A useful proposal should describe:
 
-* The problem being addressed.
-* The intended users.
-* The proposed solution.
-* Expected functionality.
-* Potential benefits.
-* Relevant examples or references.
-* Any known limitations.
+- The problem being addressed.
+- The intended users.
+- The proposed solution.
+- Expected functionality.
+- Expected user benefit.
+- Relevant examples or references.
+- Potential security and privacy implications.
+- Known technical limitations.
 
-Submit unrelated requests as separate issues.
+Submit unrelated proposals as separate issues.
 
-9.3 Issue handling
+### 10.3 Issue lifecycle
 
-An issue may be:
+An issue may move through the following stages:
 
-* Acknowledged.
-* Reviewed.
-* Assigned for investigation.
-* Labeled for clarification.
-* Accepted for implementation.
-* Deferred.
-* Closed as resolved, duplicate, invalid, or out of scope.
+| Stage | Meaning |
+|—|—|
+| Submitted | Request has been created |
+| Triage | Initial classification is pending |
+| Needs information | Additional details are required |
+| Accepted | Maintainers agree to investigate or consider it |
+| In progress | Work has started |
+| Blocked | A dependency or unresolved issue prevents progress |
+| Resolved | The reported matter has been addressed |
+| Closed | The issue has been closed with an appropriate explanation |
 
-Submitting an issue does not guarantee that the proposed feature will be implemented.
+These stages are descriptive. The actual labels and workflow depend on repository configuration.
 
-⸻
+### 10.4 Feature request limitations
 
-10. Contributor and Developer Assistance
+Submitting an issue does not guarantee:
 
-Developers and community contributors should review the project documentation before requesting assistance.
+- Acceptance.
+- Assignment.
+- A development deadline.
+- Implementation.
+- Inclusion in a particular release.
 
-Recommended documents:
+Prioritization depends on project scope, user impact, technical feasibility, security, available resources, and maintainer decisions.
 
-* README.md
-* CONTRIBUTING.md
-* CODE_OF_CONDUCT.md
-* SECURITY.md
-* GOVERNANCE.md, when available
-* Relevant technical documentation.
+## 11. Contributor and Developer Assistance
+
+Contributors should review the relevant project documentation before requesting development assistance.
+
+Recommended resources:
+
+- `README.md`
+- `CONTRIBUTING.md`
+- `CODE_OF_CONDUCT.md`
+- `SECURITY.md`
+- `GOVERNANCE.md`, if available
+- Relevant architecture and technical documentation.
 
 Repository:
+
 https://github.com/vivekchoubey444-del/MedOrbits
 
-10.1 Contribution assistance
+### 11.1 Supported development topics
 
-Contributor support may cover:
+Contributor assistance may cover:
 
-* Repository setup.
-* Development environment configuration.
-* Project structure.
-* Coding standards.
-* Testing procedures.
-* Pull-request preparation.
-* CI workflow failures.
-* Documentation contributions.
+- Repository setup.
+- Development environment configuration.
+- Project architecture.
+- Coding conventions.
+- Testing procedures.
+- Pull-request preparation.
+- CI workflow failures.
+- Documentation contributions.
+- Supported integration questions.
 
-10.2 Pull-request requirements
+### 11.2 Pull-request expectations
 
 Contributors should:
 
-* Follow CONTRIBUTING.md.
-* Use an appropriate branch.
-* Keep changes focused.
-* Avoid committing credentials.
-* Include relevant tests.
-* Explain significant changes.
-* Address review feedback.
-* Follow repository approval and merge requirements.
+1. Follow `CONTRIBUTING.md`.
+2. Use an appropriate branch.
+3. Keep changes focused.
+4. Avoid committing credentials.
+5. Include relevant tests.
+6. Explain significant changes.
+7. Address review feedback.
+8. Follow repository approval and merge requirements.
+9. Update documentation when behavior changes.
+10. Identify breaking changes and migration implications.
 
-A pull request is subject to maintainer review and does not guarantee acceptance.
+A pull request is subject to review and does not guarantee acceptance or merging.
 
-⸻
+### 11.3 Maintainer review
 
-11. Security Support and Vulnerability Reporting
+Maintainers may request:
 
-Security concerns must be handled separately from general support requests.
+- Code changes.
+- Additional tests.
+- Documentation updates.
+- Security improvements.
+- Compatibility corrections.
+- Scope clarification.
+- Evidence of successful validation.
 
-Read: SECURITY.md
+Review time depends on complexity and available maintainer capacity.
 
-Report suspected security vulnerabilities through GitHub Private Vulnerability Reporting when enabled.
+## 12. Security Support and Vulnerability Reporting
 
-Examples include:
+Security reports must be handled separately from ordinary support requests.
 
-* Unauthorized account access.
-* Authentication bypass.
-* Privilege escalation.
-* Unauthorized document access.
-* Sensitive data exposure.
-* Insecure API endpoints.
-* Exposed credentials.
-* Database access vulnerabilities.
-* Insecure deployment workflows.
+Read the repository’s `SECURITY.md` before reporting a vulnerability.
 
-Security restrictions
+Repository security resources:
 
-* Do not publish vulnerability details in public issues.
-* Do not test production services without authorization.
-* Do not access other users’ accounts or documents.
-* Do not attempt to extract confidential data.
-* Stop testing if sensitive information is exposed.
+https://github.com/vivekchoubey444-del/MedOrbits/security
 
-Follow the reporting and authorization requirements in SECURITY.md.
+Where enabled, use GitHub Private Vulnerability Reporting or another explicitly documented private reporting method.
 
-⸻
+### 12.1 Examples of security concerns
 
-12. Privacy and Personal Information
+- Unauthorized account access.
+- Authentication bypass.
+- Privilege escalation.
+- Unauthorized document access.
+- Sensitive information exposure.
+- Insecure API endpoints.
+- Exposed credentials.
+- Database access vulnerabilities.
+- Insecure deployment workflows.
+- Improper authorization checks.
+- Session management weaknesses.
 
-Users should protect their personal information when requesting assistance.
+### 12.2 Security reporting requirements
 
-Never publish the following in public support channels:
+A responsible report should include, where safe:
 
-* Passwords or OTPs.
-* API keys or access tokens.
-* Bank account information.
-* Payment card details.
-* Government identification numbers.
-* Private admission documents.
-* Academic certificates.
-* Confidential application records.
-* Medical or other sensitive personal records.
-* Other people’s personal information.
+- A concise description.
+- The affected component.
+- Potential impact.
+- Reproduction information.
+- Relevant versions or environments.
+- Sanitized supporting evidence.
+- Any known mitigation or workaround.
 
-12.1 Secure document submission
+Do not include live secrets or other users’ private information.
 
-Only submit documents when they are genuinely necessary and through an officially designated, secure submission process.
+### 12.3 Security restrictions
+
+Reporters must not:
+
+- Publish vulnerability details in public issues.
+- Test production services without authorization.
+- Access another person’s account or documents.
+- Attempt to extract confidential information.
+- Disrupt platform availability.
+- Modify or delete production data.
+- Continue testing after sensitive information is exposed.
+
+Stop testing and report the issue through the appropriate private channel.
+
+### 12.4 Security response
+
+Security reports should follow the triage, communication, remediation, and disclosure procedures established in `SECURITY.md`.
+
+This policy does not establish an alternative vulnerability disclosure deadline or override the security policy.
+
+## 13. Privacy and Personal Information
+
+MedOrbits support activities should follow data minimization and confidentiality principles.
+
+Users should not publish the following in public channels:
+
+- Passwords and OTPs.
+- API keys and access tokens.
+- Bank account information.
+- Payment card details.
+- Government identification numbers.
+- Private admission documents.
+- Academic certificates.
+- Confidential application records.
+- Medical or other sensitive personal records.
+- Other people’s personal information.
+
+### 13.1 Secure document submission
+
+Documents should be submitted only when genuinely necessary and through an officially designated, secure process.
 
 Before submitting a document:
 
-1. Confirm that the request comes from an official MedOrbits channel.
+1. Confirm that the request originates from an official MedOrbits channel.
 2. Confirm why the document is required.
-3. Check that the submission method is appropriate.
-4. Avoid sending unrelated personal information.
-5. Retain a record of the submission where appropriate.
+3. Verify the submission method.
+4. Remove unrelated information where appropriate.
+5. Avoid sending unnecessary copies.
+6. Retain a submission record where appropriate.
 
-Do not send sensitive documents through public GitHub issues, discussions, or pull requests.
+Do not send confidential documents through public GitHub Issues, Discussions, or pull requests.
 
-12.2 Privacy-related requests
+### 13.2 Privacy-related requests
 
 Requests concerning access to, correction of, or deletion of personal information should be directed through an officially published private contact channel.
 
 Processing may require appropriate identity verification and must follow applicable legal and operational requirements.
 
-⸻
+### 13.3 Internal handling expectations
 
-13. Support Response Targets
+Authorized personnel should:
+
+- Restrict access to information on a need-to-know basis.
+- Avoid copying personal information into public issue discussions.
+- Use sanitized logs when investigating defects.
+- Avoid unnecessary downloads or local copies of confidential records.
+- Use approved storage and communication systems.
+- Follow applicable retention and deletion procedures.
+- Escalate suspected data exposure through the appropriate security process.
+
+This policy does not itself establish a complete privacy notice, retention schedule, or legal basis for processing personal information.
+
+## 14. Support Priority and Triage Classification
+
+Support requests should be classified according to their actual impact.
+
+The following framework is an operational guideline, not a guaranteed response commitment.
+
+| Priority | Classification | Illustrative examples |
+|—|—|—|
+| P0 | Critical | Confirmed widespread security incident or major platform outage |
+| P1 | High | Significant service disruption or serious access failure |
+| P2 | Normal | Individual functional defect or substantial usability problem |
+| P3 | Low | General enquiry, minor defect, documentation improvement |
+| P4 | Planned | Feature proposal or non-urgent enhancement |
+
+### 14.1 Priority assessment
+
+Triage may consider:
+
+- Number of affected users.
+- Availability of a workaround.
+- Data confidentiality and integrity.
+- Security implications.
+- Business or operational impact.
+- Reproducibility.
+- Dependencies on third-party systems.
+- Whether the issue affects a critical user journey.
+
+### 14.2 Priority limitations
+
+A priority label does not guarantee immediate action or resolution.
+
+Maintainers may revise classification when new evidence becomes available.
+
+Security incidents must follow `SECURITY.md`, even if they also cause a service disruption.
+
+## 15. Support Acknowledgment Targets
 
 MedOrbits aims to acknowledge support requests within the following target periods.
 
-Request category	Target acknowledgment
-General enquiries	Within 3 business days
-Technical issues	Within 3 business days
-Bug reports	Within 3 business days
-Feature requests	Within 7 business days
-Contributor questions	Within 5 business days
-Admission enquiries	Within 3 business days
-Security reports	As specified in SECURITY.md
+| Request category | Target acknowledgment |
+|—|—|
+| General enquiries | Within 3 business days |
+| Technical issues | Within 3 business days |
+| Bug reports | Within 3 business days |
+| Feature requests | Within 7 business days |
+| Contributor questions | Within 5 business days |
+| Admission enquiries | Within 3 business days |
+| Security reports | According to `SECURITY.md` |
 
-13.1 Response-time conditions
+### 15.1 Business-day definition
 
-These periods are support objectives, not guaranteed service-level agreements.
+Unless a separate service agreement states otherwise:
 
-Actual response times may vary depending on:
+- Business days are Monday through Friday.
+- The reference timezone is India Standard Time (IST).
+- Public holidays and operational closures are excluded.
+- The acknowledgment period begins when a request reaches an officially monitored support channel.
 
-* Request complexity.
-* Availability of relevant maintainers.
-* Operational capacity.
-* Required technical investigation.
-* Third-party service dependencies.
-* Incomplete information.
-* Public holidays and other operational constraints.
+An unmonitored channel or an unconfigured repository feature must not be treated as an active support channel.
 
-An acknowledgment confirms receipt of a request. It does not mean the issue has been resolved or accepted for implementation.
+### 15.2 Response-time limitations
 
-13.2 Delayed requests
+These periods are operational objectives, not guaranteed service-level agreements.
 
-If additional investigation is necessary, MedOrbits may request clarification or provide an update when reasonably possible.
+Actual response times may vary because of:
 
-Users should avoid submitting duplicate requests solely to obtain a faster response.
+- Request complexity.
+- Maintainer availability.
+- Operational capacity.
+- Technical investigation requirements.
+- Third-party service dependencies.
+- Incomplete information.
+- Public holidays.
+- Security or privacy review requirements.
 
-⸻
+Acknowledgment confirms receipt only. It does not mean a request has been accepted, assigned, resolved, or approved for implementation.
 
-14. Escalation and Follow-up
+### 15.3 Delayed requests
 
-If a support request remains unresolved:
+Where additional investigation is required, maintainers may request clarification or provide an update when reasonably possible.
 
-1. Check whether the original request contains sufficient information.
-2. Review any response or request for clarification.
-3. Provide the missing information through the same appropriate channel.
-4. Reference the existing issue or enquiry instead of creating duplicates.
-5. Use an official private channel for matters involving personal information.
+Users should avoid creating duplicate requests solely to obtain faster attention.
 
-Security incidents must follow the separate escalation process in SECURITY.md.
+## 16. Support Request Lifecycle
 
-Repeated messages do not automatically increase request priority.
+The intended support workflow is:
 
-Urgent requests will be assessed according to their actual impact and available operational resources.
+1. **Submission** — The request reaches an appropriate channel.
+2. **Initial review** — The request is checked for relevance and completeness.
+3. **Classification** — The request is categorized and prioritized.
+4. **Assignment** — A responsible maintainer may be identified.
+5. **Investigation** — Relevant information is reviewed.
+6. **Communication** — Clarification, findings, or an update may be provided.
+7. **Resolution or disposition** — The request is addressed, deferred, referred, or closed.
+8. **Closure** — The final status and relevant explanation are recorded where appropriate.
 
-⸻
+Not every request requires every stage.
 
-15. Unacceptable Use of Support Channels
+### 16.1 Incomplete requests
+
+Maintainers may request additional details when the available information is insufficient.
+
+A request may be closed or deferred if essential information is not provided after reasonable attempts to obtain clarification.
+
+### 16.2 Duplicate requests
+
+Where multiple requests describe the same problem, maintainers may consolidate them under an existing issue or enquiry.
+
+Users should reference the original request rather than repeatedly submitting the same report.
+
+## 17. Escalation and Follow-up
+
+If a request remains unresolved:
+
+1. Review the original submission.
+2. Check whether maintainers requested clarification.
+3. Provide missing information through the original channel.
+4. Reference the existing issue or enquiry.
+5. Use an official private channel for confidential matters.
+6. Follow the separate security escalation process for vulnerabilities or incidents.
+
+### 17.1 Escalation criteria
+
+A request may warrant further review when:
+
+- A critical service is unavailable.
+- A significant security concern is identified.
+- Confidential information may have been exposed.
+- An issue affects a substantial number of users.
+- A previously reported defect has materially worsened.
+- A support request has exceeded its acknowledgment target without communication.
+
+Escalation does not automatically change priority or guarantee a particular outcome.
+
+### 17.2 Emergency situations
+
+MedOrbits support is not an emergency response service.
+
+For immediate medical, personal safety, or other emergencies, contact the relevant local emergency service or qualified professional rather than relying on this support process.
+
+## 18. Complaints and Conduct
+
+MedOrbits welcomes reasonable complaints about:
+
+- Support quality.
+- Inaccurate or outdated information.
+- Website accessibility.
+- Platform reliability.
+- Communication difficulties.
+- Inappropriate conduct.
+- Potential misuse of MedOrbits resources.
+
+Complaints should describe the concern clearly and include relevant evidence without unnecessarily disclosing confidential information.
+
+Conduct-related matters should follow `CODE_OF_CONDUCT.md`, where applicable.
 
 Support channels must not be used for:
 
-* Harassment or abusive communication.
-* Spam or unsolicited advertising.
-* Fraudulent admission or employment claims.
-* Requests to bypass official eligibility requirements.
-* Unauthorized access requests.
-* Sharing malicious files or links.
-* Impersonating institutions or government authorities.
-* Submitting deliberately false information.
-* Publishing other people’s confidential information.
-* Threats, intimidation, or repeated disruptive conduct.
+- Harassment or abusive communication.
+- Spam and unsolicited advertising.
+- Fraudulent admission or employment claims.
+- Requests to bypass official eligibility rules.
+- Unauthorized access requests.
+- Malicious files or links.
+- Impersonation of institutions or government authorities.
+- Deliberately false reports.
+- Disclosure of other people’s confidential information.
+- Threats, intimidation, or repeated disruptive conduct.
 
-Content that violates the applicable Code of Conduct or platform rules may be moderated, restricted, or closed.
+Content that violates applicable conduct rules or platform policies may be moderated, restricted, or closed.
 
 Serious security or safety concerns may be escalated to the appropriate responsible personnel.
 
-⸻
+## 19. Third-Party Services and External Dependencies
 
-16. Feedback and Continuous Improvement
+MedOrbits may depend on external services, providers, platforms, APIs, hosting environments, payment systems, or institutional information sources.
 
-MedOrbits welcomes constructive feedback to improve:
+A problem originating from an external provider may be outside the direct control of MedOrbits maintainers.
 
-* Website usability.
-* Educational information quality.
-* Accessibility.
-* Platform performance.
-* Admission resources.
-* Documentation.
-* Developer experience.
-* Security and reliability.
-* User support processes.
+Where relevant, support personnel may:
+
+- Identify the affected external dependency.
+- Check available provider status information.
+- Explain known limitations.
+- Provide a reasonable workaround.
+- Refer the user to the relevant provider.
+- Update the original support request when material information becomes available.
+
+MedOrbits does not guarantee the availability, accuracy, or performance of third-party services.
+
+Users should review the applicable terms and privacy policies of external providers before using their services.
+
+## 20. Feedback and Continuous Improvement
+
+MedOrbits welcomes constructive feedback concerning:
+
+- Website usability.
+- Educational information quality.
+- Accessibility.
+- Platform performance.
+- Admission resources.
+- Documentation.
+- Developer experience.
+- Security and reliability.
+- Support procedures.
+- Career and student services.
 
 Feedback should be specific, respectful, and submitted through an appropriate channel.
 
-Suggestions may be reviewed and prioritized according to user impact, feasibility, security, and available resources.
+Suggestions may be assessed according to:
 
-⸻
+- User impact.
+- Feasibility.
+- Security and privacy implications.
+- Accessibility.
+- Maintenance requirements.
+- Project priorities.
+- Available resources.
 
-17. Frequently Asked Questions
+Submission of feedback does not guarantee implementation.
 
-Where can I report a website bug?
+## 21. Frequently Asked Questions
 
-Use GitHub Issues and provide a clear description and steps to reproduce the problem.
+### Where can I report a website bug?
 
-Where can I ask an admission-related question?
+Use GitHub Issues and provide a clear description, affected feature, and reproduction steps.
 
-Use the official MedOrbits website contact channel. Verify important admission rules with the relevant official authority.
+### Where can I ask an admission-related question?
 
-Can MedOrbits guarantee MBBS admission?
+Use the official MedOrbits website contact channel, once published and monitored. Verify important admission rules through the relevant official authority.
+
+### Can MedOrbits guarantee MBBS admission?
 
 No. Admission depends on eligibility, examination results, counselling procedures, seat availability, and official institutional decisions.
 
-Where should I report a security vulnerability?
+### Where should I report a security vulnerability?
 
-Follow SECURITY.md and use GitHub Private Vulnerability Reporting when enabled.
+Follow `SECURITY.md` and use GitHub Private Vulnerability Reporting when enabled.
 
-Can I contribute to MedOrbits?
+### Can I contribute to MedOrbits?
 
-Yes. Review CONTRIBUTING.md before submitting a pull request.
+Yes. Review `CONTRIBUTING.md` before submitting a pull request.
 
-Can I send my documents through GitHub Issues?
+### Can I send private documents through GitHub Issues?
 
 No. Public repository channels must not be used to submit private documents or confidential personal information.
 
-How long will support take?
+### How long will support take?
 
-We aim to acknowledge requests within the target periods described in this policy. Actual response times may vary.
+MedOrbits aims to acknowledge requests within the target periods described in this policy. Actual response times may vary.
 
-Does submitting a feature request guarantee implementation?
+### Does a feature request guarantee implementation?
 
-No. Feature requests are reviewed according to project priorities, technical feasibility, security, and available resources.
+No. Feature requests are evaluated according to project priorities, feasibility, security, and available resources.
 
-How can I follow up on an existing request?
+### How can I follow up on an existing request?
 
-Refer to the original request and provide any additional information through the same appropriate channel.
+Refer to the original request and provide additional information through the same appropriate channel.
 
-⸻
+### What should I do if I suspect my account has been compromised?
 
-18. Official Resources
+Use the official account recovery process, if available, and report the concern through an appropriate private channel.
 
-Resource	Location
-MedOrbits website	https://medorbits.in
-GitHub repository	https://github.com/vivekchoubey444-del/MedOrbits
-GitHub Issues	https://github.com/vivekchoubey444-del/MedOrbits/issues
-GitHub Discussions	https://github.com/vivekchoubey444-del/MedOrbits/discussions
-Contribution guidelines	CONTRIBUTING.md
-Code of Conduct	CODE_OF_CONDUCT.md
-Security policy	SECURITY.md
-Project governance	GOVERNANCE.md, when available
+### Does MedOrbits provide emergency assistance?
 
-Channel availability: GitHub Discussions and private contact channels must be enabled and monitored before being advertised as active support facilities.
+No. MedOrbits support is not an emergency response service.
 
-⸻
+## 22. Official Resources and Documentation
 
-19. Policy Administration and Limitations
+| Resource | Location |
+|—|—|
+| MedOrbits website | https://medorbits.in |
+| GitHub repository | https://github.com/vivekchoubey444-del/MedOrbits |
+| GitHub Issues | https://github.com/vivekchoubey444-del/MedOrbits/issues |
+| GitHub Discussions | https://github.com/vivekchoubey444-del/MedOrbits/discussions |
+| Repository security | https://github.com/vivekchoubey444-del/MedOrbits/security |
+| Contribution guidelines | `CONTRIBUTING.md` |
+| Code of Conduct | `CODE_OF_CONDUCT.md` |
+| Security policy | `SECURITY.md` |
+| Governance policy | `GOVERNANCE.md`, if available |
+| Privacy notice | Officially published privacy notice, if available |
+
+**Channel availability notice:** GitHub Discussions, private vulnerability reporting, website contact facilities, and private document-submission channels must be enabled, published, and monitored before being represented as operational.
+
+## 23. Policy Administration
 
 This policy is maintained by the MedOrbits maintainers.
 
-MedOrbits may revise the policy to reflect:
+### 23.1 Policy ownership
 
-* Platform changes.
-* New support services.
-* Updated communication channels.
-* Security requirements.
-* Operational improvements.
-* Applicable legal or regulatory requirements.
+The policy owner is responsible for coordinating:
+
+- Policy maintenance.
+- Support-channel documentation.
+- Operational readiness reviews.
+- Response-target reviews.
+- Documentation consistency.
+- Relevant support-process improvements.
+
+Individual support requests may be delegated to authorized personnel.
+
+### 23.2 Review and revision
+
+This policy should be reviewed:
+
+- At least annually.
+- When support channels change.
+- When new support services are introduced.
+- After a material security or privacy incident.
+- When operational capacity changes substantially.
+- When applicable legal or regulatory requirements change.
+
+### 23.3 Policy changes
+
+Material changes should be documented through repository version control.
+
+Where appropriate, maintainers should update the policy version, effective date, last-updated date, and relevant project documentation.
+
+### 23.4 Limitations
 
 This document:
 
-* Does not guarantee a particular response or resolution time.
-* Does not guarantee admission, employment, or financial assistance.
-* Does not establish a contractual service-level agreement.
-* Does not replace official institutional admission rules.
-* Does not authorize disclosure of confidential information.
-* Does not replace the separate security-reporting procedure.
+- Does not guarantee a particular response or resolution time.
+- Does not guarantee admission, employment, or financial assistance.
+- Does not establish a contractual service-level agreement.
+- Does not replace official institutional admission rules.
+- Does not authorize disclosure of confidential information.
+- Does not replace the separate security-reporting procedure.
+- Does not certify that all described support facilities are operational.
+- Does not override applicable law or separately agreed contractual obligations.
 
-Users should consult the latest published version of this document.
+Users should consult the latest published version of this policy.
 
-⸻
+## 24. Maintainer Operational Readiness Checklist
 
-20. Maintainer Operational Checklist
+Before declaring the MedOrbits support system operational, maintainers should verify each item.
 
-Before declaring the support system fully operational, maintainers should verify:
+### 24.1 Public support facilities
 
-* [ ]	Official website contact channel is published and monitored.
-* [ ]	GitHub Issues are enabled and appropriate issue templates are available.
-* [ ]	GitHub Discussions are enabled if advertised.
-* [ ]	Security reporting is configured according to SECURITY.md.
-* [ ]	Private document submission uses an approved secure process.
-* [ ]	Support requests have an assigned responsible maintainer.
-* [ ]	Privacy-related requests have an appropriate handling process.
-* [ ]	Support response targets are realistic for available resources.
-* [ ]	Admission-related information has an appropriate verification process.
-* [ ]	Support documentation links are valid.
-* [ ]	The support policy is linked from the project README and website.
+- [ ] Official website contact channel is published.
+- [ ] Contact submissions reach an actively monitored destination.
+- [ ] GitHub Issues are enabled.
+- [ ] Appropriate issue templates are available.
+- [ ] GitHub Discussions are enabled if advertised.
+- [ ] Repository documentation links are valid.
+- [ ] Support channel ownership is assigned.
 
-This checklist identifies operational requirements. It does not certify that the listed facilities have already been configured.
+### 24.2 Security and privacy
 
-⸻
+- [ ] `SECURITY.md` is published and reviewed.
+- [ ] Private vulnerability reporting is configured if advertised.
+- [ ] Security reports have an assigned responsible maintainer.
+- [ ] Privacy-related enquiries have an appropriate private handling process.
+- [ ] Secure document submission is available before it is advertised.
+- [ ] Confidential documents are not collected through public channels.
+- [ ] Access to sensitive support records is appropriately restricted.
+- [ ] Incident escalation procedures are documented.
 
-21. Final Message
+### 24.3 Technical operations
 
-Thank you for using and supporting MedOrbits.
+- [ ] Technical support ownership is assigned.
+- [ ] Bug-report templates request useful reproduction details.
+- [ ] Sanitized log collection procedures are documented.
+- [ ] Technical triage priorities are understood.
+- [ ] Relevant CI and issue workflows are tested.
+- [ ] Third-party dependency escalation procedures are understood.
 
-Our objective is to make educational information, admission guidance, and career resources more accessible, accurate, secure, and useful.
+### 24.4 Educational information quality
+
+- [ ] Admission information identifies the applicable academic session.
+- [ ] Official source verification is part of the content review process.
+- [ ] Outdated admission information can be reported.
+- [ ] Unverified claims are not presented as official decisions.
+- [ ] Admission and employment disclaimers are visible where appropriate.
+
+### 24.5 Governance and accountability
+
+- [ ] Support ownership is documented.
+- [ ] Response targets are realistic.
+- [ ] Maintainers understand the request lifecycle.
+- [ ] Escalation procedures are documented.
+- [ ] `CODE_OF_CONDUCT.md` is available.
+- [ ] `CONTRIBUTING.md` is available.
+- [ ] This policy is linked from the project README.
+- [ ] This policy is linked from the website where appropriate.
+- [ ] A policy review date is established.
+
+**Readiness rule:** An unchecked item represents an outstanding operational requirement. Do not declare the corresponding facility fully operational until it has been verified.
+
+## 25. Policy Validation Requirements
+
+The following checks should be completed before release.
+
+| Validation area | Acceptance requirement |
+|—|—|
+| File location | Root-level `SUPPORT.md` |
+| Markdown | Valid headings, lists, tables and links |
+| Metadata | Version, dates, owner and policy ID present |
+| Repository links | URLs resolve to the intended repository |
+| Documentation references | Referenced files exist or are explicitly conditional |
+| Contact channels | Only verified, monitored channels are advertised |
+| Security reporting | Consistent with `SECURITY.md` |
+| Conduct reporting | Consistent with `CODE_OF_CONDUCT.md` |
+| Contribution process | Consistent with `CONTRIBUTING.md` |
+| Privacy handling | No instruction to submit confidential records publicly |
+| Response targets | Clearly identified as non-guaranteed objectives |
+| Admissions claims | No guarantee of admission or seat allocation |
+| Employment claims | No guarantee of employment or placement |
+| Operational checklist | Outstanding facilities are not represented as configured |
+
+### 25.1 Release acceptance criteria
+
+A release should be considered ready for publication when:
+
+1. The Markdown document renders correctly.
+2. All active links have been checked.
+3. Referenced repository policies are consistent.
+4. No fabricated contact details are present.
+5. No inactive support channel is represented as active.
+6. Support targets have been reviewed by maintainers.
+7. The responsible policy owner has reviewed the final document.
+
+This checklist is a release-validation standard. It is not evidence that validation has already been performed.
+
+—
+
+## 26. Final Message
+
+Thank you for using, contributing to, and supporting MedOrbits.
+
+Our objective is to make educational information, admission guidance, career resources, and digital services more accessible, accurate, secure, and useful.
 
 We welcome responsible feedback, constructive contributions, and meaningful collaboration.
 
-MedOrbits — Education, Admissions & Career Guidance.
+**MedOrbits — Education, Admissions & Career Guidance.**
 
 Website: https://medorbits.in
 
 Repository: https://github.com/vivekchoubey444-del/MedOrbits
 
-Policy: SUPPORT.md
+Policy file: `SUPPORT.md`
+
+—
+
+**Document End — MEDORBITS-POL-SUPPORT-001 — Version 3.0.0**

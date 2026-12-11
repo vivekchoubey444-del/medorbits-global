@@ -1,0 +1,647 @@
+# =============================================================================
+# MEDORBITS -- LOCKFILE REGENERATION & REPLACEMENT
+# File: .github/workflows/generate-lockfile.yml
+# Version: 4.0.0
+# Policy: MO-DEP-LOCKFILE-001
+#
+# PURPOSE
+#   Regenerate npm package-lock.json files from their authoritative
+#   package.json manifests and submit replacement changes for review.
+#
+# SUPPORTED PROJECTS
+#   1. Root npm project
+#   2. API npm project (api/) when independently managed
+#
+# OPERATIONS
+#   - Inspect package manifests.
+#   - Remove existing lockfiles in the temporary CI workspace.
+#   - Generate fresh package-lock.json files.
+#   - Validate generated lockfiles using npm ci.
+#   - Detect actual lockfile changes.
+#   - Create a dedicated replacement branch.
+#   - Open or update a pull request.
+#
+# SECURITY
+#   - Manual execution only.
+#   - No production deployment.
+#   - No automatic merging.
+#   - No direct push to protected branches.
+#   - No lifecycle scripts during dependency installation.
+#   - No production secrets required.
+#   - Explicit GitHub permissions.
+#
+# RUNTIME
+#   Node.js >= 22
+#   npm >= 10.8
+#
+# IMPORTANT
+#   Existing repository lockfiles are replaced only after PR review
+#   and merge. The workflow does not modify the default branch directly.
+# =============================================================================
+
+name: MedOrbits Lockfile Regeneration
+
+on:
+  workflow_dispatch:
+    inputs:
+      regenerate_api:
+        description: "Regenerate the independent API lockfile when available"
+        required: true
+        type: boolean
+        default: true
+
+      create_pull_request:
+        description: "Create a pull request containing generated lockfiles"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: medorbits-lockfile-regeneration
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_IGNORE_SCRIPTS: "true"
+  CI: "true"
+
+jobs:
+
+  # ===========================================================================
+  # 1. VALIDATE REPOSITORY AND PACKAGE MANIFESTS
+  # ===========================================================================
+
+  validate:
+    name: Validate Package Manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    outputs:
+      has_api: ${{ steps.detect.outputs.has_api }}
+      api_is_workspace: ${{ steps.detect.outputs.api_is_workspace }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Verify Node.js and npm
+        run: |
+          set -euo pipefail
+
+          node --version
+          npm --version
+
+          node <<'NODE'
+          const { execFileSync } = require("child_process");
+
+          const npmVersion = execFileSync(
+            "npm",
+            ["--version"],
+            { encoding: "utf8" }
+          ).trim();
+
+          const [major, minor] = npmVersion.split(".").map(Number);
+
+          if (major < 10 || (major === 10 && minor < 8)) {
+            throw new Error("npm 10.8.0 or later is required.");
+          }
+
+          console.log(`npm ${npmVersion} is supported.`);
+          NODE
+
+      - name: Validate root package manifest
+        run: |
+          set -euo pipefail
+
+          test -f package.json || {
+            echo "::error::Root package.json is missing."
+            exit 1
+          }
+
+          node <<'NODE'
+          const fs = require("fs");
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error(
+              "Root package.json requires name and version."
+            );
+          }
+
+          console.log("Root package:", pkg.name);
+          console.log("Version:", pkg.version);
+          NODE
+
+      - name: Detect independent API package
+        id: detect
+        env:
+          REGENERATE_API: ${{ inputs.regenerate_api }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          has_api = (
+              os.environ.get("REGENERATE_API", "").lower() == "true"
+              and Path("api/package.json").is_file()
+          )
+
+          api_is_workspace = False
+
+          root_manifest = json.loads(
+              Path("package.json").read_text(encoding="utf-8")
+          )
+
+          workspaces = root_manifest.get("workspaces", [])
+
+          if isinstance(workspaces, dict):
+              workspaces = workspaces.get("packages", [])
+
+          if isinstance(workspaces, list):
+              for pattern in workspaces:
+                  normalized = str(pattern).rstrip("/")
+
+                  if normalized in ("api", "api/*"):
+                      api_is_workspace = True
+
+          if api_is_workspace:
+              print(
+                  "API is managed as a root npm workspace. "
+                  "The root lockfile is authoritative."
+              )
+              has_api = False
+
+          if has_api and not Path("api/package.json").is_file():
+              raise SystemExit("API manifest is unavailable.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(
+                  f"has_api={'true' if has_api else 'false'}\n"
+              )
+              output.write(
+                  f"api_is_workspace={'true' if api_is_workspace else 'false'}\n"
+              )
+
+          print(f"Independent API package: {has_api}")
+          print(f"API is root workspace: {api_is_workspace}")
+          PY
+
+      - name: Validate API manifest
+        if: steps.detect.outputs.has_api == 'true'
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const fs = require("fs");
+
+          const pkg = JSON.parse(
+            fs.readFileSync("api/package.json", "utf8")
+          );
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error(
+              "API package.json requires name and version."
+            );
+          }
+
+          console.log("API package:", pkg.name);
+          console.log("API version:", pkg.version);
+          NODE
+
+  # ===========================================================================
+  # 2. REGENERATE ROOT LOCKFILE
+  # ===========================================================================
+
+  regenerate-root:
+    name: Regenerate Root package-lock.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: validate
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Preserve old lockfile metadata
+        run: |
+          set -euo pipefail
+
+          mkdir -p /tmp/medorbits-lockfile-backup
+
+          if [ -f package-lock.json ]; then
+            cp package-lock.json \
+              /tmp/medorbits-lockfile-backup/package-lock.old.json
+          fi
+
+      - name: Regenerate root lockfile
+        run: |
+          set -euo pipefail
+
+          rm -f package-lock.json
+
+          npm install \
+            --package-lock-only \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          test -s package-lock.json || {
+            echo "::error::Root lockfile generation failed."
+            exit 1
+          }
+
+      - name: Validate generated root lockfile
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const fs = require("fs");
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync("package-lock.json", "utf8")
+          );
+
+          if (lock.lockfileVersion === undefined) {
+            throw new Error("Lockfile version is missing.");
+          }
+
+          if (lock.name && lock.name !== pkg.name) {
+            throw new Error("Lockfile package name mismatch.");
+          }
+
+          if (lock.version && lock.version !== pkg.version) {
+            throw new Error("Lockfile package version mismatch.");
+          }
+
+          console.log("Root lockfile version:", lock.lockfileVersion);
+          console.log("Root lockfile metadata validated.");
+          NODE
+
+      - name: Validate root dependency installation
+        run: npm ci --ignore-scripts
+
+      - name: Upload regenerated root lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-root-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 3
+
+  # ===========================================================================
+  # 3. REGENERATE INDEPENDENT API LOCKFILE
+  # ===========================================================================
+
+  regenerate-api:
+    name: Regenerate API package-lock.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    needs:
+      - validate
+
+    if: needs.validate.outputs.has_api == 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Preserve old API lockfile metadata
+        run: |
+          set -euo pipefail
+
+          mkdir -p /tmp/medorbits-api-lockfile-backup
+
+          if [ -f api/package-lock.json ]; then
+            cp api/package-lock.json \
+              /tmp/medorbits-api-lockfile-backup/package-lock.old.json
+          fi
+
+      - name: Regenerate API lockfile
+        run: |
+          set -euo pipefail
+
+          cd api
+
+          rm -f package-lock.json
+
+          npm install \
+            --package-lock-only \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          test -s package-lock.json || {
+            echo "::error::API lockfile generation failed."
+            exit 1
+          }
+
+      - name: Validate API lockfile metadata
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const fs = require("fs");
+
+          const pkg = JSON.parse(
+            fs.readFileSync("api/package.json", "utf8")
+          );
+
+          const lock = JSON.parse(
+            fs.readFileSync("api/package-lock.json", "utf8")
+          );
+
+          if (lock.lockfileVersion === undefined) {
+            throw new Error("API lockfile version is missing.");
+          }
+
+          if (lock.name && lock.name !== pkg.name) {
+            throw new Error("API lockfile package name mismatch.");
+          }
+
+          if (lock.version && lock.version !== pkg.version) {
+            throw new Error("API lockfile package version mismatch.");
+          }
+
+          console.log("API lockfile version:", lock.lockfileVersion);
+          console.log("API lockfile metadata validated.");
+          NODE
+
+      - name: Validate API dependency installation
+        run: npm ci --prefix api --ignore-scripts
+
+      - name: Upload regenerated API lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-lockfile
+          path: api/package-lock.json
+          if-no-files-found: error
+          retention-days: 3
+
+  # ===========================================================================
+  # 4. COLLECT AND PREPARE REPLACEMENT FILES
+  # ===========================================================================
+
+  prepare-replacements:
+    name: Prepare Lockfile Replacement Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    needs:
+      - validate
+      - regenerate-root
+      - regenerate-api
+
+    if: always()
+
+    steps:
+      - name: Verify regeneration jobs
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          ROOT_RESULT: ${{ needs.regenerate-root.result }}
+          API_RESULT: ${{ needs.regenerate-api.result }}
+        run: |
+          set -euo pipefail
+
+          echo "Validation: $VALIDATE_RESULT"
+          echo "Root: $ROOT_RESULT"
+          echo "API: $API_RESULT"
+
+          if [ "$VALIDATE_RESULT" != "success" ]; then
+            echo "::error::Package validation failed."
+            exit 1
+          fi
+
+          if [ "$ROOT_RESULT" != "success" ]; then
+            echo "::error::Root lockfile regeneration failed."
+            exit 1
+          fi
+
+          if [ "$API_RESULT" != "success" ] && \
+             [ "$API_RESULT" != "skipped" ]; then
+            echo "::error::API lockfile regeneration failed."
+            exit 1
+          fi
+
+  # ===========================================================================
+  # 5. CREATE LOCKFILE REPLACEMENT PULL REQUEST
+  # ===========================================================================
+
+  create-lockfile-pr:
+    name: Submit Lockfile Replacement Pull Request
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    needs:
+      - validate
+      - regenerate-root
+      - regenerate-api
+      - prepare-replacements
+
+    if: >
+      success() &&
+      inputs.create_pull_request == true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download root lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-root-lockfile
+          path: /tmp/medorbits-generated/root
+
+      - name: Download API lockfile
+        if: needs.validate.outputs.has_api == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-api-lockfile
+          path: /tmp/medorbits-generated/api
+
+      - name: Replace lockfiles in working branch
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -s /tmp/medorbits-generated/root/package-lock.json
+
+          cp \
+            /tmp/medorbits-generated/root/package-lock.json \
+            package-lock.json
+
+          if [ -f /tmp/medorbits-generated/api/package-lock.json ]; then
+            mkdir -p api
+
+            cp \
+              /tmp/medorbits-generated/api/package-lock.json \
+              api/package-lock.json
+          fi
+
+          echo "Generated lockfiles copied into the PR workspace."
+
+      - name: Verify replacement files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node -e "
+            const fs = require('fs');
+
+            JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+
+            if (fs.existsSync('api/package-lock.json')) {
+              JSON.parse(
+                fs.readFileSync('api/package-lock.json', 'utf8')
+              );
+            }
+
+            console.log('All replacement lockfiles are valid JSON.');
+          "
+
+      - name: Create or update lockfile pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+          branch: automation/medorbits-lockfile-regeneration
+
+          delete-branch: true
+
+          commit-message: |
+            chore(deps): regenerate npm lockfiles
+
+          title: |
+            chore(deps): regenerate and replace npm lockfiles
+
+          body: |
+            ## MedOrbits Lockfile Regeneration
+
+            This pull request contains freshly generated npm lockfiles.
+
+            ### Included changes
+
+            - Regenerated root `package-lock.json`.
+            - Regenerated independent API `api/package-lock.json`, when applicable.
+
+            ### Validation
+
+            - Package manifests validated.
+            - Lockfiles generated using the configured Node.js/npm runtime.
+            - Dependency installation checked using `npm ci --ignore-scripts`.
+            - Generated lockfiles parsed and metadata checked.
+
+            ### Safety
+
+            - No production deployment performed.
+            - No automatic merge performed.
+            - No application source files intentionally modified.
+            - No dependency lifecycle scripts intentionally executed.
+
+            Review the dependency changes before merging.
+
+            This pull request was generated by:
+            `.github/workflows/generate-lockfile.yml`
+
+          add-paths: |
+            package-lock.json
+            api/package-lock.json
+
+          labels: |
+            dependencies
+            automated
+            lockfile
+
+          draft: false
+
+  # ===========================================================================
+  # 6. MANUAL MODE WITHOUT PULL REQUEST
+  # ===========================================================================
+
+  manual-artifacts:
+    name: Publish Generated Lockfile Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - validate
+      - regenerate-root
+      - regenerate-api
+
+    if: >
+      success() &&
+      inputs.create_pull_request == false
+
+    steps:
+      - name: Download root lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-root-lockfile
+          path: generated-lockfiles/root
+
+      - name: Download API lockfile
+        if: needs.validate.outputs.has_api == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-api-lockfile
+          path: generated-lockfiles/api
+
+      - name: Upload combined lockfile artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-generated-lockfiles
+          path: generated-lockfiles/
+          if-no-files-found: error
+          retention-days: 14
+
+# =============================================================================
+# END OF MEDORBITS LOCKFILE REGENERATION WORKFLOW
+# =============================================================================

@@ -3,389 +3,1133 @@ MEDORBITS
 CODE OF CONDUCT & COMMUNITY GOVERNANCE POLICY
 
 Policy ID: MO-GOV-COC-001
-Policy Version: 2.0.0
+Policy Version: 3.0.0
 Policy Status: Active
 Effective Date: 1 December 2026
-Last Updated: 8 December 2026
+Last Updated: 12 December 2026
 Policy Owner: MedOrbits Engineering
-Applies To: Contributors, maintainers, reviewers, collaborators and community participants
+Governance Authority: Authorized MedOrbits Maintainers
+Applies To: Contributors, maintainers, reviewers, administrators, collaborators, contractors, volunteers, community participants and individuals representing MedOrbits
 Official Repository: https://github.com/vivekchoubey444-del/MedOrbits
 Official Website: https://medorbits.in
+Supersedes: Version 2.0.0
 
 Copyright © 2026 MedOrbits. All rights reserved.
 
 ⸻
 
-1. PURPOSE AND GOVERNING PRINCIPLES
+DOCUMENT CONTROL
 
-MedOrbits is committed to maintaining a professional, respectful, secure, inclusive and accountable project environment.
+Attribute	Details
+Policy classification	Community Governance and Conduct
+Policy domain	Ethics, Conduct, Moderation and Repository Governance
+Enforcement status	Mandatory
+Review authority	MedOrbits Engineering
+Primary enforcement	Authorized Maintainers
+Review frequency	At least annually or when materially required
+Related policy	CONTRIBUTING.md
+Related policy	SECURITY.md
+Related policy	SUPPORT.md
+Related policy	PRIVACY.md, where published
+Related policy	Repository Access and Administration Rules
+Approval mechanism	Authorized repository governance process
 
-This Code of Conduct establishes mandatory behavioral standards and governance expectations for individuals participating in the development, maintenance, review, operation or representation of MedOrbits.
+⸻
 
-The policy supports the responsible development of technology and services relating to:
+1. PURPOSE, AUTHORITY AND GOVERNING PHILOSOPHY
 
-* Education and academic guidance
-* Admissions and application support
-* Career development and recruitment
-* Software engineering and digital infrastructure
-* Student-facing and institutional services
+1.1 Purpose
 
-All participants are expected to uphold the following principles:
+MedOrbits is committed to maintaining a professional, respectful, inclusive, secure, transparent and accountable environment for software development, educational assistance, admissions-related guidance, career services and community collaboration.
 
-1. Professional integrity
-2. Mutual respect
-3. Accountability
-4. Transparency
-5. Responsible collaboration
-6. Privacy and confidentiality
-7. Technical and operational security
-8. Compliance with applicable laws and project policies
+This Code of Conduct establishes the behavioral, ethical, operational and governance standards expected of every individual participating in, contributing to, administering or representing MedOrbits.
 
-Participation in MedOrbits does not grant any individual exemption from these standards.
+It is intended to:
+
+1. Protect the dignity, safety and legitimate interests of participants.
+2. Establish consistent standards of professional and community behavior.
+3. Prevent harassment, discrimination, intimidation, exploitation and retaliation.
+4. Preserve the integrity of software contributions and repository operations.
+5. Protect confidential, personal, academic and institutional information.
+6. Define the authority and responsibilities of maintainers.
+7. Establish a fair and documented process for receiving and reviewing complaints.
+8. Provide proportionate and accountable enforcement mechanisms.
+9. Promote constructive disagreement and responsible technical decision-making.
+10. Protect the credibility and long-term sustainability of the MedOrbits project.
+
+1.2 Governing philosophy
+
+MedOrbits recognizes that a sustainable community requires more than technical competence. It requires trust, fairness, responsibility and respect for individuals.
+
+All project participants are expected to operate according to the following principles:
+
+* Integrity: Act honestly and do not deliberately misrepresent information, authority or work.
+* Respect: Treat every participant with dignity and professionalism.
+* Fairness: Apply standards consistently without favoritism or discrimination.
+* Accountability: Accept responsibility for decisions, actions and their consequences.
+* Transparency: Explain relevant decisions and project processes where disclosure is appropriate.
+* Confidentiality: Protect information entrusted to the project.
+* Security: Respect technical safeguards, access boundaries and responsible disclosure procedures.
+* Inclusiveness: Support constructive participation without unnecessary barriers.
+* Proportionality: Ensure that moderation and enforcement actions are reasonable in relation to the circumstances.
+* Continuous improvement: Learn from mistakes, correct deficiencies and strengthen governance.
+
+1.3 Policy authority
+
+This policy forms part of the MedOrbits repository and community governance framework.
+
+Authorized maintainers may administer and enforce this policy within the scope of their legitimate project responsibilities.
+
+This authority does not create unrestricted administrative power, employment authority, institutional authority or legal jurisdiction over participants.
+
+All enforcement must remain consistent with this policy, applicable platform rules and relevant legal obligations.
+
+⸻
 
 2. SCOPE AND APPLICABILITY
 
-This policy applies to all individuals participating in or representing MedOrbits, regardless of employment status, contribution frequency, seniority or access level.
+2.1 Persons covered
 
-It covers:
+This policy applies to all individuals who participate in or represent MedOrbits, irrespective of:
 
-* GitHub issues, discussions and pull requests
-* Code reviews and repository contributions
-* Project documentation and technical discussions
-* Official communication channels
-* Project-related meetings and events
-* Development, testing and deployment activities
-* Interactions conducted while representing MedOrbits
-* Other environments where conduct has a direct and material connection to the project community
+* Employment or contractual status.
+* Contribution frequency.
+* Technical experience.
+* Seniority or organizational position.
+* Repository permission level.
+* Geographic location.
+* Whether participation is paid or voluntary.
+* Whether participation is temporary or ongoing.
 
-The policy applies to conduct occurring both online and offline when connected to project participation or representation.
+2.2 Covered environments
 
-3. EXPECTED STANDARDS OF CONDUCT
+This policy applies to conduct occurring in connection with MedOrbits, including:
 
-Every participant MUST:
+1. GitHub issues, discussions and pull requests.
+2. Source-code submissions and code reviews.
+3. Repository documentation and project planning.
+4. Official communication channels.
+5. Project-related meetings, events and collaborative activities.
+6. Development, testing, integration and deployment activities.
+7. Project-managed accounts, infrastructure and services.
+8. Interactions with students, applicants, institutions, partners and service providers while representing MedOrbits.
+9. Public statements made in an official representative capacity.
+10. Other online or offline environments where the conduct has a direct and material connection to the project.
 
-3.1 Professional conduct
+2.3 Conduct outside official channels
 
-* Communicate respectfully and professionally.
-* Provide accurate, relevant and verifiable information.
-* Criticize technical decisions without attacking individuals.
-* Accept constructive criticism and reasonable review feedback.
-* Acknowledge errors and take responsibility for corrections.
-* Respect reasonable personal and professional boundaries.
-* Avoid intimidation, hostility and unnecessary confrontation.
+Conduct outside official MedOrbits platforms may fall within this policy when there is a demonstrable connection to project participation, project representation, participant safety or project-controlled resources.
 
-3.2 Collaborative conduct
+This provision must not be interpreted as authority to monitor unrelated private activity or to regulate lawful personal expression without a legitimate project-related basis.
 
-* Support constructive participation by new contributors.
-* Respect differing technical opinions and perspectives.
-* Follow established contribution and review procedures.
-* Keep discussions focused on their stated purpose.
-* Cooperate with legitimate moderation and investigation processes.
-* Avoid deliberate obstruction of project activities.
+2.4 No exemption based on status
 
-3.3 Responsible information handling
+No individual is exempt from this policy because they are:
 
-* Protect confidential and personal information.
-* Respect intellectual property and applicable licensing.
-* Disclose relevant conflicts of interest.
-* Use project resources only with appropriate authorization.
-* Follow repository security and data-handling requirements.
+* A project founder or senior maintainer.
+* A repository administrator.
+* A technical lead or reviewer.
+* A long-standing contributor.
+* A sponsor or collaborator.
+* A representative of an institution.
+* A person with privileged access.
 
-4. PROHIBITED CONDUCT
+The same fundamental behavioral standards apply to everyone.
 
-The following conduct is prohibited.
+⸻
 
-4.1 Harassment, discrimination and intimidation
+3. DEFINITIONS AND INTERPRETATION
 
-* Harassment, threats, stalking or intimidation.
-* Discrimination or targeted hostility.
-* Personal attacks, humiliation or abusive language.
-* Unwanted sexual attention or inappropriate conduct.
-* Repeated unwanted communication.
+For consistent administration, the following terms have the meanings described below.
+
+Participant: Any individual covered by this policy.
+
+Contributor: A person who submits code, documentation, corrections, reports, suggestions or other project-related work.
+
+Maintainer: A person formally authorized to review, manage or maintain project resources.
+
+Authorized Maintainer: A maintainer whose relevant permissions and responsibilities have been granted through the repository’s recognized access-management process.
+
+Reporter: A person who raises a concern or submits a complaint in good faith.
+
+Affected Party: A person who may have experienced or been directly affected by the reported conduct.
+
+Retaliation: An adverse or intimidating action taken because someone reported a concern, participated in an investigation or exercised a legitimate right under this policy.
+
+Confidential Information: Information that is not intended for unrestricted public disclosure, including personal records, credentials, private communications and non-public security information.
+
+Conflict of Interest: A personal, financial, professional, institutional or other relationship that could reasonably compromise, or appear to compromise, impartial decision-making.
+
+Protective Measure: A temporary action taken to reduce immediate safety, privacy, security or operational risk while a matter is being reviewed.
+
+Enforcement Action: A formal or informal measure imposed in response to a substantiated policy violation or a legitimate need to protect the project.
+
+Interpretation must favor fairness, proportionality, privacy and the protection of legitimate participation.
+
+⸻
+
+4. EXPECTED STANDARDS OF CONDUCT
+
+Every participant MUST maintain professional standards in all project-related interactions.
+
+4.1 Professional integrity
+
+Participants MUST:
+
+1. Communicate honestly and respectfully.
+2. Provide accurate information to the best of their knowledge.
+3. Distinguish verified facts from assumptions and opinions.
+4. Acknowledge errors and correct inaccurate statements.
+5. Respect professional and personal boundaries.
+6. Accept reasonable criticism and review feedback.
+7. Avoid personal attacks and hostile communication.
+8. Represent their qualifications, authority and contributions accurately.
+9. Avoid misleading claims about project capabilities or institutional relationships.
+10. Respect the legitimate time and effort of other participants.
+
+4.2 Respectful collaboration
+
+Participants MUST:
+
+* Encourage constructive discussion.
+* Respect differing technical opinions.
+* Evaluate proposals based on evidence and merit.
+* Welcome reasonable questions from new contributors.
+* Follow established review and contribution procedures.
+* Avoid unnecessary confrontation.
+* Cooperate with legitimate moderation processes.
+* Avoid deliberately obstructing project activities.
+* Recognize contributions accurately.
+* Respect the boundaries of assigned responsibilities.
+
+Disagreement is permitted and encouraged when it is relevant, professional and constructive.
+
+Disagreement must not become harassment, intimidation, personal hostility or deliberate disruption.
+
+4.3 Inclusive participation
+
+MedOrbits expects participants to maintain an environment where individuals can contribute without being subjected to degrading, hostile or discriminatory treatment.
+
+Participants MUST NOT use personal characteristics, background, disability, language, experience, financial circumstances or other irrelevant personal circumstances as a basis for humiliation, exclusion or intimidation.
+
+Reasonable efforts should be made to keep technical discussions understandable, accessible and focused.
+
+4.4 Responsible communication
+
+Participants MUST:
+
+* Use appropriate channels for project-related matters.
+* Avoid excessive or repeated unwanted communication.
+* Respect reasonable response times.
+* Avoid publicly escalating sensitive personal disputes.
+* Avoid sharing private conversations without authorization.
+* Avoid presenting speculation as official project information.
+* Use clear and non-threatening language when raising concerns.
+
+4.5 Constructive criticism
+
+Legitimate criticism of:
+
+* Technical architecture.
+* Project leadership.
+* Governance decisions.
+* Documentation.
+* Security practices.
+* Project priorities.
+* Publicly stated project claims.
+
+is not, by itself, a violation of this policy.
+
+Criticism may be direct and strongly expressed, provided it does not cross into harassment, threats, discriminatory abuse, privacy violations or other prohibited conduct.
+
+⸻
+
+5. PROHIBITED CONDUCT
+
+The following conduct is prohibited when connected to MedOrbits activities.
+
+5.1 Harassment and intimidation
+
+Prohibited conduct includes:
+
+* Threats of violence or other credible harm.
+* Stalking or persistent unwanted contact.
+* Harassment, intimidation or coercion.
+* Targeted humiliation or degrading personal attacks.
+* Discriminatory abuse.
+* Unwanted sexual attention or inappropriate sexual conduct.
+* Repeated hostile communication after a reasonable request to stop.
 * Deliberate exclusion intended to intimidate or harm.
-* Coercion, threats or retaliation.
+* Threatening a participant’s safety, livelihood or legitimate participation.
+* Using authority or access privileges to pressure another participant improperly.
 
-4.2 Community and communication abuse
+5.2 Abuse of community platforms
 
-* Trolling or intentional disruption.
-* Impersonating contributors, maintainers or project representatives.
-* Publishing private information without authorization.
-* Knowingly distributing misleading information.
+Prohibited conduct includes:
+
+* Trolling or deliberate disruption.
 * Repeatedly derailing technical discussions.
-* Abusing reporting, moderation or appeal procedures.
-* Interfering with another participant’s legitimate contribution.
-* Retaliating against good-faith reporters or witnesses.
+* Impersonating maintainers or project representatives.
+* Publishing private information without authorization.
+* Deliberately spreading false project information.
+* Manipulating discussions through fabricated identities.
+* Abusing moderation, reporting or appeal mechanisms.
+* Deliberately interfering with legitimate contributions.
+* Organizing targeted harassment.
+* Retaliating against reporters, witnesses or affected parties.
 
-4.3 Technical and infrastructure misconduct
+5.3 Discrimination and exclusion
 
-* Submitting malicious code, malware or spyware.
-* Intentionally introducing vulnerabilities or backdoors.
-* Unauthorized access to accounts, systems or infrastructure.
-* Exposing passwords, credentials, tokens or private keys.
-* Deliberately damaging repository contents or project data.
-* Circumventing access controls or security safeguards.
-* Manipulating CI/CD results or falsifying validation evidence.
-* Concealing malicious behavior through misleading commits or changes.
-* Attempting to compromise contributor accounts or deployment systems.
+Participants MUST NOT engage in targeted hostility, exclusion or degrading treatment based on personal characteristics unrelated to legitimate project requirements.
 
-4.4 Education, admissions and employment integrity
+Differences in language, education, technical experience, geographic background or professional status must not be used to deny respectful participation.
 
-* Fabricating academic, admissions or employment information.
-* Manipulating application or institutional records.
-* Knowingly submitting fraudulent documents or claims.
-* Misrepresenting institutional affiliations or authorization.
-* Misusing student, applicant or recruitment information.
-* Making unauthorized representations on behalf of MedOrbits.
+5.4 Sexual misconduct and inappropriate behavior
 
-5. TECHNICAL CONTRIBUTION AND REPOSITORY INTEGRITY
+Prohibited conduct includes:
 
-All contributions MUST comply with the repository’s applicable technical and governance requirements.
+* Unwanted sexual advances.
+* Sexual harassment.
+* Sexually explicit or degrading remarks directed at participants.
+* Unwelcome sexualized communication.
+* Coercive requests for personal or intimate information.
+* Exploitation of professional or administrative authority for personal purposes.
 
-Contributors are required to:
+5.5 Technical and infrastructure misconduct
 
-1. Follow the contribution guidelines and repository architecture.
-2. Submit changes that are relevant to the stated scope.
-3. Provide accurate descriptions of functionality and limitations.
-4. Avoid plagiarism and unauthorized code reuse.
-5. Respect third-party intellectual property and licenses.
-6. Disclose material dependencies and external services.
-7. Avoid committing secrets, credentials or private records.
-8. Follow security disclosure and vulnerability-handling procedures.
-9. Avoid bypassing mandatory quality and security controls.
-10. Cooperate with reasonable code review and verification requirements.
+Prohibited conduct includes:
 
-Maintainers may reject, request changes to, revert or restrict contributions that introduce unacceptable security, legal, operational or governance risks.
+* Submitting malware, spyware or malicious code.
+* Intentionally introducing backdoors or security vulnerabilities.
+* Unauthorized access to systems, accounts or infrastructure.
+* Circumventing access controls.
+* Exposing credentials, private keys or access tokens.
+* Deliberately damaging repository content or project data.
+* Manipulating CI/CD processes or falsifying test results.
+* Concealing malicious changes through misleading commits.
+* Compromising contributor accounts.
+* Unauthorized extraction or disclosure of project data.
+* Misusing privileged repository permissions.
+* Interfering with deployment, backup or recovery operations.
 
-Passing automated checks does not automatically establish that a contribution is safe, authorized or acceptable.
+5.6 Academic, admissions and employment misconduct
 
-6. MAINTAINER AUTHORITY AND ACCOUNTABILITY
+Given the educational and career-related scope of MedOrbits, participants MUST maintain particular care when handling academic and employment-related information.
 
-Maintainers are entrusted with project governance responsibilities and MUST exercise their authority fairly, consistently and responsibly.
+Prohibited conduct includes:
 
-Maintainer responsibilities include:
+1. Fabricating admission, academic or employment information.
+2. Knowingly submitting fraudulent documents.
+3. Manipulating application or institutional records.
+4. Misrepresenting eligibility, qualifications or institutional affiliations.
+5. Making unauthorized admission or employment guarantees.
+6. Misusing student, applicant or recruitment information.
+7. Exploiting a student’s or applicant’s vulnerability.
+8. Demanding unauthorized payments or personal benefits.
+9. Misrepresenting official institutional approval.
+10. Making unauthorized commitments on behalf of MedOrbits.
+11. Falsifying testimonials, placement records or admission outcomes.
+12. Misusing confidential application or recruitment data.
 
-* Applying this policy consistently.
-* Reviewing conduct reports in a timely and impartial manner.
-* Protecting participants from harassment and retaliation.
-* Restricting access where reasonably necessary to protect the project.
-* Handling sensitive reports with appropriate discretion.
-* Documenting material enforcement decisions.
-* Avoiding misuse of administrative privileges.
-* Disclosing relevant conflicts of interest.
-* Providing appropriate explanations for enforcement decisions.
+5.7 Retaliatory conduct
 
-6.1 Limits of authority
+Retaliation is a separate and serious policy violation.
 
-Maintainer privileges MUST NOT be used to:
+It includes:
 
-* Intimidate or silence legitimate criticism.
-* Retaliate against reporters or contributors.
-* Obtain unauthorized access to private information.
-* Manipulate project governance for personal benefit.
-* Circumvent established security or approval requirements.
+* Threatening a person for reporting misconduct.
+* Removing legitimate access solely to punish a good-faith complaint.
+* Intentionally obstructing a reporter’s contributions because of their report.
+* Publishing personal information to discourage reporting.
+* Pressuring witnesses to change or withdraw statements.
+* Using administrative privileges to intimidate affected parties.
 
-6.2 Independent review
+Good-faith reporting must remain protected even when a complaint cannot ultimately be substantiated.
 
-Where reasonably practical, a moderation decision involving a maintainer should be reviewed by another authorized maintainer who was not primarily responsible for the original decision.
+⸻
 
-Where no independent reviewer is available, the conflict and review limitation should be documented.
+6. TECHNICAL CONTRIBUTION AND REPOSITORY INTEGRITY
 
-7. REPORTING AND INCIDENT HANDLING
+6.1 General obligations
 
-Anyone who experiences or witnesses a potential violation is encouraged to report it through an authorized private communication channel.
+Every technical contribution MUST comply with applicable repository requirements, including contribution guidelines, architecture standards, security policies and approved development procedures.
+
+Contributors are expected to:
+
+1. Submit changes relevant to the stated purpose.
+2. Describe functionality and limitations accurately.
+3. Avoid plagiarism and unauthorized code reuse.
+4. Respect third-party licenses and intellectual property.
+5. Disclose relevant external dependencies.
+6. Avoid committing secrets or personal records.
+7. Follow vulnerability disclosure procedures.
+8. Preserve relevant tests and documentation.
+9. Avoid bypassing mandatory security controls.
+10. Cooperate with reasonable code review.
+11. Identify breaking changes and migration requirements.
+12. Avoid introducing undocumented behavior that could affect users or infrastructure.
+
+6.2 Review and acceptance authority
+
+A contribution may be:
+
+* Accepted.
+* Rejected.
+* Returned for revision.
+* Deferred pending additional evidence.
+* Restricted pending security review.
+* Reverted where a material risk is identified.
+
+Review decisions should be based on technical merit, security, scope, compatibility, maintainability and compliance with project policies.
+
+A passing automated test does not independently establish that a contribution is secure, authorized, legally permissible or suitable for production.
+
+6.3 Repository protection
+
+Participants MUST NOT:
+
+* Delete or rewrite project history without authorization.
+* Disable mandatory checks without approval.
+* Alter protected workflows to evade review.
+* Introduce unauthorized deployment changes.
+* Modify release artifacts deceptively.
+* Remove security controls to obtain a successful build.
+* Use another participant’s credentials.
+* Make unauthorized changes to repository access settings.
+
+6.4 Disclosure of technical limitations
+
+Contributors and maintainers must not knowingly misrepresent:
+
+* Test coverage.
+* Security status.
+* Deployment readiness.
+* Feature completeness.
+* Compatibility.
+* Performance.
+* Data integrity.
+* External service dependencies.
+
+Known limitations should be documented where materially relevant.
+
+⸻
+
+7. MAINTAINER AUTHORITY, DUTIES AND ACCOUNTABILITY
+
+7.1 Maintainer responsibilities
+
+Maintainers are entrusted with maintaining project quality, community safety and operational integrity.
+
+They MUST:
+
+1. Apply this policy consistently.
+2. Exercise authority for legitimate project purposes.
+3. Review conduct reports impartially.
+4. Protect reporters and affected participants against retaliation.
+5. Maintain appropriate confidentiality.
+6. Document material enforcement decisions.
+7. Disclose material conflicts of interest.
+8. Avoid misuse of administrative privileges.
+9. Preserve relevant evidence appropriately.
+10. Explain decisions where disclosure is appropriate.
+11. Maintain reasonable repository access controls.
+12. Escalate serious security or safety matters through appropriate channels.
+
+7.2 Permitted governance actions
+
+Within their authorized permissions, maintainers may:
+
+* Moderate discussions.
+* Close or restrict abusive issues.
+* Request changes to inappropriate contributions.
+* Remove or hide harmful content where supported by the platform.
+* Temporarily restrict project participation.
+* Suspend repository permissions where justified.
+* Revoke compromised or improperly used access.
+* Revert unsafe contributions.
+* Refer serious matters to appropriate platform or institutional channels.
+
+Any such action must have a legitimate basis and should be proportionate to the circumstances.
+
+7.3 Limits on maintainer authority
+
+Maintainers MUST NOT use their privileges to:
+
+* Silence legitimate criticism.
+* Retaliate against reporters.
+* Obtain unauthorized personal information.
+* Manipulate governance outcomes for personal benefit.
+* Conceal misconduct.
+* Bypass required security approvals.
+* Exercise authority beyond their assigned permissions.
+* Falsify enforcement records.
+* Interfere with legitimate appeals.
+
+7.4 Independent moderation
+
+Where reasonably practical, a complaint involving a maintainer should be reviewed by another authorized maintainer who was not primarily involved in the incident.
+
+Where no independent reviewer is available:
+
+* The conflict must be documented.
+* The review limitation must be recorded.
+* The decision should be restricted to necessary protective action where possible.
+* An independent review should be sought when an appropriate reviewer becomes available.
+
+No individual should be the sole decision-maker in a matter where their own conduct is directly under review, if an appropriate alternative reviewer is available.
+
+7.5 Accountability of administrators
+
+Administrative privileges are a responsibility, not a personal entitlement.
+
+Material misuse of administrative authority may result in permission review, access suspension or removal of assigned project responsibilities.
+
+⸻
+
+8. REPORTING AND COMPLAINT MANAGEMENT
+
+8.1 Right to report
+
+Any person may report conduct that they reasonably believe violates this policy.
+
+Reports may be submitted by:
+
+* A person directly affected.
+* A witness.
+* Another participant acting in good faith.
+* An authorized representative, where appropriate.
+
+A person does not need to establish a completed violation before raising a reasonable concern.
+
+8.2 Reporting information
 
 A report should include, where available:
 
-* A description of the alleged conduct.
-* Relevant dates and context.
-* Related issue, pull request or discussion references.
-* Supporting evidence reasonably necessary for review.
-* Any immediate safety, privacy or security concerns.
+1. A clear description of the alleged conduct.
+2. Approximate dates and relevant context.
+3. Relevant issue, pull request or discussion references.
+4. Supporting evidence reasonably necessary for review.
+5. The identity or role of the affected party, where disclosure is appropriate.
+6. Any immediate safety, privacy or security concern.
+7. Whether the conduct appears to be ongoing.
+8. Any requested protective measure.
 
-Reporters should avoid public escalation and should not publish another person’s private information.
+Incomplete reports may still be reviewed.
 
-7.1 Report handling
+8.3 Reporting channels
 
-Authorized maintainers should:
+Conduct-related concerns should be submitted through an authorized private communication channel available to the reporter.
 
-1. Acknowledge receipt where a response channel is available.
-2. Assess immediate safety and project-security risks.
-3. Determine whether the report falls within this policy.
-4. Preserve relevant evidence appropriately.
-5. Review the matter impartially.
-6. Provide the affected parties a reasonable opportunity to respond where appropriate.
-7. Determine proportionate action.
-8. Record the outcome with appropriate confidentiality safeguards.
+Where the repository provides a suitable private reporting mechanism, it may be used.
 
-These steps may be adjusted where urgent protective action is necessary.
+If the reporter cannot identify an appropriate private channel, they should contact an authorized repository maintainer through an available official contact route.
 
-7.2 Confidentiality
+Important: Public issues and pull requests must not be used to publish sensitive allegations, private records or confidential evidence.
+
+8.4 Initial assessment
+
+An authorized reviewer should determine:
+
+* Whether the matter falls within this policy.
+* Whether immediate protective action is necessary.
+* Whether the matter involves security vulnerabilities.
+* Whether another policy or authority is more appropriate.
+* Whether a conflict of interest exists.
+* Whether additional information is reasonably required.
+
+8.5 Investigation procedure
+
+Where a formal review is appropriate, the reviewer should:
+
+1. Register the report under an appropriate incident reference.
+2. Identify any immediate safety or security risks.
+3. Preserve relevant evidence without unnecessary collection.
+4. Review the available information impartially.
+5. Identify relevant witnesses where appropriate.
+6. Give affected parties a reasonable opportunity to respond, where safe and appropriate.
+7. Evaluate credibility, consistency and context.
+8. Consider mitigating and aggravating circumstances.
+9. Reach a reasoned conclusion based on the available evidence.
+10. Document the outcome and any required follow-up.
+
+The procedure may be adapted when urgent action is necessary to protect people, data or infrastructure.
+
+8.6 Evidence standards
+
+Reviewers should consider:
+
+* Relevance.
+* Authenticity.
+* Consistency.
+* Context.
+* Corroboration.
+* Reliability of the source.
+* Possible alternative explanations.
+
+A lack of complete evidence must not automatically result in dismissal of a good-faith report.
+
+No participant should be required to conduct their own investigation or confront an alleged offender to make a report.
+
+8.7 Confidentiality and information access
 
 Reports must be handled with appropriate discretion.
 
-Information may be disclosed to authorized individuals when reasonably necessary to investigate, protect participants, enforce this policy or comply with legal obligations.
+Access should be limited to individuals who reasonably need the information for investigation, protection, enforcement or compliance purposes.
 
 Absolute confidentiality cannot be guaranteed.
 
-7.3 Good-faith reporting and anti-retaliation
+Information may be disclosed where reasonably necessary to:
 
-Retaliation against anyone who reports a concern in good faith, provides relevant evidence or participates in an investigation is strictly prohibited.
+* Protect an affected person.
+* Prevent further harm.
+* Investigate the matter.
+* Enforce this policy.
+* Comply with a lawful requirement.
+* Address a material security or operational incident.
 
-Knowingly fabricated allegations, deliberate evidence manipulation or intentional abuse of reporting procedures may constitute a separate violation.
+8.8 Good-faith reporting
 
-A report must not be rejected solely because the reporter cannot provide complete evidence.
+A report must not be rejected solely because:
 
-8. SECURITY VULNERABILITY DISCLOSURE
+* The reporter cannot provide complete evidence.
+* The reporter is a new contributor.
+* The report concerns a senior maintainer.
+* The incident occurred outside a public repository discussion.
+* The reporter requests reasonable confidentiality.
 
-Conduct reports and security vulnerability reports are separate reporting categories.
+Knowingly fabricated allegations, deliberate evidence manipulation and intentional abuse of reporting procedures may themselves constitute policy violations.
+
+An unsubstantiated complaint is not automatically a malicious or false complaint.
+
+⸻
+
+9. SECURITY INCIDENTS AND VULNERABILITY DISCLOSURE
+
+Conduct complaints and technical security reports are distinct reporting categories.
+
+9.1 Security reporting
 
 Security vulnerabilities MUST be reported using the private disclosure procedure documented in SECURITY.md.
 
-Participants MUST NOT publicly disclose:
+9.2 Prohibited public disclosure
+
+Participants MUST NOT publicly disclose non-public:
 
 * Exploitable vulnerability details before authorized disclosure.
-* Private credentials or access tokens.
-* Sensitive infrastructure information.
+* Credentials, passwords or authentication tokens.
+* Private keys or certificates.
+* Sensitive infrastructure configuration.
 * Confidential application or user records.
-* Non-public security investigation materials.
+* Security investigation materials.
+* Information that could reasonably enable unauthorized access.
 
-Security reports must be handled under the repository’s security policy and applicable incident-response procedures.
+9.3 Security incident coordination
 
-9. ENFORCEMENT FRAMEWORK
+Where a conduct complaint also involves a security incident, the matter should be coordinated under the applicable security policy.
 
-Violations may result in one or more proportionate enforcement actions.
+Security-sensitive evidence should not be copied into ordinary community discussions or public issue trackers.
 
-Level	Enforcement action
-1	Informal guidance or private reminder
-2	Formal written warning
-3	Removal or correction of inappropriate content
-4	Temporary restriction from discussions or contributions
-5	Temporary suspension of repository access
-6	Removal of assigned project responsibilities or permissions
-7	Permanent restriction from project participation
+9.4 Emergency protection
 
-9.1 Severity assessment
+Where an account or system appears compromised, authorized maintainers may take immediate steps within their permissions to restrict access, preserve evidence and reduce further risk.
+
+Such action should be documented and reviewed as soon as reasonably practical.
+
+⸻
+
+10. ENFORCEMENT FRAMEWORK
+
+10.1 General enforcement principles
+
+Enforcement must be:
+
+* Consistent.
+* Proportionate.
+* Evidence-informed.
+* Impartial.
+* Documented where material.
+* Sensitive to affected parties.
+* Appropriate to the seriousness and circumstances of the incident.
+
+The purpose of enforcement is to protect participants, preserve project integrity, prevent recurrence and maintain a constructive environment.
+
+10.2 Enforcement levels
+
+Level	Enforcement action	Typical application
+1	Informal guidance or private reminder	Minor first-time conduct concerns
+2	Formal written warning	Repeated or more serious inappropriate conduct
+3	Content correction, removal or restriction	Abusive or harmful project content
+4	Temporary restriction from discussions or contributions	Continued disruption or misconduct
+5	Temporary suspension of repository access	Serious conduct or operational risk
+6	Removal of assigned responsibilities or permissions	Abuse of authority or privileged access
+7	Permanent restriction from project participation	Severe, repeated or irreconcilable violations
+
+These levels are guidance, not a mandatory sequence. A serious incident may justify a higher level without prior warnings.
+
+10.3 Severity assessment
 
 Enforcement decisions should consider:
 
-* Nature and seriousness of the conduct.
-* Actual or potential harm.
-* Impact on affected individuals.
-* Intent and surrounding circumstances.
-* Frequency and history of violations.
-* Abuse of privileged access.
-* Risk to project infrastructure or information.
-* Cooperation with the investigation.
-* Evidence of corrective action.
+1. Nature and seriousness of the conduct.
+2. Actual or reasonably foreseeable harm.
+3. Impact on affected individuals.
+4. Intent and surrounding circumstances.
+5. Frequency and history of violations.
+6. Abuse of privileged access.
+7. Risk to personal information or infrastructure.
+8. Cooperation with the review process.
+9. Evidence of corrective action.
+10. Likelihood of recurrence.
+11. Relevant mitigating circumstances.
 
-9.2 Immediate protective action
+10.4 Immediate protective measures
 
-Serious or urgent incidents may justify immediate temporary restrictions without prior warnings.
+Urgent temporary restrictions may be imposed where reasonably necessary to address:
 
-Examples include credible threats, active account compromise, malicious code submission, unauthorized data access or exposure of sensitive information.
+* Credible threats.
+* Active account compromise.
+* Malicious code submission.
+* Unauthorized access.
+* Exposure of confidential records.
+* Ongoing harassment.
+* Retaliation.
+* Material risk to project infrastructure.
 
-Protective action does not, by itself, constitute a final finding of misconduct.
+Protective measures are precautionary and do not, by themselves, establish a final finding of misconduct.
 
-9.3 Enforcement records
+10.5 Enforcement notification
 
-Material enforcement decisions should be documented with:
+Where appropriate and reasonably safe, the affected individual should receive a notification describing:
+
+* The general nature of the concern.
+* The relevant policy provisions.
+* The action taken.
+* The effective period, if temporary.
+* Any conditions for restoration of access.
+* The available appeal procedure.
+
+Sensitive evidence, private information or confidential witness identities need not be disclosed where doing so would create additional risk.
+
+10.6 Enforcement records
+
+Material enforcement decisions should record:
 
 * Incident reference.
 * Relevant policy section.
-* Decision date.
+* Date of decision.
+* Nature of the finding.
 * Action taken.
 * Authorized decision-maker.
-* Review or appeal status, where applicable.
+* Conflict-of-interest review, where applicable.
+* Appeal status.
+* Review or closure date.
 
 Records must not unnecessarily contain passwords, credentials, student records or unrelated personal information.
 
-10. APPEALS AND REVIEW
+⸻
 
-An individual affected by an enforcement decision may request reconsideration through an authorized maintainer.
+11. APPEALS AND INDEPENDENT REVIEW
+
+11.1 Right to request reconsideration
+
+An individual affected by a material enforcement decision may request reconsideration through an authorized private communication channel.
+
+11.2 Appeal requirements
 
 An appeal should identify:
 
 1. The decision being challenged.
-2. The grounds for reconsideration.
-3. Relevant context or supporting evidence.
-4. The requested outcome.
+2. The specific grounds for reconsideration.
+3. Relevant additional context or evidence.
+4. Any alleged procedural irregularity.
+5. The outcome being requested.
 
-Where practical, an appeal should be reviewed by a person who was not primarily responsible for the original decision.
+11.3 Appeal review
+
+Where reasonably practical, an appeal should be reviewed by a person who was not primarily responsible for the original decision.
+
+The reviewer may:
+
+* Uphold the original decision.
+* Modify the enforcement action.
+* Reverse the decision.
+* Request further investigation.
+* Refer the matter for independent review.
+
+11.4 Protective measures during appeal
 
 An appeal does not automatically suspend an existing protective measure.
 
-The reviewing maintainer may uphold, modify or reverse the original decision based on the available information.
+Where circumstances materially change, the reviewer may reconsider the necessity or scope of the measure.
 
-11. PRIVACY AND DATA PROTECTION
+11.5 Finality and documentation
 
-Participants MUST protect information entrusted to them through project participation.
+The outcome of an appeal should be documented with an appropriate explanation.
+
+A decision may be treated as final within the project’s internal governance process after the appeal has been reviewed, subject to applicable platform rules and legal rights.
+
+⸻
+
+12. PRIVACY, CONFIDENTIALITY AND DATA PROTECTION
+
+12.1 Protected information
+
+Participants must protect information entrusted to them through project participation.
 
 Protected information includes:
 
-* Passwords, API keys and authentication tokens.
-* Private keys, certificates and session credentials.
+* Passwords and authentication credentials.
+* API keys, tokens and private keys.
 * Personal information and private communications.
 * Student and applicant records.
-* Admissions, academic and employment documents.
-* Confidential business and institutional information.
-* Non-public security reports and incident evidence.
+* Academic, admissions and employment documents.
+* Financial or payment-related information.
+* Confidential institutional information.
+* Non-public security reports.
+* Incident evidence and moderation records.
+* Internal operational and administrative information.
+
+12.2 Mandatory handling requirements
 
 Participants MUST:
 
-* Access information only for authorized purposes.
-* Avoid unnecessary collection, copying or disclosure.
-* Use approved channels for sensitive information.
-* Report suspected exposure or unauthorized access.
-* Follow applicable data protection requirements and project policies.
+1. Access information only for authorized purposes.
+2. Avoid unnecessary collection, copying or disclosure.
+3. Use approved channels for sensitive information.
+4. Apply reasonable access restrictions.
+5. Avoid storing sensitive information in public repositories.
+6. Report suspected exposure or unauthorized access.
+7. Follow applicable data protection requirements.
+8. Avoid using project information for personal or unauthorized purposes.
+9. Dispose of information securely when retention is no longer authorized or necessary.
 
-This Code does not independently authorize the collection, processing, storage or disclosure of personal information.
+12.3 Student and applicant protection
 
-12. CONFLICTS OF INTEREST
+Student and applicant information requires particular care.
 
-Participants involved in moderation, review or project governance should disclose material conflicts of interest where those conflicts could reasonably affect their impartiality.
+Participants must not:
 
-A person with a material conflict should not independently determine the outcome of a matter involving that conflict where an appropriate alternative reviewer is available.
+* Publish application documents without authorization.
+* Share private academic records in public discussions.
+* Use applicant information for unrelated purposes.
+* Make unauthorized eligibility or admission claims.
+* Expose personal contact information.
+* Use sensitive records for intimidation, discrimination or personal benefit.
 
-13. POLICY COMPLIANCE AND CONSEQUENCES
+12.4 No implied authorization
 
-Compliance with this Code is a condition of participation in the MedOrbits community and project-controlled activities.
+This policy does not independently authorize the collection, processing, storage, transfer or disclosure of personal information.
 
-Violations may result in moderation action, contribution rejection, permission changes, access suspension or permanent exclusion.
+Any such activity must have an appropriate legal and operational basis and comply with applicable privacy requirements and project policies.
 
-Where appropriate, serious incidents may also be referred to the relevant platform, institution or competent authority.
+⸻
 
-Nothing in this policy prevents an individual from exercising rights or fulfilling obligations under applicable law.
+13. CONFLICTS OF INTEREST AND IMPARTIALITY
 
-14. POLICY ADMINISTRATION AND AMENDMENTS
+13.1 Disclosure obligation
+
+Participants involved in moderation, code review, access decisions or project governance should disclose material conflicts of interest when those conflicts could reasonably affect impartiality.
+
+Potential conflicts may include:
+
+* Personal relationships.
+* Financial interests.
+* Professional disputes.
+* Institutional affiliations.
+* Competing commercial interests.
+* Direct involvement in the matter under review.
+* Other circumstances creating a reasonable concern about impartiality.
+
+13.2 Recusal
+
+A person with a material conflict should not independently determine the outcome of a matter involving that conflict when an appropriate alternative reviewer is available.
+
+13.3 Documentation
+
+Material conflicts and decisions concerning recusal should be recorded where appropriate.
+
+The objective is to protect the integrity of decisions, not to penalize legitimate personal or professional relationships.
+
+⸻
+
+14. ANTI-RETALIATION AND PARTICIPANT PROTECTION
+
+MedOrbits prohibits retaliation against individuals who:
+
+* Raise concerns in good faith.
+* Report suspected violations.
+* Provide relevant evidence.
+* Participate in an investigation.
+* Request an appeal.
+* Decline an inappropriate request.
+* Exercise legitimate rights under applicable policies.
+
+No participant should be pressured to withdraw a complaint, alter evidence or remain silent about a legitimate concern.
+
+Retaliation may result in separate enforcement action, including access suspension or permanent exclusion where justified.
+
+Reasonable steps should be taken to prevent further unwanted contact or exposure of affected individuals during an investigation.
+
+⸻
+
+15. EXTERNAL REPRESENTATION AND PUBLIC COMMUNICATION
+
+15.1 Authority to represent MedOrbits
+
+Participants must not claim to speak officially for MedOrbits unless they have been authorized to do so.
+
+15.2 Accuracy of public claims
+
+No participant may knowingly misrepresent:
+
+* Project ownership or governance.
+* Institutional partnerships.
+* Admissions or placement outcomes.
+* Regulatory approval or accreditation.
+* Service capabilities.
+* Security certifications.
+* Official project announcements.
+* Financial or sponsorship arrangements.
+
+15.3 Personal opinions
+
+Participants may express personal opinions, including criticism of the project, provided they do not falsely present those opinions as official MedOrbits statements.
+
+15.4 Media and institutional inquiries
+
+Requests requiring an official project position should be directed to an authorized representative.
+
+⸻
+
+16. INTELLECTUAL PROPERTY AND THIRD-PARTY RESPONSIBILITIES
+
+Participants MUST:
+
+* Respect copyright, licenses and attribution requirements.
+* Submit only work they are authorized to contribute.
+* Disclose material third-party dependencies.
+* Avoid unauthorized reuse of proprietary code or content.
+* Avoid misrepresenting the ownership of contributions.
+* Follow applicable open-source license obligations.
+* Respect third-party terms and usage restrictions.
+
+A contribution may be rejected or removed where ownership, licensing or authorization cannot reasonably be established.
+
+Acceptance of a contribution does not eliminate the contributor’s responsibility for complying with applicable licensing obligations.
+
+⸻
+
+17. THIRD-PARTY PLATFORMS AND EXTERNAL COMMUNITIES
+
+Where MedOrbits uses external services or community platforms, participants must comply with:
+
+* The applicable platform’s terms and rules.
+* Relevant project policies.
+* Authorized access restrictions.
+* Privacy and confidentiality obligations.
+* Applicable security requirements.
+
+MedOrbits does not claim authority over independent third-party platforms or their moderation decisions.
+
+Where misconduct occurs on an external platform, appropriate reports may be submitted to that platform in accordance with its procedures.
+
+⸻
+
+18. POLICY INTERACTION AND GOVERNANCE HIERARCHY
+
+This Code of Conduct operates alongside other applicable MedOrbits policies.
+
+Where a matter concerns a specialized operational area, the relevant policy should govern the technical or procedural handling of that matter.
+
+Subject	Primary policy or procedure
+Community conduct	CODE_OF_CONDUCT.md
+Technical contributions	CONTRIBUTING.md
+Security vulnerabilities	SECURITY.md
+General support	SUPPORT.md
+Privacy and personal information	Applicable privacy policy
+Dependency management	Repository dependency policies
+CI/CD and deployment	Applicable engineering and workflow controls
+Access administration	Repository access-management procedures
+
+Where policies appear to overlap, they should be interpreted together where reasonably possible.
+
+Security incident handling must follow the security policy. Conduct enforcement must follow this Code. Neither process should be used to bypass the other.
+
+⸻
+
+19. POLICY VIOLATIONS AND EXTERNAL REFERRAL
+
+A violation may result in one or more actions under this policy, including:
+
+* Content moderation.
+* Contribution rejection.
+* Temporary participation restrictions.
+* Permission changes.
+* Access suspension.
+* Removal of assigned project responsibilities.
+* Permanent exclusion from project-controlled activities.
+
+Where appropriate, serious matters may be referred to:
+
+* The relevant platform.
+* An affected institution.
+* An appropriate service provider.
+* A competent authority.
+
+Any referral should be limited to information reasonably necessary for the relevant purpose and handled consistently with applicable law.
+
+This policy does not replace legal procedures, employment procedures, institutional disciplinary rules or statutory rights.
+
+⸻
+
+20. POLICY ADMINISTRATION, REVIEW AND AMENDMENTS
+
+20.1 Policy owner
 
 Policy Owner: MedOrbits Engineering
-Policy Identifier: MO-GOV-COC-001
-Current Version: 2.0.0
 
-This policy may be reviewed and amended to address changes in project operations, security requirements, community governance or applicable legal obligations.
+20.2 Review responsibility
 
-Material amendments should be recorded through the repository’s normal change-management process.
+MedOrbits Engineering is responsible for reviewing this policy and proposing amendments where required.
+
+20.3 Review triggers
+
+A review may be initiated following:
+
+* Significant changes to project operations.
+* Material security incidents.
+* Repeated community conduct concerns.
+* Changes in repository governance.
+* Changes in applicable legal or platform requirements.
+* Identification of gaps in the enforcement process.
+* Material feedback from contributors or affected participants.
+
+20.4 Amendments
+
+Material amendments should be:
+
+1. Prepared through the repository’s normal change-management process.
+2. Reviewed for consistency with related policies.
+3. Submitted through an appropriate pull request.
+4. Reviewed by an authorized maintainer.
+5. Recorded in version history.
+6. Published in the official repository after approval.
+
+20.5 Version control
 
 The latest approved version published in the official repository supersedes earlier versions.
 
-15. ACKNOWLEDGMENT
+Previous versions may be retained for historical and governance purposes.
 
-By participating in MedOrbits project activities, contributors and community participants are expected to comply with this Code of Conduct and all other applicable repository policies.
+No amendment should be treated as approved merely because it appears in an unmerged pull request or an unofficial copy.
 
-Ignorance of this policy does not automatically exempt a participant from its enforcement.
+⸻
 
-All participants are expected to contribute to a professional, secure, accountable and constructive project environment.
+21. ACKNOWLEDGMENT AND PARTICIPATION REQUIREMENTS
 
-16. OFFICIAL PROJECT CONTACTS
+Participation in MedOrbits project-controlled activities carries an expectation of compliance with this Code of Conduct and other applicable repository policies.
+
+By submitting a contribution, participating in project discussions or representing MedOrbits, individuals are expected to:
+
+* Act professionally.
+* Respect other participants.
+* Protect confidential information.
+* Follow legitimate project procedures.
+* Avoid prohibited conduct.
+* Cooperate with reasonable moderation.
+* Respect the integrity of project infrastructure.
+* Accept proportionate enforcement where a violation is established.
+
+Ignorance of this policy does not automatically exempt a participant from its application.
+
+However, enforcement must still consider the circumstances, available evidence and proportionality of the action.
+
+⸻
+
+22. LIMITATIONS AND INTERPRETATION
+
+This policy establishes project-level conduct and governance standards.
+
+It does not:
+
+* Create an employment relationship.
+* Guarantee admission, employment, recruitment or other outcomes.
+* Establish institutional authority or accreditation.
+* Grant unrestricted access to private systems or information.
+* Replace applicable laws or statutory rights.
+* Guarantee absolute confidentiality.
+* Establish a formal legal dispute-resolution service.
+* Authorize surveillance of unrelated private activity.
+* Guarantee that every complaint will result in disciplinary action.
+
+Nothing in this policy prevents a participant from exercising lawful rights or fulfilling legal obligations.
+
+Where a provision is found to be unenforceable under applicable law, the remaining provisions should continue to operate to the extent permitted.
+
+⸻
+
+23. OPERATIONAL GOVERNANCE CHECKLIST
+
+The following checklist supports implementation of this policy.
+
+Community governance
+
+* [ ]	Publish the approved Code of Conduct in the repository root.
+* [ ]	Link the policy from the repository README.
+* [ ]	Identify authorized maintainers.
+* [ ]	Establish an appropriate private reporting route.
+* [ ]	Define an independent-review route where practical.
+* [ ]	Document moderation and appeal procedures.
+
+Security and privacy
+
+* [ ]	Publish and maintain SECURITY.md.
+* [ ]	Establish private vulnerability reporting.
+* [ ]	Restrict access to confidential reports.
+* [ ]	Protect credentials and sensitive records.
+* [ ]	Establish an appropriate incident-recording procedure.
+* [ ]	Review repository and organization access periodically.
+
+Repository integrity
+
+* [ ]	Publish CONTRIBUTING.md.
+* [ ]	Maintain appropriate branch protection.
+* [ ]	Require relevant code review.
+* [ ]	Protect critical CI/CD workflows.
+* [ ]	Review privileged permissions.
+* [ ]	Maintain dependency and secret-scanning controls.
+
+Accountability
+
+* [ ]	Document material enforcement decisions.
+* [ ]	Record conflicts of interest where appropriate.
+* [ ]	Provide a reasonable appeal mechanism.
+* [ ]	Review policy effectiveness periodically.
+* [ ]	Update related documentation when this policy changes.
+
+Implementation note: Checklist completion must reflect actual repository configuration. Publishing this document alone does not activate GitHub features, create private reporting channels, establish independent reviewers or configure access controls.
+
+⸻
+
+24. OFFICIAL PROJECT INFORMATION
 
 Project: MedOrbits
-Engineering and Governance: MedOrbits Engineering
-Repository: https://github.com/vivekchoubey444-del/MedOrbits
-Website: https://medorbits.in
+Policy: Code of Conduct & Community Governance Policy
+Policy ID: MO-GOV-COC-001
+Current Version: 3.0.0
+Policy Owner: MedOrbits Engineering
 
-For conduct-related concerns, contact an authorized repository maintainer through a private communication channel.
+Official Repository:
+https://github.com/vivekchoubey444-del/MedOrbits
 
-For security vulnerabilities, follow the private reporting instructions in SECURITY.md.
+Official Website:
+https://medorbits.in
+
+Conduct-related concerns:
+Contact an authorized repository maintainer through an available private communication channel.
+
+Security vulnerabilities:
+Follow the private vulnerability reporting instructions documented in SECURITY.md.
 
 ⸻
 
@@ -393,4 +1137,9 @@ MEDORBITS ENGINEERING
 
 Education · Admissions · Careers · Recruitment · Technology
 
+Building a professional, secure, respectful and accountable digital community.
+
+Policy ID: MO-GOV-COC-001
+Version: 3.0.0
+Status: Active
 Copyright © 2026 MedOrbits. All rights reserved.

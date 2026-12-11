@@ -1,32 +1,52 @@
-
 # =============================================================================
-# MedOrbits -- Accessibility Audit
+# MEDORBITS -- REPOSITORY-WIDE ACCESSIBILITY AUDIT
 # File: .github/workflows/accessibility.yml
-# Version: 3.0.1
+# Version: 4.0.0
+# Policy: MO-QA-ACCESSIBILITY-001
 #
 # Purpose:
-#   Automated accessibility testing for the MedOrbits web application.
+#   Build and audit the MedOrbits web application across discovered pages.
 #
 # Standards:
+#   - WCAG 2.0 Level A / AA
+#   - WCAG 2.1 Level A / AA
 #   - WCAG 2.2 Level AA
 #   - WAI-ARIA
 #   - Semantic HTML
-#   - Keyboard accessibility
-#   - Color contrast
+#   - Keyboard accessibility checks
 #
-# Tools:
-#   - axe-core CLI
-#   - Google Lighthouse
+# Audit tools:
+#   - axe-core
 #   - Playwright Chromium
+#   - Google Lighthouse
 #
 # Security:
-#   - Least-privilege GitHub permissions
-#   - No production secrets
+#   - Read-only repository permissions
+#   - No production credentials
 #   - No deployment operations
-#   - Isolated CI execution
+#   - No automatic source modifications
+#   - No privileged pull_request_target execution
+#
+# Requirements:
+#   - Root package.json
+#   - Root package-lock.json
+#   - npm run build
+#   - npm run start
+#   - Application listens on 127.0.0.1:3000
+#
+# Outputs:
+#   - Multi-page axe-core JSON report
+#   - Multi-page axe-core Markdown report
+#   - Lighthouse JSON report
+#   - Lighthouse HTML report
+#   - Keyboard navigation observations
+#
+# Important:
+#   Automated accessibility checks do not replace manual accessibility
+#   testing, assistive-technology testing, or a formal WCAG conformance audit.
 # =============================================================================
 
-name: MedOrbits Accessibility
+name: MedOrbits Accessibility Audit
 
 on:
   push:
@@ -59,18 +79,21 @@ env:
   CI: "true"
   NODE_VERSION: "22"
   ACCESSIBILITY_BASE_URL: "http://127.0.0.1:3000"
-  LIGHTHOUSE_ACCESSIBILITY_MINIMUM: "0.95"
+  ACCESSIBILITY_MAX_PAGES: "200"
+  ACCESSIBILITY_TIMEOUT_MS: "30000"
+  ACCESSIBILITY_LIGHTHOUSE_MINIMUM: "0.95"
+  ACCESSIBILITY_EXTRA_PATHS: "/"
 
 jobs:
 
-  # ---------------------------------------------------------------------------
-  # 1. Build application
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # 1. BUILD AND PREPARE APPLICATION
+  # ===========================================================================
 
-  build:
+  accessibility-build:
     name: Build Accessibility Test Application
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -78,51 +101,83 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - name: Validate package manager files
+      - name: Validate application configuration
+        shell: bash
         run: |
+          set -euo pipefail
+
           test -f package.json || {
-            echo "::error::package.json is missing."
+            echo "::error::Root package.json is missing."
             exit 1
           }
 
           test -f package-lock.json || {
-            echo "::error::package-lock.json is required."
+            echo "::error::Root package-lock.json is missing."
             exit 1
           }
 
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
+          node <<'NODE'
+          const fs = require("fs");
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const scripts = pkg.scripts || {};
+
+          for (const name of ["build", "start"]) {
+            if (typeof scripts[name] !== "string" || !scripts[name].trim()) {
+              console.error(`Missing required npm script: ${name}`);
+              process.exitCode = 1;
+            }
+          }
+
+          if (process.exitCode) {
+            process.exit(process.exitCode);
+          }
+
+          console.log("Required application scripts are present.");
+          console.log("Build:", scripts.build);
+          console.log("Start:", scripts.start);
+          NODE
+
+      - name: Install locked application dependencies
+        run: npm ci
 
       - name: Build production application
         run: npm run build
 
-      - name: Upload production build
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-accessibility-build
-          path: |
-            .next/
-            !.next/cache/
-            dist/
-            build/
-          if-no-files-found: error
-          retention-days: 1
+      - name: Verify build output
+        shell: bash
+        run: |
+          set -euo pipefail
 
-  # ---------------------------------------------------------------------------
-  # 2. Start application and perform axe-core audit
-  # ---------------------------------------------------------------------------
+          if [ ! -d ".next" ] && \
+             [ ! -d "dist" ] && \
+             [ ! -d "build" ] && \
+             [ ! -d "out" ]; then
+            echo "::error::No recognized production build directory found."
+            echo "Expected one of: .next, dist, build, out."
+            exit 1
+          fi
 
-  axe-audit:
-    name: axe-core Accessibility Audit
+          echo "Production build output detected."
+
+  # ===========================================================================
+  # 2. MULTI-PAGE AXE-CORE AND PLAYWRIGHT AUDIT
+  # ===========================================================================
+
+  axe-multipage-audit:
+    name: Multi-page axe-core Audit
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    needs: build
+    timeout-minutes: 40
+    needs: accessibility-build
 
     steps:
       - name: Checkout repository
@@ -130,28 +185,47 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: npm
 
-      - name: Download production build
-        uses: actions/download-artifact@v4
-        with:
-          name: medorbits-accessibility-build
-          path: .
+      - name: Install locked application dependencies
+        run: npm ci
 
-      - name: Install production dependencies
-        run: npm ci --omit=dev --ignore-scripts
+      - name: Rebuild production application
+        run: npm run build
 
-      - name: Start MedOrbits application
+      - name: Install accessibility audit tools
         run: |
-          npm run start -- --hostname 127.0.0.1 \
+          npm install --no-save --package-lock=false \
+            playwright@1.56.1 \
+            axe-core@4.10.2 \
+            lighthouse@12.8.2
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Start production application
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          export HOSTNAME=127.0.0.1
+          export HOST=127.0.0.1
+          export PORT=3000
+
+          nohup npm run start \
             > /tmp/medorbits-accessibility-server.log 2>&1 &
-          echo $! > /tmp/medorbits-server.pid
+
+          echo $! > /tmp/medorbits-accessibility-server.pid
 
       - name: Wait for application
+        shell: bash
         run: |
+          set -euo pipefail
+
           for attempt in $(seq 1 60); do
             if curl --fail --silent \
               "$ACCESSIBILITY_BASE_URL" > /dev/null; then
@@ -162,45 +236,460 @@ jobs:
             sleep 2
           done
 
-          echo "::error::Application failed to start."
-          cat /tmp/medorbits-accessibility-server.log
+          echo "::error::Application did not start."
+
+          cat /tmp/medorbits-accessibility-server.log || true
           exit 1
 
-      - name: Run axe-core WCAG audit
+      - name: Run multi-page accessibility crawler
+        shell: bash
         run: |
+          set -euo pipefail
+
           mkdir -p accessibility-reports
 
-          npx --yes @axe-core/cli@4.10.2 \
-            "$ACCESSIBILITY_BASE_URL" \
-            --tags wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa \
-            --exit \
-            2>&1 | tee accessibility-reports/axe-report.txt
+          node <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const { chromium } = require("playwright");
 
-      - name: Upload axe report
+          const BASE = new URL(process.env.ACCESSIBILITY_BASE_URL);
+          const MAX_PAGES = Number(
+            process.env.ACCESSIBILITY_MAX_PAGES || 200
+          );
+          const TIMEOUT = Number(
+            process.env.ACCESSIBILITY_TIMEOUT_MS || 30000
+          );
+
+          const REPORT_DIR = "accessibility-reports";
+          const JSON_REPORT = path.join(
+            REPORT_DIR,
+            "axe-multipage-report.json"
+          );
+          const MARKDOWN_REPORT = path.join(
+            REPORT_DIR,
+            "axe-multipage-report.md"
+          );
+
+          const AXE_SOURCE = require.resolve("axe-core");
+
+          const queue = [];
+          const discovered = new Set();
+          const visited = new Set();
+
+          const results = [];
+          const failures = [];
+
+          function normalizeUrl(value) {
+            try {
+              const url = new URL(value, BASE);
+
+              if (url.origin !== BASE.origin) return null;
+
+              if (!["http:", "https:"].includes(url.protocol)) {
+                return null;
+              }
+
+              url.hash = "";
+
+              if (
+                url.pathname !== "/" &&
+                url.pathname.endsWith("/")
+              ) {
+                url.pathname = url.pathname.replace(/\/+$/, "");
+              }
+
+              return url.href;
+            } catch {
+              return null;
+            }
+          }
+
+          function addPage(value) {
+            const normalized = normalizeUrl(value);
+
+            if (!normalized) return;
+
+            if (discovered.has(normalized)) return;
+
+            if (discovered.size >= MAX_PAGES) return;
+
+            discovered.add(normalized);
+            queue.push(normalized);
+          }
+
+          async function discoverSitemap(browser) {
+            const sitemapPaths = [
+              "/sitemap.xml",
+              "/sitemap_index.xml"
+            ];
+
+            for (const sitemapPath of sitemapPaths) {
+              const sitemapUrl = new URL(
+                sitemapPath,
+                BASE
+              ).href;
+
+              try {
+                const page = await browser.newPage();
+
+                const response = await page.goto(sitemapUrl, {
+                  waitUntil: "domcontentloaded",
+                  timeout: 10000
+                });
+
+                if (response && response.ok()) {
+                  const xml = await page.locator("body").innerText();
+
+                  const locations = xml.match(
+                    /https?:\/\/[^\\s<>"']+/g
+                  ) || [];
+
+                  for (const location of locations) {
+                    addPage(location);
+                  }
+
+                  const rawXml = await page.content();
+
+                  const matches = rawXml.matchAll(
+                    /<loc>(.*?)<\/loc>/g
+                  );
+
+                  for (const match of matches) {
+                    const value = match[1]
+                      .replace(/&amp;/g, "&")
+                      .trim();
+
+                    addPage(value);
+                  }
+                }
+
+                await page.close();
+              } catch (error) {
+                console.log(
+                  `Sitemap not available: ${sitemapPath}`
+                );
+              }
+            }
+          }
+
+          async function main() {
+            fs.mkdirSync(REPORT_DIR, { recursive: true });
+
+            addPage(BASE.href);
+
+            const extraPaths = (
+              process.env.ACCESSIBILITY_EXTRA_PATHS || ""
+            )
+              .split(",")
+              .map(value => value.trim())
+              .filter(Boolean);
+
+            for (const item of extraPaths) {
+              addPage(new URL(item, BASE).href);
+            }
+
+            const browser = await chromium.launch({
+              headless: true,
+              args: ["--no-sandbox"]
+            });
+
+            try {
+              await discoverSitemap(browser);
+
+              while (
+                queue.length > 0 &&
+                visited.size < MAX_PAGES
+              ) {
+                const currentUrl = queue.shift();
+
+                if (visited.has(currentUrl)) continue;
+
+                visited.add(currentUrl);
+
+                const page = await browser.newPage({
+                  viewport: {
+                    width: 1365,
+                    height: 900
+                  }
+                });
+
+                console.log(
+                  `[${visited.size}/${MAX_PAGES}] Auditing ${currentUrl}`
+                );
+
+                try {
+                  const response = await page.goto(currentUrl, {
+                    waitUntil: "domcontentloaded",
+                    timeout: TIMEOUT
+                  });
+
+                  if (!response) {
+                    throw new Error("No HTTP response received.");
+                  }
+
+                  const status = response.status();
+
+                  if (status >= 400) {
+                    throw new Error(
+                      `HTTP response status ${status}`
+                    );
+                  }
+
+                  await page.waitForLoadState("networkidle", {
+                    timeout: 5000
+                  }).catch(() => {});
+
+                  await page.addScriptTag({
+                    path: AXE_SOURCE
+                  });
+
+                  const axeResult = await page.evaluate(async () => {
+                    return await window.axe.run(document, {
+                      runOnly: {
+                        type: "tag",
+                        values: [
+                          "wcag2a",
+                          "wcag2aa",
+                          "wcag21a",
+                          "wcag21aa",
+                          "wcag22aa",
+                          "best-practice"
+                        ]
+                      }
+                    });
+                  });
+
+                  const title = await page.title();
+
+                  const links = await page.locator("a[href]").evaluateAll(
+                    elements => elements.map(element => element.href)
+                  );
+
+                  for (const link of links) {
+                    addPage(link);
+                  }
+
+                  const keyboard = await page.evaluate(() => {
+                    const focusable = Array.from(
+                      document.querySelectorAll(
+                        'a[href], button, input:not([type="hidden"]), ' +
+                        'select, textarea, [tabindex]:not([tabindex="-1"])'
+                      )
+                    ).filter(element => {
+                      const style = getComputedStyle(element);
+
+                      return (
+                        style.display !== "none" &&
+                        style.visibility !== "hidden" &&
+                        !element.disabled
+                      );
+                    });
+
+                    return {
+                      focusableElementCount: focusable.length,
+                      hasMainLandmark: !!document.querySelector(
+                        "main, [role='main']"
+                      ),
+                      hasDocumentTitle: !!document.title.trim(),
+                      hasLanguageAttribute: !!(
+                        document.documentElement.getAttribute("lang")
+                      )
+                    };
+                  });
+
+                  const result = {
+                    url: currentUrl,
+                    title,
+                    httpStatus: status,
+                    violations: axeResult.violations,
+                    violationCount: axeResult.violations.length,
+                    incompleteCount: axeResult.incomplete.length,
+                    passesCount: axeResult.passes.length,
+                    inapplicableCount: axeResult.inapplicable.length,
+                    keyboard,
+                    auditedAt: new Date().toISOString()
+                  };
+
+                  results.push(result);
+
+                  console.log(
+                    `Violations: ${result.violationCount}; ` +
+                    `passes: ${result.passesCount}`
+                  );
+
+                  await page.close();
+                } catch (error) {
+                  failures.push({
+                    url: currentUrl,
+                    error: error.message
+                  });
+
+                  console.error(
+                    `Page audit failed: ${currentUrl}`,
+                    error.message
+                  );
+
+                  await page.close().catch(() => {});
+                }
+              }
+            } finally {
+              await browser.close();
+            }
+
+            const violationTotal = results.reduce(
+              (total, result) => total + result.violationCount,
+              0
+            );
+
+            const report = {
+              project: "MedOrbits",
+              standard: [
+                "WCAG 2.0 A/AA",
+                "WCAG 2.1 A/AA",
+                "WCAG 2.2 AA",
+                "axe-core best practices"
+              ],
+              baseUrl: BASE.href,
+              pageLimit: MAX_PAGES,
+              discoveredPages: discovered.size,
+              auditedPages: results.length,
+              failedPages: failures.length,
+              violationTotal,
+              results,
+              failures,
+              generatedAt: new Date().toISOString()
+            };
+
+            fs.writeFileSync(
+              JSON_REPORT,
+              JSON.stringify(report, null, 2)
+            );
+
+            const lines = [
+              "# MedOrbits Multi-page Accessibility Report",
+              "",
+              `- Base URL: ${BASE.href}`,
+              `- Pages discovered: ${discovered.size}`,
+              `- Pages audited: ${results.length}`,
+              `- Page audit failures: ${failures.length}`,
+              `- Total axe violations: ${violationTotal}`,
+              "",
+              "## Page Results",
+              ""
+            ];
+
+            for (const result of results) {
+              lines.push(
+                `### ${result.title || "Untitled page"}`,
+                "",
+                `URL: ${result.url}`,
+                "",
+                `HTTP status: ${result.httpStatus}`,
+                "",
+                `Violations: ${result.violationCount}`,
+                "",
+                `axe passes: ${result.passesCount}`,
+                "",
+                `Keyboard focusable elements: ${result.keyboard.focusableElementCount}`,
+                "",
+                `Main landmark: ${result.keyboard.hasMainLandmark}`,
+                "",
+                `Document language: ${result.keyboard.hasLanguageAttribute}`,
+                ""
+              );
+
+              for (const violation of result.violations) {
+                lines.push(
+                  `#### ${violation.impact || "Unspecified"}: ${violation.help}`,
+                  "",
+                  `Rule: ${violation.id}`,
+                  "",
+                  `Affected elements: ${violation.nodes.length}`,
+                  "",
+                  violation.helpUrl || "",
+                  ""
+                );
+              }
+            }
+
+            if (failures.length) {
+              lines.push("## Page Audit Failures", "");
+
+              for (const failure of failures) {
+                lines.push(
+                  `- ${failure.url}: ${failure.error}`
+                );
+              }
+            }
+
+            fs.writeFileSync(
+              MARKDOWN_REPORT,
+              lines.join("\n")
+            );
+
+            console.log(
+              `Pages audited: ${results.length}`
+            );
+
+            console.log(
+              `Total violations: ${violationTotal}`
+            );
+
+            console.log(
+              `Page failures: ${failures.length}`
+            );
+
+            if (discovered.size >= MAX_PAGES && queue.length > 0) {
+              console.error(
+                "::warning::Maximum page limit reached. " +
+                "Some discovered pages may not have been audited."
+              );
+            }
+
+            if (results.length === 0 || failures.length > 0) {
+              process.exitCode = 1;
+            }
+
+            if (violationTotal > 0) {
+              process.exitCode = 1;
+            }
+          }
+
+          main().catch(error => {
+            console.error(error);
+
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Upload axe-core reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: medorbits-axe-report
+          name: medorbits-axe-multipage-report
           path: accessibility-reports/
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Stop application
         if: always()
+        shell: bash
         run: |
-          if [ -f /tmp/medorbits-server.pid ]; then
-            kill "$(cat /tmp/medorbits-server.pid)" 2>/dev/null || true
+          if [ -f /tmp/medorbits-accessibility-server.pid ]; then
+            kill "$(cat /tmp/medorbits-accessibility-server.pid)" \
+              2>/dev/null || true
           fi
 
-  # ---------------------------------------------------------------------------
-  # 3. Lighthouse accessibility performance
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # 3. LIGHTHOUSE ACCESSIBILITY AUDIT
+  # ===========================================================================
 
-  lighthouse:
+  lighthouse-audit:
     name: Lighthouse Accessibility Audit
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    needs: build
+    timeout-minutes: 30
+    needs: accessibility-build
 
     steps:
       - name: Checkout repository
@@ -208,125 +697,167 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: npm
 
-      - name: Download production build
-        uses: actions/download-artifact@v4
-        with:
-          name: medorbits-accessibility-build
-          path: .
+      - name: Install locked dependencies
+        run: npm ci
 
-      - name: Install production dependencies
-        run: npm ci --omit=dev --ignore-scripts
+      - name: Build production application
+        run: npm run build
 
-      - name: Start application
+      - name: Install Lighthouse
+        run: npm install --no-save --package-lock=false lighthouse@12.8.2
+
+      - name: Start production application
+        shell: bash
         run: |
-          npm run start -- --hostname 127.0.0.1 \
+          set -euo pipefail
+
+          export HOSTNAME=127.0.0.1
+          export HOST=127.0.0.1
+          export PORT=3000
+
+          nohup npm run start \
             > /tmp/medorbits-lighthouse-server.log 2>&1 &
+
           echo $! > /tmp/medorbits-lighthouse-server.pid
 
       - name: Wait for application
+        shell: bash
         run: |
+          set -euo pipefail
+
           for attempt in $(seq 1 60); do
             if curl --fail --silent \
               "$ACCESSIBILITY_BASE_URL" > /dev/null; then
+              echo "Application is responding."
               exit 0
             fi
+
             sleep 2
           done
 
           echo "::error::Application startup failed."
-          cat /tmp/medorbits-lighthouse-server.log
-          exit 1
 
-      - name: Install Lighthouse
-        run: npm install --global lighthouse@12.8.2
+          cat /tmp/medorbits-lighthouse-server.log || true
+          exit 1
 
       - name: Run Lighthouse accessibility audit
         run: |
           mkdir -p accessibility-reports
 
-          lighthouse "$ACCESSIBILITY_BASE_URL" \
+          ./node_modules/.bin/lighthouse \
+            "$ACCESSIBILITY_BASE_URL" \
             --only-categories=accessibility \
             --output=json \
-            --output-path=accessibility-reports/lighthouse.json \
-            --chrome-flags="--headless --no-sandbox"
+            --output=html \
+            --output-path=accessibility-reports/lighthouse \
+            --chrome-flags="--headless --no-sandbox" \
+            --quiet
 
-      - name: Enforce accessibility score
+      - name: Enforce Lighthouse accessibility threshold
+        shell: bash
         run: |
+          set -euo pipefail
+
           python - <<'PY'
           import json
           import os
           import sys
           from pathlib import Path
 
-          report = Path("accessibility-reports/lighthouse.json")
+          report = Path(
+              "accessibility-reports/lighthouse.report.json"
+          )
 
           if not report.is_file():
-              sys.exit("Lighthouse report is missing.")
+              sys.exit("Lighthouse JSON report is missing.")
 
-          data = json.loads(report.read_text(encoding="utf-8"))
+          data = json.loads(
+              report.read_text(encoding="utf-8")
+          )
 
-          score = data["categories"]["accessibility"]["score"]
+          category = data.get("categories", {}).get("accessibility")
+
+          if not category:
+              sys.exit("Lighthouse accessibility category is missing.")
+
+          score = category.get("score")
 
           if score is None:
               sys.exit("Lighthouse accessibility score is unavailable.")
 
           minimum = float(
-              os.environ.get("LIGHTHOUSE_ACCESSIBILITY_MINIMUM", "0.95")
+              os.environ.get(
+                  "ACCESSIBILITY_LIGHTHOUSE_MINIMUM",
+                  "0.95"
+              )
           )
+
+          if not 0 <= minimum <= 1:
+              sys.exit("Invalid Lighthouse threshold.")
 
           print(f"Accessibility score: {score:.2%}")
           print(f"Required score: {minimum:.2%}")
 
           if score < minimum:
-              sys.exit("Accessibility score is below the required threshold.")
+              sys.exit(
+                  "Lighthouse accessibility score is below threshold."
+              )
 
           print("Lighthouse accessibility threshold passed.")
           PY
 
-      - name: Upload Lighthouse report
+      - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: medorbits-lighthouse-report
+          name: medorbits-lighthouse-accessibility-report
           path: accessibility-reports/
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Stop application
         if: always()
+        shell: bash
         run: |
           if [ -f /tmp/medorbits-lighthouse-server.pid ]; then
-            kill "$(cat /tmp/medorbits-lighthouse-server.pid)" 2>/dev/null || true
+            kill "$(cat /tmp/medorbits-lighthouse-server.pid)" \
+              2>/dev/null || true
           fi
 
-  # ---------------------------------------------------------------------------
-  # 4. Accessibility test result gate
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # 4. FINAL ACCESSIBILITY GATE
+  # ===========================================================================
 
   accessibility-status:
     name: Accessibility Final Gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
+
     needs:
-      - build
-      - axe-audit
-      - lighthouse
+      - accessibility-build
+      - axe-multipage-audit
+      - lighthouse-audit
 
     steps:
-      - name: Verify accessibility jobs
+      - name: Verify all accessibility jobs
+        shell: bash
         env:
-          BUILD_RESULT: ${{ needs.build.result }}
-          AXE_RESULT: ${{ needs.axe-audit.result }}
-          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+          BUILD_RESULT: ${{ needs.accessibility-build.result }}
+          AXE_RESULT: ${{ needs.axe-multipage-audit.result }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse-audit.result }}
+
         run: |
+          set -euo pipefail
+
           echo "Build: $BUILD_RESULT"
-          echo "axe-core: $AXE_RESULT"
+          echo "Multi-page axe: $AXE_RESULT"
           echo "Lighthouse: $LIGHTHOUSE_RESULT"
 
           for result in \
@@ -340,8 +871,8 @@ jobs:
             fi
           done
 
-          echo "All accessibility gates passed."
+          echo "All configured accessibility gates passed."
 
 # =============================================================================
-# End of MedOrbits Accessibility Workflow
+# END OF MEDORBITS ACCESSIBILITY WORKFLOW
 # =============================================================================

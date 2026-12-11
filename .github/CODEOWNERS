@@ -1,476 +1,150 @@
+
 # =============================================================================
-# MEDORBITS | ENTERPRISE REPOSITORY CODE OWNERSHIP POLICY
-# =============================================================================
-#
-# File             : .github/CODEOWNERS
-# Project          : MedOrbits
-# Policy ID        : MO-GOV-CODEOWNERS-001
-# Policy Version   : 3.0.0
-# Classification   : Repository Governance
-# Status           : ACTIVE
-# Owner            : @vivekchoubey444-del
-# Maintainer       : MedOrbits Repository Administration
-#
-# =============================================================================
-# 01. POLICY PURPOSE
+# MEDORBITS | REPOSITORY CODE OWNERSHIP
 # =============================================================================
 #
-# This policy defines mandatory code ownership assignments across the
-# MedOrbits repository.
+# File          : .github/CODEOWNERS
+# Policy ID     : MO-GOV-CODEOWNERS-001
+# Version       : 4.0.0
+# Status        : ACTIVE
+# Classification: Repository Governance
+# Policy Owner  : MedOrbits Engineering
+# Primary Owner : @vivekchoubey444-del
 #
-# Its objectives are to:
+# PURPOSE
+#   Establish repository-wide ownership and ensure that changes to the
+#   ownership policy itself receive review from the designated owner.
 #
-#   - Establish clear technical accountability.
-#   - Identify responsible reviewers for repository changes.
-#   - Protect security-sensitive application components.
-#   - Strengthen software quality and release governance.
-#   - Improve review consistency across development teams.
-#   - Support controlled and auditable repository changes.
-#
-# =============================================================================
-# 02. PRIMARY CODE OWNER
-# =============================================================================
-#
-# Repository Owner : @vivekchoubey444-del
-# Ownership Scope  : Entire repository
-#
-# All repository files are assigned to the primary owner by default.
-# More specific rules below explicitly document ownership boundaries.
+# IMPORTANT
+#   CODEOWNERS identifies reviewers. It does not independently enforce
+#   approvals, restrict repository access, or prevent direct pushes.
 #
 # =============================================================================
-# 03. GOVERNANCE AND ENFORCEMENT
+# 01. DEFAULT REPOSITORY OWNERSHIP
 # =============================================================================
 #
-# CODEOWNERS identifies responsible reviewers.
+# Every repository file is assigned to the primary repository owner.
 #
-# IMPORTANT:
-# CODEOWNERS does NOT independently enforce pull request approval.
+# This includes:
+#   - Application source code and frontend assets
+#   - Backend services and APIs
+#   - Authentication and security components
+#   - Databases, schemas and migrations
+#   - AI services and integrations
+#   - Tests and quality assurance
+#   - Dependencies and package manifests
+#   - CI/CD and GitHub automation
+#   - Infrastructure and deployment
+#   - Documentation and governance policies
+#   - Configuration and static data
 #
-# Configure GitHub Branch Protection Rules or Repository Rulesets:
-#
-#   [x] Require pull requests before merging.
-#   [x] Require code-owner review.
-#   [x] Require at least one approving review.
-#   [x] Dismiss stale approvals when new commits are pushed.
-#   [x] Require approval of the most recent reviewable push.
-#   [x] Restrict direct pushes to protected branches.
-#   [x] Require mandatory CI/CD status checks.
-#   [x] Prevent force pushes to protected branches.
-#   [x] Prevent deletion of protected branches.
-#
-# Recommended protected branches:
-#
-#   - main
-#   - production
-#   - release/*
-#
-# =============================================================================
-# 04. CODEOWNERS MATCHING RULES
-# =============================================================================
-#
-# GitHub CODEOWNERS behavior:
-#
-#   1. Rules are evaluated from top to bottom.
-#   2. The LAST matching rule determines ownership.
-#   3. More specific rules must appear after general rules.
-#   4. Paths are relative to the repository root.
-#   5. Patterns follow Gitignore-style matching conventions.
-#   6. CODEOWNERS must be stored in a supported repository location.
-#
-# Avoid introducing a final wildcard that overrides specialized rules.
-#
-# =============================================================================
-# 05. DEFAULT REPOSITORY OWNERSHIP
 # =============================================================================
 
 * @vivekchoubey444-del
 
 
 # =============================================================================
-# 06. GITHUB GOVERNANCE AND AUTOMATION
-# =============================================================================
-
-.github/                         @vivekchoubey444-del
-.github/CODEOWNERS               @vivekchoubey444-del
-.github/README.md                @vivekchoubey444-del
-
-.github/actions/                 @vivekchoubey444-del
-.github/scripts/                 @vivekchoubey444-del
-.github/workflows/               @vivekchoubey444-del
-
-.github/ISSUE_TEMPLATE/          @vivekchoubey444-del
-.github/PULL_REQUEST_TEMPLATE/   @vivekchoubey444-del
-
-.github/dependabot.yml           @vivekchoubey444-del
-.github/renovate.json            @vivekchoubey444-del
-
-
-# =============================================================================
-# 07. SECURITY, PRIVACY AND ACCESS CONTROL
-# =============================================================================
-
-SECURITY.md                      @vivekchoubey444-del
-SECURITY                         @vivekchoubey444-del
-SECURITY.txt                     @vivekchoubey444-del
-
-security/                        @vivekchoubey444-del
-auth/                            @vivekchoubey444-del
-authentication/                  @vivekchoubey444-del
-authorization/                   @vivekchoubey444-del
-access-control/                  @vivekchoubey444-del
-permissions/                     @vivekchoubey444-del
-policies/                        @vivekchoubey444-del
-
-jwt/                             @vivekchoubey444-del
-encryption/                      @vivekchoubey444-del
-cryptography/                   @vivekchoubey444-del
-certificates/                   @vivekchoubey444-del
-certs/                           @vivekchoubey444-del
-
-.env.example                     @vivekchoubey444-del
-.env.template                    @vivekchoubey444-del
-.npmrc                           @vivekchoubey444-del
-
-
-# =============================================================================
-# 08. FRONTEND AND USER INTERFACE
-# =============================================================================
-
-frontend/                        @vivekchoubey444-del
-web/                             @vivekchoubey444-del
-pages/                           @vivekchoubey444-del
-components/                      @vivekchoubey444-del
-assets/                          @vivekchoubey444-del
-public/                          @vivekchoubey444-del
-styles/                          @vivekchoubey444-del
-ui/                              @vivekchoubey444-del
-views/                           @vivekchoubey444-del
-layouts/                         @vivekchoubey444-del
-
-*.html                           @vivekchoubey444-del
-*.htm                            @vivekchoubey444-del
-*.css                            @vivekchoubey444-del
-*.scss                           @vivekchoubey444-del
-*.sass                           @vivekchoubey444-del
-*.less                           @vivekchoubey444-del
-
-*.jsx                            @vivekchoubey444-del
-*.tsx                            @vivekchoubey444-del
-*.vue                            @vivekchoubey444-del
-*.svelte                         @vivekchoubey444-del
-
-
-# =============================================================================
-# 09. BACKEND, SERVER AND API ARCHITECTURE
-# =============================================================================
-
-server.js                        @vivekchoubey444-del
-app.js                           @vivekchoubey444-del
-index.js                         @vivekchoubey444-del
-
-server/                          @vivekchoubey444-del
-backend/                         @vivekchoubey444-del
-api/                             @vivekchoubey444-del
-node/                            @vivekchoubey444-del
-
-controllers/                     @vivekchoubey444-del
-routes/                          @vivekchoubey444-del
-middleware/                      @vivekchoubey444-del
-services/                        @vivekchoubey444-del
-handlers/                        @vivekchoubey444-del
-functions/                       @vivekchoubey444-del
-lib/                             @vivekchoubey444-del
-utils/                           @vivekchoubey444-del
-modules/                         @vivekchoubey444-del
-
-
-# =============================================================================
-# 10. AI, MACHINE LEARNING AND INTELLIGENT SYSTEMS
-# =============================================================================
-
-ai/                              @vivekchoubey444-del
-agents/                          @vivekchoubey444-del
-agent/                           @vivekchoubey444-del
-local-agent/                     @vivekchoubey444-del
-local_agent/                     @vivekchoubey444-del
-
-models/                          @vivekchoubey444-del
-prompts/                         @vivekchoubey444-del
-ollama/                          @vivekchoubey444-del
-llm/                             @vivekchoubey444-del
-
-embeddings/                      @vivekchoubey444-del
-vector-db/                       @vivekchoubey444-del
-vectorstore/                     @vivekchoubey444-del
-rag/                             @vivekchoubey444-del
-
-inference/                       @vivekchoubey444-del
-training/                        @vivekchoubey444-del
-machine-learning/                @vivekchoubey444-del
-ml/                              @vivekchoubey444-del
-
-
-# =============================================================================
-# 11. DATABASES, SCHEMAS AND DATA MIGRATIONS
-# =============================================================================
-
-database/                        @vivekchoubey444-del
-db/                              @vivekchoubey444-del
-migrations/                      @vivekchoubey444-del
-seeds/                           @vivekchoubey444-del
-schemas/                         @vivekchoubey444-del
-repositories/                    @vivekchoubey444-del
-
-*.sql                            @vivekchoubey444-del
-*.prisma                         @vivekchoubey444-del
-*.graphql                        @vivekchoubey444-del
-
-knexfile.js                      @vivekchoubey444-del
-sequelize.config.js              @vivekchoubey444-del
-typeorm.config.js                @vivekchoubey444-del
-
-
-# =============================================================================
-# 12. PROGRAMMING LANGUAGES AND SOURCE CODE
-# =============================================================================
-
-*.js                             @vivekchoubey444-del
-*.mjs                            @vivekchoubey444-del
-*.cjs                            @vivekchoubey444-del
-*.ts                             @vivekchoubey444-del
-
-*.py                             @vivekchoubey444-del
-*.pyi                            @vivekchoubey444-del
-
-*.c                              @vivekchoubey444-del
-*.cc                             @vivekchoubey444-del
-*.cpp                            @vivekchoubey444-del
-*.h                              @vivekchoubey444-del
-*.hpp                            @vivekchoubey444-del
-
-*.java                           @vivekchoubey444-del
-*.kt                             @vivekchoubey444-del
-*.kts                            @vivekchoubey444-del
-
-*.go                             @vivekchoubey444-del
-*.rs                             @vivekchoubey444-del
-
-*.php                            @vivekchoubey444-del
-*.rb                             @vivekchoubey444-del
-*.swift                          @vivekchoubey444-del
-*.dart                           @vivekchoubey444-del
-*.sh                             @vivekchoubey444-del
-*.bash                           @vivekchoubey444-del
-*.ps1                            @vivekchoubey444-del
-
-python/                          @vivekchoubey444-del
-cpp/                             @vivekchoubey444-del
-java/                            @vivekchoubey444-del
-go/                              @vivekchoubey444-del
-rust/                            @vivekchoubey444-del
-
-
-# =============================================================================
-# 13. DEPENDENCIES AND PACKAGE MANAGEMENT
-# =============================================================================
-
-package.json                     @vivekchoubey444-del
-package-lock.json                @vivekchoubey444-del
-npm-shrinkwrap.json              @vivekchoubey444-del
-
-pnpm-lock.yaml                   @vivekchoubey444-del
-pnpm-workspace.yaml              @vivekchoubey444-del
-yarn.lock                        @vivekchoubey444-del
-
-requirements.txt                 @vivekchoubey444-del
-requirements-dev.txt             @vivekchoubey444-del
-pyproject.toml                   @vivekchoubey444-del
-Pipfile                          @vivekchoubey444-del
-Pipfile.lock                     @vivekchoubey444-del
-
-Cargo.toml                       @vivekchoubey444-del
-Cargo.lock                       @vivekchoubey444-del
-
-pom.xml                          @vivekchoubey444-del
-build.gradle                     @vivekchoubey444-del
-build.gradle.kts                 @vivekchoubey444-del
-
-go.mod                           @vivekchoubey444-del
-go.sum                           @vivekchoubey444-del
-
-composer.json                    @vivekchoubey444-del
-composer.lock                    @vivekchoubey444-del
-
-
-# =============================================================================
-# 14. TESTING AND QUALITY ASSURANCE
-# =============================================================================
-
-tests/                           @vivekchoubey444-del
-test/                            @vivekchoubey444-del
-__tests__/                       @vivekchoubey444-del
-fixtures/                        @vivekchoubey444-del
-e2e/                             @vivekchoubey444-del
-integration/                     @vivekchoubey444-del
-
-*.test.js                        @vivekchoubey444-del
-*.spec.js                        @vivekchoubey444-del
-*.test.mjs                       @vivekchoubey444-del
-*.spec.mjs                       @vivekchoubey444-del
-
-*.test.ts                        @vivekchoubey444-del
-*.spec.ts                        @vivekchoubey444-del
-*.test.tsx                       @vivekchoubey444-del
-*.spec.tsx                       @vivekchoubey444-del
-
-*.test.py                        @vivekchoubey444-del
-*.spec.py                        @vivekchoubey444-del
-
-pytest.ini                       @vivekchoubey444-del
-tox.ini                          @vivekchoubey444-del
-
-vitest.config.js                 @vivekchoubey444-del
-vitest.config.ts                 @vivekchoubey444-del
-jest.config.js                   @vivekchoubey444-del
-playwright.config.js             @vivekchoubey444-del
-cypress.config.js                @vivekchoubey444-del
-
-
-# =============================================================================
-# 15. INFRASTRUCTURE, CONTAINERS AND DEPLOYMENT
-# =============================================================================
-
-infrastructure/                  @vivekchoubey444-del
-deployment/                      @vivekchoubey444-del
-scripts/                         @vivekchoubey444-del
-config/                          @vivekchoubey444-del
-
-terraform/                       @vivekchoubey444-del
-ansible/                         @vivekchoubey444-del
-helm/                            @vivekchoubey444-del
-kubernetes/                      @vivekchoubey444-del
-k8s/                             @vivekchoubey444-del
-
-Dockerfile                       @vivekchoubey444-del
-Dockerfile.*                     @vivekchoubey444-del
-.dockerignore                    @vivekchoubey444-del
-
-docker-compose.yml               @vivekchoubey444-del
-docker-compose.yaml              @vivekchoubey444-del
-compose.yml                      @vivekchoubey444-del
-compose.yaml                     @vivekchoubey444-del
-
-render.yaml                      @vivekchoubey444-del
-nginx.conf                       @vivekchoubey444-del
-Makefile                         @vivekchoubey444-del
-Procfile                         @vivekchoubey444-del
-
-
-# =============================================================================
-# 16. RELEASE ENGINEERING AND VERSION CONTROL
-# =============================================================================
-
-VERSION                          @vivekchoubey444-del
-CHANGELOG.md                     @vivekchoubey444-del
-
-release/                         @vivekchoubey444-del
-releases/                        @vivekchoubey444-del
-
-.nvmrc                           @vivekchoubey444-del
-.node-version                    @vivekchoubey444-del
-
-.npm-version                     @vivekchoubey444-del
-
-
-# =============================================================================
-# 17. DOCUMENTATION AND PROJECT GOVERNANCE
-# =============================================================================
-
-README.md                        @vivekchoubey444-del
-LICENSE                          @vivekchoubey444-del
-NOTICE                           @vivekchoubey444-del
-
-CONTRIBUTING.md                  @vivekchoubey444-del
-CODE_OF_CONDUCT.md               @vivekchoubey444-del
-GOVERNANCE.md                    @vivekchoubey444-del
-SUPPORT.md                       @vivekchoubey444-del
-
-docs/                            @vivekchoubey444-del
-documentation/                   @vivekchoubey444-del
-wiki/                            @vivekchoubey444-del
-
-
-# =============================================================================
-# 18. CONFIGURATION, STATIC DATA AND LOCALIZATION
-# =============================================================================
-
-data/                            @vivekchoubey444-del
-content/                         @vivekchoubey444-del
-locales/                         @vivekchoubey444-del
-translations/                    @vivekchoubey444-del
-i18n/                            @vivekchoubey444-del
-
-*.json                           @vivekchoubey444-del
-*.yaml                           @vivekchoubey444-del
-*.yml                            @vivekchoubey444-del
-*.xml                            @vivekchoubey444-del
-*.csv                            @vivekchoubey444-del
-*.toml                           @vivekchoubey444-del
-
-.babelrc                         @vivekchoubey444-del
-.eslintrc                        @vivekchoubey444-del
-.prettierrc                      @vivekchoubey444-del
-.prettierignore                  @vivekchoubey444-del
-.editorconfig                    @vivekchoubey444-del
-
-tsconfig.json                    @vivekchoubey444-del
-jsconfig.json                    @vivekchoubey444-del
-
-
-# =============================================================================
-# 19. OBSERVABILITY, LOGGING AND MONITORING
-# =============================================================================
-
-monitoring/                      @vivekchoubey444-del
-observability/                   @vivekchoubey444-del
-logging/                         @vivekchoubey444-del
-telemetry/                       @vivekchoubey444-del
-metrics/                         @vivekchoubey444-del
-
-prometheus/                      @vivekchoubey444-del
-grafana/                         @vivekchoubey444-del
-
-
-# =============================================================================
-# 20. FINAL POLICY NOTES
+# 02. OWNERSHIP POLICY SELF-PROTECTION
 # =============================================================================
 #
-# SECURITY:
-#   CODEOWNERS does not prevent secret exposure.
-#   Never commit real credentials, private keys, access tokens,
-#   production database passwords or private certificates.
+# Explicitly assign ownership of this CODEOWNERS file.
+# Keep this rule after the default ownership rule.
 #
-# MAINTENANCE:
-#   Review this file whenever repository architecture changes.
-#   Validate ownership patterns against the actual repository structure.
-#   Ensure the primary owner retains repository access.
+# =============================================================================
+
+/.github/CODEOWNERS @vivekchoubey444-del
+
+
+# =============================================================================
+# 03. GOVERNANCE REQUIREMENTS
+# =============================================================================
 #
-# ENFORCEMENT:
-#   Configure GitHub branch protection or repository rulesets separately.
-#   Verify that code-owner review is enabled for protected branches.
+# The designated code owner must have explicit repository write access.
 #
-# OWNERSHIP:
-#   All current ownership assignments resolve to:
+# For mandatory code-owner approval, configure GitHub branch protection
+# or repository rulesets separately.
 #
-#       @vivekchoubey444-del
+# Recommended controls:
 #
-#   Additional teams or reviewers may be introduced through future
-#   policy revisions without changing the default ownership model.
+#   [ ] Require pull requests before merging.
+#   [ ] Require at least one approving review.
+#   [ ] Require review from Code Owners.
+#   [ ] Dismiss stale approvals when new commits are pushed.
+#   [ ] Require approval of the most recent reviewable push.
+#   [ ] Require mandatory CI status checks.
+#   [ ] Restrict direct pushes to protected branches.
+#   [ ] Prevent force pushes to protected branches.
+#   [ ] Prevent deletion of protected branches.
 #
-# NO FINAL OVERRIDE:
-#   Do not append another catch-all wildcard.
+# Apply the controls to the actual protected branches, such as:
+#
+#   main
+#   production
+#   release/*
+#
+# Only configure branch patterns that are actually used by the repository.
+#
+# =============================================================================
+# 04. SYNTAX AND MAINTENANCE
+# =============================================================================
+#
+# GitHub CODEOWNERS rules:
+#
+#   - Paths are relative to the repository root.
+#   - Matching is case-sensitive.
+#   - The last matching rule takes precedence.
+#   - Owners must have explicit write access.
+#   - Invalid ownership lines are skipped.
+#   - Negation patterns (!) are unsupported.
+#   - Character ranges ([ ]) are unsupported.
+#   - CODEOWNERS must remain below GitHub's 3 MB size limit.
+#
+# Supported locations:
+#
+#   .github/CODEOWNERS
+#   CODEOWNERS
+#   docs/CODEOWNERS
+#
+# If multiple files exist, GitHub prioritizes .github/CODEOWNERS.
+#
+# Keep one authoritative ownership file.
+#
+# =============================================================================
+# 05. REVIEW AND VALIDATION
+# =============================================================================
+#
+# After modifying this file:
+#
+#   1. Confirm the owner account exists.
+#   2. Confirm repository write permission.
+#   3. Check CODEOWNERS syntax in GitHub.
+#   4. Inspect the repository's CODEOWNERS errors API.
+#   5. Open a test pull request.
+#   6. Confirm the expected code-owner review request.
+#   7. Verify branch protection or ruleset enforcement.
+#
+# Ownership changes should be reviewed before merging.
+#
+# =============================================================================
+# 06. OWNERSHIP MODEL
+# =============================================================================
+#
+# Default owner:
+#
+#   @vivekchoubey444-del
+#
+# Current model:
+#
+#   Repository-wide ownership : ENABLED
+#   Specialized ownership     : NOT CONFIGURED
+#   Multiple-owner approval   : NOT CONFIGURED
+#   Mandatory approval        : REQUIRES GITHUB SETTINGS
+#
+# Additional maintainers or specialist teams may be assigned in a future
+# revision when their GitHub accounts or organization teams have the
+# necessary repository permissions.
 #
 # =============================================================================
 # POLICY END
-# MEDORBITS | MO-GOV-CODEOWNERS-001 | VERSION 3.0.0
+# MEDORBITS | MO-GOV-CODEOWNERS-001 | VERSION 4.0.0
 # =============================================================================

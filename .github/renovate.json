@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "MedOrbits Enterprise Dependency Governance | Automated Updates, Vulnerability Remediation, Supply-Chain Security and Release Management",
+  "description": "MedOrbits | Accessible Enterprise Dependency Management, Security Governance, Supply-Chain Protection and Automated Maintenance",
 
   "extends": [
     "config:recommended",
@@ -20,11 +20,19 @@
   "onboarding": true,
   "requireConfig": "required",
   "configMigration": true,
+  "configWarningReuseIssue": true,
 
   "dependencyDashboard": true,
-  "dependencyDashboardTitle": "MedOrbits | Enterprise Dependency Governance",
-  "dependencyDashboardHeader": "Centralized governance for dependency updates, vulnerability remediation, breaking changes, supply-chain integrity, lockfile maintenance and release readiness.",
+  "dependencyDashboardTitle": "MedOrbits | Dependency & Security Control Center",
+  "dependencyDashboardHeader": "## Welcome to MedOrbits Dependency Governance\n\nThis dashboard provides a centralized, accessible overview of software updates, security vulnerabilities, breaking changes and maintenance tasks.\n\n### Review checklist\n- [ ] Review dependency update summaries.\n- [ ] Check security advisories and vulnerability fixes.\n- [ ] Review breaking changes and migration instructions.\n- [ ] Verify GitHub Actions and Docker image integrity.\n- [ ] Confirm required CI checks have passed.\n- [ ] Review lockfile maintenance changes.\n\nAll updates require appropriate review before merging.",
+  "dependencyDashboardFooter": "MedOrbits | Automated dependency governance | Asia/Kolkata",
   "dependencyDashboardAutoclose": false,
+  "dependencyDashboardLabels": [
+    "dependencies",
+    "automated",
+    "medorbits"
+  ],
+  "dependencyDashboardReportAbandonment": true,
 
   "prHourlyLimit": 2,
   "prConcurrentLimit": 6,
@@ -52,10 +60,9 @@
   "commitMessageAction": "update",
   "commitMessageTopic": "{{depName}}",
   "commitMessageExtra": "to {{newVersion}}",
-  "commitMessageSuffix": "",
   "commitBodyTable": true,
 
-  "prCreation": "immediate",
+  "prCreation": "not-pending",
   "draftPR": false,
 
   "automerge": false,
@@ -63,7 +70,11 @@
 
   "major": {
     "dependencyDashboardApproval": true,
-    "automerge": false
+    "automerge": false,
+    "labels": [
+      "breaking-change",
+      "review-required"
+    ]
   },
 
   "vulnerabilityAlerts": {
@@ -105,7 +116,7 @@
 
   "packageRules": [
     {
-      "description": "Group npm production dependency minor and patch updates",
+      "description": "Group production npm dependency updates",
       "matchManagers": [
         "npm"
       ],
@@ -119,13 +130,14 @@
       "groupName": "MedOrbits | Production Dependencies",
       "addLabels": [
         "javascript",
-        "production"
+        "production",
+        "review-required"
       ],
       "automerge": false
     },
 
     {
-      "description": "Group npm development dependency minor and patch updates",
+      "description": "Group development npm dependency updates",
       "matchManagers": [
         "npm"
       ],
@@ -145,15 +157,30 @@
     },
 
     {
-      "description": "Require dashboard approval for npm major upgrades",
+      "description": "Require review for npm dependency pinning",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "pin"
+      ],
+      "addLabels": [
+        "dependency-pinning",
+        "review-required"
+      ],
+      "automerge": false
+    },
+
+    {
+      "description": "Identify npm major dependency upgrades",
       "matchManagers": [
         "npm"
       ],
       "matchUpdateTypes": [
         "major"
       ],
-      "dependencyDashboardApproval": true,
       "addLabels": [
+        "javascript",
         "breaking-change",
         "review-required"
       ],
@@ -173,13 +200,14 @@
       "addLabels": [
         "github-actions",
         "ci",
+        "supply-chain",
         "review-required"
       ],
       "automerge": false
     },
 
     {
-      "description": "Review GitHub Actions digest and pinning updates separately",
+      "description": "Review GitHub Actions digest updates",
       "matchManagers": [
         "github-actions"
       ],
@@ -197,7 +225,7 @@
     },
 
     {
-      "description": "Protect GitHub reusable workflow references",
+      "description": "Protect reusable GitHub workflow dependencies",
       "matchManagers": [
         "github-actions"
       ],
@@ -213,7 +241,7 @@
     },
 
     {
-      "description": "Pin Docker image digests for reproducible builds",
+      "description": "Pin Docker image digests",
       "matchManagers": [
         "dockerfile",
         "docker-compose"
@@ -231,7 +259,7 @@
     },
 
     {
-      "description": "Group Docker image minor and patch updates",
+      "description": "Group routine Docker image updates",
       "matchManagers": [
         "dockerfile",
         "docker-compose"
@@ -250,7 +278,25 @@
     },
 
     {
-      "description": "Require dashboard approval for Docker major upgrades",
+      "description": "Review Docker digest changes",
+      "matchManagers": [
+        "dockerfile",
+        "docker-compose"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest"
+      ],
+      "addLabels": [
+        "docker",
+        "supply-chain",
+        "security-review"
+      ],
+      "automerge": false
+    },
+
+    {
+      "description": "Require review for Docker major upgrades",
       "matchManagers": [
         "dockerfile",
         "docker-compose"
@@ -258,22 +304,8 @@
       "matchUpdateTypes": [
         "major"
       ],
-      "dependencyDashboardApproval": true,
       "addLabels": [
         "docker",
-        "breaking-change",
-        "review-required"
-      ],
-      "automerge": false
-    },
-
-    {
-      "description": "Require manual review for all major dependency updates",
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "dependencyDashboardApproval": true,
-      "addLabels": [
         "breaking-change",
         "review-required"
       ],
@@ -307,7 +339,7 @@
     },
 
     {
-      "description": "Keep security-sensitive dependency updates under manual review",
+      "description": "Flag security-sensitive application dependencies",
       "matchPackageNames": [
         "express",
         "jsonwebtoken",
@@ -325,6 +357,18 @@
       "addLabels": [
         "security-sensitive",
         "review-required"
+      ],
+      "automerge": false
+    },
+
+    {
+      "description": "Identify abandoned dependencies for maintenance review",
+      "matchPackageNames": [
+        "*"
+      ],
+      "matchCurrentVersion": "*",
+      "addLabels": [
+        "dependency-health-review"
       ],
       "automerge": false
     }

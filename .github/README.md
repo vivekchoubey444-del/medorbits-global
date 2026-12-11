@@ -1,37 +1,66 @@
-MedOrbits — GitHub Repository Operations
+MEDORBITS
 
-Directory: .github/
+GitHub Repository Operations & Governance
+
+Document ID: MO-GOV-GITHUB-OPS-001
+Version: 4.0.0
+Status: Maintained
 Project: MedOrbits
 Website: https://medorbits.in
 Repository: https://github.com/vivekchoubey444-del/MedOrbits
-Purpose: Repository governance, automation, validation, security, and maintenance.
+Directory: .github/
+Effective Date: 12 December 2026
+Owner: MedOrbits Repository Maintainer
+Classification: Public Repository Documentation
 
 ⸻
 
-1. Overview
+1. Purpose and Overview
 
-The .github/ directory contains the GitHub-specific configuration and automation resources used to maintain the MedOrbits repository.
+The .github/ directory contains the GitHub-specific governance, configuration, documentation, automation, validation, and maintenance resources used to operate the MedOrbits repository.
 
-It supports:
+Its primary responsibilities include:
 
-* Continuous integration and repository validation.
-* Automated dependency maintenance.
-* Pull request labeling and review ownership.
-* Security policies and vulnerability reporting.
-* Contribution and support documentation.
-* Repository quality checks.
-* Release and maintenance automation.
-* GitHub Actions reporting and workflow utilities.
+* Continuous integration and automated validation.
+* Repository governance and contribution management.
+* Pull request review and ownership configuration.
+* Security policies and vulnerability handling.
+* Dependency and supply-chain maintenance.
+* Release validation and repository maintenance.
+* GitHub Actions workflow management.
+* Quality reporting and operational documentation.
 
-The primary objective is to maintain a reliable, secure, and maintainable development environment without unexpectedly modifying website pages, filenames, navigation, styling, or application behavior.
+The directory provides a controlled development environment while preserving the integrity of the production application.
 
-Important: GitHub configuration and maintenance utilities must remain separate from the production application. Changes to repository automation should not introduce unintended changes to application functionality.
+1.1 Core operational objective
+
+GitHub configuration and maintenance utilities must remain logically separate from production application functionality.
+
+Unless explicitly authorized and reviewed, repository maintenance must not unexpectedly modify:
+
+* Website pages or application entry points.
+* Existing filenames and directory structures.
+* Navigation and routing behavior.
+* CSS, visual design, or responsive layouts.
+* Application data and business logic.
+* Database schemas or production records.
+* Deployment configuration or production services.
+
+1.2 Architectural authority
+
+This document defines the intended operational architecture and maintenance standards.
+
+It does not certify that every listed file, workflow, script, GitHub setting, or integration currently exists or is enabled.
+
+The actual repository contents and configured GitHub features remain authoritative.
 
 ⸻
 
 2. Directory Architecture
 
-The following is the intended organization. It is an architectural reference, not a claim that every listed file currently exists.
+The following structure is the intended organizational reference.
+
+It must be synchronized with the actual repository. Do not create empty directories, nonfunctional workflows, or placeholder scripts merely to reproduce this architecture.
 
 .github/
 │
@@ -64,7 +93,7 @@ The following is the intended organization. It is an architectural reference, no
 │   └── sync-official-releases.yml
 │
 ├── actions/
-│   └── [Reusable local GitHub Actions]
+│   └── [Verified reusable local GitHub Actions]
 │
 └── scripts/
     ├── README.md
@@ -76,130 +105,201 @@ The following is the intended organization. It is an architectural reference, no
     ├── validate-json.py
     └── validate-repository.py
 
-Keep this directory structure synchronized with the actual repository.
+2.1 Directory ownership
 
-Do not create empty directories, placeholder workflows, or scripts simply to match this example.
+Location	Responsibility
+.github/	Repository governance and GitHub configuration
+.github/ISSUE_TEMPLATE/	Structured issue submission
+.github/PULL_REQUEST_TEMPLATE/	Pull request documentation
+.github/workflows/	GitHub Actions automation
+.github/actions/	Reusable local actions, when implemented
+.github/scripts/	Repository validation and maintenance utilities
+
+2.2 Structure maintenance
+
+* Maintain one authoritative copy of each configuration.
+* Avoid duplicate or conflicting policy documents.
+* Keep workflow and script documentation synchronized.
+* Remove obsolete references when files are retired.
+* Verify all referenced paths before merging structural changes.
 
 ⸻
 
-3. Configuration Reference
+3. Configuration Register
 
 File	Responsibility
-CODE_OF_CONDUCT.md	Community behavior and enforcement standards
-CODEOWNERS	Default ownership and review assignment
-CONTRIBUTING.md	Contribution and development procedures
-FUNDING.yml	Official sponsorship channels
-SECURITY.md	Security vulnerability reporting
-SUPPORT.md	User and contributor support
+README.md	GitHub directory architecture and operating instructions
+CODE_OF_CONDUCT.md	Community conduct and enforcement
+CODEOWNERS	Default code ownership and review assignment
+CONTRIBUTING.md	Contributor and development procedures
+FUNDING.yml	Supported sponsorship configuration
+SECURITY.md	Vulnerability reporting and security policy
+SUPPORT.md	User and contributor assistance
 dependabot.yml	GitHub Dependabot configuration
-labeler.yml	Automatic pull request labeling
+labeler.yml	Automated pull request labeling
 renovate.json	Renovate dependency automation
-README.md	GitHub directory documentation
 
-Configuration principles
+3.1 Configuration standards
 
-All repository configuration should:
+Every configuration file must:
 
-1. Follow the supported syntax of its respective tool.
-2. Use relative repository paths where appropriate.
-3. Avoid hardcoded credentials and personal secrets.
-4. Use minimum required permissions.
+1. Follow its tool’s supported schema and syntax.
+2. Use correct repository-relative paths.
+3. Avoid credentials, private keys, and confidential information.
+4. Apply least-privilege access wherever permissions are required.
 5. Be reviewed before production use.
-6. Avoid conflicting automation responsibilities.
-7. Remain compatible with the repository’s supported runtime versions.
+6. Avoid duplicate automation responsibilities.
+7. Remain compatible with the supported project runtime.
+8. Document non-obvious behavior and operational dependencies.
+9. Fail safely when required configuration is missing.
+10. Avoid silently changing application behavior.
 
 ⸻
 
-4. GitHub Actions Workflows
+4. GitHub Actions Architecture
 
-GitHub Actions workflows are stored in:
+Workflow files are maintained in:
 
 .github/workflows/
 
-They automate repository checks and maintenance activities.
+GitHub Actions provides automated validation, testing, security analysis, and approved maintenance operations.
 
-Recommended workflow responsibilities
+4.1 Workflow responsibility matrix
 
-Workflow category	Purpose
-Continuous Integration	Validate code and run tests
+Workflow category	Primary responsibility
+Continuous Integration	Validate code and execute configured tests
 CodeQL	Perform supported static security analysis
-Dependency Review	Review dependency changes in pull requests
-Repository Validation	Check JSON, configuration, and repository structure
-Release Validation	Validate release metadata and related files
-Dependency Automation	Coordinate dependency maintenance
-Repository Repair	Identify safe repository maintenance opportunities
+Dependency Review	Inspect dependency changes in pull requests
+Repository Validation	Validate selected repository files and structures
+Release Validation	Check release metadata and readiness
+Dependency Automation	Coordinate automated dependency maintenance
+Repository Repair	Identify and propose safe maintenance changes
 Official Release Sync	Synchronize verified official release information
 
-The actual workflow inventory must reflect files present in the repository.
+The workflow inventory must reflect actual files and implemented behavior.
 
-Workflow execution principles
+4.2 Workflow security requirements
 
-* Prefer pull-request validation before merging.
-* Use explicit workflow permissions.
-* Keep production deployment separate from ordinary validation.
-* Avoid running privileged operations on untrusted pull-request code.
-* Pin third-party actions to verified immutable commit SHAs where practical.
-* Use concurrency controls to prevent unnecessary duplicate executions.
-* Preserve useful failure messages and job summaries.
-* Avoid automatic destructive changes.
+All workflows should:
+
+* Declare explicit permissions.
+* Use read-only permissions by default.
+* Grant write permissions only to jobs that require them.
+* Pin third-party actions to verified full-length commit SHAs where practical.
+* Use concurrency controls when duplicate executions are unnecessary.
+* Apply timeouts to prevent indefinitely running jobs.
+* Avoid exposing secrets to untrusted pull request code.
+* Separate validation from privileged operations.
+* Use protected environments for sensitive deployment tasks.
+* Publish useful job summaries and actionable failure messages.
+* Preserve workflow logs without exposing credentials or personal data.
+
+4.3 Untrusted code handling
+
+Workflows triggered by external pull requests must be designed around an untrusted-code threat model.
+
+Avoid executing untrusted code in privileged contexts, particularly when using events that expose repository secrets or write permissions.
+
+Do not combine privileged pull_request_target operations with unsafe checkout or execution of contributor-controlled code.
+
+4.4 Deployment separation
+
+Ordinary validation workflows must not automatically become production deployment workflows.
+
+Production deployment requires:
+
+* An explicit deployment workflow.
+* Defined environment protection.
+* Appropriate credentials.
+* Restricted permissions.
+* Approved deployment conditions.
+* Post-deployment verification and rollback planning.
 
 ⸻
 
 5. Repository Maintenance Scripts
 
-Maintenance utilities are stored in:
+Maintenance scripts are organized under:
 
 .github/scripts/
 
-These scripts support local development and automated GitHub Actions workflows.
+They provide supporting functionality for local development and automated repository workflows.
 
-Script inventory
+5.1 Script register
 
-Script	Responsibility
-check-env-example.py	Inspect environment-variable documentation and configuration consistency
-check-links.py	Detect broken supported local links and references
-check-secrets.py	Identify patterns associated with accidentally exposed credentials
+Script	Intended responsibility
+check-env-example.py	Inspect documented environment variables and example configuration
+check-links.py	Identify broken supported local links
+check-secrets.py	Detect patterns associated with accidentally exposed credentials
 ci-summary.js	Generate GitHub Actions job summaries
 dependency-report.js	Generate dependency inventory and optional audit reports
 validate-json.py	Validate JSON syntax, encoding, and duplicate object keys
-validate-repository.py	Check selected repository structure, syntax, and configuration
+validate-repository.py	Validate selected repository structure and configuration
 
-Script availability, supported arguments, and output behavior depend on their actual implementations.
+5.2 Script implementation requirements
 
-Do not assume that an optional argument or output format exists until it has been verified against the script.
+Every maintained script should document:
 
-For detailed script documentation, see:
+* Purpose and supported use cases.
+* Required runtime and dependencies.
+* Supported command-line arguments.
+* Expected input files.
+* Output format and destination.
+* Exit-code behavior.
+* Error-handling strategy.
+* Whether execution is read-only or modifies files.
+
+Do not assume that an argument, report format, or output directory exists until the implementation has been inspected.
+
+Detailed documentation:
 
 .github/scripts/README.md
 
 ⸻
 
-6. Development Requirements
+6. Development Environment
 
-Recommended development environment:
+6.1 Recommended baseline
 
 Component	Requirement
 Git	Current supported version
 Python	3.10 or later
-Node.js	20 or later, subject to package.json
-npm	Version compatible with the project lockfile
+Node.js	22.0.0 or later
+npm	10.8.0 or later
 Operating system	Windows, macOS, or Linux
 Editor	Any compatible development editor
 
-The application’s actual runtime requirements are determined by its project configuration.
+The applicable package.json, lockfile, CI configuration, and individual scripts determine the actual requirements.
 
-Repository setup
+The Node.js and npm versions above are the recommended MedOrbits development baseline, not proof that every existing workflow currently enforces them.
+
+6.2 Repository setup
 
 Clone the repository:
 
 git clone https://github.com/vivekchoubey444-del/MedOrbits.git
 cd MedOrbits
 
-Install dependencies only when required by the project:
+Inspect the installed runtime:
+
+node —version
+npm —version
+python —version
+git —version
+
+Install locked dependencies only when required:
 
 npm ci
 
-Do not install dependencies merely to run a standard-library Python validator.
+Do not install application dependencies merely to execute a Python validator that uses the standard library.
+
+6.3 Reproducibility
+
+* Prefer lockfile-based dependency installation.
+* Avoid unpinned runtime assumptions.
+* Document required environment variables.
+* Keep local and CI validation behavior consistent.
+* Do not commit local caches, temporary files, or machine-specific configuration.
 
 ⸻
 
@@ -207,264 +307,325 @@ Do not install dependencies merely to run a standard-library Python validator.
 
 Run commands from the repository root.
 
-Validate JSON files
+7.1 JSON validation
 
 python .github/scripts/validate-json.py
 
-Use additional options only after confirming they are supported by the script:
+Display supported options only after confirming the script implements help output:
 
 python .github/scripts/validate-json.py —help
 
-Validate repository structure
+7.2 Repository structure validation
 
 python .github/scripts/validate-repository.py
 
-Check environment configuration
+7.3 Environment example validation
 
 python .github/scripts/check-env-example.py
 
-Check local links
+7.4 Local link validation
 
 python .github/scripts/check-links.py
 
-Scan for potential secrets
+7.5 Potential secret scanning
 
 python .github/scripts/check-secrets.py
 
-Generate dependency report
+7.6 Dependency reporting
 
 node .github/scripts/dependency-report.js
 
-Generate CI summary
+7.7 CI summary generation
 
 node .github/scripts/ci-summary.js
 
-The JavaScript utilities may require GitHub Actions environment variables or workflow-generated result files. Check their source documentation before running them locally.
+JavaScript utilities may depend on GitHub Actions environment variables, generated result files, or workflow context. Inspect their implementation and documentation before local execution.
 
-Validate script availability
+7.8 Verify script availability
 
-Before running a command, confirm that the referenced script exists:
+Linux/macOS:
 
 test -f .github/scripts/validate-json.py
 test -f .github/scripts/validate-repository.py
 
-On Windows PowerShell:
+Windows PowerShell:
 
 Test-Path .github/scripts/validate-json.py
 Test-Path .github/scripts/validate-repository.py
+
+A documented command is not considered an implemented feature until its target script and required dependencies are verified.
 
 ⸻
 
 8. Continuous Integration Standards
 
-Repository validation should follow a predictable sequence.
+Repository validation should follow a predictable and reproducible execution sequence.
 
-Recommended execution order:
+8.1 Recommended validation sequence
 
-1. Check out the repository.
-2. Configure the required runtime versions.
+1. Check out the intended repository revision.
+2. Configure supported runtime versions.
 3. Validate repository configuration.
 4. Validate JSON and other supported data formats.
 5. Check local links where applicable.
-6. Run static analysis and security checks.
-7. Install locked dependencies only when required.
-8. Run application tests.
-9. Run build checks where configured.
-10. Publish useful reports and job summaries.
+6. Execute static analysis and security checks.
+7. Install locked dependencies when required.
+8. Execute application and component tests.
+9. Execute build checks where configured.
+10. Publish useful reports and workflow summaries.
 
-CI requirements
+The actual sequence may vary according to workflow dependencies and the application architecture.
 
-* Failed validation must produce a non-zero exit status.
+8.2 CI acceptance requirements
+
+* Failed required validation must return a non-zero exit status.
 * Missing required configuration must be reported clearly.
-* Optional files should not cause unexplained failures.
-* Generated reports should not overwrite maintained source files.
+* Optional files must be handled according to documented policy.
 * Test failures must not be silently ignored.
-* Security warnings must not be represented as successful security certification.
+* Generated reports must not overwrite maintained source files.
+* Security warnings must not be presented as security certification.
+* Skipped checks must be visible and justified.
+* Workflow results must be traceable to the tested commit.
+
+8.3 Validation boundaries
+
+A passing repository validator confirms only the checks it actually performs.
+
+It does not establish that the entire application is correct, secure, accessible, or production-ready.
 
 ⸻
 
-9. Dependency and Supply-Chain Management
+9. Dependency and Supply-Chain Governance
 
-MedOrbits may use automated dependency-management tools.
+MedOrbits may use GitHub Dependabot and Renovate for dependency management.
 
-Supported configurations should have clearly separated responsibilities.
+Their responsibilities must be coordinated to prevent unnecessary duplicate pull requests.
 
-Renovate
+9.1 Renovate
 
-The Renovate configuration is maintained in:
+Configuration location:
 
 .github/renovate.json
 
-Its responsibilities may include:
+Potential responsibilities:
 
-* Dependency version updates.
+* Routine dependency version updates.
 * Minor and patch update grouping.
 * Major update separation.
 * Lockfile maintenance.
-* GitHub Actions updates.
+* GitHub Actions dependency updates.
 * Vulnerability remediation pull requests.
-* Dependency dashboards.
+* Dependency dashboard reporting.
 
-Dependabot
+9.2 Dependabot
 
-The Dependabot configuration is maintained in:
+Configuration location:
 
 .github/dependabot.yml
 
-Avoid configuring Dependabot and Renovate to produce duplicate routine updates for the same packages.
+Potential responsibilities:
 
-Choose one primary tool for routine version updates, while preserving the security alerts and vulnerability detection features you intend to use.
+* Supported ecosystem updates.
+* GitHub Actions dependency updates.
+* Scheduled version updates.
+* Security-related dependency updates.
+* Pull request generation.
 
-Dependency safety
+9.3 Automation ownership
 
-Before introducing a new package:
+Maintain an explicit ownership register:
 
-* Review its maintenance status.
-* Check its license.
+Responsibility	Governance requirement
+Routine package updates	Assign one primary automation tool per ecosystem
+Major updates	Keep separately reviewable
+Security alerts	Enable and monitor supported security features
+Lockfile changes	Validate with the applicable package manager
+GitHub Actions updates	Avoid duplicate update ownership
+Vulnerability remediation	Prioritize according to assessed risk
+
+Do not assume that enabling a dependency configuration automatically enables all related GitHub security features.
+
+9.4 Dependency review checklist
+
+Before introducing or upgrading a package:
+
+* Review maintenance activity and release history.
+* Check the package license and usage restrictions.
 * Review known vulnerabilities.
-* Assess its permissions and lifecycle scripts.
-* Evaluate bundle size and runtime impact.
-* Avoid unnecessary or duplicate dependencies.
+* Assess permissions and lifecycle scripts.
+* Evaluate runtime and bundle-size impact.
+* Check transitive dependency exposure.
+* Avoid unnecessary or duplicate packages.
+* Run compatibility and regression tests.
 
-Do not automatically merge major upgrades without appropriate compatibility testing.
+Major upgrades must not be automatically merged without appropriate compatibility testing and review.
 
 ⸻
 
 10. Security and Secrets Management
 
-Security is a core requirement for repository maintenance.
+Security is a core requirement for repository governance.
 
-Never commit
+10.1 Prohibited repository content
+
+Never commit:
 
 * Production .env files.
 * Database credentials.
-* API keys.
-* JWT secrets.
+* API keys and access tokens.
+* JWT signing secrets.
 * Session secrets.
 * Private SSH keys.
 * Cloud provider credentials.
 * Payment gateway secrets.
-* Private certificates.
-* User documents or confidential records.
+* Private certificates and signing keys.
+* Confidential user documents.
+* Personally identifiable information without an authorized and documented need.
 
-Recommended controls
+Use environment variables or approved secret-management systems for sensitive values.
+
+10.2 Recommended security controls
+
+Where supported and appropriately configured:
 
 * GitHub private vulnerability reporting.
 * Dependabot alerts.
-* Appropriate secret scanning.
-* Push protection where available.
-* CodeQL for supported languages.
+* Dependency review.
+* Secret scanning.
+* Push protection.
+* CodeQL analysis.
 * Protected production environments.
 * Branch protection or repository rulesets.
-* Least-privilege GitHub Actions permissions.
+* Least-privilege Actions permissions.
+* Restricted deployment credentials.
 
-Handling an exposed secret
+These are recommended controls, not a statement that each feature is currently enabled.
 
-If a credential is exposed:
+10.3 Exposed credential response
 
-1. Revoke or rotate it immediately.
+If a credential may have been exposed:
+
+1. Revoke or rotate the credential immediately.
 2. Investigate potentially unauthorized use.
 3. Review relevant application and service logs.
-4. Remove the exposed value from repository history where appropriate.
-5. Check for related compromised credentials.
-6. Document the incident and corrective action.
+4. Identify other credentials that may be affected.
+5. Remove exposed values from repository history where appropriate.
+6. Check deployment systems and connected services.
+7. Record the incident and corrective action.
+8. Verify that the replacement credential is securely stored.
 
-Removing a secret from a commit does not make the original credential safe.
+Removing a credential from a commit or repository history does not make the original credential safe.
 
-For vulnerability reporting, follow:
+10.4 Vulnerability reporting
+
+Follow the repository security policy:
 
 .github/SECURITY.md
 
+Do not publish suspected vulnerabilities or live credentials in public issues.
+
 ⸻
 
-11. Pull Request and Review Standards
+11. Pull Request and Review Governance
 
-Changes to GitHub configuration and automation must be reviewed carefully.
+Changes to GitHub configuration, workflow automation, and maintenance scripts require appropriate review.
 
-Pull request expectations
+11.1 Pull request requirements
 
-Every relevant pull request should explain:
+Relevant pull requests should explain:
 
 * What changed.
 * Why the change was necessary.
-* Which files or workflows are affected.
-* Whether permissions have changed.
+* Which files and workflows are affected.
+* Whether permissions or trust boundaries changed.
 * Whether new secrets or environment variables are required.
-* What testing was performed.
-* Any known limitations.
+* What validation and testing were performed.
+* Known limitations and operational risks.
+* Whether production application behavior is affected.
 
-Review checklist
+11.2 Review checklist
 
 * [ ]	Configuration syntax is valid.
 * [ ]	Referenced files and paths exist.
-* [ ]	No secrets or confidential data are included.
+* [ ]	No secrets or confidential information are included.
 * [ ]	Workflow permissions follow least privilege.
 * [ ]	Third-party actions have been reviewed.
 * [ ]	Dependency changes are intentional.
-* [ ]	Existing workflows are not unintentionally duplicated.
+* [ ]	Existing automation is not unintentionally duplicated.
 * [ ]	Relevant tests and validations have been considered.
-* [ ]	Documentation reflects the actual implementation.
-* [ ]	Production behavior remains unchanged unless explicitly intended.
+* [ ]	Documentation reflects actual implementation.
+* [ ]	Generated files and reports are handled safely.
+* [ ]	Production behavior remains unchanged unless explicitly authorized.
+* [ ]	Required approvals and repository rules are satisfied.
 
-Follow CODEOWNERS and the repository’s branch protection rules.
+11.3 Ownership and branch protection
 
-A CODEOWNERS entry alone does not enforce approval; configure required code-owner reviews in repository rulesets or branch protection.
+Follow CODEOWNERS and the repository’s configured branch protection or ruleset requirements.
+
+A CODEOWNERS entry alone does not enforce approval or prevent direct pushes.
+
+Required code-owner reviews must be configured through the applicable GitHub branch protection or repository ruleset settings.
 
 ⸻
 
 12. Exit Codes and Reporting
 
-Python and JavaScript utilities should document their actual exit-code conventions.
+Maintenance utilities must document their actual exit-code conventions.
 
-Recommended conventions for Python validators:
+12.1 Recommended Python validator conventions
 
 Exit code	Meaning
 0	Validation completed successfully
 1	Validation errors were detected
 2	Invocation, configuration, or execution failure
 
-These are recommended conventions, not an assertion that every existing script implements them.
+These values are recommended conventions. Existing scripts must be inspected before assuming that they follow them.
 
-Report handling
+12.2 Reporting requirements
 
 * Generate reports in designated output directories.
 * Avoid committing temporary reports.
-* Avoid writing sensitive data into workflow summaries.
-* Use GitHub Actions artifacts for reports that need to be retained.
-* Set appropriate artifact retention periods.
-* Report failures clearly.
+* Do not expose credentials or personal data in logs.
+* Use GitHub Actions artifacts for reports requiring retention.
+* Configure appropriate artifact retention periods.
+* Provide actionable failure messages.
+* Preserve enough diagnostic information for investigation.
 
 ⸻
 
 13. Safe Automation Principles
 
-Repository maintenance scripts and workflows should follow these principles:
+13.1 Read-only by default
 
-Read-only by default
+Validation utilities should inspect repository content without modifying maintained source files.
 
-Validation tools should inspect repository content without modifying source files.
+13.2 Explicit authorization for modifications
 
-Explicit approval for modifications
+Workflows that modify files, create branches, open repair pull requests, or publish releases must have clearly defined triggers, permissions, and approval requirements.
 
-Any workflow that changes files or opens repair pull requests must have clearly defined conditions and approval requirements.
+13.3 No destructive automation
 
-No destructive automation
+Do not perform:
 
-Never perform automatic force pushes, destructive database operations, or unreviewed production changes.
+* Unreviewed force pushes.
+* Automatic destructive database operations.
+* Unapproved production changes.
+* Unrestricted credential rotation.
+* Unreviewed deletion of maintained repository content.
 
-Reproducible behavior
+13.4 Reproducible behavior
 
-Use deterministic inputs and predictable output formats wherever practical.
+Use deterministic inputs, documented prerequisites, and predictable output formats wherever practical.
 
-Clear failure handling
+13.5 Clear failure handling
 
-Do not suppress errors that could hide security or integrity problems.
+Do not suppress errors that could hide security, integrity, or compatibility problems.
 
-Minimal permissions
+13.6 Minimum permissions
 
 Grant each workflow only the permissions required for its specific task.
 
-Preserve application integrity
+13.7 Production integrity
 
 Repository maintenance must not unexpectedly alter existing website pages, filenames, navigation, styling, data structures, or application behavior.
 
@@ -472,30 +633,42 @@ Repository maintenance must not unexpectedly alter existing website pages, filen
 
 14. Maintenance Procedures
 
-When adding or modifying a GitHub configuration file:
+14.1 Adding or modifying GitHub configuration
 
-1. Identify its purpose and responsible workflow.
+1. Identify the purpose and responsible tool.
 2. Verify the supported schema and syntax.
 3. Check for overlap with existing automation.
 4. Confirm referenced paths and labels exist.
-5. Review permissions and secret exposure risks.
+5. Review permissions and secret-exposure risks.
 6. Validate the configuration.
 7. Test relevant behavior in a controlled environment.
 8. Submit a pull request.
 9. Obtain required review.
-10. Update documentation.
+10. Update the relevant documentation.
 
-When adding a maintenance script:
+14.2 Adding or modifying a maintenance script
 
 1. Use a descriptive filename.
 2. Document prerequisites and dependencies.
-3. Document supported command-line arguments.
-4. Document expected output and exit codes.
-5. Prefer read-only behavior.
-6. Handle missing files safely.
-7. Add tests for important validation logic.
-8. Update .github/scripts/README.md.
-9. Update this file if the overall GitHub architecture changes.
+3. Define supported command-line arguments.
+4. Document expected input and output.
+5. Document exit codes.
+6. Prefer read-only behavior.
+7. Handle missing files and invalid input safely.
+8. Add tests for important validation logic.
+9. Update .github/scripts/README.md.
+10. Update this document when the overall architecture changes.
+
+14.3 Removing obsolete automation
+
+Before removing a workflow or script:
+
+* Check whether other workflows call it.
+* Search for references in documentation.
+* Confirm no scheduled or manual process depends on it.
+* Remove obsolete permissions and secrets.
+* Update the architecture register.
+* Record the reason for removal in the pull request.
 
 ⸻
 
@@ -503,48 +676,60 @@ When adding a maintenance script:
 
 Workflow cannot find a script
 
-Check that the script exists at the referenced path and that the workflow uses the correct working directory.
+Verify that the file exists at the referenced path and that the workflow uses the correct working directory.
 
 JSON validation fails
 
-Check for:
+Inspect for:
 
 * Missing commas.
 * Invalid quotation marks.
 * Trailing commas.
 * Duplicate object keys.
 * Incorrect character encoding.
-* Invalid JSON comments.
+* Invalid comments.
 
 Standard JSON does not support comments or trailing commas.
 
 GitHub Actions permission error
 
-Review the workflow’s permissions block and the repository or organization Actions policy.
+Review:
 
-Do not resolve permission failures by automatically granting unrestricted access.
+* The workflow’s permissions block.
+* Job-level permission overrides.
+* Repository Actions settings.
+* Organization-level restrictions.
+* Environment protection rules.
 
-Dependency automation creates duplicate PRs
+Do not resolve permission failures by granting unrestricted access.
 
-Check whether both Renovate and Dependabot are managing the same dependency ecosystem and target branch.
+Dependency automation creates duplicate pull requests
 
-Secret scanner reports a potential secret
+Check whether Renovate and Dependabot are both managing the same ecosystem, manifest, update schedule, and target branch.
 
-Inspect the finding securely. Do not paste the suspected credential into logs, public issues, or pull requests.
+Secret scanner reports a potential credential
 
-If the credential may be genuine, rotate it.
+Inspect the finding securely. Never paste a suspected credential into logs, public issues, or pull requests.
+
+If it may be genuine, rotate it and investigate potential exposure.
 
 Link validation fails
 
-Check whether the target exists, whether the path is relative to the correct base, and whether the target supports the referenced fragment.
+Check the target path, link base directory, file existence, URL encoding, and supported fragment identifier.
 
-A workflow passes but the application fails
+Workflow passes but the application fails
 
-Repository validation does not prove runtime correctness. Inspect the application logs and run the relevant application tests.
+Repository validation does not establish runtime correctness.
+
+Inspect application logs and run the relevant application tests and build checks.
+
+A maintenance script behaves differently locally and in CI
+
+Compare runtime versions, working directories, environment variables, installed dependencies, permissions, and input files.
 
 ⸻
 
-16. Scope and Limitations
+16. Scope, Limitations and Assurance
 
 The .github/ directory supports repository governance and automation.
 
@@ -558,8 +743,11 @@ It does not independently guarantee:
 * Admission information accuracy.
 * Regulatory compliance.
 * Successful deployment.
+* Correctness of third-party services.
 
-These require separate testing, monitoring, operational controls, and appropriate human review.
+These outcomes require separate testing, monitoring, operational controls, current authoritative information, and appropriate human review.
+
+A successful workflow indicates only that its configured checks passed for the tested revision.
 
 ⸻
 
@@ -570,29 +758,92 @@ Website	https://medorbits.in
 Repository	https://github.com/vivekchoubey444-del/MedOrbits
 Issues	https://github.com/vivekchoubey444-del/MedOrbits/issues
 Pull Requests	https://github.com/vivekchoubey444-del/MedOrbits/pulls
-Security	.github/SECURITY.md
-Support	.github/SUPPORT.md
-Contributions	.github/CONTRIBUTING.md
+Security policy	.github/SECURITY.md
+Support policy	.github/SUPPORT.md
+Contribution guide	.github/CONTRIBUTING.md
 Code of Conduct	.github/CODE_OF_CONDUCT.md
+Code ownership	.github/CODEOWNERS
 Workflow documentation	.github/workflows/README.md
 Script documentation	.github/scripts/README.md
 
 ⸻
 
-18. Project Maintenance Commitment
+18. Operational Review Checklist
+
+Use this checklist during periodic repository maintenance.
+
+Governance
+
+* [ ]	Policy documents are current.
+* [ ]	CODEOWNERS reflects actual authorized maintainers.
+* [ ]	Pull request and review requirements are documented.
+* [ ]	Support and security reporting instructions are valid.
+
+Automation
+
+* [ ]	Workflow inventory matches actual files.
+* [ ]	Permissions are minimal and explicit.
+* [ ]	Untrusted pull request code is handled safely.
+* [ ]	Concurrency and timeout settings are appropriate.
+* [ ]	No duplicate automation responsibilities exist.
+
+Validation
+
+* [ ]	Documented scripts exist and run as described.
+* [ ]	Required validators return meaningful exit codes.
+* [ ]	CI failures are visible.
+* [ ]	Reports do not expose sensitive information.
+
+Dependencies and security
+
+* [ ]	Dependency update ownership is clear.
+* [ ]	Lockfiles are maintained.
+* [ ]	Security alerts are monitored.
+* [ ]	Exposed credentials are handled promptly.
+* [ ]	Third-party Actions and dependencies are reviewed.
+
+Application integrity
+
+* [ ]	Maintenance changes do not unintentionally modify application code.
+* [ ]	Production deployment is separately controlled.
+* [ ]	Relevant application tests remain effective.
+* [ ]	Documentation matches actual behavior.
+
+⸻
+
+19. Document Control
+
+Field	Value
+Document	GitHub Repository Operations & Governance
+Document ID	MO-GOV-GITHUB-OPS-001
+Version	4.0.0
+Status	Maintained
+Owner	MedOrbits Repository Maintainer
+Review frequency	At material architecture or policy changes
+Review trigger	Workflow, configuration, security, or repository structure changes
+Supersedes	Version 3.x and earlier revisions
+
+Changes to this document should be submitted through the repository’s normal review process.
+
+The document must be updated whenever a material change is made to the .github/ architecture or its operational responsibilities.
+
+⸻
+
+20. Maintenance Commitment
 
 MedOrbits aims to maintain a GitHub environment that is:
 
 * Secure by default.
-* Easy to maintain.
 * Predictable in operation.
+* Easy to maintain.
 * Transparent in automation.
 * Carefully reviewed.
+* Reproducible and documented.
 * Compatible with the production application.
-* Documented and reproducible.
+* Governed by responsible development practices.
 
-All GitHub configuration, workflows, and scripts should support these objectives.
+Every GitHub configuration, workflow, and maintenance script should contribute to these objectives without introducing unnecessary complexity or operational risk.
 
 MedOrbits — Education, Admissions & Career Guidance.
 
-Maintained with a focus on reliability, security, and responsible development.
+Maintained with a focus on reliability, security, transparency, and responsible development.

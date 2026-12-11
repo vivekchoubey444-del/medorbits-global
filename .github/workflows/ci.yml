@@ -1,27 +1,43 @@
-
 # =============================================================================
-# MedOrbits -- Continuous Integration
+# MEDORBITS -- CONTINUOUS INTEGRATION & QUALITY ASSURANCE
 # File: .github/workflows/ci.yml
-# Version: 3.0.1
+# Version: 4.0.0
+# Policy: MO-CI-QUALITY-001
 #
-# Purpose:
-#   Run secure, reproducible CI checks for every supported code change.
+# PURPOSE
+#   Validate the MedOrbits repository and application before integration.
 #
-# Coverage:
-#   - Node.js dependency installation
-#   - Python environment and dependency validation
-#   - ESLint and formatting checks (when configured)
-#   - Python linting and type checks (when configured)
-#   - JSON validation
-#   - Unit tests
-#   - Production build
+# VALIDATION COVERAGE
+#   01. Repository and package metadata
+#   02. Node.js and npm runtime compatibility
+#   03. Reproducible npm dependency installation
+#   04. JavaScript linting and formatting
+#   05. Python linting and automated tests
+#   06. JSON syntax and duplicate-key validation
+#   07. API package dependency validation (when present)
+#   08. Application unit tests
+#   09. Production build
+#   10. Final fail-closed quality gate
 #
-# Security:
-#   - Least-privilege permissions
-#   - Pull-request-safe execution
+# SECURITY
+#   - Read-only repository permissions
 #   - No deployment credentials
-#   - Concurrency cancellation
-#   - Bounded execution time
+#   - No production deployment
+#   - No automatic source modifications
+#   - Pull-request-safe execution
+#   - Bounded job execution
+#   - Disabled checkout credential persistence
+#
+# RUNTIME BASELINE
+#   Node.js >= 22.0.0
+#   npm >= 10.8.0
+#   Python 3.12
+#
+# IMPORTANT
+#   This workflow validates configured scripts and supported files.
+#   It does not replace dedicated security, accessibility, E2E,
+#   database, deployment, or compliance workflows.
+#
 # =============================================================================
 
 name: MedOrbits CI
@@ -54,19 +70,24 @@ env:
   CI: "true"
   NODE_VERSION: "22"
   PYTHON_VERSION: "3.12"
+  REQUIRED_NODE_MAJOR: "22"
+  REQUIRED_NPM_MAJOR: "10"
+  REQUIRED_NPM_MINOR: "8"
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
 
 jobs:
 
-  # ---------------------------------------------------------------------------
-  # 1. Repository and runtime validation
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # 01. REPOSITORY AND RUNTIME VALIDATION
+  # ===========================================================================
 
   validate:
     name: Repository and Runtime Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -74,64 +95,171 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Setup Python
+      - name: Configure Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Verify runtime versions
+      - name: Verify runtime compatibility
+        shell: bash
         run: |
+          set -euo pipefail
+
           node --version
           npm --version
           python --version
 
-      - name: Validate package metadata
+          node <<'NODE'
+          const [nodeMajor, nodeMinor] = process.versions.node
+            .split(".")
+            .map(Number);
+
+          const npmVersion = require("child_process")
+            .execFileSync("npm", ["--version"], {
+              encoding: "utf8"
+            })
+            .trim();
+
+          const [npmMajor, npmMinor] = npmVersion
+            .split(".")
+            .map(Number);
+
+          if (nodeMajor < 22) {
+            throw new Error("Node.js 22 or later is required.");
+          }
+
+          if (npmMajor < 10 || (npmMajor === 10 && npmMinor < 8)) {
+            throw new Error("npm 10.8.0 or later is required.");
+          }
+
+          console.log("Node.js compatibility passed.");
+          console.log("npm compatibility passed.");
+          NODE
+
+      - name: Validate root package metadata
+        shell: bash
         run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
+          set -euo pipefail
 
-          path = Path("package.json")
+          test -f package.json || {
+            echo "::error::Root package.json is missing."
+            exit 1
+          }
 
-          if not path.is_file():
-              raise SystemExit("ERROR: package.json is missing")
+          test -f package-lock.json || {
+            echo "::error::Root package-lock.json is missing."
+            exit 1
+          }
 
-          data = json.loads(path.read_text(encoding="utf-8"))
+          node <<'NODE'
+          const fs = require("fs");
 
-          if not isinstance(data, dict):
-              raise SystemExit("ERROR: package.json must contain an object")
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
 
-          if not data.get("name"):
-              raise SystemExit("ERROR: package name is missing")
+          if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
+            throw new Error("package.json must contain a JSON object.");
+          }
 
-          if not data.get("version"):
-              raise SystemExit("ERROR: package version is missing")
+          if (!pkg.name || typeof pkg.name !== "string") {
+            throw new Error("Package name is missing or invalid.");
+          }
 
-          print("Package metadata validation passed.")
+          if (!pkg.version || typeof pkg.version !== "string") {
+            throw new Error("Package version is missing or invalid.");
+          }
+
+          if (pkg.engines?.node) {
+            console.log("Declared Node engine:", pkg.engines.node);
+          } else {
+            console.warn(
+              "Node.js engines field is not declared in package.json."
+            );
+          }
+
+          console.log("Package:", pkg.name);
+          console.log("Version:", pkg.version);
+          console.log("Root package metadata passed.");
+          NODE
+
+      - name: Validate package-lock consistency
+        run: npm ci --ignore-scripts
+
+      - name: Validate repository maintenance scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          optional_scripts=(
+            ".github/scripts/validate-json.py"
+            ".github/scripts/validate-repository.py"
+            ".github/scripts/check-env-example.py"
+            ".github/scripts/check-links.py"
+            ".github/scripts/check-secrets.py"
+          )
+
+          for script in "${optional_scripts[@]}"; do
+            if [ -f "$script" ]; then
+              echo "Available: $script"
+            else
+              echo "Optional script not present: $script"
+            fi
+          done
+
+      - name: Validate tracked repository paths
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import subprocess
+          import sys
+          from pathlib import PurePosixPath
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True
+          )
+
+          files = [
+              item.decode("utf-8", errors="strict")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          failures = []
+
+          for filename in files:
+              path = PurePosixPath(filename)
+
+              if path.is_absolute():
+                  failures.append(f"Absolute repository path: {filename}")
+
+              if ".." in path.parts:
+                  failures.append(f"Parent traversal path: {filename}")
+
+          if failures:
+              print("\n".join(failures))
+              sys.exit(1)
+
+          print(f"Validated {len(files)} tracked repository paths.")
           PY
 
-      - name: Validate package lock
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --ignore-scripts
-          else
-            echo "::error::package-lock.json is required for reproducible CI."
-            exit 1
-          fi
-
-  # ---------------------------------------------------------------------------
-  # 2. JavaScript quality checks
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # 02. JAVASCRIPT QUALITY
+  # ===========================================================================
 
   javascript:
     name: JavaScript Quality
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     needs: validate
 
     steps:
@@ -140,18 +268,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci --ignore-scripts
 
       - name: Run ESLint
+        shell: bash
         run: |
-          if npm run | grep -qE '^[[:space:]]+lint([[:space:]]|$)'; then
+          set -euo pipefail
+
+          if node -e "
+            const s = require('./package.json').scripts || {};
+            process.exit(s.lint ? 0 : 1);
+          "; then
             npm run lint
           else
             echo "::error::Required npm lint script is missing."
@@ -159,19 +293,246 @@ jobs:
           fi
 
       - name: Run formatting validation
+        shell: bash
         run: |
-          if npm run | grep -qE '^[[:space:]]+format:check([[:space:]]|$)'; then
+          set -euo pipefail
+
+          if node -e "
+            const s = require('./package.json').scripts || {};
+            process.exit(s['format:check'] ? 0 : 1);
+          "; then
             npm run format:check
           else
-            echo "Formatting check not configured; skipped."
+            echo "::notice::No format:check script configured."
           fi
 
-  # ---------------------------------------------------------------------------
-  # 3. Python quality checks
-  # ---------------------------------------------------------------------------
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const { execFileSync } = require("child_process");
+
+          const excluded = new Set([
+            "node_modules",
+            ".git",
+            ".next",
+            "dist",
+            "build",
+            "coverage",
+            ".venv",
+            "venv"
+          ]);
+
+          const files = execFileSync(
+            "git",
+            ["ls-files", "-co", "--exclude-standard", "-z"],
+            { encoding: "buffer" }
+          )
+            .toString()
+            .split("\0")
+            .filter(Boolean)
+            .filter(file => /\.(?:js|mjs|cjs)$/i.test(file))
+            .filter(file => !file.split(/[\\/]/).some(part => excluded.has(part)))
+            .filter(file => fs.existsSync(file));
+
+          const failures = [];
+
+          for (const file of files) {
+            try {
+              const source = fs.readFileSync(file, "utf8");
+
+              // Syntax-only validation for CommonJS and ES modules.
+              // ESLint remains the primary project-aware quality check.
+              if (file.endsWith(".mjs")) {
+                new Function(source);
+              } else if (file.endsWith(".cjs")) {
+                new Function(source);
+              }
+            } catch (error) {
+              failures.push(`${file}: ${error.message}`);
+            }
+          }
+
+          if (failures.length) {
+            console.error(failures.join("\n"));
+            process.exit(1);
+          }
+
+          console.log(
+            `Inspected ${files.length} JavaScript-family files.`
+          );
+          NODE
+
+  # ===========================================================================
+  # 03. PYTHON QUALITY
+  # ===========================================================================
 
   python:
     name: Python Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: validate
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Discover Python source files
+        id: discover
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import subprocess
+          import os
+
+          result = subprocess.run(
+              [
+                  "git", "ls-files", "-co",
+                  "--exclude-standard", "-z"
+              ],
+              check=True,
+              capture_output=True
+          )
+
+          excluded = {
+              ".git", ".venv", "venv", "node_modules",
+              "__pycache__", "dist", "build", ".next"
+          }
+
+          files = []
+
+          for item in result.stdout.split(b"\0"):
+              if not item:
+                  continue
+
+              path = item.decode("utf-8")
+              parts = set(path.split("/"))
+
+              if path.endswith(".py") and not parts.intersection(excluded):
+                  files.append(path)
+
+          print(f"Discovered {len(files)} Python files.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(
+                  f"has_python={'true' if files else 'false'}\n"
+              )
+          PY
+
+      - name: Install Python quality tools
+        if: steps.discover.outputs.has_python == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff pytest
+
+      - name: Run Ruff
+        if: steps.discover.outputs.has_python == 'true'
+        run: ruff check .
+
+      - name: Validate Python syntax
+        if: steps.discover.outputs.has_python == 'true'
+        run: |
+          python - <<'PY'
+          import ast
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              [
+                  "git", "ls-files", "-co",
+                  "--exclude-standard", "-z"
+              ],
+              check=True,
+              capture_output=True
+          )
+
+          excluded = {
+              ".git", ".venv", "venv", "node_modules",
+              "__pycache__", "dist", "build", ".next"
+          }
+
+          failures = []
+          count = 0
+
+          for item in result.stdout.split(b"\0"):
+              if not item:
+                  continue
+
+              path = Path(item.decode())
+
+              if path.suffix != ".py":
+                  continue
+
+              if excluded.intersection(path.parts):
+                  continue
+
+              if not path.is_file():
+                  continue
+
+              count += 1
+
+              try:
+                  ast.parse(
+                      path.read_text(encoding="utf-8"),
+                      filename=str(path)
+                  )
+              except (SyntaxError, UnicodeError, OSError) as exc:
+                  failures.append(f"{path}: {exc}")
+
+          if failures:
+              print("\n".join(failures))
+              sys.exit(1)
+
+          print(f"Python syntax passed for {count} files.")
+          PY
+
+      - name: Run Python tests
+        if: steps.discover.outputs.has_python == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if find . \
+            -type d \( \
+              -name .git -o \
+              -name .venv -o \
+              -name venv -o \
+              -name node_modules -o \
+              -name __pycache__ \
+            \) -prune -o \
+            -type f \( \
+              -name 'test_*.py' -o \
+              -name '*_test.py' \
+            \) -print -quit | grep -q .; then
+            pytest -q
+          else
+            echo "::notice::No Python test files discovered."
+          fi
+
+      - name: Report Python scope
+        if: steps.discover.outputs.has_python != 'true'
+        run: echo "No Python source files found; Python checks not applicable."
+
+  # ===========================================================================
+  # 04. JSON VALIDATION
+  # ===========================================================================
+
+  json:
+    name: JSON Validation
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: validate
@@ -182,121 +543,108 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Install Python tooling
+      - name: Validate JSON syntax and duplicate keys
+        shell: bash
         run: |
-          python -m pip install --upgrade pip
+          set -euo pipefail
 
-          if [ -f requirements-dev.txt ]; then
-            pip install -r requirements-dev.txt
-          elif [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          fi
-
-          if [ -f pyproject.toml ]; then
-            pip install -e . --no-deps
-          fi
-
-          pip install ruff mypy pytest
-
-      - name: Run Ruff
-        run: |
-          if [ -f ruff.toml ] || [ -f .ruff.toml ] || [ -f pyproject.toml ]; then
-            ruff check .
-          else
-            echo "Ruff configuration not found; skipped."
-          fi
-
-      - name: Run Python tests
-        run: |
-          if find . -type f -name 'test_*.py' \
-            -not -path './.venv/*' \
-            -not -path './node_modules/*' \
-            | grep -q .; then
-            pytest -q
-          else
-            echo "No Python tests discovered."
-          fi
-
-  # ---------------------------------------------------------------------------
-  # 4. JSON validation
-  # ---------------------------------------------------------------------------
-
-  json:
-    name: JSON Validation
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: validate
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Validate JSON files
-        run: |
-          python - <<'PY'
+          python <<'PY'
           import json
           import subprocess
           import sys
           from pathlib import Path
 
           excluded = {
-              "node_modules",
               ".git",
+              "node_modules",
               ".venv",
               "venv",
               "dist",
               "build",
               ".next",
               "coverage",
+              "__pycache__"
           }
 
           result = subprocess.run(
-              ["git", "ls-files", "-z"],
+              [
+                  "git", "ls-files", "-co",
+                  "--exclude-standard", "-z"
+              ],
               check=True,
-              capture_output=True,
+              capture_output=True
           )
 
-          files = [
-              Path(name.decode())
-              for name in result.stdout.split(b"\0")
-              if name
-              and Path(name.decode()).suffix.lower() == ".json"
-              and not excluded.intersection(Path(name.decode()).parts)
-          ]
+          files = []
+
+          for item in result.stdout.split(b"\0"):
+              if not item:
+                  continue
+
+              path = Path(item.decode("utf-8"))
+
+              if path.suffix.lower() != ".json":
+                  continue
+
+              if excluded.intersection(path.parts):
+                  continue
+
+              if path.is_file():
+                  files.append(path)
+
+          def reject_duplicate_keys(pairs):
+              output = {}
+
+              for key, value in pairs:
+                  if key in output:
+                      raise ValueError(
+                          f"Duplicate JSON object key: {key}"
+                      )
+
+                  output[key] = value
+
+              return output
 
           failures = []
 
-          for path in files:
+          for path in sorted(files):
               try:
-                  json.loads(path.read_text(encoding="utf-8"))
-              except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                  text = path.read_text(encoding="utf-8")
+
+                  json.loads(
+                      text,
+                      object_pairs_hook=reject_duplicate_keys
+                  )
+
+              except (
+                  OSError,
+                  UnicodeError,
+                  json.JSONDecodeError,
+                  ValueError
+              ) as exc:
                   failures.append(f"{path}: {exc}")
 
           if failures:
+              print("JSON validation failures:")
               print("\n".join(failures))
               sys.exit(1)
 
-          print(f"Validated {len(files)} tracked JSON files.")
+          print(
+              f"JSON validation passed: {len(files)} files."
+          )
           PY
 
-  # ---------------------------------------------------------------------------
-  # 5. Unit tests
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # 05. API PACKAGE VALIDATION
+  # ===========================================================================
 
-  tests:
-    name: Node.js Unit Tests
+  api:
+    name: API Dependency Validation
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs:
-      - validate
-      - javascript
+    needs: validate
+
+    if: ${{ hashFiles('api/package.json') != '' }}
 
     steps:
       - name: Checkout repository
@@ -304,32 +652,122 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Verify API package files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f api/package.json || {
+            echo "::error::API package.json is missing."
+            exit 1
+          }
+
+          test -f api/package-lock.json || {
+            echo "::error::API package-lock.json is required."
+            exit 1
+          }
+
+      - name: Install API dependencies
+        run: npm ci --prefix api --ignore-scripts
+
+      - name: Validate API package metadata
+        run: |
+          node -e "
+            const pkg = require('./api/package.json');
+
+            if (!pkg.name || !pkg.version) {
+              throw new Error('API package metadata is incomplete.');
+            }
+
+            console.log('API package:', pkg.name);
+            console.log('API version:', pkg.version);
+          "
+
+      - name: Run API lint when configured
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if node -e "
+            const p = require('./api/package.json');
+            process.exit(p.scripts?.lint ? 0 : 1);
+          "; then
+            npm run lint --prefix api
+          else
+            echo "::notice::API lint script not configured."
+          fi
+
+      - name: Run API tests when configured
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if node -e "
+            const p = require('./api/package.json');
+            process.exit(p.scripts?.test ? 0 : 1);
+          "; then
+            npm test --prefix api
+          else
+            echo "::notice::API test script not configured."
+          fi
+
+  # ===========================================================================
+  # 06. NODE.JS UNIT TESTS
+  # ===========================================================================
+
+  tests:
+    name: Node.js Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - validate
+      - javascript
+      - json
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci --ignore-scripts
 
-      - name: Run tests
+      - name: Verify test script
         run: |
-          if npm run | grep -qE '^[[:space:]]+test([[:space:]]|$)'; then
-            npm test -- --runInBand
-          else
-            echo "::error::Required npm test script is missing."
-            exit 1
-          fi
+          node -e "
+            const scripts = require('./package.json').scripts || {};
 
-  # ---------------------------------------------------------------------------
-  # 6. Production build
-  # ---------------------------------------------------------------------------
+            if (!scripts.test) {
+              throw new Error('Required npm test script is missing.');
+            }
+          "
+
+      - name: Execute unit tests
+        run: npm test
+
+  # ===========================================================================
+  # 07. PRODUCTION BUILD
+  # ===========================================================================
 
   build:
     name: Production Build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+
     needs:
       - javascript
       - json
@@ -341,81 +779,142 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci --ignore-scripts
 
-      - name: Build application
+      - name: Verify build script
         run: |
-          if npm run | grep -qE '^[[:space:]]+build([[:space:]]|$)'; then
-            npm run build
-          else
-            echo "::error::Required npm build script is missing."
+          node -e "
+            const scripts = require('./package.json').scripts || {};
+
+            if (!scripts.build) {
+              throw new Error('Required npm build script is missing.');
+            }
+          "
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Verify production build output
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          found=false
+
+          for directory in \
+            .next \
+            dist \
+            build \
+            out \
+            public/build
+          do
+            if [ -d "$directory" ]; then
+              echo "Build output detected: $directory"
+              found=true
+            fi
+          done
+
+          if [ "$found" != "true" ]; then
+            echo "::error::No recognized production output directory found."
             exit 1
           fi
 
-      - name: Verify build output
-        run: |
-          if [ ! -d .next ] && [ ! -d dist ] && [ ! -d build ]; then
-            echo "::error::No recognized build output found."
-            exit 1
-          fi
+      - name: Upload production build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-ci-build
+          path: |
+            .next/
+            !.next/cache/
+            dist/
+            build/
+            out/
+          if-no-files-found: ignore
+          retention-days: 3
 
-  # ---------------------------------------------------------------------------
-  # 7. Final CI status
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # 08. FINAL FAIL-CLOSED QUALITY GATE
+  # ===========================================================================
 
   ci-status:
-    name: CI Final Status
+    name: CI Final Quality Gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
+
     needs:
       - validate
       - javascript
       - python
       - json
+      - api
       - tests
       - build
 
     steps:
-      - name: Verify all required jobs
+      - name: Evaluate required CI results
+        shell: bash
         env:
           VALIDATE_RESULT: ${{ needs.validate.result }}
           JAVASCRIPT_RESULT: ${{ needs.javascript.result }}
           PYTHON_RESULT: ${{ needs.python.result }}
           JSON_RESULT: ${{ needs.json.result }}
+          API_RESULT: ${{ needs.api.result }}
           TESTS_RESULT: ${{ needs.tests.result }}
           BUILD_RESULT: ${{ needs.build.result }}
+
         run: |
+          set -euo pipefail
+
+          echo "========================================"
+          echo "MEDORBITS CI QUALITY GATE"
+          echo "========================================"
+
           echo "Repository validation: $VALIDATE_RESULT"
-          echo "JavaScript quality: $JAVASCRIPT_RESULT"
-          echo "Python quality: $PYTHON_RESULT"
-          echo "JSON validation: $JSON_RESULT"
-          echo "Unit tests: $TESTS_RESULT"
-          echo "Production build: $BUILD_RESULT"
+          echo "JavaScript quality:    $JAVASCRIPT_RESULT"
+          echo "Python quality:        $PYTHON_RESULT"
+          echo "JSON validation:       $JSON_RESULT"
+          echo "API validation:        $API_RESULT"
+          echo "Unit tests:            $TESTS_RESULT"
+          echo "Production build:      $BUILD_RESULT"
+
+          failed=0
 
           for result in \
             "$VALIDATE_RESULT" \
             "$JAVASCRIPT_RESULT" \
             "$PYTHON_RESULT" \
             "$JSON_RESULT" \
+            "$API_RESULT" \
             "$TESTS_RESULT" \
             "$BUILD_RESULT"
           do
-            if [ "$result" != "success" ]; then
-              echo "::error::One or more CI jobs did not succeed."
-              exit 1
+            if [ "$result" != "success" ] && \
+               [ "$result" != "skipped" ]; then
+              failed=1
             fi
           done
 
-          echo "All MedOrbits CI checks passed."
+          if [ "$API_RESULT" = "skipped" ]; then
+            echo "API project not detected; API checks not applicable."
+          fi
+
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::One or more required CI checks failed."
+            exit 1
+          fi
+
+          echo "========================================"
+          echo "MEDORBITS CI GATE PASSED"
+          echo "========================================"
 
 # =============================================================================
-# End of MedOrbits CI
+# END OF MEDORBITS CI WORKFLOW
 # =============================================================================
