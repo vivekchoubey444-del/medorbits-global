@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/schemas/colleges-catalog.schema.json",
+  "title": "MedOrbits Colleges Catalogue",
+  "description": "Validation schema for the MedOrbits Indian higher-education institution directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metadata",
+    "records"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/college"
+      }
+    }
+  },
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "dataset",
+        "description",
+        "defaultCountryCode",
+        "currency",
+        "dateFormat",
+        "generatedOn",
+        "verificationPolicy",
+        "notes"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "dataset": {
+          "const": "colleges"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "defaultCountryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "dateFormat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "generatedOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "verificationPolicy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "maxItems": 100
+        }
+      }
+    },
+    "college": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "institutionType",
+        "institutionCategory",
+        "location",
+        "contact",
+        "verification",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 250,
+          "pattern": ".*\\S.*"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "institutionType": {
+          "type": "string",
+          "enum": [
+            "university",
+            "research-institute",
+            "government",
+            "private",
+            "deemed",
+            "government_aided",
+            "autonomous",
+            "public_private_partnership",
+            "other"
+          ]
+        },
+        "institutionCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "contact": {
+          "$ref": "#/$defs/contact"
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "published",
+            "temporarily_closed",
+            "archived"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country",
+        "countryCode",
+        "city",
+        "state"
+      ],
+      "properties": {
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "countryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "website"
+      ],
+      "properties": {
+        "website": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "sourceUrls",
+        "notes"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "unverified",
+            "pending_review",
+            "verified",
+            "needs_update",
+            "archived"
+          ]
+        },
+        "sourceUrls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          }
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        }
+      }
+    }
+  }
+}

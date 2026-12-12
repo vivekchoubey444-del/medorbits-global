@@ -1,17 +1,19 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://medorbits.in/schemas/college.schema.json",
-  "title": "MedOrbits College",
-  "description": "Validation schema for college catalogue records, admissions information, courses, fees, facilities, accreditation, and official references displayed by MedOrbits.",
+  "$id": "https://medorbits.in/schemas/college-record.schema.json",
+  "title": "MedOrbits College Record",
+  "description": "Validation schema for individual MedOrbits college records, including institutional information, admissions, courses, fees, facilities, accreditation, and official references.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "id",
     "name",
-    "collegeType",
+    "slug",
+    "institutionType",
     "location",
-    "status"
+    "status",
+    "createdAt",
+    "updatedAt"
   ],
   "properties": {
     "id": {
@@ -113,8 +115,7 @@
     "website": {
       "type": "string",
       "format": "uri",
-      "maxLength": 2048,
-      "description": "Official institutional website."
+      "maxLength": 2048
     },
     "logoUrl": {
       "type": "string",
@@ -213,8 +214,7 @@
         "string",
         "null"
       ],
-      "format": "date-time",
-      "description": "Last verification timestamp."
+      "format": "date-time"
     },
     "verificationStatus": {
       "type": "string",
@@ -234,8 +234,7 @@
         "published",
         "temporarily_closed",
         "archived"
-      ],
-      "description": "Publication status of the catalogue record."
+      ]
     },
     "featured": {
       "type": "boolean",
@@ -1011,4 +1010,3 @@
     }
   }
 }
-

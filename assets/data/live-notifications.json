@@ -1,31 +1,47 @@
 {
   "metadata": {
     "schemaVersion": "1.0.0",
-    "dataset": "medorbits-live-notifications",
-    "description": "Homepage ticker messages. Replace sample announcements with verified, current information before publishing.",
-    "generatedOn": "2026-10-25",
-    "verificationPolicy": "Confirm announcement details, publication dates, expiry dates, and destination links with the relevant official authority before publishing."
+    "dataset": "live-notifications",
+    "description": "MedOrbits public website notification feed",
+    "generatedOn": "2026-12-12",
+    "totalRecords": 2,
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata"
   },
-  "notifications": [
+  "records": [
     {
-      "id": "welcome-updates",
-      "title": "Explore the latest MedOrbits education, admission and career resources.",
-      "url": "/notifications.html",
-      "category": "announcement",
-      "priority": 10,
-      "active": true,
-      "publishAt": "2026-10-25T00:00:00+05:30",
-      "expiresAt": null
+      "id": "NOTIFY-001",
+      "title": "Admission Guidance",
+      "message": "Get expert guidance for MBBS, BDS and other medical courses.",
+      "type": "announcement",
+      "category": "admissions",
+      "priority": "high",
+      "status": "active",
+      "isPinned": true,
+      "isPublic": true,
+      "startAt": "2026-12-12T00:00:00+05:30",
+      "endAt": null,
+      "actionLabel": "Explore Courses",
+      "actionUrl": "/courses.html",
+      "createdAt": "2026-12-12",
+      "updatedAt": "2026-12-12"
     },
     {
-      "id": "official-verification",
-      "title": "Always verify admission eligibility, fees and deadlines with the relevant official authority.",
-      "url": "/education/admissions/index.html",
-      "category": "important",
-      "priority": 5,
-      "active": true,
-      "publishAt": "2026-10-25T00:00:00+05:30",
-      "expiresAt": null
+      "id": "NOTIFY-002",
+      "title": "Career Support",
+      "message": "Explore career guidance, job assistance and recruitment support.",
+      "type": "announcement",
+      "category": "careers",
+      "priority": "normal",
+      "status": "active",
+      "isPinned": false,
+      "isPublic": true,
+      "startAt": "2026-12-12T00:00:00+05:30",
+      "endAt": null,
+      "actionLabel": "Explore Careers",
+      "actionUrl": "/career.html",
+      "createdAt": "2026-12-12",
+      "updatedAt": "2026-12-12"
     }
   ]
 }

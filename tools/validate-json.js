@@ -14,7 +14,9 @@
  *   - JSON syntax validation
  *   - JSON Schema Draft 2020-12 validation
  *   - Local $ref resolution
- *   - Schema discovery and registration
+ *   - Explicit data-to-schema mappings
+ *   - Automatic schema discovery
+ *   - Duplicate $id detection
  *   - Detailed validation diagnostics
  *   - Git-aware file selection
  *   - Symbolic-link protection
@@ -50,7 +52,31 @@ const EXIT = Object.freeze({
   EXECUTION_ERROR: 2
 });
 
-const SCHEMA_PATTERN = /(?:^|[/\\])schemas[/\\].+\.schema\.json$/i;
+const SCHEMA_PATTERN =
+  /(?:^|[/\\])schemas[/\\].+\.schema\.json$/i;
+
+/**
+ * Explicit mappings take priority over filename inference.
+ *
+ * Catalogue/feed files must use catalogue/feed schemas.
+ * Individual record schemas remain separate.
+ *
+ * These four catalogue schema files must exist before
+ * the corresponding datasets can pass validation.
+ */
+const DATA_SCHEMA_OVERRIDES = Object.freeze({
+  'assets/data/colleges.json':
+    'api/schemas/colleges-catalog.schema.json',
+
+  'assets/data/documents.json':
+    'api/schemas/documents-catalog.schema.json',
+
+  'assets/data/jobs.json':
+    'api/schemas/jobs-catalog.schema.json',
+
+  'assets/data/live-notifications.json':
+    'api/schemas/live-notifications-feed.schema.json'
+});
 
 const ajv = new Ajv2020({
   allErrors: true,
@@ -66,6 +92,10 @@ addFormats(ajv);
 
 const schemaRegistry = new Map();
 const validationCache = new Map();
+
+function normalizePath(value) {
+  return value.replace(/\\/g, '/');
+}
 
 function printHelp() {
   console.log(`
@@ -85,8 +115,9 @@ Validation:
   1. JSON syntax
   2. Draft 2020-12 schema validation
   3. Local schema references
-  4. Data structure validation
-  5. Required properties and types
+  4. Explicit data-to-schema mappings
+  5. Required properties and data types
+  6. Duplicate schema ID detection
 
 Default:
   Validate all Git-tracked JSON files.
@@ -109,7 +140,9 @@ function runGit(args) {
   });
 
   if (result.error) {
-    throw new Error(`Git execution failed: ${result.error.message}`);
+    throw new Error(
+      `Git execution failed: ${result.error.message}`
+    );
   }
 
   if (result.signal) {
@@ -132,18 +165,22 @@ function assertGitRepository() {
 
   if (gitRoot !== ROOT) {
     throw new Error(
-      `Repository root mismatch.\nExpected: ${ROOT}\nActual: ${gitRoot}`
+      `Repository root mismatch.\n` +
+      `Expected: ${ROOT}\n` +
+      `Actual: ${gitRoot}`
     );
   }
 }
 
 function parseGitPaths(output) {
-  return [...new Set(
-    output
-      .split('\0')
-      .filter(Boolean)
-      .filter(file => file.toLowerCase().endsWith('.json'))
-  )].sort();
+  return [
+    ...new Set(
+      output
+        .split('\0')
+        .filter(Boolean)
+        .filter(file => file.toLowerCase().endsWith('.json'))
+    )
+  ].sort();
 }
 
 function getGitFiles(args, message) {
@@ -232,10 +269,14 @@ function readSafeFile(relativePath) {
   const stat = fs.lstatSync(absolutePath);
 
   if (stat.isSymbolicLink() || !stat.isFile()) {
-    throw new Error('Not a regular, non-symbolic-link file.');
+    throw new Error(
+      'Not a regular, non-symbolic-link file.'
+    );
   }
 
-  return fs.readFileSync(absolutePath, 'utf8').replace(/^\uFEFF/, '');
+  return fs
+    .readFileSync(absolutePath, 'utf8')
+    .replace(/^\uFEFF/, '');
 }
 
 function getLocation(error) {
@@ -248,10 +289,33 @@ function formatSchemaErrors(errors = []) {
   return errors.map(error => {
     const location = getLocation(error);
 
-    return `    ${error.keyword}${location}: ${error.message}`;
+    return (
+      `    ${error.keyword}${location}: ` +
+      `${error.message}`
+    );
   });
 }
 
+/**
+ * Parse a JSON file safely.
+ */
+function parseJsonFile(relativePath) {
+  const contents = readSafeFile(relativePath);
+
+  try {
+    return JSON.parse(contents);
+  } catch (error) {
+    throw new Error(
+      `Invalid JSON in ${relativePath}: ${error.message}`
+    );
+  }
+}
+
+/**
+ * Load and register every discovered schema.
+ *
+ * Duplicate schema IDs are rejected before registration.
+ */
 function loadSchemaFiles(files) {
   let failures = 0;
 
@@ -261,11 +325,16 @@ function loadSchemaFiles(files) {
     }
 
     try {
-      const contents = readSafeFile(relativePath);
-      const schema = JSON.parse(contents);
+      const schema = parseJsonFile(relativePath);
 
-      if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
-        throw new Error('Schema must be a JSON object.');
+      if (
+        !schema ||
+        typeof schema !== 'object' ||
+        Array.isArray(schema)
+      ) {
+        throw new Error(
+          'Schema must be a JSON object.'
+        );
       }
 
       if (
@@ -277,19 +346,33 @@ function loadSchemaFiles(files) {
         );
       }
 
-      if (typeof schema.$id === 'string') {
-        const previous = schemaRegistry.get(schema.$id);
-
-        if (previous) {
-          throw new Error(
-            `Duplicate schema $id: ${schema.$id}`
-          );
-        }
-
-        schemaRegistry.set(schema.$id, relativePath);
+      if (
+        typeof schema.$id !== 'string' ||
+        !schema.$id.trim()
+      ) {
+        throw new Error(
+          'Schema must declare a non-empty $id.'
+        );
       }
 
+      const previous = schemaRegistry.get(schema.$id);
+
+      if (previous) {
+        throw new Error(
+          `Duplicate schema $id: ${schema.$id}\n` +
+          `Previously registered in: ${previous}`
+        );
+      }
+
+      /**
+       * Register only after duplicate detection.
+       */
       ajv.addSchema(schema);
+
+      schemaRegistry.set(
+        schema.$id,
+        relativePath
+      );
 
       console.log(`SCHEMA ${relativePath}`);
 
@@ -304,18 +387,65 @@ function loadSchemaFiles(files) {
   return failures;
 }
 
+/**
+ * Resolve the correct schema for a data file.
+ *
+ * Priority:
+ *   1. Explicit mapping
+ *   2. Exact filename match
+ *   3. Singular filename fallback
+ *
+ * Explicit mappings prevent catalogue files from being
+ * validated against individual-record schemas.
+ */
 function getDataSchema(relativePath) {
-  const normalized = relativePath.replace(/\\/g, '/');
+  const normalized = normalizePath(relativePath);
 
   if (normalized.startsWith('api/schemas/')) {
     return null;
   }
 
-  const basename = path.basename(normalized, '.json');
+  const explicitSchema =
+    DATA_SCHEMA_OVERRIDES[normalized];
+
+  if (explicitSchema) {
+    const absolute = resolveSafePath(explicitSchema);
+
+    if (!fs.existsSync(absolute)) {
+      throw new Error(
+        `Explicit schema is missing for ${normalized}:\n` +
+        `Expected: ${explicitSchema}`
+      );
+    }
+
+    const stat = fs.lstatSync(absolute);
+
+    if (
+      stat.isSymbolicLink() ||
+      !stat.isFile()
+    ) {
+      throw new Error(
+        `Unsafe schema file: ${explicitSchema}`
+      );
+    }
+
+    return explicitSchema;
+  }
+
+  const basename = path.basename(
+    normalized,
+    '.json'
+  );
 
   const candidates = [
-    path.join(SCHEMA_DIR, `${basename}.schema.json`),
-    path.join(SCHEMA_DIR, `${basename.replace(/s$/, '')}.schema.json`)
+    path.join(
+      SCHEMA_DIR,
+      `${basename}.schema.json`
+    ),
+    path.join(
+      SCHEMA_DIR,
+      `${basename.replace(/s$/, '')}.schema.json`
+    )
   ];
 
   for (const candidate of candidates) {
@@ -327,8 +457,13 @@ function getDataSchema(relativePath) {
 
     const stat = fs.lstatSync(candidate);
 
-    if (!stat.isFile() || stat.isSymbolicLink()) {
-      throw new Error(`Unsafe schema file: ${relative}`);
+    if (
+      !stat.isFile() ||
+      stat.isSymbolicLink()
+    ) {
+      throw new Error(
+        `Unsafe schema file: ${relative}`
+      );
     }
 
     return relative;
@@ -337,11 +472,48 @@ function getDataSchema(relativePath) {
   return null;
 }
 
+/**
+ * Retrieve a compiled validator.
+ *
+ * Registered schemas are reused.
+ * Unregistered schemas are compiled and cached.
+ */
+function getValidator(schemaPath) {
+  const cached = validationCache.get(schemaPath);
+
+  if (cached) {
+    return cached;
+  }
+
+  const schema = parseJsonFile(schemaPath);
+
+  let validate;
+
+  if (
+    schema.$id &&
+    ajv.getSchema(schema.$id)
+  ) {
+    validate = ajv.getSchema(schema.$id);
+  } else {
+    validate = ajv.compile(schema);
+  }
+
+  validationCache.set(schemaPath, validate);
+
+  return validate;
+}
+
+/**
+ * Validate one JSON data file.
+ */
 function validateFile(relativePath, options) {
   try {
     const contents = readSafeFile(relativePath);
 
-    if (options.strict && contents.trim().length === 0) {
+    if (
+      options.strict &&
+      contents.trim().length === 0
+    ) {
       throw new Error('File is empty.');
     }
 
@@ -352,6 +524,7 @@ function validateFile(relativePath, options) {
     } catch (error) {
       console.error(`FAIL JSON ${relativePath}`);
       console.error(`  ${error.message}`);
+
       return false;
     }
 
@@ -363,40 +536,41 @@ function validateFile(relativePath, options) {
     const schemaPath = getDataSchema(relativePath);
 
     if (!schemaPath) {
-      console.log(`PASS JSON ${relativePath} (no matching schema)`);
+      console.log(
+        `PASS JSON ${relativePath} (no matching schema)`
+      );
+
       return true;
     }
 
-    const schemaContents = readSafeFile(schemaPath);
-    const schema = JSON.parse(schemaContents);
-
-    let validate;
-
-    if (schema.$id && ajv.getSchema(schema.$id)) {
-      validate = ajv.getSchema(schema.$id);
-    } else {
-      validate = ajv.compile(schema);
-    }
-
+    const validate = getValidator(schemaPath);
     const valid = validate(data);
 
     if (!valid) {
       console.error(`FAIL SCHEMA ${relativePath}`);
       console.error(`  Schema: ${schemaPath}`);
 
-      for (const message of formatSchemaErrors(validate.errors)) {
+      for (
+        const message of formatSchemaErrors(
+          validate.errors
+        )
+      ) {
         console.error(message);
       }
 
       return false;
     }
 
-    console.log(`PASS JSON + SCHEMA ${relativePath}`);
+    console.log(
+      `PASS JSON + SCHEMA ${relativePath}`
+    );
+
     return true;
 
   } catch (error) {
     console.error(`FAIL ${relativePath}`);
     console.error(`  ${error.message}`);
+
     return false;
   }
 }
@@ -434,7 +608,9 @@ function parseArguments(args) {
         break;
 
       default:
-        throw new Error(`Unknown argument: ${argument}`);
+        throw new Error(
+          `Unknown argument: ${argument}`
+        );
     }
   }
 
@@ -469,7 +645,9 @@ function getFiles(mode) {
 
 function main() {
   try {
-    const options = parseArguments(process.argv.slice(2));
+    const options = parseArguments(
+      process.argv.slice(2)
+    );
 
     if (options.help) {
       printHelp();
@@ -480,17 +658,33 @@ function main() {
 
     const files = getFiles(options.mode);
 
-    console.log('================================================');
-    console.log('MedOrbits JSON & Schema Validation');
-    console.log('================================================');
+    console.log(
+      '================================================'
+    );
+    console.log(
+      'MedOrbits JSON & Schema Validation'
+    );
+    console.log(
+      '================================================'
+    );
     console.log(`Repository: ${ROOT}`);
     console.log(`Mode: ${options.mode}`);
     console.log(`Files: ${files.length}`);
     console.log('Schema engine: Ajv Draft 2020-12');
-    console.log('Strict mode:', options.strict ? 'ON' : 'OFF');
-    console.log('================================================\n');
+    console.log(
+      'Strict mode:',
+      options.strict ? 'ON' : 'OFF'
+    );
+    console.log(
+      'Explicit schema mappings:',
+      Object.keys(DATA_SCHEMA_OVERRIDES).length
+    );
+    console.log(
+      '================================================\n'
+    );
 
-    const schemaFailures = loadSchemaFiles(files);
+    const schemaFailures =
+      loadSchemaFiles(files);
 
     let passed = 0;
     let failed = schemaFailures;
@@ -507,25 +701,40 @@ function main() {
       }
     }
 
-    console.log('\n================================================');
+    console.log(
+      '\n================================================'
+    );
     console.log('JSON VALIDATION SUMMARY');
-    console.log('================================================');
-    console.log(`Total files:       ${files.length}`);
-    console.log(`Passed:            ${passed}`);
-    console.log(`Failed:            ${failed}`);
-    console.log(`Schemas registered: ${schemaRegistry.size}`);
-    console.log('================================================');
+    console.log(
+      '================================================'
+    );
+    console.log(`Total files:        ${files.length}`);
+    console.log(`Passed:             ${passed}`);
+    console.log(`Failed:             ${failed}`);
+    console.log(
+      `Schemas registered: ${schemaRegistry.size}`
+    );
+    console.log(
+      '================================================'
+    );
 
     if (failed > 0) {
       console.error('\nValidation failed.');
+
       return EXIT.VALIDATION_FAILED;
     }
 
-    console.log('\nAll selected JSON checks passed.');
+    console.log(
+      '\nAll selected JSON checks passed.'
+    );
+
     return EXIT.SUCCESS;
 
   } catch (error) {
-    console.error(`\nFATAL ERROR: ${error.message}`);
+    console.error(
+      `\nFATAL ERROR: ${error.message}`
+    );
+
     return EXIT.EXECUTION_ERROR;
   }
 }

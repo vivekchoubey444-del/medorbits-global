@@ -1,28 +1,36 @@
 # =============================================================================
 # MEDORBITS -- API TESTS
 # File: .github/workflows/api-tests.yml
-# Version: 3.0.3
+# Version: 3.1.0
+# Policy: MO-API-TEST-001
 #
 # PURPOSE:
-#   Validate API test configuration and execute the API test suite.
+#   Validate API test configuration and execute the configured test suite.
 #
 # COVERAGE:
 #   - Package and lockfile validation
-#   - API test script validation
-#   - Dependency installation
-#   - API unit and integration tests
-#   - Test inventory
+#   - Node.js and npm runtime validation
+#   - API test script selection
+#   - Reproducible dependency installation
+#   - API test inventory
+#   - Unit and integration test execution
 #   - Execution reporting
-#   - Final CI status enforcement
+#   - Final fail-closed CI status
+#
+# SCRIPT SELECTION:
+#   1. test:api (preferred)
+#   2. test     (fallback)
 #
 # SECURITY:
 #   - Read-only repository permissions
 #   - No production credentials
 #   - No deployment or publishing
-#   - Test environment only
+#   - Checkout credentials are not persisted
+#   - Bounded execution time
 #
 # RUNTIME:
-#   Node.js 22
+#   Node.js >= 22.13.0
+#   npm 10.9.x
 # =============================================================================
 
 name: MedOrbits API Tests
@@ -40,6 +48,7 @@ on:
       - develop
     paths:
       - ".github/workflows/api-tests.yml"
+      - ".github/workflows/ci.yml"
       - "app/api/**"
       - "src/app/api/**"
       - "pages/api/**"
@@ -50,7 +59,9 @@ on:
       - "lib/**"
       - "src/lib/**"
       - "tests/**"
+      - "src/tests/**"
       - "__tests__/**"
+      - "scripts/run-ci-tests.js"
       - "package.json"
       - "package-lock.json"
       - "jest.config.*"
@@ -63,6 +74,7 @@ on:
       - develop
     paths:
       - ".github/workflows/api-tests.yml"
+      - ".github/workflows/ci.yml"
       - "app/api/**"
       - "src/app/api/**"
       - "pages/api/**"
@@ -73,7 +85,9 @@ on:
       - "lib/**"
       - "src/lib/**"
       - "tests/**"
+      - "src/tests/**"
       - "__tests__/**"
+      - "scripts/run-ci-tests.js"
       - "package.json"
       - "package-lock.json"
       - "jest.config.*"
@@ -92,11 +106,11 @@ permissions:
 # =============================================================================
 
 concurrency:
-  group: medorbits-api-tests-${{ github.workflow }}-${{ github.ref }}
+  group: medorbits-api-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 # =============================================================================
-# 04. GLOBAL ENVIRONMENT
+# 04. DEFAULTS AND ENVIRONMENT
 # =============================================================================
 
 defaults:
@@ -104,8 +118,15 @@ defaults:
     shell: bash
 
 env:
-  NODE_ENV: test
   CI: "true"
+  NODE_ENV: test
+
+  NODE_VERSION: "22.13.0"
+  NPM_VERSION: "10.9.0"
+
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
 
 # =============================================================================
 # 05. JOBS
@@ -135,25 +156,93 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
+
         uses: actions/checkout@v4
+
         with:
           persist-credentials: false
+          fetch-depth: 1
 
       # -----------------------------------------------------------------------
       # NODE.JS SETUP
       # -----------------------------------------------------------------------
 
       - name: Set up Node.js
+
         uses: actions/setup-node@v4
+
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           check-latest: false
+
+      # -----------------------------------------------------------------------
+      # NPM VERSION
+      # -----------------------------------------------------------------------
+
+      - name: Configure npm version
+
+        run: |
+          set -Eeuo pipefail
+
+          npm install --global "npm@${NPM_VERSION}"
+
+          echo "Node.js: $(node --version)"
+          echo "npm: $(npm --version)"
+
+      # -----------------------------------------------------------------------
+      # RUNTIME VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Verify runtime compatibility
+
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+
+          const nodeVersion = process.versions.node;
+
+          const npmVersion = execFileSync(
+            "npm",
+            ["--version"],
+            { encoding: "utf8" }
+          ).trim();
+
+          const [nodeMajor, nodeMinor] =
+            nodeVersion.split(".").map(Number);
+
+          const [npmMajor, npmMinor] =
+            npmVersion.split(".").map(Number);
+
+          if (
+            nodeMajor < 22 ||
+            (nodeMajor === 22 && nodeMinor < 13)
+          ) {
+            throw new Error(
+              `Node.js >=22.13.0 required; found ${nodeVersion}.`
+            );
+          }
+
+          if (
+            npmMajor !== 10 ||
+            npmMinor !== 9
+          ) {
+            throw new Error(
+              `npm 10.9.x required; found ${npmVersion}.`
+            );
+          }
+
+          console.log("Node.js runtime validation passed.");
+          console.log("npm runtime validation passed.");
+          NODE
 
       # -----------------------------------------------------------------------
       # REQUIRED FILE VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Verify required files
+
         run: |
           set -Eeuo pipefail
 
@@ -163,19 +252,25 @@ jobs:
               exit 1
             fi
 
+            if [[ ! -s "$file" ]]; then
+              echo "::error file=$file::Required file is empty."
+              exit 1
+            fi
+
             echo "[PASS] $file"
           done
 
       # -----------------------------------------------------------------------
-      # PACKAGE METADATA VALIDATION
+      # PACKAGE AND LOCKFILE VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate package metadata
+      - name: Validate package metadata and lockfile
+
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
 
           function fail(message) {
             console.error(`::error::${message}`);
@@ -185,128 +280,183 @@ jobs:
           function readJson(filename) {
             try {
               return JSON.parse(
-                fs.readFileSync(filename, 'utf8')
+                fs.readFileSync(filename, "utf8")
               );
             } catch (error) {
               fail(`${filename} is invalid: ${error.message}`);
             }
           }
 
-          const pkg = readJson('package.json');
-          const lock = readJson('package-lock.json');
+          const pkg = readJson("package.json");
+          const lock = readJson("package-lock.json");
 
           if (
             !pkg ||
-            typeof pkg !== 'object' ||
+            typeof pkg !== "object" ||
             Array.isArray(pkg)
           ) {
-            fail('package.json must contain a JSON object.');
+            fail("package.json must contain a JSON object.");
           }
 
           if (
             !lock ||
-            typeof lock !== 'object' ||
+            typeof lock !== "object" ||
             Array.isArray(lock)
           ) {
-            fail('package-lock.json must contain a JSON object.');
+            fail("package-lock.json must contain a JSON object.");
+          }
+
+          if (
+            typeof pkg.name !== "string" ||
+            !pkg.name.trim()
+          ) {
+            fail("Package name is missing or invalid.");
+          }
+
+          if (
+            typeof pkg.version !== "string" ||
+            !pkg.version.trim()
+          ) {
+            fail("Package version is missing or invalid.");
           }
 
           if (
             !pkg.scripts ||
-            typeof pkg.scripts !== 'object' ||
+            typeof pkg.scripts !== "object" ||
             Array.isArray(pkg.scripts)
           ) {
-            fail('package.json must define a scripts object.');
+            fail("package.json must define a scripts object.");
           }
 
-          const lockVersion = Number(lock.lockfileVersion);
+          if (pkg.type !== "module") {
+            fail('Root package must declare "type": "module".');
+          }
 
-          if (![1, 2, 3].includes(lockVersion)) {
+          if (![2, 3].includes(lock.lockfileVersion)) {
             fail(
               `Unsupported package-lock.json version: ${lock.lockfileVersion}`
             );
           }
 
-          if (
-            lock.name &&
-            pkg.name &&
-            lock.name !== pkg.name
-          ) {
-            fail(
-              'package.json name does not match package-lock.json.'
-            );
+          const root = lock.packages?.[""];
+
+          if (!root) {
+            fail('Lockfile is missing packages[""].');
           }
 
           if (
-            lock.packages?.['']?.name &&
-            pkg.name &&
-            lock.packages[''].name !== pkg.name
+            root.name !== pkg.name ||
+            root.version !== pkg.version
           ) {
             fail(
-              'Lockfile root package name does not match package.json.'
+              "Root package name/version does not match package-lock.json."
             );
+          }
+
+          for (const section of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies"
+          ]) {
+            const expected = pkg[section] ?? {};
+            const actual = root[section] ?? {};
+
+            for (const [name, range] of Object.entries(expected)) {
+              if (actual[name] !== range) {
+                fail(
+                  `${section}.${name} does not match the lockfile.`
+                );
+              }
+            }
+
+            for (const name of Object.keys(actual)) {
+              if (!(name in expected)) {
+                fail(
+                  `${section}.${name} exists in the lockfile ` +
+                  "but not in package.json."
+                );
+              }
+            }
           }
 
           if (
             pkg.engines?.node !== undefined &&
             (
-              typeof pkg.engines.node !== 'string' ||
+              typeof pkg.engines.node !== "string" ||
               !pkg.engines.node.trim()
             )
           ) {
-            fail('engines.node must be a non-empty string.');
+            fail("engines.node must be a non-empty string.");
           }
 
-          console.log('Package metadata validation passed.');
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
+          console.log("Package and lockfile validation passed.");
           NODE
 
       # -----------------------------------------------------------------------
       # API TEST SCRIPT VALIDATION
-      #
-      # Priority:
-      #   1. test:api
-      #   2. test
-      #
-      # No job output is generated or required.
       # -----------------------------------------------------------------------
 
       - name: Validate API test script
+
+        id: test-script
+
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
 
           const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
+            fs.readFileSync("package.json", "utf8")
           );
 
           const scripts = pkg.scripts ?? {};
 
-          let selectedScript = null;
+          let selectedScript;
 
           if (
-            typeof scripts['test:api'] === 'string' &&
-            scripts['test:api'].trim()
+            typeof scripts["test:api"] === "string" &&
+            scripts["test:api"].trim()
           ) {
-            selectedScript = 'test:api';
+            selectedScript = "test:api";
           } else if (
-            typeof scripts.test === 'string' &&
+            typeof scripts.test === "string" &&
             scripts.test.trim()
           ) {
-            selectedScript = 'test';
-          }
-
-          if (!selectedScript) {
+            selectedScript = "test";
+          } else {
             console.error(
-              '::error::Define a non-empty test:api or test script in package.json.'
+              "::error::Define a non-empty test:api or test script."
             );
 
             process.exit(1);
           }
 
+          const isDedicated = selectedScript === "test:api";
+
           console.log(`Selected test script: ${selectedScript}`);
-          console.log('API test script validation passed.');
+
+          if (!isDedicated) {
+            console.log(
+              "::notice::No test:api script exists. " +
+              "The general npm test script will be used."
+            );
+          }
+
+          const output = process.env.GITHUB_OUTPUT;
+
+          fs.appendFileSync(
+            output,
+            `test_script=${selectedScript}\n`
+          );
+
+          fs.appendFileSync(
+            output,
+            `dedicated_api_tests=${isDedicated}\n`
+          );
           NODE
 
       # -----------------------------------------------------------------------
@@ -314,25 +464,29 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Inspect API test files
+
+        id: inventory
+
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
-          const path = require('node:path');
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
 
           const roots = [
-            'tests',
-            '__tests__',
-            'api',
-            'server',
-            'src/server',
-            'app/api',
-            'src/app/api',
-            'pages/api',
-            'src/pages/api',
-            'lib',
-            'src/lib'
+            "tests",
+            "src/tests",
+            "__tests__",
+            "api",
+            "server",
+            "src/server",
+            "app/api",
+            "src/app/api",
+            "pages/api",
+            "src/pages/api",
+            "lib",
+            "src/lib"
           ];
 
           const patterns = [
@@ -341,15 +495,15 @@ jobs:
           ];
 
           const excluded = new Set([
-            'node_modules',
-            '.next',
-            '.nuxt',
-            '.output',
-            'dist',
-            'build',
-            'coverage',
-            '.git',
-            'vendor'
+            "node_modules",
+            ".next",
+            ".nuxt",
+            ".output",
+            "dist",
+            "build",
+            "coverage",
+            ".git",
+            "vendor"
           ]);
 
           const found = new Set();
@@ -377,7 +531,10 @@ jobs:
             })) {
               if (entry.isSymbolicLink()) continue;
 
-              const file = path.join(directory, entry.name);
+              const filename = path.join(
+                directory,
+                entry.name
+              );
 
               if (
                 entry.isDirectory() &&
@@ -387,12 +544,12 @@ jobs:
               }
 
               if (entry.isDirectory()) {
-                walk(file);
+                walk(filename);
               } else if (
                 entry.isFile() &&
                 patterns.some(pattern => pattern.test(entry.name))
               ) {
-                found.add(file);
+                found.add(filename);
               }
             }
           }
@@ -405,17 +562,22 @@ jobs:
 
           console.log(`Test files discovered: ${files.length}`);
 
-          for (const file of files) {
-            console.log(`[TEST] ${file}`);
+          for (const filename of files) {
+            console.log(`[TEST] ${filename}`);
           }
 
           if (files.length === 0) {
             console.log(
-              'No conventionally named test files found. ' +
-              'The configured npm test script remains responsible ' +
-              'for executing the test suite.'
+              "::notice::No conventionally named test files found. " +
+              "The configured npm test script remains responsible " +
+              "for test execution."
             );
           }
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `test_file_count=${files.length}\n`
+          );
           NODE
 
       # -----------------------------------------------------------------------
@@ -423,10 +585,15 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Write configuration summary
+
         if: always()
+
         env:
           JOB_STATUS: ${{ job.status }}
           EVENT_NAME: ${{ github.event_name }}
+          TEST_SCRIPT: ${{ steps.test-script.outputs.test_script }}
+          TEST_FILE_COUNT: ${{ steps.inventory.outputs.test_file_count }}
+
         run: |
           {
             echo "# MedOrbits API Test Configuration"
@@ -435,10 +602,12 @@ jobs:
             echo "|---|---|"
             echo "| Configuration | ${JOB_STATUS} |"
             echo "| Trigger | ${EVENT_NAME} |"
-            echo "| Node.js | 22 |"
+            echo "| Node.js | ${NODE_VERSION} |"
+            echo "| npm | ${NPM_VERSION} |"
             echo "| Package metadata | Validated |"
-            echo "| API test script | Validated |"
-            echo "| Test inventory | Inspected |"
+            echo "| Lockfile | Validated |"
+            echo "| Selected script | ${TEST_SCRIPT:-Not selected} |"
+            echo "| Test files discovered | ${TEST_FILE_COUNT:-Not inspected} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
@@ -466,89 +635,133 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
+
         uses: actions/checkout@v4
+
         with:
           persist-credentials: false
 
       # -----------------------------------------------------------------------
-      # NODE.JS SETUP AND CACHE
+      # NODE.JS SETUP
       # -----------------------------------------------------------------------
 
       - name: Set up Node.js
+
         uses: actions/setup-node@v4
+
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           check-latest: false
           cache: npm
           cache-dependency-path: package-lock.json
 
       # -----------------------------------------------------------------------
+      # NPM VERSION
+      # -----------------------------------------------------------------------
+
+      - name: Configure npm version
+
+        run: |
+          set -Eeuo pipefail
+
+          npm install --global "npm@${NPM_VERSION}"
+
+          echo "Node.js: $(node --version)"
+          echo "npm: $(npm --version)"
+
+      # -----------------------------------------------------------------------
       # DEPENDENCY INSTALLATION
       # -----------------------------------------------------------------------
 
-      - name: Install dependencies
+      - name: Install locked dependencies
+
         run: |
           set -Eeuo pipefail
 
           npm ci --no-audit --no-fund
 
       # -----------------------------------------------------------------------
-      # SELECT AND EXECUTE API TEST SCRIPT
-      #
-      # IMPORTANT:
-      #   The script is selected directly from package.json in this job.
-      #   No needs.validate.outputs.* reference is used.
-      #   This eliminates the empty cross-job TEST_SCRIPT failure.
+      # VERIFY INSTALLED TEST RUNNER
       # -----------------------------------------------------------------------
 
-      - name: Select and run API test suite
+      - name: Verify test dependencies
+
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const scripts = pkg.scripts ?? {};
+
+          const selected =
+            typeof scripts["test:api"] === "string" &&
+            scripts["test:api"].trim()
+              ? "test:api"
+              : "test";
+
+          if (
+            typeof scripts[selected] !== "string" ||
+            !scripts[selected].trim()
+          ) {
+            throw new Error(
+              "No valid API test or fallback test script exists."
+            );
+          }
+
+          console.log(`Test script verified: ${selected}`);
+          console.log(`Command: npm run ${selected}`);
+          NODE
+
+      # -----------------------------------------------------------------------
+      # SELECT AND EXECUTE API TEST SCRIPT
+      # -----------------------------------------------------------------------
+
+      - name: Execute API test suite
+
         env:
           NODE_ENV: test
           CI: "true"
+
         run: |
           set -Eeuo pipefail
 
           TEST_SCRIPT="$(
-            node <<'NODE'
-          const fs = require('node:fs');
+            node --input-type=module <<'NODE'
+          import fs from "node:fs";
 
-          function fail(message) {
-            console.error(`::error::${message}`);
-            process.exit(1);
-          }
-
-          let pkg;
-
-          try {
-            pkg = JSON.parse(
-              fs.readFileSync('package.json', 'utf8')
-            );
-          } catch (error) {
-            fail(`Cannot read package.json: ${error.message}`);
-          }
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
 
           const scripts = pkg.scripts ?? {};
 
           if (
-            typeof scripts['test:api'] === 'string' &&
-            scripts['test:api'].trim()
+            typeof scripts["test:api"] === "string" &&
+            scripts["test:api"].trim()
           ) {
-            process.stdout.write('test:api');
+            process.stdout.write("test:api");
           } else if (
-            typeof scripts.test === 'string' &&
+            typeof scripts.test === "string" &&
             scripts.test.trim()
           ) {
-            process.stdout.write('test');
+            process.stdout.write("test");
           } else {
-            fail(
-              'No valid test:api or test script exists in package.json.'
+            console.error(
+              "No valid test:api or test script exists."
             );
+
+            process.exit(1);
           }
           NODE
           )"
 
           if [[ -z "$TEST_SCRIPT" ]]; then
-            echo "::error::API test script selection returned an empty value."
+            echo "::error::Test script selection returned an empty value."
             exit 1
           fi
 
@@ -563,13 +776,16 @@ jobs:
           npm run "$TEST_SCRIPT"
 
       # -----------------------------------------------------------------------
-      # TEST RESULT SUMMARY
+      # EXECUTION SUMMARY
       # -----------------------------------------------------------------------
 
       - name: Write API test summary
+
         if: always()
+
         env:
           JOB_STATUS: ${{ job.status }}
+
         run: |
           {
             echo "# MedOrbits API Test Results"
@@ -577,7 +793,8 @@ jobs:
             echo "| Property | Result |"
             echo "|---|---|"
             echo "| Test execution | ${JOB_STATUS} |"
-            echo "| Runtime | Node.js 22 |"
+            echo "| Runtime | Node.js ${NODE_VERSION} |"
+            echo "| npm | ${NPM_VERSION} |"
             echo "| Environment | Test |"
             echo "| Dependency installation | npm ci |"
             echo "| Production credentials | Not provided |"
@@ -602,20 +819,25 @@ jobs:
       - validate
       - api-tests
 
-    permissions:
-      contents: read
+    permissions: {}
 
     steps:
 
       - name: Evaluate API test results
+
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
           API_TEST_RESULT: ${{ needs.api-tests.result }}
+
         run: |
           set -Eeuo pipefail
 
+          echo "============================================"
+          echo "MEDORBITS API TEST STATUS"
+          echo "============================================"
+
           echo "Configuration: $VALIDATION_RESULT"
-          echo "API tests: $API_TEST_RESULT"
+          echo "API tests:     $API_TEST_RESULT"
 
           if [[ "$VALIDATION_RESULT" != "success" ]]; then
             echo "::error::API test configuration validation failed."
@@ -623,11 +845,13 @@ jobs:
           fi
 
           if [[ "$API_TEST_RESULT" != "success" ]]; then
-            echo "::error::MedOrbits API tests failed or were skipped."
+            echo "::error::API tests failed, were cancelled, or were skipped."
             exit 1
           fi
 
-          echo "All MedOrbits API tests passed."
+          echo "============================================"
+          echo "ALL API TEST CHECKS PASSED"
+          echo "============================================"
 
 # =============================================================================
 # END OF MEDORBITS API TESTS

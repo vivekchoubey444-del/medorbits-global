@@ -1,38 +1,43 @@
-
 # =============================================================================
-# MedOrbits -- Production Deployment
+# MEDORBITS -- SECURE PRODUCTION DEPLOYMENT
 # File: .github/workflows/deploy-production.yml
-# Version: 3.0.1
+# Version: 4.0.0
 #
 # Purpose:
-#   Securely initiate authorized MedOrbits production deployments on Render.
+#   Securely initiate authorized production deployments on Render.
 #
-# Deployment provider:
+# Provider:
 #   Render
 #
 # Trigger:
 #   Manual workflow_dispatch only.
 #
-# Security:
+# Deployment controls:
 #   - Main branch restriction
 #   - Explicit production confirmation
-#   - Protected GitHub Environment
-#   - Manual deployment approval
+#   - Mandatory deployment reason
+#   - Protected GitHub production Environment
+#   - Environment reviewer approval (configured in GitHub settings)
 #   - Least-privilege permissions
 #   - Protected deployment secrets
-#   - Deployment concurrency lock
-#   - HTTPS-only deployment endpoints
+#   - Global deployment concurrency lock
+#   - HTTPS endpoint validation
+#   - Bounded deployment request
 #   - Optional production health verification
+#   - Final fail-closed deployment gate
 #
-# Required GitHub secret:
+# Required GitHub Environment secret:
 #   MEDORBITS_RENDER_DEPLOY_HOOK_URL
 #
-# Optional GitHub secret:
+# Optional GitHub Environment secret:
 #   MEDORBITS_PRODUCTION_HEALTH_URL
 #
+# IMPORTANT:
+#   Configure required reviewers and deployment branch restrictions
+#   in Settings > Environments > production.
 # =============================================================================
 
-name: MedOrbits Production Deployment
+name: "MedOrbits -- Production Deployment"
 
 on:
   workflow_dispatch:
@@ -44,7 +49,7 @@ on:
         default: false
 
       deployment_reason:
-        description: "Reason for this production deployment."
+        description: "Reason for this production deployment (maximum 500 characters)."
         required: true
         type: string
 
@@ -55,20 +60,94 @@ concurrency:
   group: medorbits-production-deployment
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEPLOYMENT_PROVIDER: Render
+  PRODUCTION_BRANCH: main
+  PRODUCTION_ENVIRONMENT: production
+
 jobs:
 
   # ---------------------------------------------------------------------------
-  # 1. Production deployment
+  # JOB 1: Validate deployment authorization
+  # ---------------------------------------------------------------------------
+
+  authorize:
+    name: "Production Deployment Authorization"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions: {}
+
+    outputs:
+      authorized: ${{ steps.authorization.outputs.authorized }}
+
+    steps:
+      - name: Verify deployment authorization
+        id: authorization
+        env:
+          TARGET_REF: ${{ github.ref }}
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+          DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
+        run: |
+          set -euo pipefail
+
+          echo "=========================================="
+          echo "MEDORBITS PRODUCTION AUTHORIZATION"
+          echo "=========================================="
+
+          if [[ "$TARGET_REF" != "refs/heads/main" ]]; then
+            echo "::error::Production deployment is permitted only from main."
+            exit 1
+          fi
+
+          if [[ "$CONFIRM_PRODUCTION" != "true" ]]; then
+            echo "::error::Explicit production confirmation is required."
+            exit 1
+          fi
+
+          REASON_LENGTH="${#DEPLOYMENT_REASON}"
+
+          if [[ -z "${DEPLOYMENT_REASON//[[:space:]]/}" ]]; then
+            echo "::error::A deployment reason is mandatory."
+            exit 1
+          fi
+
+          if [[ "$REASON_LENGTH" -gt 500 ]]; then
+            echo "::error::Deployment reason cannot exceed 500 characters."
+            exit 1
+          fi
+
+          echo "authorized=true" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Production Authorization"
+            echo ""
+            echo "- Branch: main"
+            echo "- Confirmation: approved"
+            echo "- Deployment reason: supplied"
+            echo "- Initiated by: $GITHUB_ACTOR"
+            echo "- Commit: $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Authorization checks passed."
+
+  # ---------------------------------------------------------------------------
+  # JOB 2: Deploy to Render production
   # ---------------------------------------------------------------------------
 
   deploy-production:
-    name: Deploy MedOrbits to Production
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: "Deploy MedOrbits to Render"
+    needs:
+      - authorize
 
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      inputs.confirm_production == true
+    if: needs.authorize.result == 'success'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     environment:
       name: production
@@ -76,168 +155,292 @@ jobs:
     permissions:
       contents: read
 
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_RENDER_DEPLOY_HOOK_URL }}
+      PRODUCTION_HEALTH_URL: ${{ secrets.MEDORBITS_PRODUCTION_HEALTH_URL }}
+      HEALTH_URL_CONFIGURED: ${{ secrets.MEDORBITS_PRODUCTION_HEALTH_URL != '' }}
+
     steps:
 
       # -----------------------------------------------------------------------
-      # Pre-deployment authorization
-      # -----------------------------------------------------------------------
-
-      - name: Verify deployment authorization
-        env:
-          TARGET_BRANCH: ${{ github.ref }}
-          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
-          DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [[ "$TARGET_BRANCH" != "refs/heads/main" ]]; then
-            echo "::error::Production deployment is restricted to main."
-            exit 1
-          fi
-
-          if [[ "$CONFIRM_PRODUCTION" != "true" ]]; then
-            echo "::error::Production confirmation is required."
-            exit 1
-          fi
-
-          if [[ -z "${DEPLOYMENT_REASON//[[:space:]]/}" ]]; then
-            echo "::error::Deployment reason is required."
-            exit 1
-          fi
-
-          echo "Production deployment authorization checks passed."
-          echo "Deployment initiated by: $GITHUB_ACTOR"
-          echo "Commit: $GITHUB_SHA"
-          echo "Reason: $DEPLOYMENT_REASON"
-
-      # -----------------------------------------------------------------------
-      # Validate Render deployment secret
+      # 1. Validate deployment configuration
       # -----------------------------------------------------------------------
 
       - name: Validate Render deployment configuration
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_RENDER_DEPLOY_HOOK_URL }}
-        shell: bash
         run: |
           set -euo pipefail
 
           if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
-            echo "::error::Render deployment hook secret is missing."
+            echo "::error::MEDORBITS_RENDER_DEPLOY_HOOK_URL is not configured."
             exit 1
           fi
 
-          case "$RENDER_DEPLOY_HOOK_URL" in
-            https://*)
-              echo "HTTPS deployment endpoint verified."
-              ;;
-            *)
-              echo "::error::Deployment endpoint must use HTTPS."
-              exit 1
-              ;;
-          esac
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          value = os.environ["RENDER_DEPLOY_HOOK_URL"]
+          parsed = urlsplit(value)
+
+          if parsed.scheme != "https":
+              raise SystemExit("Deployment endpoint must use HTTPS.")
+
+          if not parsed.hostname:
+              raise SystemExit("Deployment endpoint must contain a hostname.")
+
+          if parsed.username or parsed.password:
+              raise SystemExit("Deployment endpoint must not contain URL credentials.")
+
+          if parsed.fragment:
+              raise SystemExit("Deployment endpoint must not contain a URL fragment.")
+
+          print("Render deployment endpoint format validated.")
+          PY
 
       # -----------------------------------------------------------------------
-      # Trigger Render production deployment
+      # 2. Trigger Render deployment
       # -----------------------------------------------------------------------
 
-      - name: Trigger Render deployment
+      - name: Trigger Render production deployment
         id: render-deploy
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_RENDER_DEPLOY_HOOK_URL }}
-        shell: bash
         run: |
           set -euo pipefail
+
+          RESPONSE_FILE="$RUNNER_TEMP/render-deployment-response.txt"
+
+          echo "Submitting production deployment request to Render."
 
           HTTP_STATUS="$(
             curl \
               --silent \
               --show-error \
-              --fail \
+              --proto '=https' \
               --request POST \
-              --output "$RUNNER_TEMP/render-response.txt" \
-              --write-out "%{http_code}" \
+              --output "$RESPONSE_FILE" \
+              --write-out '%{http_code}' \
               --connect-timeout 15 \
               --max-time 60 \
               "$RENDER_DEPLOY_HOOK_URL"
           )"
 
-          echo "Render deployment request accepted."
-          echo "HTTP status: $HTTP_STATUS"
+          if [[ ! "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Render did not return a successful HTTP response."
+            echo "HTTP status: $HTTP_STATUS"
+            exit 1
+          fi
 
           echo "http_status=$HTTP_STATUS" >> "$GITHUB_OUTPUT"
 
+          echo "Render accepted the deployment request."
+          echo "HTTP status: $HTTP_STATUS"
+
+          {
+            echo "## Render Deployment Request"
+            echo ""
+            echo "- Provider: Render"
+            echo "- Request result: accepted"
+            echo "- HTTP status: $HTTP_STATUS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Never print the response body; it may contain sensitive data.
+          rm -f "$RESPONSE_FILE"
+
       # -----------------------------------------------------------------------
-      # Optional production health verification
+      # 3. Validate optional production health endpoint
       # -----------------------------------------------------------------------
 
-      - name: Verify production health
-        if: ${{ success() && secrets.MEDORBITS_PRODUCTION_HEALTH_URL != '' }}
-        env:
-          PRODUCTION_HEALTH_URL: ${{ secrets.MEDORBITS_PRODUCTION_HEALTH_URL }}
-        shell: bash
+      - name: Validate production health endpoint
+        if: ${{ success() && env.HEALTH_URL_CONFIGURED == 'true' }}
         run: |
           set -euo pipefail
 
-          case "$PRODUCTION_HEALTH_URL" in
-            https://*)
-              ;;
-            *)
-              echo "::error::Production health URL must use HTTPS."
-              exit 1
-              ;;
-          esac
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
 
-          echo "Waiting for production health endpoint."
+          value = os.environ["PRODUCTION_HEALTH_URL"]
+          parsed = urlsplit(value)
 
-          for attempt in $(seq 1 30); do
-            if curl \
-              --silent \
-              --show-error \
-              --fail \
-              --output /dev/null \
-              --connect-timeout 10 \
-              --max-time 20 \
-              "$PRODUCTION_HEALTH_URL"; then
+          if parsed.scheme != "https":
+              raise SystemExit("Production health endpoint must use HTTPS.")
 
+          if not parsed.hostname:
+              raise SystemExit("Production health endpoint requires a hostname.")
+
+          if parsed.username or parsed.password:
+              raise SystemExit("Health endpoint must not contain URL credentials.")
+
+          if parsed.fragment:
+              raise SystemExit("Health endpoint must not contain a URL fragment.")
+
+          print("Production health endpoint format validated.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 4. Verify production health
+      # -----------------------------------------------------------------------
+
+      - name: Verify production health
+        id: health
+        if: ${{ success() && env.HEALTH_URL_CONFIGURED == 'true' }}
+        run: |
+          set -euo pipefail
+
+          echo "Starting production health verification."
+
+          MAX_ATTEMPTS=30
+          WAIT_SECONDS=20
+
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+
+            HTTP_STATUS="$(
+              curl \
+                --silent \
+                --proto '=https' \
+                --output /dev/null \
+                --write-out '%{http_code}' \
+                --connect-timeout 10 \
+                --max-time 20 \
+                "$PRODUCTION_HEALTH_URL" \
+                2>/dev/null || true
+            )"
+
+            if [[ "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
               echo "Production health check passed."
+              echo "HTTP status: $HTTP_STATUS"
+              echo "health_status=success" >> "$GITHUB_OUTPUT"
+
+              {
+                echo "## Production Health Verification"
+                echo ""
+                echo "- Result: passed"
+                echo "- HTTP status: $HTTP_STATUS"
+                echo "- Attempt: $attempt/$MAX_ATTEMPTS"
+              } >> "$GITHUB_STEP_SUMMARY"
+
               exit 0
             fi
 
-            echo "Health check attempt $attempt/30 failed."
-            sleep 20
+            echo "Health check attempt $attempt/$MAX_ATTEMPTS did not return HTTP 2xx."
+
+            if [[ "$attempt" -lt "$MAX_ATTEMPTS" ]]; then
+              sleep "$WAIT_SECONDS"
+            fi
           done
 
           echo "::error::Production health verification failed."
+
+          {
+            echo "## Production Health Verification"
+            echo ""
+            echo "- Result: failed"
+            echo "- Attempts: $MAX_ATTEMPTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           exit 1
 
       # -----------------------------------------------------------------------
-      # Deployment summary
+      # 5. Record skipped health verification
       # -----------------------------------------------------------------------
 
-      - name: Publish deployment summary
-        if: always()
-        env:
-          DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
-          DEPLOYMENT_RESULT: ${{ job.status }}
-          COMMIT_SHA: ${{ github.sha }}
-        shell: bash
+      - name: Record health verification status
+        if: success() && env.HEALTH_URL_CONFIGURED != 'true'
         run: |
+          set -euo pipefail
+
+          echo "::notice::Optional production health URL is not configured."
+
           {
-            echo "## MedOrbits Production Deployment"
+            echo "## Production Health Verification"
             echo ""
-            echo "| Property | Value |"
-            echo "|---|---|"
-            echo "| Environment | Production |"
-            echo "| Provider | Render |"
-            echo "| Branch | main |"
-            echo "| Commit | \`$COMMIT_SHA\` |"
-            echo "| Initiated by | $GITHUB_ACTOR |"
-            echo "| Result | $DEPLOYMENT_RESULT |"
-            echo "| Reason | $DEPLOYMENT_REASON |"
-            echo ""
+            echo "- Result: not configured"
+            echo "- Deployment request was accepted by Render."
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # ---------------------------------------------------------------------------
+  # JOB 3: Final deployment report and fail-closed gate
+  # ---------------------------------------------------------------------------
+
+  deployment-summary:
+    name: "Production Deployment Final Gate"
+
+    needs:
+      - authorize
+      - deploy-production
+
+    if: always()
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions: {}
+
+    steps:
+
+      - name: Generate final deployment report
+        env:
+          AUTHORIZATION_RESULT: ${{ needs.authorize.result }}
+          DEPLOYMENT_RESULT: ${{ needs.deploy-production.result }}
+          DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
+          TARGET_REF: ${{ github.ref }}
+          COMMIT_SHA: ${{ github.sha }}
+          INITIATED_BY: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+
+          echo "=========================================="
+          echo "MEDORBITS PRODUCTION DEPLOYMENT REPORT"
+          echo "=========================================="
+
+          echo "Authorization: $AUTHORIZATION_RESULT"
+          echo "Deployment: $DEPLOYMENT_RESULT"
+          echo "Branch: $TARGET_REF"
+          echo "Commit: $COMMIT_SHA"
+          echo "Initiated by: $INITIATED_BY"
+
+          # Sanitize user-controlled text before writing Markdown.
+          python3 - <<'PY'
+          import os
+          import re
+
+          reason = os.environ.get("DEPLOYMENT_REASON", "")
+          reason = re.sub(r"[\r\n\t]+", " ", reason)
+          reason = reason.replace("|", "\\|")
+          reason = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", reason)
+          reason = reason[:500].strip() or "Not provided"
+
+          rows = [
+              "## MedOrbits Production Deployment",
+              "",
+              "| Property | Result |",
+              "|---|---|",
+              "| Provider | Render |",
+              "| Environment | Production |",
+              f"| Branch | {os.environ['TARGET_REF']} |",
+              f"| Commit | `{os.environ['COMMIT_SHA']}` |",
+              f"| Initiated by | {os.environ['INITIATED_BY']} |",
+              f"| Authorization | {os.environ['AUTHORIZATION_RESULT']} |",
+              f"| Deployment | {os.environ['DEPLOYMENT_RESULT']} |",
+              f"| Reason | {reason} |",
+              "",
+          ]
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(rows))
+          PY
+
+          if [[ "$AUTHORIZATION_RESULT" != "success" ]]; then
+            echo "::error::Production authorization did not succeed."
+            exit 1
+          fi
+
+          if [[ "$DEPLOYMENT_RESULT" != "success" ]]; then
+            echo "::error::Production deployment or health verification did not succeed."
+            exit 1
+          fi
+
+          echo "Production deployment workflow completed successfully."
+
 # =============================================================================
-# End of MedOrbits Production Deployment
+# END OF MEDORBITS PRODUCTION DEPLOYMENT
 # =============================================================================

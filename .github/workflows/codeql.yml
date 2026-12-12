@@ -1,38 +1,41 @@
 # =============================================================================
-# MEDORBITS -- CODEQL SECURITY ANALYSIS
+# MEDORBITS -- ADVANCED CODEQL SECURITY ANALYSIS
 # File: .github/workflows/codeql.yml
-# Version: 3.1.0
+# Version: 4.0.0
 #
 # Purpose:
-#   Perform automated static application security testing (SAST).
+#   Automated Static Application Security Testing (SAST) using GitHub CodeQL.
 #
 # Languages:
 #   - JavaScript / TypeScript
 #   - Python
-#   - GitHub Actions workflows
+#   - GitHub Actions
 #
 # Security coverage:
-#   - SQL injection
+#   - SQL and NoSQL injection patterns
 #   - Cross-site scripting (XSS)
-#   - Command injection
+#   - Command and code injection
 #   - Path traversal
 #   - Insecure data handling
 #   - Authentication and authorization weaknesses
 #   - Unsafe deserialization
-#   - Workflow security weaknesses
+#   - Server-side request forgery patterns
+#   - Workflow permission and supply-chain weaknesses
 #
 # Analysis:
-#   - CodeQL default security queries
 #   - CodeQL security-extended query suite
-#   - GitHub Code Scanning integration
-#   - Independent language analysis
+#   - Independent language matrix
+#   - GitHub Code Scanning SARIF integration
+#   - Scheduled security analysis
+#   - Pull request and merge queue analysis
 #
 # Security:
 #   - Least-privilege permissions
 #   - No production secrets
-#   - No deployment operations
-#   - No publishing operations
+#   - No deployment or publishing operations
 #   - Checkout credentials disabled
+#   - Fork-safe SARIF upload handling
+#   - Fail-closed final validation
 #
 # Runtime:
 #   - Ubuntu latest
@@ -72,23 +75,28 @@ concurrency:
   group: medorbits-codeql-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  CODEQL_ACTION_VERSION: "v4"
+  CODEQL_QUERY_SUITE: "security-extended"
+  CODEQL_RESULTS_DIRECTORY: "sarif-results"
+
 jobs:
 
   # ---------------------------------------------------------------------------
-  # JOB 1: CodeQL security analysis
+  # JOB 1: Independent CodeQL language analysis
   # ---------------------------------------------------------------------------
 
   analyze:
     name: "CodeQL -- ${{ matrix.language }}"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     permissions:
       actions: read
       contents: read
       security-events: write
+      pull-requests: read
 
     strategy:
       fail-fast: false
@@ -96,18 +104,21 @@ jobs:
       matrix:
         include:
           - language: javascript-typescript
+            category: /language:javascript-typescript
             build-mode: none
 
           - language: python
+            category: /language:python
             build-mode: none
 
           - language: actions
+            category: /language:actions
             build-mode: none
 
     steps:
 
       # -----------------------------------------------------------------------
-      # Checkout repository
+      # 1. Checkout source code
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
@@ -117,7 +128,7 @@ jobs:
           fetch-depth: 1
 
       # -----------------------------------------------------------------------
-      # Initialize CodeQL
+      # 2. Initialize CodeQL
       # -----------------------------------------------------------------------
 
       - name: Initialize CodeQL
@@ -127,44 +138,153 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
+          ram: 6144
+          threads: 2
 
       # -----------------------------------------------------------------------
-      # JavaScript / TypeScript analysis preparation
+      # 3. JavaScript / TypeScript environment
       # -----------------------------------------------------------------------
 
-      - name: Set up Node.js for JavaScript analysis
+      - name: Set up Node.js
         if: matrix.language == 'javascript-typescript'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          check-latest: false
+
+      - name: Validate JavaScript project metadata
+        if: matrix.language == 'javascript-typescript'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f package.json ]]; then
+            node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (!pkg.name) {
+            throw new Error("package.json is missing its name field.");
+          }
+
+          console.log(`Project: ${pkg.name}`);
+          console.log(`Version: ${pkg.version ?? "not specified"}`);
+          NODE
+          else
+            echo "::notice::No root package.json found."
+          fi
 
       # -----------------------------------------------------------------------
-      # Python analysis preparation
+      # 4. Python environment
       # -----------------------------------------------------------------------
 
-      - name: Set up Python for Python analysis
+      - name: Set up Python
         if: matrix.language == 'python'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          check-latest: false
+
+      - name: Validate Python source availability
+        if: matrix.language == 'python'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -t PYTHON_FILES < <(
+            find . \
+              -type d \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name .venv -o \
+                -name venv -o \
+                -name __pycache__ \
+              \) -prune -o \
+              -type f -name '*.py' -print
+          )
+
+          echo "Python source files detected: ${#PYTHON_FILES[@]}"
+
+          if [[ "${#PYTHON_FILES[@]}" -eq 0 ]]; then
+            echo "::notice::No Python source files were found."
+          fi
 
       # -----------------------------------------------------------------------
-      # Analyze source code and upload SARIF results
+      # 5. GitHub Actions workflow inventory
+      # -----------------------------------------------------------------------
+
+      - name: Validate workflow source availability
+        if: matrix.language == 'actions'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -d .github/workflows ]]; then
+            mapfile -t WORKFLOWS < <(
+              find .github/workflows \
+                -maxdepth 1 \
+                -type f \
+                \( -name '*.yml' -o -name '*.yaml' \)
+            )
+
+            echo "Workflow files detected: ${#WORKFLOWS[@]}"
+          else
+            echo "::warning::.github/workflows directory is missing."
+          fi
+
+      # -----------------------------------------------------------------------
+      # 6. Analyze source code
       # -----------------------------------------------------------------------
 
       - name: Perform CodeQL Analysis
         id: analyze
         uses: github/codeql-action/analyze@v4
         with:
-          category: "/language:${{ matrix.language }}"
-          upload: always
+          category: ${{ matrix.category }}
           output: sarif-results
+          upload: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
       # -----------------------------------------------------------------------
-      # Report analysis completion
+      # 7. Verify generated analysis results
       # -----------------------------------------------------------------------
 
-      - name: Report analysis result
+      - name: Validate SARIF output
+        if: always() && steps.analyze.outcome == 'success'
+        shell: bash
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -d sarif-results ]]; then
+            echo "::notice::No local SARIF output directory was generated."
+            exit 0
+          fi
+
+          mapfile -t SARIF_FILES < <(
+            find sarif-results -type f -name '*.sarif'
+          )
+
+          echo "Language: $LANGUAGE"
+          echo "SARIF files: ${#SARIF_FILES[@]}"
+
+          for file in "${SARIF_FILES[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Empty SARIF file: $file"
+              exit 1
+            fi
+
+            echo "Validated: $file"
+          done
+
+      # -----------------------------------------------------------------------
+      # 8. Language analysis report
+      # -----------------------------------------------------------------------
+
+      - name: Report language analysis
         if: always()
         shell: bash
         env:
@@ -174,13 +294,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "=========================================="
-          echo "MEDORBITS CODEQL SECURITY REPORT"
-          echo "=========================================="
-
-          echo "Language: $LANGUAGE"
-          echo "Initialization: $INIT_OUTCOME"
-          echo "Analysis: $ANALYSIS_OUTCOME"
+          {
+            echo "## CodeQL Analysis"
+            echo ""
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Language | $LANGUAGE |"
+            echo "| Initialization | $INIT_OUTCOME |"
+            echo "| Analysis | $ANALYSIS_OUTCOME |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
           if [[ "$INIT_OUTCOME" != "success" ]]; then
             echo "::error::CodeQL initialization failed for $LANGUAGE."
@@ -193,6 +315,56 @@ jobs:
           fi
 
           echo "CodeQL analysis completed for $LANGUAGE."
+
+  # ---------------------------------------------------------------------------
+  # JOB 2: Final security validation gate
+  # ---------------------------------------------------------------------------
+
+  security-gate:
+    name: "CodeQL Security Validation Gate"
+
+    needs:
+      - analyze
+
+    if: always()
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions: {}
+
+    steps:
+
+      - name: Evaluate CodeQL results
+        shell: bash
+        env:
+          ANALYSIS_RESULT: ${{ needs.analyze.result }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          echo "=========================================="
+          echo "MEDORBITS CODEQL SECURITY GATE"
+          echo "=========================================="
+
+          echo "Event: $EVENT_NAME"
+          echo "Analysis matrix: $ANALYSIS_RESULT"
+
+          {
+            echo "## MedOrbits CodeQL Security Gate"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| CodeQL matrix | $ANALYSIS_RESULT |"
+            echo "| Trigger | $EVENT_NAME |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$ANALYSIS_RESULT" != "success" ]]; then
+            echo "::error::CodeQL analysis did not complete successfully."
+            exit 1
+          fi
+
+          echo "All CodeQL language analysis jobs completed successfully."
 
 # =============================================================================
 # END OF MEDORBITS CODEQL WORKFLOW

@@ -1,5 +1,5 @@
 {
-  "$schema": "../api/schemas/colleges.schema.json",
+  "$schema": "../api/schemas/colleges-catalog.schema.json",
   "metadata": {
     "schemaVersion": "1.0.0",
     "dataset": "colleges",
