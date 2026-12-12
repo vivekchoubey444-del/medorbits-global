@@ -1,45 +1,56 @@
-
 -- ============================================================
--- MedOrbits -- Core PostgreSQL Database Schema
+-- MEDORBITS -- CORE POSTGRESQL DATABASE SCHEMA
 -- File: /app/database/schema.sql
--- Version: 3.0.1
--- Runtime: PostgreSQL 14+
+-- Version: 3.1.0
 --
--- Scope:
---   User accounts and authentication
---   Student profiles
---   Courses
---   Admission applications
---   Document metadata
---   Contact enquiries
---   Payment records
---   Audit logs
+-- Runtime: PostgreSQL 14+
+-- Database: medorbits
+-- Encoding: UTF8
+--
+-- CORE MODULES:
+--   1. User accounts and authentication
+--   2. Student profiles
+--   3. Courses
+--   4. Admission applications
+--   5. Application documents
+--   6. Contact enquiries
+--   7. Payment records
+--   8. Audit logs
+--   9. Schema version tracking
+--
+-- SECURITY:
+--   - No database credentials are created here.
+--   - No passwords are stored in plaintext.
+--   - Uploaded file contents remain in private storage.
+--   - Payment card numbers and CVVs must never be stored.
+--   - Audit records must not contain secrets or tokens.
+--   - Apply schema changes through controlled migrations.
 --
 -- IMPORTANT:
---   Apply through a controlled database migration process.
---   This file does not create database roles or credentials.
---   Uploaded file contents must remain in private object storage.
+--   CREATE TABLE IF NOT EXISTS does not upgrade existing
+--   tables. Use versioned migrations for existing databases.
 -- ============================================================
 
 BEGIN;
 
--- ------------------------------------------------------------
--- 1. Shared timestamp trigger
--- ------------------------------------------------------------
+-- ============================================================
+-- 1. SHARED UPDATED_AT TRIGGER FUNCTION
+-- ============================================================
 
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    NEW.updated_at = NOW();
+    NEW.updated_at = CURRENT_TIMESTAMP;
     RETURN NEW;
 END;
 $$;
 
--- ------------------------------------------------------------
--- 2. User accounts
--- ------------------------------------------------------------
+
+-- ============================================================
+-- 2. USER ACCOUNTS
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -84,12 +95,15 @@ CREATE TABLE IF NOT EXISTS users (
 
     locked_until TIMESTAMPTZ,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_users_email_not_empty
+        CHECK (LENGTH(TRIM(email)) > 0)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower
-    ON users (LOWER(email));
+    ON users (LOWER(TRIM(email)));
 
 CREATE INDEX IF NOT EXISTS idx_users_role
     ON users (role);
@@ -97,14 +111,20 @@ CREATE INDEX IF NOT EXISTS idx_users_role
 CREATE INDEX IF NOT EXISTS idx_users_account_status
     ON users (account_status);
 
+CREATE INDEX IF NOT EXISTS idx_users_created_at
+    ON users (created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_users_updated_at ON users;
+
 CREATE TRIGGER trg_users_updated_at
 BEFORE UPDATE ON users
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
--- ------------------------------------------------------------
--- 3. Student profiles
--- ------------------------------------------------------------
+
+-- ============================================================
+-- 3. STUDENT PROFILES
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS student_profiles (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -137,8 +157,20 @@ CREATE TABLE IF NOT EXISTS student_profiles (
 
     additional_information JSONB NOT NULL DEFAULT '{}'::JSONB,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_student_graduation_year
+        CHECK (
+            graduation_year IS NULL
+            OR graduation_year BETWEEN 1900 AND 2200
+        ),
+
+    CONSTRAINT chk_student_exam_score
+        CHECK (
+            entrance_exam_score IS NULL
+            OR entrance_exam_score >= 0
+        )
 );
 
 CREATE INDEX IF NOT EXISTS idx_student_profiles_preferred_course
@@ -147,14 +179,18 @@ CREATE INDEX IF NOT EXISTS idx_student_profiles_preferred_course
 CREATE INDEX IF NOT EXISTS idx_student_profiles_preferred_country
     ON student_profiles (preferred_country);
 
+DROP TRIGGER IF EXISTS trg_student_profiles_updated_at
+    ON student_profiles;
+
 CREATE TRIGGER trg_student_profiles_updated_at
 BEFORE UPDATE ON student_profiles
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
--- ------------------------------------------------------------
--- 4. Courses
--- ------------------------------------------------------------
+
+-- ============================================================
+-- 4. COURSES
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS courses (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -188,10 +224,23 @@ CREATE TABLE IF NOT EXISTS courses (
 
     metadata JSONB NOT NULL DEFAULT '{}'::JSONB,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CHECK (tuition_fee IS NULL OR tuition_fee >= 0)
+    CONSTRAINT chk_courses_tuition_fee
+        CHECK (tuition_fee IS NULL OR tuition_fee >= 0),
+
+    CONSTRAINT chk_courses_name_not_empty
+        CHECK (LENGTH(TRIM(name)) > 0),
+
+    CONSTRAINT chk_courses_slug_not_empty
+        CHECK (LENGTH(TRIM(slug)) > 0),
+
+    CONSTRAINT chk_courses_currency
+        CHECK (
+            currency IS NULL
+            OR currency ~ '^[A-Z]{3}$'
+        )
 );
 
 CREATE INDEX IF NOT EXISTS idx_courses_category
@@ -203,14 +252,20 @@ CREATE INDEX IF NOT EXISTS idx_courses_status
 CREATE INDEX IF NOT EXISTS idx_courses_country
     ON courses (country);
 
+CREATE INDEX IF NOT EXISTS idx_courses_name
+    ON courses (name);
+
+DROP TRIGGER IF EXISTS trg_courses_updated_at ON courses;
+
 CREATE TRIGGER trg_courses_updated_at
 BEFORE UPDATE ON courses
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
--- ------------------------------------------------------------
--- 5. Admission applications
--- ------------------------------------------------------------
+
+-- ============================================================
+-- 5. ADMISSION APPLICATIONS
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS applications (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -245,6 +300,7 @@ CREATE TABLE IF NOT EXISTS applications (
 
     submitted_at TIMESTAMPTZ,
     reviewed_at TIMESTAMPTZ,
+
     reviewed_by BIGINT
         REFERENCES users(id) ON DELETE SET NULL,
 
@@ -253,8 +309,11 @@ CREATE TABLE IF NOT EXISTS applications (
 
     metadata JSONB NOT NULL DEFAULT '{}'::JSONB,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_applications_number_not_empty
+        CHECK (LENGTH(TRIM(application_number)) > 0)
 );
 
 CREATE INDEX IF NOT EXISTS idx_applications_user
@@ -269,14 +328,24 @@ CREATE INDEX IF NOT EXISTS idx_applications_status
 CREATE INDEX IF NOT EXISTS idx_applications_created_at
     ON applications (created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_applications_reviewer
+    ON applications (reviewed_by);
+
+CREATE INDEX IF NOT EXISTS idx_applications_submitted_at
+    ON applications (submitted_at DESC)
+    WHERE submitted_at IS NOT NULL;
+
+DROP TRIGGER IF EXISTS trg_applications_updated_at ON applications;
+
 CREATE TRIGGER trg_applications_updated_at
 BEFORE UPDATE ON applications
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
--- ------------------------------------------------------------
--- 6. Uploaded document metadata
--- ------------------------------------------------------------
+
+-- ============================================================
+-- 6. APPLICATION DOCUMENT METADATA
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS application_documents (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -318,8 +387,20 @@ CREATE TABLE IF NOT EXISTS application_documents (
 
     metadata JSONB NOT NULL DEFAULT '{}'::JSONB,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_document_checksum
+        CHECK (
+            checksum_sha256 IS NULL
+            OR checksum_sha256 ~ '^[0-9a-fA-F]{64}$'
+        ),
+
+    CONSTRAINT chk_document_filename
+        CHECK (LENGTH(TRIM(original_filename)) > 0),
+
+    CONSTRAINT chk_document_storage_key
+        CHECK (LENGTH(TRIM(storage_key)) > 0)
 );
 
 CREATE INDEX IF NOT EXISTS idx_application_documents_application
@@ -331,15 +412,25 @@ CREATE INDEX IF NOT EXISTS idx_application_documents_uploaded_by
 CREATE INDEX IF NOT EXISTS idx_application_documents_status
     ON application_documents (document_status);
 
+CREATE INDEX IF NOT EXISTS idx_application_documents_reviewed_by
+    ON application_documents (reviewed_by);
+
+CREATE INDEX IF NOT EXISTS idx_application_documents_created_at
+    ON application_documents (created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_application_documents_updated_at
+    ON application_documents;
+
 CREATE TRIGGER trg_application_documents_updated_at
 BEFORE UPDATE ON application_documents
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
--- ------------------------------------------------------------
--- 7. Contact enquiries
+
+-- ============================================================
+-- 7. CONTACT ENQUIRIES
 -- Compatible with /app/api/contact/index.js
--- ------------------------------------------------------------
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS contact_messages (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -371,8 +462,20 @@ CREATE TABLE IF NOT EXISTS contact_messages (
     resolved_at TIMESTAMPTZ,
     internal_notes TEXT,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_contact_name
+        CHECK (LENGTH(TRIM(name)) > 0),
+
+    CONSTRAINT chk_contact_email
+        CHECK (LENGTH(TRIM(email)) > 0),
+
+    CONSTRAINT chk_contact_subject
+        CHECK (LENGTH(TRIM(subject)) > 0),
+
+    CONSTRAINT chk_contact_message
+        CHECK (LENGTH(TRIM(message)) > 0)
 );
 
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at
@@ -382,17 +485,24 @@ CREATE INDEX IF NOT EXISTS idx_contact_messages_status
     ON contact_messages (status);
 
 CREATE INDEX IF NOT EXISTS idx_contact_messages_email
-    ON contact_messages (LOWER(email));
+    ON contact_messages (LOWER(TRIM(email)));
+
+CREATE INDEX IF NOT EXISTS idx_contact_messages_assigned_to
+    ON contact_messages (assigned_to);
+
+DROP TRIGGER IF EXISTS trg_contact_messages_updated_at
+    ON contact_messages;
 
 CREATE TRIGGER trg_contact_messages_updated_at
 BEFORE UPDATE ON contact_messages
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
--- ------------------------------------------------------------
--- 8. Payment records
+
+-- ============================================================
+-- 8. PAYMENT RECORDS
 -- Never store card numbers, CVVs or banking credentials.
--- ------------------------------------------------------------
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS payments (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -444,13 +554,20 @@ CREATE TABLE IF NOT EXISTS payments (
 
     provider_response JSONB NOT NULL DEFAULT '{}'::JSONB,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_payments_currency
+        CHECK (currency ~ '^[A-Z]{3}$')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_payments_provider_payment
     ON payments (provider, provider_payment_id)
     WHERE provider_payment_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_payments_provider_order
+    ON payments (provider, provider_order_id)
+    WHERE provider_order_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_payments_user
     ON payments (user_id);
@@ -464,16 +581,23 @@ CREATE INDEX IF NOT EXISTS idx_payments_status
 CREATE INDEX IF NOT EXISTS idx_payments_created_at
     ON payments (created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_payments_paid_at
+    ON payments (paid_at DESC)
+    WHERE paid_at IS NOT NULL;
+
+DROP TRIGGER IF EXISTS trg_payments_updated_at ON payments;
+
 CREATE TRIGGER trg_payments_updated_at
 BEFORE UPDATE ON payments
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
--- ------------------------------------------------------------
--- 9. Audit logs
--- Avoid storing passwords, tokens, document contents or
+
+-- ============================================================
+-- 9. AUDIT LOGS
+-- Do not store passwords, tokens, document contents or
 -- unnecessary personal information in audit records.
--- ------------------------------------------------------------
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS audit_logs (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -500,7 +624,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 
     details JSONB NOT NULL DEFAULT '{}'::JSONB,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_audit_action
+        CHECK (LENGTH(TRIM(action)) > 0),
+
+    CONSTRAINT chk_audit_resource_type
+        CHECK (LENGTH(TRIM(resource_type)) > 0)
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor
@@ -515,14 +645,19 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_resource
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at
     ON audit_logs (created_at DESC);
 
--- ------------------------------------------------------------
--- 10. Schema version tracking
--- ------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_audit_logs_request_id
+    ON audit_logs (request_id)
+    WHERE request_id IS NOT NULL;
+
+
+-- ============================================================
+-- 10. SCHEMA VERSION TRACKING
+-- ============================================================
 
 CREATE TABLE IF NOT EXISTS schema_versions (
     version VARCHAR(50) PRIMARY KEY,
     description TEXT,
-    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 INSERT INTO schema_versions (
@@ -530,13 +665,50 @@ INSERT INTO schema_versions (
     description
 )
 VALUES (
-    '3.0.1',
-    'Initial MedOrbits core application schema'
+    '3.1.0',
+    'MedOrbits core PostgreSQL schema with idempotent timestamp triggers and integrity constraints'
 )
 ON CONFLICT (version) DO NOTHING;
+
+
+-- ============================================================
+-- 11. DATABASE COMMENTS
+-- ============================================================
+
+COMMENT ON TABLE users IS
+    'MedOrbits user accounts and authentication identities.';
+
+COMMENT ON TABLE student_profiles IS
+    'Student academic, personal and admission preference profiles.';
+
+COMMENT ON TABLE courses IS
+    'Course catalogue and course eligibility information.';
+
+COMMENT ON TABLE applications IS
+    'Student admission applications and review workflow.';
+
+COMMENT ON TABLE application_documents IS
+    'Private storage metadata for admission application documents.';
+
+COMMENT ON TABLE contact_messages IS
+    'Public website contact enquiries and internal handling records.';
+
+COMMENT ON TABLE payments IS
+    'Payment transaction records and payment provider references.';
+
+COMMENT ON TABLE audit_logs IS
+    'Application security and administrative audit events.';
+
+COMMENT ON TABLE schema_versions IS
+    'Applied database schema and migration version records.';
+
+
+-- ============================================================
+-- 12. RECORD SCHEMA REVISION
+-- ============================================================
 
 COMMIT;
 
 -- ============================================================
--- END OF MEDORBITS CORE SCHEMA
+-- END OF MEDORBITS CORE POSTGRESQL DATABASE SCHEMA
 -- ============================================================

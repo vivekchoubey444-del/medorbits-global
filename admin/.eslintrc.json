@@ -1,6 +1,9 @@
-{
-  "extends": [
-    "../../eslint.config.js"
-  ],
-  "root": false
-}
+import rootConfig from "../eslint.config.js";
+
+/**
+ * MedOrbits Admin ESLint Configuration
+ * Inherits the repository-wide flat configuration.
+ */
+export default [
+  ...rootConfig,
+];
