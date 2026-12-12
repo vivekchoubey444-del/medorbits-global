@@ -1,403 +1,239 @@
-# ==============================================================================
-# MEDORBITS GLOBAL -- ESLINT IGNORE RULES
-# File: /.eslintignore
-# Version: 4.2.0
-#
-# Compatibility:
-#   - ESLint 8 legacy configuration.
-#   - For ESLint 9 flat configuration, migrate these rules to eslint.config.js.
-#
-# PURPOSE:
-#   - Exclude dependencies and generated artifacts.
-#   - Exclude private runtime data and local credentials.
-#   - Preserve application source, configuration and test templates.
-#   - Keep linting focused on maintainable first-party code.
-#
-# IMPORTANT:
-#   Do not use this file as a substitute for .gitignore or secret scanning.
-# ==============================================================================
-
-
-# ==============================================================================
-# 01. NODE.JS DEPENDENCIES
-# ==============================================================================
-
-node_modules/
-**/node_modules/
-
-bower_components/
-**/bower_components/
-
-
-# ==============================================================================
-# 02. THIRD-PARTY AND VENDORED DEPENDENCIES
-# ==============================================================================
-
-vendor/
-**/vendor/
-
-third_party/
-**/third_party/
-
-third-party/
-**/third-party/
-
-external/
-**/external/
-
-
-# ==============================================================================
-# 03. BUILD OUTPUT
-# ==============================================================================
-
-dist/
-**/dist/
-
-build/
-**/build/
-
-out/
-**/out/
-
-.next/
-**/.next/
-
-.nuxt/
-**/.nuxt/
-
-.output/
-**/.output/
-
-.release/
-**/.release/
-
-storybook-static/
-**/storybook-static/
-
-
-# ==============================================================================
-# 04. COVERAGE AND TEST REPORTS
-# ==============================================================================
-
-coverage/
-**/coverage/
-
-.nyc_output/
-**/.nyc_output/
-
-test-results/
-**/test-results/
-
-playwright-report/
-**/playwright-report/
-
-allure-results/
-**/allure-results/
-
-allure-report/
-**/allure-report/
-
-
-# ==============================================================================
-# 05. GENERATED ASSETS
-# ==============================================================================
-
-public/assets/generated/
-assets/generated/
-
-generated/
-**/generated/
-
-*.generated.js
-*.generated.cjs
-*.generated.mjs
-
-*.generated.jsx
-*.generated.ts
-*.generated.tsx
-
-*.compiled.js
-*.compiled.cjs
-*.compiled.mjs
-
-*.bundle.js
-*.bundle.cjs
-*.bundle.mjs
-
-*.chunk.js
-*.chunk.cjs
-*.chunk.mjs
-
-*.min.js
-*.min.cjs
-*.min.mjs
-
-*.min.jsx
-
-
-# ==============================================================================
-# 06. TYPESCRIPT DECLARATION FILES
-# ==============================================================================
-
-*.d.ts
-*.d.cts
-*.d.mts
-
-
-# ==============================================================================
-# 07. CACHE AND TEMPORARY FILES
-# ==============================================================================
-
-.cache/
-**/.cache/
-
-.parcel-cache/
-**/.parcel-cache/
-
-.turbo/
-**/.turbo/
-
-.eslintcache
-
-.temp/
-**/.temp/
-
-.tmp/
-**/.tmp/
-
-temp/
-**/temp/
-
-tmp/
-**/tmp/
-
-
-# ==============================================================================
-# 08. PYTHON ARTIFACTS
-# ==============================================================================
-
-__pycache__/
-**/__pycache__/
-
-*.py[cod]
-*.pyo
-
-.venv/
-**/.venv/
-
-venv/
-**/venv/
-
-.pytest_cache/
-**/.pytest_cache/
-
-.mypy_cache/
-**/.mypy_cache/
-
-.ruff_cache/
-**/.ruff_cache/
-
-
-# ==============================================================================
-# 09. LOGS AND DEBUG OUTPUT
-# ==============================================================================
-
-logs/
-**/logs/
-
-*.log
-
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
-
-debug.log
-error.log
-
-
-# ==============================================================================
-# 10. BROWSER TEST ARTIFACTS
-# ==============================================================================
-
-cypress/videos/
-cypress/screenshots/
-
-**/cypress/videos/
-**/cypress/screenshots/
-
-blob-report/
-**/blob-report/
-
-
-# ==============================================================================
-# 11. LOCAL ENVIRONMENT FILES
-# ==============================================================================
-
-.env
-.env.*
-
-**/.env
-**/.env.*
-
-# Preserve approved environment templates.
-!.env.example
-!.env.sample
-!.env.template
-!.env.test.example
-!.env.development.example
-!.env.production.example
-
-# Nested approved templates.
-!**/.env.example
-!**/.env.sample
-!**/.env.template
-!**/.env.test.example
-!**/.env.development.example
-!**/.env.production.example
-
-
-# ==============================================================================
-# 12. PRIVATE CREDENTIALS AND CERTIFICATES
-# ==============================================================================
-
-secrets/
-**/secrets/
-
-credentials/
-**/credentials/
-
-certificates/
-**/certificates/
-
-*.pem
-*.key
-*.p12
-*.pfx
-*.p8
-
-id_rsa
-id_ed25519
-
-**/id_rsa
-**/id_ed25519
-
-
-# ==============================================================================
-# 13. USER-GENERATED AND PRIVATE DATA
-# ==============================================================================
-
-uploads/
-**/uploads/
-
-user-uploads/
-**/user-uploads/
-
-user-documents/
-**/user-documents/
-
-private-documents/
-**/private-documents/
-
-storage/private/
-**/storage/private/
-
-backups/
-**/backups/
-
-database/backups/
-**/database/backups/
-
-storage/test-uploads/
-storage/test-tmp/
-storage/test-backups/
-
-
-# ==============================================================================
-# 14. DATABASE RUNTIME ARTIFACTS
-# ==============================================================================
-
-*.sqlite
-*.sqlite3
-*.db
-
-*.dump
-*.bak
-
-database/runtime/
-database/data/
-
-
-# ==============================================================================
-# 15. OPERATING SYSTEM FILES
-# ==============================================================================
-
-.DS_Store
-**/.DS_Store
-
-Thumbs.db
-**/Thumbs.db
-
-desktop.ini
-**/desktop.ini
-
-
-# ==============================================================================
-# 16. IDE AND EDITOR FILES
-# ==============================================================================
-
-.idea/
-**/.idea/
-
-.vscode/
-**/.vscode/
-
-*.swp
-*.swo
-
-*.swn
-
-*~
-*.orig
-*.rej
-
-
-# ==============================================================================
-# 17. GENERATED DOCUMENTATION
-# ==============================================================================
-
-docs/generated/
-**/docs/generated/
-
-documentation/generated/
-**/documentation/generated/
-
-
-# ==============================================================================
-# 18. SOURCE PRESERVATION POLICY
-# ==============================================================================
-
-# Do not globally ignore:
-#
-#   src/
-#   app/
-#   api/
-#   config/
-#   controllers/
-#   models/
-#   services/
-#   routes/
-#   middleware/
-#   tests/
-#   tools/
-#   scripts/
-#   migrations/
-#   database/migrations/
-#   .github/
-#
-# These directories may contain first-party source code
-# and should remain eligible for linting.
-
-
-# ==============================================================================
-# END OF MEDORBITS ESLINT IGNORE RULES
-# ==============================================================================
+import { globalIgnores } from "eslint/config";
+
+/**
+ * MEDORBITS GLOBAL -- ESLINT IGNORE CONFIGURATION
+ * Version: 4.3.0
+ *
+ * ESLint: 10.x
+ * Configuration: Flat Config
+ *
+ * Purpose:
+ * - Exclude dependencies and generated artifacts.
+ * - Exclude private runtime data and credentials.
+ * - Exclude temporary files and test reports.
+ * - Preserve first-party application source.
+ *
+ * Security:
+ * This configuration does not replace .gitignore
+ * or repository secret scanning.
+ */
+
+export const medorbitsGlobalIgnores = globalIgnores([
+  // ==========================================================
+  // 01. NODE.JS DEPENDENCIES
+  // ==========================================================
+
+  "**/node_modules/",
+  "**/bower_components/",
+
+  // ==========================================================
+  // 02. THIRD-PARTY AND VENDORED DEPENDENCIES
+  // ==========================================================
+
+  "**/vendor/",
+  "**/third_party/",
+  "**/third-party/",
+  "**/external/",
+
+  // ==========================================================
+  // 03. BUILD OUTPUT
+  // ==========================================================
+
+  "**/dist/",
+  "**/build/",
+  "**/out/",
+  "**/.next/",
+  "**/.nuxt/",
+  "**/.output/",
+  "**/.release/",
+  "**/storybook-static/",
+
+  // ==========================================================
+  // 04. COVERAGE AND TEST REPORTS
+  // ==========================================================
+
+  "**/coverage/",
+  "**/.nyc_output/",
+  "**/test-results/",
+  "**/playwright-report/",
+  "**/allure-results/",
+  "**/allure-report/",
+  "**/blob-report/",
+
+  // ==========================================================
+  // 05. GENERATED ASSETS
+  // ==========================================================
+
+  "public/assets/generated/",
+  "assets/generated/",
+  "**/generated/",
+
+  "**/*.generated.js",
+  "**/*.generated.cjs",
+  "**/*.generated.mjs",
+  "**/*.generated.jsx",
+  "**/*.generated.ts",
+  "**/*.generated.tsx",
+
+  "**/*.compiled.js",
+  "**/*.compiled.cjs",
+  "**/*.compiled.mjs",
+
+  "**/*.bundle.js",
+  "**/*.bundle.cjs",
+  "**/*.bundle.mjs",
+
+  "**/*.chunk.js",
+  "**/*.chunk.cjs",
+  "**/*.chunk.mjs",
+
+  "**/*.min.js",
+  "**/*.min.cjs",
+  "**/*.min.mjs",
+  "**/*.min.jsx",
+  "**/*.min.css",
+
+  // ==========================================================
+  // 06. GENERATED DECLARATION FILES
+  // ==========================================================
+
+  // Preserve handwritten TypeScript declarations.
+  // Exclude only generated declarations.
+  "**/*.generated.d.ts",
+  "**/*.generated.d.cts",
+  "**/*.generated.d.mts",
+
+  // ==========================================================
+  // 07. CACHE AND TEMPORARY FILES
+  // ==========================================================
+
+  "**/.cache/",
+  "**/.parcel-cache/",
+  "**/.turbo/",
+  "**/.eslintcache",
+  "**/.temp/",
+  "**/.tmp/",
+  "**/temp/",
+  "**/tmp/",
+
+  // ==========================================================
+  // 08. PYTHON ARTIFACTS
+  // ==========================================================
+
+  "**/__pycache__/",
+  "**/*.pyc",
+  "**/*.pyo",
+  "**/.venv/",
+  "**/venv/",
+  "**/.pytest_cache/",
+  "**/.mypy_cache/",
+  "**/.ruff_cache/",
+
+  // ==========================================================
+  // 09. LOGS AND DEBUG OUTPUT
+  // ==========================================================
+
+  "**/logs/",
+  "**/*.log",
+  "**/npm-debug.log*",
+  "**/yarn-debug.log*",
+  "**/pnpm-debug.log*",
+  "**/debug.log",
+  "**/error.log",
+
+  // ==========================================================
+  // 10. BROWSER TEST ARTIFACTS
+  // ==========================================================
+
+  "**/cypress/videos/",
+  "**/cypress/screenshots/",
+
+  // ==========================================================
+  // 11. ENVIRONMENT FILES
+  // ==========================================================
+
+  // Actual environment files.
+  "**/.env",
+  "**/.env.*",
+
+  // Never use negated patterns here to re-include templates.
+  // Environment templates should remain lintable if needed.
+  // Their Git tracking protection belongs in .gitignore.
+
+  // ==========================================================
+  // 12. PRIVATE CREDENTIALS AND CERTIFICATES
+  // ==========================================================
+
+  "**/secrets/",
+  "**/credentials/",
+  "**/certificates/",
+
+  "**/*.pem",
+  "**/*.key",
+  "**/*.p12",
+  "**/*.pfx",
+  "**/*.p8",
+
+  "**/id_rsa",
+  "**/id_ed25519",
+
+  // ==========================================================
+  // 13. USER-GENERATED AND PRIVATE DATA
+  // ==========================================================
+
+  "**/uploads/",
+  "**/user-uploads/",
+  "**/user-documents/",
+  "**/private-documents/",
+  "**/storage/private/",
+  "**/backups/",
+  "**/database/backups/",
+
+  "storage/test-uploads/",
+  "storage/test-tmp/",
+  "storage/test-backups/",
+
+  // ==========================================================
+  // 14. DATABASE RUNTIME ARTIFACTS
+  // ==========================================================
+
+  "**/*.sqlite",
+  "**/*.sqlite3",
+  "**/*.db",
+  "**/*.dump",
+  "**/*.bak",
+
+  "database/runtime/",
+  "database/data/",
+
+  // ==========================================================
+  // 15. OPERATING SYSTEM FILES
+  // ==========================================================
+
+  "**/.DS_Store",
+  "**/Thumbs.db",
+  "**/desktop.ini",
+
+  // ==========================================================
+  // 16. IDE AND EDITOR TEMPORARY FILES
+  // ==========================================================
+
+  "**/.idea/",
+  "**/*.swp",
+  "**/*.swo",
+  "**/*.swn",
+  "**/*~",
+  "**/*.orig",
+  "**/*.rej",
+
+  // ==========================================================
+  // 17. GENERATED DOCUMENTATION
+  // ==========================================================
+
+  "**/docs/generated/",
+  "**/documentation/generated/"
+]);
+
+export default [
+  medorbitsGlobalIgnores
+];

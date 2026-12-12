@@ -46,7 +46,8 @@
       "files": ["*.html", "*.htm", "*.vue"],
       "options": {
         "htmlWhitespaceSensitivity": "css",
-        "printWidth": 120
+        "printWidth": 120,
+        "singleAttributePerLine": false
       }
     },
     {
@@ -71,7 +72,8 @@
         "semi": true,
         "singleQuote": true,
         "trailingComma": "all",
-        "printWidth": 100
+        "printWidth": 100,
+        "arrowParens": "always"
       }
     },
     {

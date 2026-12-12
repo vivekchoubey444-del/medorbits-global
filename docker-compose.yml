@@ -1,7 +1,7 @@
 # ============================================================
 # MEDORBITS -- HARDENED PRODUCTION DOCKER COMPOSE
 # File: /docker-compose.yml
-# Version: 3.2.0
+# Version: 3.3.0
 #
 # Runtime:
 #   Node.js 22+
@@ -13,11 +13,20 @@
 #
 # Build:
 #   Root Dockerfile
-#   package.json + package-lock.json
+#   package.json
+#   package-lock.json
+#
+# SECURITY:
+#   - No embedded production credentials.
+#   - Required secrets must be provided through environment.
+#   - Read-only application filesystem.
+#   - Non-privileged container security settings.
+#   - Persistent application storage.
+#   - Restricted host port exposure.
 #
 # IMPORTANT:
-#   This configuration does not bypass npm ci.
-#   The Docker image must build using a synchronized lockfile.
+#   npm ci must succeed during Docker image construction.
+#   package.json and package-lock.json must be synchronized.
 # ============================================================
 
 name: medorbits
@@ -47,21 +56,19 @@ services:
       HOST: "0.0.0.0"
       PORT: "3000"
 
+      APP_NAME: "MedOrbits"
       APP_URL: "${APP_URL:-https://medorbits.in}"
-      APP_VERSION: "${APP_VERSION:-3.2.0}"
+      APP_VERSION: "${APP_VERSION:-3.3.0}"
       API_PREFIX: "${API_PREFIX:-/api}"
 
       # External PostgreSQL.
       DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be configured}"
-
-      # Database SSL is controlled by the application.
       DATABASE_SSL: "${DATABASE_SSL:-true}"
 
-      # Authentication.
+      # Authentication secrets.
       SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be configured}"
-
-      JWT_SECRET: "${JWT_SECRET:-}"
-      JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET:-}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be configured}"
+      JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be configured}"
 
       # Browser security.
       CORS_ORIGINS: "${CORS_ORIGINS:-https://medorbits.in}"
@@ -75,7 +82,7 @@ services:
       AI_API_URL: "${AI_API_URL:-}"
       AI_MODEL: "${AI_MODEL:-}"
 
-      # Process configuration.
+      # Process lifecycle.
       SHUTDOWN_TIMEOUT_MS: "${SHUTDOWN_TIMEOUT_MS:-10000}"
 
     # --------------------------------------------------------
@@ -119,7 +126,7 @@ services:
     read_only: true
 
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
 
     security_opt:
       - no-new-privileges:true
@@ -169,7 +176,7 @@ services:
       retries: 3
 
     # --------------------------------------------------------
-    # Logging
+    # Container logging
     # --------------------------------------------------------
 
     logging:
@@ -179,7 +186,7 @@ services:
         max-file: "5"
 
     # --------------------------------------------------------
-    # Network
+    # Application network
     # --------------------------------------------------------
 
     networks:
@@ -190,24 +197,29 @@ services:
 # ============================================================
 
 volumes:
+
   app_uploads:
-    name: medorbits_uploads
+    driver: local
 
   app_downloads:
-    name: medorbits_downloads
+    driver: local
 
   app_private:
-    name: medorbits_private_data
+    driver: local
 
   app_logs:
-    name: medorbits_application_logs
+    driver: local
 
 # ============================================================
 # APPLICATION NETWORK
 # ============================================================
 
 networks:
+
   medorbits_network:
-    name: medorbits_network
     driver: bridge
     attachable: false
+
+# ============================================================
+# END OF MEDORBITS DOCKER COMPOSE
+# ============================================================

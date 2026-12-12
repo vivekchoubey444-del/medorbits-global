@@ -1,14 +1,24 @@
 # ============================================================
 # 1. ENVIRONMENT VARIABLES AND SECRETS
+# MEDORBITS -- SECURITY POLICY
+#
+# Protect local environment configuration and credentials.
+# Never commit real secrets or private keys.
 # ============================================================
 
-# Real environment files
+# ------------------------------------------------------------
+# ENVIRONMENT FILES -- BLOCK ALL REAL ENVIRONMENT FILES
+# ------------------------------------------------------------
+
 .env
 .env.*
 **/.env
 **/.env.*
 
-# Explicitly permitted templates
+# ------------------------------------------------------------
+# EXPLICITLY ALLOWED ENVIRONMENT TEMPLATES
+# ------------------------------------------------------------
+
 !.env.example
 !.env.sample
 !.env.template
@@ -24,23 +34,50 @@
 !**/.env.development.example
 !**/.env.production.example
 
-# Secret and credential files
+# ------------------------------------------------------------
+# SECRET AND CREDENTIAL FILES
+# ------------------------------------------------------------
+
 *.secret
 *.secrets
 *.credentials
 
+*.secret.*
+*.secrets.*
+*.credentials.*
+
 credentials.json
+credentials.*.json
 service-account.json
 serviceAccountKey.json
+service-account-key.json
 
-# Local secret directories
+# ------------------------------------------------------------
+# LOCAL SECRET DIRECTORIES
+# ------------------------------------------------------------
+
 secrets/
-private-secrets/
-.local-secrets/
-.deployment-secrets/
-.deploy-credentials/
+**/secrets/
 
-# Private keys and certificates
+private-secrets/
+**/private-secrets/
+
+.local-secrets/
+**/.local-secrets/
+
+.deployment-secrets/
+**/.deployment-secrets/
+
+.deploy-credentials/
+**/.deploy-credentials/
+
+private-credentials/
+**/private-credentials/
+
+# ------------------------------------------------------------
+# PRIVATE KEYS AND KEY STORES
+# ------------------------------------------------------------
+
 *.pem
 *.key
 *.p12
@@ -52,26 +89,89 @@ private-secrets/
 *.keystore
 *.mobileprovision
 
-# Certificate files
+# ------------------------------------------------------------
+# CERTIFICATES
+# ------------------------------------------------------------
+
 *.crt
 *.cer
 *.der
 
-# SSH private keys
+# ------------------------------------------------------------
+# SSH PRIVATE KEYS
+# ------------------------------------------------------------
+
 id_rsa
 id_dsa
 id_ecdsa
 id_ed25519
+
+**/id_rsa
+**/id_dsa
+**/id_ecdsa
+**/id_ed25519
+
 identity
 identity.*
 
-# Public-key exceptions
-!*.pub
-!*.public.crt
-!*.public.pem
+# ------------------------------------------------------------
+# PUBLIC KEY AND CERTIFICATE EXCEPTIONS
+# ------------------------------------------------------------
 
-# Cloud credentials
-.aws/credentials
+!*.pub
+!**/*.pub
+
+!*.public.crt
+!**/*.public.crt
+
+!*.public.pem
+!**/*.public.pem
+
+# ------------------------------------------------------------
+# CLOUD CREDENTIALS
+# ------------------------------------------------------------
+
+.aws/
+**/.aws/credentials
+**/.aws/config
+
 .azure/
+**/.azure/
+
 .gcloud/
+**/.gcloud/
+
 .google/
+**/.google/
+
+# Google Cloud service account credentials
+*-service-account*.json
+*-service-account-key*.json
+
+# ------------------------------------------------------------
+# CLOUD AND DEPLOYMENT SECRET FILES
+# ------------------------------------------------------------
+
+.firebase/
+.vercel/.env*
+.netlify/
+.wrangler/
+
+# ------------------------------------------------------------
+# DATABASE AND CONNECTION SECRET FILES
+# ------------------------------------------------------------
+
+*.dump.secret
+*.sql.secret
+*.db.secret
+
+# ------------------------------------------------------------
+# LOCAL CERTIFICATE AUTHORITIES
+# ------------------------------------------------------------
+
+.local-ca/
+.private-ca/
+
+# ============================================================
+# END OF ENVIRONMENT VARIABLES AND SECRETS
+# ============================================================
