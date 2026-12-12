@@ -1,7 +1,7 @@
 # =============================================================================
 # MEDORBITS -- ENTERPRISE JAVASCRIPT AND TYPESCRIPT QUALITY AUTOMATION
 # File: .github/workflows/javascript-quality.yml
-# Version: 5.0.0
+# Version: 6.0.0
 #
 # PURPOSE:
 #   Comprehensive JavaScript and TypeScript quality enforcement.
@@ -12,18 +12,20 @@
 #   - Merge queue validation
 #   - Manual execution
 #   - Weekly scheduled execution
-#   - Automatic quality reports
-#   - Automated failure issue creation
+#   - Automated quality reports
+#   - Automated quality failure issue creation
 #   - Duplicate issue detection
 #
 # VALIDATION:
 #   - Node.js 22.13.0
 #   - npm 10.9.0
 #   - Package metadata and lockfile validation
+#   - Exact root dependency declaration validation
 #   - Locked dependency installation
 #   - Dependency tree validation
 #   - JavaScript syntax validation
-#   - JSX-aware ESLint validation
+#   - ESLint 10 flat configuration validation
+#   - @eslint/js dependency validation
 #   - Prettier formatting verification
 #   - TypeScript type checking
 #   - Source and configuration discovery
@@ -44,7 +46,10 @@
 #   - Automated failure issue
 #
 # IMPORTANT:
-#   Quality tools must be declared in package.json and package-lock.json.
+#   ESLint and @eslint/js must be declared in package.json.
+#   package-lock.json must be regenerated and committed.
+#   ESLint 10 requires flat configuration.
+#   .eslintignore is not supported by ESLint 10.
 # =============================================================================
 
 name: "MedOrbits - Enterprise JavaScript Quality"
@@ -74,6 +79,7 @@ on:
       - "package-lock.json"
       - "eslint.config.*"
       - ".eslintrc*"
+      - ".eslintignore"
       - ".prettierrc*"
       - "prettier.config.*"
       - "tsconfig*.json"
@@ -104,6 +110,7 @@ on:
       - "package-lock.json"
       - "eslint.config.*"
       - ".eslintrc*"
+      - ".eslintignore"
       - ".prettierrc*"
       - "prettier.config.*"
       - "tsconfig*.json"
@@ -203,7 +210,7 @@ jobs:
           echo "npm: $ACTUAL_NPM"
 
       # -----------------------------------------------------------------------
-      # PACKAGE METADATA
+      # PACKAGE METADATA AND LOCKFILE VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate package metadata and lockfile
@@ -253,8 +260,10 @@ jobs:
             fail("package.json must define valid name and version fields.");
           }
 
-          if (![2, 3].includes(lock.lockfileVersion)) {
-            fail(`Unsupported lockfile version: ${lock.lockfileVersion}`);
+          if (lock.lockfileVersion !== 3) {
+            fail(
+              `Expected package-lock.json lockfileVersion 3; received ${lock.lockfileVersion}.`
+            );
           }
 
           const root = lock.packages?.[""];
@@ -453,24 +462,37 @@ jobs:
           );
 
           const eslintDeclared = Boolean(dependencies.eslint);
+          const eslintJsDeclared = Boolean(dependencies["@eslint/js"]);
           const prettierDeclared = Boolean(dependencies.prettier);
           const typescriptDeclared = Boolean(dependencies.typescript);
 
           if (legacyConfigExists && !flatConfigExists && eslintDeclared) {
             throw new Error(
-              "Legacy ESLint configuration detected. ESLint 10 requires a compatible flat configuration. Create eslint.config.js and migrate the existing rules."
+              "Legacy ESLint configuration detected. ESLint 10 requires a compatible flat configuration."
             );
           }
 
           if (eslintDeclared && !flatConfigExists) {
             throw new Error(
-              "ESLint is declared but no eslint.config.js flat configuration was found."
+              "ESLint is declared but no supported eslint.config.* flat configuration was found."
             );
           }
 
           if (flatConfigExists && !eslintDeclared) {
             throw new Error(
               "ESLint flat configuration exists but eslint is not declared in package.json."
+            );
+          }
+
+          if (flatConfigExists && eslintDeclared && !eslintJsDeclared) {
+            throw new Error(
+              'ESLint flat configuration detected, but "@eslint/js" is missing from package.json. Add it to devDependencies and regenerate package-lock.json.'
+            );
+          }
+
+          if (fs.existsSync(".eslintignore")) {
+            throw new Error(
+              "ESLint 10 does not support .eslintignore. Move its patterns into the ignores property in eslint.config.mjs and remove .eslintignore."
             );
           }
 
@@ -608,6 +630,36 @@ jobs:
 
           npm ls --depth=0
 
+      - name: Validate required ESLint dependencies
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const declared = {
+            ...pkg.dependencies,
+            ...pkg.devDependencies,
+            ...pkg.optionalDependencies
+          };
+
+          for (const name of ["eslint", "@eslint/js"]) {
+            if (!declared[name]) {
+              throw new Error(
+                `Required ESLint dependency is missing from package.json: ${name}`
+              );
+            }
+          }
+
+          console.log("ESLint dependencies are declared.");
+          NODE
+
+          npm ls eslint @eslint/js --depth=0
+
       - name: Validate package scripts
         run: |
           set -Eeuo pipefail
@@ -651,6 +703,7 @@ jobs:
             echo
             echo "Installation: npm ci --include=dev"
             echo "Dependency tree: npm ls --depth=0"
+            echo "ESLint: eslint + @eslint/js"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
@@ -770,9 +823,7 @@ jobs:
             );
           }
 
-          console.log(
-            "JavaScript syntax validation passed."
-          );
+          console.log("JavaScript syntax validation passed.");
           NODE
 
   # ===========================================================================
@@ -816,17 +867,66 @@ jobs:
             --no-audit \
             --no-fund
 
+          test "$(npm --version)" = "$NPM_VERSION"
+
       - name: Install dependencies
         run: |
           set -Eeuo pipefail
 
           npm ci --include=dev --no-audit --no-fund
 
-      - name: Verify ESLint installation
+      - name: Verify ESLint installation and configuration dependencies
         run: |
           set -Eeuo pipefail
 
+          npm ls eslint @eslint/js --depth=0
+
           npx --no-install eslint --version
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const declared = {
+            ...pkg.dependencies,
+            ...pkg.devDependencies,
+            ...pkg.optionalDependencies
+          };
+
+          for (const dependency of ["eslint", "@eslint/js"]) {
+            if (!declared[dependency]) {
+              throw new Error(
+                `Required ESLint dependency is missing: ${dependency}`
+              );
+            }
+          }
+
+          const configs = [
+            "eslint.config.js",
+            "eslint.config.mjs",
+            "eslint.config.cjs",
+            "eslint.config.ts",
+            "eslint.config.mts",
+            "eslint.config.cts"
+          ];
+
+          if (!configs.some(file => fs.existsSync(file))) {
+            throw new Error(
+              "No supported ESLint flat configuration was found."
+            );
+          }
+
+          if (fs.existsSync(".eslintignore")) {
+            throw new Error(
+              "Remove .eslintignore and migrate its patterns to eslint.config.mjs."
+            );
+          }
+
+          console.log("ESLint dependencies and flat configuration verified.");
+          NODE
 
       - name: Execute ESLint
         run: |
@@ -846,6 +946,7 @@ jobs:
             echo "Status: ${JOB_STATUS}"
             echo
             echo "Configuration: ESLint flat config"
+            echo "Dependencies: eslint and @eslint/js"
             echo "Warnings policy: Zero warnings allowed"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -890,6 +991,8 @@ jobs:
             --no-audit \
             --no-fund
 
+          test "$(npm --version)" = "$NPM_VERSION"
+
       - name: Install dependencies
         run: |
           set -Eeuo pipefail
@@ -900,6 +1003,7 @@ jobs:
         run: |
           set -Eeuo pipefail
 
+          npm ls prettier --depth=0
           npx --no-install prettier --version
 
       - name: Verify formatting
@@ -961,9 +1065,7 @@ jobs:
             .sort();
 
           if (!files.length) {
-            console.log(
-              "No supported formatting candidates found."
-            );
+            console.log("No supported formatting candidates found.");
             process.exit(0);
           }
 
@@ -997,9 +1099,7 @@ jobs:
             }
           }
 
-          console.log(
-            `Formatting candidates: ${files.length}`
-          );
+          console.log(`Formatting candidates: ${files.length}`);
 
           if (failed > 0) {
             throw new Error(
@@ -1007,9 +1107,7 @@ jobs:
             );
           }
 
-          console.log(
-            "Prettier formatting validation passed."
-          );
+          console.log("Prettier formatting validation passed.");
           NODE
 
       - name: Publish Prettier summary
@@ -1068,6 +1166,8 @@ jobs:
             --no-audit \
             --no-fund
 
+          test "$(npm --version)" = "$NPM_VERSION"
+
       - name: Install dependencies
         run: |
           set -Eeuo pipefail
@@ -1078,6 +1178,7 @@ jobs:
         run: |
           set -Eeuo pipefail
 
+          npm ls typescript --depth=0
           npx --no-install tsc --version
 
       - name: Execute TypeScript type checking
@@ -1247,8 +1348,13 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          cat quality-reports/javascript-quality.md \
-            >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f quality-reports/javascript-quality.md ]]; then
+            cat quality-reports/javascript-quality.md \
+              >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Quality report file was not generated."
+            exit 1
+          fi
 
       - name: Upload quality report
         if: always()
@@ -1362,15 +1468,18 @@ jobs:
               "This bot reports failures. It does not automatically modify source code."
             ].join("\n");
 
-            const response =
-              await github.rest.issues.listForRepo({
-                owner,
-                repo,
-                state: "open",
-                per_page: 100
-              });
+            const existingIssues =
+              await github.paginate(
+                github.rest.issues.listForRepo,
+                {
+                  owner,
+                  repo,
+                  state: "open",
+                  per_page: 100
+                }
+              );
 
-            const existing = response.data.find(
+            const existing = existingIssues.find(
               issue =>
                 !issue.pull_request &&
                 issue.title === title
@@ -1393,7 +1502,8 @@ jobs:
                   owner,
                   repo,
                   title,
-                  body
+                  body,
+                  labels: ["ci-failure"]
                 });
 
               core.notice(
@@ -1468,15 +1578,16 @@ jobs:
             echo "| Failure issue bot | ${BOT} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          # Mandatory jobs.
+          # Mandatory jobs must succeed.
           for result in "$VALIDATE" "$DEPENDENCIES" "$REPORT"; do
             if [[ "$result" != "success" ]]; then
-              echo "::error::A mandatory quality stage failed or was skipped."
+              echo "::error::A mandatory quality stage failed, was cancelled, or was skipped."
               exit 1
             fi
           done
 
-          # Optional jobs may be skipped when their tools are not configured.
+          # Optional jobs may be skipped when their tools or source files
+          # are not configured. Failed or cancelled jobs are not accepted.
           for result in "$SYNTAX" "$ESLINT" "$PRETTIER" "$TYPESCRIPT"; do
             if [[ "$result" != "success" && "$result" != "skipped" ]]; then
               echo "::error::A quality validation stage failed or was cancelled."
@@ -1484,7 +1595,8 @@ jobs:
             fi
           done
 
-          if [[ "$BOT" == "failure" ]]; then
+          # The issue bot is a notification mechanism, not a quality check.
+          if [[ "$BOT" == "failure" || "$BOT" == "cancelled" ]]; then
             echo "::warning::Failure notification bot did not complete."
           fi
 
