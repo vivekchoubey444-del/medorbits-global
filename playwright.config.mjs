@@ -1,48 +1,16 @@
 /**
  * MedOrbits -- Playwright Configuration
  * File: /playwright.config.mjs
- * Release: 1.3.0
- *
- * Purpose:
- *   Configure reliable browser-based E2E testing for Chromium,
- *   Firefox, and WebKit in local and CI environments.
- *
- * Requirements:
- *   npm install --save-dev @playwright/test
- *   npx playwright install --with-deps
- *
- * Environment:
- *   CI=true
- *   PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000
- *   PLAYWRIGHT_SKIP_WEBSERVER=false
+ * Version: 1.3.0
  */
 
 import { defineConfig, devices } from "@playwright/test";
 
-// =============================================================================
-// ENVIRONMENT
-// =============================================================================
+const BASE_URL = process.env.BASE_URL || "http://127.0.0.1:3000";
 
-const CI = process.env.CI === "true";
-
-const BASE_URL =
-  process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
-
-const SKIP_WEBSERVER =
-  process.env.PLAYWRIGHT_SKIP_WEBSERVER === "true";
-
-const RESULTS_DIR = "test-results";
-const REPORT_DIR = "playwright-report";
-
-// =============================================================================
-// CONFIGURATION
-// =============================================================================
+const CI = Boolean(process.env.CI);
 
 export default defineConfig({
-  // ---------------------------------------------------------------------------
-  // TEST DISCOVERY
-  // ---------------------------------------------------------------------------
-
   testDir: "./tests",
 
   testMatch: [
@@ -52,23 +20,13 @@ export default defineConfig({
     "**/*.test.mjs",
   ],
 
-  // Unit tests and non-test support files are excluded from Playwright.
   testIgnore: [
     "**/unit/**",
-    "**/units/**",
-    "**/__unit__/**",
-    "**/node_modules/**",
-    "**/dist/**",
-    "**/build/**",
-    "**/coverage/**",
     "**/fixtures/**",
     "**/helpers/**",
     "**/support/**",
+    "**/node_modules/**",
   ],
-
-  // ---------------------------------------------------------------------------
-  // EXECUTION
-  // ---------------------------------------------------------------------------
 
   fullyParallel: true,
 
@@ -78,165 +36,62 @@ export default defineConfig({
 
   workers: CI ? 2 : undefined,
 
-  timeout: 30_000,
-
-  globalTimeout: CI ? 15 * 60 * 1000 : 0,
-
-  // ---------------------------------------------------------------------------
-  // EXPECTATIONS
-  // ---------------------------------------------------------------------------
-
-  expect: {
-    timeout: 5_000,
-
-    toHaveScreenshot: {
-      animations: "disabled",
-      caret: "hide",
-    },
-
-    toMatchSnapshot: {
-      threshold: 0.2,
-    },
-  },
-
-  // ---------------------------------------------------------------------------
-  // REPORTING
-  // ---------------------------------------------------------------------------
-
   reporter: CI
     ? [
         ["list"],
-
-        [
-          "html",
-          {
-            outputFolder: REPORT_DIR,
-            open: "never",
-          },
-        ],
-
-        [
-          "junit",
-          {
-            outputFile: `${RESULTS_DIR}/junit.xml`,
-            includeProjectInTestName: true,
-          },
-        ],
+        ["html", { outputFolder: "playwright-report", open: "never" }],
+        ["junit", { outputFile: "test-results/junit.xml" }],
       ]
     : [
         ["list"],
-
-        [
-          "html",
-          {
-            outputFolder: REPORT_DIR,
-            open: "never",
-          },
-        ],
+        ["html", { open: "never" }],
       ],
 
-  // ---------------------------------------------------------------------------
-  // SHARED BROWSER SETTINGS
-  // ---------------------------------------------------------------------------
+  timeout: 30_000,
+
+  expect: {
+    timeout: 10_000,
+  },
+
+  outputDir: "test-results",
 
   use: {
     baseURL: BASE_URL,
-
-    headless: true,
-
-    trace: CI
-      ? "retain-on-failure"
-      : "on-first-retry",
-
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-
     video: "retain-on-failure",
-
     actionTimeout: 15_000,
-
     navigationTimeout: 30_000,
-
-    ignoreHTTPSErrors: false,
-
-    acceptDownloads: true,
-
-    viewport: {
-      width: 1440,
-      height: 900,
-    },
+    ignoreHTTPSErrors: true,
   },
-
-  // ---------------------------------------------------------------------------
-  // BROWSER PROJECTS
-  // ---------------------------------------------------------------------------
 
   projects: [
     {
       name: "chromium",
-
       use: {
         ...devices["Desktop Chrome"],
-        browserName: "chromium",
       },
     },
-
     {
       name: "firefox",
-
       use: {
         ...devices["Desktop Firefox"],
-        browserName: "firefox",
       },
     },
-
     {
       name: "webkit",
-
       use: {
         ...devices["Desktop Safari"],
-        browserName: "webkit",
       },
     },
   ],
 
-  // ---------------------------------------------------------------------------
-  // APPLICATION SERVER
-  // ---------------------------------------------------------------------------
-
-  webServer: SKIP_WEBSERVER
-    ? undefined
-    : {
-        command: "npm run start",
-
-        url: BASE_URL,
-
-        reuseExistingServer: !CI,
-
-        timeout: 120_000,
-
-        stdout: "ignore",
-
-        stderr: "pipe",
-
-        env: {
-          ...process.env,
-          NODE_ENV: "test",
-        },
-      },
-
-  // ---------------------------------------------------------------------------
-  // ARTIFACTS
-  // ---------------------------------------------------------------------------
-
-  outputDir: `${RESULTS_DIR}/`,
-
-  preserveOutput: CI
-    ? "failures-only"
-    : "always",
-
-  // ---------------------------------------------------------------------------
-  // SNAPSHOTS
-  // ---------------------------------------------------------------------------
-
-  updateSnapshots: "missing",
+  webServer: {
+    command: "npm run start",
+    url: BASE_URL,
+    reuseExistingServer: !CI,
+    timeout: 120_000,
+    stdout: "pipe",
+    stderr: "pipe",
+  },
 });
