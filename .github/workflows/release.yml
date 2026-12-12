@@ -5,9 +5,9 @@
 # File        : .github/workflows/release.yml
 # Project     : MedOrbits
 # Policy ID   : MO-REL-VALIDATION-001
-# Version     : 4.0.0
+# Version     : 4.1.0
 # Status      : ACTIVE
-# Runtime     : Node.js 22
+# Runtime     : Node.js 22 / npm 10+
 #
 # PURPOSE
 #   Validate package metadata, lockfile consistency, JavaScript syntax,
@@ -43,7 +43,6 @@ run-name: "Release Validation | ${{ github.ref_name }}"
 # -----------------------------------------------------------------------------
 
 on:
-
   workflow_dispatch:
 
   pull_request:
@@ -72,14 +71,12 @@ on:
       - "**/*.mjs"
       - "**/*.cjs"
 
-
 # -----------------------------------------------------------------------------
 # 02. GLOBAL SECURITY
 # -----------------------------------------------------------------------------
 
 permissions:
   contents: read
-
 
 # -----------------------------------------------------------------------------
 # 03. CONCURRENCY
@@ -88,7 +85,6 @@ permissions:
 concurrency:
   group: medorbits-release-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-
 
 # -----------------------------------------------------------------------------
 # 04. DEFAULT EXECUTION SETTINGS
@@ -99,12 +95,13 @@ defaults:
     shell: bash
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "22.13.0"
   CI: "true"
+
   NPM_CONFIG_IGNORE_SCRIPTS: "true"
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
-
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
 
 # =============================================================================
 # 05. JOB: RELEASE VALIDATION
@@ -113,15 +110,19 @@ env:
 jobs:
 
   validate:
-
     name: "Validate Release Readiness"
 
     runs-on: ubuntu-latest
-
     timeout-minutes: 20
 
     permissions:
       contents: read
+
+    outputs:
+      package_name: ${{ steps.package.outputs.package_name }}
+      package_version: ${{ steps.package.outputs.package_version }}
+      lockfile_version: ${{ steps.lockfile.outputs.lockfile_version }}
+      javascript_files: ${{ steps.javascript.outputs.files_checked }}
 
     steps:
 
@@ -142,22 +143,75 @@ jobs:
       - name: "Configure Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           check-latest: false
+          package-manager-cache: false
 
       - name: "Display Runtime Information"
         run: |
           set -Eeuo pipefail
 
-          echo "Node.js:"
-          node --version
+          echo "=========================================="
+          echo "MEDORBITS RELEASE VALIDATION RUNTIME"
+          echo "=========================================="
 
-          echo "npm:"
+          node --version
           npm --version
 
           echo "Dependency installation: DISABLED"
+          echo "Lifecycle scripts: DISABLED"
           echo "Package publishing: DISABLED"
           echo "Deployment: DISABLED"
+
+      - name: "Verify Runtime Requirements"
+        id: runtime
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+
+          function parseVersion(value) {
+            const parts = value.trim().replace(/^v/, "").split(".");
+
+            if (
+              parts.length < 3 ||
+              parts.some((part) => !/^\d+$/.test(part))
+            ) {
+              throw new Error(`Invalid runtime version: ${value}`);
+            }
+
+            return parts.map(Number);
+          }
+
+          function meetsMinimum(actual, minimum) {
+            for (let i = 0; i < minimum.length; i++) {
+              if (actual[i] > minimum[i]) return true;
+              if (actual[i] < minimum[i]) return false;
+            }
+
+            return true;
+          }
+
+          const nodeVersion = parseVersion(process.versions.node);
+
+          const npmVersion = parseVersion(
+            execFileSync("npm", ["--version"], {
+              encoding: "utf8"
+            })
+          );
+
+          if (!meetsMinimum(nodeVersion, [22, 13, 0])) {
+            throw new Error("Node.js >= 22.13.0 is required.");
+          }
+
+          if (!meetsMinimum(npmVersion, [10, 8, 0])) {
+            throw new Error("npm >= 10.8.0 is required.");
+          }
+
+          console.log("Node.js requirement satisfied.");
+          console.log("npm requirement satisfied.");
+          JS
 
       # -----------------------------------------------------------------------
       # 05.3 REQUIRED FILE VALIDATION
@@ -169,15 +223,15 @@ jobs:
           set -Eeuo pipefail
 
           for file in package.json package-lock.json; do
-
-            if [[ ! -f "$file" || -L "$file" ]]; then
-              echo "::error file=$file::Required regular file is missing."
+            if [[ ! -f "$file" || -L "$file" || ! -s "$file" ]]; then
+              echo "::error file=$file::Required regular file is missing or empty."
               exit 1
             fi
 
             echo "[PASS] $file"
-
           done
+
+          echo "Required package files verified."
 
       # -----------------------------------------------------------------------
       # 05.4 PACKAGE METADATA VALIDATION
@@ -188,8 +242,8 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
 
           function fail(message) {
             console.error(`::error::${message}`);
@@ -200,7 +254,7 @@ jobs:
 
           try {
             pkg = JSON.parse(
-              fs.readFileSync('package.json', 'utf8')
+              fs.readFileSync("package.json", "utf8")
             );
           } catch (error) {
             fail(`Invalid package.json: ${error.message}`);
@@ -208,97 +262,82 @@ jobs:
 
           if (
             !pkg ||
-            typeof pkg !== 'object' ||
+            typeof pkg !== "object" ||
             Array.isArray(pkg)
           ) {
-            fail('package.json must contain a JSON object.');
+            fail("package.json must contain a JSON object.");
           }
 
-          for (const field of ['name', 'version']) {
-            if (
-              typeof pkg[field] !== 'string' ||
-              !pkg[field].trim()
-            ) {
-              fail(`Invalid or missing package field: ${field}`);
-            }
+          if (pkg.name !== "medorbits") {
+            fail("Unexpected package name.");
           }
 
           const semver =
             /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
-          if (!semver.test(pkg.version)) {
+          if (
+            typeof pkg.version !== "string" ||
+            !semver.test(pkg.version)
+          ) {
             fail(`Invalid semantic version: ${pkg.version}`);
           }
 
-          const sections = [
-            'scripts',
-            'dependencies',
-            'devDependencies',
-            'optionalDependencies',
-            'peerDependencies'
+          if (
+            pkg.private !== undefined &&
+            typeof pkg.private !== "boolean"
+          ) {
+            fail('package.json "private" must be a boolean.');
+          }
+
+          const objectSections = [
+            "scripts",
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies",
+            "peerDependencies",
+            "peerDependenciesMeta",
+            "engines",
+            "publishConfig"
           ];
 
-          for (const section of sections) {
-
-            if (pkg[section] === undefined) {
-              continue;
-            }
+          for (const section of objectSections) {
+            if (pkg[section] === undefined) continue;
 
             if (
               !pkg[section] ||
-              typeof pkg[section] !== 'object' ||
+              typeof pkg[section] !== "object" ||
               Array.isArray(pkg[section])
             ) {
               fail(`${section} must be a JSON object.`);
             }
           }
 
-          for (const section of [
-            'dependencies',
-            'devDependencies',
-            'optionalDependencies',
-            'peerDependencies'
-          ]) {
+          const dependencySections = [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies",
+            "peerDependencies"
+          ];
 
+          for (const section of dependencySections) {
             for (const [name, version] of Object.entries(
-              pkg[section] || {}
+              pkg[section] ?? {}
             )) {
-
               if (
                 !name.trim() ||
-                typeof version !== 'string' ||
+                typeof version !== "string" ||
                 !version.trim()
               ) {
-                fail(`Invalid dependency: ${section}.${name}`);
+                fail(`Invalid dependency declaration: ${section}.${name}`);
               }
             }
-          }
-
-          if (
-            pkg.engines?.node !== undefined &&
-            (
-              typeof pkg.engines.node !== 'string' ||
-              !pkg.engines.node.trim()
-            )
-          ) {
-            fail('engines.node must be a non-empty string.');
-          }
-
-          if (
-            pkg.engines?.npm !== undefined &&
-            (
-              typeof pkg.engines.npm !== 'string' ||
-              !pkg.engines.npm.trim()
-            )
-          ) {
-            fail('engines.npm must be a non-empty string.');
           }
 
           if (pkg.scripts) {
             for (const [name, command] of Object.entries(pkg.scripts)) {
               if (
                 !name.trim() ||
-                typeof command !== 'string' ||
+                typeof command !== "string" ||
                 !command.trim()
               ) {
                 fail(`Invalid package script: ${name}`);
@@ -306,19 +345,38 @@ jobs:
             }
           }
 
-          console.log('Package metadata validation passed.');
-          console.log(`Package: ${pkg.name}`);
-          console.log(`Version: ${pkg.version}`);
-          console.log(`Node requirement: ${pkg.engines?.node || 'Not specified'}`);
-          console.log(`npm requirement: ${pkg.engines?.npm || 'Not specified'}`);
-          console.log(`Private: ${Boolean(pkg.private)}`);
-          console.log(`Scripts: ${Object.keys(pkg.scripts || {}).length}`);
+          for (const field of ["node", "npm"]) {
+            const value = pkg.engines?.[field];
+
+            if (
+              value !== undefined &&
+              (
+                typeof value !== "string" ||
+                !value.trim()
+              )
+            ) {
+              fail(`engines.${field} must be a non-empty string.`);
+            }
+          }
+
+          const output = [
+            `package_name=${pkg.name}`,
+            `package_version=${pkg.version}`,
+            `package_private=${String(pkg.private ?? false)}`
+          ].join("\n") + "\n";
 
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
-            `package_name=${pkg.name}\npackage_version=${pkg.version}\n`
+            output
           );
-          NODE
+
+          console.log("Package metadata validation passed.");
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Private: ${pkg.private === true}`);
+          console.log(`Scripts: ${Object.keys(pkg.scripts ?? {}).length}`);
+          console.log(`Dependencies: ${Object.keys(pkg.dependencies ?? {}).length}`);
+          JS
 
       # -----------------------------------------------------------------------
       # 05.5 LOCKFILE STRUCTURE AND CONSISTENCY
@@ -329,8 +387,8 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
 
           function fail(message) {
             console.error(`::error::${message}`);
@@ -342,112 +400,119 @@ jobs:
 
           try {
             pkg = JSON.parse(
-              fs.readFileSync('package.json', 'utf8')
+              fs.readFileSync("package.json", "utf8")
             );
 
             lock = JSON.parse(
-              fs.readFileSync('package-lock.json', 'utf8')
+              fs.readFileSync("package-lock.json", "utf8")
             );
-
           } catch (error) {
             fail(`Invalid package or lockfile JSON: ${error.message}`);
           }
 
           if (
             !lock ||
-            typeof lock !== 'object' ||
+            typeof lock !== "object" ||
             Array.isArray(lock)
           ) {
-            fail('package-lock.json must contain an object.');
+            fail("package-lock.json must contain an object.");
           }
 
           if (![1, 2, 3].includes(lock.lockfileVersion)) {
             fail(`Unsupported lockfileVersion: ${lock.lockfileVersion}`);
           }
 
-          if (lock.name && lock.name !== pkg.name) {
-            fail('Package and lockfile names do not match.');
+          if (
+            lock.name !== undefined &&
+            lock.name !== pkg.name
+          ) {
+            fail("Package and lockfile names do not match.");
           }
 
-          if (lock.version && lock.version !== pkg.version) {
-            fail('Package and lockfile versions do not match.');
+          if (
+            lock.version !== undefined &&
+            lock.version !== pkg.version
+          ) {
+            fail("Package and lockfile versions do not match.");
           }
 
           if (lock.lockfileVersion >= 2) {
+            const packages = lock.packages;
 
             if (
-              !lock.packages ||
-              typeof lock.packages !== 'object' ||
-              Array.isArray(lock.packages)
+              !packages ||
+              typeof packages !== "object" ||
+              Array.isArray(packages)
             ) {
-              fail('Lockfile packages object is missing or invalid.');
+              fail("Lockfile packages object is missing or invalid.");
             }
 
-            const root = lock.packages[''];
+            const root = packages[""];
 
             if (
               !root ||
-              typeof root !== 'object' ||
+              typeof root !== "object" ||
               Array.isArray(root)
             ) {
-              fail('Lockfile root package metadata is missing.');
+              fail('Lockfile root entry packages[""] is missing.');
             }
 
-            if (root.name && root.name !== pkg.name) {
-              fail('Root package name mismatch.');
+            if (
+              root.name !== pkg.name ||
+              root.version !== pkg.version
+            ) {
+              fail("Root package metadata mismatch.");
             }
 
-            if (root.version && root.version !== pkg.version) {
-              fail('Root package version mismatch.');
+            function stable(value) {
+              if (Array.isArray(value)) {
+                return value.map(stable);
+              }
+
+              if (value && typeof value === "object") {
+                return Object.fromEntries(
+                  Object.keys(value)
+                    .sort()
+                    .map((key) => [key, stable(value[key])])
+                );
+              }
+
+              return value;
             }
 
             const sections = [
-              'dependencies',
-              'devDependencies',
-              'optionalDependencies',
-              'peerDependencies'
+              "dependencies",
+              "devDependencies",
+              "optionalDependencies",
+              "peerDependencies",
+              "peerDependenciesMeta"
             ];
 
             for (const section of sections) {
-
-              const expected = pkg[section] || {};
-              const actual = root[section] || {};
+              const expected = pkg[section] ?? {};
+              const actual = root[section] ?? {};
 
               if (
-                !actual ||
-                typeof actual !== 'object' ||
-                Array.isArray(actual)
+                JSON.stringify(stable(expected)) !==
+                JSON.stringify(stable(actual))
               ) {
-                fail(`Invalid lockfile root section: ${section}`);
-              }
-
-              for (const [name, version] of Object.entries(expected)) {
-
-                if (actual[name] !== version) {
-                  fail(`Lockfile mismatch: ${section}.${name}`);
-                }
-              }
-
-              for (const name of Object.keys(actual)) {
-
-                if (!(name in expected)) {
-                  fail(
-                    `Unexpected root lockfile dependency: ${section}.${name}`
-                  );
-                }
+                fail(`Lockfile declaration mismatch: ${section}`);
               }
             }
-
           } else {
-
             console.log(
-              'Legacy lockfile detected. Root dependency metadata comparison is limited.'
+              "Legacy lockfile detected; root declaration comparison is limited."
             );
           }
 
-          console.log('Lockfile validation passed.');
+          console.log("Lockfile validation passed.");
           console.log(`Lockfile version: ${lock.lockfileVersion}`);
-          NODE
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `lockfile_version=${lock.lockfileVersion}\n`
+          );
+          JS
 
       # -----------------------------------------------------------------------
       # 05.6 RELEASE SCRIPT INVENTORY
@@ -458,23 +523,24 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
 
           const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
+            fs.readFileSync("package.json", "utf8")
           );
 
-          const scripts = pkg.scripts || {};
+          const scripts = pkg.scripts ?? {};
 
           const recommended = [
-            'test',
-            'build',
-            'lint',
-            'releases:sync'
+            "test",
+            "build",
+            "lint",
+            "validate",
+            "validate:repository"
           ];
 
-          console.log('Release script inventory:');
+          console.log("Release script inventory:");
 
           for (const name of recommended) {
             console.log(
@@ -484,10 +550,9 @@ jobs:
             );
           }
 
-          console.log('');
-          console.log('Scripts are inspected but never executed.');
-          console.log('Dependency installation remains disabled.');
-          NODE
+          console.log("Scripts are inspected but never executed.");
+          console.log("Dependency installation remains disabled.");
+          JS
 
       # -----------------------------------------------------------------------
       # 05.7 JAVASCRIPT SYNTAX VALIDATION
@@ -498,36 +563,35 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const { spawnSync } = require('node:child_process');
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { spawnSync } from "node:child_process";
 
           const excluded = new Set([
-            '.git',
-            'node_modules',
-            '.venv',
-            'venv',
-            'vendor',
-            '__pycache__',
-            '.next',
-            'dist',
-            'build',
-            'coverage',
-            '.cache'
+            ".git",
+            "node_modules",
+            ".venv",
+            "venv",
+            "vendor",
+            "__pycache__",
+            ".next",
+            "dist",
+            "build",
+            "coverage",
+            ".cache"
           ]);
 
           const extensions = new Set([
-            '.js',
-            '.mjs',
-            '.cjs'
+            ".js",
+            ".mjs",
+            ".cjs"
           ]);
 
           const files = [];
           const errors = [];
 
           function walk(directory) {
-
             let entries;
 
             try {
@@ -540,10 +604,7 @@ jobs:
             }
 
             for (const entry of entries) {
-
-              if (entry.isSymbolicLink()) {
-                continue;
-              }
+              if (entry.isSymbolicLink()) continue;
 
               if (
                 entry.isDirectory() &&
@@ -552,10 +613,7 @@ jobs:
                 continue;
               }
 
-              const file = path.join(
-                directory,
-                entry.name
-              );
+              const file = path.join(directory, entry.name);
 
               if (entry.isDirectory()) {
                 walk(file);
@@ -568,10 +626,9 @@ jobs:
             }
           }
 
-          walk('.');
+          walk(".");
 
-          if (errors.length) {
-
+          if (errors.length > 0) {
             for (const error of errors) {
               console.error(`[ERROR] ${error}`);
             }
@@ -582,15 +639,13 @@ jobs:
           let failed = false;
 
           for (const file of files.sort()) {
-
             const result = spawnSync(
               process.execPath,
-              ['--check', file],
-              { encoding: 'utf8' }
+              ["--check", file],
+              { encoding: "utf8" }
             );
 
             if (result.error || result.status !== 0) {
-
               failed = true;
 
               console.error(`[FAIL] ${file}`);
@@ -602,7 +657,6 @@ jobs:
               if (result.error) {
                 console.error(result.error.message);
               }
-
             } else {
               console.log(`[PASS] ${file}`);
             }
@@ -614,15 +668,13 @@ jobs:
             process.exit(1);
           }
 
-          if (files.length === 0) {
-            console.log('No JavaScript files found.');
-          }
-
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
             `files_checked=${files.length}\n`
           );
-          NODE
+
+          console.log("JavaScript syntax validation passed.");
+          JS
 
       # -----------------------------------------------------------------------
       # 05.8 RELEASE TAG VALIDATION
@@ -633,34 +685,37 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require('node:fs');
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
 
           const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
+            fs.readFileSync("package.json", "utf8")
           );
+
+          const refType = process.env.GITHUB_REF_TYPE;
+          const refName = process.env.GITHUB_REF_NAME;
 
           const expectedTag = `v${pkg.version}`;
 
-          console.log(`Package version: ${pkg.version}`);
-          console.log(`Expected Git tag: ${expectedTag}`);
-
-          if (process.env.GITHUB_REF_TYPE === 'tag') {
-
-            const actualTag = process.env.GITHUB_REF_NAME;
-
-            if (actualTag !== expectedTag) {
+          if (refType === "tag") {
+            if (refName !== expectedTag) {
               throw new Error(
-                `Git tag ${actualTag} does not match ${expectedTag}.`
+                `Git tag ${refName} does not match ${expectedTag}.`
               );
             }
 
-            console.log('Release tag validation passed.');
-
+            console.log("Release tag validation passed.");
           } else {
-            console.log('Tag comparison skipped for non-tag event.');
+            console.log("Tag comparison skipped for non-tag event.");
           }
-          NODE
+
+          console.log(`Expected tag: ${expectedTag}`);
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `expected_tag=${expectedTag}\n`
+          );
+          JS
 
       # -----------------------------------------------------------------------
       # 05.9 RELEASE READINESS REPORT
@@ -670,14 +725,19 @@ jobs:
         id: report
         if: always()
         env:
+          RUNTIME_RESULT: ${{ steps.runtime.outcome }}
           REQUIRED_RESULT: ${{ steps.required.outcome }}
           PACKAGE_RESULT: ${{ steps.package.outcome }}
           LOCKFILE_RESULT: ${{ steps.lockfile.outcome }}
           SCRIPTS_RESULT: ${{ steps.scripts.outcome }}
           JAVASCRIPT_RESULT: ${{ steps.javascript.outcome }}
           TAG_RESULT: ${{ steps.tag.outcome }}
+
           PACKAGE_NAME: ${{ steps.package.outputs.package_name }}
           PACKAGE_VERSION: ${{ steps.package.outputs.package_version }}
+          PACKAGE_PRIVATE: ${{ steps.package.outputs.package_private }}
+
+          LOCKFILE_VERSION: ${{ steps.lockfile.outputs.lockfile_version }}
           JS_FILES: ${{ steps.javascript.outputs.files_checked }}
         run: |
           set -Eeuo pipefail
@@ -698,17 +758,20 @@ jobs:
             echo "| Run ID | $GITHUB_RUN_ID |"
             echo "| Package | ${PACKAGE_NAME:-Unavailable} |"
             echo "| Version | ${PACKAGE_VERSION:-Unavailable} |"
+            echo "| Private package | ${PACKAGE_PRIVATE:-Unavailable} |"
             echo
             echo "## Validation Results"
             echo
             echo "| Check | Result |"
             echo "|---|---|"
+            echo "| Runtime | ${RUNTIME_RESULT:-not-run} |"
             echo "| Required files | ${REQUIRED_RESULT:-not-run} |"
             echo "| Package metadata | ${PACKAGE_RESULT:-not-run} |"
             echo "| Lockfile consistency | ${LOCKFILE_RESULT:-not-run} |"
-            echo "| Release script inventory | ${SCRIPTS_RESULT:-not-run} |"
+            echo "| Script inventory | ${SCRIPTS_RESULT:-not-run} |"
             echo "| JavaScript syntax | ${JAVASCRIPT_RESULT:-not-run} |"
             echo "| Release tag | ${TAG_RESULT:-not-run} |"
+            echo "| Lockfile version | ${LOCKFILE_VERSION:-Unavailable} |"
             echo "| JavaScript files checked | ${JS_FILES:-0} |"
             echo
             echo "## Operational Restrictions"
@@ -725,7 +788,7 @@ jobs:
             echo
             echo "This report records static release validation."
             echo "It does not certify runtime behavior, successful application tests,"
-            echo "deployment readiness, or package publication readiness."
+            echo "deployment readiness, or npm publication readiness."
           } > "$REPORT"
 
           cat "$REPORT"
@@ -749,17 +812,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-
 # =============================================================================
 # 06. JOB: FINAL RELEASE VALIDATION STATUS
 # =============================================================================
 
   release-status:
-
     name: "Release Validation Status"
 
     runs-on: ubuntu-latest
-
     timeout-minutes: 5
 
     if: always()
@@ -781,8 +841,8 @@ jobs:
           echo "=========================================="
           echo "MEDORBITS RELEASE VALIDATION"
           echo "=========================================="
+
           echo "Validation result: ${VALIDATION_RESULT}"
-          echo "=========================================="
 
           if [[ "$VALIDATION_RESULT" != "success" ]]; then
             echo "::error::Release validation did not complete successfully."
@@ -793,14 +853,20 @@ jobs:
 
       - name: "Final Status Summary"
         if: always()
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
         run: |
-          echo "## MedOrbits Release Status" >> "$GITHUB_STEP_SUMMARY"
-          echo >> "$GITHUB_STEP_SUMMARY"
-          echo "Validation job: ${{ needs.validate.result }}" >> "$GITHUB_STEP_SUMMARY"
-          echo >> "$GITHUB_STEP_SUMMARY"
-          echo "No package was published." >> "$GITHUB_STEP_SUMMARY"
-          echo "No deployment was performed." >> "$GITHUB_STEP_SUMMARY"
+          set -Eeuo pipefail
 
+          {
+            echo "## MedOrbits Release Status"
+            echo
+            echo "Validation job: ${VALIDATION_RESULT}"
+            echo
+            echo "No package was published."
+            echo "No deployment was performed."
+            echo "No repository changes were made."
+          } >> "$GITHUB_STEP_SUMMARY"
 
 # =============================================================================
 # 07. RELEASE GOVERNANCE
@@ -825,5 +891,5 @@ jobs:
 # =============================================================================
 # END OF MEDORBITS RELEASE VALIDATION AUTOMATION
 # POLICY ID: MO-REL-VALIDATION-001
-# VERSION: 4.0.0
+# VERSION: 4.1.0
 # =============================================================================
