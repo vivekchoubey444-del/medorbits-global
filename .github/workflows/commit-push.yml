@@ -1,0 +1,350 @@
+# =============================================================================
+# MEDORBITS -- AUTOMATED COMMIT & PUSH ENGINE
+# File: .github/workflows/commit-push.yml
+#
+# Policy ID: MO-CI-COMMIT-PUSH-001
+# Version: 4.0.0
+#
+# Purpose:
+#   Automatically commit and push all generated repository changes.
+#
+# Capabilities:
+#   - Stage all eligible repository changes.
+#   - Include generated, modified and deleted files.
+#   - Commit automatically without manual approval.
+#   - Push directly to the selected branch.
+#   - Retry transient push failures.
+#   - Produce an execution summary.
+#
+# Security:
+#   - No force push.
+#   - No credential-file staging.
+#   - No permission escalation.
+#   - GitHub branch protection remains authoritative.
+# =============================================================================
+
+name: "MedOrbits | Automated Commit & Push"
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: "Target branch (blank = current branch)"
+        required: false
+        type: string
+        default: ""
+
+      commit_message:
+        description: "Commit message"
+        required: false
+        type: string
+        default: "chore: synchronize generated and published repository items"
+
+      include_all:
+        description: "Include all eligible repository changes"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: medorbits-commit-push-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  commit-and-push:
+
+    name: "Commit & Push Repository Changes"
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # 01. CHECKOUT REPOSITORY
+      # -----------------------------------------------------------------------
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch != '' && inputs.target_branch || github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      # -----------------------------------------------------------------------
+      # 02. CONFIGURE GIT IDENTITY
+      # -----------------------------------------------------------------------
+
+      - name: "Configure Git Identity"
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          echo "Git identity configured."
+
+      # -----------------------------------------------------------------------
+      # 03. DETERMINE TARGET BRANCH
+      # -----------------------------------------------------------------------
+
+      - name: "Resolve Target Branch"
+        id: branch
+        env:
+          REQUESTED_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          set -euo pipefail
+
+          BRANCH="${REQUESTED_BRANCH:-$(git branch --show-current)}"
+
+          if [[ -z "$BRANCH" ]]; then
+            echo "::error::Unable to determine target branch."
+            exit 1
+          fi
+
+          if [[ "$BRANCH" == *" "* ]]; then
+            echo "::error::Invalid target branch."
+            exit 1
+          fi
+
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+
+          echo "Target branch: $BRANCH"
+
+      # -----------------------------------------------------------------------
+      # 04. FETCH LATEST REMOTE STATE
+      # -----------------------------------------------------------------------
+
+      - name: "Synchronize Remote Branch"
+        env:
+          TARGET_BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin "$TARGET_BRANCH"
+
+          if ! git show-ref --verify --quiet "refs/remotes/origin/$TARGET_BRANCH"; then
+            echo "::error::Remote target branch does not exist."
+            exit 1
+          fi
+
+          echo "Remote branch fetched."
+
+      # -----------------------------------------------------------------------
+      # 05. STAGE ELIGIBLE REPOSITORY CHANGES
+      # -----------------------------------------------------------------------
+
+      - name: "Stage Generated and Published Items"
+        id: stage
+        env:
+          INCLUDE_ALL: ${{ inputs.include_all }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$INCLUDE_ALL" != "true" ]]; then
+            echo "include_all=false; no repository files will be staged."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git add -A
+
+          # Exclude common credential and local secret files.
+          # This also prevents accidentally adding these paths if tracked.
+          git reset -q -- \
+            '.env' \
+            '.env.*' \
+            '!.env.example' \
+            '!.env.sample' \
+            '*.pem' \
+            '*.key' \
+            '*.p12' \
+            '*.pfx' \
+            'id_rsa' \
+            'id_ed25519' \
+            'credentials.json' \
+            'service-account.json' \
+            'secrets.json' \
+            2>/dev/null || true
+
+          if git diff --cached --quiet; then
+            echo "No eligible changes found."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          echo "Staged file summary:"
+          git diff --cached --stat
+
+      # -----------------------------------------------------------------------
+      # 06. COMMIT ALL STAGED CHANGES
+      # -----------------------------------------------------------------------
+
+      - name: "Create Automated Commit"
+        id: commit
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          COMMIT_MESSAGE: ${{ inputs.commit_message }}
+        run: |
+          set -euo pipefail
+
+          MESSAGE="${COMMIT_MESSAGE:-chore: synchronize repository items}"
+
+          if [[ "$MESSAGE" == *$'\n'* ]]; then
+            echo "::error::Commit message must be a single line."
+            exit 1
+          fi
+
+          git commit -m "$MESSAGE"
+
+          COMMIT_SHA="$(git rev-parse HEAD)"
+
+          echo "sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+
+          echo "Commit created: $COMMIT_SHA"
+
+      # -----------------------------------------------------------------------
+      # 07. PUSH COMMIT TO REMOTE
+      # -----------------------------------------------------------------------
+
+      - name: "Push Commit to GitHub"
+        id: push
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          TARGET_BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set -euo pipefail
+
+          MAX_ATTEMPTS=3
+          ATTEMPT=1
+
+          while [[ "$ATTEMPT" -le "$MAX_ATTEMPTS" ]]; do
+
+            echo "Push attempt $ATTEMPT of $MAX_ATTEMPTS"
+
+            git fetch origin "$TARGET_BRANCH"
+
+            if git push origin "HEAD:refs/heads/$TARGET_BRANCH"; then
+              echo "Push successful."
+              exit 0
+            fi
+
+            echo "Push attempt failed."
+
+            if [[ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ]]; then
+
+              # Rebase local commit onto the latest remote branch.
+              if ! git rebase "origin/$TARGET_BRANCH"; then
+                git rebase --abort || true
+
+                echo "::error::Unable to reconcile remote changes."
+                exit 1
+              fi
+
+            fi
+
+            ATTEMPT=$((ATTEMPT + 1))
+
+          done
+
+          echo "::error::Push failed after $MAX_ATTEMPTS attempts."
+          exit 1
+
+      # -----------------------------------------------------------------------
+      # 08. VERIFY REMOTE COMMIT
+      # -----------------------------------------------------------------------
+
+      - name: "Verify Published Commit"
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          TARGET_BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin "$TARGET_BRANCH"
+
+          LOCAL_SHA="$(git rev-parse HEAD)"
+          REMOTE_SHA="$(git rev-parse "origin/$TARGET_BRANCH")"
+
+          if [[ "$LOCAL_SHA" != "$REMOTE_SHA" ]]; then
+            echo "::error::Remote branch does not match the published commit."
+            exit 1
+          fi
+
+          echo "Remote verification successful."
+          echo "Published commit: $REMOTE_SHA"
+
+      # -----------------------------------------------------------------------
+      # 09. EXECUTION SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: "Generate Execution Summary"
+        if: always()
+        env:
+          TARGET_BRANCH: ${{ steps.branch.outputs.name }}
+          COMMIT_SHA: ${{ steps.commit.outputs.sha }}
+          STAGE_RESULT: ${{ steps.stage.outcome }}
+          PUSH_RESULT: ${{ steps.push.outcome }}
+        run: |
+          {
+            echo "# MedOrbits -- Automated Commit & Push"
+            echo
+            echo "| Attribute | Result |"
+            echo "|---|---|"
+            echo "| Repository | $GITHUB_REPOSITORY |"
+            echo "| Target branch | ${TARGET_BRANCH:-Unavailable} |"
+            echo "| Staging | ${STAGE_RESULT:-Not executed} |"
+            echo "| Push | ${PUSH_RESULT:-Not executed} |"
+            echo "| Commit | ${COMMIT_SHA:-No new commit} |"
+            echo "| Workflow run | $GITHUB_RUN_ID |"
+            echo
+            echo "## Execution"
+            echo
+            echo "Generated repository changes are committed and pushed when eligible changes are available."
+            echo
+            echo "## Operational limitations"
+            echo
+            echo "- GitHub permissions and branch protection remain authoritative."
+            echo "- No force push is performed."
+            echo "- Git-ignored files are not included."
+            echo "- Common credential files are excluded."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # 10. FINAL STATUS
+      # -----------------------------------------------------------------------
+
+      - name: "Final Workflow Status"
+        if: always()
+        env:
+          STAGE_RESULT: ${{ steps.stage.outcome }}
+          PUSH_RESULT: ${{ steps.push.outcome }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$STAGE_RESULT" == "failure" ]]; then
+            echo "::error::Repository staging failed."
+            exit 1
+          fi
+
+          if [[ "$PUSH_RESULT" == "failure" ]]; then
+            echo "::error::Repository push failed."
+            exit 1
+          fi
+
+          echo "Commit and push workflow completed."
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================
