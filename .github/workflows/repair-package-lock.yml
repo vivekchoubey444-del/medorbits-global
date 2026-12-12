@@ -1,5 +1,29 @@
 
-name: Repair Package Lockfile
+# ============================================================
+# MEDORBITS GLOBAL -- REPAIR PACKAGE LOCKFILE
+# File: .github/workflows/repair-package-lock.yml
+# Version: 3.0.0
+#
+# Purpose:
+#   - Validate package.json.
+#   - Regenerate package-lock.json.
+#   - Verify package and dependency metadata.
+#   - Test lockfile using npm ci.
+#   - Commit and push the repaired lockfile.
+#
+# Runtime:
+#   Node.js >= 22.13.0
+#   npm >= 10.8.0
+#
+# Security:
+#   - Manual execution only.
+#   - No force pushes.
+#   - No automatic dependency additions.
+#   - No package.json modification.
+#   - Only package-lock.json is committed.
+# ============================================================
+
+name: MedOrbits - Repair Package Lockfile
 
 on:
   workflow_dispatch:
@@ -8,64 +32,176 @@ permissions:
   contents: write
 
 concurrency:
-  group: repair-package-lock
+  group: medorbits-repair-package-lock-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
+
+  # ==========================================================
+  # 1. GENERATE AND VERIFY LOCKFILE
+  # ==========================================================
+
   regenerate:
     name: Generate and Verify Package Lock
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     container:
       image: node:22-bookworm
 
     steps:
+
+      # --------------------------------------------------------
+      # CHECKOUT
+      # --------------------------------------------------------
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: true
+
+      # --------------------------------------------------------
+      # RUNTIME VALIDATION
+      # --------------------------------------------------------
 
       - name: Verify Node.js, npm and Git
         run: |
           set -Eeuo pipefail
+
           node --version
           npm --version
           git --version
 
-      - name: Validate package.json
-        run: |
           node --input-type=module <<'JS'
-          import fs from 'node:fs';
+          import { execFileSync } from "node:child_process";
 
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
+          function parseVersion(value) {
+            return value.trim().split(".").map(Number);
+          }
+
+          function meetsMinimum(actual, minimum) {
+            for (let i = 0; i < minimum.length; i++) {
+              if (actual[i] > minimum[i]) return true;
+              if (actual[i] < minimum[i]) return false;
+            }
+
+            return true;
+          }
+
+          const nodeVersion = parseVersion(process.versions.node);
+
+          const npmVersion = parseVersion(
+            execFileSync("npm", ["--version"], {
+              encoding: "utf8"
+            })
           );
 
-          if (pkg.name !== 'medorbits') {
-            throw new Error('Unexpected package name.');
+          if (!meetsMinimum(nodeVersion, [22, 13, 0])) {
+            throw new Error("Node.js >= 22.13.0 is required.");
           }
 
-          if (!pkg.version) {
-            throw new Error('Package version is missing.');
+          if (!meetsMinimum(npmVersion, [10, 8, 0])) {
+            throw new Error("npm >= 10.8.0 is required.");
           }
 
-          console.log('Package:', pkg.name);
-          console.log('Version:', pkg.version);
-          console.log('Package validation passed.');
+          console.log("Node.js requirement satisfied.");
+          console.log("npm requirement satisfied.");
           JS
 
-      - name: Install Playwright dependency
+      # --------------------------------------------------------
+      # BRANCH VALIDATION
+      # --------------------------------------------------------
+
+      - name: Verify target branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
           set -Eeuo pipefail
 
-          npm install --save-dev @playwright/test \
-            --ignore-scripts \
-            --no-audit \
-            --no-fund
+          if [[ "$REF_TYPE" != "branch" ]]; then
+            echo "::error::This workflow must run on a branch."
+            exit 1
+          fi
 
-          echo "Playwright dependency installed."
+          if [[ -z "$BRANCH" ]]; then
+            echo "::error::Unable to determine target branch."
+            exit 1
+          fi
+
+          echo "Target branch: $BRANCH"
+
+      # --------------------------------------------------------
+      # PACKAGE VALIDATION
+      # --------------------------------------------------------
+
+      - name: Validate package.json
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -f package.json || -L package.json ]]; then
+            echo "::error::package.json is missing or unsafe."
+            exit 1
+          fi
+
+          if [[ ! -s package.json ]]; then
+            echo "::error::package.json is empty."
+            exit 1
+          fi
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const semver =
+            /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+          if (pkg.name !== "medorbits") {
+            throw new Error("Unexpected package name.");
+          }
+
+          if (!pkg.version || !semver.test(pkg.version)) {
+            throw new Error("Missing or invalid package version.");
+          }
+
+          if (pkg.type && !["module", "commonjs"].includes(pkg.type)) {
+            throw new Error("Unsupported package module type.");
+          }
+
+          if (
+            pkg.dependencies !== undefined &&
+            (typeof pkg.dependencies !== "object" ||
+             Array.isArray(pkg.dependencies))
+          ) {
+            throw new Error("Invalid dependencies section.");
+          }
+
+          if (
+            pkg.devDependencies !== undefined &&
+            (typeof pkg.devDependencies !== "object" ||
+             Array.isArray(pkg.devDependencies))
+          ) {
+            throw new Error("Invalid devDependencies section.");
+          }
+
+          console.log("Package:", pkg.name);
+          console.log("Version:", pkg.version);
+          console.log("Module type:", pkg.type ?? "not specified");
+          console.log("Package validation passed.");
+          JS
+
+      # --------------------------------------------------------
+      # GENERATE LOCKFILE
+      # --------------------------------------------------------
 
       - name: Generate package-lock.json
         run: |
@@ -77,101 +213,205 @@ jobs:
             --no-audit \
             --no-fund
 
-          test -s package-lock.json
+          if [[ ! -s package-lock.json ]]; then
+            echo "::error::Lockfile generation failed."
+            exit 1
+          fi
 
           echo "Package lockfile generated."
 
-      - name: Verify package and lockfile
+      # --------------------------------------------------------
+      # VERIFY PACKAGE AND LOCKFILE
+      # --------------------------------------------------------
+
+      - name: Verify package and lockfile metadata
         run: |
+          set -Eeuo pipefail
+
           node --input-type=module <<'JS'
-          import fs from 'node:fs';
+          import fs from "node:fs";
 
           const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
+            fs.readFileSync("package.json", "utf8")
           );
 
           const lock = JSON.parse(
-            fs.readFileSync('package-lock.json', 'utf8')
+            fs.readFileSync("package-lock.json", "utf8")
           );
 
           if (lock.name !== pkg.name) {
-            throw new Error('Package name mismatch.');
+            throw new Error("Package and lockfile names do not match.");
           }
 
           if (lock.version !== pkg.version) {
-            throw new Error('Package version mismatch.');
+            throw new Error("Package and lockfile versions do not match.");
           }
 
-          const root = lock.packages?.[''];
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error("Unsupported lockfile version.");
+          }
+
+          const root = lock.packages?.[""];
 
           if (!root) {
-            throw new Error('Root lockfile entry is missing.');
+            throw new Error("Root lockfile entry is missing.");
           }
 
           if (
             root.name !== pkg.name ||
             root.version !== pkg.version
           ) {
-            throw new Error('Root package metadata mismatch.');
+            throw new Error("Root package metadata mismatch.");
           }
 
-          for (const section of ['dependencies', 'devDependencies']) {
-            for (const [name, version] of Object.entries(pkg[section] || {})) {
-              if (root[section]?.[name] !== version) {
-                throw new Error(`Dependency mismatch: ${name}`);
+          for (const section of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies"
+          ]) {
+            const declared = pkg[section] ?? {};
+            const recorded = root[section] ?? {};
+
+            for (const [name, version] of Object.entries(declared)) {
+              if (recorded[name] !== version) {
+                throw new Error(
+                  `Dependency mismatch in ${section}: ${name}`
+                );
+              }
+            }
+
+            for (const name of Object.keys(recorded)) {
+              if (!(name in declared)) {
+                throw new Error(
+                  `Unexpected dependency in ${section}: ${name}`
+                );
               }
             }
           }
 
-          if (!pkg.devDependencies?.['@playwright/test']) {
-            throw new Error('@playwright/test is missing from package.json.');
-          }
-
-          if (!root.devDependencies?.['@playwright/test']) {
-            throw new Error('@playwright/test is missing from package-lock.json.');
-          }
-
-          console.log('Package validation passed.');
-          console.log('Package:', pkg.name);
-          console.log('Version:', pkg.version);
-          console.log('Playwright:', pkg.devDependencies['@playwright/test']);
-          console.log('Lockfile version:', lock.lockfileVersion);
+          console.log("Package:", pkg.name);
+          console.log("Version:", pkg.version);
+          console.log("Lockfile version:", lock.lockfileVersion);
+          console.log("Dependency metadata verified.");
           JS
 
-      - name: Stage package files
+      # --------------------------------------------------------
+      # VERIFY INSTALLATION
+      # --------------------------------------------------------
+
+      - name: Verify lockfile using npm ci
         run: |
           set -Eeuo pipefail
 
-          git add -- package.json package-lock.json
+          npm ci \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
 
+          echo "npm ci completed successfully."
+
+      # --------------------------------------------------------
+      # FINAL PACKAGE INTEGRITY CHECK
+      # --------------------------------------------------------
+
+      - name: Verify package files were not modified
+        run: |
+          set -Eeuo pipefail
+
+          if ! git diff --exit-code -- package.json; then
+            echo "::error::package.json was unexpectedly modified."
+            exit 1
+          fi
+
+          if [[ ! -s package-lock.json ]]; then
+            echo "::error::package-lock.json is empty."
+            exit 1
+          fi
+
+          echo "Package integrity check passed."
+
+      # --------------------------------------------------------
+      # STAGE ONLY LOCKFILE
+      # --------------------------------------------------------
+
+      - name: Stage package lockfile
+        run: |
+          set -Eeuo pipefail
+
+          git add -- package-lock.json
+
+          echo "Staged changes:"
           git diff --cached --stat
 
-      - name: Commit and push changes
-        shell: bash
+          if git diff --cached --quiet; then
+            echo "Package lockfile is already up to date."
+            echo "LOCKFILE_CHANGED=false" >> "$GITHUB_ENV"
+          else
+            echo "LOCKFILE_CHANGED=true" >> "$GITHUB_ENV"
+          fi
+
+      # --------------------------------------------------------
+      # COMMIT AND PUSH
+      # --------------------------------------------------------
+
+      - name: Commit and push repaired lockfile
+        if: env.LOCKFILE_CHANGED == 'true'
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
           set -Eeuo pipefail
 
           git config user.name "github-actions[bot]"
+
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if git diff --cached --quiet; then
-            echo "Package files are already up to date."
-            exit 0
-          fi
+          git commit \
+            -m "fix(deps): regenerate npm package lockfile"
 
-          git commit -m "fix: update Playwright and regenerate npm lockfile"
+          echo "Fetching latest remote branch..."
 
           git fetch origin "$BRANCH"
 
+          echo "Rebasing against latest remote branch..."
+
           if ! git rebase "origin/$BRANCH"; then
             echo "::error::Rebase conflict detected."
+
             git rebase --abort || true
+
             exit 1
           fi
 
-          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "Pushing repaired lockfile..."
 
-          echo "Package files successfully updated."
+          if ! git push origin "HEAD:refs/heads/$BRANCH"; then
+            echo "::error::Push failed. Remote branch may have changed or branch protection may block direct pushes."
+            exit 1
+          fi
+
+          echo "Package lockfile successfully committed and pushed."
+
+      # --------------------------------------------------------
+      # SUMMARY
+      # --------------------------------------------------------
+
+      - name: Generate workflow summary
+        if: always()
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          {
+            echo "## MedOrbits Package Lockfile Repair"
+            echo ""
+            echo "- Branch: \`${BRANCH}\`"
+            echo "- Node.js: $(node --version)"
+            echo "- npm: $(npm --version)"
+            echo "- Lockfile: \`package-lock.json\`"
+            echo ""
+            if [[ "${LOCKFILE_CHANGED:-false}" == "true" ]]; then
+              echo "- Result: Lockfile regenerated and push attempted."
+            else
+              echo "- Result: No lockfile changes required, or generation did not reach staging."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
