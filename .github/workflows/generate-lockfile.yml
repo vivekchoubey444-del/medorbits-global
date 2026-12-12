@@ -1,32 +1,27 @@
 # =============================================================================
 # MEDORBITS -- DIRECT LOCKFILE REGENERATION & PUBLICATION
 # File: .github/workflows/generate-lockfile.yml
-# Version: 10.0.0
+# Version: 11.0.0
 #
 # PURPOSE
-#   - Validate package.json independently of existing lockfiles.
-#   - Regenerate root package-lock.json.
-#   - Optionally regenerate independent API package-lock.json.
+#   - Validate package manifests.
+#   - Regenerate package-lock.json using npm.
+#   - Optionally regenerate an independent API lockfile.
 #   - Detect root-managed API workspaces.
-#   - Preserve original lockfiles if generation or validation fails.
-#   - Verify manifest integrity after npm execution.
-#   - Validate generated lockfile metadata and dependency declarations.
-#   - Stage and publish only verified lockfile changes.
-#   - Skip publication when no changes are necessary.
-#   - Retry recoverable branch races three times.
-#   - Never force-push.
-#
-# EXECUTION
-#   - Manual workflow_dispatch only.
-#   - Direct publication to selected branch.
+#   - Preserve original lockfiles for rollback.
+#   - Verify manifest integrity and lockfile metadata.
+#   - Stage only verified lockfiles.
+#   - Skip commits when no changes are required.
+#   - Retry recoverable branch publication races.
 #
 # SECURITY
+#   - Manual workflow_dispatch only.
 #   - No package.json modifications.
 #   - No npm lifecycle scripts.
-#   - No npm ci.
-#   - No node_modules replacement.
+#   - No npm ci or node_modules replacement.
+#   - No force push.
 #   - No automatic deployment.
-#   - Only root and API package-lock.json files can be staged.
+#   - Only package-lock.json files can be staged.
 #
 # RUNTIME
 #   - Node.js 22.13.0
@@ -36,14 +31,13 @@
 name: MedOrbits Lockfile Regeneration
 
 run-name: >-
-  MedOrbits Lockfile Regeneration -
-  ${{ github.ref_name }}
+  MedOrbits Lockfile Regeneration - ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
     inputs:
       regenerate_api:
-        description: "Regenerate independent API lockfile when available"
+        description: Regenerate independent API lockfile when available
         required: true
         type: boolean
         default: true
@@ -72,63 +66,43 @@ env:
   CI: "true"
 
 jobs:
-
-  # ===========================================================================
-  # MAIN REGENERATION JOB
-  # ===========================================================================
-
   regenerate:
-
     name: Regenerate, Validate and Publish Lockfiles
-
     runs-on: ubuntu-latest
-
-    timeout-minutes: 60
+    timeout-minutes: 45
 
     steps:
-
       # -----------------------------------------------------------------------
       # 1. CHECKOUT
       # -----------------------------------------------------------------------
 
       - name: Checkout selected branch
-
         uses: actions/checkout@v4
-
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: true
 
       # -----------------------------------------------------------------------
-      # 2. NODE.JS
+      # 2. CONFIGURE NODE
       # -----------------------------------------------------------------------
 
       - name: Configure Node.js
-
         uses: actions/setup-node@v4
-
         with:
           node-version: "22.13.0"
 
-      - name: Configure exact npm version
-
+      - name: Configure and verify npm
         run: |
-
           set -Eeuo pipefail
 
           npm install --global --ignore-scripts "npm@${NPM_VERSION}"
 
-          echo "========================================"
-          echo "RUNTIME INFORMATION"
-          echo "========================================"
-
-          node --version
-          npm --version
-          git --version
+          echo "Node: $(node --version)"
+          echo "npm: $(npm --version)"
+          echo "Git: $(git --version)"
 
           node --input-type=module <<'NODE'
-
           import { execFileSync } from "node:child_process";
 
           const expectedNode = "22.13.0";
@@ -155,7 +129,6 @@ jobs:
           }
 
           console.log("Runtime verification passed.");
-
           NODE
 
       # -----------------------------------------------------------------------
@@ -163,13 +136,10 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Validate target branch
-
         env:
           BRANCH: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
-
         run: |
-
           set -Eeuo pipefail
 
           if [[ "$REF_TYPE" != "branch" ]]; then
@@ -187,32 +157,26 @@ jobs:
           echo "Target branch: $BRANCH"
 
       # -----------------------------------------------------------------------
-      # 4. BACKUP ORIGINAL MANIFESTS AND LOCKFILES
+      # 4. BACKUP ORIGINAL LOCKFILES AND RECORD MANIFEST HASHES
       # -----------------------------------------------------------------------
 
       - name: Create transactional backups
-
         id: backup
-
         run: |
-
           set -Eeuo pipefail
 
           BACKUP_DIR="$RUNNER_TEMP/medorbits-lockfile-backups"
 
           mkdir -p "$BACKUP_DIR"
 
-          node --input-type=module <<'NODE'
+          export BACKUP_DIR
 
+          node --input-type=module <<'NODE'
           import fs from "node:fs";
           import path from "node:path";
+          import crypto from "node:crypto";
 
-          const backupDirectory = process.env.RUNNER_TEMP +
-            "/medorbits-lockfile-backups";
-
-          fs.mkdirSync(backupDirectory, {
-            recursive: true
-          });
+          const directory = process.env.BACKUP_DIR;
 
           const files = [
             "package.json",
@@ -223,55 +187,58 @@ jobs:
 
           const manifest = {};
 
-          for (const relativePath of files) {
+          for (const file of files) {
+            const exists = fs.existsSync(file);
 
-            const exists = fs.existsSync(relativePath);
+            const backupName = file.replaceAll("/", "__");
 
-            const backupName = relativePath.replaceAll("/", "__");
-
-            manifest[relativePath] = {
-              exists,
-              backup: exists ? backupName : null
-            };
+            let sha256 = null;
 
             if (exists) {
+              const content = fs.readFileSync(file);
 
               fs.copyFileSync(
-                relativePath,
-                path.join(backupDirectory, backupName)
+                file,
+                path.join(directory, backupName)
               );
+
+              sha256 = crypto
+                .createHash("sha256")
+                .update(content)
+                .digest("hex");
             }
+
+            manifest[file] = {
+              exists,
+              backup: exists ? backupName : null,
+              sha256
+            };
+
+            console.log(
+              `${file}: ${exists ? "backed up" : "absent"}`
+            );
           }
 
           fs.writeFileSync(
-            path.join(backupDirectory, "manifest.json"),
+            path.join(directory, "manifest.json"),
             JSON.stringify(manifest, null, 2)
           );
 
-          console.log("Transactional backups created.");
-
-          for (const [file, entry] of Object.entries(manifest)) {
-            console.log(`${file}: ${entry.exists ? "backed up" : "absent"}`);
-          }
-
+          console.log("Transactional backups completed.");
           NODE
 
           echo "backup_dir=$BACKUP_DIR" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # 5. VALIDATE ROOT AND API MANIFESTS
+      # 5. VALIDATE MANIFESTS
       # -----------------------------------------------------------------------
 
       - name: Validate package manifests
-
         id: manifest
-
         run: |
-
           set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
-
           import fs from "node:fs";
 
           function fail(message) {
@@ -279,7 +246,6 @@ jobs:
           }
 
           function readManifest(file) {
-
             if (!fs.existsSync(file)) {
               fail(`Missing package manifest: ${file}`);
             }
@@ -287,9 +253,7 @@ jobs:
             let pkg;
 
             try {
-              pkg = JSON.parse(
-                fs.readFileSync(file, "utf8")
-              );
+              pkg = JSON.parse(fs.readFileSync(file, "utf8"));
             } catch (error) {
               fail(`Invalid ${file}: ${error.message}`);
             }
@@ -303,31 +267,12 @@ jobs:
             }
 
             for (const field of ["name", "version"]) {
-
               if (
                 typeof pkg[field] !== "string" ||
                 !pkg[field].trim()
               ) {
-                fail(`${file}: invalid or missing ${field}.`);
+                fail(`${file}: invalid ${field}.`);
               }
-            }
-
-            if (
-              pkg.scripts !== undefined &&
-              (
-                !pkg.scripts ||
-                typeof pkg.scripts !== "object" ||
-                Array.isArray(pkg.scripts)
-              )
-            ) {
-              fail(`${file}: scripts must be an object.`);
-            }
-
-            if (
-              pkg.engines?.node !== undefined &&
-              typeof pkg.engines.node !== "string"
-            ) {
-              fail(`${file}: engines.node must be a string.`);
             }
 
             for (const section of [
@@ -337,7 +282,6 @@ jobs:
               "peerDependencies",
               "peerDependenciesMeta"
             ]) {
-
               if (
                 pkg[section] !== undefined &&
                 (
@@ -361,64 +305,54 @@ jobs:
             ? readManifest("api/package.json")
             : null;
 
-          const rootPackageManager =
-            root.packageManager ?? "npm (default)";
+          for (const [file, pkg] of [
+            ["package.json", root],
+            ["api/package.json", api]
+          ]) {
+            if (!pkg) continue;
 
-          const apiPackageManager =
-            api?.packageManager ?? "npm (default)";
-
-          const nonNpm = /^(pnpm|yarn|bun)@/i;
-
-          if (nonNpm.test(rootPackageManager)) {
-            fail(
-              `Root project uses ${rootPackageManager}, not npm.`
-            );
+            if (
+              pkg.packageManager &&
+              !/^npm@/i.test(pkg.packageManager)
+            ) {
+              throw new Error(
+                `${file} declares unsupported package manager: ${pkg.packageManager}`
+              );
+            }
           }
 
-          console.log("Root manifest validated.");
-          console.log(`${root.name}@${root.version}`);
+          console.log(`Root: ${root.name}@${root.version}`);
 
           if (api) {
-            console.log("API manifest validated.");
-            console.log(`${api.name}@${api.version}`);
+            console.log(`API: ${api.name}@${api.version}`);
           } else {
-            console.log("No API package manifest found.");
+            console.log("No API manifest found.");
           }
 
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            `root_name=${root.name}\n`
-          );
+          const output = [
+            `root_name=${root.name}`,
+            `root_version=${root.version}`,
+            `api_exists=${apiExists}`
+          ].join("\n") + "\n";
 
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
-            `root_version=${root.version}\n`
+            output
           );
-
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            `api_exists=${apiExists}\n`
-          );
-
           NODE
 
       # -----------------------------------------------------------------------
-      # 6. DETECT API WORKSPACE MEMBERSHIP
+      # 6. DETECT API WORKSPACE OWNERSHIP
       # -----------------------------------------------------------------------
 
       - name: Detect API workspace ownership
-
         id: detect
-
         env:
           REGENERATE_API: ${{ inputs.regenerate_api }}
-
         run: |
-
           set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
-
           import fs from "node:fs";
 
           const root = JSON.parse(
@@ -438,17 +372,14 @@ jobs:
           }
 
           function globToRegExp(pattern) {
-
             let source = "";
             let index = 0;
 
             while (index < pattern.length) {
-
               const char = pattern[index];
               const next = pattern[index + 1];
 
               if (char === "*" && next === "*") {
-
                 index += 2;
 
                 if (pattern[index] === "/") {
@@ -484,12 +415,10 @@ jobs:
             return new RegExp(`^${source}$`);
           }
 
-          function isApiWorkspace() {
-
+          function matchesApiWorkspace() {
             let matched = false;
 
             for (const raw of patterns) {
-
               const value = String(raw)
                 .replace(/\\/g, "/")
                 .replace(/^\.\/+/, "")
@@ -501,13 +430,9 @@ jobs:
                 ? value.slice(1)
                 : value;
 
-              if (!pattern) {
-                continue;
-              }
+              if (!pattern) continue;
 
-              const matcher = globToRegExp(pattern);
-
-              if (matcher.test("api")) {
+              if (globToRegExp(pattern).test("api")) {
                 matched = !negative;
               }
             }
@@ -517,56 +442,35 @@ jobs:
 
           const apiExists = fs.existsSync("api/package.json");
 
-          const apiWorkspace = apiExists && isApiWorkspace();
+          const apiWorkspace =
+            apiExists && matchesApiWorkspace();
 
           const requested =
             process.env.REGENERATE_API === "true";
 
-          const api = apiExists
-            ? JSON.parse(
-                fs.readFileSync("api/package.json", "utf8")
-              )
-            : null;
-
-          if (
-            api?.packageManager &&
-            /^(pnpm|yarn|bun)@/i.test(api.packageManager)
-          ) {
-            throw new Error(
-              `API uses non-npm package manager: ${api.packageManager}`
-            );
-          }
-
-          const independent =
+          const independentApi =
             apiExists &&
             requested &&
             !apiWorkspace;
 
-          const skipped =
-            !requested ||
-            !apiExists ||
-            apiWorkspace;
-
-          const outputs = {
-            has_api: String(independent),
+          const output = {
+            has_api: String(independentApi),
             api_manifest_exists: String(apiExists),
             api_is_workspace: String(apiWorkspace),
-            api_skipped: String(skipped)
+            api_skipped: String(!independentApi)
           };
 
-          for (const [key, value] of Object.entries(outputs)) {
-
+          for (const [key, value] of Object.entries(output)) {
             fs.appendFileSync(
               process.env.GITHUB_OUTPUT,
               `${key}=${value}\n`
             );
           }
 
-          console.log("API manifest exists:", apiExists);
-          console.log("API is root workspace:", apiWorkspace);
+          console.log("API manifest:", apiExists);
+          console.log("API workspace:", apiWorkspace);
           console.log("API regeneration requested:", requested);
-          console.log("Independent API regeneration:", independent);
-
+          console.log("Independent API regeneration:", independentApi);
           NODE
 
       # -----------------------------------------------------------------------
@@ -574,25 +478,21 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Regenerate root package-lock.json
-
         id: root_lock
-
         run: |
-
           set -Eeuo pipefail
-
-          echo "Regenerating root package-lock.json..."
 
           npm install \
             --package-lock-only \
-            --package-lock=true \
             --lockfile-version=3 \
             --ignore-scripts \
             --no-audit \
-            --no-fund \
-            --no-save
+            --no-fund
 
-          test -s package-lock.json
+          if [[ ! -s package-lock.json ]]; then
+            echo "::error::Root package-lock.json was not generated."
+            exit 1
+          fi
 
           echo "Root lockfile generated."
 
@@ -601,15 +501,11 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Verify root package-lock.json
-
         id: verify_root
-
         run: |
-
           set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
-
           import fs from "node:fs";
 
           const pkg = JSON.parse(
@@ -621,39 +517,30 @@ jobs:
           );
 
           if (lock.lockfileVersion !== 3) {
-            throw new Error(
-              "Expected root lockfile version 3."
-            );
+            throw new Error("Expected lockfile version 3.");
           }
 
           const root = lock.packages?.[""];
 
           if (!root || typeof root !== "object") {
-            throw new Error(
-              'Missing lock.packages[""] root entry.'
-            );
+            throw new Error('Missing lock.packages[""] entry.');
           }
 
           for (const field of ["name", "version"]) {
-
             if (
               lock[field] !== pkg[field] ||
               root[field] !== pkg[field]
             ) {
-              throw new Error(
-                `Root lockfile ${field} mismatch.`
-              );
+              throw new Error(`${field} mismatch.`);
             }
           }
 
           function stable(value) {
-
             if (Array.isArray(value)) {
               return value.map(stable);
             }
 
             if (value && typeof value === "object") {
-
               return Object.fromEntries(
                 Object.keys(value)
                   .sort()
@@ -671,7 +558,6 @@ jobs:
             "peerDependencies",
             "peerDependenciesMeta"
           ]) {
-
             const expected = pkg[section] ?? {};
             const actual = root[section] ?? {};
 
@@ -679,6 +565,9 @@ jobs:
               JSON.stringify(stable(expected)) !==
               JSON.stringify(stable(actual))
             ) {
+              console.error(`Expected ${section}:`, expected);
+              console.error(`Actual ${section}:`, actual);
+
               throw new Error(
                 `Root dependency declaration mismatch: ${section}`
               );
@@ -690,7 +579,6 @@ jobs:
           );
 
           console.log("Root lockfile verification passed.");
-
           NODE
 
       # -----------------------------------------------------------------------
@@ -698,46 +586,37 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Regenerate independent API package-lock.json
-
         id: api_lock
-
         if: steps.detect.outputs.has_api == 'true'
-
         working-directory: api
-
         run: |
-
           set -Eeuo pipefail
 
           npm install \
             --package-lock-only \
-            --package-lock=true \
             --lockfile-version=3 \
             --ignore-scripts \
             --no-audit \
-            --no-fund \
-            --no-save
+            --no-fund
 
-          test -s package-lock.json
+          if [[ ! -s package-lock.json ]]; then
+            echo "::error::API package-lock.json was not generated."
+            exit 1
+          fi
 
           echo "Independent API lockfile generated."
 
       # -----------------------------------------------------------------------
-      # 10. VERIFY API LOCKFILE
+      # 10. VERIFY INDEPENDENT API LOCKFILE
       # -----------------------------------------------------------------------
 
       - name: Verify independent API package-lock.json
-
         id: verify_api
-
         if: steps.detect.outputs.has_api == 'true'
-
         run: |
-
           set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
-
           import fs from "node:fs";
 
           const pkg = JSON.parse(
@@ -749,39 +628,30 @@ jobs:
           );
 
           if (lock.lockfileVersion !== 3) {
-            throw new Error(
-              "Expected API lockfile version 3."
-            );
+            throw new Error("Expected API lockfile version 3.");
           }
 
           const root = lock.packages?.[""];
 
           if (!root || typeof root !== "object") {
-            throw new Error(
-              'API lockfile is missing packages[""].'
-            );
+            throw new Error('Missing API lock.packages[""] entry.');
           }
 
           for (const field of ["name", "version"]) {
-
             if (
               lock[field] !== pkg[field] ||
               root[field] !== pkg[field]
             ) {
-              throw new Error(
-                `API lockfile ${field} mismatch.`
-              );
+              throw new Error(`API ${field} mismatch.`);
             }
           }
 
           function stable(value) {
-
             if (Array.isArray(value)) {
               return value.map(stable);
             }
 
             if (value && typeof value === "object") {
-
               return Object.fromEntries(
                 Object.keys(value)
                   .sort()
@@ -799,7 +669,6 @@ jobs:
             "peerDependencies",
             "peerDependenciesMeta"
           ]) {
-
             const expected = pkg[section] ?? {};
             const actual = root[section] ?? {};
 
@@ -807,6 +676,9 @@ jobs:
               JSON.stringify(stable(expected)) !==
               JSON.stringify(stable(actual))
             ) {
+              console.error(`Expected API ${section}:`, expected);
+              console.error(`Actual API ${section}:`, actual);
+
               throw new Error(
                 `API dependency declaration mismatch: ${section}`
               );
@@ -818,56 +690,81 @@ jobs:
           );
 
           console.log("API lockfile verification passed.");
-
           NODE
 
       # -----------------------------------------------------------------------
-      # 11. VERIFY MANIFESTS WERE NOT MODIFIED
+      # 11. VERIFY MANIFEST INTEGRITY
       # -----------------------------------------------------------------------
 
       - name: Verify package manifests remain unchanged
-
         id: verify_manifests
-
+        env:
+          BACKUP_DIR: ${{ steps.backup.outputs.backup_dir }}
         run: |
-
           set -Eeuo pipefail
 
-          if ! git diff --quiet -- package.json api/package.json; then
-            echo "::error::npm modified a package.json file."
-            exit 1
-          fi
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import crypto from "node:crypto";
 
-          echo "All package manifests remain unchanged."
+          const directory = process.env.BACKUP_DIR;
+
+          const manifest = JSON.parse(
+            fs.readFileSync(
+              path.join(directory, "manifest.json"),
+              "utf8"
+            )
+          );
+
+          const files = [
+            "package.json",
+            "api/package.json"
+          ];
+
+          for (const file of files) {
+            const original = manifest[file];
+
+            if (!original?.exists) {
+              if (fs.existsSync(file)) {
+                throw new Error(
+                  `Unexpected manifest created: ${file}`
+                );
+              }
+
+              continue;
+            }
+
+            if (!fs.existsSync(file)) {
+              throw new Error(
+                `Manifest was removed: ${file}`
+              );
+            }
+
+            const actual = crypto
+              .createHash("sha256")
+              .update(fs.readFileSync(file))
+              .digest("hex");
+
+            if (actual !== original.sha256) {
+              throw new Error(
+                `Manifest was modified: ${file}`
+              );
+            }
+          }
+
+          console.log("Manifest integrity verification passed.");
+          NODE
 
       # -----------------------------------------------------------------------
-      # 12. ROLLBACK FUNCTION
-      # -----------------------------------------------------------------------
-
-      - name: Define transactional rollback report
-
-        if: always()
-
-        id: rollback_info
-
-        run: |
-
-          echo "Transactional backup directory available."
-          echo "Original lockfiles can be restored if generation or validation fails."
-
-      # -----------------------------------------------------------------------
-      # 13. STAGE ONLY VERIFIED LOCKFILES
+      # 12. STAGE ONLY VERIFIED LOCKFILES
       # -----------------------------------------------------------------------
 
       - name: Stage verified lockfiles
-
         id: stage
-
         env:
           HAS_API: ${{ steps.detect.outputs.has_api }}
-
         run: |
-
           set -Eeuo pipefail
 
           git add -f -- package-lock.json
@@ -876,50 +773,36 @@ jobs:
             git add -f -- api/package-lock.json
           fi
 
-          echo "Staged file list:"
+          echo "Checking staged paths..."
 
-          git diff --cached --name-only
-
-          while IFS= read -r file; do
-
-            [[ -z "$file" ]] && continue
-
-            if [[ "$file" != "package-lock.json" &&
-                  "$file" != "api/package-lock.json" ]]; then
-
-              echo "::error::Unexpected staged file: $file"
-
-              exit 1
-            fi
-
-          done < <(git diff --cached --name-only)
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              package-lock.json|api/package-lock.json)
+                echo "Allowed: $file"
+                ;;
+              *)
+                echo "::error::Unexpected staged file: $file"
+                exit 1
+                ;;
+            esac
+          done < <(git diff --cached --name-only -z)
 
           if git diff --cached --quiet; then
-
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
-
             echo "No lockfile changes required."
-
           else
-
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
-
-            echo "Lockfile changes detected."
-
+            echo "Verified lockfile changes detected."
           fi
 
       # -----------------------------------------------------------------------
-      # 14. COMMIT
+      # 13. COMMIT
       # -----------------------------------------------------------------------
 
       - name: Commit regenerated lockfiles
-
         id: commit
-
         if: steps.stage.outputs.has_changes == 'true'
-
         run: |
-
           set -Eeuo pipefail
 
           git config user.name "github-actions[bot]"
@@ -935,55 +818,34 @@ jobs:
           git log -1 --oneline
 
       # -----------------------------------------------------------------------
-      # 15. DIRECT PUBLICATION WITH RETRIES
+      # 14. PUBLISH WITH FAST-FORWARD RETRIES
       # -----------------------------------------------------------------------
 
       - name: Publish lockfiles to selected branch
-
         id: publish
-
         if: steps.stage.outputs.has_changes == 'true'
-
         env:
           BRANCH: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
-
         run: |
-
           set -Eeuo pipefail
 
-          if [[ "$REF_TYPE" != "branch" ]]; then
-
-            echo "::error::Direct publication requires a branch."
-
-            exit 1
-          fi
-
-          if [[ -z "$BRANCH" ]]; then
-
-            echo "::error::Target branch is missing."
-
+          if [[ "$REF_TYPE" != "branch" || -z "$BRANCH" ]]; then
+            echo "::error::A valid target branch is required."
             exit 1
           fi
 
           git check-ref-format "refs/heads/$BRANCH"
 
-          echo "Publishing to: $BRANCH"
-
           PUSHED=false
 
           for attempt in 1 2 3; do
-
-            echo ""
-            echo "========================================"
-            echo "PUBLISH ATTEMPT $attempt OF 3"
-            echo "========================================"
+            echo "Publication attempt $attempt of 3"
 
             git fetch origin \
               "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
 
             if ! git rebase "origin/${BRANCH}"; then
-
               echo "::error::Rebase conflict detected."
 
               git rebase --abort || true
@@ -992,208 +854,180 @@ jobs:
             fi
 
             if git push origin "HEAD:refs/heads/${BRANCH}"; then
-
               PUSHED=true
-
               break
             fi
 
-            echo "Push rejected. Retrying after remote refresh."
+            echo "Push rejected. Refreshing remote before retry."
 
             sleep "$attempt"
-
           done
 
           if [[ "$PUSHED" != "true" ]]; then
-
-            echo "::error::Unable to publish after three attempts."
-
+            echo "::error::Publication failed after three attempts."
             echo "::error::Check branch protection and repository permissions."
+            exit 1
+          fi
 
+          git fetch origin \
+            "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+
+          if ! git merge-base --is-ancestor \
+            HEAD "refs/remotes/origin/${BRANCH}"; then
+
+            echo "::error::Published commit could not be verified on remote."
             exit 1
           fi
 
           echo "published=true" >> "$GITHUB_OUTPUT"
 
-          echo "Lockfiles successfully published."
+          echo "Lockfile publication verified."
 
       # -----------------------------------------------------------------------
-      # 16. RESTORE ORIGINAL LOCKFILES ON FAILED REGENERATION OR VALIDATION
+      # 15. ROLLBACK FAILED GENERATION OR VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Roll back lockfiles after failed generation or validation
-
+      - name: Restore original lockfiles after failure
         if: >-
           failure() &&
           steps.backup.outcome == 'success' &&
           steps.publish.outcome != 'success'
-
         env:
           BACKUP_DIR: ${{ steps.backup.outputs.backup_dir }}
-
         run: |
-
           set -Eeuo pipefail
 
-          node --input-type=module <<'NODE'
+          if git rebase --abort 2>/dev/null; then
+            echo "Aborted incomplete rebase."
+          fi
 
+          node --input-type=module <<'NODE'
           import fs from "node:fs";
           import path from "node:path";
 
-          const backupDirectory = process.env.BACKUP_DIR;
-
-          const manifestPath = path.join(
-            backupDirectory,
-            "manifest.json"
-          );
-
-          if (!fs.existsSync(manifestPath)) {
-            throw new Error("Transactional backup manifest is missing.");
-          }
+          const directory = process.env.BACKUP_DIR;
 
           const manifest = JSON.parse(
-            fs.readFileSync(manifestPath, "utf8")
+            fs.readFileSync(
+              path.join(directory, "manifest.json"),
+              "utf8"
+            )
           );
 
-          for (const [relativePath, entry] of Object.entries(manifest)) {
+          for (const file of [
+            "package-lock.json",
+            "api/package-lock.json"
+          ]) {
+            const entry = manifest[file];
 
-            if (
-              relativePath !== "package-lock.json" &&
-              relativePath !== "api/package-lock.json"
-            ) {
-              continue;
-            }
+            if (!entry?.exists) {
+              fs.rmSync(file, { force: true });
 
-            if (!entry.exists) {
-
-              fs.rmSync(relativePath, {
-                force: true
-              });
-
-              console.log(
-                `Removed newly generated file: ${relativePath}`
-              );
+              console.log(`Removed generated file: ${file}`);
 
               continue;
             }
 
-            const source = path.join(
-              backupDirectory,
+            const backup = path.join(
+              directory,
               entry.backup
             );
 
-            if (!fs.existsSync(source)) {
+            if (!fs.existsSync(backup)) {
               throw new Error(
-                `Backup missing for ${relativePath}`
+                `Missing backup for ${file}`
               );
             }
 
-            fs.mkdirSync(
-              path.dirname(relativePath),
-              { recursive: true }
-            );
+            fs.mkdirSync(path.dirname(file), {
+              recursive: true
+            });
 
-            fs.copyFileSync(source, relativePath);
+            fs.copyFileSync(backup, file);
 
-            console.log(
-              `Restored original: ${relativePath}`
-            );
+            console.log(`Restored original: ${file}`);
           }
 
-          console.log("Transactional rollback completed.");
-
+          console.log("Local lockfile rollback completed.");
           NODE
 
       # -----------------------------------------------------------------------
-      # 17. UPLOAD BACKUP AND REPAIR REPORT
+      # 16. UPLOAD BACKUP ARTIFACT
       # -----------------------------------------------------------------------
 
       - name: Upload lockfile backup
-
         if: always()
-
         uses: actions/upload-artifact@v4
-
         with:
           name: medorbits-lockfile-backup-${{ github.run_id }}
-
           path: ${{ steps.backup.outputs.backup_dir }}
-
           if-no-files-found: ignore
-
           retention-days: 7
 
       # -----------------------------------------------------------------------
-      # 18. FINAL SUMMARY
+      # 17. FINAL SUMMARY
       # -----------------------------------------------------------------------
 
-      - name: Generate final workflow summary
-
+      - name: Generate workflow summary
         if: always()
-
         env:
           BRANCH: ${{ github.ref_name }}
 
           API_ENABLED: ${{ steps.detect.outputs.has_api }}
           API_SKIPPED: ${{ steps.detect.outputs.api_skipped }}
 
-          HAS_CHANGES: ${{ steps.stage.outputs.has_changes }}
+          MANIFEST: ${{ steps.manifest.outcome }}
+          ROOT_GENERATION: ${{ steps.root_lock.outcome }}
+          ROOT_VALIDATION: ${{ steps.verify_root.outcome }}
+
+          API_GENERATION: ${{ steps.api_lock.outcome }}
+          API_VALIDATION: ${{ steps.verify_api.outcome }}
+
+          MANIFEST_INTEGRITY: ${{ steps.verify_manifests.outcome }}
+          STAGING: ${{ steps.stage.outcome }}
+          CHANGES: ${{ steps.stage.outputs.has_changes }}
+          PUBLICATION: ${{ steps.publish.outcome }}
           PUBLISHED: ${{ steps.publish.outputs.published }}
 
-          MANIFEST_OUTCOME: ${{ steps.manifest.outcome }}
-          ROOT_OUTCOME: ${{ steps.root_lock.outcome }}
-          ROOT_VERIFY_OUTCOME: ${{ steps.verify_root.outcome }}
-
-          API_OUTCOME: ${{ steps.api_lock.outcome }}
-          API_VERIFY_OUTCOME: ${{ steps.verify_api.outcome }}
-
-          STAGE_OUTCOME: ${{ steps.stage.outcome }}
-          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
-
           JOB_STATUS: ${{ job.status }}
-
         run: |
-
           set -Eeuo pipefail
 
           {
-
             echo "## MedOrbits Lockfile Regeneration"
             echo ""
 
             echo "| Property | Result |"
             echo "|---|---|"
 
-            echo "| Version | 10.0.0 |"
-            echo "| Branch | \`${BRANCH}\` |"
-            echo "| Node.js | \`${NODE_VERSION}\` |"
-            echo "| npm | \`${NPM_VERSION}\` |"
+            echo "| Workflow version | 11.0.0 |"
+            echo "| Branch | \`$BRANCH\` |"
+            echo "| Node.js | \`$NODE_VERSION\` |"
+            echo "| npm | \`$NPM_VERSION\` |"
 
-            echo "| Manifest validation | \`${MANIFEST_OUTCOME:-unknown}\` |"
+            echo "| Manifest validation | \`${MANIFEST:-unknown}\` |"
+            echo "| Root generation | \`${ROOT_GENERATION:-unknown}\` |"
+            echo "| Root verification | \`${ROOT_VALIDATION:-unknown}\` |"
 
-            echo "| Root generation | \`${ROOT_OUTCOME:-unknown}\` |"
-            echo "| Root validation | \`${ROOT_VERIFY_OUTCOME:-unknown}\` |"
-
-            echo "| Independent API | \`${API_ENABLED:-unknown}\` |"
+            echo "| Independent API | \`${API_ENABLED:-false}\` |"
             echo "| API skipped | \`${API_SKIPPED:-unknown}\` |"
+            echo "| API generation | \`${API_GENERATION:-not applicable}\` |"
+            echo "| API verification | \`${API_VALIDATION:-not applicable}\` |"
 
-            echo "| API generation | \`${API_OUTCOME:-not applicable}\` |"
-            echo "| API validation | \`${API_VERIFY_OUTCOME:-not applicable}\` |"
-
-            echo "| Staging | \`${STAGE_OUTCOME:-unknown}\` |"
-            echo "| Changes detected | \`${HAS_CHANGES:-unknown}\` |"
-            echo "| Publication | \`${PUBLISH_OUTCOME:-unknown}\` |"
+            echo "| Manifest integrity | \`${MANIFEST_INTEGRITY:-unknown}\` |"
+            echo "| Staging | \`${STAGING:-unknown}\` |"
+            echo "| Changes detected | \`${CHANGES:-unknown}\` |"
+            echo "| Publication | \`${PUBLICATION:-unknown}\` |"
             echo "| Published | \`${PUBLISHED:-false}\` |"
-
-            echo "| Workflow status | \`${JOB_STATUS}\` |"
+            echo "| Job status | \`${JOB_STATUS}\` |"
 
             echo ""
             echo "### Publication policy"
             echo ""
-            echo "- Only verified npm lockfiles are staged."
+            echo "- Only verified lockfiles are staged."
+            echo "- Package manifests are hash-verified."
             echo "- Original lockfiles are backed up."
-            echo "- Failed generation or validation triggers rollback."
-            echo "- Direct branch publication is used."
+            echo "- Failed local generation or validation triggers rollback."
             echo "- No force push."
             echo "- No pull request."
             echo "- No automatic deployment."
@@ -1201,78 +1035,57 @@ jobs:
 
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "Final summary generated."
-
       # -----------------------------------------------------------------------
-      # 19. FINAL STATUS GATE
+      # 18. FINAL STATUS GATE
       # -----------------------------------------------------------------------
 
       - name: Evaluate final workflow status
-
         if: always()
-
         env:
-          JOB_STATUS: ${{ job.status }}
+          MANIFEST: ${{ steps.manifest.outcome }}
+          ROOT_GENERATION: ${{ steps.root_lock.outcome }}
+          ROOT_VALIDATION: ${{ steps.verify_root.outcome }}
 
-          MANIFEST_OUTCOME: ${{ steps.manifest.outcome }}
-          ROOT_OUTCOME: ${{ steps.root_lock.outcome }}
-          ROOT_VERIFY_OUTCOME: ${{ steps.verify_root.outcome }}
-
-          API_OUTCOME: ${{ steps.api_lock.outcome }}
-          API_VERIFY_OUTCOME: ${{ steps.verify_api.outcome }}
-
-          MANIFEST_EXISTS: ${{ steps.detect.outputs.api_manifest_exists }}
           API_ENABLED: ${{ steps.detect.outputs.has_api }}
+          API_GENERATION: ${{ steps.api_lock.outcome }}
+          API_VALIDATION: ${{ steps.verify_api.outcome }}
 
-          STAGE_OUTCOME: ${{ steps.stage.outcome }}
-          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
-
+          MANIFEST_INTEGRITY: ${{ steps.verify_manifests.outcome }}
+          STAGING: ${{ steps.stage.outcome }}
+          PUBLICATION: ${{ steps.publish.outcome }}
         run: |
-
           set -Eeuo pipefail
 
           for step in \
-            MANIFEST_OUTCOME \
-            ROOT_OUTCOME \
-            ROOT_VERIFY_OUTCOME \
-            STAGE_OUTCOME
+            MANIFEST \
+            ROOT_GENERATION \
+            ROOT_VALIDATION \
+            MANIFEST_INTEGRITY \
+            STAGING
           do
-
             value="${!step}"
 
             if [[ "$value" != "success" ]]; then
-
               echo "::error::$step did not complete successfully."
-
               exit 1
             fi
-
           done
 
           if [[ "$API_ENABLED" == "true" ]]; then
-
-            if [[ "$API_OUTCOME" != "success" ]]; then
-
+            if [[ "$API_GENERATION" != "success" ]]; then
               echo "::error::API lockfile generation failed."
-
               exit 1
             fi
 
-            if [[ "$API_VERIFY_OUTCOME" != "success" ]]; then
-
-              echo "::error::API lockfile verification failed."
-
+            if [[ "$API_VALIDATION" != "success" ]]; then
+              echo "::error::API lockfile validation failed."
               exit 1
             fi
-
           fi
 
-          if [[ "$PUBLISH_OUTCOME" == "failure" ]]; then
-
-            echo "::error::Publication failed."
-
+          if [[ "$PUBLICATION" == "failure" ]]; then
+            echo "::error::Lockfile publication failed."
             exit 1
           fi
 
           echo "All required lockfile operations completed."
-
