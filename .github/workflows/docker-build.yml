@@ -1,7 +1,8 @@
+
 # ============================================================
 # MEDORBITS -- DOCKER BUILD VALIDATION
 # File: .github/workflows/docker-build.yml
-# Version: 3.1.0
+# Version: 3.2.0
 #
 # Purpose:
 #   Validate Docker configuration, lint Dockerfiles, verify
@@ -19,9 +20,9 @@
 #   - linux/amd64
 #   - linux/arm64
 #
-# Requirements:
-#   - Dockerfile at repository root
-#   - .dockerignore recommended
+# Scanner:
+#   Trivy Action v0.36.0
+#
 # ============================================================
 
 name: "MedOrbits -- Docker Build"
@@ -86,6 +87,7 @@ jobs:
   # ----------------------------------------------------------
   # JOB 1: Validate Docker configuration
   # ----------------------------------------------------------
+
   validate:
     name: "Validate Docker Configuration"
     runs-on: ubuntu-latest
@@ -106,7 +108,7 @@ jobs:
       - name: Validate Dockerfile
         id: check
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ ! -f "$DOCKERFILE" ]]; then
             echo "::error::Root Dockerfile is missing."
@@ -125,13 +127,15 @@ jobs:
 
           echo "dockerfile_exists=true" >> "$GITHUB_OUTPUT"
 
-          echo "### Dockerfile validation" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Dockerfile exists and is not empty." >> "$GITHUB_STEP_SUMMARY"
-          echo "- At least one FROM instruction was detected." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Dockerfile validation"
+            echo "- Dockerfile exists and is not empty."
+            echo "- At least one FROM instruction was detected."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validate Docker base-image declarations
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           FROM_COUNT="$(grep -Eic '^[[:space:]]*FROM[[:space:]]+' "$DOCKERFILE" || true)"
 
@@ -154,7 +158,7 @@ jobs:
 
       - name: Validate Docker ignore configuration
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ ! -f .dockerignore ]]; then
             echo "::warning::.dockerignore is missing."
@@ -184,12 +188,14 @@ jobs:
           check_pattern '(^|/)node_modules(/|$)' "node_modules"
           check_pattern '(^|/)\.git(/|$)' ".git directory"
 
-          echo "### Docker ignore configuration" >> "$GITHUB_STEP_SUMMARY"
-          echo "- .dockerignore exists and is non-empty." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Docker ignore configuration"
+            echo "- .dockerignore exists and is non-empty."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validate Docker build inputs
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ -f package.json ]]; then
             node --input-type=module <<'NODE'
@@ -218,6 +224,7 @@ jobs:
   # ----------------------------------------------------------
   # JOB 2: Dockerfile static analysis
   # ----------------------------------------------------------
+
   lint:
     name: "Dockerfile Static Analysis"
     needs: validate
@@ -242,14 +249,17 @@ jobs:
 
       - name: Report lint result
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          echo "### Dockerfile lint" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Hadolint completed without errors." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Dockerfile lint"
+            echo "- Hadolint completed without errors."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ----------------------------------------------------------
   # JOB 3: Multi-platform Docker build
   # ----------------------------------------------------------
+
   build:
     name: "Multi-Platform Docker Build"
     needs:
@@ -276,7 +286,7 @@ jobs:
 
       - name: Inspect Buildx environment
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           docker buildx version
           docker buildx inspect --bootstrap
@@ -296,16 +306,19 @@ jobs:
 
       - name: Record build result
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          echo "### Multi-platform Docker build" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Build completed without publishing an image." >> "$GITHUB_STEP_SUMMARY"
-          echo "- linux/amd64" >> "$GITHUB_STEP_SUMMARY"
-          echo "- linux/arm64" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Multi-platform Docker build"
+            echo "- Build completed without publishing an image."
+            echo "- linux/amd64"
+            echo "- linux/arm64"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ----------------------------------------------------------
   # JOB 4: Container vulnerability scan
   # ----------------------------------------------------------
+
   security:
     name: "Container Vulnerability Scan"
     needs:
@@ -339,7 +352,7 @@ jobs:
 
       - name: Verify image archive
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ ! -s /tmp/medorbits-image.tar ]]; then
             echo "::error::Docker image archive was not generated."
@@ -350,29 +363,41 @@ jobs:
           ls -lh /tmp/medorbits-image.tar
 
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@0.28.0
+        id: trivy
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           input: /tmp/medorbits-image.tar
-          scan-type: image
-          scan-ref: /tmp/medorbits-image.tar
-          format: table
           severity: CRITICAL,HIGH
+          format: table
           exit-code: "1"
           ignore-unfixed: true
           vuln-type: os,library
 
-      - name: Record security result
-        if: success()
+      - name: Record security scan result
+        if: always()
+        env:
+          TRIVY_RESULT: ${{ steps.trivy.outcome }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          echo "### Container security scan" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Trivy completed without detecting blocking CRITICAL or HIGH vulnerabilities." >> "$GITHUB_STEP_SUMMARY"
-          echo "- Unfixed vulnerabilities were excluded from the blocking threshold." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Container security scan"
+            echo "- Scanner: Trivy Action v0.36.0"
+            echo "- Scan target: generated Docker image archive"
+            echo "- Severity threshold: CRITICAL,HIGH"
+            echo "- Unfixed vulnerabilities: ignored"
+            echo "- Scanner result: ${TRIVY_RESULT:-not completed}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$TRIVY_RESULT" != "success" ]]; then
+            echo "::error::Trivy scan failed or detected blocking vulnerabilities."
+            exit 1
+          fi
 
   # ----------------------------------------------------------
   # JOB 5: Final validation gate
   # ----------------------------------------------------------
+
   docker-validation:
     name: "Docker Validation Summary"
 
@@ -397,7 +422,7 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           SECURITY_RESULT: ${{ needs.security.result }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           echo "Docker Validation Results"
           echo "========================="
@@ -435,3 +460,7 @@ jobs:
           fi
 
           echo "All Docker validation stages passed."
+
+# ============================================================
+# END OF MEDORBITS DOCKER BUILD VALIDATION
+# ============================================================

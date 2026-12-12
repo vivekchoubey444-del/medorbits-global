@@ -27,6 +27,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
     "test:e2e:chromium": "playwright test --project=chromium",
+    "repair:lockfile": "node scripts/repair-lockfile.mjs",
 
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
