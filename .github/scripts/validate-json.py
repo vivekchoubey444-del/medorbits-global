@@ -5,22 +5,38 @@ File: .github/scripts/validate-json.py
 
 Purpose:
     Validate repository JSON and JSONC configuration files.
-    Detect duplicate keys, invalid UTF-8, malformed schemas
+    Detect duplicate keys, invalid UTF-8, malformed schemas,
     and incorrectly named schema files.
+
+Requirements:
+    Python 3.10+
+    jsonschema
 
 Usage:
     python .github/scripts/validate-json.py
+    python .github/scripts/validate-json.py —root .
+    python .github/scripts/validate-json.py —strict
 “””
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
+
 from pathlib import Path
 from typing import Any
 
-from jsonschema.validators import validator_for
+try:
+    from jsonschema.validators import validator_for
+except ImportError:
+    print(
+        “ERROR: jsonschema is required. Install it using: “
+        “python -m pip install jsonschema”,
+        file=sys.stderr,
+    )
+    raise SystemExit(2)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,7 +62,7 @@ EXCLUDED_DIRS = {
     “.repair-backups”,
 }
 
-# Only these files are permitted to contain JSONC syntax.
+# Only these .json files are permitted to contain JSONC syntax.
 JSONC_FILES = {
     “.vscode/extensions.json”,
     “.vscode/settings.json”,
@@ -55,16 +71,24 @@ JSONC_FILES = {
     “.vscode/tasks.json”,
 }
 
+MAX_FILE_SIZE = 10 * 1024 * 1024
+
 errors: list[str] = []
 warnings: list[str] = []
 json_data: dict[Path, Any] = {}
 
 jsonc_count = 0
 schema_count = 0
+json_count = 0
 
 
 def relative_path(path: Path) -> str:
-    return path.relative_to(ROOT).as_posix()
+    “””Return a repository-relative POSIX path.”””
+
+    try:
+        return path.resolve(strict=False).relative_to(ROOT).as_posix()
+    except (ValueError, OSError, RuntimeError):
+        return str(path)
 
 
 def github_annotation(
@@ -72,7 +96,18 @@ def github_annotation(
     path: Path,
     message: str,
 ) -> None:
+    “””Print a GitHub Actions workflow annotation.”””
+
     relative = relative_path(path)
+
+    safe_file = (
+        relative
+        .replace(“%”, “%25”)
+        .replace(“\r”, “%0D”)
+        .replace(“\n”, “%0A”)
+        .replace(“:”, “%3A”)
+        .replace(“,”, “%2C”)
+    )
 
     safe_message = (
         str(message)
@@ -81,15 +116,15 @@ def github_annotation(
         .replace(“\n”, “%0A”)
     )
 
-    print(
-        f”::{level} file={relative}::{safe_message}”
-    )
+    print(f”::{level} file={safe_file}::{safe_message}”)
 
 
 def record_error(
     path: Path,
     message: Exception | str,
 ) -> None:
+    “””Record and annotate an error.”””
+
     result = f”{relative_path(path)}: {message}”
     errors.append(result)
 
@@ -100,6 +135,8 @@ def record_warning(
     path: Path,
     message: str,
 ) -> None:
+    “””Record and annotate a warning.”””
+
     result = f”{relative_path(path)}: {message}”
     warnings.append(result)
 
@@ -107,6 +144,8 @@ def record_warning(
 
 
 def discover_files(suffix: str) -> list[Path]:
+    “””Discover files without following symbolic links.”””
+
     found: list[Path] = []
 
     for current, directories, filenames in os.walk(
@@ -126,13 +165,18 @@ def discover_files(suffix: str) -> list[Path]:
         for filename in filenames:
             candidate = current_path / filename
 
-            if not filename.endswith(suffix):
+            if not filename.lower().endswith(suffix.lower()):
                 continue
 
             if candidate.is_symlink():
                 continue
 
-            if not candidate.is_file():
+            try:
+                if not candidate.is_file():
+                    continue
+
+                candidate.resolve(strict=True).relative_to(ROOT)
+            except (OSError, ValueError, RuntimeError):
                 continue
 
             found.append(candidate)
@@ -143,6 +187,8 @@ def discover_files(suffix: str) -> list[Path]:
 def reject_duplicate_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
+    “””Reject duplicate object keys during JSON parsing.”””
+
     result: dict[str, Any] = {}
 
     for key, value in pairs:
@@ -157,20 +203,31 @@ def reject_duplicate_keys(
 
 
 def reject_non_json_constant(value: str) -> None:
+    “””Reject NaN and Infinity extensions.”””
+
     raise ValueError(
         f”non-standard JSON constant is not permitted: {value}”
     )
 
 
-def strict_json_loads(text: str) -> Any:
+def strict_json_loads(source: str) -> Any:
+    “””Parse strict JSON with duplicate-key detection.”””
+
     return json.loads(
-        text,
+        source,
         object_pairs_hook=reject_duplicate_keys,
         parse_constant=reject_non_json_constant,
     )
 
 
 def read_utf8(path: Path) -> str:
+    “””Read UTF-8 text and reject BOMs and oversized files.”””
+
+    if path.stat().st_size > MAX_FILE_SIZE:
+        raise ValueError(
+            f”file exceeds the {MAX_FILE_SIZE}-byte size limit”
+        )
+
     raw = path.read_bytes()
     content = raw.decode(“utf-8”)
 
@@ -329,8 +386,26 @@ def strip_jsonc(source: str) -> str:
     return “”.join(cleaned)
 
 
+def handle_json_error(
+    path: Path,
+    exc: Exception,
+) -> None:
+    “””Record JSON errors with line and column where available.”””
+
+    if isinstance(exc, json.JSONDecodeError):
+        message = (
+            f”{exc.msg} (line {exc.lineno}, column {exc.colno})”
+        )
+    else:
+        message = str(exc)
+
+    record_error(path, message)
+
+
 def validate_json_files() -> list[Path]:
-    global jsonc_count
+    “””Validate JSON files and explicitly approved JSONC-in-JSON files.”””
+
+    global jsonc_count, json_count
 
     json_files = discover_files(“.json”)
 
@@ -351,6 +426,7 @@ def validate_json_files() -> list[Path]:
                 jsonc_count += 1
                 print(f”PASS JSONC: {relative}”)
             else:
+                json_count += 1
                 print(f”PASS JSON: {relative}”)
 
         except (
@@ -359,12 +435,14 @@ def validate_json_files() -> list[Path]:
             json.JSONDecodeError,
             ValueError,
         ) as exc:
-            record_error(path, exc)
+            handle_json_error(path, exc)
 
     return json_files
 
 
 def validate_jsonc_files() -> None:
+    “””Validate files with the explicit .jsonc extension.”””
+
     global jsonc_count
 
     jsonc_files = discover_files(“.jsonc”)
@@ -383,10 +461,12 @@ def validate_jsonc_files() -> None:
             json.JSONDecodeError,
             ValueError,
         ) as exc:
-            record_error(path, exc)
+            handle_json_error(path, exc)
 
 
 def validate_schemas(json_files: list[Path]) -> None:
+    “””Validate JSON Schema documents against their declared draft.”””
+
     global schema_count
 
     schema_files = [
@@ -429,6 +509,8 @@ def validate_schemas(json_files: list[Path]) -> None:
 def validate_schema_filenames(
     json_files: list[Path],
 ) -> None:
+    “””Detect common schema filename spelling mistakes.”””
+
     for path in json_files:
         if path.name.endswith(“.shema.json”):
             record_warning(
@@ -438,18 +520,71 @@ def validate_schema_filenames(
             )
 
 
+def parse_arguments() -> argparse.Namespace:
+    “””Parse command-line options.”””
+
+    parser = argparse.ArgumentParser(
+        description=“Validate MedOrbits JSON, JSONC and JSON Schema files.”
+    )
+
+    parser.add_argument(
+        “—root”,
+        type=Path,
+        default=ROOT,
+        help=“Repository root directory.”,
+    )
+
+    parser.add_argument(
+        “—strict”,
+        action=“store_true”,
+        help=“Treat warnings as validation errors.”,
+    )
+
+    return parser.parse_args()
+
+
 def main() -> int:
+    “””Run the complete JSON validation process.”””
+
+    global ROOT
+
+    args = parse_arguments()
+    ROOT = args.root.expanduser().resolve()
+
+    if not ROOT.is_dir():
+        print(
+            f”ERROR: Repository root does not exist: {ROOT}”,
+            file=sys.stderr,
+        )
+        return 2
+
     print(“=“ * 64)
     print(“MEDORBITS JSON VALIDATION”)
     print(“=“ * 64)
 
-    json_files = validate_json_files()
+    try:
+        json_files = validate_json_files()
 
-    validate_jsonc_files()
+        validate_jsonc_files()
 
-    validate_schemas(json_files)
+        validate_schemas(json_files)
 
-    validate_schema_filenames(json_files)
+        validate_schema_filenames(json_files)
+
+    except KeyboardInterrupt:
+        print(“\nJSON validation interrupted.”, file=sys.stderr)
+        return 2
+
+    except Exception as exc:
+        print(
+            f”ERROR: Unexpected validator failure: {exc}”,
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.strict and warnings:
+        for warning in warnings:
+            errors.append(f”STRICT MODE: {warning}”)
 
     print()
     print(“=“ * 64)
@@ -457,14 +592,15 @@ def main() -> int:
     print(“=“ * 64)
 
     print(f”JSON files discovered: {len(json_files)}”)
-    print(f”JSON files parsed: {len(json_data)}”)
+    print(f”JSON files parsed: {json_count}”)
     print(f”JSONC files parsed: {jsonc_count}”)
 
-    print(
-        “JSON schemas discovered: “
-        f”{sum(path.name.endswith(‘.schema.json’) for path in json_files)}”
+    discovered_schemas = sum(
+        path.name.endswith(“.schema.json”)
+        for path in json_files
     )
 
+    print(f”JSON schemas discovered: {discovered_schemas}”)
     print(f”JSON schemas validated: {schema_count}”)
     print(f”Warnings: {len(warnings)}”)
     print(f”Errors: {len(errors)}”)
@@ -485,9 +621,7 @@ def main() -> int:
         return 1
 
     print()
-    print(
-        “All JSON, JSONC and JSON Schema checks passed.”
-    )
+    print(“All JSON, JSONC and JSON Schema checks passed.”)
 
     return 0
 

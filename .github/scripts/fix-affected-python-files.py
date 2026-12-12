@@ -1,22 +1,9 @@
 #!/usr/bin/env python3
 “””
-MedOrbits — Affected Python Files Repair Utility
+MedOrbits — Affected Python Files Repair
 File: .github/scripts/fix-affected-python-files.py
 
-Purpose:
-    Repair typographic quotation marks in the Python files identified
-    by the MedOrbits Python syntax validation workflow.
-
-Features:
-    - Targets the affected repository directories.
-    - Finds tracked Python files automatically.
-    - Converts typographic quotation marks to ASCII quotes.
-    - Validates syntax before writing.
-    - Creates .bak backups.
-    - Uses atomic file replacement.
-    - Preserves file permissions and line endings.
-    - Supports dry-run and write modes.
-    - Does not execute repaired application code.
+Repairs typographic quotation marks in affected Python source files.
 
 Usage:
     python .github/scripts/fix-affected-python-files.py
@@ -28,7 +15,6 @@ from __future__ import annotations
 import argparse
 import ast
 import os
-import shutil
 import stat
 import subprocess
 import sys
@@ -39,7 +25,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Unicode escapes intentionally keep this script ASCII-safe.
 REPLACEMENTS = str.maketrans({
     “\u201c”: ‘”’,
     “\u201d”: ‘”’,
@@ -47,9 +32,9 @@ REPLACEMENTS = str.maketrans({
     “\u2019”: “’”,
 })
 
-# Directories identified by the failed CI validation.
 TARGET_DIRECTORIES = (
     “.github/scripts”,
+    “deployment”,
     “local-agent”,
     “python/integrations”,
     “python/scr/medorbits_tools”,
@@ -60,15 +45,12 @@ TARGET_DIRECTORIES = (
     “tools”,
 )
 
-# Individual affected files.
-TARGET_FILES = (
-    “deployment/health-check.py”,
+TARGET_FILES = {
     “install_pwa.py”,
-    “python/main.py”,
     “repair-python-quotes.py”,
-)
+}
 
-EXCLUDED_DIRECTORIES = {
+EXCLUDED = {
     “.git”,
     “.venv”,
     “venv”,
@@ -83,32 +65,8 @@ EXCLUDED_DIRECTORIES = {
 }
 
 
-def is_target(path: Path) -> bool:
-    “””Check whether a repository-relative path is in scope.”””
-
-    relative = path.as_posix()
-
-    if relative in TARGET_FILES:
-        return True
-
-    return any(
-        relative == directory
-        or relative.startswith(directory + “/“)
-        for directory in TARGET_DIRECTORIES
-    )
-
-
-def is_excluded(path: Path) -> bool:
-    “””Reject files inside excluded directories.”””
-
-    return any(
-        part in EXCLUDED_DIRECTORIES
-        for part in path.parts
-    )
-
-
 def discover_files() -> list[Path]:
-    “””Find tracked affected Python files.”””
+    “””Discover tracked and untracked Python files in the repair scope.”””
 
     result = subprocess.run(
         [
@@ -117,14 +75,18 @@ def discover_files() -> list[Path]:
             str(ROOT),
             “ls-files”,
             “-z”,
+            “-c”,
+            “-o”,
+            “—exclude-standard”,
             “—“,
             “*.py”,
+            “*.pyi”,
         ],
         check=True,
         capture_output=True,
     )
 
-    files = []
+    files = set()
 
     for item in result.stdout.split(b”\0”):
         if not item:
@@ -134,10 +96,17 @@ def discover_files() -> list[Path]:
             item.decode(“utf-8”, errors=“surrogateescape”)
         )
 
-        if not is_target(relative):
+        if any(part in EXCLUDED for part in relative.parts):
             continue
 
-        if is_excluded(relative):
+        relative_text = relative.as_posix()
+
+        in_directory = any(
+            relative_text.startswith(directory + “/“)
+            for directory in TARGET_DIRECTORIES
+        )
+
+        if relative_text not in TARGET_FILES and not in_directory:
             continue
 
         path = ROOT / relative
@@ -145,51 +114,35 @@ def discover_files() -> list[Path]:
         if path.is_symlink() or not path.is_file():
             continue
 
-        files.append(path)
+        files.add(path)
 
     return sorted(files)
 
 
-def read_source(path: Path) -> tuple[str, bool]:
-    “””Read UTF-8 source while preserving a UTF-8 BOM if present.”””
-
-    raw = path.read_bytes()
-
-    has_bom = raw.startswith(b”\xef\xbb\xbf”)
-
-    try:
-        source = raw.decode(“utf-8-sig”)
-    except UnicodeDecodeError as error:
-        raise ValueError(
-            f”Invalid UTF-8 encoding: {error}”
-        ) from error
-
-    return source, has_bom
-
-
-def normalize_source(source: str) -> str:
+def replace_quotes(source: str) -> str:
     “””Normalize typographic quotation characters.”””
 
     return source.translate(REPLACEMENTS)
 
 
-def validate_source(source: str, filename: str) -> None:
-    “””Check Python syntax without executing the source.”””
+def validate_syntax(source: str, filename: str) -> str | None:
+    “””Return a syntax error message, or None when valid.”””
 
     try:
         ast.parse(source, filename=filename)
+        return None
     except SyntaxError as error:
-        raise ValueError(
-            f”Python syntax validation failed: {error}”
-        ) from error
+        return (
+            f”line {error.lineno}: {error.msg}”
+        )
 
 
-def atomic_write(
+def write_atomically(
     path: Path,
     content: bytes,
     original_stat: os.stat_result,
 ) -> None:
-    “””Safely replace a file using an atomic rename.”””
+    “””Replace a file atomically after checking its identity.”””
 
     temporary_path = None
 
@@ -218,7 +171,7 @@ def atomic_write(
             or current_stat.st_mtime_ns != original_stat.st_mtime_ns
         ):
             raise RuntimeError(
-                “File changed during repair; replacement cancelled.”
+                “Source file changed during repair.”
             )
 
         os.chmod(
@@ -234,25 +187,28 @@ def atomic_write(
             temporary_path.unlink(missing_ok=True)
 
 
-def repair_file(path: Path, write: bool) -> str:
-    “””Repair and validate one affected file.”””
-
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(“File is missing or is a symbolic link.”)
+def repair_file(path: Path, write: bool) -> tuple[str, str | None]:
+    “””Repair one file and report its resulting syntax status.”””
 
     original_stat = path.lstat()
-    original, has_bom = read_source(path)
 
-    updated = normalize_source(original)
+    if not stat.S_ISREG(original_stat.st_mode):
+        raise RuntimeError(“Not a regular file.”)
 
-    if updated == original:
-        return “UNCHANGED”
+    raw = path.read_bytes()
+    has_bom = raw.startswith(b”\xef\xbb\xbf”)
 
-    # Refuse to save changes that still have invalid Python syntax.
-    validate_source(updated, str(path))
+    source = raw.decode(“utf-8-sig”)
+    updated = replace_quotes(source)
+
+    if updated == source:
+        syntax_error = validate_syntax(source, str(path))
+        return “UNCHANGED”, syntax_error
+
+    syntax_error = validate_syntax(updated, str(path))
 
     if not write:
-        return “WOULD FIX”
+        return “WOULD FIX”, syntax_error
 
     backup = path.with_name(path.name + “.bak”)
 
@@ -261,106 +217,105 @@ def repair_file(path: Path, write: bool) -> str:
             f”Backup already exists: {backup}”
         )
 
-    # Preserve original bytes in the backup.
-    shutil.copy2(path, backup)
+    # Preserve the original file before changing it.
+    backup.write_bytes(raw)
 
-    encoded = updated.encode(“utf-8”)
+    content = updated.encode(“utf-8”)
 
     if has_bom:
-        encoded = b”\xef\xbb\xbf” + encoded
+        content = b”\xef\xbb\xbf” + content
 
-    try:
-        atomic_write(path, encoded, original_stat)
-    except Exception:
-        # Do not delete the backup if the replacement fails.
-        raise
+    write_atomically(path, content, original_stat)
 
-    return “FIXED”
+    return “FIXED”, syntax_error
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description=(
-            “Repair typographic quotes in affected MedOrbits Python files.”
-        )
+        description=“Repair affected MedOrbits Python files.”
     )
 
     parser.add_argument(
         “—write”,
         action=“store_true”,
-        help=“Apply changes. Without this option, only report them.”,
+        help=“Apply changes. Default is dry-run.”,
     )
 
     args = parser.parse_args()
-
-    if not ROOT.is_dir():
-        print(f”ERROR: Repository root not found: {ROOT}”)
-        return 2
 
     try:
         files = discover_files()
     except subprocess.CalledProcessError as error:
         print(
-            f”ERROR: Unable to discover tracked files: {error}”,
+            f”ERROR: Git file discovery failed: {error}”,
             file=sys.stderr,
         )
         return 2
 
-    print(“=“ * 72)
-    print(“MEDORBITS PYTHON SOURCE REPAIR”)
-    print(“=“ * 72)
+    repaired = 0
+    unchanged = 0
+    failed = 0
+    syntax_errors = []
+
+    print(“=“ * 68)
+    print(“MEDORBITS PYTHON QUOTE REPAIR”)
+    print(“=“ * 68)
     print(f”Repository: {ROOT}”)
     print(f”Mode: {‘WRITE’ if args.write else ‘DRY RUN’}”)
     print(f”Files discovered: {len(files)}”)
     print()
 
-    fixed = 0
-    unchanged = 0
-    failed = 0
-
     for path in files:
         relative = path.relative_to(ROOT)
 
         try:
-            result = repair_file(path, args.write)
+            status, syntax_error = repair_file(
+                path,
+                args.write,
+            )
 
-            if result == “UNCHANGED”:
-                unchanged += 1
+            print(f”{status}: {relative}”)
+
+            if status in {“FIXED”, “WOULD FIX”}:
+                repaired += 1
             else:
-                fixed += 1
+                unchanged += 1
 
-            print(f”{result}: {relative}”)
+            if syntax_error:
+                syntax_errors.append(
+                    (relative, syntax_error)
+                )
 
         except Exception as error:
             failed += 1
-            safe_error = str(error).replace(“\n”, “ “)
-
             print(
-                f”ERROR: {relative}: {safe_error}”,
+                f”ERROR: {relative}: {error}”,
                 file=sys.stderr,
             )
 
     print()
-    print(“=“ * 72)
+    print(“=“ * 68)
     print(“REPAIR SUMMARY”)
-    print(“=“ * 72)
-    print(f”Files discovered : {len(files)}”)
-    print(f”Files fixed      : {fixed}”)
-    print(f”Files unchanged  : {unchanged}”)
-    print(f”Files failed     : {failed}”)
-    print(“=“ * 72)
+    print(“=“ * 68)
+    print(f”Files discovered: {len(files)}”)
+    print(f”Files repaired / requiring repair: {repaired}”)
+    print(f”Files unchanged: {unchanged}”)
+    print(f”Repair failures: {failed}”)
+    print(f”Remaining syntax errors: {len(syntax_errors)}”)
+    print(“=“ * 68)
 
     if not args.write:
         print()
-        print(“DRY RUN: No source files were modified.”)
-        print(“Run with —write to apply valid corrections.”)
+        print(“DRY RUN ONLY. Run with —write to apply changes.”)
 
-    if failed:
+    if syntax_errors:
         print()
-        print(“Some files require manual investigation.”)
-        return 1
+        print(“FILES REQUIRING ADDITIONAL SYNTAX CORRECTIONS:”)
 
-    return 0
+        for filename, error in syntax_errors:
+            print(f”{filename}: {error}”)
+
+    return 1 if failed or syntax_errors else 0
 
 
 if __name__ == “__main__”:

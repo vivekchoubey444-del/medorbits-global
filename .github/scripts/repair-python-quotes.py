@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 “””
-MedOrbits — Python Typographic Quote Repair
+MedOrbits - Python Typographic Quote Repair
 File: .github/scripts/repair-python-quotes.py
 
 Purpose:
@@ -15,6 +15,7 @@ Features:
     - Creates backups before modifications.
     - Uses atomic file replacement.
     - Skips excluded directories and symbolic links.
+    - Preserves UTF-8 BOMs and file permissions.
     - Reports failures without silently discarding changes.
 
 Usage:
@@ -54,12 +55,23 @@ EXCLUDED = {
     “.ruff_cache”,
 }
 
-# Normalize typographic quotation marks into ASCII delimiters.
+# Map both opening and closing typographic marks to ASCII delimiters.
 REPLACEMENTS = {
     “\u201c”: ‘”’,
     “\u201d”: ‘”’,
     “\u2018”: “’”,
     “\u2019”: “’”,
+}
+
+PROTECTED_TOKENS = {
+    tokenize.STRING,
+    tokenize.COMMENT,
+    tokenize.NL,
+    tokenize.NEWLINE,
+    tokenize.INDENT,
+    tokenize.DEDENT,
+    tokenize.ENDMARKER,
+    tokenize.ENCODING,
 }
 
 
@@ -79,9 +91,9 @@ def is_excluded(path: Path, root: Path) -> bool:
 
 
 def discover_python_files(root: Path) -> list[Path]:
-    “””Discover Python source files without following directory symlinks.”””
+    “””Discover Python files without following directory symlinks.”””
 
-    discovered = []
+    discovered: list[Path] = []
 
     for current, directories, filenames in os.walk(
         root,
@@ -115,9 +127,8 @@ def discover_python_files(root: Path) -> list[Path]:
 
 def normalize_source(source: str, filename: str) -> str:
     “””
-    Replace typographic quote characters only in Python syntax tokens.
-
-    String literals and comments are intentionally preserved.
+    Replace typographic quotation marks only when tokenized as invalid
+    Python syntax. Existing strings and comments remain untouched.
     “””
 
     try:
@@ -131,22 +142,10 @@ def normalize_source(source: str, filename: str) -> str:
             f”Unable to tokenize source safely: {error}”
         ) from error
 
-    lines = source.splitlines(keepends=True)
-    replacements = []
-
-    protected_tokens = {
-        tokenize.STRING,
-        tokenize.COMMENT,
-        tokenize.NL,
-        tokenize.NEWLINE,
-        tokenize.INDENT,
-        tokenize.DEDENT,
-        tokenize.ENDMARKER,
-        tokenize.ENCODING,
-    }
+    replacements: list[tuple[int, int, str]] = []
 
     for token in tokens:
-        if token.type in protected_tokens:
+        if token.type in PROTECTED_TOKENS:
             continue
 
         if token.type != tokenize.ERRORTOKEN:
@@ -162,15 +161,63 @@ def normalize_source(source: str, filename: str) -> str:
 
         if start_row != end_row:
             raise RepairError(
-                “Unexpected multiline quote token.”
+                “Unexpected multiline quotation token.”
             )
 
-        line_index = start_row - 1
+        if end_column - start_column != 1:
+            raise RepairError(
+                “Unexpected quotation token length.”
+            )
+
+        replacements.append(
+            (start_row, start_column, replacement)
+        )
+
+    if not replacements:
+        try:
+            ast.parse(source, filename=filename)
+        except SyntaxError as error:
+            raise RepairError(
+                f”Source has invalid Python syntax: {error}”
+            ) from error
+
+        return source
+
+    lines = source.splitlines(keepends=True)
+
+    # Apply replacements from right to left on each line so that
+    # earlier character positions remain valid.
+    replacements.sort(
+        key=lambda item: (item[0], item[1]),
+        reverse=True,
+    )
+
+    for row, column, replacement in replacements:
+        line_index = row - 1
+
+        if line_index < 0 or line_index >= len(lines):
+            raise RepairError(
+                “Tokenizer returned an invalid source position.”
+            )
+
+        line = lines[line_index]
+
+        if column >= len(line):
+            raise RepairError(
+                “Tokenizer returned an invalid character position.”
+            )
+
+        original_character = line[column]
+
+        if original_character not in REPLACEMENTS:
+            raise RepairError(
+                “Source changed during token normalization.”
+            )
 
         lines[line_index] = (
-            lines[line_index][:start_column]
+            line[:column]
             + replacement
-            + lines[line_index][end_column:]
+            + line[column + 1:]
         )
 
     updated = “”.join(lines)
@@ -187,15 +234,71 @@ def normalize_source(source: str, filename: str) -> str:
     return updated
 
 
-def atomic_write(path: Path, content: str) -> None:
-    “””Write content using a temporary file and atomic replacement.”””
+def create_backup(path: Path, original_bytes: bytes) -> Path:
+    “””Create an exclusive backup without overwriting an existing file.”””
+
+    backup = path.with_suffix(path.suffix + “.bak”)
+
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+
+    if hasattr(os, “O_NOFOLLOW”):
+        flags |= os.O_NOFOLLOW
 
     original_stat = path.lstat()
 
     if not stat.S_ISREG(original_stat.st_mode):
-        raise RepairError(“Refusing to modify a non-regular file.”)
+        raise RepairError(
+            “Refusing to back up a non-regular file.”
+        )
 
-    temporary_path = None
+    descriptor = None
+
+    try:
+        descriptor = os.open(
+            backup,
+            flags,
+            stat.S_IMODE(original_stat.st_mode),
+        )
+
+        with os.fdopen(descriptor, “wb”) as handle:
+            descriptor = None
+            handle.write(original_bytes)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        shutil.copystat(path, backup, follow_symlinks=False)
+
+    except FileExistsError as error:
+        raise RepairError(
+            f”Backup already exists; refusing to overwrite: {backup}”
+        ) from error
+
+    except Exception:
+        if descriptor is not None:
+            os.close(descriptor)
+
+        try:
+            backup.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+        raise
+
+    return backup
+
+
+def atomic_write(path: Path, content: bytes) -> None:
+    “””Write bytes through a temporary file and atomic replacement.”””
+
+    original_stat = path.lstat()
+
+    if not stat.S_ISREG(original_stat.st_mode):
+        raise RepairError(
+            “Refusing to modify a non-regular file.”
+        )
+
+    temporary_path: Path | None = None
+    descriptor: int | None = None
 
     try:
         descriptor, temporary_name = tempfile.mkstemp(
@@ -206,17 +309,13 @@ def atomic_write(path: Path, content: str) -> None:
 
         temporary_path = Path(temporary_name)
 
-        with os.fdopen(
-            descriptor,
-            “w”,
-            encoding=“utf-8”,
-            newline=“”,
-        ) as handle:
+        with os.fdopen(descriptor, “wb”) as handle:
+            descriptor = None
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
 
-        # Detect a file replacement between reading and writing.
+        # Detect replacement of the original file before committing.
         current_stat = path.lstat()
 
         if (
@@ -236,7 +335,20 @@ def atomic_write(path: Path, content: str) -> None:
         os.replace(temporary_path, path)
         temporary_path = None
 
+        # Best-effort directory metadata flush.
+        try:
+            directory_fd = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+        except OSError:
+            pass
+
     finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
         if temporary_path is not None:
             try:
                 temporary_path.unlink(missing_ok=True)
@@ -248,12 +360,17 @@ def repair_file(path: Path, write: bool) -> bool:
     “””Repair one Python file. Return True when a change is needed.”””
 
     if path.is_symlink() or not path.is_file():
-        raise RepairError(“File is missing or is a symbolic link.”)
+        raise RepairError(
+            “File is missing or is a symbolic link.”
+        )
 
     original_bytes = path.read_bytes()
 
+    bom = b”\xef\xbb\xbf” if original_bytes.startswith(b”\xef\xbb\xbf”) else b””
+    source_bytes = original_bytes[len(bom):]
+
     try:
-        original = original_bytes.decode(“utf-8-sig”)
+        original = source_bytes.decode(“utf-8”)
     except UnicodeDecodeError as error:
         raise RepairError(
             f”File is not valid UTF-8: {error}”
@@ -267,21 +384,27 @@ def repair_file(path: Path, write: bool) -> bool:
     if not write:
         return True
 
-    backup = path.with_suffix(path.suffix + “.bak”)
+    updated_bytes = bom + updated.encode(“utf-8”)
 
-    if backup.exists():
+    # Verify the exact bytes that will be written.
+    try:
+        verification_source = updated_bytes[len(bom):].decode(“utf-8”)
+        ast.parse(verification_source, filename=str(path))
+    except (UnicodeDecodeError, SyntaxError) as error:
         raise RepairError(
-            f”Backup already exists; refusing to overwrite: {backup}”
-        )
+            f”Final output validation failed: {error}”
+        ) from error
 
-    # Preserve the original file before replacement.
-    shutil.copy2(path, backup)
+    backup = create_backup(path, original_bytes)
 
     try:
-        atomic_write(path, updated)
+        atomic_write(path, updated_bytes)
     except Exception:
-        # Preserve the original if replacement fails.
-        raise
+        # Keep the backup for recovery if replacement fails.
+        raise RepairError(
+            f”Could not replace file. Original backup retained at {backup}: “
+            f”{sys.exc_info()[1]}”
+        ) from sys.exc_info()[1]
 
     return True
 
@@ -336,7 +459,6 @@ def main() -> int:
 
             if requires_change:
                 changed += 1
-
                 action = “FIXED” if args.write else “WOULD FIX”
 
                 print(

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 “””
-MedOrbits — GitHub Actions Permission Validator
+MedOrbits - GitHub Actions Permission Validator
 File: .github/scripts/validate-permissions.py
 
 Purpose:
@@ -63,6 +63,7 @@ except ImportError:
 
 
 LOGGER = logging.getLogger(“medorbits.permissions”)
+
 PROJECT_NAME = “MedOrbits”
 WORKFLOW_DIRECTORY = Path(“.github/workflows”)
 MAX_WORKFLOW_SIZE = 2 * 1024 * 1024
@@ -100,6 +101,14 @@ PRIVILEGED_TRIGGERS = {
     “workflow_run”,
 }
 
+IGNORED_DIRECTORY_NAMES = {
+    “.git”,
+    “.venv”,
+    “venv”,
+    “node_modules”,
+    “__pycache__”,
+}
+
 JOB_ID_PATTERN = re.compile(r”^[A-Za-z_][A-Za-z0-9_-]*$”)
 
 
@@ -119,7 +128,7 @@ class Finding:
 
 
 class DuplicateKeyLoader(yaml.SafeLoader):
-    “””Safe YAML loader that rejects duplicate keys and preserves `on`.”””
+    “””Safe YAML loader that rejects duplicate keys and preserves ‘on’.”””
 
 
 # Use an isolated resolver table so the global SafeLoader is not modified.
@@ -128,8 +137,8 @@ DuplicateKeyLoader.yaml_implicit_resolvers = {
     for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
 }
 
-# YAML 1.1 treats “on” and “off” as booleans. GitHub Actions uses “on”
-# as a normal mapping key, so retain boolean parsing only for true/false.
+# YAML 1.1 treats on/off as booleans. GitHub Actions uses “on” as a key.
+# Keep standard true/false boolean parsing without changing SafeLoader.
 for initial, resolvers in list(
     DuplicateKeyLoader.yaml_implicit_resolvers.items()
 ):
@@ -157,6 +166,7 @@ def construct_unique_mapping(
 
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=deep)
+
         try:
             duplicate = key in result
         except TypeError as exc:
@@ -209,7 +219,9 @@ class PermissionValidator:
 
         try:
             relative_path = (
-                file.resolve(strict=False).relative_to(self.root).as_posix()
+                file.resolve(strict=False)
+                .relative_to(self.root)
+                .as_posix()
             )
         except (ValueError, OSError, RuntimeError):
             relative_path = str(file)
@@ -226,7 +238,7 @@ class PermissionValidator:
         )
 
     def is_inside_repository(self, path: Path) -> bool:
-        “””Return whether path resolves inside the repository root.”””
+        “””Return whether a path resolves inside the repository root.”””
 
         try:
             path.resolve(strict=False).relative_to(self.root)
@@ -260,10 +272,29 @@ class PermissionValidator:
             return []
 
         for path in candidates:
+            relative = path.relative_to(self.workflow_root)
+
+            if any(
+                part in IGNORED_DIRECTORY_NAMES
+                for part in relative.parts
+            ):
+                continue
+
+            if path.is_symlink() and not self.is_inside_repository(path):
+                self.add_finding(
+                    “error”,
+                    “WORKFLOW_PATH_OUTSIDE_REPOSITORY”,
+                    path,
+                    “Workflow path resolves outside the repository.”,
+                )
+                continue
+
             if path.suffix.lower() not in {“.yml”, “.yaml”}:
                 continue
+
             if not path.is_file():
                 continue
+
             if not self.is_inside_repository(path):
                 self.add_finding(
                     “error”,
@@ -272,6 +303,7 @@ class PermissionValidator:
                     “Workflow path resolves outside the repository.”,
                 )
                 continue
+
             workflows.append(path)
 
         if not workflows:
@@ -319,6 +351,7 @@ class PermissionValidator:
                 line=mark.line + 1 if mark else None,
             )
             return None
+
         except (OSError, UnicodeError, RuntimeError) as exc:
             self.add_finding(
                 “error”,
@@ -341,22 +374,25 @@ class PermissionValidator:
 
     @staticmethod
     def get_triggers(workflow: dict[str, Any]) -> set[str]:
-        “””Extract trigger names from the GitHub Actions `on` declaration.”””
+        “””Extract trigger names from the GitHub Actions on declaration.”””
 
         trigger_config = workflow.get(“on”)
-        if trigger_config is None:
-            trigger_config = workflow.get(True)
 
         if isinstance(trigger_config, str):
             return {trigger_config}
+
         if isinstance(trigger_config, list):
             return {
-                item for item in trigger_config if isinstance(item, str)
+                item for item in trigger_config
+                if isinstance(item, str)
             }
+
         if isinstance(trigger_config, dict):
             return {
-                item for item in trigger_config if isinstance(item, str)
+                item for item in trigger_config
+                if isinstance(item, str)
             }
+
         return set()
 
     def validate_permission_mapping(
@@ -375,7 +411,7 @@ class PermissionValidator:
                 “warning”,
                 “PERMISSIONS_NULL”,
                 file,
-                f”{scope} permissions are null; verify the intended token access.”,
+                f”{scope} permissions are null; verify intended token access.”,
                 job=job,
             )
             return write_permissions
@@ -396,7 +432,8 @@ class PermissionValidator:
                     “error”,
                     “WRITE_ALL_PERMISSIONS”,
                     file,
-                    f”{scope} grants write-all permissions. Replace it with explicit scopes.”,
+                    f”{scope} grants write-all permissions. “
+                    “Replace it with explicit scopes.”,
                     job=job,
                 )
                 return {“*”}
@@ -432,7 +469,6 @@ class PermissionValidator:
                 )
                 continue
 
-            # GitHub permission keys use their documented hyphenated names.
             if raw_name not in VALID_PERMISSION_NAMES:
                 self.add_finding(
                     “error”,
@@ -454,6 +490,7 @@ class PermissionValidator:
                 continue
 
             level = raw_level.lower()
+
             if level not in VALID_PERMISSION_LEVELS:
                 self.add_finding(
                     “error”,
@@ -488,8 +525,8 @@ class PermissionValidator:
                 “PULL_REQUEST_TARGET_WRITE_ACCESS”,
                 file,
                 f”{scope} combines pull_request_target with write access: “
-                f”{sorted(write_permissions)}. This event can run with base-repository “
-                “privileges; do not execute untrusted pull request code.”,
+                f”{sorted(write_permissions)}. Do not execute untrusted “
+                “pull request code with privileged credentials.”,
                 job=job,
             )
 
@@ -499,8 +536,8 @@ class PermissionValidator:
                 “WORKFLOW_RUN_WRITE_ACCESS”,
                 file,
                 f”{scope} combines workflow_run with write access: “
-                f”{sorted(write_permissions)}. Validate artifacts and all data “
-                “from the triggering workflow before privileged use.”,
+                f”{sorted(write_permissions)}. Validate artifacts and “
+                “triggering workflow data before privileged use.”,
                 job=job,
             )
 
@@ -516,6 +553,7 @@ class PermissionValidator:
 
         if not triggers.intersection(PULL_REQUEST_TRIGGERS):
             return
+
         if not write_permissions:
             return
 
@@ -523,9 +561,9 @@ class PermissionValidator:
             “warning”,
             “PULL_REQUEST_WRITE_ACCESS”,
             file,
-            f”{scope} grants write permissions in a pull-request-related workflow: “
-            f”{sorted(write_permissions)}. Review fork behavior, untrusted code “
-            “execution, and token exposure.”,
+            f”{scope} grants write permissions in a pull-request-related “
+            f”workflow: {sorted(write_permissions)}. Review fork behavior, “
+            “untrusted code execution, and token exposure.”,
             job=job,
         )
 
@@ -556,6 +594,7 @@ class PermissionValidator:
             “Job-level”,
             job=job_id,
         )
+
         self.validate_pull_request_permissions(
             triggers,
             job_write_permissions,
@@ -564,17 +603,14 @@ class PermissionValidator:
             job=job_id,
         )
 
-        # GitHub job-level permissions replace the workflow-level permission
-        # set for that job; they are not additive. This is a review signal,
-        # not an attempt to calculate GitHub’s organization/repository defaults.
         if not workflow_permissions_present and job_write_permissions:
             self.add_finding(
                 “warning”,
                 “JOB_WRITE_WITHOUT_WORKFLOW_POLICY”,
                 file,
-                “This job grants write permissions while the workflow has no “
-                “explicit permissions policy. Consider declaring a restrictive “
-                “workflow-level baseline and granting only required job scopes.”,
+                “This job grants write permissions while the workflow has “
+                “no explicit permissions policy. Consider declaring a “
+                “restrictive workflow-level baseline.”,
                 job=job_id,
             )
 
@@ -583,10 +619,12 @@ class PermissionValidator:
 
         self.checked_workflows += 1
         workflow = self.load_workflow(file)
+
         if workflow is None:
             return
 
         triggers = self.get_triggers(workflow)
+
         if not triggers:
             self.add_finding(
                 “warning”,
@@ -596,6 +634,7 @@ class PermissionValidator:
             )
 
         workflow_permissions_present = “permissions” in workflow
+
         if not workflow_permissions_present:
             self.add_finding(
                 “warning”,
@@ -619,6 +658,7 @@ class PermissionValidator:
             file,
             “Workflow-level”,
         )
+
         self.validate_pull_request_permissions(
             triggers,
             workflow_write_permissions,
@@ -627,6 +667,7 @@ class PermissionValidator:
         )
 
         jobs = workflow.get(“jobs”)
+
         if not isinstance(jobs, dict):
             self.add_finding(
                 “error”,
@@ -648,7 +689,10 @@ class PermissionValidator:
         for job_id, job_config in jobs.items():
             job_name = str(job_id)
 
-            if not isinstance(job_id, str) or not JOB_ID_PATTERN.fullmatch(job_name):
+            if (
+                not isinstance(job_id, str)
+                or not JOB_ID_PATTERN.fullmatch(job_name)
+            ):
                 self.add_finding(
                     “error”,
                     “INVALID_JOB_ID”,
@@ -681,8 +725,8 @@ class PermissionValidator:
                     “REUSABLE_WORKFLOW_PERMISSIONS_INHERITED”,
                     file,
                     “Reusable workflow job does not specify permissions. “
-                    “It receives the caller’s permissions; review the called “
-                    “workflow’s requirements and ensure it does not elevate them.”,
+                    “It receives the caller’s permissions; review the “
+                    “called workflow’s requirements.”,
                     job=job_name,
                 )
 
@@ -696,7 +740,9 @@ class PermissionValidator:
             self.findings = [
                 Finding(
                     severity=(
-                        “error” if finding.severity == “warning” else finding.severity
+                        “error”
+                        if finding.severity == “warning”
+                        else finding.severity
                     ),
                     code=finding.code,
                     file=finding.file,
@@ -708,14 +754,21 @@ class PermissionValidator:
             ]
 
         return not any(
-            finding.severity == “error” for finding in self.findings
+            finding.severity == “error”
+            for finding in self.findings
         )
 
     def report(self, json_output: bool = False) -> None:
         “””Print a human-readable or JSON audit report.”””
 
-        errors = sum(finding.severity == “error” for finding in self.findings)
-        warnings = sum(finding.severity == “warning” for finding in self.findings)
+        errors = sum(
+            finding.severity == “error”
+            for finding in self.findings
+        )
+        warnings = sum(
+            finding.severity == “warning”
+            for finding in self.findings
+        )
 
         if json_output:
             print(
@@ -727,7 +780,8 @@ class PermissionValidator:
                         “warnings”: warnings,
                         “passed”: errors == 0,
                         “findings”: [
-                            finding.to_dict() for finding in self.findings
+                            finding.to_dict()
+                            for finding in self.findings
                         ],
                     },
                     indent=2,
@@ -745,8 +799,10 @@ class PermissionValidator:
 
         for finding in self.findings:
             location = finding.file
+
             if finding.line is not None:
                 location += f”:{finding.line}”
+
             if finding.job:
                 location += f” [job: {finding.job}]”
 
@@ -767,27 +823,32 @@ def parse_arguments() -> argparse.Namespace:
             “for the MedOrbits repository.”
         )
     )
+
     parser.add_argument(
         “—root”,
         type=Path,
         default=Path.cwd(),
         help=“Repository root directory.”,
     )
+
     parser.add_argument(
         “—strict”,
         action=“store_true”,
         help=“Treat all warnings as errors.”,
     )
+
     parser.add_argument(
         “—json”,
         action=“store_true”,
         help=“Output a machine-readable JSON report.”,
     )
+
     parser.add_argument(
         “—verbose”,
         action=“store_true”,
         help=“Enable diagnostic logging.”,
     )
+
     return parser.parse_args()
 
 
@@ -795,12 +856,14 @@ def main() -> int:
     “””Program entrypoint.”””
 
     args = parse_arguments()
+
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format=“%(levelname)s: %(message)s”,
     )
 
     root = args.root.expanduser().resolve()
+
     if not root.is_dir():
         print(
             f”ERROR: Repository root does not exist: {root}”,
@@ -808,16 +871,26 @@ def main() -> int:
         )
         return 2
 
-    validator = PermissionValidator(root=root, strict=args.strict)
+    validator = PermissionValidator(
+        root=root,
+        strict=args.strict,
+    )
 
     try:
         passed = validator.run()
         validator.report(json_output=args.json)
+
     except KeyboardInterrupt:
-        print(“\nPermission validation interrupted.”, file=sys.stderr)
+        print(
+            “\nPermission validation interrupted.”,
+            file=sys.stderr,
+        )
         return 2
+
     except Exception:
-        LOGGER.exception(“Unexpected permission validation failure.”)
+        LOGGER.exception(
+            “Unexpected permission validation failure.”
+        )
         return 2
 
     return 0 if passed else 1

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 “””
-MedOrbits — Repository Repair & Upgrade Engine
+MedOrbits - Repository Repair and Upgrade Engine
 File: .github/scripts/repository-repair.py
-Version: 1.0.0
+Version: 1.1.0
 
 Purpose:
     - Inspect repository structure.
@@ -11,6 +11,7 @@ Purpose:
     - Add safe missing .gitignore entries.
     - Validate package.json.
     - Optionally synchronize package-lock.json.
+    - Validate lockfile metadata.
     - Generate a repository repair report.
     - Support dry-run and check-only modes.
 
@@ -19,9 +20,13 @@ Safety:
     - Never rewrites application source code.
     - Never creates credentials or secrets.
     - Never deletes repository files.
-    - Never commits or pushes changes.
     - Uses atomic file creation and updates.
-    - Does not require third-party Python packages.
+    - Does not commit or push changes.
+    - Rejects paths that escape the repository root.
+
+Requirements:
+    Python 3.10+
+    Node.js and npm only for —sync-lockfile
 
 Usage:
     python .github/scripts/repository-repair.py
@@ -30,6 +35,12 @@ Usage:
     python .github/scripts/repository-repair.py —sync-lockfile
     python .github/scripts/repository-repair.py —no-report
     python .github/scripts/repository-repair.py —root /path/to/repository
+
+Exit codes:
+    0 = Success
+    1 = Repair or validation failure
+    2 = Invalid configuration or arguments
+    130 = Interrupted
 “””
 
 from __future__ import annotations
@@ -48,7 +59,10 @@ from pathlib import Path
 from typing import Sequence
 
 
-VERSION = “1.0.0”
+VERSION = “1.1.0”
+
+MAX_PACKAGE_SIZE = 5 * 1024 * 1024
+MAX_LOCKFILE_SIZE = 50 * 1024 * 1024
 
 DEFAULT_IGNORE_RULES = (
     “node_modules/“,
@@ -68,6 +82,55 @@ DEFAULT_IGNORE_RULES = (
     “.DS_Store”,
     “Thumbs.db”,
     “*.log”,
+    “.env”,
+    “.env.*”,
+    “!.env.example”,
+    “.repair-backups/“,
+)
+
+DEFAULT_GITIGNORE = “””\
+# Dependencies
+node_modules/
+.npm/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Build and test output
+dist/
+build/
+out/
+coverage/
+.nyc_output/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Local repair backups
+.repair-backups/
+“””
+
+SUPPORT_DIRECTORIES = (
+    “.github”,
+    “.github/workflows”,
+    “.github/scripts”,
+    “.github/reports”,
 )
 
 SUPPORT_FILES: dict[str, str] = {
@@ -124,7 +187,7 @@ validation scripts, issue templates, and generated reports.
 
 - Keep workflow permissions minimal.
 - Never commit credentials or private keys.
-- Review automation-generated Pull Requests.
+- Review automation-generated pull requests.
 - Do not bypass required repository checks.
 “””,
     “.github/scripts/README.md”: “””\
@@ -186,12 +249,13 @@ class RepositoryRepair:
         sync_lockfile: bool = False,
         generate_report: bool = True,
     ) -> None:
-        self.root = root.resolve()
+        self.root = root.expanduser().resolve()
         self.dry_run = dry_run
         self.check_only = check_only
         self.sync_lockfile = sync_lockfile
         self.generate_report = generate_report
         self.result = RepairResult()
+        self.package: dict | None = None
 
     def log(self, message: str) -> None:
         print(f”[repository-repair] {message}”)
@@ -206,26 +270,84 @@ class RepositoryRepair:
 
     def safe_path(self, relative: str) -> Path:
         “””Resolve a repository-relative path without escaping root.”””
-        path = (self.root / relative).resolve()
+
+        relative_path = Path(relative)
+
+        if relative_path.is_absolute():
+            raise ValueError(
+                f”Absolute paths are not permitted: {relative}”
+            )
+
+        if “..” in relative_path.parts:
+            raise ValueError(
+                f”Parent-directory traversal is not permitted: {relative}”
+            )
+
+        candidate = self.root / relative_path
+
+        # Reject symlinks in every existing path component.
+        current = self.root
+
+        for part in relative_path.parts:
+            current = current / part
+
+            if current.is_symlink():
+                raise ValueError(
+                    f”Symbolic links are not permitted in repair paths: {relative}”
+                )
 
         try:
-            path.relative_to(self.root)
-        except ValueError as exc:
+            candidate.resolve(strict=False).relative_to(self.root)
+        except (ValueError, OSError, RuntimeError) as exc:
             raise ValueError(
                 f”Path escapes repository root: {relative}”
             ) from exc
 
-        return path
+        return candidate
 
-    def atomic_write(self, path: Path, content: str) -> None:
-        “””Write a file atomically using a temporary sibling file.”””
+    @staticmethod
+    def atomic_create(path: Path, content: str) -> None:
+        “””
+        Atomically create a new file without overwriting an existing file.
+
+        Uses a temporary sibling and an exclusive hard-link operation.
+        “””
+
         path.parent.mkdir(parents=True, exist_ok=True)
 
         file_descriptor, temporary_name = tempfile.mkstemp(
             prefix=f”.{path.name}.”,
             suffix=“.tmp”,
             dir=path.parent,
-            text=True,
+        )
+
+        temporary_path = Path(temporary_name)
+
+        try:
+            with os.fdopen(
+                file_descriptor,
+                “w”,
+                encoding=“utf-8”,
+                newline=“\n”,
+            ) as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+
+            # os.link fails if the destination already exists.
+            os.link(temporary_path, path)
+
+        finally:
+            temporary_path.unlink(missing_ok=True)
+
+    @staticmethod
+    def atomic_replace(path: Path, content: str) -> None:
+        “””Atomically replace an existing regular file.”””
+
+        file_descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f”.{path.name}.”,
+            suffix=“.tmp”,
+            dir=path.parent,
         )
 
         temporary_path = Path(temporary_name)
@@ -243,63 +365,79 @@ class RepositoryRepair:
 
             os.replace(temporary_path, path)
 
-        except Exception:
+        finally:
             temporary_path.unlink(missing_ok=True)
-            raise
 
     def ensure_directory(self, relative: str) -> None:
-        path = self.safe_path(relative)
+        try:
+            path = self.safe_path(relative)
 
-        if path.exists():
-            if not path.is_dir():
-                self.error(f”Expected directory but found file: {relative}”)
+            if path.exists():
+                if not path.is_dir():
+                    self.error(
+                        f”Expected directory but found another object: {relative}”
+                    )
+                    return
+
+                self.result.unchanged.append(relative)
                 return
 
-            self.result.unchanged.append(relative)
-            return
+            if self.check_only:
+                self.error(f”Missing required directory: {relative}”)
+                return
 
-        if self.check_only:
-            self.error(f”Missing required directory: {relative}”)
-            return
+            if self.dry_run:
+                self.log(f”Would create directory: {relative}”)
+                self.result.created.append(relative)
+                return
 
-        if self.dry_run:
-            self.log(f”Would create directory: {relative}”)
-            self.result.created.append(relative)
-            return
-
-        try:
             path.mkdir(parents=True, exist_ok=True)
+
+            if not path.is_dir():
+                self.error(f”Directory creation failed: {relative}”)
+                return
+
             self.result.created.append(relative)
             self.log(f”Created directory: {relative}”)
-        except OSError as exc:
+
+        except (OSError, ValueError) as exc:
             self.error(f”Cannot create directory {relative}: {exc}”)
 
     def ensure_file(self, relative: str, content: str) -> None:
-        path = self.safe_path(relative)
+        try:
+            path = self.safe_path(relative)
 
-        if path.exists():
-            if not path.is_file():
-                self.error(f”Expected file but found another object: {relative}”)
+            if path.exists():
+                if not path.is_file():
+                    self.error(
+                        f”Expected file but found another object: {relative}”
+                    )
+                    return
+
+                self.result.unchanged.append(relative)
+                self.log(f”Preserved existing file: {relative}”)
                 return
 
-            self.result.unchanged.append(relative)
-            self.log(f”Preserved existing file: {relative}”)
-            return
+            if self.check_only:
+                self.error(f”Missing required file: {relative}”)
+                return
 
-        if self.check_only:
-            self.error(f”Missing required file: {relative}”)
-            return
+            if self.dry_run:
+                self.log(f”Would create file: {relative}”)
+                self.result.created.append(relative)
+                return
 
-        if self.dry_run:
-            self.log(f”Would create file: {relative}”)
-            self.result.created.append(relative)
-            return
+            self.atomic_create(path, content)
 
-        try:
-            self.atomic_write(path, content)
             self.result.created.append(relative)
             self.log(f”Created file: {relative}”)
-        except OSError as exc:
+
+        except FileExistsError:
+            # Another process created the file after the initial check.
+            self.result.unchanged.append(relative)
+            self.log(f”Preserved concurrently created file: {relative}”)
+
+        except (OSError, ValueError) as exc:
             self.error(f”Cannot create {relative}: {exc}”)
 
     def validate_repository(self) -> bool:
@@ -311,30 +449,31 @@ class RepositoryRepair:
 
         if not (self.root / “.git”).exists():
             self.warning(
-                “No .git directory found. Git operations may be unavailable.”
+                “No .git entry found. Git operations may be unavailable.”
             )
 
-        required = (
-            “package.json”,
-            “.gitignore”,
-        )
+        package_path = self.root / “package.json”
 
-        for relative in required:
-            if not self.safe_path(relative).is_file():
-                self.error(f”Required repository file is missing: {relative}”)
+        if not package_path.is_file():
+            self.error(“Required repository file is missing: package.json”)
+            return False
 
-        package_path = self.safe_path(“package.json”)
-
-        if package_path.is_file():
-            self.validate_package_json(package_path)
+        self.validate_package_json(package_path)
 
         return self.result.successful
 
     def validate_package_json(self, path: Path) -> None:
         try:
-            with path.open(“r”, encoding=“utf-8-sig”) as handle:
+            if path.stat().st_size > MAX_PACKAGE_SIZE:
+                raise ValueError(“package.json exceeds the size limit”)
+
+            with path.open(
+                “r”,
+                encoding=“utf-8-sig”,
+            ) as handle:
                 package = json.load(handle)
-        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
             self.error(f”Invalid package.json: {exc}”)
             return
 
@@ -342,94 +481,110 @@ class RepositoryRepair:
             self.error(“package.json must contain a JSON object.”)
             return
 
-        if not isinstance(package.get(“name”), str) or not package[“name”].strip():
+        name = package.get(“name”)
+        version = package.get(“version”)
+
+        if not isinstance(name, str) or not name.strip():
             self.error(“package.json must define a non-empty name.”)
 
-        if not isinstance(package.get(“version”), str) or not package[“version”].strip():
+        if not isinstance(version, str) or not version.strip():
             self.error(“package.json must define a non-empty version.”)
 
         engines = package.get(“engines”, {})
 
-        if engines is not None and not isinstance(engines, dict):
+        if not isinstance(engines, dict):
             self.error(“package.json engines must be an object.”)
 
         scripts = package.get(“scripts”, {})
 
-        if scripts is not None and not isinstance(scripts, dict):
+        if not isinstance(scripts, dict):
             self.error(“package.json scripts must be an object.”)
 
-        self.log(“package.json validation completed.”)
+        dependencies = package.get(“dependencies”, {})
+        dev_dependencies = package.get(“devDependencies”, {})
+
+        if not isinstance(dependencies, dict):
+            self.error(“package.json dependencies must be an object.”)
+
+        if not isinstance(dev_dependencies, dict):
+            self.error(“package.json devDependencies must be an object.”)
+
+        if self.result.successful:
+            self.package = package
+            self.log(“package.json validation completed.”)
 
     def ensure_support_directories(self) -> None:
-        directories = (
-            “.github”,
-            “.github/workflows”,
-            “.github/scripts”,
-            “.github/reports”,
-        )
-
-        for directory in directories:
+        for directory in SUPPORT_DIRECTORIES:
             self.ensure_directory(directory)
 
     def create_support_files(self) -> None:
         for relative, content in SUPPORT_FILES.items():
             self.ensure_file(relative, content)
 
-    def update_gitignore(self) -> None:
-        path = self.safe_path(“.gitignore”)
-
-        if not path.is_file():
-            self.error(“.gitignore is missing.”)
-            return
+    def ensure_gitignore(self) -> None:
+        “””Create a missing .gitignore or safely add missing standard rules.”””
 
         try:
+            path = self.safe_path(“.gitignore”)
+
+            if not path.exists():
+                self.ensure_file(“.gitignore”, DEFAULT_GITIGNORE)
+                return
+
+            if not path.is_file():
+                self.error(“.gitignore exists but is not a regular file.”)
+                return
+
             original = path.read_text(encoding=“utf-8-sig”)
-        except (OSError, UnicodeError) as exc:
-            self.error(f”Cannot read .gitignore: {exc}”)
-            return
 
-        existing = {
-            line.strip()
-            for line in original.splitlines()
-            if line.strip() and not line.lstrip().startswith(“#”)
-        }
+            existing = {
+                line.strip()
+                for line in original.splitlines()
+                if line.strip()
+                and not line.lstrip().startswith(“#”)
+            }
 
-        missing = [
-            rule for rule in DEFAULT_IGNORE_RULES
-            if rule not in existing
-        ]
+            missing = [
+                rule
+                for rule in DEFAULT_IGNORE_RULES
+                if rule not in existing
+            ]
 
-        if not missing:
-            self.result.unchanged.append(“.gitignore”)
-            self.log(“.gitignore already contains standard rules.”)
-            return
+            if not missing:
+                self.result.unchanged.append(“.gitignore”)
+                self.log(“.gitignore already contains standard rules.”)
+                return
 
-        if self.check_only:
-            self.error(
-                f”.gitignore is missing {len(missing)} standard ignore rules.”
-            )
-            return
+            if self.check_only:
+                self.error(
+                    f”.gitignore is missing {len(missing)} standard rules.”
+                )
+                return
 
-        updated = original
+            updated = original
 
-        if updated and not updated.endswith(“\n”):
-            updated += “\n”
+            if updated and not updated.endswith(“\n”):
+                updated += “\n”
 
-        updated += “\n# Standard generated and temporary files\n”
-        updated += “”.join(f”{rule}\n” for rule in missing)
+            updated += “\n# MedOrbits standard generated and temporary files\n”
+            updated += “”.join(f”{rule}\n” for rule in missing)
 
-        if self.dry_run:
-            self.log(
-                f”Would add {len(missing)} entries to .gitignore.”
-            )
-            self.result.updated.append(“.gitignore”)
-            return
+            if self.dry_run:
+                self.log(
+                    f”Would add {len(missing)} entries to .gitignore.”
+                )
+                self.result.updated.append(“.gitignore”)
+                return
 
-        try:
-            self.atomic_write(path, updated)
+            # Recheck that the target has not become a symlink.
+            self.safe_path(“.gitignore”)
+
+            self.atomic_replace(path, updated)
+
             self.result.updated.append(“.gitignore”)
             self.log(f”Added {len(missing)} .gitignore entries.”)
-        except OSError as exc:
+
+        except (OSError, UnicodeError, ValueError) as exc:
             self.error(f”Cannot update .gitignore: {exc}”)
 
     def synchronize_lockfile(self) -> None:
@@ -437,8 +592,14 @@ class RepositoryRepair:
             return
 
         if self.check_only:
-            self.warning(
-                “Lockfile synchronization is disabled in check-only mode.”
+            self.error(
+                “—sync-lockfile cannot be used with —check.”
+            )
+            return
+
+        if self.dry_run:
+            self.log(
+                “Dry-run: npm lockfile synchronization was not executed.”
             )
             return
 
@@ -448,29 +609,21 @@ class RepositoryRepair:
             self.error(“npm executable was not found.”)
             return
 
-        package_path = self.safe_path(“package.json”)
-        lock_path = self.safe_path(“package-lock.json”)
-
-        if not package_path.is_file():
-            self.error(“Cannot synchronize lockfile without package.json.”)
-            return
-
-        command = [
-            npm,
-            “install”,
-            “—package-lock-only”,
-            “—ignore-scripts”,
-            “—no-audit”,
-            “—no-fund”,
-        ]
-
-        self.log(“Synchronizing package-lock.json.”)
-
-        if self.dry_run:
-            self.log(“Dry-run: npm lockfile synchronization skipped.”)
-            return
-
         try:
+            self.safe_path(“package.json”)
+            lock_path = self.safe_path(“package-lock.json”)
+
+            command = [
+                npm,
+                “install”,
+                “—package-lock-only”,
+                “—ignore-scripts”,
+                “—no-audit”,
+                “—no-fund”,
+            ]
+
+            self.log(“Synchronizing package-lock.json.”)
+
             completed = subprocess.run(
                 command,
                 cwd=self.root,
@@ -479,43 +632,72 @@ class RepositoryRepair:
                 text=True,
                 timeout=600,
             )
+
         except subprocess.TimeoutExpired:
             self.error(“npm lockfile synchronization timed out.”)
             return
+
         except OSError as exc:
             self.error(f”Unable to execute npm: {exc}”)
             return
 
+        except ValueError as exc:
+            self.error(str(exc))
+            return
+
         if completed.returncode != 0:
-            # Avoid dumping arbitrary npm output into CI logs.
+            details = (completed.stderr or completed.stdout or “”).strip()
+            if details:
+                details = details[-2000:]
+
             self.error(
-                “npm lockfile synchronization failed. “
-                “Review the npm execution logs locally.”
+                “npm lockfile synchronization failed.”
+                + (f” npm output: {details}” if details else “”)
             )
             return
 
-        if not lock_path.is_file():
-            self.error(“npm did not produce package-lock.json.”)
+        if not lock_path.is_file() or lock_path.is_symlink():
+            self.error(“npm did not produce a valid package-lock.json.”)
             return
 
         self.result.updated.append(“package-lock.json”)
         self.log(“package-lock.json synchronization completed.”)
 
     def validate_lockfile(self) -> None:
-        package_path = self.safe_path(“package.json”)
-        lock_path = self.safe_path(“package-lock.json”)
+        package_path = self.root / “package.json”
+        lock_path = self.root / “package-lock.json”
 
-        if not lock_path.is_file():
-            self.warning(“package-lock.json is not present.”)
+        if not lock_path.exists():
+            if self.sync_lockfile:
+                self.error(“package-lock.json was not generated.”)
+            else:
+                self.warning(“package-lock.json is not present.”)
             return
 
         try:
-            with package_path.open(“r”, encoding=“utf-8-sig”) as handle:
+            self.safe_path(“package-lock.json”)
+
+            if lock_path.stat().st_size > MAX_LOCKFILE_SIZE:
+                raise ValueError(“package-lock.json exceeds the size limit”)
+
+            with package_path.open(
+                “r”,
+                encoding=“utf-8-sig”,
+            ) as handle:
                 package = json.load(handle)
 
-            with lock_path.open(“r”, encoding=“utf-8-sig”) as handle:
+            with lock_path.open(
+                “r”,
+                encoding=“utf-8-sig”,
+            ) as handle:
                 lock = json.load(handle)
-        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+
+        except (
+            OSError,
+            UnicodeError,
+            json.JSONDecodeError,
+            ValueError,
+        ) as exc:
             self.error(f”Cannot validate package lockfile: {exc}”)
             return
 
@@ -523,9 +705,16 @@ class RepositoryRepair:
             self.error(“package-lock.json must contain a JSON object.”)
             return
 
-        if lock.get(“lockfileVersion”) not in (2, 3):
+        lockfile_version = lock.get(“lockfileVersion”)
+
+        if (
+            isinstance(lockfile_version, bool)
+            or not isinstance(lockfile_version, int)
+            or lockfile_version not in (1, 2, 3)
+        ):
             self.error(
-                “package-lock.json must use lockfile version 2 or 3.”
+                “package-lock.json must use a supported lockfile version “
+                “(1, 2, or 3).”
             )
 
         if lock.get(“name”) and lock[“name”] != package.get(“name”):
@@ -534,49 +723,69 @@ class RepositoryRepair:
         if lock.get(“version”) and lock[“version”] != package.get(“version”):
             self.error(“package-lock.json version mismatch.”)
 
-        root_package = lock.get(“packages”, {}).get(“”)
+        packages = lock.get(“packages”)
 
-        if isinstance(root_package, dict):
-            if (
-                root_package.get(“name”)
-                and root_package[“name”] != package.get(“name”)
-            ):
-                self.error(“Root lockfile package name mismatch.”)
+        if packages is not None and not isinstance(packages, dict):
+            self.error(“package-lock.json packages must be an object.”)
+            return
 
-            if (
-                root_package.get(“version”)
-                and root_package[“version”] != package.get(“version”)
-            ):
-                self.error(“Root lockfile version mismatch.”)
+        if isinstance(packages, dict):
+            root_package = packages.get(“”)
+
+            if root_package is not None:
+                if not isinstance(root_package, dict):
+                    self.error(
+                        “Root package-lock.json package entry must be an object.”
+                    )
+                    return
+
+                if (
+                    root_package.get(“name”)
+                    and root_package[“name”] != package.get(“name”)
+                ):
+                    self.error(“Root lockfile package name mismatch.”)
+
+                if (
+                    root_package.get(“version”)
+                    and root_package[“version”] != package.get(“version”)
+                ):
+                    self.error(“Root lockfile package version mismatch.”)
 
         self.log(“Lockfile metadata validation completed.”)
 
-    def generate_report(self) -> None:
+    @staticmethod
+    def render_items(items: Sequence[str]) -> str:
+        if not items:
+            return “- None”
+
+        return “\n”.join(f”- `{item}`” for item in items)
+
+    def generate_repair_report(self) -> None:
         if not self.generate_report or self.check_only:
             return
 
-        report_path = self.safe_path(
-            “.github/reports/repository-repair.md”
-        )
+        relative = “.github/reports/repository-repair.md”
 
-        if self.dry_run:
-            self.log(“Would generate repository repair report.”)
-            self.result.created.append(
-                “.github/reports/repository-repair.md”
-            )
-            return
+        try:
+            report_path = self.safe_path(relative)
 
-        timestamp = datetime.now(timezone.utc).isoformat()
+            if report_path.exists():
+                self.result.unchanged.append(relative)
+                self.warning(
+                    f”Existing report preserved: {relative}. “
+                    “Remove or archive it manually before generating a new report.”
+                )
+                return
 
-        def render_items(items: Sequence[str]) -> str:
-            if not items:
-                return “- None”
+            if self.dry_run:
+                self.log(f”Would create report: {relative}”)
+                self.result.created.append(relative)
+                return
 
-            return “\n”.join(f”- `{item}`” for item in items)
+            timestamp = datetime.now(timezone.utc).isoformat()
+            status = “PASSED” if self.result.successful else “FAILED”
 
-        status = “PASSED” if self.result.successful else “FAILED”
-
-        report = f”””# MedOrbits Repository Repair Report
+            report = f”””# MedOrbits Repository Repair Report
 
 ## Execution
 
@@ -584,26 +793,27 @@ class RepositoryRepair:
 - Timestamp: `{timestamp}`
 - Repository: `{self.root}`
 - Status: **{status}**
+- Mode: `{“dry-run” if self.dry_run else “normal”}`
 
 ## Created files and directories
 
-{render_items(self.result.created)}
+{self.render_items(self.result.created)}
 
 ## Updated files
 
-{render_items(self.result.updated)}
+{self.render_items(self.result.updated)}
 
 ## Preserved files
 
-{render_items(self.result.unchanged)}
+{self.render_items(self.result.unchanged)}
 
 ## Warnings
 
-{render_items(self.result.warnings)}
+{self.render_items(self.result.warnings)}
 
 ## Errors
 
-{render_items(self.result.errors)}
+{self.render_items(self.result.errors)}
 
 ## Safety policy
 
@@ -618,40 +828,16 @@ class RepositoryRepair:
 Review all generated changes before publishing them.
 “””
 
-        try:
-            self.atomic_write(report_path, report)
-            self.result.created.append(
-                “.github/reports/repository-repair.md”
-            )
+            self.atomic_create(report_path, report)
+            self.result.created.append(relative)
             self.log(“Repository repair report generated.”)
-        except OSError as exc:
+
+        except FileExistsError:
+            self.result.unchanged.append(relative)
+            self.warning(f”Existing report preserved: {relative}”)
+
+        except (OSError, ValueError) as exc:
             self.error(f”Unable to generate repair report: {exc}”)
-
-    def run(self) -> int:
-        self.log(f”MedOrbits Repository Repair v{VERSION}”)
-        self.log(f”Root: {self.root}”)
-
-        if not self.validate_repository():
-            return 1
-
-        self.ensure_support_directories()
-        self.create_support_files()
-        self.update_gitignore()
-        self.synchronize_lockfile()
-        self.validate_lockfile()
-        self.generate_report()
-
-        self.print_summary()
-
-        if self.result.errors:
-            return 1
-
-        if self.check_only:
-            self.log(“Check completed successfully.”)
-            return 0
-
-        self.log(“Repository maintenance completed successfully.”)
-        return 0
 
     def print_summary(self) -> None:
         print(“\n” + “=“ * 60)
@@ -665,17 +851,48 @@ Review all generated changes before publishing them.
         print(f”Errors:    {len(self.result.errors)}”)
 
         print(“-“ * 60)
-
-        if self.result.successful:
-            print(“RESULT: SUCCESS”)
-        else:
-            print(“RESULT: FAILED”)
-
+        print(
+            “RESULT: SUCCESS”
+            if self.result.successful
+            else “RESULT: FAILED”
+        )
         print(“=“ * 60)
+
+    def run(self) -> int:
+        self.log(f”MedOrbits Repository Repair v{VERSION}”)
+        self.log(f”Root: {self.root}”)
+
+        if not self.validate_repository():
+            self.print_summary()
+            return 1
+
+        self.ensure_support_directories()
+        self.create_support_files()
+        self.ensure_gitignore()
+
+        if self.sync_lockfile:
+            self.synchronize_lockfile()
+
+        self.validate_lockfile()
+        self.generate_repair_report()
+        self.print_summary()
+
+        if self.result.errors:
+            return 1
+
+        if self.check_only:
+            self.log(“Check completed successfully.”)
+        elif self.dry_run:
+            self.log(“Dry-run completed. No repair changes were written.”)
+        else:
+            self.log(“Repository maintenance completed successfully.”)
+
+        return 0
 
 
 def discover_root() -> Path:
     “””Discover repository root from this script’s location.”””
+
     script = Path(__file__).resolve()
 
     if len(script.parents) >= 3:
@@ -695,9 +912,7 @@ def discover_root() -> Path:
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=(
-            “MedOrbits repository repair and maintenance automation.”
-        )
+        description=“MedOrbits repository repair and maintenance engine.”
     )
 
     parser.add_argument(
@@ -745,7 +960,14 @@ def main() -> int:
 
     if args.dry_run and args.check:
         print(
-            “Error: —dry-run and —check cannot be used together.”,
+            “ERROR: —dry-run and —check cannot be used together.”,
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.check and args.sync_lockfile:
+        print(
+            “ERROR: —check and —sync-lockfile cannot be used together.”,
             file=sys.stderr,
         )
         return 2
@@ -766,9 +988,11 @@ def main() -> int:
 
     try:
         return repair.run()
+
     except KeyboardInterrupt:
         print(“\nOperation cancelled.”, file=sys.stderr)
         return 130
+
     except Exception as exc:
         print(
             f”[FATAL] Repository repair failed: {exc}”,

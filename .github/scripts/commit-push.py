@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 “””
 ===============================================================================
-MEDORBITS — AUTOMATED COMMIT & PUSH ENGINE
+MEDORBITS - AUTOMATED FORCE COMMIT & PUSH ENGINE
 ===============================================================================
 
 File:
@@ -11,26 +11,27 @@ Policy ID:
     MO-CI-COMMIT-PUSH-001
 
 Version:
-    4.0.0
+    5.0.0
 
 Purpose:
-    Automatically stage, commit and push eligible repository changes.
+    Automatically stage, commit and force-push repository changes.
 
 Features:
     1. Repository discovery.
     2. Git working-tree inspection.
-    3. Generated and published file staging.
+    3. Repository-wide staging.
     4. Modified and deleted file handling.
-    5. Secret-sensitive path exclusions.
+    5. Common sensitive-file exclusions.
     6. Automated commit creation.
     7. Configurable target branch.
-    8. Remote synchronization.
-    9. Non-force push with retry handling.
-    10. GitHub Actions integration.
-    11. JSON execution reporting.
-    12. GitHub Actions job summary.
-    13. Structured logging.
-    14. Exit-code based failure reporting.
+    8. Direct force push.
+    9. Push retry handling.
+    10. Remote verification.
+    11. GitHub Actions integration.
+    12. JSON execution reporting.
+    13. GitHub Actions job summary.
+    14. Structured logging.
+    15. Exit-code based failure reporting.
 
 Requirements:
     Python >= 3.10
@@ -41,8 +42,6 @@ Environment:
     GITHUB_ACTIONS
     GITHUB_STEP_SUMMARY
     GITHUB_OUTPUT
-    GIT_AUTHOR_NAME
-    GIT_AUTHOR_EMAIL
     COMMIT_PUSH_BRANCH
     COMMIT_PUSH_MESSAGE
     COMMIT_PUSH_RETRIES
@@ -53,27 +52,25 @@ Environment:
 Usage:
     python .github/scripts/commit-push.py
 
+    python .github/scripts/commit-push.py —branch main
+
     python .github/scripts/commit-push.py \
         —branch main \
         —message “chore: synchronize repository”
 
-    python .github/scripts/commit-push.py \
-        —dry-run
+    python .github/scripts/commit-push.py —dry-run
 
     python .github/scripts/commit-push.py \
         —report reports/commit-push.json
 
-Security:
-    - Never force-push.
-    - Never intentionally stage common secret files.
-    - Never disable repository protection.
-    - Never use shell=True.
-    - Never expose credential values in logs.
-    - Respect GitHub repository permissions.
+IMPORTANT:
+    This program uses git push —force.
 
-Copyright:
-    Copyright © 2026 MedOrbits.
-    All rights reserved.
+    A force push can overwrite remote branch history and remove
+    commits that are not present in the local branch.
+
+    It does not bypass GitHub permissions or branch protection.
+
 ===============================================================================
 “””
 
@@ -83,7 +80,6 @@ import argparse
 import json
 import logging
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -92,31 +88,27 @@ import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Sequence
 
 
 # =============================================================================
 # APPLICATION CONSTANTS
 # =============================================================================
 
-APPLICATION_NAME = “MedOrbits Commit & Push Engine”
-
-APPLICATION_VERSION = “4.0.0”
-
+APPLICATION_NAME = “MedOrbits Force Commit & Push Engine”
+APPLICATION_VERSION = “5.0.0”
 POLICY_ID = “MO-CI-COMMIT-PUSH-001”
 
 DEFAULT_COMMIT_MESSAGE = (
-    “chore: synchronize generated and published repository items”
+    “chore: force synchronize repository”
 )
 
 DEFAULT_BRANCH = “main”
 
 DEFAULT_RETRIES = 3
-
 DEFAULT_RETRY_DELAY = 3
 
 COMMAND_TIMEOUT = 120
-
 MAX_RETRY_DELAY = 60
 
 EXIT_SUCCESS = 0
@@ -136,10 +128,8 @@ LOGGER = logging.getLogger(“medorbits.commit_push”)
 def configure_logging(verbose: bool = False) -> None:
     “””Configure application logging.”””
 
-    level = logging.DEBUG if verbose else logging.INFO
-
     logging.basicConfig(
-        level=level,
+        level=logging.DEBUG if verbose else logging.INFO,
         format=“%(asctime)s | %(levelname)-8s | %(message)s”,
         datefmt=“%Y-%m-%d %H:%M:%S”,
     )
@@ -166,14 +156,16 @@ class GitCommandResult:
 
 @dataclass
 class ExecutionReport:
-    “””Structured commit-and-push execution report.”””
+    “””Structured execution report.”””
 
     application: str = APPLICATION_NAME
     version: str = APPLICATION_VERSION
     policy_id: str = POLICY_ID
 
     started_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(
+            timezone.utc
+        ).isoformat()
     )
 
     completed_at: str | None = None
@@ -193,36 +185,34 @@ class ExecutionReport:
     commit_sha: str | None = None
 
     staged_files: list[str] = field(default_factory=list)
-
     excluded_files: list[str] = field(default_factory=list)
 
     retry_attempts: int = 0
 
     errors: list[str] = field(default_factory=list)
-
     warnings: list[str] = field(default_factory=list)
 
     duration_seconds: float = 0.0
 
 
 # =============================================================================
-# CUSTOM EXCEPTIONS
+# EXCEPTIONS
 # =============================================================================
 
 class CommitPushError(Exception):
-    “””Base exception for commit-and-push failures.”””
+    “””Base exception.”””
 
 
 class ConfigurationError(CommitPushError):
-    “””Invalid configuration.”””
+    “””Configuration error.”””
 
 
 class GitExecutionError(CommitPushError):
-    “””Git command execution failure.”””
+    “””Git execution error.”””
 
 
 class PushError(CommitPushError):
-    “””Remote push failure.”””
+    “””Push operation error.”””
 
 
 # =============================================================================
@@ -236,17 +226,13 @@ class Configuration:
     repository: Path
 
     branch: str = DEFAULT_BRANCH
-
     commit_message: str = DEFAULT_COMMIT_MESSAGE
 
     retries: int = DEFAULT_RETRIES
-
     retry_delay: int = DEFAULT_RETRY_DELAY
 
     include_all: bool = True
-
     dry_run: bool = False
-
     verbose: bool = False
 
     report_path: Path | None = None
@@ -288,19 +274,23 @@ class Configuration:
         selected_retries = (
             retries
             if retries is not None
-            else int(os.environ.get(
-                “COMMIT_PUSH_RETRIES”,
-                DEFAULT_RETRIES,
-            ))
+            else int(
+                os.environ.get(
+                    “COMMIT_PUSH_RETRIES”,
+                    str(DEFAULT_RETRIES),
+                )
+            )
         )
 
         selected_delay = (
             retry_delay
             if retry_delay is not None
-            else int(os.environ.get(
-                “COMMIT_PUSH_RETRY_DELAY”,
-                DEFAULT_RETRY_DELAY,
-            ))
+            else int(
+                os.environ.get(
+                    “COMMIT_PUSH_RETRY_DELAY”,
+                    str(DEFAULT_RETRY_DELAY),
+                )
+            )
         )
 
         if include_all is None:
@@ -332,7 +322,7 @@ class Configuration:
         )
 
     def validate(self) -> None:
-        “””Validate configuration values.”””
+        “””Validate configuration.”””
 
         if not self.repository.exists():
             raise ConfigurationError(
@@ -369,14 +359,17 @@ class Configuration:
                 “Retries must be between 1 and 10.”
             )
 
-        if self.retry_delay < 0 or self.retry_delay > MAX_RETRY_DELAY:
+        if (
+            self.retry_delay < 0
+            or self.retry_delay > MAX_RETRY_DELAY
+        ):
             raise ConfigurationError(
                 f”Retry delay must be between 0 and {MAX_RETRY_DELAY}.”
             )
 
 
 # =============================================================================
-# SECRET AND LOCAL-FILE EXCLUSIONS
+# COMMON SENSITIVE-FILE EXCLUSIONS
 # =============================================================================
 
 EXCLUDED_EXACT_NAMES = {
@@ -404,36 +397,31 @@ def is_sensitive_path(path: str) -> bool:
     “””
     Identify common sensitive paths.
 
-    This is a path-based exclusion, not a secret scanner.
-    It does not establish that all remaining files are safe.
+    This is not a complete secret scanner.
     “””
 
     normalized = path.replace(“\\”, “/“)
-
     parts = normalized.split(“/“)
 
     filename = parts[-1] if parts else “”
 
-    if any(part in EXCLUDED_DIRECTORY_NAMES for part in parts):
+    if any(
+        part in EXCLUDED_DIRECTORY_NAMES
+        for part in parts
+    ):
         return True
 
     if filename in EXCLUDED_EXACT_NAMES:
         return True
 
-    if filename.endswith(“.key”):
-        return True
-
-    if filename.endswith(“.pem”):
-        return True
-
-    if filename.endswith(“.p12”):
-        return True
-
-    if filename.endswith(“.pfx”):
+    if filename.endswith(tuple(EXCLUDED_SUFFIXES)):
         return True
 
     if filename == “.env” or filename.startswith(“.env.”):
-        if filename not in {“.env.example”, “.env.sample”}:
+        if filename not in {
+            “.env.example”,
+            “.env.sample”,
+        }:
             return True
 
     return False
@@ -444,11 +432,10 @@ def is_sensitive_path(path: str) -> bool:
 # =============================================================================
 
 class GitClient:
-    “””Safe subprocess wrapper for Git commands.”””
+    “””Git subprocess wrapper.”””
 
     def __init__(self, repository: Path):
         self.repository = repository.resolve()
-
         self.git_executable = shutil.which(“git”)
 
         if not self.git_executable:
@@ -506,39 +493,43 @@ class GitClient:
         command_result = GitCommandResult(
             command=list(arguments),
             returncode=result.returncode,
-            stdout=result.stdout.strip(),
+            stdout=result.stdout,
             stderr=result.stderr.strip(),
             duration_seconds=duration,
         )
 
         if check and not command_result.success:
-
-            # Avoid logging command output that may contain remote URLs
-            # or other potentially sensitive information.
             raise GitExecutionError(
                 f”Git command failed: {arguments[0]} “
-                f”(exit code {result.returncode}).”
+                f”(exit code {result.returncode}). “
+                f”{command_result.stderr[:500]}”
             )
 
         return command_result
 
     def verify_repository(self) -> None:
-        “””Verify that the selected directory is a Git repository.”””
+        “””Verify repository root.”””
 
-        self.run([
+        result = self.run([
             “rev-parse”,
             “—show-toplevel”,
         ])
 
-        root = self.run([
-            “rev-parse”,
-            “—show-toplevel”,
-        ]).stdout
+        root = Path(result.stdout.strip()).resolve()
 
-        if Path(root).resolve() != self.repository:
+        if root != self.repository:
             raise ConfigurationError(
                 “Selected path is not the Git repository root.”
             )
+
+    def verify_branch_name(self, branch: str) -> None:
+        “””Validate target branch syntax.”””
+
+        self.run([
+            “check-ref-format”,
+            “—branch”,
+            branch,
+        ])
 
     def remote_exists(self) -> bool:
         result = self.run(
@@ -548,15 +539,79 @@ class GitClient:
 
         return result.success
 
-    def current_branch(self) -> str:
-        result = self.run([
-            “branch”,
-            “—show-current”,
+    def stage_all(self) -> None:
+        “””Stage tracked, untracked and deleted changes.”””
+
+        self.run([
+            “add”,
+            “-A”,
         ])
 
-        return result.stdout
+    def staged_files(self) -> list[str]:
+        “””Return staged file paths.”””
+
+        result = self.run([
+            “diff”,
+            “—cached”,
+            “—name-only”,
+            “-z”,
+        ])
+
+        return [
+            item
+            for item in result.stdout.split(“\0”)
+            if item
+        ]
+
+    def unstage_sensitive_files(self) -> list[str]:
+        “””Remove common sensitive paths from the index.”””
+
+        excluded = [
+            path
+            for path in self.staged_files()
+            if is_sensitive_path(path)
+        ]
+
+        if excluded:
+            self.run([
+                “reset”,
+                “-q”,
+                “—“,
+                *excluded,
+            ])
+
+        return excluded
+
+    def has_staged_changes(self) -> bool:
+        result = self.run(
+            [“diff”, “—cached”, “—quiet”],
+            check=False,
+        )
+
+        return result.returncode == 1
+
+    def commit(self, message: str) -> str:
+        “””Create commit.”””
+
+        self.run([
+            “commit”,
+            “-m”,
+            message,
+        ])
+
+        return self.head_sha()
+
+    def head_sha(self) -> str:
+        result = self.run([
+            “rev-parse”,
+            “HEAD”,
+        ])
+
+        return result.stdout.strip()
 
     def fetch(self, branch: str) -> None:
+        “””Fetch the target branch after pushing.”””
+
         self.run([
             “fetch”,
             “origin”,
@@ -576,82 +631,20 @@ class GitClient:
 
         return result.success
 
-    def stage_all(self) -> None:
-        self.run([“add”, “-A”])
-
-    def unstage_sensitive_files(self) -> list[str]:
-        “””
-        Remove common sensitive paths from the index.
-
-        Existing tracked sensitive files are not automatically removed
-        from the repository history or working tree.
-        “””
-
-        staged = self.staged_files()
-
-        excluded = [
-            path
-            for path in staged
-            if is_sensitive_path(path)
-        ]
-
-        if excluded:
-            self.run([
-                “reset”,
-                “-q”,
-                “—“,
-                *excluded,
-            ])
-
-        return excluded
-
-    def staged_files(self) -> list[str]:
-        result = self.run([
-            “diff”,
-            “—cached”,
-            “—name-only”,
-            “-z”,
-        ])
-
-        return [
-            item
-            for item in result.stdout.split(“\0”)
-            if item
-        ]
-
-    def has_staged_changes(self) -> bool:
-        result = self.run(
-            [“diff”, “—cached”, “—quiet”],
-            check=False,
-        )
-
-        return result.returncode == 1
-
-    def commit(self, message: str) -> str:
-        self.run([
-            “commit”,
-            “-m”,
-            message,
-        ])
-
-        return self.run([
-            “rev-parse”,
-            “HEAD”,
-        ]).stdout
-
-    def head_sha(self) -> str:
-        return self.run([
-            “rev-parse”,
-            “HEAD”,
-        ]).stdout
-
     def remote_sha(self, branch: str) -> str:
-        return self.run([
+        result = self.run([
             “rev-parse”,
             f”refs/remotes/origin/{branch}”,
-        ]).stdout
+        ])
 
-    def is_ancestor(self, ancestor: str, descendant: str) -> bool:
+        return result.stdout.strip()
+
+    def is_ancestor(
+        self,
+        ancestor: str,
+        descendant: str,
+    ) -> bool:
+
         result = self.run(
             [
                 “merge-base”,
@@ -662,44 +655,46 @@ class GitClient:
             check=False,
         )
 
-        return result.success
+        return result.returncode == 0
 
-    def rebase_onto_remote(self, branch: str) -> None:
-        self.run([
-            “rebase”,
-            f”origin/{branch}”,
-        ])
+    def push_force(self, branch: str) -> None:
+        “””
+        Push local HEAD directly to the remote branch.
 
-    def abort_rebase(self) -> None:
-        self.run(
-            [“rebase”, “—abort”],
-            check=False,
-        )
+        This deliberately uses —force, not —force-with-lease.
+        “””
 
-    def push(self, branch: str) -> None:
         self.run([
             “push”,
+            “—force”,
             “origin”,
             f”HEAD:refs/heads/{branch}”,
         ])
 
     def status(self) -> str:
-        return self.run([
+        result = self.run([
             “status”,
             “—short”,
-        ]).stdout
+        ])
+
+        return result.stdout.strip()
 
 
 # =============================================================================
-# GITHUB ACTIONS INTEGRATION
+# GITHUB ACTIONS
 # =============================================================================
 
 class GitHubActions:
-    “””Utilities for GitHub Actions outputs and summaries.”””
+    “””GitHub Actions integration.”””
 
     @staticmethod
     def is_running() -> bool:
-        return os.environ.get(“GITHUB_ACTIONS”, “”).lower() == “true”
+        return (
+            os.environ.get(
+                “GITHUB_ACTIONS”,
+                “”,
+            ).lower() == “true”
+        )
 
     @staticmethod
     def write_output(name: str, value: str) -> None:
@@ -708,13 +703,13 @@ class GitHubActions:
         if not output_file:
             return
 
+        delimiter = f”MEDORBITS_{name.upper()}_END”
+
         with open(
             output_file,
             “a”,
             encoding=“utf-8”,
         ) as file:
-            delimiter = f”MEDORBITS_{name.upper()}_END”
-
             file.write(
                 f”{name}<<{delimiter}\n”
                 f”{value}\n”
@@ -723,7 +718,9 @@ class GitHubActions:
 
     @staticmethod
     def write_summary(markdown: str) -> None:
-        summary_file = os.environ.get(“GITHUB_STEP_SUMMARY”)
+        summary_file = os.environ.get(
+            “GITHUB_STEP_SUMMARY”
+        )
 
         if not summary_file:
             return
@@ -759,7 +756,7 @@ class GitHubActions:
 # =============================================================================
 
 class ReportManager:
-    “””Manage JSON reports and GitHub Actions summaries.”””
+    “””JSON and Markdown report generation.”””
 
     def __init__(self, report: ExecutionReport):
         self.report = report
@@ -802,6 +799,15 @@ class ReportManager:
             else “- No files staged.”
         )
 
+        excluded = (
+            “\n”.join(
+                f”- `{path}`”
+                for path in report.excluded_files
+            )
+            if report.excluded_files
+            else “- None”
+        )
+
         errors = (
             “\n”.join(
                 f”- {error}”
@@ -821,7 +827,7 @@ class ReportManager:
         )
 
         return f”””
-# MedOrbits — Commit & Push Report
+# MedOrbits - Force Commit & Push Report
 
 | Attribute | Result |
 |—|—|
@@ -833,7 +839,7 @@ class ReportManager:
 | Status | **{report.status.upper()}** |
 | Changes detected | {report.changed} |
 | Commit created | {report.committed} |
-| Push successful | {report.pushed} |
+| Force push successful | {report.pushed} |
 | Remote verified | {report.verified} |
 | Commit SHA | `{report.commit_sha or “N/A”}` |
 | Retry attempts | {report.retry_attempts} |
@@ -845,7 +851,7 @@ class ReportManager:
 
 ## Excluded files
 
-{chr(10).join(f”- `{path}`” for path in report.excluded_files) or “- None”}
+{excluded}
 
 ## Errors
 
@@ -856,7 +862,7 @@ class ReportManager:
 {warnings}
 
 —
-Copyright © 2026 MedOrbits.
+Copyright 2026 MedOrbits.
 “””.strip()
 
 
@@ -865,7 +871,7 @@ Copyright © 2026 MedOrbits.
 # =============================================================================
 
 class CommitPushEngine:
-    “””Main repository commit-and-push controller.”””
+    “””Main commit-and-force-push controller.”””
 
     def __init__(self, config: Configuration):
         self.config = config
@@ -891,25 +897,21 @@ class CommitPushEngine:
 
         self.git.verify_repository()
 
+        self.git.verify_branch_name(
+            self.config.branch
+        )
+
         if not self.git.remote_exists():
             raise ConfigurationError(
                 “Git remote ‘origin’ is not configured.”
             )
 
-        if not self.config.dry_run:
-            self.git.fetch(
-                self.config.branch
-            )
-
-            if not self.git.remote_branch_exists(
-                self.config.branch
-            ):
-                raise ConfigurationError(
-                    f”Remote branch does not exist: {self.config.branch}”
-                )
+        LOGGER.info(
+            “Repository and remote configuration verified.”
+        )
 
     def stage_changes(self) -> bool:
-        “””Stage all eligible repository changes.”””
+        “””Stage repository changes.”””
 
         if not self.config.include_all:
             LOGGER.info(
@@ -933,12 +935,11 @@ class CommitPushEngine:
         files = self.git.staged_files()
 
         self.report.staged_files = files
-
         self.report.changed = bool(files)
 
         if excluded:
             LOGGER.warning(
-                “Excluded %s sensitive path(s).”,
+                “Excluded %s common sensitive path(s).”,
                 len(excluded),
             )
 
@@ -956,7 +957,7 @@ class CommitPushEngine:
         return self.report.changed
 
     def commit_changes(self) -> None:
-        “””Create a commit when staged changes exist.”””
+        “””Create a commit.”””
 
         if not self.git.has_staged_changes():
             LOGGER.info(
@@ -967,7 +968,7 @@ class CommitPushEngine:
 
         if self.config.dry_run:
             LOGGER.info(
-                “Dry run: commit creation skipped.”
+                “Dry run: commit skipped.”
             )
 
             return
@@ -981,7 +982,6 @@ class CommitPushEngine:
         )
 
         self.report.commit_sha = sha
-
         self.report.committed = True
 
         LOGGER.info(
@@ -990,7 +990,7 @@ class CommitPushEngine:
         )
 
     def push_changes(self) -> None:
-        “””Push commits without force-pushing.”””
+        “””Force-push local HEAD to the configured remote branch.”””
 
         if not self.report.committed:
             LOGGER.info(
@@ -1001,7 +1001,7 @@ class CommitPushEngine:
 
         if self.config.dry_run:
             LOGGER.info(
-                “Dry run: remote push skipped.”
+                “Dry run: force push skipped.”
             )
 
             return
@@ -1010,85 +1010,42 @@ class CommitPushEngine:
             1,
             self.config.retries + 1,
         ):
-
             self.report.retry_attempts = attempt
 
             LOGGER.info(
-                “Push attempt %s/%s.”,
+                “Force-push attempt %s/%s.”,
                 attempt,
                 self.config.retries,
             )
 
             try:
-                self.git.fetch(
+                self.git.push_force(
                     self.config.branch
                 )
 
-                if not self.git.remote_branch_exists(
-                    self.config.branch
-                ):
-                    raise PushError(
-                        “Remote target branch disappeared.”
-                    )
-
-                remote_sha = self.git.remote_sha(
-                    self.config.branch
+                self.report.commit_sha = (
+                    self.git.head_sha()
                 )
-
-                local_sha = self.git.head_sha()
-
-                # If the remote already contains our commit,
-                # do not attempt another push.
-                if self.git.is_ancestor(
-                    local_sha,
-                    remote_sha,
-                ):
-                    self.report.pushed = True
-
-                    LOGGER.info(
-                        “Commit already exists on remote.”
-                    )
-
-                    return
-
-                # Never rewrite remote history.
-                # Rebase only when the local commit can be
-                # safely placed on top of the current remote.
-                if not self.git.is_ancestor(
-                    remote_sha,
-                    local_sha,
-                ):
-                    self.git.rebase_onto_remote(
-                        self.config.branch
-                    )
-
-                self.git.push(
-                    self.config.branch
-                )
-
-                self.report.commit_sha = self.git.head_sha()
 
                 self.report.pushed = True
 
                 LOGGER.info(
-                    “Push successful.”
+                    “Force push successful: %s”,
+                    self.report.commit_sha,
                 )
 
                 return
 
             except GitExecutionError as exc:
-
-                self.git.abort_rebase()
-
                 LOGGER.warning(
-                    “Push attempt %s failed: %s”,
+                    “Force-push attempt %s failed: %s”,
                     attempt,
                     exc,
                 )
 
                 if attempt >= self.config.retries:
                     raise PushError(
-                        “Push failed after all configured attempts.”
+                        “Force push failed after all configured attempts.”
                     ) from exc
 
                 delay = min(
@@ -1100,11 +1057,11 @@ class CommitPushEngine:
                     time.sleep(delay)
 
         raise PushError(
-            “Unable to push repository changes.”
+            “Unable to force-push repository changes.”
         )
 
     def verify_remote(self) -> None:
-        “””Verify that the pushed commit exists on the remote branch.”””
+        “””Verify that the local commit is present on the remote branch.”””
 
         if not self.report.pushed:
             return
@@ -1115,6 +1072,13 @@ class CommitPushEngine:
         self.git.fetch(
             self.config.branch
         )
+
+        if not self.git.remote_branch_exists(
+            self.config.branch
+        ):
+            raise PushError(
+                “Remote target branch was not found after pushing.”
+            )
 
         local_sha = self.git.head_sha()
 
@@ -1133,11 +1097,11 @@ class CommitPushEngine:
         self.report.verified = True
 
         LOGGER.info(
-            “Remote commit verification successful.”
+            “Remote verification successful.”
         )
 
     def execute(self) -> ExecutionReport:
-        “””Execute the complete commit-and-push process.”””
+        “””Execute commit and force-push workflow.”””
 
         started = time.monotonic()
 
@@ -1148,13 +1112,11 @@ class CommitPushEngine:
         )
 
         try:
-
             self.prepare()
 
             changed = self.stage_changes()
 
             if not changed:
-
                 self.report.status = “no_changes”
 
                 LOGGER.info(
@@ -1164,11 +1126,10 @@ class CommitPushEngine:
                 return self.report
 
             if self.config.dry_run:
-
                 self.report.status = “dry_run”
 
                 LOGGER.info(
-                    “Dry run completed.”
+                    “Dry run completed. No commit or push performed.”
                 )
 
                 return self.report
@@ -1179,21 +1140,18 @@ class CommitPushEngine:
 
             self.verify_remote()
 
-            self.report.status = (
-                “success”
-                if self.report.pushed and self.report.verified
-                else “partial”
-            )
+            if self.report.pushed and self.report.verified:
+                self.report.status = “success”
+            else:
+                self.report.status = “partial”
 
-            if self.report.status != “success”:
                 raise PushError(
-                    “Commit and push did not complete verification.”
+                    “Commit and force push did not complete verification.”
                 )
 
             return self.report
 
         except CommitPushError as exc:
-
             self.report.status = “failed”
 
             self.report.errors.append(
@@ -1203,7 +1161,6 @@ class CommitPushEngine:
             raise
 
         finally:
-
             self.report.completed_at = (
                 datetime.now(timezone.utc).isoformat()
             )
@@ -1215,7 +1172,7 @@ class CommitPushEngine:
             self._finalize()
 
     def _finalize(self) -> None:
-        “””Write execution outputs.”””
+        “””Write reports and GitHub Actions outputs.”””
 
         if self.config.report_path:
             try:
@@ -1224,35 +1181,51 @@ class CommitPushEngine:
                 )
 
             except OSError as exc:
-
-                self.report.warnings.append(
+                warning = (
                     f”Unable to save JSON report: {exc}”
                 )
 
+                self.report.warnings.append(warning)
+
                 LOGGER.warning(
-                    “Unable to save JSON report.”
+                    “%s”,
+                    warning,
                 )
 
         summary = self.report_manager.create_markdown()
 
-        GitHubActions.write_summary(
-            summary
-        )
+        try:
+            GitHubActions.write_summary(summary)
+        except OSError:
+            LOGGER.warning(
+                “Unable to write GitHub Actions summary.”
+            )
 
-        GitHubActions.write_output(
-            “commit_sha”,
-            self.report.commit_sha or “”,
-        )
+        try:
+            GitHubActions.write_output(
+                “commit_sha”,
+                self.report.commit_sha or “”,
+            )
 
-        GitHubActions.write_output(
-            “commit_status”,
-            self.report.status,
-        )
+            GitHubActions.write_output(
+                “commit_status”,
+                self.report.status,
+            )
 
-        GitHubActions.write_output(
-            “push_success”,
-            str(self.report.pushed).lower(),
-        )
+            GitHubActions.write_output(
+                “push_success”,
+                str(self.report.pushed).lower(),
+            )
+
+            GitHubActions.write_output(
+                “remote_verified”,
+                str(self.report.verified).lower(),
+            )
+
+        except OSError:
+            LOGGER.warning(
+                “Unable to write GitHub Actions outputs.”
+            )
 
         LOGGER.info(
             “Execution status: %s”,
@@ -1269,7 +1242,7 @@ def parse_arguments() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(
         description=(
-            “MedOrbits automated repository commit and push engine.”
+            “MedOrbits automated force commit and push engine.”
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -1299,7 +1272,7 @@ def parse_arguments() -> argparse.Namespace:
         “—retries”,
         type=int,
         default=None,
-        help=“Maximum push attempts.”,
+        help=“Maximum force-push attempts.”,
     )
 
     parser.add_argument(
@@ -1312,20 +1285,20 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         “—no-include-all”,
         action=“store_true”,
-        help=“Do not stage repository-wide changes.”,
+        help=“Disable repository-wide staging.”,
     )
 
     parser.add_argument(
         “—dry-run”,
         action=“store_true”,
-        help=“Inspect and stage changes without committing or pushing.”,
+        help=“Stage and inspect changes without committing or pushing.”,
     )
 
     parser.add_argument(
         “—report”,
         type=Path,
         default=None,
-        help=“JSON execution report destination.”,
+        help=“JSON report destination.”,
     )
 
     parser.add_argument(
@@ -1351,7 +1324,6 @@ def main() -> int:
     )
 
     try:
-
         config = Configuration.from_environment(
             repository=arguments.repository,
             branch=arguments.branch,
@@ -1368,9 +1340,7 @@ def main() -> int:
             report_path=arguments.report,
         )
 
-        engine = CommitPushEngine(
-            config
-        )
+        engine = CommitPushEngine(config)
 
         report = engine.execute()
 
@@ -1381,13 +1351,12 @@ def main() -> int:
             return EXIT_PUSH_ERROR
 
         LOGGER.info(
-            “MedOrbits commit-push execution completed.”
+            “MedOrbits force commit-push execution completed.”
         )
 
         return EXIT_SUCCESS
 
     except ConfigurationError as exc:
-
         LOGGER.error(
             “Configuration error: %s”,
             exc,
@@ -1400,9 +1369,8 @@ def main() -> int:
         return EXIT_CONFIGURATION_ERROR
 
     except PushError as exc:
-
         LOGGER.error(
-            “Push error: %s”,
+            “Force-push error: %s”,
             exc,
         )
 
@@ -1413,7 +1381,6 @@ def main() -> int:
         return EXIT_PUSH_ERROR
 
     except GitExecutionError as exc:
-
         LOGGER.error(
             “Git execution error: %s”,
             exc,
@@ -1426,7 +1393,6 @@ def main() -> int:
         return EXIT_GIT_ERROR
 
     except KeyboardInterrupt:
-
         LOGGER.warning(
             “Execution interrupted.”
         )
@@ -1434,7 +1400,6 @@ def main() -> int:
         return EXIT_FAILURE
 
     except Exception as exc:
-
         LOGGER.exception(
             “Unexpected application failure.”
         )
@@ -1453,6 +1418,7 @@ def main() -> int:
 if __name__ == “__main__”:
     sys.exit(main())
 
+
 # =============================================================================
-# END OF MEDORBITS COMMIT & PUSH ENGINE
+# END OF MEDORBITS FORCE COMMIT & PUSH ENGINE
 # =============================================================================

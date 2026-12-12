@@ -3,6 +3,12 @@
 MedOrbits Python Tooling CLI
 ============================
 
+File:
+    python/main.py
+
+Version:
+    1.1.2
+
 Commands:
     validate   Validate JSON datasets.
     report     Generate repository inventory reports.
@@ -22,8 +28,8 @@ Examples:
 
 Security:
     - Does not print environment variable values or credentials.
-    - Does not modify source datasets.
-    - Writes reports only when explicitly requested.
+    - Does not modify source datasets directly.
+    - Report generation is delegated to the report utility.
     - Does not enable network access automatically.
     - Does not stage, commit, or merge repository changes.
 
@@ -37,16 +43,22 @@ import importlib.util
 import json
 import logging
 import sys
+
 from pathlib import Path
 from types import ModuleType
 from typing import Callable, Sequence
 
 
+# =============================================================================
+# APPLICATION CONSTANTS
+# =============================================================================
+
 APP_NAME = “MedOrbits”
-APP_VERSION = “1.1.1”
+APP_VERSION = “1.1.2”
 
 PYTHON_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = PYTHON_DIR.parent
+
 SCR_DIR = PYTHON_DIR / “scr”
 SCRIPTS_DIR = SCR_DIR / “scripts”
 TOOLS_PACKAGE_DIR = SCR_DIR / “medorbits_tools”
@@ -59,16 +71,41 @@ EXIT_INTERRUPTED = 130
 LOGGER = logging.getLogger(“medorbits”)
 
 
+# =============================================================================
+# PATH UTILITIES
+# =============================================================================
+
 def _relative_path(path: Path) -> str:
     “””Return a repository-relative path where possible.”””
+
     try:
-        return path.resolve().relative_to(PROJECT_ROOT).as_posix()
+        return path.resolve().relative_to(
+            PROJECT_ROOT
+        ).as_posix()
+
     except (ValueError, OSError, RuntimeError):
         return path.name
 
 
+def _resolve_input_path(path: Path) -> Path:
+    “””Resolve a user-supplied path relative to the current directory.”””
+
+    try:
+        return path.expanduser().resolve()
+
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(
+            f”Unable to resolve path: {path}”
+        ) from exc
+
+
+# =============================================================================
+# ARGUMENT PARSER
+# =============================================================================
+
 def _build_parser() -> argparse.ArgumentParser:
     “””Create the command-line parser.”””
+
     parser = argparse.ArgumentParser(
         prog=“medorbits”,
         description=“MedOrbits Python repository utilities.”,
@@ -85,15 +122,20 @@ def _build_parser() -> argparse.ArgumentParser:
         dest=“command”,
         required=True,
         title=“commands”,
+        metavar=“{validate,report,config,check}”,
     )
 
-    # ———————————————————
-    # Validate command
-    # ———————————————————
+    # -————————————————————————
+    # VALIDATE COMMAND
+    # -————————————————————————
+
     validate_parser = commands.add_parser(
         “validate”,
         help=“Validate JSON datasets.”,
-        description=“Validate JSON syntax, required fields, IDs, and schemas.”,
+        description=(
+            “Validate JSON syntax, required fields, “
+            “identifiers, and optional JSON schemas.”
+        ),
     )
 
     validate_parser.add_argument(
@@ -131,7 +173,7 @@ def _build_parser() -> argparse.ArgumentParser:
     validate_parser.add_argument(
         “—report”,
         type=Path,
-        help=“Optional path for a JSON validation report.”,
+        help=“Optional JSON validation report destination.”,
     )
 
     validate_parser.add_argument(
@@ -146,9 +188,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help=“Reduce console output.”,
     )
 
-    # ———————————————————
-    # Report command
-    # ———————————————————
+    # -————————————————————————
+    # REPORT COMMAND
+    # -————————————————————————
+
     report_parser = commands.add_parser(
         “report”,
         help=“Generate repository inventory reports.”,
@@ -199,17 +242,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help=“Suppress status messages.”,
     )
 
-    # ———————————————————
-    # Configuration command
-    # ———————————————————
+    # -————————————————————————
+    # CONFIG COMMAND
+    # -————————————————————————
+
     commands.add_parser(
         “config”,
         help=“Display validated, non-secret configuration.”,
     )
 
-    # ———————————————————
-    # Structure command
-    # ———————————————————
+    # -————————————————————————
+    # CHECK COMMAND
+    # -————————————————————————
+
     commands.add_parser(
         “check”,
         help=“Check expected Python tooling paths.”,
@@ -218,6 +263,10 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# =============================================================================
+# DYNAMIC MODULE LOADER
+# =============================================================================
+
 def _load_module_from_path(
     module_name: str,
     script_path: Path,
@@ -225,13 +274,21 @@ def _load_module_from_path(
     “””
     Load a Python module from a known repository path.
 
-    The module is registered in sys.modules before execution.
-    This supports module features that rely on normal import
-    registration, including dataclasses and annotations.
+    Register the module before execution so dataclasses, annotations,
+    and other module-level features work correctly.
     “””
+
+    script_path = script_path.resolve()
+
     if not script_path.is_file():
         raise FileNotFoundError(
-            f”Required script is missing: {_relative_path(script_path)}”
+            f”Required script is missing: “
+            f”{_relative_path(script_path)}”
+        )
+
+    if script_path.suffix.lower() != “.py”:
+        raise ImportError(
+            “Only Python modules can be loaded.”
         )
 
     spec = importlib.util.spec_from_file_location(
@@ -240,20 +297,25 @@ def _load_module_from_path(
     )
 
     if spec is None or spec.loader is None:
-        raise ImportError(“Could not initialize the required module.”)
+        raise ImportError(
+            “Could not initialize the required module.”
+        )
 
     module = importlib.util.module_from_spec(spec)
 
     previous_module = sys.modules.get(module_name)
+
     sys.modules[module_name] = module
 
     try:
         spec.loader.exec_module(module)
+
     except Exception:
         if previous_module is None:
             sys.modules.pop(module_name, None)
         else:
             sys.modules[module_name] = previous_module
+
         raise
 
     return module
@@ -263,24 +325,38 @@ def _load_entrypoint(
     script_path: Path,
     module_name: str,
 ) -> Callable[[Sequence[str] | None], int]:
-    “””Load a utility and return its callable main entry point.”””
+    “””Load a utility and return its main entry point.”””
+
     module = _load_module_from_path(
         module_name,
         script_path,
     )
 
-    entrypoint = getattr(module, “main”, None)
+    entrypoint = getattr(
+        module,
+        “main”,
+        None,
+    )
 
     if not callable(entrypoint):
         raise ImportError(
-            f”{_relative_path(script_path)} must expose main(argv).”
+            f”{_relative_path(script_path)} “
+            “must expose a callable main(argv).”
         )
 
     return entrypoint
 
 
-def _validate_exit_code(result: object, utility_name: str) -> int:
+# =============================================================================
+# EXIT CODE VALIDATION
+# =============================================================================
+
+def _validate_exit_code(
+    result: object,
+    utility_name: str,
+) -> int:
     “””Validate an imported utility’s exit code.”””
+
     if (
         isinstance(result, bool)
         or not isinstance(result, int)
@@ -291,13 +367,21 @@ def _validate_exit_code(result: object, utility_name: str) -> int:
             “%s utility returned an invalid exit code.”,
             utility_name,
         )
+
         return EXIT_OPERATIONAL_ERROR
 
     return result
 
 
-def _run_validation(args: argparse.Namespace) -> int:
+# =============================================================================
+# VALIDATION COMMAND
+# =============================================================================
+
+def _run_validation(
+    args: argparse.Namespace,
+) -> int:
     “””Run the repository validation utility.”””
+
     script = SCRIPTS_DIR / “validation_data.py”
 
     try:
@@ -306,22 +390,38 @@ def _run_validation(args: argparse.Namespace) -> int:
             “_medorbits_validation_data”,
         )
 
-        cli_args = [str(args.input)]
+        input_path = _resolve_input_path(args.input)
+
+        cli_args = [
+            str(input_path),
+        ]
 
         if args.recursive:
             cli_args.append(“—recursive”)
 
         if args.required:
-            cli_args.extend([“—required”, *args.required])
+            cli_args.extend([
+                “—required”,
+                *args.required,
+            ])
 
         if args.id_field:
-            cli_args.extend([“—id-field”, args.id_field])
+            cli_args.extend([
+                “—id-field”,
+                args.id_field,
+            ])
 
         if args.schema:
-            cli_args.extend([“—schema”, str(args.schema)])
+            cli_args.extend([
+                “—schema”,
+                str(_resolve_input_path(args.schema)),
+            ])
 
         if args.report:
-            cli_args.extend([“—report”, str(args.report)])
+            cli_args.extend([
+                “—report”,
+                str(_resolve_input_path(args.report)),
+            ])
 
         if args.strict:
             cli_args.append(“—strict”)
@@ -344,11 +444,24 @@ def _run_validation(args: argparse.Namespace) -> int:
             “Validation command failed (%s).”,
             type(exc).__name__,
         )
+
+        LOGGER.debug(
+            “Validation exception details.”,
+            exc_info=True,
+        )
+
         return EXIT_OPERATIONAL_ERROR
 
 
-def _run_report(args: argparse.Namespace) -> int:
+# =============================================================================
+# REPORT COMMAND
+# =============================================================================
+
+def _run_report(
+    args: argparse.Namespace,
+) -> int:
     “””Run the repository report utility.”””
+
     script = SCRIPTS_DIR / “generate_report.py”
 
     try:
@@ -357,11 +470,14 @@ def _run_report(args: argparse.Namespace) -> int:
             “_medorbits_generate_report”,
         )
 
+        root = _resolve_input_path(args.root)
+        output = _resolve_input_path(args.output)
+
         cli_args = [
             “—root”,
-            str(args.root),
+            str(root),
             “—output”,
-            str(args.output),
+            str(output),
             “—format”,
             args.format,
         ]
@@ -370,12 +486,14 @@ def _run_report(args: argparse.Namespace) -> int:
             cli_args.append(“—include-git”)
 
         if args.validation_report:
-            cli_args.extend(
-                [
-                    “—validation-report”,
-                    str(args.validation_report),
-                ]
-            )
+            cli_args.extend([
+                “—validation-report”,
+                str(
+                    _resolve_input_path(
+                        args.validation_report
+                    )
+                ),
+            ])
 
         if args.stdout:
             cli_args.append(“—stdout”)
@@ -398,32 +516,65 @@ def _run_report(args: argparse.Namespace) -> int:
             “Report command failed (%s).”,
             type(exc).__name__,
         )
+
+        LOGGER.debug(
+            “Report exception details.”,
+            exc_info=True,
+        )
+
         return EXIT_OPERATIONAL_ERROR
 
 
+# =============================================================================
+# CONFIGURATION COMMAND
+# =============================================================================
+
 def _run_config() -> int:
     “””Print a safe configuration summary.”””
+
     try:
         package_init = TOOLS_PACKAGE_DIR / “__init__.py”
         config_file = TOOLS_PACKAGE_DIR / “config.py”
 
-        if not package_init.is_file() or not config_file.is_file():
+        if not package_init.is_file():
             LOGGER.error(
-                “MedOrbits configuration package is incomplete.”
+                “Configuration package __init__.py is missing.”
             )
+
+            return EXIT_OPERATIONAL_ERROR
+
+        if not config_file.is_file():
+            LOGGER.error(
+                “Configuration module config.py is missing.”
+            )
+
             return EXIT_OPERATIONAL_ERROR
 
         from medorbits_tools.config import get_config
 
         config = get_config()
 
-        if not callable(getattr(config, “safe_summary”, None)):
+        safe_summary_method = getattr(
+            config,
+            “safe_summary”,
+            None,
+        )
+
+        if not callable(safe_summary_method):
             LOGGER.error(
                 “Configuration object does not expose safe_summary().”
             )
+
             return EXIT_OPERATIONAL_ERROR
 
-        safe_summary = config.safe_summary()
+        safe_summary = safe_summary_method()
+
+        if not isinstance(safe_summary, dict):
+            LOGGER.error(
+                “safe_summary() must return a dictionary.”
+            )
+
+            return EXIT_OPERATIONAL_ERROR
 
         output = json.dumps(
             safe_summary,
@@ -433,6 +584,7 @@ def _run_config() -> int:
         )
 
         print(output)
+
         return EXIT_SUCCESS
 
     except KeyboardInterrupt:
@@ -443,11 +595,24 @@ def _run_config() -> int:
             “Configuration command failed (%s).”,
             type(exc).__name__,
         )
+
+        LOGGER.debug(
+            “Configuration exception details.”,
+            exc_info=True,
+        )
+
         return EXIT_OPERATIONAL_ERROR
 
 
+# =============================================================================
+# REPOSITORY STRUCTURE CHECK
+# =============================================================================
+
 def _run_check() -> int:
-    “””Check required paths without creating or modifying files.”””
+    “””
+    Check required paths without creating or modifying files.
+    “””
+
     expected_paths = (
         (PYTHON_DIR, True),
         (SCR_DIR, True),
@@ -465,11 +630,11 @@ def _run_check() -> int:
 
     for path, expect_directory in expected_paths:
         try:
-            exists = (
-                path.is_dir()
-                if expect_directory
-                else path.is_file()
-            )
+            if expect_directory:
+                exists = path.is_dir()
+            else:
+                exists = path.is_file()
+
         except OSError:
             exists = False
 
@@ -489,11 +654,24 @@ def _run_check() -> int:
         f”Structure check: {passed}/{total} paths present.”
     )
 
-    return EXIT_SUCCESS if failures == 0 else EXIT_FAILURE
+    if failures:
+        print(
+            f”Missing paths: {failures}”,
+            file=sys.stderr,
+        )
 
+        return EXIT_FAILURE
+
+    return EXIT_SUCCESS
+
+
+# =============================================================================
+# LOGGING INITIALIZATION
+# =============================================================================
 
 def _configure_logging() -> None:
     “””Initialize package logging with a safe fallback.”””
+
     try:
         from medorbits_tools.logging_config import (
             configure_from_environment,
@@ -507,14 +685,33 @@ def _configure_logging() -> None:
             format=“%(levelname)s %(name)s %(message)s”,
         )
 
+    except Exception:
+        logging.basicConfig(
+            level=logging.INFO,
+            format=“%(levelname)s %(name)s %(message)s”,
+        )
 
-def main(argv: Sequence[str] | None = None) -> int:
+        LOGGER.warning(
+            “Package logging initialization failed; “
+            “using standard logging.”
+        )
+
+
+# =============================================================================
+# COMMAND DISPATCHER
+# =============================================================================
+
+def main(
+    argv: Sequence[str] | None = None,
+) -> int:
     “””Run a MedOrbits CLI command.”””
+
     parser = _build_parser()
+
     args = parser.parse_args(argv)
 
     try:
-        scr_path = str(SCR_DIR)
+        scr_path = str(SCR_DIR.resolve())
 
         if scr_path not in sys.path:
             sys.path.insert(0, scr_path)
@@ -535,7 +732,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == “check”:
             return _run_check()
 
-        parser.error(“Unsupported command.”)
+        LOGGER.error(
+            “Unsupported command: %s”,
+            args.command,
+        )
+
         return EXIT_OPERATIONAL_ERROR
 
     except KeyboardInterrupt:
@@ -543,6 +744,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             “Interrupted.”,
             file=sys.stderr,
         )
+
         return EXIT_INTERRUPTED
 
     except BrokenPipeError:
@@ -553,8 +755,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             “Command failed (%s).”,
             type(exc).__name__,
         )
+
+        LOGGER.debug(
+            “Unexpected exception details.”,
+            exc_info=True,
+        )
+
         return EXIT_OPERATIONAL_ERROR
 
 
+# =============================================================================
+# MAIN
+# =============================================================================
+
 if __name__ == “__main__”:
     raise SystemExit(main())
+
+
+# =============================================================================
+# END OF MEDORBITS PYTHON TOOLING CLI
+# =============================================================================
