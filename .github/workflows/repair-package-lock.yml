@@ -20,6 +20,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: true
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -94,17 +96,39 @@ jobs:
         run: git diff --stat -- package-lock.json
 
       - name: Commit regenerated lockfile
+        shell: bash
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
+          set -Eeuo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
           if git diff --quiet -- package-lock.json; then
             echo "Lockfile is already up to date."
             exit 0
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git add package-lock.json
 
           git commit -m "fix: regenerate npm package lockfile"
 
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "Fetching latest remote branch..."
+
+          git fetch origin "$BRANCH"
+
+          echo "Rebasing generated commit..."
+
+          if ! git rebase "origin/$BRANCH"; then
+            echo "::error::Rebase conflict detected."
+            git rebase --abort || true
+            exit 1
+          fi
+
+          echo "Pushing synchronized changes..."
+
+          git push origin "HEAD:refs/heads/$BRANCH"
+
+          echo "Lockfile successfully regenerated and pushed."
