@@ -1,30 +1,51 @@
-
 # ============================================================
 # MEDORBITS -- RUFF CONFIGURATION
 # File: /ruff.toml
-# Purpose: Python linting, import sorting and code quality
+# Version: 4.0.0
+#
+# Purpose:
+#   Python linting, import sorting, formatting and code quality.
+#
+# Python compatibility: 3.12+
 # ============================================================
 
-# Python compatibility
-target-version = "py310"
 
-# Source directories
+# ============================================================
+# PYTHON COMPATIBILITY
+# ============================================================
+
+target-version = "py312"
+
+
+# ============================================================
+# SOURCE DIRECTORIES
+# ============================================================
+
 src = [
+    "src/python",
     ".github/scripts",
     "scripts",
     "tools",
     "tests",
 ]
 
-# File discovery
+
+# ============================================================
+# FILE DISCOVERY
+# ============================================================
+
 include = [
     "*.py",
-    "**/*.py",
-    "pyproject.toml",
-    "ruff.toml",
+    "*.pyi",
 ]
 
-# Excluded directories and generated files
+# Configuration files are excluded from Python source discovery.
+# Ruff reads its configuration automatically.
+
+# ============================================================
+# EXCLUDED DIRECTORIES AND GENERATED FILES
+# ============================================================
+
 extend-exclude = [
     ".git",
     ".github",
@@ -41,17 +62,24 @@ extend-exclude = [
     "site-packages",
 ]
 
-# Line length
-line-length = 100
 
-# Indentation
+# ============================================================
+# LINE LENGTH AND INDENTATION
+# ============================================================
+
+line-length = 100
 indent-width = 4
 
-# Output
+
+# ============================================================
+# OUTPUT AND DISCOVERY BEHAVIOR
+# ============================================================
+
 output-format = "concise"
 show-fixes = true
 show-source = true
 respect-gitignore = true
+
 
 # ============================================================
 # LINT RULES
@@ -90,16 +118,18 @@ ignore = [
     "E501",    # Formatter manages line length
 ]
 
-# Permit intentional unused variables in specific cases
+
+# ============================================================
+# PER-FILE LINT EXCEPTIONS
+# ============================================================
+
 [lint.per-file-ignores]
 
 "tests/**/*.py" = [
-    "S101",
     "ARG",
 ]
 
 "**/test_*.py" = [
-    "S101",
     "ARG",
 ]
 
@@ -114,6 +144,7 @@ ignore = [
 "tools/**/*.py" = [
     "T201",
 ]
+
 
 # ============================================================
 # IMPORT SORTING
@@ -131,6 +162,7 @@ force-single-line = false
 combine-as-imports = true
 force-sort-within-sections = true
 
+
 # ============================================================
 # PYTHON FORMATTER
 # ============================================================
@@ -142,8 +174,14 @@ indent-style = "space"
 line-ending = "lf"
 
 skip-magic-trailing-comma = false
+
+# Format code examples inside docstrings.
 docstring-code-format = true
 
-# Preserve existing quote style in docstrings
-[format.docstring-code]
-line-length = 88
+# Maximum line length for code examples inside docstrings.
+docstring-code-line-length = 88
+
+
+# ============================================================
+# END OF MEDORBITS RUFF CONFIGURATION
+# ============================================================

@@ -42,7 +42,7 @@ __copyright__: Final[str] = “Copyright MedOrbits”
 
 # Keep synchronized with pyproject.toml or the project’s
 # authoritative packaging metadata.
-_VERSION_FALLBACK: Final[str] = “0.1.0”
+_VERSION_FALLBACK: Final[str] = “3.0.6”
 
 
 def _resolve_version() -> str:

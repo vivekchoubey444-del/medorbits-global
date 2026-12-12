@@ -724,6 +724,7 @@ jobs:
           raise SystemExit(subprocess.run(command).returncode)
           PY
 
+
   # ===========================================================================
   # JOB 8: PYTEST AND COVERAGE
   # ===========================================================================
@@ -762,33 +763,59 @@ jobs:
         if: needs.validate.outputs.has_runtime_requirements == 'true'
         run: python -m pip install -r requirements.txt
 
-      - name: Install development and test dependencies
+      - name: Install development dependencies
         if: needs.validate.outputs.has_dev_requirements == 'true'
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Install fallback test dependencies
-        if: needs.validate.outputs.has_dev_requirements != 'true'
+      - name: Install and enforce pytest plugins
+        shell: bash
         run: |
+          set -Eeuo pipefail
+
           python -m pip install \
             "pytest>=9.0,<10" \
             "pytest-cov>=7.0,<8" \
             "pytest-asyncio>=0.26,<2"
 
-      - name: Install project
-        if: needs.validate.outputs.has_project_metadata == 'true'
-        run: python -m pip install -e .
-
-      - name: Verify pytest plugin
-        run: |
-          python -m pytest --version
-          python -m pip show pytest-asyncio
           python -m pip check
 
+      - name: Verify pytest and asyncio plugin
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python -m pytest --version
+
+          python -c "
+          import pytest
+          import pytest_asyncio
+
+          print('pytest:', pytest.__version__)
+          print('pytest-asyncio:', pytest_asyncio.__version__)
+          print('Async pytest plugin import: PASS')
+          "
+
+          python -m pip show pytest-asyncio
+
+      - name: Verify pytest configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python -m pytest --trace-config
+
       - name: Discover Python tests
-        run: python -m pytest --collect-only -vv
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python -m pytest --collect-only -vv
 
       - name: Execute tests with coverage
+        shell: bash
         run: |
+          set -Eeuo pipefail
+
           python -m pytest \
             --cov \
             --cov-report=term-missing \
