@@ -26,6 +26,7 @@
     "test:db:watch": "node --test --watch tests/database",
 
     "test:vitest": "vitest run",
+    "test:vitest:ci": "vitest run",
     "test:vitest:watch": "vitest",
     "test:vitest:coverage": "vitest run --coverage",
     "test:vitest:ui": "vitest --ui",
@@ -45,8 +46,7 @@
 
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
-
-    "check:typescript": "tsc --noEmit --project tsconfig.json",
+    "check:typescript": "node .github/scripts/check-typescript.mjs",
 
     "check:data": "node tools/validate-json.js",
     "check:data:strict": "node tools/validate-json.js --strict",
@@ -134,8 +134,8 @@
     "jsonc-parser": "^3.3.1",
     "ajv": "^8.17.0",
     "ajv-formats": "^3.0.1",
-    "vitest": "^4.0.0",
-    "@vitest/coverage-v8": "^4.0.0",
-    "@vitest/ui": "^4.0.0"
+    "vitest": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2"
   }
 }

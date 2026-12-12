@@ -2,7 +2,7 @@
  * =============================================================================
  * MEDORBITS -- VITEST CONFIGURATION
  * File: /vitest.config.js
- * Version: 3.0.0
+ * Version: 4.0.0
  *
  * Runtime:
  *   Node.js >= 22.13
@@ -13,16 +13,16 @@
  *   - JavaScript, TypeScript and ESM test discovery
  *   - Node.js test environment by default
  *   - V8 coverage with HTML, LCOV and JSON reports
- *   - JUnit reporting for CI pipelines
- *   - CI-aware execution and retry policies
+ *   - JUnit reporting in CI
+ *   - Configurable workers, concurrency and retry policies
  *   - Explicit discovery and exclusion rules
  *   - Mock cleanup and environment restoration
  *   - Configurable execution timeouts
- *   - Deterministic test execution
+ *   - Deterministic test ordering
  *
  * Notes:
  *   - Browser E2E tests are handled separately by Playwright.
- *   - TypeScript type checking is handled by tsc.
+ *   - TypeScript type checking is handled separately by tsc.
  *   - Coverage requires @vitest/coverage-v8.
  *   - No browser DOM environment is assumed.
  * =============================================================================
@@ -92,7 +92,6 @@ function nonNegativeInteger(value, fallback, name) {
 // =============================================================================
 
 const junitReport = 'test-results/vitest-junit.xml';
-
 const coverageDirectory = 'coverage/vitest';
 
 // =============================================================================
@@ -117,9 +116,11 @@ const teardownTimeout = positiveInteger(
   'VITEST_TEARDOWN_TIMEOUT'
 );
 
+// Retries default to zero so CI does not silently hide flaky tests.
+// Set VITEST_RETRY=1 if retry behavior is explicitly required.
 const retryCount = nonNegativeInteger(
   process.env.VITEST_RETRY,
-  isCI ? 1 : 0,
+  0,
   'VITEST_RETRY'
 );
 
@@ -138,6 +139,35 @@ const maxWorkers = process.env.VITEST_MAX_WORKERS
   : undefined;
 
 // =============================================================================
+// TEST DISCOVERY
+// =============================================================================
+
+const testFilePatterns = [
+  '**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'
+];
+
+const excludedTestPaths = [
+  '**/node_modules/**',
+  '**/dist/**',
+  '**/build/**',
+  '**/coverage/**',
+  '**/.git/**',
+  '**/.next/**',
+  '**/.nuxt/**',
+  '**/.output/**',
+  '**/.cache/**',
+  '**/test-results/**',
+  '**/playwright-report/**',
+  '**/playwright/**',
+  '**/cypress/**',
+  '**/deployment/status/**',
+  '**/generated/**',
+  '**/__fixtures__/**',
+  '**/vendor/**',
+  '**/public/**'
+];
+
+// =============================================================================
 // CONFIGURATION
 // =============================================================================
 
@@ -150,8 +180,10 @@ export default defineConfig({
     extensions: [
       '.mjs',
       '.js',
+      '.cjs',
       '.mts',
       '.ts',
+      '.cts',
       '.jsx',
       '.tsx',
       '.json'
@@ -167,34 +199,9 @@ export default defineConfig({
     // DISCOVERY
     // -------------------------------------------------------------------------
 
-    include: [
-      'tests/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
-      'test/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
-      'src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
-      'api/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
-      'server/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'
-    ],
+    include: testFilePatterns,
 
-    exclude: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/build/**',
-      '**/coverage/**',
-      '**/.git/**',
-      '**/.next/**',
-      '**/.nuxt/**',
-      '**/.output/**',
-      '**/.cache/**',
-      '**/test-results/**',
-      '**/playwright-report/**',
-      '**/playwright/**',
-      '**/cypress/**',
-      '**/deployment/status/**',
-      '**/generated/**',
-      '**/fixtures/**',
-      '**/vendor/**',
-      '**/public/**'
-    ],
+    exclude: excludedTestPaths,
 
     // -------------------------------------------------------------------------
     // ENVIRONMENT
@@ -210,6 +217,8 @@ export default defineConfig({
 
     isolate: true,
 
+    // Keep CI execution serial for predictable resource usage.
+    // Local runs may execute test files in parallel.
     fileParallelism: !isCI,
 
     maxConcurrency,
@@ -229,9 +238,7 @@ export default defineConfig({
     // -------------------------------------------------------------------------
 
     testTimeout,
-
     hookTimeout,
-
     teardownTimeout,
 
     // -------------------------------------------------------------------------
@@ -245,13 +252,9 @@ export default defineConfig({
     // -------------------------------------------------------------------------
 
     clearMocks: true,
-
     restoreMocks: true,
-
     mockReset: false,
-
     unstubGlobals: true,
-
     unstubEnvs: true,
 
     // -------------------------------------------------------------------------
@@ -316,12 +319,11 @@ export default defineConfig({
         '**/*.config.*',
         '**/generated/**',
         '**/migrations/**',
-        '**/fixtures/**',
+        '**/__fixtures__/**',
         '**/vendor/**'
       ],
 
       clean: true,
-
       skipFull: true
     },
 
@@ -331,6 +333,7 @@ export default defineConfig({
 
     passWithNoTests: false,
 
+    // Prevent accidental .only() from passing in CI.
     allowOnly: !isCI,
 
     // -------------------------------------------------------------------------
