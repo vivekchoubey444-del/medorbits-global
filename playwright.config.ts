@@ -2,20 +2,21 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * MedOrbits -- Playwright Configuration
- * Version: 1.0.0
+ * Version: 1.0.1
  *
- * Supports:
+ * Features:
  * - Chromium browser testing
- * - CI retries
+ * - CI retries and parallel workers
  * - Failure screenshots
  * - Video and trace recording
  * - Configurable base URL
+ * - Strict TypeScript compatibility
  */
 
-const isCI = Boolean(process.env.CI);
+const isCI = process.env.CI === "true";
 
 const baseURL =
-  process.env.PLAYWRIGHT_BASE_URL ||
+  process.env.PLAYWRIGHT_BASE_URL ??
   "http://127.0.0.1:3000";
 
 export default defineConfig({
@@ -34,8 +35,6 @@ export default defineConfig({
 
   retries: isCI ? 2 : 0,
 
-  workers: isCI ? 2 : undefined,
-
   timeout: 30_000,
 
   expect: {
@@ -51,7 +50,12 @@ export default defineConfig({
         open: "never",
       },
     ],
-    ["junit", { outputFile: "test-results/junit.xml" }],
+    [
+      "junit",
+      {
+        outputFile: "test-results/junit.xml",
+      },
+    ],
   ],
 
   outputDir: "test-results/artifacts",
@@ -88,18 +92,21 @@ export default defineConfig({
     },
   ],
 
-  // Start the application separately or configure a webServer
-  // after confirming the correct MedOrbits development command.
+  ...(isCI
+    ? {
+        workers: 2,
+        globalTimeout: 15 * 60 * 1000,
+        maxFailures: 10,
+      }
+    : {}),
+
+  // Configure webServer only after confirming
+  // the correct MedOrbits development command.
   //
-  // Example:
   // webServer: {
   //   command: "npm run dev",
   //   url: baseURL,
   //   reuseExistingServer: !isCI,
   //   timeout: 120_000,
   // },
-
-  globalTimeout: isCI ? 15 * 60 * 1000 : undefined,
-
-  maxFailures: isCI ? 10 : undefined,
 });
