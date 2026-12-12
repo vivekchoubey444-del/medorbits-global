@@ -1,18 +1,25 @@
+
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/repair-config.schema.json",
   "title": "MedOrbits Repository Repair Configuration",
   "description": "Safety-first configuration for inspecting, validating, and repairing the MedOrbits repository.",
   "name": "MedOrbits Repository Repair Configuration",
-  "version": "1.1.0",
+  "version": "1.2.0",
 
   "project": {
     "name": "MedOrbits",
+    "version": "3.0.8",
     "runtime": "node",
-    "node_minimum": "22.0.0",
+    "node_minimum": "22.13.0",
     "npm_minimum": "10.8.0",
-    "python_minimum": "3.10",
-    "module_system": "esm"
+    "python_minimum": "3.12",
+    "module_system": "esm",
+    "package_manager": "npm",
+    "package_manifest": "package.json",
+    "lockfile": "package-lock.json",
+    "project_manifest": "project.manifest.json",
+    "repository_root": "."
   },
 
   "repair": {
@@ -36,7 +43,15 @@
     "allow_outside_repository_paths": false,
     "atomic_writes": true,
     "verify_file_hash_before_write": true,
-    "require_change_review": true
+    "require_change_review": true,
+    "require_explicit_apply_mode": true,
+    "require_approval_before_write": true,
+    "require_post_repair_validation": true,
+    "abort_on_backup_failure": true,
+    "abort_on_integrity_failure": true,
+    "abort_on_path_validation_failure": true,
+    "abort_on_protected_file_access": true,
+    "never_claim_unverified_repairs_as_successful": true
   },
 
   "scope": {
@@ -45,9 +60,14 @@
       ".github/workflows/**/*.yaml",
       ".github/scripts/**/*.py",
       "scripts/**/*.py",
+      "scripts/**/*.js",
+      "scripts/**/*.mjs",
       "tools/**/*.py",
+      "tools/**/*.js",
+      "tools/**/*.mjs",
       "config/**/*.json",
       "config/**/*.js",
+      "config/**/*.mjs",
       "*.json",
       "*.js",
       "*.cjs",
@@ -56,7 +76,9 @@
       "*.toml",
       "*.ini",
       "*.yaml",
-      "*.yml"
+      "*.yml",
+      "*.md",
+      "*.sh"
     ],
 
     "exclude": [
@@ -83,7 +105,12 @@
       "reports/repair/**",
       "test-results/**",
       "__pycache__/**",
-      "*.egg-info/**"
+      "*.egg-info/**",
+      ".idea/**",
+      ".vscode/**",
+      "vendor/**",
+      "tmp/**",
+      "temp/**"
     ],
 
     "protected": [
@@ -112,8 +139,27 @@
       "backups/**",
       "certificates/**",
       "credentials/**",
-      "secrets/**"
-    ]
+      "secrets/**",
+      "private/**",
+      "storage/private/**",
+      "uploads/private/**",
+      "infrastructure/production/**"
+    ],
+
+    "path_policy": {
+      "repository_root_is_mandatory": true,
+      "resolve_real_paths_before_access": true,
+      "reject_absolute_paths_outside_repository": true,
+      "reject_parent_directory_traversal": true,
+      "reject_symbolic_links": true,
+      "reject_hard_links": true,
+      "reject_special_files": true,
+      "case_sensitive_path_validation": true,
+      "normalize_path_separators": true,
+      "reject_unrecognized_file_types": true,
+      "protected_paths_override_inclusion": true,
+      "excluded_paths_override_inclusion": true
+    }
   },
 
   "allowed_repairs": {
@@ -124,30 +170,49 @@
         "detect_duplicate_keys",
         "check_trailing_commas",
         "check_invalid_values",
-        "check_encoding"
+        "check_encoding",
+        "validate_schema",
+        "check_required_properties",
+        "check_unexpected_properties"
       ],
-      "automatic_rewrite": false
+      "automatic_rewrite": false,
+      "allow_comment_removal": false,
+      "allow_key_deletion": false,
+      "allow_value_guessing": false,
+      "schema_validation_required_when_schema_exists": true
     },
 
     "javascript": {
       "enabled": true,
+      "module_system": "esm",
       "actions": [
         "eslint_check",
         "prettier_check",
-        "detect_common_syntax_errors"
+        "detect_common_syntax_errors",
+        "detect_undefined_identifiers",
+        "detect_invalid_imports",
+        "check_module_compatibility"
       ],
-      "automatic_rewrite": false
+      "automatic_rewrite": false,
+      "preserve_existing_exports": true,
+      "preserve_existing_imports": true,
+      "prevent_unsafe_commonjs_conversion": true
     },
 
     "python": {
       "enabled": true,
+      "minimum_version": "3.12",
       "actions": [
         "ruff_check",
         "ruff_format_check",
         "mypy_check",
-        "pytest_validation"
+        "pytest_validation",
+        "python_syntax_validation"
       ],
-      "automatic_rewrite": false
+      "automatic_rewrite": false,
+      "preserve_public_interfaces": true,
+      "preserve_function_signatures": true,
+      "preserve_type_contracts": true
     },
 
     "yaml": {
@@ -155,16 +220,24 @@
       "actions": [
         "validate_yaml_syntax",
         "check_duplicate_keys",
-        "validate_workflow_structure"
+        "validate_workflow_structure",
+        "validate_action_versions",
+        "validate_permissions",
+        "check_expression_syntax"
       ],
-      "automatic_rewrite": false
+      "automatic_rewrite": false,
+      "preserve_workflow_triggers": true,
+      "preserve_security_permissions": true,
+      "never_disable_required_workflows": true
     },
 
     "toml": {
       "enabled": true,
       "actions": [
         "validate_toml_syntax",
-        "check_configuration_structure"
+        "check_configuration_structure",
+        "check_duplicate_keys",
+        "validate_known_settings"
       ],
       "automatic_rewrite": false
     },
@@ -173,9 +246,24 @@
       "enabled": true,
       "actions": [
         "prettier_check",
-        "check_broken_local_links"
+        "check_broken_local_links",
+        "check_heading_structure",
+        "check_code_fence_balance"
       ],
-      "automatic_rewrite": false
+      "automatic_rewrite": false,
+      "preserve_documentation_meaning": true,
+      "preserve_code_examples": true
+    },
+
+    "shell": {
+      "enabled": true,
+      "actions": [
+        "shell_syntax_check",
+        "shellcheck_analysis",
+        "check_unsafe_commands"
+      ],
+      "automatic_rewrite": false,
+      "never_execute_during_static_validation": true
     },
 
     "git": {
@@ -183,9 +271,34 @@
       "actions": [
         "check_working_tree",
         "check_uncommitted_changes",
-        "check_repository_integrity"
+        "check_repository_integrity",
+        "check_conflict_markers",
+        "check_staged_changes",
+        "check_diff_whitespace"
       ],
-      "automatic_rewrite": false
+      "automatic_rewrite": false,
+      "force_push": false,
+      "history_rewrite": false,
+      "automatic_commit": false,
+      "automatic_push": false
+    },
+
+    "dependencies": {
+      "enabled": true,
+      "actions": [
+        "check_package_manifest",
+        "check_lockfile_consistency",
+        "check_declared_dependency_versions",
+        "check_missing_dependencies",
+        "check_duplicate_dependencies",
+        "audit_dependency_vulnerabilities"
+      ],
+      "automatic_rewrite": false,
+      "automatic_installation": false,
+      "automatic_upgrade": false,
+      "automatic_downgrade": false,
+      "automatic_uninstall": false,
+      "lockfile_modification_requires_approval": true
     }
   },
 
@@ -209,7 +322,24 @@
     "disable_secret_scanning",
     "disable_dependency_scanning",
     "bypass_file_protection",
-    "write_outside_repository_root"
+    "write_outside_repository_root",
+    "delete_package_lockfile",
+    "fabricate_test_results",
+    "fabricate_validation_results",
+    "silently_change_dependency_versions",
+    "replace_real_implementations_with_empty_stubs",
+    "replace_failed_tests_with_skipped_tests",
+    "weaken_security_assertions",
+    "remove_access_controls",
+    "expose_private_applicant_documents",
+    "disable_audit_logging",
+    "delete_backup_files",
+    "overwrite_original_files_without_backup",
+    "modify_git_remote_configuration",
+    "execute_untrusted_repository_scripts",
+    "change_production_environment_variables",
+    "silently_modify_database_schema",
+    "bypass_required_review"
   ],
 
   "backup": {
@@ -223,6 +353,9 @@
     "preserve_metadata": true,
     "verify_backup_hash": true,
     "fail_if_backup_fails": true,
+    "atomic_backup_creation": true,
+    "backup_only_files_that_will_change": true,
+    "verify_original_hash_before_backup": true,
     "retention": {
       "enabled": false,
       "max_backup_sets": 20,
@@ -232,32 +365,43 @@
 
   "validation": {
     "enabled": true,
+    "run_before_repair": true,
     "run_after_repair": true,
     "fail_on_validation_error": true,
     "continue_after_independent_check_failure": true,
+    "never_ignore_failed_checks": true,
 
     "checks": [
       "git_diff_check",
       "json_validation",
       "yaml_validation",
       "toml_validation",
+      "javascript_syntax",
+      "typescript_validation",
       "eslint",
       "prettier",
       "ruff",
       "mypy",
       "pytest",
-      "npm_test"
+      "npm_test",
+      "repository_validation",
+      "dependency_consistency"
     ],
 
     "commands": {
       "git_diff_check": "git diff --check",
-      "json": "python -m json.tool",
-      "eslint": "npx eslint .",
-      "prettier": "npx prettier --check .",
+      "json": "npm run check:data",
+      "javascript_syntax": "npm run check:syntax",
+      "typescript": "npm run check:typescript",
+      "yaml": "npm run check:yaml",
+      "eslint": "npm run lint",
+      "prettier": "npm run format:check",
       "ruff": "python -m ruff check .",
-      "mypy": "python -m mypy",
+      "mypy": "npm run check:python",
       "pytest": "python -m pytest",
-      "npm_test": "npm test"
+      "npm_test": "npm test",
+      "repository": "npm run validate:repository",
+      "dependency_consistency": "npm run check:lockfiles"
     },
 
     "timeouts": {
@@ -265,11 +409,20 @@
       "eslint_seconds": 180,
       "prettier_seconds": 180,
       "pytest_seconds": 300,
-      "npm_test_seconds": 300
+      "npm_test_seconds": 300,
+      "repository_validation_seconds": 300,
+      "dependency_validation_seconds": 180,
+      "maximum_execution_seconds": 900
     },
 
-    "require_clean_diff": true,
-    "verify_expected_files_only": true
+    "require_clean_diff": false,
+    "verify_expected_files_only": true,
+    "record_baseline_before_changes": true,
+    "compare_post_repair_diff": true,
+    "validate_changed_files": true,
+    "validate_related_configuration": true,
+    "verify_no_unexpected_file_changes": true,
+    "require_manual_review_for_unexpected_changes": true
   },
 
   "security": {
@@ -286,7 +439,19 @@
     "reject_hard_linked_files": true,
     "validate_backup_directory": true,
     "sanitize_error_messages": true,
-    "never_execute_repository_supplied_commands_without_approval": true
+    "never_execute_repository_supplied_commands_without_approval": true,
+    "never_disable_security_controls": true,
+    "never_expose_secret_values_in_reports": true,
+    "never_include_credentials_in_command_arguments": true,
+    "protect_authentication_logic": true,
+    "protect_authorization_logic": true,
+    "protect_payment_verification": true,
+    "protect_private_document_access": true,
+    "protect_database_credentials": true,
+    "protect_github_tokens": true,
+    "protect_deployment_secrets": true,
+    "validate_external_command_paths": true,
+    "require_explicit_approval_for_security_policy_changes": true
   },
 
   "logging": {
@@ -302,9 +467,15 @@
     "record_file_hashes": true,
     "record_repair_mode": true,
     "record_approval_status": true,
+    "record_execution_duration": true,
+    "record_repair_actions": true,
+    "record_skipped_operations": true,
+    "record_protected_file_access_attempts": true,
     "rotate_logs": true,
     "max_file_size_mb": 5,
-    "max_files": 10
+    "max_files": 10,
+    "sanitize_absolute_paths": true,
+    "sanitize_sensitive_error_details": true
   },
 
   "reporting": {
@@ -325,10 +496,19 @@
       "validation_results",
       "remaining_failures",
       "execution_summary",
-      "approval_history"
+      "approval_history",
+      "file_hash_comparisons",
+      "execution_duration",
+      "unresolved_dependencies",
+      "security_findings"
     ],
     "include_secret_values": false,
-    "include_absolute_paths": false
+    "include_absolute_paths": false,
+    "include_credentials": false,
+    "include_environment_values": false,
+    "report_failed_checks_truthfully": true,
+    "report_skipped_checks_truthfully": true,
+    "report_unverified_repairs_as_unverified": true
   },
 
   "approval": {
@@ -339,6 +519,39 @@
     "require_approval_for_dependency_changes": true,
     "require_approval_for_workflow_changes": true,
     "require_approval_for_deletions": true,
-    "require_approval_for_permission_changes": true
+    "require_approval_for_permission_changes": true,
+    "require_approval_for_lockfile_changes": true,
+    "require_approval_for_environment_changes": true,
+    "require_approval_for_package_manifest_changes": true,
+    "require_approval_for_git_configuration_changes": true,
+    "require_approval_for_production_configuration_changes": true,
+    "require_approval_for_repair_mode_escalation": true,
+    "approval_must_be_explicit": true,
+    "approval_must_be_recorded": true,
+    "approval_does_not_override_forbidden_operations": true
+  },
+
+  "exit_codes": {
+    "success": 0,
+    "validation_failure": 1,
+    "configuration_error": 2,
+    "security_violation": 3,
+    "backup_failure": 4,
+    "approval_required": 5,
+    "unexpected_error": 6,
+    "integrity_failure": 7
+  },
+
+  "status_policy": {
+    "dry_run_is_not_a_repair": true,
+    "proposed_changes_are_not_applied_changes": true,
+    "backup_creation_does_not_mean_repair_success": true,
+    "passing_syntax_checks_does_not_mean_functionality_is_verified": true,
+    "passing_tests_does_not_certify_production_readiness": true,
+    "failed_validation_must_remain_failed": true,
+    "unavailable_validation_must_be_reported_as_unavailable": true,
+    "partial_repair_must_be_reported_as_partial": true,
+    "repair_success_requires_post_repair_validation": true,
+    "manual_review_status_must_be_recorded": true
   }
 }

@@ -1,3 +1,4 @@
+
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits",
@@ -97,6 +98,7 @@
   },
 
   "devDependencies": {
+    "@playwright/test": "^1.0.0",
     "nodemon": "^3.1.11",
     "jest": "^30.5.2",
 

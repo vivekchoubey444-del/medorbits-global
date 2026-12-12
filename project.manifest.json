@@ -9,11 +9,11 @@
   "manifestFormat": "json",
   "manifestPath": "/project.manifest.json",
   "created": "2026-11-29",
-  "lastUpdated": "2026-12-06",
+  "lastUpdated": "2026-12-12",
   "maintainerReviewRequired": true,
 
   "metadata": {
-    "projectVersion": "3.0.4",
+    "projectVersion": "3.0.8",
     "configurationRevision": "3.2.0",
     "manifestStatus": "active",
     "projectLifecycle": "starter-scaffold",
@@ -27,7 +27,7 @@
 
   "package": {
     "name": "medorbits",
-    "version": "3.0.4",
+    "version": "3.0.8",
     "type": "all-in-one-repository-starter",
     "status": "starter-scaffold",
     "license": "MIT",
@@ -40,11 +40,11 @@
     "moduleSystem": "esm",
     "main": "server.js",
     "packageManager": "npm",
-    "packageManagerVersion": "not-pinned"
+    "packageManagerVersion": "10.9.0"
   },
 
   "release": {
-    "version": "3.0.4",
+    "version": "3.0.8",
     "versioningScheme": "semver",
     "releaseChannel": "development",
     "releaseStatus": "pre-release",
@@ -74,7 +74,7 @@
 
   "runtime": {
     "platform": "Node.js",
-    "minimumNodeVersion": "22.0.0",
+    "minimumNodeVersion": "22.13.0",
     "versionSource": [
       "package.json:engines.node",
       ".nvmrc"
@@ -250,11 +250,14 @@
     "packageScripts": {
       "start": "node server.js",
       "dev": "nodemon server.js",
+      "build": "npm run validate:repository && npm run build:documents",
+      "buildDocuments": "node scripts/build-document-index.js",
       "test": "node scripts/run-ci-tests.js",
       "testPending": "node --test tests src/tests",
       "testWatch": "node --test --watch tests/unit",
       "checkSyntax": "node tools/validate-javascript.js",
       "checkSyntaxStrict": "node tools/validate-javascript.js --strict",
+      "checkTypescript": "tsc --noEmit --project tsconfig.json",
       "checkData": "node tools/validate-json.js",
       "checkDataStrict": "node tools/validate-json.js --strict",
       "checkYaml": "node tools/validate-yaml.js",
@@ -264,17 +267,18 @@
       "checkPython": "python3 -m mypy --config-file mypy.ini",
       "checkPythonStrict": "python3 -m mypy --strict --config-file mypy.ini",
       "checkRepositorySecrets": "python3 .github/scripts/check-secrets.py",
-      "buildDocuments": "node scripts/build-document-index.js",
       "lint": "eslint .",
       "lintFix": "eslint . --fix",
       "lintStaged": "lint-staged --config lint-staged.config.js",
       "format": "prettier --write .",
       "formatCheck": "prettier --check .",
-      "validate": "npm run check:syntax && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
+      "validate": "npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
       "validateRepository": "node tools/validate-repository.js",
       "validateStrict": "node tools/validate-repository.js --strict",
       "validateLockfiles": "node tools/validate-lockfiles.js",
       "securityAudit": "npm audit",
+      "securityAuditHigh": "npm audit --audit-level=high",
+      "securityAuditProduction": "npm audit --omit=dev --audit-level=high",
       "securityAuditFix": "npm audit fix",
       "seed": "node scripts/seed.js",
       "databaseMigrate": "node scripts/migrate.js"
@@ -584,27 +588,32 @@
       "productionAndDevelopmentDependenciesMustBeSeparated": true,
 
       "declaredDependencies": {
-        "express": "^4.18.2",
-        "mongoose": "^8.0.0",
-        "dotenv": "^16.3.1",
-        "bcrypt": "^5.1.1",
+        "express": "^4.21.2",
+        "mongoose": "^9.13.4",
+        "dotenv": "^16.6.1",
+        "bcrypt": "^6.0.0",
         "jsonwebtoken": "^9.0.2",
         "razorpay": "^2.9.1",
         "validator": "^13.11.0",
         "helmet": "^7.1.0",
         "cors": "^2.8.5",
         "compression": "^1.7.4",
-        "nodemailer": "^6.9.7"
+        "nodemailer": "^10.6.6"
       },
 
       "declaredDevelopmentDependencies": {
-        "nodemon": "^3.0.1",
-        "jest": "^29.7.0",
-        "eslint": "^8.52.0",
-        "eslint-config-prettier": "^9.1.0",
+        "@playwright/test": "^1.0.0",
+        "nodemon": "^3.1.11",
+        "jest": "^30.5.2",
+        "eslint": "^10.16.0",
+        "eslint-config-prettier": "^10.1.8",
         "prettier": "^3.0.3",
+        "typescript": "^7.0.2",
         "yaml": "^2.8.1",
-        "lint-staged": "^15.5.2"
+        "lint-staged": "^15.5.2",
+        "jsonc-parser": "^3.3.1",
+        "ajv": "^8.17.1",
+        "ajv-formats": "^3.0.1"
       }
     },
 

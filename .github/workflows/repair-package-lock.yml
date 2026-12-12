@@ -16,8 +16,6 @@ jobs:
     name: Generate and Verify Package Lock
     runs-on: ubuntu-latest
 
-    # Node.js and npm are provided directly by this container.
-    # No actions/setup-node or setup-node caching is required.
     container:
       image: node:22-bookworm
 
@@ -29,10 +27,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Verify Node.js and npm
+      - name: Verify Node.js, npm and Git
         run: |
           set -Eeuo pipefail
-
           node --version
           npm --version
           git --version
@@ -59,6 +56,17 @@ jobs:
           console.log('Package validation passed.');
           JS
 
+      - name: Install Playwright dependency
+        run: |
+          set -Eeuo pipefail
+
+          npm install --save-dev @playwright/test \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          echo "Playwright dependency installed."
+
       - name: Generate package-lock.json
         run: |
           set -Eeuo pipefail
@@ -73,7 +81,7 @@ jobs:
 
           echo "Package lockfile generated."
 
-      - name: Verify package-lock.json
+      - name: Verify package and lockfile
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';
@@ -94,38 +102,51 @@ jobs:
             throw new Error('Package version mismatch.');
           }
 
-          if (!lock.packages || !lock.packages['']) {
+          const root = lock.packages?.[''];
+
+          if (!root) {
             throw new Error('Root lockfile entry is missing.');
           }
 
-          const root = lock.packages[''];
-
-          if (root.name !== pkg.name || root.version !== pkg.version) {
+          if (
+            root.name !== pkg.name ||
+            root.version !== pkg.version
+          ) {
             throw new Error('Root package metadata mismatch.');
           }
 
           for (const section of ['dependencies', 'devDependencies']) {
             for (const [name, version] of Object.entries(pkg[section] || {})) {
               if (root[section]?.[name] !== version) {
-                throw new Error(
-                  `Dependency mismatch: ${name}`
-                );
+                throw new Error(`Dependency mismatch: ${name}`);
               }
             }
           }
 
-          console.log('Lockfile verification passed.');
-          console.log('Package:', lock.name);
-          console.log('Version:', lock.version);
-          console.log('Lockfile format:', lock.lockfileVersion);
+          if (!pkg.devDependencies?.['@playwright/test']) {
+            throw new Error('@playwright/test is missing from package.json.');
+          }
+
+          if (!root.devDependencies?.['@playwright/test']) {
+            throw new Error('@playwright/test is missing from package-lock.json.');
+          }
+
+          console.log('Package validation passed.');
+          console.log('Package:', pkg.name);
+          console.log('Version:', pkg.version);
+          console.log('Playwright:', pkg.devDependencies['@playwright/test']);
+          console.log('Lockfile version:', lock.lockfileVersion);
           JS
 
-      - name: Stage generated lockfile
+      - name: Stage package files
         run: |
-          git add -- package-lock.json
+          set -Eeuo pipefail
+
+          git add -- package.json package-lock.json
+
           git diff --cached --stat
 
-      - name: Commit and push lockfile
+      - name: Commit and push changes
         shell: bash
         env:
           BRANCH: ${{ github.ref_name }}
@@ -137,11 +158,11 @@ jobs:
             "41898282+github-actions[bot]@users.noreply.github.com"
 
           if git diff --cached --quiet; then
-            echo "No lockfile changes required."
+            echo "Package files are already up to date."
             exit 0
           fi
 
-          git commit -m "fix: regenerate npm package lockfile"
+          git commit -m "fix: update Playwright and regenerate npm lockfile"
 
           git fetch origin "$BRANCH"
 
@@ -153,4 +174,4 @@ jobs:
 
           git push origin "HEAD:refs/heads/$BRANCH"
 
-          echo "Successfully generated and pushed package-lock.json."
+          echo "Package files successfully updated."
