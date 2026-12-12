@@ -1,0 +1,255 @@
+# =============================================================================
+# MedOrbits -- JavaScript & ECMAScript Modules Validation
+# File: .github/workflows/javascript-validation.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   Validate syntax of all tracked JavaScript source files.
+#
+# Supported:
+#   - JavaScript (.js)
+#   - ECMAScript Modules (.mjs)
+#   - CommonJS Modules (.cjs)
+#
+# Validation:
+#   - Node.js syntax checking
+#   - Missing tracked-file detection
+#   - Detailed GitHub Actions error annotations
+#   - Validation summary
+#
+# Security:
+#   - Read-only repository access
+#   - No execution of application source files
+#   - No dependency installation required
+# =============================================================================
+
+name: JavaScript Validation
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+    paths:
+      - "**/*.js"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - ".github/workflows/javascript-validation.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+    paths:
+      - "**/*.js"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - ".github/workflows/javascript-validation.yml"
+
+  workflow_dispatch:
+
+  schedule:
+    - cron: "30 2 * * 1"
+
+# Minimum permissions required for syntax validation.
+permissions:
+  contents: read
+
+# Prevent redundant validation runs on the same branch or PR.
+concurrency:
+  group: javascript-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-javascript:
+    name: Validate JavaScript and ECMAScript Modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout repository
+      # -----------------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      # -----------------------------------------------------------------------
+      # 2. Configure Node.js
+      # -----------------------------------------------------------------------
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+
+      # -----------------------------------------------------------------------
+      # 3. Display runtime information
+      # -----------------------------------------------------------------------
+      - name: Display validation environment
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Node.js: $(node --version)"
+          echo "npm: $(npm --version)"
+          echo "Python: $(python --version)"
+          echo "Commit: $GITHUB_SHA"
+
+      # -----------------------------------------------------------------------
+      # 4. Validate tracked JavaScript files
+      # -----------------------------------------------------------------------
+      - name: Validate JavaScript and ECMAScript Modules
+        id: javascript-validation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          extensions = ("*.js", "*.mjs", "*.cjs")
+
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-z",
+                  "--",
+                  *extensions,
+              ],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              item.decode("utf-8", errors="surrogateescape")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+          validated = 0
+          missing = 0
+
+          for filename in files:
+              path = Path(filename)
+
+              if not path.is_file():
+                  missing += 1
+                  errors.append(
+                      (
+                          filename,
+                          "Tracked JavaScript file is missing.",
+                      )
+                  )
+                  continue
+
+              check = subprocess.run(
+                  ["node", "--check", filename],
+                  text=True,
+                  capture_output=True,
+              )
+
+              if check.returncode:
+                  message = (
+                      check.stderr.strip()
+                      or check.stdout.strip()
+                      or "Node.js syntax validation failed."
+                  )
+
+                  errors.append((filename, message))
+              else:
+                  validated += 1
+
+          print("")
+          print("=" * 72)
+          print("MEDORBITS JAVASCRIPT VALIDATION REPORT")
+          print("=" * 72)
+          print(f"Discovered files : {len(files)}")
+          print(f"Validated files  : {validated}")
+          print(f"Missing files    : {missing}")
+          print(f"Syntax errors    : {len(errors) - missing}")
+          print("=" * 72)
+
+          if errors:
+              for filename, error in errors:
+                  safe_error = (
+                      error.replace("%", "%25")
+                      .replace("\r", "%0D")
+                      .replace("\n", "%0A")
+                  )
+
+                  print(
+                      f"::error file={filename}::{safe_error}"
+                  )
+
+              print("")
+              print(
+                  f"FAILED: {len(errors)} file(s) require correction."
+              )
+
+              sys.exit(1)
+
+          print("SUCCESS: All tracked JavaScript files passed.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 5. Publish validation summary
+      # -----------------------------------------------------------------------
+      - name: Publish validation summary
+        if: always()
+        shell: bash
+        env:
+          VALIDATION_OUTCOME: ${{ steps.javascript-validation.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          {
+            echo "# JavaScript Validation"
+            echo ""
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Repository | \`$GITHUB_REPOSITORY\` |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Node.js | \`$(node --version)\` |"
+            echo "| Validation | \`$VALIDATION_OUTCOME\` |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$VALIDATION_OUTCOME" == "success" ]]; then
+            echo "All tracked JavaScript files passed syntax validation." \
+              >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "One or more JavaScript files failed syntax validation." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # -----------------------------------------------------------------------
+      # 6. Final status
+      # -----------------------------------------------------------------------
+      - name: Final validation status
+        if: always()
+        shell: bash
+        env:
+          VALIDATION_OUTCOME: ${{ steps.javascript-validation.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$VALIDATION_OUTCOME" != "success" ]]; then
+            echo "::error::JavaScript validation did not pass."
+            exit 1
+          fi
+
+          echo "MedOrbits JavaScript validation completed successfully."
