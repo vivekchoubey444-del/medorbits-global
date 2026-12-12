@@ -1,22 +1,23 @@
 # =============================================================================
 # MEDORBITS -- DIRECT LOCKFILE REGENERATION & PUBLICATION
 # File: .github/workflows/generate-lockfile.yml
-# Version: 8.0.0
+# Version: 9.0.0
 #
 # PURPOSE
-#   - Regenerate root package-lock.json from package.json.
-#   - Preserve existing resolved dependency versions where possible.
-#   - Optionally regenerate an independent API lockfile.
-#   - Recognize root-managed API workspaces.
-#   - Create missing lockfiles.
-#   - Validate package metadata and dependency declarations.
-#   - Commit and push only generated lockfiles.
-#   - Skip commits when no changes are required.
+#   - Validate package.json independently of the existing lockfile.
+#   - Regenerate the root package-lock.json.
+#   - Optionally regenerate an independent API package-lock.json.
+#   - Detect root-managed API workspaces.
+#   - Validate regenerated lockfiles against their manifests.
+#   - Preserve existing lockfile resolutions where possible.
+#   - Commit and push only lockfile changes.
+#   - Skip publication when no changes are required.
 #   - Never force-push.
 #
 # EXECUTION
 #   - Manual workflow_dispatch.
-#   - Direct publication to the selected branch.
+#   - Direct push to the selected branch.
+#   - No pull request required.
 #
 # RUNTIME
 #   - Node.js 22.13.0
@@ -29,7 +30,7 @@ on:
   workflow_dispatch:
     inputs:
       regenerate_api:
-        description: "Regenerate an independent API lockfile when available"
+        description: "Regenerate independent API lockfile when available"
         required: true
         type: boolean
         default: true
@@ -59,7 +60,7 @@ jobs:
     steps:
 
       # -----------------------------------------------------------------------
-      # CHECKOUT
+      # 1. CHECKOUT
       # -----------------------------------------------------------------------
 
       - name: Checkout selected branch
@@ -70,7 +71,7 @@ jobs:
           persist-credentials: true
 
       # -----------------------------------------------------------------------
-      # RUNTIME
+      # 2. NODE.JS
       # -----------------------------------------------------------------------
 
       - name: Configure Node.js
@@ -78,7 +79,7 @@ jobs:
         with:
           node-version: "22.13.0"
 
-      - name: Configure and verify npm
+      - name: Configure exact npm version
         run: |
           set -Eeuo pipefail
 
@@ -104,13 +105,13 @@ jobs:
 
           if (actualNode !== expectedNode) {
             throw new Error(
-              `Expected Node.js ${expectedNode}, received ${actualNode}`
+              `Expected Node.js ${expectedNode}; received ${actualNode}`
             );
           }
 
           if (actualNpm !== expectedNpm) {
             throw new Error(
-              `Expected npm ${expectedNpm}, received ${actualNpm}`
+              `Expected npm ${expectedNpm}; received ${actualNpm}`
             );
           }
 
@@ -118,10 +119,100 @@ jobs:
           NODE
 
       # -----------------------------------------------------------------------
-      # PROJECT DETECTION
+      # 3. VALIDATE PACKAGE MANIFESTS
       # -----------------------------------------------------------------------
 
-      - name: Detect root and independent API projects
+      - name: Validate root package.json
+        id: manifest
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          function fail(message) {
+            throw new Error(message);
+          }
+
+          function readManifest(path) {
+            if (!fs.existsSync(path)) {
+              fail(`Missing package manifest: ${path}`);
+            }
+
+            let pkg;
+
+            try {
+              pkg = JSON.parse(fs.readFileSync(path, "utf8"));
+            } catch (error) {
+              fail(`Invalid ${path}: ${error.message}`);
+            }
+
+            if (
+              !pkg ||
+              typeof pkg !== "object" ||
+              Array.isArray(pkg)
+            ) {
+              fail(`${path} must contain a JSON object.`);
+            }
+
+            for (const field of ["name", "version"]) {
+              if (
+                typeof pkg[field] !== "string" ||
+                !pkg[field].trim()
+              ) {
+                fail(`${path}: missing or invalid ${field}.`);
+              }
+            }
+
+            if (
+              !pkg.scripts ||
+              typeof pkg.scripts !== "object" ||
+              Array.isArray(pkg.scripts)
+            ) {
+              fail(`${path} must define a scripts object.`);
+            }
+
+            if (
+              typeof pkg.scripts.build !== "string" ||
+              !pkg.scripts.build.trim()
+            ) {
+              fail(`${path} must define a non-empty build script.`);
+            }
+
+            if (
+              pkg.engines?.node !== undefined &&
+              typeof pkg.engines.node !== "string"
+            ) {
+              fail(`${path}: engines.node must be a string.`);
+            }
+
+            return pkg;
+          }
+
+          const pkg = readManifest("package.json");
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `root_name=${pkg.name}\n`
+          );
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `root_version=${pkg.version}\n`
+          );
+
+          console.log("Root manifest validation passed.");
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Node requirement: ${pkg.engines?.node ?? "Not specified"}`);
+          console.log(`Build command: ${pkg.scripts.build}`);
+          NODE
+
+      # -----------------------------------------------------------------------
+      # 4. DETECT API PROJECT AND WORKSPACE STATUS
+      # -----------------------------------------------------------------------
+
+      - name: Detect independent API project
         id: detect
         env:
           REGENERATE_API: ${{ inputs.regenerate_api }}
@@ -131,127 +222,75 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          function readManifest(path) {
-            if (!fs.existsSync(path)) {
-              throw new Error(`Required manifest is missing: ${path}`);
+          const root = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          let patterns = root.workspaces ?? [];
+
+          if (!Array.isArray(patterns)) {
+            patterns = patterns.packages ?? [];
+          }
+
+          if (!Array.isArray(patterns)) {
+            throw new Error("Invalid npm workspaces configuration.");
+          }
+
+          function matchesApi(pattern) {
+            const normalized = String(pattern)
+              .replace(/\\/g, "/")
+              .replace(/^\.\/+/, "")
+              .replace(/\/+$/, "");
+
+            if (normalized.startsWith("!")) {
+              return false;
             }
 
-            const manifest = JSON.parse(
-              fs.readFileSync(path, "utf8")
+            if (normalized === "api") {
+              return true;
+            }
+
+            if (normalized === "api/*" || normalized === "api/**") {
+              return true;
+            }
+
+            return false;
+          }
+
+          const apiIsWorkspace = patterns.some(matchesApi);
+          const apiManifestExists = fs.existsSync("api/package.json");
+          const apiRequested =
+            process.env.REGENERATE_API === "true";
+
+          let apiIsIndependent = false;
+
+          if (apiManifestExists) {
+            const api = JSON.parse(
+              fs.readFileSync("api/package.json", "utf8")
             );
 
             if (
-              !manifest ||
-              typeof manifest !== "object" ||
-              typeof manifest.name !== "string" ||
-              typeof manifest.version !== "string"
+              !api ||
+              typeof api !== "object" ||
+              typeof api.name !== "string" ||
+              typeof api.version !== "string"
             ) {
-              throw new Error(`Invalid package manifest: ${path}`);
+              throw new Error("Invalid api/package.json.");
             }
 
-            return manifest;
-          }
-
-          function globToRegExp(pattern) {
-            let result = "^";
-
-            for (let i = 0; i < pattern.length; i++) {
-              const char = pattern[i];
-
-              if (char === "*" && pattern[i + 1] === "*") {
-                i++;
-
-                if (pattern[i + 1] === "/") {
-                  i++;
-                  result += "(?:.*/)?";
-                } else {
-                  result += ".*";
-                }
-              } else if (char === "*") {
-                result += "[^/]*";
-              } else if (char === "?") {
-                result += "[^/]";
-              } else {
-                result += char.replace(
-                  /[|\\{}()[\]^$+?.]/g,
-                  "\\$&"
-                );
-              }
-            }
-
-            return new RegExp(`${result}$`);
-          }
-
-          function workspaceIncludesApi(workspaces) {
-            let patterns = workspaces ?? [];
-
-            if (!Array.isArray(patterns)) {
-              patterns = patterns.packages ?? [];
-            }
-
-            if (!Array.isArray(patterns)) {
-              throw new Error("Invalid root workspaces configuration.");
-            }
-
-            const normalized = patterns.map((pattern) =>
-              String(pattern)
-                .replace(/\\/g, "/")
-                .replace(/^\.\/+/, "")
-                .replace(/\/+$/, "")
-            );
-
-            let included = false;
-
-            for (const rawPattern of normalized) {
-              const excluded = rawPattern.startsWith("!");
-              const pattern = excluded
-                ? rawPattern.slice(1)
-                : rawPattern;
-
-              if (!pattern) continue;
-
-              if (globToRegExp(pattern).test("api")) {
-                included = !excluded;
-              }
-            }
-
-            return {
-              included,
-              patterns: normalized
-            };
-          }
-
-          const root = readManifest("package.json");
-
-          const apiExists = fs.existsSync("api/package.json");
-
-          const workspace = workspaceIncludesApi(root.workspaces);
-
-          const requested =
-            process.env.REGENERATE_API === "true";
-
-          const independentApi =
-            requested &&
-            apiExists &&
-            !workspace.included;
-
-          const skipped =
-            !requested ||
-            !apiExists ||
-            workspace.included;
-
-          if (apiExists) {
-            readManifest("api/package.json");
+            apiIsIndependent =
+              apiRequested && !apiIsWorkspace;
           }
 
           const outputs = {
-            root_name: root.name,
-            root_version: root.version,
-            api_manifest_exists: String(apiExists),
-            api_is_workspace: String(workspace.included),
-            api_requested: String(requested),
-            has_api: String(independentApi),
-            api_skipped: String(skipped)
+            has_api: String(apiIsIndependent),
+            api_manifest_exists: String(apiManifestExists),
+            api_is_workspace: String(apiIsWorkspace),
+            api_skipped: String(
+              !apiRequested ||
+              !apiManifestExists ||
+              apiIsWorkspace
+            )
           };
 
           for (const [key, value] of Object.entries(outputs)) {
@@ -261,18 +300,35 @@ jobs:
             );
           }
 
-          console.log("Root package:", root.name);
-          console.log("Root version:", root.version);
-          console.log("Workspace patterns:", workspace.patterns);
-          console.log("API manifest exists:", apiExists);
-          console.log("API is root workspace:", workspace.included);
-          console.log("API regeneration requested:", requested);
-          console.log("Independent API regeneration:", independentApi);
-          console.log("API regeneration skipped:", skipped);
+          console.log("API manifest exists:", apiManifestExists);
+          console.log("API workspace:", apiIsWorkspace);
+          console.log("Independent API:", apiIsIndependent);
           NODE
 
       # -----------------------------------------------------------------------
-      # ROOT LOCKFILE GENERATION
+      # 5. BACK UP EXISTING LOCKFILES
+      # -----------------------------------------------------------------------
+
+      - name: Preserve existing lockfiles
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p "$RUNNER_TEMP/medorbits-lockfile-backups"
+
+          if [[ -f package-lock.json ]]; then
+            cp package-lock.json \
+              "$RUNNER_TEMP/medorbits-lockfile-backups/root-package-lock.json"
+          fi
+
+          if [[ -f api/package-lock.json ]]; then
+            cp api/package-lock.json \
+              "$RUNNER_TEMP/medorbits-lockfile-backups/api-package-lock.json"
+          fi
+
+          echo "Existing lockfiles backed up when present."
+
+      # -----------------------------------------------------------------------
+      # 6. REGENERATE ROOT LOCKFILE
       # -----------------------------------------------------------------------
 
       - name: Regenerate root package-lock.json
@@ -280,15 +336,7 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          echo "=========================================="
-          echo "ROOT LOCKFILE REGENERATION"
-          echo "=========================================="
-
-          test -s package.json
-
-          # Preserve the existing lockfile.
-          # npm updates it against package.json without unnecessarily
-          # discarding existing resolved dependency versions.
+          echo "Regenerating root package-lock.json..."
 
           npm install \
             --package-lock-only \
@@ -298,18 +346,15 @@ jobs:
             --no-audit \
             --no-fund
 
-          if [[ ! -s package-lock.json ]]; then
-            echo "::error::Root lockfile was not generated."
-            exit 1
-          fi
+          test -s package-lock.json
 
-          echo "Root package-lock.json generated."
+          echo "Root lockfile generated."
 
       # -----------------------------------------------------------------------
-      # SHARED LOCKFILE VALIDATOR
+      # 7. VERIFY ROOT LOCKFILE
       # -----------------------------------------------------------------------
 
-      - name: Validate root package-lock.json
+      - name: Verify root package-lock.json
         run: |
           set -Eeuo pipefail
 
@@ -317,193 +362,64 @@ jobs:
           import fs from "node:fs";
 
           function readJson(path) {
-            return JSON.parse(fs.readFileSync(path, "utf8"));
+            try {
+              return JSON.parse(fs.readFileSync(path, "utf8"));
+            } catch (error) {
+              throw new Error(`${path}: ${error.message}`);
+            }
           }
 
-          function stable(value) {
-            if (Array.isArray(value)) {
-              return value.map(stable);
-            }
+          const pkg = readJson("package.json");
+          const lock = readJson("package-lock.json");
 
-            if (value && typeof value === "object") {
-              return Object.fromEntries(
-                Object.keys(value)
-                  .sort()
-                  .map((key) => [key, stable(value[key])])
-              );
-            }
-
-            return value;
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error(
+              `Unsupported lockfile version: ${lock.lockfileVersion}`
+            );
           }
-
-          function validate(project) {
-            const manifestPath =
-              project === "."
-                ? "package.json"
-                : `${project}/package.json`;
-
-            const lockPath =
-              project === "."
-                ? "package-lock.json"
-                : `${project}/package-lock.json`;
-
-            const pkg = readJson(manifestPath);
-            const lock = readJson(lockPath);
-
-            if (![2, 3].includes(lock.lockfileVersion)) {
-              throw new Error(
-                `${lockPath}: unsupported lockfile version ${lock.lockfileVersion}`
-              );
-            }
-
-            if (lock.lockfileVersion !== 3) {
-              throw new Error(
-                `${lockPath}: expected lockfile version 3`
-              );
-            }
-
-            if (!lock.packages || !lock.packages[""]) {
-              throw new Error(
-                `${lockPath}: missing packages[""]`
-              );
-            }
-
-            const root = lock.packages[""];
-
-            for (const field of ["name", "version"]) {
-              if (lock[field] !== pkg[field]) {
-                throw new Error(
-                  `${lockPath}: top-level ${field} mismatch. ` +
-                  `Manifest=${pkg[field]}, lockfile=${lock[field]}`
-                );
-              }
-
-              if (root[field] !== pkg[field]) {
-                throw new Error(
-                  `${lockPath}: root ${field} mismatch. ` +
-                  `Manifest=${pkg[field]}, lockfile=${root[field]}`
-                );
-              }
-            }
-
-            const sections = [
-              "dependencies",
-              "devDependencies",
-              "optionalDependencies",
-              "peerDependencies",
-              "peerDependenciesMeta"
-            ];
-
-            for (const section of sections) {
-              const expected = pkg[section] ?? {};
-              const actual = root[section] ?? {};
-
-              if (
-                JSON.stringify(stable(expected)) !==
-                JSON.stringify(stable(actual))
-              ) {
-                throw new Error(
-                  `${lockPath}: ${section} does not match package.json`
-                );
-              }
-            }
-
-            console.log(`Validated: ${lockPath}`);
-            console.log(`Package: ${pkg.name}@${pkg.version}`);
-            console.log(`Lockfile version: ${lock.lockfileVersion}`);
-          }
-
-          validate(".");
-          console.log("Root lockfile validation passed.");
-          NODE
-
-      # -----------------------------------------------------------------------
-      # INDEPENDENT API LOCKFILE GENERATION
-      # -----------------------------------------------------------------------
-
-      - name: Regenerate independent API package-lock.json
-        id: api_lock
-        if: steps.detect.outputs.has_api == 'true'
-        working-directory: api
-        run: |
-          set -Eeuo pipefail
-
-          echo "=========================================="
-          echo "INDEPENDENT API LOCKFILE REGENERATION"
-          echo "=========================================="
-
-          test -s package.json
-
-          npm install \
-            --package-lock-only \
-            --package-lock=true \
-            --lockfile-version=3 \
-            --ignore-scripts \
-            --no-audit \
-            --no-fund
-
-          if [[ ! -s package-lock.json ]]; then
-            echo "::error::API lockfile was not generated."
-            exit 1
-          fi
-
-          echo "Independent API lockfile generated."
-
-      # -----------------------------------------------------------------------
-      # INDEPENDENT API LOCKFILE VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate independent API package-lock.json
-        if: steps.detect.outputs.has_api == 'true'
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-
-          function stable(value) {
-            if (Array.isArray(value)) {
-              return value.map(stable);
-            }
-
-            if (value && typeof value === "object") {
-              return Object.fromEntries(
-                Object.keys(value)
-                  .sort()
-                  .map((key) => [key, stable(value[key])])
-              );
-            }
-
-            return value;
-          }
-
-          const pkg = JSON.parse(
-            fs.readFileSync("api/package.json", "utf8")
-          );
-
-          const lock = JSON.parse(
-            fs.readFileSync("api/package-lock.json", "utf8")
-          );
 
           if (lock.lockfileVersion !== 3) {
-            throw new Error("API lockfile must use version 3.");
+            throw new Error("Expected lockfile version 3.");
           }
 
           const root = lock.packages?.[""];
 
-          if (!root) {
-            throw new Error("API lockfile is missing packages[\"\"]");
+          if (!root || typeof root !== "object") {
+            throw new Error('Missing lock.packages[""] root entry.');
           }
 
           for (const field of ["name", "version"]) {
-            if (
-              lock[field] !== pkg[field] ||
-              root[field] !== pkg[field]
-            ) {
+            const expected = pkg[field];
+
+            if (lock[field] !== expected) {
               throw new Error(
-                `API lockfile ${field} does not match package.json.`
+                `Top-level ${field} mismatch: ` +
+                `package.json=${expected}, lockfile=${lock[field]}`
               );
             }
+
+            if (root[field] !== expected) {
+              throw new Error(
+                `Root ${field} mismatch: ` +
+                `package.json=${expected}, lockfile=${root[field]}`
+              );
+            }
+          }
+
+          function stable(value) {
+            if (Array.isArray(value)) {
+              return value.map(stable);
+            }
+
+            if (value && typeof value === "object") {
+              return Object.fromEntries(
+                Object.keys(value)
+                  .sort()
+                  .map((key) => [key, stable(value[key])])
+              );
+            }
+
+            return value;
           }
 
           for (const section of [
@@ -521,20 +437,122 @@ jobs:
               JSON.stringify(stable(actual))
             ) {
               throw new Error(
-                `API lockfile ${section} does not match package.json.`
+                `Dependency declaration mismatch: ${section}`
               );
             }
           }
 
-          console.log(
-            `Validated API lockfile: ${pkg.name}@${pkg.version}`
+          console.log(`Package: ${pkg.name}@${pkg.version}`);
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
+          console.log("Root lockfile validation passed.");
+          NODE
+
+      # -----------------------------------------------------------------------
+      # 8. REGENERATE INDEPENDENT API LOCKFILE
+      # -----------------------------------------------------------------------
+
+      - name: Regenerate independent API package-lock.json
+        id: api_lock
+        if: steps.detect.outputs.has_api == 'true'
+        working-directory: api
+        run: |
+          set -Eeuo pipefail
+
+          npm install \
+            --package-lock-only \
+            --package-lock=true \
+            --lockfile-version=3 \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          test -s package-lock.json
+
+          echo "Independent API lockfile generated."
+
+      # -----------------------------------------------------------------------
+      # 9. VERIFY INDEPENDENT API LOCKFILE
+      # -----------------------------------------------------------------------
+
+      - name: Verify independent API package-lock.json
+        if: steps.detect.outputs.has_api == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("api/package.json", "utf8")
           );
 
+          const lock = JSON.parse(
+            fs.readFileSync("api/package-lock.json", "utf8")
+          );
+
+          if (lock.lockfileVersion !== 3) {
+            throw new Error("API lockfile must use version 3.");
+          }
+
+          const root = lock.packages?.[""];
+
+          if (!root) {
+            throw new Error('API lockfile is missing packages[""].');
+          }
+
+          for (const field of ["name", "version"]) {
+            if (
+              lock[field] !== pkg[field] ||
+              root[field] !== pkg[field]
+            ) {
+              throw new Error(
+                `API lockfile ${field} mismatch.`
+              );
+            }
+          }
+
+          function stable(value) {
+            if (Array.isArray(value)) {
+              return value.map(stable);
+            }
+
+            if (value && typeof value === "object") {
+              return Object.fromEntries(
+                Object.keys(value)
+                  .sort()
+                  .map((key) => [key, stable(value[key])])
+              );
+            }
+
+            return value;
+          }
+
+          for (const section of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies",
+            "peerDependencies",
+            "peerDependenciesMeta"
+          ]) {
+            const expected = pkg[section] ?? {};
+            const actual = root[section] ?? {};
+
+            if (
+              JSON.stringify(stable(expected)) !==
+              JSON.stringify(stable(actual))
+            ) {
+              throw new Error(
+                `API dependency declaration mismatch: ${section}`
+              );
+            }
+          }
+
+          console.log(`API package: ${pkg.name}@${pkg.version}`);
           console.log("API lockfile validation passed.");
           NODE
 
       # -----------------------------------------------------------------------
-      # STAGE ONLY LOCKFILES
+      # 10. STAGE ONLY LOCKFILES
       # -----------------------------------------------------------------------
 
       - name: Stage regenerated lockfiles
@@ -550,16 +568,9 @@ jobs:
             git add -f -- api/package-lock.json
           fi
 
-          echo "=========================================="
-          echo "STAGED LOCKFILE CHANGES"
-          echo "=========================================="
-
-          git diff --cached --stat
-
-          echo ""
+          echo "Staged files:"
           git diff --cached --name-only
 
-          # Reject any staged file other than the intended lockfiles.
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
 
@@ -570,20 +581,21 @@ jobs:
             fi
           done < <(git diff --cached --name-only)
 
+          git diff --cached --stat
+
           if git diff --cached --quiet; then
-            echo "No lockfile changes are required."
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "No lockfile changes are required."
           else
-            echo "Lockfile changes detected."
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "Lockfile changes detected."
           fi
 
       # -----------------------------------------------------------------------
-      # COMMIT
+      # 11. COMMIT
       # -----------------------------------------------------------------------
 
       - name: Commit regenerated lockfiles
-        id: commit
         if: steps.stage.outputs.has_changes == 'true'
         run: |
           set -Eeuo pipefail
@@ -596,11 +608,10 @@ jobs:
           git commit \
             -m "chore(deps): regenerate npm lockfiles"
 
-          echo "Lockfile commit created."
           git log -1 --oneline
 
       # -----------------------------------------------------------------------
-      # DIRECT PUSH TO SELECTED BRANCH
+      # 12. PUBLISH TO SELECTED BRANCH
       # -----------------------------------------------------------------------
 
       - name: Publish lockfiles to selected branch
@@ -618,41 +629,34 @@ jobs:
           fi
 
           if [[ -z "$BRANCH" ]]; then
-            echo "::error::Selected branch is empty."
+            echo "::error::Branch name is empty."
             exit 1
           fi
-
-          echo "Fetching latest remote branch..."
 
           git fetch origin \
             "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
 
-          echo "Rebasing generated lockfile commit..."
-
           if ! git rebase "origin/${BRANCH}"; then
             git rebase --abort || true
 
-            echo "::error::Rebase conflict detected. No force push attempted."
+            echo "::error::Rebase conflict. No force push attempted."
             exit 1
           fi
 
           if git diff --quiet "origin/${BRANCH}...HEAD"; then
-            echo "Remote branch already contains the generated changes."
+            echo "Remote branch already contains these changes."
             echo "published=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          echo "Pushing without force..."
-
-          git push origin \
-            "HEAD:refs/heads/${BRANCH}"
+          git push origin "HEAD:refs/heads/${BRANCH}"
 
           echo "published=true" >> "$GITHUB_OUTPUT"
 
-          echo "Lockfiles successfully published."
+          echo "Lockfiles published successfully."
 
       # -----------------------------------------------------------------------
-      # FINAL SUMMARY
+      # 13. FINAL SUMMARY
       # -----------------------------------------------------------------------
 
       - name: Generate workflow summary
@@ -670,10 +674,11 @@ jobs:
             echo ""
             echo "| Property | Result |"
             echo "|---|---|"
+            echo "| Version | 9.0.0 |"
             echo "| Branch | \`${BRANCH}\` |"
             echo "| Node.js | \`${NODE_VERSION}\` |"
             echo "| npm | \`${NPM_VERSION}\` |"
-            echo "| Root lockfile | Regenerated and validated |"
+            echo "| Root lockfile | Generated and validated |"
             echo "| Independent API | \`${API_ENABLED:-not applicable}\` |"
             echo "| API skipped | \`${API_SKIPPED:-unknown}\` |"
             echo "| Changes detected | \`${HAS_CHANGES:-unknown}\` |"
@@ -682,14 +687,15 @@ jobs:
             echo ""
             echo "### Publication policy"
             echo "- Only npm lockfiles are staged."
-            echo "- No force push is performed."
-            echo "- No pull request is created."
-            echo "- No dependency lifecycle scripts are executed."
-            echo "- No automatic merge or deployment is performed."
+            echo "- No force push."
+            echo "- No pull request."
+            echo "- No automatic merge."
+            echo "- No deployment."
+            echo "- Lifecycle scripts disabled."
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [[ "$JOB_STATUS" == "success" ]]; then
             echo "Lockfile workflow completed successfully."
           else
-            echo "::error::Lockfile workflow did not complete successfully."
+            echo "::error::Lockfile workflow failed."
           fi
