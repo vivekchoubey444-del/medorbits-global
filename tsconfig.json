@@ -14,6 +14,7 @@
     "esModuleInterop": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
+
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -27,30 +28,54 @@
     "noPropertyAccessFromIndexSignature": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
+
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
+
     "forceConsistentCasingInFileNames": true,
     "allowJs": false,
     "checkJs": false,
     "jsx": "preserve",
+
     "noEmit": true,
     "incremental": false,
     "skipLibCheck": true,
+
     "sourceMap": false,
     "declaration": false,
     "declarationMap": false,
     "preserveConstEnums": true
   },
   "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "**/*.mts",
-    "**/*.cts"
+    "*.ts",
+    "*.tsx",
+    "*.mts",
+    "*.cts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.mts",
+    "src/**/*.cts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "components/**/*.ts",
+    "components/**/*.tsx",
+    "config/**/*.ts",
+    "config/**/*.tsx",
+    "scripts/**/*.ts",
+    "scripts/**/*.tsx",
+    "server/**/*.ts",
+    "server/**/*.tsx",
+    "types/**/*.ts",
+    "types/**/*.tsx"
   ],
   "exclude": [
+    "node_modules",
     "**/node_modules/**",
+    "mobile",
+    "mobile/**",
+    "api/node_modules",
     "**/vendor/**",
     "**/dist/**",
     "**/build/**",
@@ -62,6 +87,11 @@
     "**/.vercel/**",
     "**/generated/**",
     "**/tmp/**",
-    "**/temp/**"
+    "**/temp/**",
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
   ]
 }

@@ -1,4 +1,5 @@
-       - name: Validate Python syntax
+
+      - name: Validate Python syntax
         if: steps.discover.outputs.has_python == 'true'
         shell: bash
         env:
@@ -30,6 +31,10 @@
               ".mypy_cache",
               ".ruff_cache",
               "site-packages",
+              ".tox",
+              ".nox",
+              "htmlcov",
+              "eggs",
           }
 
           SMART_QUOTES = {
@@ -79,6 +84,7 @@
 
           def validate_file(filename):
               issues = []
+              quote_occurrences = 0
 
               try:
                   with open(
@@ -92,7 +98,7 @@
               except (UnicodeError, OSError) as exc:
                   return [
                       f"{filename}: Unable to read source file: {exc}"
-                  ]
+                  ], 0
 
               for line_number, line in enumerate(
                   source.splitlines(),
@@ -102,11 +108,14 @@
                       occurrences = line.count(character)
 
                       if occurrences:
+                          quote_occurrences += occurrences
+
                           issues.append(
                               f"{filename}:{line_number}: "
                               f"{description} ({character}) "
                               f"found {occurrences} time(s). "
-                              "Use ASCII quotation marks in Python syntax."
+                              "Replace typographic quotation marks "
+                              "with ASCII quotes where appropriate."
                           )
 
               try:
@@ -114,7 +123,7 @@
                       source,
                       filename=filename,
                       feature_version=(3, 12),
-              )
+                  )
 
               except SyntaxError as exc:
                   issues.append(
@@ -128,11 +137,11 @@
                           f"{exc.text.rstrip()}"
                       )
 
-              return issues
+              return issues, quote_occurrences
 
           def main():
               print("=" * 65)
-              print("MEDORBITS -- PYTHON SYNTAX VALIDATION")
+              print("MEDORBITS - PYTHON SYNTAX VALIDATION")
               print("=" * 65)
 
               try:
@@ -142,20 +151,24 @@
                   print(
                       "::error::Unable to discover repository files."
                   )
-                  print(exc.stderr.decode(errors="replace"))
+
+                  if exc.stderr:
+                      print(exc.stderr.decode(errors="replace"))
+
                   return 1
 
               total_files = len(files)
               failures = []
               passed_files = 0
+              failed_files = 0
               smart_quote_occurrences = 0
 
               print(f"Python files discovered: {total_files}")
               print("Target syntax: Python 3.12")
-              print("Typographic quote detection: enabled")
+              print("Smart-quote detection: enabled")
               print()
 
-              if total_files == 0:
+              if not files:
                   print("No Python files were discovered.")
                   return 0
 
@@ -164,18 +177,13 @@
                       f"[{index}/{total_files}] Checking {filename}"
                   )
 
-                  issues = validate_file(filename)
+                  issues, quote_count = validate_file(filename)
+
+                  smart_quote_occurrences += quote_count
 
                   if issues:
+                      failed_files += 1
                       failures.extend(issues)
-
-                      for issue in issues:
-                          if any(
-                              character in issue
-                              for character in SMART_QUOTES
-                          ):
-                              smart_quote_occurrences += 1
-
                   else:
                       passed_files += 1
 
@@ -185,12 +193,12 @@
               print("=" * 65)
               print(f"Files discovered: {total_files}")
               print(f"Files passed: {passed_files}")
-              print(f"Files with issues: {total_files - passed_files}")
+              print(f"Files failed: {failed_files}")
               print(
-                  "Smart-quote diagnostic entries: "
+                  "Smart-quote occurrences: "
                   f"{smart_quote_occurrences}"
               )
-              print(f"Total reported issues: {len(failures)}")
+              print(f"Total diagnostics: {len(failures)}")
 
               if failures:
                   print()
@@ -203,7 +211,7 @@
                   print()
                   print(
                       "::error::Python syntax validation failed. "
-                      "Correct the reported source files."
+                      "Review and correct the reported files."
                   )
 
                   return 1
@@ -211,7 +219,10 @@
               print()
               print("Python syntax validation passed.")
               print("No typographic quotation marks detected.")
-              print("All discovered Python files passed Python 3.12 parsing.")
+              print(
+                  "All discovered Python files passed "
+                  "Python 3.12 syntax parsing."
+              )
 
               return 0
 
