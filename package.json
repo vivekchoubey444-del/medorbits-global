@@ -17,7 +17,12 @@
 
     "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
     "build:documents": "node scripts/build-document-index.js",
-
+   
+    "lockfiles": "python .github/scripts/generate-lockfiles.py",
+    "lockfiles:check": "python .github/scripts/generate-lockfiles.py --dry-run",
+    "lockfiles:repair": "python .github/scripts/generate-lockfiles.py --repair-only",
+    "lockfiles:strict": "python .github/scripts/generate-lockfiles.py --strict",
+     "lockfiles:verbose": "python .github/scripts/generate-lockfiles.py --verbose"
     "test": "node scripts/run-ci-tests.js",
     "test:pending": "node --test tests src/tests",
     "test:watch": "node --test --watch tests/unit",
