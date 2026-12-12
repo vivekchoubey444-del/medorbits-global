@@ -1,3 +1,4 @@
+
 name: Repair Package Lockfile
 
 on:
@@ -45,17 +46,27 @@ jobs:
             throw new Error('Package version is missing.');
           }
 
+          if (!pkg.dependencies && !pkg.devDependencies) {
+            throw new Error('No dependencies found in package.json.');
+          }
+
           console.log('Package:', pkg.name);
           console.log('Version:', pkg.version);
+          console.log('Node:', process.version);
           JS
 
       - name: Generate package-lock.json
-        run: npm install --package-lock-only --ignore-scripts
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Verify generated lockfile
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';
+
+          if (!fs.existsSync('package-lock.json')) {
+            throw new Error('package-lock.json was not generated.');
+          }
 
           const pkg = JSON.parse(
             fs.readFileSync('package.json', 'utf8')
@@ -73,26 +84,45 @@ jobs:
             throw new Error('Package version mismatch.');
           }
 
-          if (lock.packages?.['']?.version !== pkg.version) {
-            throw new Error('Root lockfile version mismatch.');
+          if (lock.lockfileVersion !== 3) {
+            throw new Error(
+              `Expected lockfile version 3, received ${lock.lockfileVersion}.`
+            );
+          }
+
+          const root = lock.packages?.[''];
+
+          if (!root) {
+            throw new Error('Root package entry is missing.');
+          }
+
+          if (root.name !== pkg.name || root.version !== pkg.version) {
+            throw new Error('Root package metadata mismatch.');
           }
 
           for (const section of ['dependencies', 'devDependencies']) {
-            for (const [name, version] of Object.entries(pkg[section] || {})) {
-              if (lock.packages?.['']?.[section]?.[name] !== version) {
+            const expected = pkg[section] || {};
+            const actual = root[section] || {};
+
+            for (const [name, version] of Object.entries(expected)) {
+              if (actual[name] !== version) {
                 throw new Error(
-                  `Lockfile dependency mismatch: ${name}`
+                  `Lockfile dependency mismatch: ${name}. Expected ${version}, received ${actual[name] ?? 'missing'}.`
                 );
               }
             }
           }
 
           console.log('Package-lock validation passed.');
+          console.log('Package:', lock.name);
+          console.log('Version:', lock.version);
           console.log('Lockfile version:', lock.lockfileVersion);
           JS
 
-      - name: Check lockfile changes
-        run: git diff --stat -- package-lock.json
+      - name: Stage lockfile changes
+        run: |
+          git add -- package-lock.json
+          git diff --cached --stat -- package-lock.json
 
       - name: Commit regenerated lockfile
         shell: bash
@@ -105,17 +135,14 @@ jobs:
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if git diff --quiet -- package-lock.json; then
+          if git diff --cached --quiet -- package-lock.json; then
             echo "Lockfile is already up to date."
             exit 0
           fi
 
-          git add package-lock.json
-
           git commit -m "fix: regenerate npm package lockfile"
 
           echo "Fetching latest remote branch..."
-
           git fetch origin "$BRANCH"
 
           echo "Rebasing generated commit..."
