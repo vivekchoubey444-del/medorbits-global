@@ -1,25 +1,26 @@
-
 # =============================================================================
-# MEDORBITS -- DIRECT LOCKFILE REGENERATION & REPLACEMENT
+# MEDORBITS -- DIRECT LOCKFILE REGENERATION & PUBLICATION
 # File: .github/workflows/generate-lockfile.yml
-# Version: 6.0.0
+# Version: 7.0.0
 #
 # PURPOSE
-#   - Regenerate the root npm lockfile.
-#   - Regenerate an independent API lockfile when available.
-#   - Replace existing lockfiles.
-#   - Create missing lockfiles.
-#   - Commit and push changes directly to the selected branch.
-#
-# SUPPORTED PROJECTS
-#   - Root npm project.
-#   - Independent API npm project (api/).
-#   - Root-managed API npm workspace.
+#   - Always regenerate the root package-lock.json.
+#   - Optionally regenerate an independent API package-lock.json.
+#   - Support root-managed API npm workspaces.
+#   - Replace existing lockfiles and create missing lockfiles.
+#   - Validate generated lockfiles against their package manifests.
+#   - Commit and push directly to the selected branch.
+#   - Never fail solely because an optional API project is absent.
+#   - Avoid unsafe force-push operations.
 #
 # EXECUTION
 #   - Manual workflow_dispatch.
 #   - Direct Git commit and push.
 #   - No pull request required.
+#
+# RUNTIME
+#   - Node.js 22.13.0
+#   - npm 10.9.0
 # =============================================================================
 
 name: MedOrbits Lockfile Regeneration
@@ -28,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       regenerate_api:
-        description: "Regenerate independent API lockfile when available"
+        description: "Regenerate an independent API lockfile when available"
         required: true
         type: boolean
         default: true
@@ -42,14 +43,16 @@ concurrency:
 
 env:
   NODE_VERSION: "22.13.0"
+  NPM_VERSION: "10.9.0"
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_IGNORE_SCRIPTS: "true"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
   CI: "true"
 
 jobs:
   regenerate:
-    name: Regenerate, Replace and Push Lockfiles
+    name: Regenerate, Validate and Publish Lockfiles
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -72,21 +75,47 @@ jobs:
       - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: "22.13.0"
 
-      - name: Display runtime versions
+      - name: Configure exact npm version
         run: |
           set -Eeuo pipefail
 
+          npm install --global "npm@${NPM_VERSION}"
+
+          echo "Node.js:"
           node --version
+
+          echo "npm:"
           npm --version
+
+          echo "Git:"
           git --version
 
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+
+          const nodeVersion = process.versions.node;
+          const npmVersion = execFileSync("npm", ["--version"], {
+            encoding: "utf8"
+          }).trim();
+
+          if (nodeVersion !== "22.13.0") {
+            throw new Error(`Unexpected Node.js version: ${nodeVersion}`);
+          }
+
+          if (npmVersion !== "10.9.0") {
+            throw new Error(`Unexpected npm version: ${npmVersion}`);
+          }
+
+          console.log("Runtime versions verified.");
+          NODE
+
       # -----------------------------------------------------------------------
-      # DETECT API PROJECT
+      # VALIDATE REPOSITORY AND DETECT API
       # -----------------------------------------------------------------------
 
-      - name: Detect independent API project
+      - name: Detect root and API npm projects
         id: detect
         env:
           REGENERATE_API: ${{ inputs.regenerate_api }}
@@ -96,8 +125,14 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
+          const rootManifestPath = "package.json";
+
+          if (!fs.existsSync(rootManifestPath)) {
+            throw new Error("Root package.json is missing.");
+          }
+
           const root = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
+            fs.readFileSync(rootManifestPath, "utf8")
           );
 
           let workspaces = root.workspaces ?? [];
@@ -106,55 +141,94 @@ jobs:
             workspaces = workspaces.packages ?? [];
           }
 
-          const apiIsWorkspace = workspaces.some((entry) => {
-            const pattern = String(entry).replace(/\/+$/, "");
-            return pattern === "api" || pattern === "api/*";
-          });
+          const normalized = workspaces.map((item) =>
+            String(item).replace(/\\/g, "/").replace(/\/+$/, "")
+          );
 
-          const apiExists = fs.existsSync("api/package.json");
+          const apiIsWorkspace = normalized.some((pattern) =>
+            pattern === "api" ||
+            pattern === "api/*" ||
+            pattern === "api/**"
+          );
 
-          const requested =
+          const apiManifestExists =
+            fs.existsSync("api/package.json");
+
+          const apiRequested =
             process.env.REGENERATE_API === "true";
 
           const independentApi =
-            requested && apiExists && !apiIsWorkspace;
+            apiRequested &&
+            apiManifestExists &&
+            !apiIsWorkspace;
 
-          const output = [
-            `has_api=${independentApi}`,
-            `api_is_workspace=${apiIsWorkspace}`
-          ].join("\n") + "\n";
+          const apiSkipped =
+            !apiRequested ||
+            !apiManifestExists ||
+            apiIsWorkspace;
 
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            output
-          );
+          const outputs = {
+            api_manifest_exists: String(apiManifestExists),
+            api_is_workspace: String(apiIsWorkspace),
+            api_requested: String(apiRequested),
+            has_api: String(independentApi),
+            api_skipped: String(apiSkipped)
+          };
 
-          console.log("API manifest exists:", apiExists);
+          for (const [key, value] of Object.entries(outputs)) {
+            fs.appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              `${key}=${value}\n`
+            );
+          }
+
+          console.log("Root package:", root.name);
+          console.log("Root version:", root.version);
+          console.log("Root workspaces:", normalized);
+          console.log("API manifest exists:", apiManifestExists);
           console.log("API is root workspace:", apiIsWorkspace);
+          console.log("API regeneration requested:", apiRequested);
           console.log("Independent API regeneration:", independentApi);
+          console.log("API regeneration skipped:", apiSkipped);
           NODE
 
       # -----------------------------------------------------------------------
-      # ROOT LOCKFILE
+      # ROOT LOCKFILE REGENERATION
       # -----------------------------------------------------------------------
 
       - name: Regenerate root package-lock.json
+        id: root_lock
         run: |
           set -Eeuo pipefail
 
-          echo "Regenerating root npm lockfile..."
+          echo "=========================================="
+          echo "ROOT LOCKFILE REGENERATION"
+          echo "=========================================="
 
+          test -f package.json
+
+          # Remove the previous lockfile to guarantee regeneration.
           rm -f package-lock.json
 
           npm install \
             --package-lock-only \
             --ignore-scripts \
             --no-audit \
-            --no-fund
+            --no-fund \
+            --package-lock=true
 
-          echo "Root package-lock.json generated."
+          if [[ ! -s package-lock.json ]]; then
+            echo "::error::Root lockfile was not generated."
+            exit 1
+          fi
 
-      - name: Verify root lockfile
+          echo "Root package-lock.json regenerated."
+
+      # -----------------------------------------------------------------------
+      # ROOT LOCKFILE VERIFICATION
+      # -----------------------------------------------------------------------
+
+      - name: Verify root package-lock.json
         run: |
           set -Eeuo pipefail
 
@@ -169,28 +243,56 @@ jobs:
             fs.readFileSync("package-lock.json", "utf8")
           );
 
-          console.log("Package:", pkg.name);
-          console.log("Version:", pkg.version);
-          console.log("Lockfile version:", lock.lockfileVersion);
-
-          if (!lock.packages?.[""]) {
-            throw new Error("Root lockfile entry is missing.");
+          if (!lock.packages || !lock.packages[""]) {
+            throw new Error("Root lockfile package entry is missing.");
           }
 
-          console.log("Root lockfile generated successfully.");
+          const rootEntry = lock.packages[""];
+
+          if (lock.name !== pkg.name) {
+            throw new Error("Root lockfile name does not match package.json.");
+          }
+
+          if (lock.version !== pkg.version) {
+            throw new Error("Root lockfile version does not match package.json.");
+          }
+
+          if (rootEntry.name !== pkg.name) {
+            throw new Error("Root package entry name mismatch.");
+          }
+
+          if (rootEntry.version !== pkg.version) {
+            throw new Error("Root package entry version mismatch.");
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error(
+              `Unsupported lockfile version: ${lock.lockfileVersion}`
+            );
+          }
+
+          console.log("Root package:", pkg.name);
+          console.log("Root version:", pkg.version);
+          console.log("Lockfile version:", lock.lockfileVersion);
+          console.log("Root lockfile verification passed.");
           NODE
 
       # -----------------------------------------------------------------------
-      # INDEPENDENT API LOCKFILE
+      # INDEPENDENT API LOCKFILE REGENERATION
       # -----------------------------------------------------------------------
 
       - name: Regenerate independent API package-lock.json
+        id: api_lock
         if: steps.detect.outputs.has_api == 'true'
         working-directory: api
         run: |
           set -Eeuo pipefail
 
-          echo "Regenerating independent API lockfile..."
+          echo "=========================================="
+          echo "INDEPENDENT API LOCKFILE REGENERATION"
+          echo "=========================================="
+
+          test -f package.json
 
           rm -f package-lock.json
 
@@ -198,11 +300,21 @@ jobs:
             --package-lock-only \
             --ignore-scripts \
             --no-audit \
-            --no-fund
+            --no-fund \
+            --package-lock=true
 
-          echo "API package-lock.json generated."
+          if [[ ! -s package-lock.json ]]; then
+            echo "::error::API lockfile was not generated."
+            exit 1
+          fi
 
-      - name: Verify API lockfile
+          echo "Independent API lockfile regenerated."
+
+      # -----------------------------------------------------------------------
+      # API LOCKFILE VERIFICATION
+      # -----------------------------------------------------------------------
+
+      - name: Verify independent API package-lock.json
         if: steps.detect.outputs.has_api == 'true'
         run: |
           set -Eeuo pipefail
@@ -218,42 +330,102 @@ jobs:
             fs.readFileSync("api/package-lock.json", "utf8")
           );
 
-          console.log("API package:", pkg.name);
-          console.log("API version:", pkg.version);
-          console.log("API lockfile version:", lock.lockfileVersion);
-
-          if (!lock.packages?.[""]) {
+          if (!lock.packages || !lock.packages[""]) {
             throw new Error("API root lockfile entry is missing.");
           }
 
-          console.log("API lockfile generated successfully.");
+          const rootEntry = lock.packages[""];
+
+          if (lock.name !== pkg.name) {
+            throw new Error("API lockfile name does not match package.json.");
+          }
+
+          if (lock.version !== pkg.version) {
+            throw new Error("API lockfile version does not match package.json.");
+          }
+
+          if (rootEntry.name !== pkg.name) {
+            throw new Error("API root package entry name mismatch.");
+          }
+
+          if (rootEntry.version !== pkg.version) {
+            throw new Error("API root package entry version mismatch.");
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error(
+              `Unsupported API lockfile version: ${lock.lockfileVersion}`
+            );
+          }
+
+          console.log("API package:", pkg.name);
+          console.log("API version:", pkg.version);
+          console.log("API lockfile version:", lock.lockfileVersion);
+          console.log("API lockfile verification passed.");
           NODE
 
       # -----------------------------------------------------------------------
-      # STAGE REPLACEMENTS
+      # LOCKFILE STAGING
       # -----------------------------------------------------------------------
 
-      - name: Stage generated lockfiles
+      - name: Stage regenerated lockfiles
+        id: stage
         run: |
           set -Eeuo pipefail
+
+          echo "Staging root lockfile..."
 
           git add -f -- package-lock.json
 
           if [[ "${{ steps.detect.outputs.has_api }}" == "true" ]]; then
+            echo "Staging independent API lockfile..."
             git add -f -- api/package-lock.json
           fi
 
+          echo ""
           echo "Staged changes:"
           git diff --cached --stat
 
+          echo ""
           echo "Staged files:"
           git diff --cached --name-only
 
+          if git diff --cached --quiet; then
+            echo "No lockfile changes are required."
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # -----------------------------------------------------------------------
-      # COMMIT AND PUSH
+      # COMMIT
       # -----------------------------------------------------------------------
 
-      - name: Commit and push lockfile replacements
+      - name: Commit regenerated lockfiles
+        id: commit
+        if: steps.stage.outputs.has_changes == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          git config user.name "github-actions[bot]"
+
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git commit \
+            -m "chore(deps): regenerate npm lockfiles"
+
+          echo "Lockfile commit created."
+
+          git log -1 --oneline
+
+      # -----------------------------------------------------------------------
+      # PUSH DIRECTLY TO SELECTED BRANCH
+      # -----------------------------------------------------------------------
+
+      - name: Publish lockfiles to selected branch
+        id: publish
+        if: steps.stage.outputs.has_changes == 'true'
         env:
           BRANCH: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
@@ -261,39 +433,37 @@ jobs:
           set -Eeuo pipefail
 
           if [[ "$REF_TYPE" != "branch" ]]; then
-            echo "::error::Run this workflow from a branch."
+            echo "::error::Select a branch before running this workflow."
             exit 1
           fi
 
-          git config user.name "github-actions[bot]"
-
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if git diff --cached --quiet; then
-            echo "No lockfile changes to commit."
-            exit 0
+          if [[ -z "$BRANCH" ]]; then
+            echo "::error::Branch name is empty."
+            exit 1
           fi
 
-          git commit \
-            -m "chore(deps): regenerate and replace npm lockfiles"
-
-          echo "Fetching latest branch..."
+          echo "Fetching latest branch state..."
 
           git fetch origin "$BRANCH"
 
-          echo "Rebasing changes..."
+          echo "Rebasing lockfile commit..."
 
-          git rebase "origin/$BRANCH"
+          if ! git rebase "origin/$BRANCH"; then
+            echo "::error::Rebase conflict detected."
+            git rebase --abort || true
+            exit 1
+          fi
 
-          echo "Pushing changes..."
+          echo "Publishing lockfile commit..."
 
           git push origin "HEAD:refs/heads/$BRANCH"
 
-          echo "Lockfiles successfully replaced and pushed."
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+          echo "Lockfile commit successfully published."
 
       # -----------------------------------------------------------------------
-      # SUMMARY
+      # FINAL WORKFLOW SUMMARY
       # -----------------------------------------------------------------------
 
       - name: Generate workflow summary
@@ -301,14 +471,30 @@ jobs:
         env:
           BRANCH: ${{ github.ref_name }}
           API_ENABLED: ${{ steps.detect.outputs.has_api }}
+          API_SKIPPED: ${{ steps.detect.outputs.api_skipped }}
+          HAS_CHANGES: ${{ steps.stage.outputs.has_changes }}
+          PUBLISHED: ${{ steps.publish.outputs.published }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           {
             echo "## MedOrbits Lockfile Regeneration"
             echo ""
-            echo "- Branch: \`${BRANCH}\`"
-            echo "- Root lockfile: regenerated"
-            echo "- Independent API: \`${API_ENABLED:-not detected}\`"
-            echo "- Commit: direct branch update"
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Branch | \`${BRANCH}\` |"
+            echo "| Node.js | \`${NODE_VERSION}\` |"
+            echo "| npm | \`${NPM_VERSION}\` |"
+            echo "| Root lockfile | Regenerated and verified |"
+            echo "| Independent API | \`${API_ENABLED:-not applicable}\` |"
+            echo "| API skipped | \`${API_SKIPPED:-unknown}\` |"
+            echo "| Changes detected | \`${HAS_CHANGES:-unknown}\` |"
+            echo "| Published | \`${PUBLISHED:-false}\` |"
+            echo "| Workflow status | \`${JOB_STATUS}\` |"
             echo ""
-            echo "Workflow execution completed."
           } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$JOB_STATUS" == "success" ]]; then
+            echo "Lockfile workflow completed successfully."
+          else
+            echo "::error::Lockfile workflow did not complete successfully."
+          fi

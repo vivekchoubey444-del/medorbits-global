@@ -7,12 +7,10 @@
   "description": "Medical Education Platform - Connect students with colleges and career guidance",
   "main": "server.js",
   "packageManager": "npm@10.9.0",
-
   "engines": {
     "node": ">=22.13.0",
     "npm": ">=10.8.0"
   },
-
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
@@ -23,6 +21,12 @@
     "test": "node scripts/run-ci-tests.js",
     "test:pending": "node --test tests src/tests",
     "test:watch": "node --test --watch tests/unit",
+
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
+    "test:e2e:chromium": "playwright test --project=chromium",
 
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
@@ -67,7 +71,6 @@
     "seed": "node scripts/seed.js",
     "db:migrate": "node scripts/migrate.js"
   },
-
   "keywords": [
     "medical",
     "education",
@@ -88,10 +91,8 @@
     "recruitment",
     "education-consultancy"
   ],
-
   "author": "MedOrbits Team",
   "license": "MIT",
-
   "dependencies": {
     "express": "^4.21.2",
     "mongoose": "^9.13.4",
@@ -105,23 +106,17 @@
     "compression": "^1.7.4",
     "nodemailer": "^10.6.6"
   },
-
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-
     "nodemon": "^3.1.11",
     "jest": "^30.5.2",
-
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.0.3",
-
     "typescript": "^7.0.2",
-
     "yaml": "^2.8.1",
     "lint-staged": "^15.5.2",
     "jsonc-parser": "^3.3.1",
-
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1"
   }

@@ -1,44 +1,29 @@
 # =============================================================================
 # MEDORBITS -- WORKFLOW HEALTH
 # File: .github/workflows/workflow-health.yml
-# Version: 3.0.0
+# Version: 4.0.0
 # Policy: MO-WORKFLOW-HEALTH-001
 #
 # PURPOSE:
-#   Validate GitHub Actions workflow configuration and identify common
-#   structural, reliability and security issues.
+#   Validate GitHub Actions workflow syntax, structure, permissions,
+#   action references, reusable workflows and local action metadata.
 #
-# CHECKS:
-#   01. Workflow YAML syntax
-#   02. Duplicate YAML-key detection
-#   03. Workflow root structure
-#   04. Trigger configuration
-#   05. Job and step structure
-#   06. Action reference integrity
-#   07. Reusable workflow integrity
-#   08. Local action path and metadata integrity
-#   09. Explicit permission configuration
-#   10. Dangerous write-all permissions
-#   11. Floating third-party action references
-#   12. Workflow whitespace
-#
-# SECURITY:
-#   - Read-only repository permissions
-#   - No repository modifications
-#   - No deployment or publishing
-#   - No automatic workflow repair
-#   - No production credentials
-#   - No persistent checkout credentials
+# DESIGN:
+#   - Blocking errors are limited to genuine structural or security problems.
+#   - Non-immutable action tags are warnings, not automatic failures.
+#   - No repository writes, deployments or publishing.
+#   - No automatic workflow repair.
+#   - No production credentials.
+#   - Checkout credentials are not persisted.
 #
 # RUNTIME:
 #   Python 3.12
-#
 # =============================================================================
 
 name: MedOrbits Workflow Health
 
 # =============================================================================
-# 01. WORKFLOW TRIGGERS
+# 01. TRIGGERS
 # =============================================================================
 
 on:
@@ -79,7 +64,7 @@ concurrency:
   cancel-in-progress: false
 
 # =============================================================================
-# 04. GLOBAL ENVIRONMENT
+# 04. ENVIRONMENT
 # =============================================================================
 
 defaults:
@@ -99,7 +84,7 @@ env:
 jobs:
 
   # ===========================================================================
-  # JOB 01 -- WORKFLOW VALIDATION
+  # JOB 01 -- VALIDATION
   # ===========================================================================
 
   workflow-validation:
@@ -123,29 +108,28 @@ jobs:
           persist-credentials: false
 
       # -----------------------------------------------------------------------
-      # PYTHON RUNTIME
+      # PYTHON
       # -----------------------------------------------------------------------
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: "3.12"
 
       # -----------------------------------------------------------------------
-      # INSTALL YAML VALIDATION DEPENDENCY
+      # DEPENDENCIES
       # -----------------------------------------------------------------------
 
       - name: Install YAML parser
         run: |
           set -Eeuo pipefail
-
           python -m pip install \
             --disable-pip-version-check \
             --no-input \
             "PyYAML>=6.0,<7"
 
       # -----------------------------------------------------------------------
-      # WORKFLOW DISCOVERY AND STRUCTURAL VALIDATION
+      # WORKFLOW YAML AND STRUCTURAL VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate workflow files
@@ -163,21 +147,19 @@ jobs:
           import yaml
 
           ROOT = Path.cwd().resolve()
-          WORKFLOW_DIR = Path(".github/workflows")
+          WORKFLOW_DIR = ROOT / ".github" / "workflows"
 
           ERRORS = []
           WARNINGS = []
 
-          workflow_count = 0
-          job_count = 0
-          step_count = 0
-          action_count = 0
-          reusable_count = 0
-          local_action_count = 0
-
-          # ==================================================================
-          # REPORTING
-          # ==================================================================
+          COUNTS = {
+              "files": 0,
+              "jobs": 0,
+              "steps": 0,
+              "actions": 0,
+              "reusable": 0,
+              "local_actions": 0,
+          }
 
           def error(path, message):
               ERRORS.append(f"{path}: {message}")
@@ -186,10 +168,7 @@ jobs:
               WARNINGS.append(f"{path}: {message}")
 
           # ==================================================================
-          # YAML LOADER
-          #
-          # BaseLoader preserves GitHub's "on" key as a string.
-          # Duplicate keys are rejected at every mapping level.
+          # DUPLICATE YAML KEY DETECTION
           # ==================================================================
 
           class UniqueKeyLoader(yaml.BaseLoader):
@@ -205,27 +184,22 @@ jobs:
                   )
 
                   try:
-                      duplicate = key in mapping
+                      if key in mapping:
+                          mark = key_node.start_mark
+                          raise ValueError(
+                              f"Duplicate YAML key {key!r} at "
+                              f"line {mark.line + 1}, "
+                              f"column {mark.column + 1}."
+                          )
                   except TypeError:
                       raise ValueError(
                           "YAML mapping keys must be hashable."
                       )
 
-                  if duplicate:
-                      mark = key_node.start_mark
-
-                      raise ValueError(
-                          f"Duplicate YAML key {key!r} "
-                          f"at line {mark.line + 1}, "
-                          f"column {mark.column + 1}."
-                      )
-
-                  value = loader.construct_object(
+                  mapping[key] = loader.construct_object(
                       value_node,
                       deep=deep,
                   )
-
-                  mapping[key] = value
 
               return mapping
 
@@ -236,15 +210,10 @@ jobs:
 
           # ==================================================================
           # FILE DISCOVERY
-          #
-          # Include tracked and non-ignored untracked files.
-          # Reject symbolic links.
           # ==================================================================
 
           if not WORKFLOW_DIR.is_dir():
-              print(
-                  "::error::.github/workflows directory is missing."
-              )
+              print("::error::.github/workflows directory is missing.")
               sys.exit(1)
 
           result = subprocess.run(
@@ -275,38 +244,16 @@ jobs:
           )
 
           if not workflow_files:
-              print(
-                  "::error::No workflow YAML files were discovered."
-              )
+              print("::error::No workflow YAML files discovered.")
               sys.exit(1)
 
           # ==================================================================
           # PERMISSION VALIDATION
           # ==================================================================
 
-          VALID_PERMISSION_LEVELS = {
-              "read",
-              "write",
-              "none",
-          }
+          VALID_LEVELS = {"read", "write", "none"}
 
           def inspect_permissions(value, location, filename):
-              """
-              Validate GitHub Actions permission syntax.
-
-              Supported scalar forms:
-                  read-all
-                  write-all
-
-              Supported mapping values:
-                  read
-                  write
-                  none
-
-              write-all is prohibited.
-              Individual write grants are warnings.
-              """
-
               if isinstance(value, str):
                   normalized = value.lower()
 
@@ -315,21 +262,18 @@ jobs:
                           filename,
                           f"{location} uses prohibited write-all permissions.",
                       )
-
                   elif normalized != "read-all":
                       error(
                           filename,
-                          f"{location} has invalid scalar permissions: "
+                          f"{location} has invalid scalar permissions "
                           f"{value!r}.",
                       )
-
                   return
 
               if not isinstance(value, dict):
                   error(
                       filename,
-                      f"{location} must be a permission mapping "
-                      "or a valid permission scalar.",
+                      f"{location} must be a mapping or permission scalar.",
                   )
                   return
 
@@ -350,50 +294,39 @@ jobs:
 
                   normalized = level.lower()
 
-                  if normalized not in VALID_PERMISSION_LEVELS:
+                  if normalized not in VALID_LEVELS:
                       error(
                           filename,
-                          f"{location}.{permission} has invalid "
-                          f"permission level {level!r}.",
+                          f"{location}.{permission} has invalid level "
+                          f"{level!r}.",
                       )
-                      continue
-
-                  if normalized == "write":
+                  elif normalized == "write":
                       warning(
                           filename,
                           f"{location} grants write access to "
-                          f"{permission}. Review least-privilege necessity.",
+                          f"{permission}; review least privilege.",
                       )
 
           # ==================================================================
-          # REPOSITORY PATH VALIDATION
+          # SAFE LOCAL PATH RESOLUTION
           # ==================================================================
 
-          def resolve_repository_path(reference, filename, location):
-              """
-              Resolve local references without allowing repository escape,
-              traversal through '..', or symbolic-link traversal.
-              """
-
+          def resolve_local_path(reference, filename, location):
               if not isinstance(reference, str):
-                  error(
-                      filename,
-                      f"{location} must be a string.",
-                  )
+                  error(filename, f"{location} must be a string.")
                   return None
 
               if not reference.startswith("./"):
                   error(
                       filename,
-                      f"{location} must begin with './'.",
+                      f"{location} must start with './'.",
                   )
                   return None
 
               if "${{" in reference or "}}" in reference:
                   error(
                       filename,
-                      f"{location} cannot use dynamic expressions "
-                      "for local paths.",
+                      f"{location} cannot contain dynamic expressions.",
                   )
                   return None
 
@@ -406,7 +339,7 @@ jobs:
               ):
                   error(
                       filename,
-                      f"{location} contains an unsafe local path.",
+                      f"{location} contains an unsafe path.",
                   )
                   return None
 
@@ -438,7 +371,7 @@ jobs:
               if not resolved.exists():
                   error(
                       filename,
-                      f"{location} points to a missing path: "
+                      f"{location} references a missing path: "
                       f"{reference!r}.",
                   )
                   return None
@@ -446,36 +379,30 @@ jobs:
               return resolved
 
           # ==================================================================
-          # REMOTE ACTION REFERENCE VALIDATION
+          # REMOTE ACTION REFERENCES
           # ==================================================================
 
-          REMOTE_REFERENCE_PATTERN = re.compile(
+          REMOTE_PATTERN = re.compile(
               r"^[A-Za-z0-9_.-]+/"
               r"[A-Za-z0-9_.-]+"
               r"(?:/[A-Za-z0-9_.-]+)*"
               r"@([^\s@]+)$"
           )
 
-          SHA_PATTERN = re.compile(
-              r"^[0-9a-fA-F]{40}$"
-          )
+          SHA_PATTERN = re.compile(r"^[0-9a-fA-F]{40}$")
 
-          SEMVER_PATTERN = re.compile(
+          VERSION_PATTERN = re.compile(
               r"^v?\d+(?:\.\d+){0,2}"
               r"(?:[-+][A-Za-z0-9.-]+)?$"
           )
 
           def inspect_remote_reference(reference, filename, location):
               if not isinstance(reference, str):
-                  error(
-                      filename,
-                      f"{location} reference must be a string.",
-                  )
+                  error(filename, f"{location} must be a string.")
                   return
 
               reference = reference.strip()
-
-              match = REMOTE_REFERENCE_PATTERN.fullmatch(reference)
+              match = REMOTE_PATTERN.fullmatch(reference)
 
               if not match:
                   error(
@@ -487,11 +414,10 @@ jobs:
 
               version = match.group(1)
 
-              if version.lower() in {
-                  "main",
-                  "master",
-                  "latest",
-              }:
+              if SHA_PATTERN.fullmatch(version):
+                  return
+
+              if version.lower() in {"main", "master", "latest"}:
                   warning(
                       filename,
                       f"{location} uses a floating reference: "
@@ -499,33 +425,72 @@ jobs:
                   )
                   return
 
-              if SHA_PATTERN.fullmatch(version):
-                  return
-
-              if SEMVER_PATTERN.fullmatch(version):
+              if VERSION_PATTERN.fullmatch(version):
                   warning(
                       filename,
-                      f"{location} is not pinned to an immutable "
-                      f"commit SHA: {reference!r}.",
+                      f"{location} uses a version tag rather than an "
+                      f"immutable commit SHA: {reference!r}.",
                   )
                   return
 
               warning(
                   filename,
-                  f"{location} uses a reference that is not a "
-                  f"recognized version tag or full commit SHA: "
+                  f"{location} uses an unverified reference format: "
                   f"{reference!r}.",
               )
 
           # ==================================================================
-          # STEP-LEVEL ACTION VALIDATION
+          # LOCAL ACTION VALIDATION
+          # ==================================================================
+
+          def inspect_local_action(reference, filename, location):
+              COUNTS["local_actions"] += 1
+
+              local_path = resolve_local_path(
+                  reference,
+                  filename,
+                  location,
+              )
+
+              if local_path is None:
+                  return
+
+              if not local_path.is_dir():
+                  error(
+                      filename,
+                      f"{location} must reference a directory.",
+                  )
+                  return
+
+              metadata = [
+                  local_path / "action.yml",
+                  local_path / "action.yaml",
+              ]
+
+              existing = [
+                  item
+                  for item in metadata
+                  if item.is_file() and not item.is_symlink()
+              ]
+
+              if not existing:
+                  error(
+                      filename,
+                      f"{location} has no action.yml or action.yaml.",
+                  )
+              elif len(existing) > 1:
+                  warning(
+                      filename,
+                      f"{location} contains both action.yml and "
+                      "action.yaml.",
+                  )
+
+          # ==================================================================
+          # STEP ACTION VALIDATION
           # ==================================================================
 
           def inspect_step_action(action, filename, location):
-              nonlocal_placeholder = None
-
-              global action_count, local_action_count
-              action_count += 1
+              COUNTS["actions"] += 1
 
               if not isinstance(action, str) or not action.strip():
                   error(
@@ -536,69 +501,30 @@ jobs:
 
               action = action.strip()
 
-              # Local repository action.
               if action.startswith("./"):
-                  local_action_count += 1
-
-                  local_path = resolve_repository_path(
+                  inspect_local_action(
                       action,
                       filename,
                       location,
                   )
+                  return
 
-                  if local_path is None:
-                      return
+              if action.startswith("docker://"):
+                  image = action[len("docker://"):].strip()
 
-                  if not local_path.is_dir():
+                  if not image or any(c.isspace() for c in image):
                       error(
                           filename,
-                          f"{location} local action must reference "
-                          "a directory.",
+                          f"{location} has an invalid Docker image reference.",
                       )
-                      return
-
-                  metadata_files = [
-                      local_path / "action.yml",
-                      local_path / "action.yaml",
-                  ]
-
-                  valid_metadata = [
-                      item
-                      for item in metadata_files
-                      if item.is_file() and not item.is_symlink()
-                  ]
-
-                  if not valid_metadata:
-                      error(
-                          filename,
-                          f"{location} local action directory "
-                          "must contain action.yml or action.yaml.",
-                      )
-                  elif len(valid_metadata) > 1:
+                  elif ":" not in image and "@" not in image:
                       warning(
                           filename,
-                          f"{location} contains both action.yml "
-                          "and action.yaml; keep one metadata file.",
+                          f"{location} Docker image has no explicit tag "
+                          "or digest.",
                       )
-
                   return
 
-              # Docker action.
-              if action.startswith("docker://"):
-                  image = action.removeprefix("docker://").strip()
-
-                  if (
-                      not image
-                      or any(character.isspace() for character in image)
-                  ):
-                      error(
-                          filename,
-                          f"{location} has an invalid Docker action reference.",
-                      )
-
-                  return
-
-              # Remote action.
               inspect_remote_reference(
                   action,
                   filename,
@@ -610,145 +536,122 @@ jobs:
           # ==================================================================
 
           def inspect_reusable_workflow(reference, filename, job_name):
-              global reusable_count
-              reusable_count += 1
+              COUNTS["reusable"] += 1
 
               location = f"job {job_name!r} reusable workflow"
 
               if not isinstance(reference, str):
-                  error(
-                      filename,
-                      f"{location} reference must be a string.",
-                  )
+                  error(filename, f"{location} must be a string.")
                   return
 
               reference = reference.strip()
 
-              # Local reusable workflow.
-              if reference.startswith("./"):
-                  local_path = resolve_repository_path(
+              if not reference.startswith("./"):
+                  inspect_remote_reference(
                       reference,
                       filename,
                       location,
                   )
-
-                  if local_path is None:
-                      return
-
-                  if not local_path.is_file():
-                      error(
-                          filename,
-                          f"{location} must reference a workflow file.",
-                      )
-                      return
-
-                  if local_path.suffix.lower() not in {
-                      ".yml",
-                      ".yaml",
-                  }:
-                      error(
-                          filename,
-                          f"{location} must use .yml or .yaml.",
-                      )
-                      return
-
-                  try:
-                      relative_path = local_path.relative_to(ROOT)
-                  except ValueError:
-                      error(
-                          filename,
-                          f"{location} is outside the repository.",
-                      )
-                      return
-
-                  if (
-                      len(relative_path.parts) != 3
-                      or relative_path.parts[:2]
-                      != (".github", "workflows")
-                  ):
-                      error(
-                          filename,
-                          f"{location} must be directly inside "
-                          ".github/workflows.",
-                      )
-                      return
-
-                  try:
-                      reusable_document = yaml.load(
-                          local_path.read_text(encoding="utf-8"),
-                          Loader=UniqueKeyLoader,
-                      )
-                  except Exception as exc:
-                      error(
-                          filename,
-                          f"{location} target YAML is invalid: {exc}.",
-                      )
-                      return
-
-                  if not isinstance(reusable_document, dict):
-                      error(
-                          filename,
-                          f"{location} target must be a YAML mapping.",
-                      )
-                      return
-
-                  triggers = reusable_document.get("on")
-
-                  if (
-                      not isinstance(triggers, dict)
-                      or "workflow_call" not in triggers
-                  ):
-                      error(
-                          filename,
-                          f"{location} target must declare "
-                          "on.workflow_call.",
-                      )
-
                   return
 
-              # Remote reusable workflow.
-              inspect_remote_reference(
+              target = resolve_local_path(
                   reference,
                   filename,
                   location,
               )
 
+              if target is None:
+                  return
+
+              if not target.is_file():
+                  error(
+                      filename,
+                      f"{location} must reference a workflow file.",
+                  )
+                  return
+
+              if target.suffix.lower() not in {".yml", ".yaml"}:
+                  error(
+                      filename,
+                      f"{location} must use .yml or .yaml.",
+                  )
+                  return
+
+              try:
+                  relative = target.relative_to(ROOT)
+              except ValueError:
+                  error(filename, f"{location} is outside the repository.")
+                  return
+
+              if (
+                  len(relative.parts) != 3
+                  or relative.parts[:2] != (".github", "workflows")
+              ):
+                  error(
+                      filename,
+                      f"{location} must point directly inside "
+                      ".github/workflows.",
+                  )
+                  return
+
+              try:
+                  target_document = yaml.load(
+                      target.read_text(encoding="utf-8"),
+                      Loader=UniqueKeyLoader,
+                  )
+              except Exception as exc:
+                  error(
+                      filename,
+                      f"{location} target has invalid YAML: {exc}.",
+                  )
+                  return
+
+              if not isinstance(target_document, dict):
+                  error(
+                      filename,
+                      f"{location} target must be a YAML mapping.",
+                  )
+                  return
+
+              target_triggers = target_document.get("on")
+
+              if not isinstance(target_triggers, dict):
+                  error(
+                      filename,
+                      f"{location} target must declare "
+                      "on.workflow_call.",
+                  )
+              elif "workflow_call" not in target_triggers:
+                  error(
+                      filename,
+                      f"{location} target does not declare "
+                      "on.workflow_call.",
+                  )
+
           # ==================================================================
-          # WORKFLOW STRUCTURAL VALIDATION
+          # MAIN WORKFLOW VALIDATION
           # ==================================================================
 
           for filename in workflow_files:
-              path = Path(filename)
+              path = ROOT / filename
 
               if path.is_symlink():
-                  error(
-                      filename,
-                      "Workflow file must not be a symbolic link.",
-                  )
+                  error(filename, "Workflow file must not be a symbolic link.")
                   continue
 
               if not path.is_file():
-                  error(
-                      filename,
-                      "Workflow path is not a regular file.",
-                  )
+                  error(filename, "Workflow path is not a regular file.")
                   continue
 
               try:
                   content = path.read_text(encoding="utf-8")
 
                   if content.startswith("\ufeff"):
-                      error(
-                          filename,
-                          "UTF-8 BOM is not permitted.",
-                      )
+                      error(filename, "UTF-8 BOM is not permitted.")
                       continue
 
                   if not content.strip():
-                      error(
-                          filename,
-                          "Workflow file is empty.",
-                      )
+                      error(filename, "Workflow file is empty.")
                       continue
 
                   document = yaml.load(
@@ -764,75 +667,41 @@ jobs:
                   continue
 
               if not isinstance(document, dict):
-                  error(
-                      filename,
-                      "Workflow root must be a YAML mapping.",
-                  )
+                  error(filename, "Workflow root must be a mapping.")
                   continue
 
-              workflow_count += 1
+              COUNTS["files"] += 1
 
-              # ------------------------------------------------------------
-              # WORKFLOW NAME
-              # ------------------------------------------------------------
-
+              # Workflow name.
               name = document.get("name")
 
               if name is not None and (
                   not isinstance(name, str) or not name.strip()
               ):
-                  error(
-                      filename,
-                      "Workflow name must be a non-empty string.",
-                  )
+                  error(filename, "Workflow name must be a non-empty string.")
 
-              # ------------------------------------------------------------
-              # TRIGGERS
-              # ------------------------------------------------------------
-
+              # Triggers.
               if "on" not in document:
-                  error(
-                      filename,
-                      "Workflow trigger configuration 'on' is missing.",
-                  )
+                  error(filename, "Workflow trigger configuration 'on' is missing.")
               else:
                   triggers = document["on"]
 
                   if not isinstance(triggers, (dict, list, str)):
-                      error(
-                          filename,
-                          "Workflow trigger configuration is invalid.",
-                      )
-
-                  elif isinstance(triggers, str) and not triggers.strip():
-                      error(
-                          filename,
-                          "Workflow trigger configuration is empty.",
-                      )
-
-                  elif isinstance(triggers, list) and not triggers:
-                      error(
-                          filename,
-                          "Workflow trigger list is empty.",
-                      )
-
+                      error(filename, "Workflow trigger configuration is invalid.")
                   elif isinstance(triggers, dict) and not triggers:
-                      error(
-                          filename,
-                          "Workflow trigger mapping is empty.",
-                      )
+                      error(filename, "Workflow trigger mapping is empty.")
+                  elif isinstance(triggers, list) and not triggers:
+                      error(filename, "Workflow trigger list is empty.")
+                  elif isinstance(triggers, str) and not triggers.strip():
+                      error(filename, "Workflow trigger is empty.")
 
-              # ------------------------------------------------------------
-              # TOP-LEVEL PERMISSIONS
-              # ------------------------------------------------------------
-
+              # Top-level permissions.
               workflow_permissions = document.get("permissions")
 
               if workflow_permissions is None:
                   warning(
                       filename,
-                      "Workflow does not declare explicit top-level "
-                      "permissions. GitHub defaults may apply.",
+                      "No explicit top-level permissions are declared.",
                   )
               else:
                   inspect_permissions(
@@ -841,58 +710,32 @@ jobs:
                       filename,
                   )
 
-              # ------------------------------------------------------------
-              # JOBS
-              # ------------------------------------------------------------
-
+              # Jobs.
               jobs = document.get("jobs")
 
               if not isinstance(jobs, dict) or not jobs:
-                  error(
-                      filename,
-                      "Workflow must define a non-empty jobs mapping.",
-                  )
+                  error(filename, "Workflow must define a non-empty jobs mapping.")
                   continue
 
               for job_name, job in jobs.items():
-                  job_count += 1
+                  COUNTS["jobs"] += 1
 
-                  if (
-                      not isinstance(job_name, str)
-                      or not job_name.strip()
-                  ):
-                      error(
-                          filename,
-                          "Job identifier must be a non-empty string.",
-                      )
+                  if not isinstance(job_name, str) or not job_name.strip():
+                      error(filename, "Job identifier must be a non-empty string.")
                       continue
 
                   if not isinstance(job, dict):
-                      error(
-                          filename,
-                          f"Job {job_name!r} must be a mapping.",
-                      )
+                      error(filename, f"Job {job_name!r} must be a mapping.")
                       continue
-
-                  # --------------------------------------------------------
-                  # JOB EXECUTION CONFIGURATION
-                  # --------------------------------------------------------
 
                   is_reusable = "uses" in job
 
                   if is_reusable:
-                      if "runs-on" in job:
+                      if "runs-on" in job or "steps" in job:
                           error(
                               filename,
                               f"Reusable workflow job {job_name!r} "
-                              "must not define runs-on.",
-                          )
-
-                      if "steps" in job:
-                          error(
-                              filename,
-                              f"Reusable workflow job {job_name!r} "
-                              "must not define steps.",
+                              "cannot define runs-on or steps.",
                           )
 
                       inspect_reusable_workflow(
@@ -904,35 +747,21 @@ jobs:
                   elif "runs-on" not in job:
                       error(
                           filename,
-                          f"Job {job_name!r} must define runs-on "
-                          "or reusable uses.",
+                          f"Job {job_name!r} must define runs-on or uses.",
                       )
 
-                  # --------------------------------------------------------
-                  # JOB PERMISSIONS
-                  # --------------------------------------------------------
-
+                  # Job permissions.
                   if "permissions" in job:
                       inspect_permissions(
                           job["permissions"],
                           f"job {job_name!r} permissions",
                           filename,
                       )
-                  elif workflow_permissions is None:
-                      warning(
-                          filename,
-                          f"Job {job_name!r} inherits default "
-                          "GitHub permissions because no explicit "
-                          "workflow permissions are declared.",
-                      )
-
-                  # --------------------------------------------------------
-                  # JOB STEPS
-                  # --------------------------------------------------------
 
                   if is_reusable:
                       continue
 
+                  # Steps.
                   steps = job.get("steps", [])
 
                   if not isinstance(steps, list):
@@ -943,31 +772,21 @@ jobs:
                       continue
 
                   for index, step in enumerate(steps, start=1):
-                      step_count += 1
-
+                      COUNTS["steps"] += 1
                       location = f"job {job_name!r}, step {index}"
 
                       if not isinstance(step, dict):
-                          error(
-                              filename,
-                              f"{location} must be a mapping.",
-                          )
+                          error(filename, f"{location} must be a mapping.")
                           continue
 
                       has_uses = "uses" in step
                       has_run = "run" in step
 
-                      if has_uses and has_run:
+                      if has_uses == has_run:
                           error(
                               filename,
-                              f"{location} cannot define both uses and run.",
-                          )
-                          continue
-
-                      if not has_uses and not has_run:
-                          error(
-                              filename,
-                              f"{location} must define uses or run.",
+                              f"{location} must define exactly one of "
+                              "uses or run.",
                           )
                           continue
 
@@ -981,109 +800,77 @@ jobs:
                       if has_run:
                           command = step["run"]
 
-                          if (
-                              not isinstance(command, str)
-                              or not command.strip()
-                          ):
+                          if not isinstance(command, str) or not command.strip():
                               error(
                                   filename,
-                                  f"{location} run command must "
-                                  "be a non-empty string.",
+                                  f"{location} run command must be non-empty.",
                               )
 
-                      # ----------------------------------------------------
-                      # OPTIONAL STEP FIELD VALIDATION
-                      # ----------------------------------------------------
-
-                      if "name" in step and not isinstance(
-                          step["name"],
-                          str,
-                      ):
-                          error(
-                              filename,
-                              f"{location} name must be a string.",
-                          )
+                      if "name" in step and not isinstance(step["name"], str):
+                          error(filename, f"{location} name must be a string.")
 
                       if "id" in step and (
                           not isinstance(step["id"], str)
                           or not step["id"].strip()
                       ):
-                          error(
-                              filename,
-                              f"{location} id must be a non-empty string.",
-                          )
+                          error(filename, f"{location} id must be non-empty.")
 
-                      if "with" in step and not isinstance(
-                          step["with"],
-                          dict,
-                      ):
-                          error(
-                              filename,
-                              f"{location} with must be a mapping.",
-                          )
+                      if "with" in step and not isinstance(step["with"], dict):
+                          error(filename, f"{location} with must be a mapping.")
 
-                      if "env" in step and not isinstance(
-                          step["env"],
-                          dict,
-                      ):
-                          error(
-                              filename,
-                              f"{location} env must be a mapping.",
-                          )
+                      if "env" in step and not isinstance(step["env"], dict):
+                          error(filename, f"{location} env must be a mapping.")
 
                       if "continue-on-error" in step:
                           value = step["continue-on-error"]
 
-                          if (
-                              not isinstance(value, str)
-                              or value.lower() not in {"true", "false"}
-                          ):
+                          if value not in {"true", "false"}:
                               error(
                                   filename,
-                                  f"{location} continue-on-error "
-                                  "must be true or false.",
+                                  f"{location} continue-on-error must be "
+                                  "true or false.",
                               )
 
           # ==================================================================
           # REPORT
           # ==================================================================
 
-          print("")
+          print()
           print("=" * 65)
           print("MEDORBITS WORKFLOW HEALTH REPORT")
           print("=" * 65)
 
           print(f"Workflow files discovered: {len(workflow_files)}")
-          print(f"Workflow files inspected: {workflow_count}")
-          print(f"Jobs inspected: {job_count}")
-          print(f"Steps inspected: {step_count}")
-          print(f"Action references inspected: {action_count}")
-          print(f"Reusable workflows inspected: {reusable_count}")
-          print(f"Local actions inspected: {local_action_count}")
+          print(f"Workflow files inspected: {COUNTS['files']}")
+          print(f"Jobs inspected: {COUNTS['jobs']}")
+          print(f"Steps inspected: {COUNTS['steps']}")
+          print(f"Action references inspected: {COUNTS['actions']}")
+          print(f"Reusable workflows inspected: {COUNTS['reusable']}")
+          print(f"Local actions inspected: {COUNTS['local_actions']}")
           print(f"Errors: {len(ERRORS)}")
           print(f"Warnings: {len(WARNINGS)}")
 
           if WARNINGS:
-              print("")
+              print()
               print("WARNINGS:")
 
               for item in WARNINGS:
                   print(f"::warning::{item}")
 
           if ERRORS:
-              print("")
+              print()
               print("ERRORS:")
 
               for item in ERRORS:
                   print(f"::error::{item}")
 
-              print("")
+              print()
               print("Workflow validation failed.")
               sys.exit(1)
 
-          print("")
+          print()
           print("Workflow structural validation passed.")
-          print("No blocking workflow configuration errors found.")
+          print("No blocking structural errors found.")
           PY
 
           echo "result=success" >> "$GITHUB_OUTPUT"
@@ -1098,8 +885,10 @@ jobs:
 
           python <<'PY'
           from pathlib import Path
-          import sys
           import yaml
+          import sys
+
+          ROOT = Path(".github/actions")
 
           class UniqueKeyLoader(yaml.BaseLoader):
               pass
@@ -1108,17 +897,13 @@ jobs:
               mapping = {}
 
               for key_node, value_node in node.value:
-                  key = loader.construct_object(
-                      key_node,
-                      deep=deep,
-                  )
+                  key = loader.construct_object(key_node, deep=deep)
 
                   if key in mapping:
                       mark = key_node.start_mark
                       raise ValueError(
-                          f"Duplicate YAML key {key!r} at "
-                          f"line {mark.line + 1}, "
-                          f"column {mark.column + 1}."
+                          f"Duplicate key {key!r} at line "
+                          f"{mark.line + 1}, column {mark.column + 1}."
                       )
 
                   mapping[key] = loader.construct_object(
@@ -1133,22 +918,18 @@ jobs:
               construct_unique_mapping,
           )
 
-          root = Path(".github/actions")
-
-          if not root.exists():
+          if not ROOT.exists():
               print("No .github/actions directory found.")
-              print("Local action metadata validation is not applicable.")
+              print("Local action metadata check skipped.")
               sys.exit(0)
 
-          if root.is_symlink():
-              raise SystemExit(
-                  ".github/actions must not be a symbolic link."
-              )
+          if ROOT.is_symlink():
+              raise SystemExit(".github/actions must not be a symbolic link.")
 
           failures = []
           inspected = 0
 
-          for directory in sorted(root.rglob("*")):
+          for directory in sorted(ROOT.rglob("*")):
               if directory.is_symlink() or not directory.is_dir():
                   continue
 
@@ -1158,9 +939,9 @@ jobs:
               ]
 
               existing = [
-                  path
-                  for path in metadata
-                  if path.is_file() and not path.is_symlink()
+                  item
+                  for item in metadata
+                  if item.is_file() and not item.is_symlink()
               ]
 
               if not existing:
@@ -1168,8 +949,7 @@ jobs:
 
               if len(existing) > 1:
                   failures.append(
-                      f"{directory}: contains both action.yml "
-                      "and action.yaml; retain one metadata file."
+                      f"{directory}: keep only one of action.yml/action.yaml."
                   )
                   continue
 
@@ -1183,37 +963,32 @@ jobs:
                   )
 
                   if not isinstance(document, dict):
-                      raise ValueError(
-                          "Action metadata root must be a mapping."
-                      )
+                      raise ValueError("Metadata root must be a mapping.")
 
-                  if not isinstance(document.get("name"), str) or (
-                      not document["name"].strip()
-                  ):
-                      raise ValueError(
-                          "Action metadata must define a non-empty name."
-                      )
+                  name = document.get("name")
+
+                  if not isinstance(name, str) or not name.strip():
+                      raise ValueError("A non-empty name is required.")
 
                   runs = document.get("runs")
 
                   if not isinstance(runs, dict):
-                      raise ValueError(
-                          "Action metadata must define a runs mapping."
-                      )
+                      raise ValueError("A runs mapping is required.")
 
                   using = runs.get("using")
 
-                  if using not in {
+                  supported = {
                       "node12",
                       "node16",
                       "node20",
                       "node24",
                       "docker",
                       "composite",
-                  }:
+                  }
+
+                  if using not in supported:
                       raise ValueError(
-                          f"Unsupported or missing runs.using value: "
-                          f"{using!r}."
+                          f"Unsupported runs.using value: {using!r}."
                       )
 
                   if using == "composite":
@@ -1221,8 +996,7 @@ jobs:
 
                       if not isinstance(steps, list) or not steps:
                           raise ValueError(
-                              "Composite action must define non-empty "
-                              "runs.steps."
+                              "Composite action requires non-empty runs.steps."
                           )
 
                   elif using in {"node12", "node16", "node20", "node24"}:
@@ -1230,13 +1004,14 @@ jobs:
 
                       if not isinstance(main, str) or not main.strip():
                           raise ValueError(
-                              "Node action must define runs.main."
+                              "Node action requires a non-empty runs.main."
                           )
 
-                      if not (metadata_file.parent / main).is_file():
+                      entrypoint = metadata_file.parent / main
+
+                      if not entrypoint.is_file():
                           raise ValueError(
-                              f"Node action entry point does not exist: "
-                              f"{main!r}."
+                              f"Node entry point does not exist: {main!r}."
                           )
 
                   elif using == "docker":
@@ -1244,13 +1019,11 @@ jobs:
 
                       if not isinstance(image, str) or not image.strip():
                           raise ValueError(
-                              "Docker action must define runs.image."
+                              "Docker action requires a non-empty runs.image."
                           )
 
               except Exception as exc:
-                  failures.append(
-                      f"{metadata_file}: {exc}"
-                  )
+                  failures.append(f"{metadata_file}: {exc}")
 
           print(f"Local action metadata files inspected: {inspected}")
 
@@ -1264,7 +1037,7 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # WORKFLOW WHITESPACE VALIDATION
+      # WHITESPACE VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate workflow whitespace
@@ -1304,22 +1077,16 @@ jobs:
                   continue
 
               if path.is_symlink():
-                  failures.append(
-                      f"{path}: symbolic link rejected."
-                  )
+                  failures.append(f"{path}: symbolic link rejected.")
                   continue
 
               if not path.is_file():
                   continue
 
               try:
-                  lines = path.read_text(
-                      encoding="utf-8"
-                  ).splitlines()
+                  lines = path.read_text(encoding="utf-8").splitlines()
               except Exception as exc:
-                  failures.append(
-                      f"{path}: cannot read file: {exc}"
-                  )
+                  failures.append(f"{path}: cannot read file: {exc}")
                   continue
 
               for number, line in enumerate(lines, start=1):
@@ -1338,7 +1105,7 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # VALIDATION SUMMARY
+      # SUMMARY
       # -----------------------------------------------------------------------
 
       - name: Generate workflow health report
@@ -1356,20 +1123,19 @@ jobs:
             echo "| Main validation | ${VALIDATION_OUTCOME:-not executed} |"
             echo "| Runtime | Python 3.12 |"
             echo "| YAML syntax | Checked |"
-            echo "| Duplicate keys | Checked |"
+            echo "| Duplicate YAML keys | Checked |"
             echo "| Workflow structure | Checked |"
             echo "| Permissions | Inspected |"
-            echo "| Action references | Inspected |"
+            echo "| Remote actions | Inspected |"
             echo "| Reusable workflows | Inspected |"
             echo "| Local action metadata | Checked |"
             echo "| Whitespace | Checked |"
             echo
-            echo "This workflow performs validation only."
-            echo "It does not modify repository files."
+            echo "Validation-only workflow. No repository modifications."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 02 -- FINAL WORKFLOW HEALTH STATUS
+  # JOB 02 -- FINAL STATUS
   # ===========================================================================
 
   workflow-health-status:
@@ -1385,16 +1151,15 @@ jobs:
     permissions: {}
 
     steps:
-
       - name: Evaluate workflow validation
         env:
           VALIDATION_RESULT: ${{ needs.workflow-validation.result }}
         run: |
           set -Eeuo pipefail
 
-          echo "Workflow validation: $VALIDATION_RESULT"
+          echo "Workflow validation: ${VALIDATION_RESULT}"
 
-          if [[ "$VALIDATION_RESULT" != "success" ]]; then
+          if [[ "${VALIDATION_RESULT}" != "success" ]]; then
             echo "::error::Workflow health validation failed or was skipped."
             exit 1
           fi

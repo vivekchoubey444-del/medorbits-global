@@ -1,124 +1,150 @@
-
-# ============================================================
-# MEDORBITS GLOBAL -- REPAIR PACKAGE LOCKFILE
+# =============================================================================
+# MEDORBITS GLOBAL -- REPOSITORY-WIDE NPM LOCKFILE REPAIR
 # File: .github/workflows/repair-package-lock.yml
-# Version: 3.0.0
+# Version: 4.0.0
 #
-# Purpose:
-#   - Validate package.json.
-#   - Regenerate package-lock.json.
-#   - Verify package and dependency metadata.
-#   - Test lockfile using npm ci.
-#   - Commit and push the repaired lockfile.
+# PURPOSE
+#   - Discover npm projects throughout the repository.
+#   - Regenerate the root package-lock.json.
+#   - Regenerate independent nested npm project lockfiles.
+#   - Respect root-managed npm workspaces.
+#   - Create missing lockfiles and update existing lockfiles.
+#   - Preserve existing lockfiles when an individual regeneration fails.
+#   - Continue processing other independent projects after nested failures.
+#   - Verify generated lockfile metadata.
+#   - Commit and directly publish all successful lockfile changes.
 #
-# Runtime:
-#   Node.js >= 22.13.0
-#   npm >= 10.8.0
+# PROJECT DISCOVERY
+#   - Root package.json.
+#   - Nested package.json files.
+#   - Hidden project directories where applicable.
+#   - Excludes generated, dependency and version-control directories.
+#   - Skips non-npm package managers.
 #
-# Security:
+# SECURITY
 #   - Manual execution only.
+#   - No package.json modifications.
+#   - No dependency additions.
+#   - No npm lifecycle scripts during lockfile generation.
+#   - No npm ci or node_modules replacement.
 #   - No force pushes.
-#   - No automatic dependency additions.
-#   - No package.json modification.
-#   - Only package-lock.json is committed.
-# ============================================================
+#   - Only package-lock.json files are staged.
+#
+# RUNTIME
+#   - Node.js 22.13.0
+#   - npm 10.9.0
+#
+# PUBLICATION
+#   - Direct branch commit and push.
+#   - No pull request required.
+#   - Three push attempts for recoverable branch races.
+# =============================================================================
 
-name: MedOrbits - Repair Package Lockfile
+name: MedOrbits - Repository-Wide Lockfile Repair
 
 on:
   workflow_dispatch:
+    inputs:
+      include_nested:
+        description: "Regenerate lockfiles for all independent nested npm projects"
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: medorbits-repair-package-lock-${{ github.ref }}
+  group: medorbits-repository-lockfile-repair-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
   run:
     shell: bash
 
+env:
+  NODE_VERSION: "22.13.0"
+  NPM_VERSION: "10.9.0"
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_IGNORE_SCRIPTS: "true"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  CI: "true"
+
 jobs:
-
-  # ==========================================================
-  # 1. GENERATE AND VERIFY LOCKFILE
-  # ==========================================================
-
-  regenerate:
-    name: Generate and Verify Package Lock
+  repair:
+    name: Discover, Repair and Publish All npm Lockfiles
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    container:
-      image: node:22-bookworm
+    timeout-minutes: 90
 
     steps:
 
-      # --------------------------------------------------------
-      # CHECKOUT
-      # --------------------------------------------------------
+      # -----------------------------------------------------------------------
+      # 1. CHECKOUT
+      # -----------------------------------------------------------------------
 
-      - name: Checkout repository
+      - name: Checkout selected branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: true
 
-      # --------------------------------------------------------
-      # RUNTIME VALIDATION
-      # --------------------------------------------------------
+      # -----------------------------------------------------------------------
+      # 2. NODE.JS
+      # -----------------------------------------------------------------------
 
-      - name: Verify Node.js, npm and Git
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+
+      - name: Configure npm
         run: |
           set -Eeuo pipefail
 
+          npm install --global "npm@${NPM_VERSION}"
+
+          echo "Node.js:"
           node --version
+
+          echo "npm:"
           npm --version
+
+          echo "Git:"
           git --version
 
           node --input-type=module <<'JS'
           import { execFileSync } from "node:child_process";
 
-          function parseVersion(value) {
-            return value.trim().split(".").map(Number);
+          const nodeVersion = process.versions.node;
+
+          const npmVersion = execFileSync(
+            "npm",
+            ["--version"],
+            { encoding: "utf8" }
+          ).trim();
+
+          if (nodeVersion !== "22.13.0") {
+            throw new Error(
+              `Expected Node.js 22.13.0, received ${nodeVersion}`
+            );
           }
 
-          function meetsMinimum(actual, minimum) {
-            for (let i = 0; i < minimum.length; i++) {
-              if (actual[i] > minimum[i]) return true;
-              if (actual[i] < minimum[i]) return false;
-            }
-
-            return true;
+          if (npmVersion !== "10.9.0") {
+            throw new Error(
+              `Expected npm 10.9.0, received ${npmVersion}`
+            );
           }
 
-          const nodeVersion = parseVersion(process.versions.node);
-
-          const npmVersion = parseVersion(
-            execFileSync("npm", ["--version"], {
-              encoding: "utf8"
-            })
-          );
-
-          if (!meetsMinimum(nodeVersion, [22, 13, 0])) {
-            throw new Error("Node.js >= 22.13.0 is required.");
-          }
-
-          if (!meetsMinimum(npmVersion, [10, 8, 0])) {
-            throw new Error("npm >= 10.8.0 is required.");
-          }
-
-          console.log("Node.js requirement satisfied.");
-          console.log("npm requirement satisfied.");
+          console.log("Runtime verification passed.");
           JS
 
-      # --------------------------------------------------------
-      # BRANCH VALIDATION
-      # --------------------------------------------------------
+      # -----------------------------------------------------------------------
+      # 3. BRANCH VALIDATION
+      # -----------------------------------------------------------------------
 
-      - name: Verify target branch
+      - name: Validate target branch
         env:
           BRANCH: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
@@ -126,238 +152,684 @@ jobs:
           set -Eeuo pipefail
 
           if [[ "$REF_TYPE" != "branch" ]]; then
-            echo "::error::This workflow must run on a branch."
+            echo "::error::Run this workflow from a branch."
             exit 1
           fi
 
           if [[ -z "$BRANCH" ]]; then
-            echo "::error::Unable to determine target branch."
+            echo "::error::Target branch is missing."
             exit 1
           fi
 
           echo "Target branch: $BRANCH"
 
-      # --------------------------------------------------------
-      # PACKAGE VALIDATION
-      # --------------------------------------------------------
+      # -----------------------------------------------------------------------
+      # 4. DISCOVER PROJECTS AND GENERATE LOCKFILES
+      # -----------------------------------------------------------------------
 
-      - name: Validate package.json
-        run: |
-          set -Eeuo pipefail
-
-          if [[ ! -f package.json || -L package.json ]]; then
-            echo "::error::package.json is missing or unsafe."
-            exit 1
-          fi
-
-          if [[ ! -s package.json ]]; then
-            echo "::error::package.json is empty."
-            exit 1
-          fi
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const semver =
-            /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-
-          if (pkg.name !== "medorbits") {
-            throw new Error("Unexpected package name.");
-          }
-
-          if (!pkg.version || !semver.test(pkg.version)) {
-            throw new Error("Missing or invalid package version.");
-          }
-
-          if (pkg.type && !["module", "commonjs"].includes(pkg.type)) {
-            throw new Error("Unsupported package module type.");
-          }
-
-          if (
-            pkg.dependencies !== undefined &&
-            (typeof pkg.dependencies !== "object" ||
-             Array.isArray(pkg.dependencies))
-          ) {
-            throw new Error("Invalid dependencies section.");
-          }
-
-          if (
-            pkg.devDependencies !== undefined &&
-            (typeof pkg.devDependencies !== "object" ||
-             Array.isArray(pkg.devDependencies))
-          ) {
-            throw new Error("Invalid devDependencies section.");
-          }
-
-          console.log("Package:", pkg.name);
-          console.log("Version:", pkg.version);
-          console.log("Module type:", pkg.type ?? "not specified");
-          console.log("Package validation passed.");
-          JS
-
-      # --------------------------------------------------------
-      # GENERATE LOCKFILE
-      # --------------------------------------------------------
-
-      - name: Generate package-lock.json
-        run: |
-          set -Eeuo pipefail
-
-          npm install \
-            --package-lock-only \
-            --ignore-scripts \
-            --no-audit \
-            --no-fund
-
-          if [[ ! -s package-lock.json ]]; then
-            echo "::error::Lockfile generation failed."
-            exit 1
-          fi
-
-          echo "Package lockfile generated."
-
-      # --------------------------------------------------------
-      # VERIFY PACKAGE AND LOCKFILE
-      # --------------------------------------------------------
-
-      - name: Verify package and lockfile metadata
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const lock = JSON.parse(
-            fs.readFileSync("package-lock.json", "utf8")
-          );
-
-          if (lock.name !== pkg.name) {
-            throw new Error("Package and lockfile names do not match.");
-          }
-
-          if (lock.version !== pkg.version) {
-            throw new Error("Package and lockfile versions do not match.");
-          }
-
-          if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error("Unsupported lockfile version.");
-          }
-
-          const root = lock.packages?.[""];
-
-          if (!root) {
-            throw new Error("Root lockfile entry is missing.");
-          }
-
-          if (
-            root.name !== pkg.name ||
-            root.version !== pkg.version
-          ) {
-            throw new Error("Root package metadata mismatch.");
-          }
-
-          for (const section of [
-            "dependencies",
-            "devDependencies",
-            "optionalDependencies"
-          ]) {
-            const declared = pkg[section] ?? {};
-            const recorded = root[section] ?? {};
-
-            for (const [name, version] of Object.entries(declared)) {
-              if (recorded[name] !== version) {
-                throw new Error(
-                  `Dependency mismatch in ${section}: ${name}`
-                );
-              }
-            }
-
-            for (const name of Object.keys(recorded)) {
-              if (!(name in declared)) {
-                throw new Error(
-                  `Unexpected dependency in ${section}: ${name}`
-                );
-              }
-            }
-          }
-
-          console.log("Package:", pkg.name);
-          console.log("Version:", pkg.version);
-          console.log("Lockfile version:", lock.lockfileVersion);
-          console.log("Dependency metadata verified.");
-          JS
-
-      # --------------------------------------------------------
-      # VERIFY INSTALLATION
-      # --------------------------------------------------------
-
-      - name: Verify lockfile using npm ci
-        run: |
-          set -Eeuo pipefail
-
-          npm ci \
-            --ignore-scripts \
-            --no-audit \
-            --no-fund
-
-          echo "npm ci completed successfully."
-
-      # --------------------------------------------------------
-      # FINAL PACKAGE INTEGRITY CHECK
-      # --------------------------------------------------------
-
-      - name: Verify package files were not modified
-        run: |
-          set -Eeuo pipefail
-
-          if ! git diff --exit-code -- package.json; then
-            echo "::error::package.json was unexpectedly modified."
-            exit 1
-          fi
-
-          if [[ ! -s package-lock.json ]]; then
-            echo "::error::package-lock.json is empty."
-            exit 1
-          fi
-
-          echo "Package integrity check passed."
-
-      # --------------------------------------------------------
-      # STAGE ONLY LOCKFILE
-      # --------------------------------------------------------
-
-      - name: Stage package lockfile
-        run: |
-          set -Eeuo pipefail
-
-          git add -- package-lock.json
-
-          echo "Staged changes:"
-          git diff --cached --stat
-
-          if git diff --cached --quiet; then
-            echo "Package lockfile is already up to date."
-            echo "LOCKFILE_CHANGED=false" >> "$GITHUB_ENV"
-          else
-            echo "LOCKFILE_CHANGED=true" >> "$GITHUB_ENV"
-          fi
-
-      # --------------------------------------------------------
-      # COMMIT AND PUSH
-      # --------------------------------------------------------
-
-      - name: Commit and push repaired lockfile
-        if: env.LOCKFILE_CHANGED == 'true'
+      - name: Discover projects and regenerate npm lockfiles
+        id: generate
         env:
-          BRANCH: ${{ github.ref_name }}
+          INCLUDE_NESTED: ${{ inputs.include_nested }}
+          RESULTS_FILE: ${{ runner.temp }}/medorbits-lockfile-results.json
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { spawnSync } from "node:child_process";
+
+          const ROOT = process.cwd();
+
+          const RESULTS_FILE = process.env.RESULTS_FILE;
+
+          const INCLUDE_NESTED =
+            process.env.INCLUDE_NESTED === "true";
+
+          const EXCLUDED_DIRECTORIES = new Set([
+            ".git",
+            "node_modules",
+            "vendor",
+            "dist",
+            "build",
+            "coverage",
+            ".next",
+            ".nuxt",
+            ".output",
+            ".expo",
+            ".turbo",
+            ".cache",
+            ".parcel-cache",
+            ".angular",
+            ".venv",
+            "venv",
+            "__pycache__",
+            "target",
+            "bower_components"
+          ]);
+
+          const results = {
+            discovered: [],
+            generated: [],
+            failed: [],
+            skipped: [],
+            root: null
+          };
+
+          function readJson(file) {
+            return JSON.parse(fs.readFileSync(file, "utf8"));
+          }
+
+          function runNpm(projectDirectory) {
+            return spawnSync(
+              "npm",
+              [
+                "install",
+                "--package-lock-only",
+                "--ignore-scripts",
+                "--no-audit",
+                "--no-fund",
+                "--package-lock=true"
+              ],
+              {
+                cwd: projectDirectory,
+                encoding: "utf8",
+                env: {
+                  ...process.env,
+                  NPM_CONFIG_AUDIT: "false",
+                  NPM_CONFIG_FUND: "false",
+                  NPM_CONFIG_IGNORE_SCRIPTS: "true"
+                },
+                maxBuffer: 20 * 1024 * 1024
+              }
+            );
+          }
+
+          function gitTracked(relativePath) {
+            const result = spawnSync(
+              "git",
+              ["ls-files", "--error-unmatch", "--", relativePath],
+              {
+                cwd: ROOT,
+                encoding: "utf8"
+              }
+            );
+
+            return result.status === 0;
+          }
+
+          function restoreLockfile(lockPath, original) {
+            if (original === null) {
+              try {
+                fs.rmSync(lockPath, { force: true });
+              } catch {
+                // Preserve the original npm failure as the main diagnostic.
+              }
+              return;
+            }
+
+            fs.mkdirSync(path.dirname(lockPath), {
+              recursive: true
+            });
+
+            fs.writeFileSync(lockPath, original);
+          }
+
+          function globToRegExp(pattern) {
+            let source = "";
+            let index = 0;
+
+            while (index < pattern.length) {
+              const character = pattern[index];
+              const next = pattern[index + 1];
+
+              if (character === "*" && next === "*") {
+                index += 2;
+
+                if (pattern[index] === "/") {
+                  source += "(?:.*/)?";
+                  index++;
+                } else {
+                  source += ".*";
+                }
+
+                continue;
+              }
+
+              if (character === "*") {
+                source += "[^/]*";
+                index++;
+                continue;
+              }
+
+              if (character === "?") {
+                source += "[^/]";
+                index++;
+                continue;
+              }
+
+              source += character.replace(
+                /[|\\{}()[\]^$+?.]/g,
+                "\\$&"
+              );
+
+              index++;
+            }
+
+            return new RegExp(`^${source}$`);
+          }
+
+          function normalizeWorkspacePatterns(workspaces) {
+            const patterns = Array.isArray(workspaces)
+              ? workspaces
+              : workspaces?.packages ?? [];
+
+            return patterns.map((entry) =>
+              String(entry)
+                .replace(/\\/g, "/")
+                .replace(/^\.\/+/, "")
+                .replace(/\/+$/, "")
+            );
+          }
+
+          function isWorkspaceMember(relativeDirectory, patterns) {
+            const positive = [];
+            const negative = [];
+
+            for (const rawPattern of patterns) {
+              const excluded = rawPattern.startsWith("!");
+              const pattern = excluded
+                ? rawPattern.slice(1)
+                : rawPattern;
+
+              const matcher = globToRegExp(pattern);
+
+              if (excluded) {
+                negative.push(matcher);
+              } else {
+                positive.push(matcher);
+              }
+            }
+
+            const matchesPositive =
+              positive.some((matcher) =>
+                matcher.test(relativeDirectory)
+              );
+
+            const matchesNegative =
+              negative.some((matcher) =>
+                matcher.test(relativeDirectory)
+              );
+
+            return matchesPositive && !matchesNegative;
+          }
+
+          function discoverPackageFiles(directory, output = []) {
+            const entries = fs.readdirSync(directory, {
+              withFileTypes: true
+            });
+
+            for (const entry of entries) {
+              if (entry.isSymbolicLink()) {
+                continue;
+              }
+
+              const fullPath = path.join(directory, entry.name);
+
+              if (entry.isDirectory()) {
+                if (EXCLUDED_DIRECTORIES.has(entry.name)) {
+                  continue;
+                }
+
+                discoverPackageFiles(fullPath, output);
+                continue;
+              }
+
+              if (
+                entry.isFile() &&
+                entry.name === "package.json"
+              ) {
+                output.push(fullPath);
+              }
+            }
+
+            return output;
+          }
+
+          function validateLockfile(manifest, lockPath) {
+            if (!fs.existsSync(lockPath)) {
+              throw new Error("npm did not generate package-lock.json.");
+            }
+
+            const lock = readJson(lockPath);
+
+            if (![2, 3].includes(lock.lockfileVersion)) {
+              throw new Error(
+                `Unsupported lockfile version: ${lock.lockfileVersion}`
+              );
+            }
+
+            if (!lock.packages || !lock.packages[""]) {
+              throw new Error("Root package entry is missing.");
+            }
+
+            if (lock.name !== manifest.name) {
+              throw new Error("Lockfile package name mismatch.");
+            }
+
+            if (lock.version !== manifest.version) {
+              throw new Error("Lockfile package version mismatch.");
+            }
+
+            const rootEntry = lock.packages[""];
+
+            if (
+              rootEntry.name !== manifest.name ||
+              rootEntry.version !== manifest.version
+            ) {
+              throw new Error("Lockfile root metadata mismatch.");
+            }
+
+            for (const section of [
+              "dependencies",
+              "devDependencies",
+              "optionalDependencies"
+            ]) {
+              const declared = manifest[section] ?? {};
+              const recorded = rootEntry[section] ?? {};
+
+              for (const [name, version] of Object.entries(declared)) {
+                if (recorded[name] !== version) {
+                  throw new Error(
+                    `Dependency metadata mismatch: ${section}.${name}`
+                  );
+                }
+              }
+
+              for (const name of Object.keys(recorded)) {
+                if (!(name in declared)) {
+                  throw new Error(
+                    `Unexpected dependency metadata: ${section}.${name}`
+                  );
+                }
+              }
+            }
+
+            return lock;
+          }
+
+          function describeError(result) {
+            if (result.error) {
+              return result.error.message;
+            }
+
+            return [
+              result.stderr ?? "",
+              result.stdout ?? "",
+              `Exit status: ${result.status}`
+            ].filter(Boolean).join("\n").slice(0, 5000);
+          }
+
+          function generateProject(relativeDirectory, isRoot = false) {
+            const projectDirectory = isRoot
+              ? ROOT
+              : path.join(ROOT, relativeDirectory);
+
+            const manifestPath = path.join(
+              projectDirectory,
+              "package.json"
+            );
+
+            const lockPath = path.join(
+              projectDirectory,
+              "package-lock.json"
+            );
+
+            const relativeLockPath = isRoot
+              ? "package-lock.json"
+              : `${relativeDirectory}/package-lock.json`;
+
+            const original = fs.existsSync(lockPath)
+              ? fs.readFileSync(lockPath)
+              : null;
+
+            const manifest = readJson(manifestPath);
+
+            if (
+              !manifest.name ||
+              typeof manifest.name !== "string" ||
+              !manifest.version ||
+              typeof manifest.version !== "string"
+            ) {
+              throw new Error(
+                "package.json must contain a package name and version."
+              );
+            }
+
+            const packageManager =
+              manifest.packageManager ?? "npm (default)";
+
+            if (
+              typeof packageManager === "string" &&
+              /^(pnpm|yarn|bun)@/i.test(packageManager)
+            ) {
+              results.skipped.push({
+                directory: relativeDirectory || ".",
+                reason: `Non-npm package manager: ${packageManager}`
+              });
+
+              console.log(
+                `SKIPPED ${relativeDirectory || "."}: ${packageManager}`
+              );
+
+              return false;
+            }
+
+            console.log("");
+            console.log("========================================");
+            console.log(
+              `GENERATING: ${relativeDirectory || "."}`
+            );
+            console.log(`PACKAGE: ${manifest.name}`);
+            console.log(`VERSION: ${manifest.version}`);
+            console.log("========================================");
+
+            const npmResult = runNpm(projectDirectory);
+
+            if (npmResult.stdout) {
+              process.stdout.write(npmResult.stdout);
+            }
+
+            if (npmResult.stderr) {
+              process.stderr.write(npmResult.stderr);
+            }
+
+            if (npmResult.status !== 0) {
+              restoreLockfile(lockPath, original);
+
+              throw new Error(
+                `npm lockfile generation failed.\n${describeError(npmResult)}`
+              );
+            }
+
+            try {
+              const lock = validateLockfile(manifest, lockPath);
+
+              const entry = {
+                directory: relativeDirectory || ".",
+                package: manifest.name,
+                version: manifest.version,
+                lockfile: relativeLockPath,
+                lockfileVersion: lock.lockfileVersion
+              };
+
+              results.generated.push(entry);
+
+              if (isRoot) {
+                results.root = entry;
+              }
+
+              console.log(
+                `SUCCESS: ${relativeLockPath} generated and verified.`
+              );
+
+              return true;
+            } catch (error) {
+              restoreLockfile(lockPath, original);
+              throw error;
+            }
+          }
+
+          // ROOT PROJECT IS MANDATORY.
+          const rootManifest = readJson(
+            path.join(ROOT, "package.json")
+          );
+
+          const workspacePatterns =
+            normalizeWorkspacePatterns(rootManifest.workspaces);
+
+          console.log("Root project:", rootManifest.name);
+          console.log("Workspace patterns:", workspacePatterns);
+
+          try {
+            generateProject("", true);
+          } catch (error) {
+            console.error(
+              "FATAL ROOT LOCKFILE ERROR:",
+              error.message
+            );
+
+            process.exitCode = 1;
+
+            fs.writeFileSync(
+              RESULTS_FILE,
+              JSON.stringify(results, null, 2)
+            );
+
+            process.exit();
+          }
+
+          // DISCOVER EVERY NESTED PACKAGE MANIFEST.
+          const manifests = discoverPackageFiles(ROOT)
+            .map((manifestPath) => {
+              const relativeManifest = path.relative(
+                ROOT,
+                manifestPath
+              ).split(path.sep).join("/");
+
+              const relativeDirectory = path.posix.dirname(
+                relativeManifest
+              );
+
+              return {
+                manifestPath,
+                relativeDirectory
+              };
+            })
+            .filter((item) => item.relativeDirectory !== ".");
+
+          results.discovered = manifests.map(
+            (item) => item.relativeDirectory
+          );
+
+          console.log("");
+          console.log("========================================");
+          console.log("NESTED PROJECT DISCOVERY");
+          console.log("========================================");
+          console.log(`Found ${manifests.length} nested manifests.`);
+
+          for (const item of manifests) {
+            const directory = item.relativeDirectory;
+
+            if (!INCLUDE_NESTED) {
+              results.skipped.push({
+                directory,
+                reason: "Nested project regeneration disabled."
+              });
+              continue;
+            }
+
+            if (
+              isWorkspaceMember(directory, workspacePatterns)
+            ) {
+              results.skipped.push({
+                directory,
+                reason: "Managed by the root npm workspace lockfile."
+              });
+
+              console.log(
+                `WORKSPACE: ${directory} -- managed by root lockfile.`
+              );
+
+              continue;
+            }
+
+            try {
+              generateProject(directory);
+            } catch (error) {
+              results.failed.push({
+                directory,
+                error: error.message
+              });
+
+              console.error("");
+              console.error(
+                `NESTED PROJECT FAILED: ${directory}`
+              );
+              console.error(error.message);
+              console.error(
+                "Continuing with the remaining projects."
+              );
+            }
+          }
+
+          fs.writeFileSync(
+            RESULTS_FILE,
+            JSON.stringify(results, null, 2)
+          );
+
+          const summary = {
+            discovered: results.discovered.length,
+            generated: results.generated.length,
+            failed: results.failed.length,
+            skipped: results.skipped.length
+          };
+
+          console.log("");
+          console.log("========================================");
+          console.log("LOCKFILE GENERATION SUMMARY");
+          console.log("========================================");
+          console.log(JSON.stringify(summary, null, 2));
+
+          if (results.failed.length > 0) {
+            console.log(
+              "Some nested projects failed; successful lockfiles remain eligible for publication."
+            );
+          }
+
+          console.log("Root lockfile generation succeeded.");
+          console.log("Project discovery completed.");
+          JS
+
+          if [[ ! -s "$RESULTS_FILE" ]]; then
+            echo "::error::Lockfile generation results are missing."
+            exit 1
+          fi
+
+          echo "results_file=$RESULTS_FILE" >> "$GITHUB_OUTPUT"
+
+      # -----------------------------------------------------------------------
+      # 5. STAGE ALL SUCCESSFUL LOCKFILES
+      # -----------------------------------------------------------------------
+
+      - name: Stage every successfully generated lockfile
+        id: stage
+        env:
+          RESULTS_FILE: ${{ steps.generate.outputs.results_file }}
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import { spawnSync } from "node:child_process";
+
+          const results = JSON.parse(
+            fs.readFileSync(process.env.RESULTS_FILE, "utf8")
+          );
+
+          if (!results.root) {
+            throw new Error("Root lockfile was not generated.");
+          }
+
+          const lockfiles = [
+            ...new Set(
+              results.generated.map((item) => item.lockfile)
+            )
+          ];
+
+          if (!lockfiles.includes("package-lock.json")) {
+            throw new Error("Root package-lock.json is not staged for publication.");
+          }
+
+          const staged = spawnSync(
+            "git",
+            ["add", "-f", "--", ...lockfiles],
+            {
+              encoding: "utf8",
+              stdio: "inherit"
+            }
+          );
+
+          if (staged.status !== 0) {
+            throw new Error("Unable to stage generated lockfiles.");
+          }
+
+          const diff = spawnSync(
+            "git",
+            ["diff", "--cached", "--name-only", "-z"],
+            {
+              encoding: "buffer"
+            }
+          );
+
+          if (diff.status !== 0) {
+            throw new Error("Unable to inspect staged changes.");
+          }
+
+          const stagedFiles = diff.stdout
+            .toString("utf8")
+            .split("\0")
+            .filter(Boolean);
+
+          const invalidFiles = stagedFiles.filter(
+            (file) =>
+              file !== "package-lock.json" &&
+              !file.endsWith("/package-lock.json")
+          );
+
+          if (invalidFiles.length > 0) {
+            throw new Error(
+              `Unexpected staged files: ${invalidFiles.join(", ")}`
+            );
+          }
+
+          console.log("");
+          console.log("Generated lockfiles:");
+          for (const file of lockfiles) {
+            console.log(`  + ${file}`);
+          }
+
+          console.log("");
+          console.log("Staged changes:");
+          console.log(stagedFiles.length);
+
+          const changed = stagedFiles.length > 0;
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `has_changes=${changed}\n`
+          );
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `lockfile_count=${lockfiles.length}\n`
+          );
+
+          console.log(
+            changed
+              ? "Lockfile changes are ready for publication."
+              : "All lockfiles are already up to date."
+          );
+          JS
+
+      # -----------------------------------------------------------------------
+      # 6. COMMIT ALL SUCCESSFUL LOCKFILES
+      # -----------------------------------------------------------------------
+
+      - name: Commit regenerated lockfiles
+        id: commit
+        if: steps.stage.outputs.has_changes == 'true'
         run: |
           set -Eeuo pipefail
 
@@ -367,51 +839,162 @@ jobs:
             "41898282+github-actions[bot]@users.noreply.github.com"
 
           git commit \
-            -m "fix(deps): regenerate npm package lockfile"
+            -m "fix(deps): regenerate repository npm lockfiles"
 
-          echo "Fetching latest remote branch..."
+          echo "commit_created=true" >> "$GITHUB_OUTPUT"
 
-          git fetch origin "$BRANCH"
+          echo "Created lockfile commit:"
+          git log -1 --oneline
 
-          echo "Rebasing against latest remote branch..."
+      # -----------------------------------------------------------------------
+      # 7. DIRECT BRANCH PUBLICATION
+      # -----------------------------------------------------------------------
 
-          if ! git rebase "origin/$BRANCH"; then
-            echo "::error::Rebase conflict detected."
+      - name: Publish regenerated lockfiles
+        id: publish
+        if: steps.stage.outputs.has_changes == 'true'
+        env:
+          BRANCH: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -Eeuo pipefail
 
-            git rebase --abort || true
-
+          if [[ "$REF_TYPE" != "branch" ]]; then
+            echo "::error::Direct publication requires a branch."
             exit 1
           fi
 
-          echo "Pushing repaired lockfile..."
-
-          if ! git push origin "HEAD:refs/heads/$BRANCH"; then
-            echo "::error::Push failed. Remote branch may have changed or branch protection may block direct pushes."
+          if [[ -z "$BRANCH" ]]; then
+            echo "::error::Target branch is missing."
             exit 1
           fi
 
-          echo "Package lockfile successfully committed and pushed."
+          git check-ref-format "refs/heads/$BRANCH"
 
-      # --------------------------------------------------------
-      # SUMMARY
-      # --------------------------------------------------------
+          echo "Publishing to: $BRANCH"
 
-      - name: Generate workflow summary
+          PUSHED=false
+
+          for attempt in 1 2 3; do
+            echo ""
+            echo "Publication attempt: $attempt of 3"
+
+            git fetch origin "$BRANCH"
+
+            if ! git rebase "origin/$BRANCH"; then
+              echo "::error::Rebase conflict detected."
+              git rebase --abort || true
+              exit 1
+            fi
+
+            if git push origin "HEAD:refs/heads/$BRANCH"; then
+              PUSHED=true
+              break
+            fi
+
+            echo "Push was rejected. Refreshing remote branch before retry."
+
+            sleep "$attempt"
+          done
+
+          if [[ "$PUSHED" != "true" ]]; then
+            echo "::error::Unable to publish after three attempts."
+            echo "::error::Check repository write permissions and branch protection."
+            exit 1
+          fi
+
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+          echo "All successfully generated lockfiles were published."
+
+      # -----------------------------------------------------------------------
+      # 8. FINAL SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Generate repair summary
         if: always()
         env:
           BRANCH: ${{ github.ref_name }}
+          RESULTS_FILE: ${{ steps.generate.outputs.results_file }}
+          GENERATED_COUNT: ${{ steps.stage.outputs.lockfile_count }}
+          PUBLISHED: ${{ steps.publish.outputs.published }}
+          CHANGED: ${{ steps.stage.outputs.has_changes }}
+          JOB_STATUS: ${{ job.status }}
         run: |
-          {
-            echo "## MedOrbits Package Lockfile Repair"
-            echo ""
-            echo "- Branch: \`${BRANCH}\`"
-            echo "- Node.js: $(node --version)"
-            echo "- npm: $(npm --version)"
-            echo "- Lockfile: \`package-lock.json\`"
-            echo ""
-            if [[ "${LOCKFILE_CHANGED:-false}" == "true" ]]; then
-              echo "- Result: Lockfile regenerated and push attempted."
-            else
-              echo "- Result: No lockfile changes required, or generation did not reach staging."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          set -Eeuo pipefail
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+
+          const resultsPath = process.env.RESULTS_FILE;
+
+          let results = {
+            discovered: [],
+            generated: [],
+            failed: [],
+            skipped: []
+          };
+
+          if (resultsPath && fs.existsSync(resultsPath)) {
+            results = JSON.parse(
+              fs.readFileSync(resultsPath, "utf8")
+            );
+          }
+
+          const lines = [
+            "## MedOrbits -- Repository-Wide Lockfile Repair",
+            "",
+            "| Property | Result |",
+            "|---|---|",
+            `| Branch | \`${process.env.BRANCH}\` |`,
+            `| Node.js | \`${process.env.NODE_VERSION}\` |`,
+            `| npm | \`${process.env.NPM_VERSION}\` |`,
+            `| Projects discovered | ${results.discovered.length} |`,
+            `| Lockfiles generated and verified | ${results.generated.length} |`,
+            `| Nested project failures | ${results.failed.length} |`,
+            `| Projects skipped | ${results.skipped.length} |`,
+            `| Changes detected | \`${process.env.CHANGED ?? "unknown"}\` |`,
+            `| Published | \`${process.env.PUBLISHED ?? "false"}\` |`,
+            `| Workflow status | \`${process.env.JOB_STATUS}\` |`,
+            "",
+            "### Generated lockfiles",
+            ""
+          ];
+
+          for (const item of results.generated) {
+            lines.push(
+              `- \`${item.lockfile}\` -- ${item.package}@${item.version}`
+            );
+          }
+
+          if (results.failed.length > 0) {
+            lines.push("", "### Nested projects requiring attention", "");
+
+            for (const item of results.failed) {
+              lines.push(
+                `- \`${item.directory}\`: ${item.error.split("\n")[0]}`
+              );
+            }
+          }
+
+          if (results.skipped.length > 0) {
+            lines.push("", "### Skipped projects", "");
+
+            for (const item of results.skipped) {
+              lines.push(
+                `- \`${item.directory}\`: ${item.reason}`
+              );
+            }
+          }
+
+          lines.push(
+            "",
+            "Only successfully generated and verified package-lock.json files are eligible for publication.",
+            ""
+          );
+
+          fs.appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            lines.join("\n")
+          );
+          JS

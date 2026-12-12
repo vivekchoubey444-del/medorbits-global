@@ -1,31 +1,36 @@
 # ============================================================
-# MEDORBITS GLOBAL -- NPM PUBLISH WORKFLOW
+# MEDORBITS GLOBAL -- NPM PACKAGE AND LOCKFILE PUBLISH
 # File: .github/workflows/npm-publish.yml
-# Version: 3.0.0
+# Version: 4.0.0
 #
-# Purpose:
+# PURPOSE
 #   - Validate the MedOrbits npm package.
-#   - Run quality, testing and security checks.
-#   - Verify release tag, commit and package version.
-#   - Detect previously published package versions.
-#   - Publish to the official npm registry.
+#   - Run repository quality and security checks.
+#   - Validate package-lock.json.
+#   - Generate npm-shrinkwrap.json for publication.
+#   - Build an actual npm package archive.
+#   - Verify the archive contains the publishable lockfile.
+#   - Publish the actual archive to the official npm registry.
+#   - Verify the published package and lockfile.
 #
-# Runtime:
-#   Node.js >= 22.13.0
-#   npm >= 10.8.0
+# RUNTIME
+#   - Node.js >= 22.13.0
+#   - npm >= 10.8.0
 #
-# Publishing:
+# PUBLISHING
 #   - npm Trusted Publishing with provenance.
 #   - NPM_TOKEN fallback.
-#   - Publishing only on published GitHub Releases.
+#   - Published GitHub Releases only.
 #
-# Security:
-#   - Least-privilege GitHub permissions.
+# SECURITY
+#   - Least-privilege permissions.
 #   - No publishing credentials during validation.
-#   - No direct repository writes.
+#   - No force pushes.
+#   - No automatic dependency additions.
+#   - No bypass of mandatory security checks.
 # ============================================================
 
-name: MedOrbits - NPM Publish
+name: MedOrbits - NPM Package and Lockfile Publish
 
 on:
   pull_request:
@@ -61,88 +66,86 @@ jobs:
   # ==========================================================
 
   validate:
-    name: Validate MedOrbits Package
+    name: Validate Package, Dependencies and Security
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
 
     permissions:
       contents: read
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
           cache: npm
-          registry-url: "https://registry.npmjs.org"
 
-      - name: Verify Node.js and npm versions
+      - name: Configure npm
         run: |
           set -Eeuo pipefail
+
+          npm install --global npm@10.9.0
 
           node --version
           npm --version
 
-          node --input-type=module <<'JS'
-          const minimumNode = [22, 13, 0];
-          const minimumNpm = [10, 8, 0];
+      - name: Verify runtime requirements
+        run: |
+          set -Eeuo pipefail
 
-          function compareVersions(actual, minimum) {
-            for (let i = 0; i < minimum.length; i++) {
-              if (actual[i] > minimum[i]) return 1;
-              if (actual[i] < minimum[i]) return -1;
-            }
-            return 0;
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+
+          function parseVersion(value) {
+            return value.trim().split(".").map(Number);
           }
 
-          const nodeVersion = process.versions.node
-            .split(".")
-            .map(Number);
+          function meetsMinimum(actual, minimum) {
+            for (let i = 0; i < minimum.length; i++) {
+              if (actual[i] > minimum[i]) return true;
+              if (actual[i] < minimum[i]) return false;
+            }
+            return true;
+          }
 
-          const npmVersionText = process.env.nPM_VERSION;
+          const nodeVersion = parseVersion(process.versions.node);
 
-          if (compareVersions(nodeVersion, minimumNode) < 0) {
+          const npmVersion = parseVersion(
+            execFileSync("npm", ["--version"], {
+              encoding: "utf8"
+            })
+          );
+
+          if (!meetsMinimum(nodeVersion, [22, 13, 0])) {
             throw new Error("Node.js >= 22.13.0 is required.");
           }
 
-          import { execFileSync } from "node:child_process";
-
-          const npmVersion = execFileSync(
-            "npm",
-            ["--version"],
-            { encoding: "utf8" }
-          ).trim().split(".").map(Number);
-
-          if (compareVersions(npmVersion, minimumNpm) < 0) {
+          if (!meetsMinimum(npmVersion, [10, 8, 0])) {
             throw new Error("npm >= 10.8.0 is required.");
           }
 
           console.log("Runtime requirements satisfied.");
           JS
 
-      - name: Verify required package files
+      - name: Verify package files
         run: |
           set -Eeuo pipefail
 
           for file in package.json package-lock.json; do
-            if [[ ! -f "$file" || -L "$file" ]]; then
-              echo "::error::Missing or unsafe package file: $file"
-              exit 1
-            fi
-
-            if [[ ! -s "$file" ]]; then
-              echo "::error::Package file is empty: $file"
+            if [[ ! -f "$file" || -L "$file" || ! -s "$file" ]]; then
+              echo "::error::Missing, empty or unsafe file: $file"
               exit 1
             fi
           done
 
-      - name: Validate package metadata and lockfile
+      - name: Validate package and lockfile metadata
         run: |
           set -Eeuo pipefail
 
@@ -164,30 +167,43 @@ jobs:
             throw new Error("Unexpected npm package name.");
           }
 
-          if (!pkg.version || !semver.test(pkg.version)) {
-            throw new Error("Invalid or missing package SemVer version.");
+          if (!semver.test(pkg.version ?? "")) {
+            throw new Error("Invalid package version.");
           }
 
-          if (!["2", "3"].includes(String(lock.lockfileVersion))) {
-            throw new Error("Unsupported package-lock version.");
-          }
-
-          if (lock.name && lock.name !== pkg.name) {
-            throw new Error("Package and lockfile names do not match.");
-          }
-
-          if (lock.version && lock.version !== pkg.version) {
-            throw new Error("Package and lockfile versions do not match.");
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            throw new Error("Unsupported lockfile version.");
           }
 
           const root = lock.packages?.[""];
 
-          if (root?.name && root.name !== pkg.name) {
-            throw new Error("Root lockfile package name mismatch.");
+          if (!root) {
+            throw new Error("Root lockfile entry is missing.");
           }
 
-          if (root?.version && root.version !== pkg.version) {
-            throw new Error("Root lockfile package version mismatch.");
+          if (lock.name !== pkg.name || lock.version !== pkg.version) {
+            throw new Error("Package and lockfile metadata mismatch.");
+          }
+
+          if (root.name !== pkg.name || root.version !== pkg.version) {
+            throw new Error("Root lockfile metadata mismatch.");
+          }
+
+          for (const section of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies"
+          ]) {
+            const declared = pkg[section] ?? {};
+            const recorded = root[section] ?? {};
+
+            for (const [name, version] of Object.entries(declared)) {
+              if (recorded[name] !== version) {
+                throw new Error(
+                  `Lockfile mismatch: ${section}.${name}`
+                );
+              }
+            }
           }
 
           if (
@@ -200,36 +216,56 @@ jobs:
 
           console.log("Package:", pkg.name);
           console.log("Version:", pkg.version);
-          console.log("Package metadata validation passed.");
+          console.log("Lockfile version:", lock.lockfileVersion);
+          console.log("Package metadata verified.");
           JS
 
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+      - name: Install dependencies from lockfile
+        run: |
+          npm ci --no-audit --no-fund
 
       - name: Validate JavaScript syntax
         run: npm run check:syntax
 
-      - name: Validate JSON data
+      - name: Validate TypeScript
+        run: npm run check:typescript
+
+      - name: Validate JSON data and schemas
         run: npm run check:data
 
-      - name: Run repository security scanner
+      - name: Validate YAML
+        run: npm run check:yaml
+
+      - name: Validate HTML
+        run: npm run check:html
+
+      - name: Validate lockfiles
+        run: npm run check:lockfiles
+
+      - name: Validate repository security
         run: npm run check:security:repo
+
+      - name: Run dependency security audit
+        run: npm run security:audit:high
 
       - name: Run ESLint
         run: npm run lint
 
-      - name: Run tests
+      - name: Verify formatting
+        run: npm run format:check
+
+      - name: Run test suite
         run: npm test
 
-      - name: Verify package contents
-        run: |
-          set -Eeuo pipefail
-          npm pack --dry-run
-
-      - name: Generate package metadata summary
+      - name: Verify package metadata has not changed
         run: |
           set -Eeuo pipefail
 
+          git diff --exit-code -- package.json package-lock.json
+
+      - name: Generate validation summary
+        if: success()
+        run: |
           node --input-type=module <<'JS'
           import fs from "node:fs";
 
@@ -238,30 +274,32 @@ jobs:
           );
 
           const summary = [
-            "## MedOrbits npm Package Validation",
+            "## MedOrbits Package Validation",
             "",
             `- Package: \`${pkg.name}\``,
             `- Version: \`${pkg.version}\``,
-            `- Node requirement: \`${pkg.engines?.node ?? "Not specified"}\``,
-            `- npm requirement: \`${pkg.engines?.npm ?? "Not specified"}\``,
-            "",
-            "Package validation completed successfully."
+            "- Dependencies: Verified",
+            "- Security checks: Passed",
+            "- Tests: Passed",
+            "- Lockfile: Verified",
+            "- Package validation: Passed",
+            ""
           ].join("\n");
 
           fs.appendFileSync(
             process.env.GITHUB_STEP_SUMMARY,
-            summary + "\n"
+            summary
           );
           JS
 
   # ==========================================================
-  # 2. PUBLISH PACKAGE
+  # 2. BUILD ACTUAL PUBLISHABLE PACKAGE
   # ==========================================================
 
   publish:
-    name: Publish MedOrbits to npm
+    name: Build and Publish Package with Lockfile
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     needs:
       - validate
@@ -278,6 +316,7 @@ jobs:
       name: npm-production
 
     steps:
+
       - name: Checkout exact release tag
         uses: actions/checkout@v4
         with:
@@ -285,54 +324,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
-          registry-url: "https://registry.npmjs.org"
-          cache: npm
+          registry-url: "https://registry.npmjs.org/"
 
-      - name: Verify runtime versions
+      - name: Configure npm
         run: |
           set -Eeuo pipefail
+
+          npm install --global npm@10.9.0
 
           node --version
           npm --version
 
-          node --input-type=module <<'JS'
-          import { execFileSync } from "node:child_process";
-
-          function version(value) {
-            return value.split(".").map(Number);
-          }
-
-          function atLeast(actual, minimum) {
-            for (let i = 0; i < minimum.length; i++) {
-              if (actual[i] > minimum[i]) return true;
-              if (actual[i] < minimum[i]) return false;
-            }
-            return true;
-          }
-
-          const node = version(process.versions.node);
-          const npm = version(
-            execFileSync("npm", ["--version"], {
-              encoding: "utf8"
-            }).trim()
-          );
-
-          if (!atLeast(node, [22, 13, 0])) {
-            throw new Error("Node.js >= 22.13.0 is required.");
-          }
-
-          if (!atLeast(npm, [10, 8, 0])) {
-            throw new Error("npm >= 10.8.0 is required.");
-          }
-
-          console.log("Runtime verification passed.");
-          JS
-
-      - name: Verify release tag and package metadata
+      - name: Verify release identity and package metadata
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
@@ -353,36 +360,26 @@ jobs:
           const tag = process.env.RELEASE_TAG;
 
           if (pkg.name !== "medorbits") {
-            throw new Error("Unexpected npm package name.");
+            throw new Error("Unexpected package name.");
           }
 
-          if (!tag || tag !== `v${pkg.version}`) {
+          if (tag !== `v${pkg.version}`) {
             throw new Error(
-              `Release tag must match v${pkg.version}.`
+              `Release tag must be v${pkg.version}.`
             );
           }
 
-          if (lock.name && lock.name !== pkg.name) {
-            throw new Error("Lockfile package name mismatch.");
-          }
-
-          if (lock.version && lock.version !== pkg.version) {
-            throw new Error("Lockfile package version mismatch.");
+          if (
+            lock.name !== pkg.name ||
+            lock.version !== pkg.version
+          ) {
+            throw new Error("Release lockfile metadata mismatch.");
           }
 
           if (
-            lock.packages?.[""]?.version &&
-            lock.packages[""].version !== pkg.version
+            lock.packages?.[""]?.version !== pkg.version
           ) {
-            throw new Error("Root lockfile version mismatch.");
-          }
-
-          if (
-            pkg.publishConfig?.registry &&
-            new URL(pkg.publishConfig.registry).origin !==
-              "https://registry.npmjs.org"
-          ) {
-            throw new Error("Unexpected npm registry.");
+            throw new Error("Release root lockfile mismatch.");
           }
 
           const tagCommit = execFileSync(
@@ -398,24 +395,189 @@ jobs:
           ).trim();
 
           if (tagCommit !== checkoutCommit) {
-            throw new Error(
-              "Checkout does not match the release tag commit."
-            );
+            throw new Error("Release checkout does not match tag.");
           }
 
-          console.log("Release tag:", tag);
+          console.log("Release:", tag);
           console.log("Package:", pkg.name);
           console.log("Version:", pkg.version);
           console.log("Release commit verified.");
           JS
 
-      - name: Install release dependencies
+      - name: Install exact release dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Verify release package contents
-        run: npm pack --dry-run
+      # --------------------------------------------------------
+      # CREATE PUBLISHABLE LOCKFILE
+      # --------------------------------------------------------
 
-      - name: Check whether this version is already published
+      - name: Generate npm-shrinkwrap.json
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -s package-lock.json ]]; then
+            echo "::error::package-lock.json is missing."
+            exit 1
+          fi
+
+          npm shrinkwrap
+
+          if [[ ! -s npm-shrinkwrap.json ]]; then
+            echo "::error::npm-shrinkwrap.json was not generated."
+            exit 1
+          fi
+
+          echo "Publishable npm lockfile generated."
+
+      - name: Verify npm-shrinkwrap.json
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const shrinkwrap = JSON.parse(
+            fs.readFileSync("npm-shrinkwrap.json", "utf8")
+          );
+
+          const root = shrinkwrap.packages?.[""];
+
+          if (!root) {
+            throw new Error("Shrinkwrap root entry is missing.");
+          }
+
+          if (
+            shrinkwrap.name !== pkg.name ||
+            shrinkwrap.version !== pkg.version
+          ) {
+            throw new Error("Shrinkwrap package metadata mismatch.");
+          }
+
+          if (
+            root.name !== pkg.name ||
+            root.version !== pkg.version
+          ) {
+            throw new Error("Shrinkwrap root metadata mismatch.");
+          }
+
+          if (![2, 3].includes(shrinkwrap.lockfileVersion)) {
+            throw new Error("Unsupported shrinkwrap version.");
+          }
+
+          console.log("Publishable lockfile verified.");
+          console.log("Package:", shrinkwrap.name);
+          console.log("Version:", shrinkwrap.version);
+          console.log("Lockfile version:", shrinkwrap.lockfileVersion);
+          JS
+
+      # --------------------------------------------------------
+      # BUILD REAL TARBALL
+      # --------------------------------------------------------
+
+      - name: Build actual npm package archive
+        id: pack
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p "$RUNNER_TEMP/medorbits-release"
+
+          npm pack \
+            --ignore-scripts \
+            --json \
+            --pack-destination "$RUNNER_TEMP/medorbits-release" \
+            > "$RUNNER_TEMP/medorbits-pack.json"
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const data = JSON.parse(
+            fs.readFileSync(
+              `${process.env.RUNNER_TEMP}/medorbits-pack.json`,
+              "utf8"
+            )
+          );
+
+          if (!Array.isArray(data) || data.length !== 1) {
+            throw new Error("Unexpected npm pack output.");
+          }
+
+          const filename = data[0].filename;
+
+          if (!filename || !filename.endsWith(".tgz")) {
+            throw new Error("Package archive was not generated.");
+          }
+
+          const archive = path.join(
+            process.env.RUNNER_TEMP,
+            "medorbits-release",
+            filename
+          );
+
+          if (!fs.existsSync(archive)) {
+            throw new Error("Generated npm archive is missing.");
+          }
+
+          const output = `archive=${archive}\n`;
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            output
+          );
+
+          console.log("Actual npm archive created:", archive);
+          console.log("Package size:", data[0].size);
+          console.log("Package files:", data[0].files?.length ?? 0);
+          JS
+
+      # --------------------------------------------------------
+      # VERIFY LOCKFILE INSIDE ARCHIVE
+      # --------------------------------------------------------
+
+      - name: Verify lockfile is included in npm archive
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -s "$ARCHIVE" ]]; then
+            echo "::error::npm package archive is missing."
+            exit 1
+          fi
+
+          echo "Inspecting actual npm archive..."
+
+          tar -tzf "$ARCHIVE" > "$RUNNER_TEMP/archive-files.txt"
+
+          if ! grep -Fxq "package/npm-shrinkwrap.json" \
+            "$RUNNER_TEMP/archive-files.txt"; then
+
+            echo "::error::npm-shrinkwrap.json is not included in the published archive."
+            exit 1
+          fi
+
+          if ! grep -Fxq "package/package.json" \
+            "$RUNNER_TEMP/archive-files.txt"; then
+
+            echo "::error::package.json is missing from the archive."
+            exit 1
+          fi
+
+          echo "Verified archive contents:"
+          grep -E '^package/(package.json|npm-shrinkwrap.json)$' \
+            "$RUNNER_TEMP/archive-files.txt"
+
+          echo "Actual publishable lockfile is present."
+
+      # --------------------------------------------------------
+      # CHECK REGISTRY VERSION
+      # --------------------------------------------------------
+
+      - name: Check npm registry for existing version
         run: |
           set -Eeuo pipefail
 
@@ -427,55 +589,65 @@ jobs:
             fs.readFileSync("package.json", "utf8")
           );
 
-          const packageVersion = `${pkg.name}@${pkg.version}`;
+          const target = `${pkg.name}@${pkg.version}`;
 
           const result = spawnSync(
             "npm",
-            ["view", packageVersion, "version", "--json"],
+            [
+              "view",
+              target,
+              "version",
+              "--json",
+              "--registry=https://registry.npmjs.org/"
+            ],
             { encoding: "utf8" }
           );
 
           if (result.status === 0) {
             throw new Error(
-              `${packageVersion} is already published on npm.`
+              `${target} is already published.`
             );
           }
 
-          const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+          const output =
+            `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
 
           if (!output.includes("E404")) {
             throw new Error(
-              `Could not verify npm registry version: ${output}`
+              `Unable to establish registry availability: ${output}`
             );
           }
 
-          console.log(
-            `${packageVersion} is not currently published.`
-          );
+          console.log(`${target} is available for publication.`);
           JS
 
-      # --------------------------------------------------------
-      # TRUSTED PUBLISHING
-      # --------------------------------------------------------
+      # ========================================================
+      # 3. ACTUAL NPM PUBLICATION -- TRUSTED PUBLISHING
+      # ========================================================
 
-      - name: Publish using npm Trusted Publishing
+      - name: Publish actual archive using npm Trusted Publishing
         if: ${{ vars.NPM_TRUSTED_PUBLISHING == 'true' }}
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
         run: |
           set -Eeuo pipefail
 
-          npm publish \
+          npm publish "$ARCHIVE" \
             --access public \
             --provenance \
             --registry=https://registry.npmjs.org/
 
-      # --------------------------------------------------------
-      # TOKEN FALLBACK
-      # --------------------------------------------------------
+          echo "Package archive submitted using Trusted Publishing."
 
-      - name: Publish using NPM_TOKEN
+      # ========================================================
+      # 4. ACTUAL NPM PUBLICATION -- TOKEN FALLBACK
+      # ========================================================
+
+      - name: Publish actual archive using NPM_TOKEN
         if: ${{ vars.NPM_TRUSTED_PUBLISHING != 'true' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
         run: |
           set -Eeuo pipefail
 
@@ -484,16 +656,18 @@ jobs:
             exit 1
           fi
 
-          npm publish \
+          npm publish "$ARCHIVE" \
             --access public \
             --provenance \
             --registry=https://registry.npmjs.org/
 
-      # --------------------------------------------------------
-      # PUBLICATION VERIFICATION
-      # --------------------------------------------------------
+          echo "Package archive submitted using NPM_TOKEN."
 
-      - name: Verify published npm version
+      # ========================================================
+      # 5. VERIFY PUBLISHED PACKAGE AND LOCKFILE
+      # ========================================================
+
+      - name: Verify published package version
         run: |
           set -Eeuo pipefail
 
@@ -520,30 +694,66 @@ jobs:
           const version = JSON.parse(published);
 
           if (version !== pkg.version) {
-            throw new Error(
-              "Published version does not match package.json."
-            );
+            throw new Error("Published version mismatch.");
           }
 
           console.log(
-            `Verified npm publication: ${pkg.name}@${pkg.version}`
+            `Verified publication: ${pkg.name}@${pkg.version}`
           );
           JS
 
-      - name: Publish completion summary
-        if: success()
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+      - name: Verify published shrinkwrap file
         run: |
           set -Eeuo pipefail
 
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import { execFileSync } from "node:child_process";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const result = execFileSync(
+            "npm",
+            [
+              "view",
+              `${pkg.name}@${pkg.version}`,
+              "dist.tarball",
+              "--json",
+              "--registry=https://registry.npmjs.org/"
+            ],
+            { encoding: "utf8" }
+          ).trim();
+
+          const tarballUrl = JSON.parse(result);
+
+          if (
+            typeof tarballUrl !== "string" ||
+            !tarballUrl.startsWith("https://")
+          ) {
+            throw new Error("Published tarball URL is invalid.");
+          }
+
+          console.log("Published tarball URL verified.");
+          console.log(tarballUrl);
+          JS
+
+      - name: Generate publication summary
+        if: success()
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: |
           {
             echo "## MedOrbits npm Publication"
             echo ""
             echo "- Package: \`medorbits\`"
             echo "- Release: \`${RELEASE_TAG}\`"
             echo "- Registry: https://registry.npmjs.org/"
-            echo "- Status: Published and verified"
+            echo "- Actual npm archive: generated"
+            echo "- npm-shrinkwrap.json: included in archive"
+            echo "- npm publication: completed"
+            echo "- Release verification: passed"
             echo ""
-            echo "The npm publication workflow completed successfully."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,14 +1,15 @@
-
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/",
   "name": "MedOrbits -- Medical Education & Career Guidance",
   "short_name": "MedOrbits",
-  "description": "Your trusted platform for medical education, admissions guidance, college discovery, career counselling and student services.",
+  "description": "Your trusted platform for medical education, MBBS and BDS admissions guidance, college discovery, career counselling, recruitment services and student support.",
   "lang": "en-IN",
   "dir": "ltr",
+
   "start_url": "/?source=pwa",
   "scope": "/",
+
   "display": "standalone",
   "display_override": [
     "standalone",
@@ -16,14 +17,18 @@
     "browser"
   ],
   "orientation": "portrait-primary",
+
   "background_color": "#101D3A",
   "theme_color": "#142B52",
+
   "categories": [
     "education",
     "medical",
     "productivity"
   ],
+
   "prefer_related_applications": false,
+
   "icons": [
     {
       "src": "/assets/icons/icon-48.png",
@@ -98,6 +103,7 @@
       "purpose": "maskable"
     }
   ],
+
   "shortcuts": [
     {
       "name": "Explore Courses",
@@ -108,7 +114,8 @@
         {
           "src": "/assets/icons/shortcut-courses.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
@@ -121,7 +128,8 @@
         {
           "src": "/assets/icons/shortcut-colleges.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
@@ -134,7 +142,8 @@
         {
           "src": "/assets/icons/shortcut-guidance.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
@@ -147,29 +156,33 @@
         {
           "src": "/assets/icons/shortcut-contact.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     }
   ],
+
   "screenshots": [
     {
       "src": "/assets/screenshots/home-desktop.png",
       "sizes": "1920x1080",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "MedOrbits home dashboard"
+      "label": "MedOrbits desktop home experience"
     },
     {
       "src": "/assets/screenshots/home-mobile.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "MedOrbits mobile experience"
+      "label": "MedOrbits mobile home experience"
     }
   ],
+
   "launch_handler": {
     "client_mode": "navigate-existing"
   },
+
   "handle_links": "preferred"
 }
