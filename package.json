@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits",
-  "version": "3.0.8",
+  "version": "3.0.9",
   "private": true,
   "type": "module",
   "description": "Medical Education Platform - Connect students with colleges and career guidance",
@@ -17,7 +17,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
 
-    "build": "npm run validate:repository && npm run build:documents",
+    "build": "npm run validate:repository && npm run check:syntax && npm run check:data && npm run build:documents",
     "build:documents": "node scripts/build-document-index.js",
 
     "test": "node scripts/run-ci-tests.js",
@@ -42,6 +42,7 @@
     "check:python:strict": "python3 -m mypy --strict --config-file mypy.ini",
 
     "check:security:repo": "python3 .github/scripts/check-secrets.py",
+    "check:security": "npm run check:security:repo && npm run security:audit:high",
 
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -50,11 +51,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
 
-    "validate": "npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
+    "validate": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
 
     "validate:repository": "node tools/validate-repository.js",
     "validate:strict": "node tools/validate-repository.js --strict",
     "validate:lockfiles": "node tools/validate-lockfiles.js",
+
+    "validate:all": "npm run validate",
 
     "security:audit": "npm audit",
     "security:audit:high": "npm audit --audit-level=high",
@@ -76,7 +79,14 @@
     "admissions",
     "career-guidance",
     "healthcare-education",
-    "student-portal"
+    "student-portal",
+    "mbbs-admissions",
+    "bds-admissions",
+    "medical-counselling",
+    "student-services",
+    "career-support",
+    "recruitment",
+    "education-consultancy"
   ],
 
   "author": "MedOrbits Team",
@@ -97,7 +107,8 @@
   },
 
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.65.2",
+
     "nodemon": "^3.1.11",
     "jest": "^30.5.2",
 
