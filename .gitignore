@@ -1,13 +1,24 @@
 # ============================================================
-# 1. ENVIRONMENT VARIABLES AND SECRETS
-# MEDORBITS -- SECURITY POLICY
+# MEDORBITS -- ENVIRONMENT VARIABLES AND SECRETS
+# Section: 01
+# Version: 4.3.0
 #
-# Protect local environment configuration and credentials.
-# Never commit real secrets or private keys.
+# PURPOSE:
+#   Protect local environment configuration, credentials,
+#   private keys, cloud credentials and deployment secrets.
+#
+# SECURITY POLICY:
+#   Never commit real credentials or private key material.
+#   Never use ignore rules to bypass secret scanning.
+#
+# IMPORTANT:
+#   .gitignore does not remove files already tracked by Git.
+#   Use git rm --cached to untrack previously committed files.
 # ============================================================
 
+
 # ------------------------------------------------------------
-# ENVIRONMENT FILES -- BLOCK ALL REAL ENVIRONMENT FILES
+# 01. ENVIRONMENT FILES
 # ------------------------------------------------------------
 
 .env
@@ -15,10 +26,11 @@
 **/.env
 **/.env.*
 
-# ------------------------------------------------------------
-# EXPLICITLY ALLOWED ENVIRONMENT TEMPLATES
-# ------------------------------------------------------------
+# Local environment loaders
+.envrc
+**/.envrc
 
+# Explicitly approved public environment templates
 !.env.example
 !.env.sample
 !.env.template
@@ -26,7 +38,6 @@
 !.env.development.example
 !.env.production.example
 
-# Nested environment templates
 !**/.env.example
 !**/.env.sample
 !**/.env.template
@@ -34,8 +45,9 @@
 !**/.env.development.example
 !**/.env.production.example
 
+
 # ------------------------------------------------------------
-# SECRET AND CREDENTIAL FILES
+# 02. SECRET AND CREDENTIAL FILES
 # ------------------------------------------------------------
 
 *.secret
@@ -52,8 +64,15 @@ service-account.json
 serviceAccountKey.json
 service-account-key.json
 
+**/credentials.json
+**/credentials.*.json
+**/service-account.json
+**/serviceAccountKey.json
+**/service-account-key.json
+
+
 # ------------------------------------------------------------
-# LOCAL SECRET DIRECTORIES
+# 03. LOCAL SECRET DIRECTORIES
 # ------------------------------------------------------------
 
 secrets/
@@ -74,8 +93,9 @@ private-secrets/
 private-credentials/
 **/private-credentials/
 
+
 # ------------------------------------------------------------
-# PRIVATE KEYS AND KEY STORES
+# 04. PRIVATE KEYS AND KEY STORES
 # ------------------------------------------------------------
 
 *.pem
@@ -89,18 +109,7 @@ private-credentials/
 *.keystore
 *.mobileprovision
 
-# ------------------------------------------------------------
-# CERTIFICATES
-# ------------------------------------------------------------
-
-*.crt
-*.cer
-*.der
-
-# ------------------------------------------------------------
-# SSH PRIVATE KEYS
-# ------------------------------------------------------------
-
+# Common private-key filenames
 id_rsa
 id_dsa
 id_ecdsa
@@ -114,21 +123,47 @@ id_ed25519
 identity
 identity.*
 
+**/identity
+**/identity.*
+
+
 # ------------------------------------------------------------
-# PUBLIC KEY AND CERTIFICATE EXCEPTIONS
+# 05. CERTIFICATES
 # ------------------------------------------------------------
 
+*.crt
+*.cer
+*.der
+
+# Local certificate authorities
+.local-ca/
+.private-ca/
+**/.local-ca/
+**/.private-ca/
+
+
+# ------------------------------------------------------------
+# 06. PUBLIC KEY EXCEPTIONS
+# ------------------------------------------------------------
+
+# Public SSH keys may be committed when appropriate.
 !*.pub
 !**/*.pub
 
+# Explicitly named public certificates.
 !*.public.crt
 !**/*.public.crt
 
 !*.public.pem
 !**/*.public.pem
 
+# IMPORTANT:
+# Never add broad exceptions for *.pem, *.key or *.p12.
+# A filename alone does not prove that key material is public.
+
+
 # ------------------------------------------------------------
-# CLOUD CREDENTIALS
+# 07. CLOUD CREDENTIALS
 # ------------------------------------------------------------
 
 .aws/
@@ -144,12 +179,16 @@ identity.*
 .google/
 **/.google/
 
-# Google Cloud service account credentials
+# Google Cloud service-account credentials
 *-service-account*.json
 *-service-account-key*.json
 
+**/*-service-account*.json
+**/*-service-account-key*.json
+
+
 # ------------------------------------------------------------
-# CLOUD AND DEPLOYMENT SECRET FILES
+# 08. CLOUD AND DEPLOYMENT SECRET FILES
 # ------------------------------------------------------------
 
 .firebase/
@@ -157,21 +196,88 @@ identity.*
 .netlify/
 .wrangler/
 
+**/.firebase/
+**/.vercel/.env*
+**/.netlify/
+**/.wrangler/
+
+
 # ------------------------------------------------------------
-# DATABASE AND CONNECTION SECRET FILES
+# 09. DATABASE AND CONNECTION SECRET FILES
 # ------------------------------------------------------------
 
 *.dump.secret
 *.sql.secret
 *.db.secret
 
+# Local database credential files
+database.credentials
+database.credentials.*
+database.secret
+database.secret.*
+
+**/database.credentials
+**/database.credentials.*
+**/database.secret
+**/database.secret.*
+
+
 # ------------------------------------------------------------
-# LOCAL CERTIFICATE AUTHORITIES
+# 10. CONTAINER AND ORCHESTRATION SECRETS
 # ------------------------------------------------------------
 
-.local-ca/
-.private-ca/
+# Local Docker secrets
+.docker/secrets/
+**/.docker/secrets/
 
+# Kubernetes local secret manifests and credentials
+kubeconfig
+kubeconfig.*
+**/kubeconfig
+**/kubeconfig.*
+
+# Terraform variable files may contain secrets.
+*.tfvars
+*.tfvars.json
+
+
+# ------------------------------------------------------------
+# 11. LOCAL AUTHENTICATION AND SESSION MATERIAL
+# ------------------------------------------------------------
+
+*.token
+*.tokens
+*.session
+*.cookie
+
+auth.json
+token.json
+session.json
+
+**/auth.json
+**/token.json
+**/session.json
+
+
+# ------------------------------------------------------------
+# 12. SECURITY POLICY
+# ------------------------------------------------------------
+
+# - Never commit real secrets.
+# - Keep approved templates placeholder-only.
+# - Do not exclude source directories from secret scanning.
+# - Do not use .gitignore as a substitute for secret scanning.
+# - Rotate credentials exposed in repository history.
+# - Review all new exceptions before merging.
+#
+# Previously tracked files must be explicitly untracked:
+#
+#   git rm --cached -- .env
+#
+# Verify environment-file tracking:
+#
+#   git ls-files | grep -E '(^|/)\.env($|\.)'
+#
 # ============================================================
-# END OF ENVIRONMENT VARIABLES AND SECRETS
+# END OF MEDORBITS ENVIRONMENT AND SECRET PROTECTION
 # ============================================================
