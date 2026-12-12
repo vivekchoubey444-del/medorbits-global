@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/schemas/jobs-catalog.schema.json",
+  "title": "MedOrbits Jobs Catalogue",
+  "description": "Validation schema for the MedOrbits employment and career opportunities catalogue.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metadata",
+    "records"
+  ],
+  "properties": {
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "records": {
+      "type": "array",
+      "description": "Employment and career opportunity catalogue records.",
+      "items": {
+        "$ref": "#/$defs/jobRecord"
+      }
+    }
+  },
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "dataset",
+        "description",
+        "defaultCountryCode",
+        "currency",
+        "dateFormat",
+        "generatedOn",
+        "verificationPolicy",
+        "recordPolicy",
+        "categories"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "dataset": {
+          "type": "string",
+          "const": "jobs"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "defaultCountryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "dateFormat": {
+          "type": "string",
+          "const": "YYYY-MM-DD"
+        },
+        "generatedOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "verificationPolicy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recordPolicy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "categories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "general-employment",
+              "medical-healthcare",
+              "education-research",
+              "technical-engineering",
+              "employment-services"
+            ]
+          }
+        }
+      }
+    },
+    "jobRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "description",
+        "jobType",
+        "employmentSector",
+        "category",
+        "experienceLevel",
+        "employer",
+        "location",
+        "qualificationLevels",
+        "experienceLevels",
+        "salaryINR",
+        "applicationUrl",
+        "vacancyNoticeUrl",
+        "deadline",
+        "status",
+        "verificationStatus",
+        "lastVerified",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^JOB-[A-Z]{2}-[0-9]{3,}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jobType": {
+          "type": "string",
+          "enum": [
+            "full-time",
+            "part-time",
+            "contract",
+            "temporary",
+            "internship",
+            "apprenticeship",
+            "freelance",
+            "remote",
+            "other"
+          ]
+        },
+        "employmentSector": {
+          "type": "string",
+          "enum": [
+            "government",
+            "private",
+            "public-sector",
+            "non-profit",
+            "self-employed",
+            "other"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "general-employment",
+            "medical-healthcare",
+            "education-research",
+            "technical-engineering",
+            "employment-services"
+          ]
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": [
+            "entry-level",
+            "junior",
+            "mid-level",
+            "senior",
+            "executive",
+            "experienced",
+            "any",
+            "other"
+          ]
+        },
+        "employer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "qualificationLevels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "experienceLevels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "salaryINR": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "applicationUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "vacancyNoticeUrl": {
+          "$ref": "#/$defs/nullableUri"
+        },
+        "deadline": {
+          "$ref": "#/$defs/nullableDate"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "check-official-portal",
+            "open",
+            "closed",
+            "expired",
+            "on-hold",
+            "draft",
+            "archived"
+          ]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "unverified",
+            "pending-verification",
+            "verified",
+            "rejected",
+            "expired"
+          ]
+        },
+        "lastVerified": {
+          "$ref": "#/$defs/nullableDate"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "city",
+        "state",
+        "country",
+        "countryCode"
+      ],
+      "properties": {
+        "city": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1
+        },
+        "countryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      }
+    },
+    "nullableUri": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableDate": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

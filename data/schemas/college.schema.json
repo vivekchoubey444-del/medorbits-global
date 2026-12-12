@@ -1,7 +1,6 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://medorbits.in/schemas/college.schema.json",
+  "$id": "https://medorbits.in/data/schemas/college.schema.json",
   "title": "MedOrbits College Record",
   "description": "Reusable validation schema for medical, dental, nursing, engineering and other higher-education institution records.",
   "type": "object",
@@ -65,7 +64,6 @@
         "state",
         "autonomous",
         "trust",
-        "private",
         null
       ]
     },

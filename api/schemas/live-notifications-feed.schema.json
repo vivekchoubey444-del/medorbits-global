@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/schemas/live-notifications-feed.schema.json",
+  "title": "MedOrbits Live Notifications Feed",
+  "description": "Validation schema for the MedOrbits public website notification feed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metadata",
+    "records"
+  ],
+  "properties": {
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "records": {
+      "type": "array",
+      "description": "Public website notification records.",
+      "items": {
+        "$ref": "#/$defs/notification"
+      }
+    }
+  },
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "dataset",
+        "description",
+        "generatedOn",
+        "totalRecords",
+        "defaultLanguage",
+        "timezone"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "dataset": {
+          "type": "string",
+          "const": "live-notifications"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generatedOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "totalRecords": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "defaultLanguage": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10
+        },
+        "timezone": {
+          "type": "string",
+          "const": "Asia/Kolkata"
+        }
+      }
+    },
+    "notification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "message",
+        "type",
+        "category",
+        "priority",
+        "status",
+        "isPinned",
+        "isPublic",
+        "startAt",
+        "endAt",
+        "actionLabel",
+        "actionUrl",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^NOTIFY-[0-9]{3,}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "announcement",
+            "alert",
+            "update",
+            "event",
+            "maintenance",
+            "warning",
+            "success",
+            "information"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "admissions",
+            "careers",
+            "courses",
+            "examinations",
+            "scholarships",
+            "counselling",
+            "website",
+            "general"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent",
+            "critical"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "scheduled",
+            "paused",
+            "expired",
+            "archived"
+          ]
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "startAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endAt": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "actionLabel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "actionUrl": {
+          "$ref": "#/$defs/nullableActionUrl"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "actionLabel": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "actionLabel"
+            ]
+          },
+          "then": {
+            "properties": {
+              "actionUrl": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "actionUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "actionUrl"
+            ]
+          },
+          "then": {
+            "properties": {
+              "actionLabel": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nullableDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableActionUrl": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}
