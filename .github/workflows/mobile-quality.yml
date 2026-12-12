@@ -1,0 +1,86 @@
+# ==============================================================================
+# MedOrbits - Mobile Quality Checks
+# File: .github/workflows/mobile-quality.yml
+# Purpose: Install, validate, lint, and type-check the Expo mobile application.
+# ==============================================================================
+
+name: Mobile Quality
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-quality.yml"
+
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-quality.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-quality:
+    name: Expo / React Native Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Verify mobile package files
+        run: |
+          set -euo pipefail
+          test -f mobile/package.json
+          test -f mobile/package-lock.json
+          test -f mobile/app.json
+          test -f mobile/tsconfig.json
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate Expo dependencies
+        working-directory: mobile
+        run: npx expo install --check
+
+      - name: Validate Expo configuration
+        working-directory: mobile
+        run: npx expo config --type public
+
+      - name: Generate Expo route types
+        working-directory: mobile
+        run: npx expo customize tsconfig.json
+
+      - name: Run mobile lint
+        working-directory: mobile
+        run: npm run lint
+
+      - name: Run mobile TypeScript checks
+        working-directory: mobile
+        run: npm run typecheck

@@ -164,3 +164,5 @@ generated/
 # - Do not ignore source files or configuration required by CI.
 # - If a credential has already been committed, revoke and rotate it.
 # ==============================================================================
+!/expo-env.d.ts
+

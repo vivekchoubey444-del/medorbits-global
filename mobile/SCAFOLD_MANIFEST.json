@@ -1,7 +1,189 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "1.1.0",
   "project": "MedOrbits Mobile",
-  "status": "starter scaffold",
-  "generated_file_count": 85,
+  "project_slug": "medorbits-mobile",
+  "application_version": "0.1.0",
+  "status": "starter_scaffold",
+  "scaffold": {
+    "name": "MedOrbits Mobile Starter Scaffold",
+    "version": "1.1.0",
+    "platform": "cross_platform",
+    "framework": "Expo",
+    "navigation": "Expo Router",
+    "language": "TypeScript",
+    "runtime": "Node.js",
+    "minimum_python_version": null,
+    "description": "Starter architecture for the MedOrbits mobile application.",
+    "production_ready": false,
+    "generated_file_count": 85,
+    "file_count_includes_manifest": false,
+    "supports_android": true,
+    "supports_ios": true,
+    "supports_web": true
+  },
+  "metadata": {
+    "maintainer": "MedOrbits Engineering",
+    "repository_project": "MedOrbits",
+    "application_scheme": "medorbits",
+    "application_slug": "medorbits-mobile",
+    "default_orientation": "portrait",
+    "default_theme": "automatic",
+    "typed_routes": true,
+    "source_language": "typescript",
+    "configuration_format": "json",
+    "manifest_encoding": "UTF-8",
+    "path_separator": "/"
+  },
+  "directories": [
+    "api-contracts",
+    "app",
+    "app/(auth)",
+    "app/(tabs)",
+    "app/applications",
+    "app/settings",
+    "architecture",
+    "assets",
+    "assets/animations",
+    "assets/fonts",
+    "assets/icons",
+    "assets/images",
+    "scripts",
+    "src",
+    "src/api",
+    "src/components",
+    "src/config",
+    "src/features",
+    "src/features/admissions",
+    "src/features/applications",
+    "src/features/authentication",
+    "src/features/careers",
+    "src/features/colleges",
+    "src/features/documents",
+    "src/features/notifications",
+    "src/features/support",
+    "src/hooks",
+    "src/navigation",
+    "src/services",
+    "src/state",
+    "src/storage",
+    "src/theme",
+    "src/types",
+    "src/utils",
+    "tests",
+    "tests/e2e",
+    "tests/integration",
+    "tests/unit"
+  ],
+  "file_categories": {
+    "configuration": [
+      ".env.example",
+      ".gitignore",
+      "app.json",
+      "package.json",
+      "tsconfig.json",
+      "eslint.config.js"
+    ],
+    "documentation": [
+      "README.md",
+      "api-contracts/README.md",
+      "architecture/README.md",
+      "architecture/accessibility.md",
+      "architecture/architecture-overview.md",
+      "architecture/data-storage.md",
+      "architecture/deep-links.md",
+      "architecture/error-handling.md",
+      "architecture/feature-modules.md",
+      "architecture/localization.md",
+      "architecture/navigation.md",
+      "architecture/networking.md",
+      "architecture/notifications.md",
+      "architecture/observability.md",
+      "architecture/offline-support.md",
+      "architecture/release-and-configuration.md",
+      "architecture/security.md",
+      "architecture/state-management.md",
+      "architecture/testing.md"
+    ],
+    "api_contracts": [
+      "api-contracts/admissions.md",
+      "api-contracts/applications.md",
+      "api-contracts/authentication.md",
+      "api-contracts/common.md",
+      "api-contracts/documents.md",
+      "api-contracts/errors.md",
+      "api-contracts/notifications.md",
+      "api-contracts/openapi.yaml",
+      "api-contracts/payments.md",
+      "api-contracts/security.md",
+      "api-contracts/testing.md",
+      "api-contracts/users.md",
+      "api-contracts/webhooks.md"
+    ],
+    "application_screens": [
+      "app/(auth)/forgot-password.tsx",
+      "app/(auth)/login.tsx",
+      "app/(auth)/register.tsx",
+      "app/(tabs)/_layout.tsx",
+      "app/(tabs)/admissions.tsx",
+      "app/(tabs)/careers.tsx",
+      "app/(tabs)/colleges.tsx",
+      "app/(tabs)/index.tsx",
+      "app/(tabs)/profile.tsx",
+      "app/+not-found.tsx",
+      "app/_layout.tsx",
+      "app/applications/[id].tsx",
+      "app/index.tsx",
+      "app/settings/index.tsx"
+    ],
+    "architecture_metadata": [
+      "architecture/manifest.json"
+    ],
+    "asset_documentation": [
+      "assets/animations/README.md",
+      "assets/fonts/README.md",
+      "assets/icons/README.md",
+      "assets/images/README.md"
+    ],
+    "automation_scripts": [
+      "scripts/check-environment.js",
+      "scripts/validate-contracts.js"
+    ],
+    "api_source": [
+      "src/api/client.ts",
+      "src/api/endpoints.ts",
+      "src/api/errors.ts"
+    ],
+    "source_documentation": [
+      "src/components/README.md",
+      "src/features/admissions/README.md",
+      "src/features/applications/README.md",
+      "src/features/authentication/README.md",
+      "src/features/careers/README.md",
+      "src/features/colleges/README.md",
+      "src/features/documents/README.md",
+      "src/features/notifications/README.md",
+      "src/features/support/README.md",
+      "src/hooks/README.md",
+      "src/navigation/README.md",
+      "src/services/README.md",
+      "src/state/README.md",
+      "src/storage/README.md",
+      "src/theme/README.md",
+      "src/types/README.md",
+      "src/utils/README.md"
+    ],
+    "application_configuration": [
+      "src/config/env.ts",
+      "src/theme/tokens.ts",
+      "src/types/api.ts"
+    ],
+    "test_documentation": [
+      "tests/e2e/README.md",
+      "tests/integration/README.md",
+      "tests/unit/README.md"
+    ]
+  },
   "files": [
     ".env.example",
     ".gitignore",
@@ -82,16 +264,104 @@
     "src/theme/README.md",
     "src/theme/tokens.ts",
     "src/types/README.md",
-    "src/types/api.ts",
     "src/utils/README.md",
     "tests/e2e/README.md",
     "tests/integration/README.md",
     "tests/unit/README.md",
     "tsconfig.json"
   ],
+  "features": {
+    "authentication": {
+      "included": true,
+      "screens": [
+        "login",
+        "register",
+        "forgot-password"
+      ],
+      "production_ready": false
+    },
+    "admissions": {
+      "included": true,
+      "production_ready": false
+    },
+    "applications": {
+      "included": true,
+      "dynamic_application_routes": true,
+      "production_ready": false
+    },
+    "colleges": {
+      "included": true,
+      "production_ready": false
+    },
+    "careers": {
+      "included": true,
+      "production_ready": false
+    },
+    "documents": {
+      "architecture_documentation": true,
+      "implementation_complete": false
+    },
+    "notifications": {
+      "architecture_documentation": true,
+      "implementation_complete": false
+    },
+    "payments": {
+      "api_contract_documentation": true,
+      "implementation_complete": false
+    },
+    "support": {
+      "included": true,
+      "production_ready": false
+    }
+  },
+  "quality_gates": {
+    "dependency_installation": "npm ci",
+    "expo_dependency_validation": "npx expo install --check",
+    "expo_configuration_validation": "npx expo config --type public",
+    "lint": "npm run lint",
+    "typescript": "npm run typecheck",
+    "contract_validation": "node scripts/validate-contracts.js",
+    "environment_validation": "node scripts/check-environment.js",
+    "automated_tests": "npm test",
+    "required_before_release": [
+      "dependency_installation",
+      "expo_dependency_validation",
+      "expo_configuration_validation",
+      "lint",
+      "typescript",
+      "contract_validation"
+    ]
+  },
+  "security": {
+    "secrets_included": false,
+    "production_credentials_included": false,
+    "environment_example_included": true,
+    "environment_files_must_be_gitignored": true,
+    "api_tls_required": true,
+    "validate_api_responses": true,
+    "protect_authentication_tokens": true,
+    "never_commit_signing_credentials": true,
+    "review_permissions_before_release": true
+  },
+  "integrity": {
+    "manifest_is_authoritative_for_listed_paths": true,
+    "file_paths_are_relative": true,
+    "duplicate_paths_allowed": false,
+    "require_case_sensitive_path_matching": true,
+    "require_file_existence_validation": true,
+    "require_unexpected_file_detection": false,
+    "require_manifest_update_after_scaffold_changes": true,
+    "require_review_before_manifest_changes": true
+  },
   "notes": [
     "Starter screens are placeholders, not completed production features.",
     "API paths and OpenAPI examples must be reconciled with the actual backend.",
-    "No secrets or production credentials are included."
+    "No secrets or production credentials are included.",
+    "The generated file count describes the original scaffold inventory.",
+    "Additional manifest metadata does not imply that corresponding features are implemented.",
+    "All external API integrations require backend contract verification.",
+    "Expo and React Native dependency versions must remain compatible with the selected Expo SDK.",
+    "The manifest must be updated whenever scaffold files are added, removed, or renamed.",
+    "Quality-gate commands are requirements and must be implemented before being treated as passing checks."
   ]
 }
