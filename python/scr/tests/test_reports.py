@@ -1,4 +1,3 @@
-
 """Tests for MedOrbits repository report generation.
 
 These tests validate report creation, serialization, output safety, and

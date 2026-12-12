@@ -2,31 +2,46 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/chat-request.schema.json",
   "title": "MedOrbits AI Chat Request",
+  "description": "Validates incoming chat requests submitted to the MedOrbits AI assistant API.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["message"],
+  "required": [
+    "message"
+  ],
   "properties": {
     "message": {
       "type": "string",
+      "description": "The user's message submitted to the AI assistant.",
       "minLength": 1,
-      "maxLength": 12000
+      "maxLength": 12000,
+      "pattern": "\\S"
     },
     "context": {
       "type": "array",
+      "description": "Optional conversation history used to provide context for the current request.",
       "maxItems": 12,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["role", "content"],
+        "required": [
+          "role",
+          "content"
+        ],
         "properties": {
           "role": {
             "type": "string",
-            "enum": ["user", "assistant"]
+            "description": "The role associated with the conversation message.",
+            "enum": [
+              "user",
+              "assistant"
+            ]
           },
           "content": {
             "type": "string",
+            "description": "The text content of the conversation message.",
             "minLength": 1,
-            "maxLength": 4000
+            "maxLength": 4000,
+            "pattern": "\\S"
           }
         }
       }

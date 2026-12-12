@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Validate MedOrbits JSON datasets and structured application data.
 

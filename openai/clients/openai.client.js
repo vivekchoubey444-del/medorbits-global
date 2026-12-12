@@ -1,32 +1,84 @@
-"use strict";
-
-const OpenAI = require("openai");
-const { getOpenAIConfig } = require("../config/openai.config");
+import OpenAI from "openai";
+import { getOpenAIConfig } from "../config/openai.config.js";
 
 let singleton;
 
-function createOpenAIClient(options = {}) {
-  const config = options.config || getOpenAIConfig();
-  if (!config.enabled) {
-    throw new Error("OpenAI integration is disabled. Set OPENAI_ENABLED=true to enable it.");
+const DEFAULT_ERROR_MESSAGE =
+  "OpenAI integration is disabled. Set OPENAI_ENABLED=true to enable it.";
+
+/**
+ * Creates an OpenAI SDK client.
+ *
+ * Supports dependency injection for isolated testing.
+ *
+ * @param {object} options
+ * @param {object} [options.config] - Optional OpenAI configuration.
+ * @param {Function} [options.OpenAI] - Optional SDK constructor override.
+ * @returns {InstanceType<typeof OpenAI>}
+ */
+export function createOpenAIClient(options = {}) {
+  const config = options.config ?? getOpenAIConfig();
+
+  if (!config || typeof config !== "object") {
+    throw new TypeError("OpenAI configuration must be an object.");
   }
 
-  const Client = options.OpenAI || OpenAI;
-  return new Client({
+  if (config.enabled !== true) {
+    throw new Error(DEFAULT_ERROR_MESSAGE);
+  }
+
+  if (
+    typeof config.apiKey !== "string" ||
+    config.apiKey.trim().length === 0
+  ) {
+    throw new Error(
+      "OpenAI API key is missing. Set OPENAI_API_KEY to enable the integration."
+    );
+  }
+
+  const Client = options.OpenAI ?? OpenAI;
+
+  if (typeof Client !== "function") {
+    throw new TypeError("OpenAI SDK constructor must be a function.");
+  }
+
+  const clientOptions = {
     apiKey: config.apiKey,
-    baseURL: config.baseURL,
     timeout: config.timeoutMs,
     maxRetries: config.maxRetries
-  });
+  };
+
+  if (config.baseURL) {
+    clientOptions.baseURL = config.baseURL;
+  }
+
+  return new Client(clientOptions);
 }
 
-function getOpenAIClient() {
-  if (!singleton) singleton = createOpenAIClient();
+/**
+ * Returns the shared OpenAI client instance.
+ *
+ * @returns {InstanceType<typeof OpenAI>}
+ */
+export function getOpenAIClient() {
+  if (!singleton) {
+    singleton = createOpenAIClient();
+  }
+
   return singleton;
 }
 
-function resetOpenAIClientForTests() {
+/**
+ * Resets the singleton.
+ *
+ * Intended for tests and controlled application reinitialization.
+ */
+export function resetOpenAIClientForTests() {
   singleton = undefined;
 }
 
-module.exports = { createOpenAIClient, getOpenAIClient, resetOpenAIClientForTests };
+export default {
+  createOpenAIClient,
+  getOpenAIClient,
+  resetOpenAIClientForTests
+};

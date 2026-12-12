@@ -13,10 +13,12 @@
     "description": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 2000
+      "maxLength": 2000,
+      "pattern": ".*\\S.*"
     },
     "applications": {
       "type": "array",
+      "minItems": 1,
       "maxItems": 10000,
       "items": {
         "$ref": "#/$defs/application"
@@ -225,20 +227,21 @@
       "properties": {
         "source": {
           "type": "string",
-          "enum": [
-            "fixture"
-          ]
+          "const": "fixture"
         },
         "testCase": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 150
+          "maxLength": 150,
+          "pattern": ".*\\S.*"
         },
         "synthetic": {
+          "type": "boolean",
           "const": true
         },
         "verified": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         }
       }
     }

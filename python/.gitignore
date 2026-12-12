@@ -1,38 +1,217 @@
-# IDE
+# ============================================================
+# MedOrbits Python
+# File: /python/.gitignore
+#
+# Purpose:
+#   Exclude local development files, generated artifacts,
+#   temporary files, caches and sensitive configuration.
+#
+# Policy:
+#   - Keep source code and required configuration tracked.
+#   - Never commit production credentials or local secrets.
+#   - Preserve dependency lockfiles for reproducible builds.
+#   - Do not ignore tests, documentation or approved fixtures.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# IDE AND EDITOR
+# ------------------------------------------------------------
+
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
+*.orig
+*.rej
+*.bak
+*.tmp~
 
-# OS
+# ------------------------------------------------------------
+# OPERATING SYSTEM
+# ------------------------------------------------------------
+
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+Desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
 
-# Node
-node_modules/
-npm-debug.log
-*.tgz
-package-lock.json
 
-# Python
+# ------------------------------------------------------------
+# PYTHON BYTECODE AND CACHES
+# ------------------------------------------------------------
+
 __pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-.pytest_cache/
+*.py[cod]
+*$py.class
 
-# Environment
+.pytest_cache/
+.mypy_cache/
+.pytype/
+.pyre/
+.ruff_cache/
+.pyright/
+.hypothesis/
+.tox/
+.nox/
+
+# ------------------------------------------------------------
+# PYTHON VIRTUAL ENVIRONMENTS
+# ------------------------------------------------------------
+
+.venv/
+venv/
+env/
+ENV/
+.python-version.local
+
+# ------------------------------------------------------------
+# PYTHON PACKAGING AND BUILD ARTIFACTS
+# ------------------------------------------------------------
+
+build/
+dist/
+out/
+*.egg
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+
+# Editable installation artifacts
+*.egg-link
+develop-eggs/
+
+# ------------------------------------------------------------
+# TEST AND COVERAGE OUTPUT
+# ------------------------------------------------------------
+
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+coverage.xml
+nosetests.xml
+junit.xml
+test-results/
+pytestdebug.log
+
+# ------------------------------------------------------------
+# TYPE CHECKING AND QUALITY REPORTS
+# ------------------------------------------------------------
+
+mypy-report/
+pyright-report/
+ruff-report/
+bandit-report/
+safety-report/
+semgrep-report/
+
+# ------------------------------------------------------------
+# JUPYTER AND INTERACTIVE DEVELOPMENT
+# ------------------------------------------------------------
+
+.ipynb_checkpoints/
+.profile/
+ipython_config.py
+
+# ------------------------------------------------------------
+# ENVIRONMENT VARIABLES AND SECRETS
+# ------------------------------------------------------------
+
 .env
-.env.local
+.env.*
+!.env.example
+!.env.template
+
 *.local
 
-# Build
-dist/
-build/
-out/
+secrets/
+private/
+credentials/
 
-# Temporary
-*.tmp
+# Private certificates and keys
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.key
+*.keystore
+
+# ------------------------------------------------------------
+# LOGS AND TEMPORARY FILES
+# ------------------------------------------------------------
+
 *.log
+logs/
+*.tmp
+*.temp
+.temp/
+tmp/
+temp/
 .cache/
+
+# ------------------------------------------------------------
+# GENERATED DATA AND REPORTS
+# ------------------------------------------------------------
+
+generated/
+artifacts/
+reports/generated/
+data/generated/
+
+# Keep directory placeholders where required
+!reports/.gitkeep
+!artifacts/.gitkeep
+
+# ------------------------------------------------------------
+# DATABASE AND LOCAL STORAGE
+# ------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+
+instance/
+local_storage/
+
+# ------------------------------------------------------------
+# NODE.JS SUPPORT FILES
+# ------------------------------------------------------------
+
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Keep package-lock.json and other dependency lockfiles tracked.
+
+# ------------------------------------------------------------
+# AUTOMATION AND TOOL CACHES
+# ------------------------------------------------------------
+
+.npm/
+.yarn/
+.pnpm-store/
+.pre-commit-cache/
+.mypy_cache/
+.pytest_cache/
+
+# ------------------------------------------------------------
+# LOCAL DEVELOPMENT OVERRIDES
+# ------------------------------------------------------------
+
+config.local.py
+settings.local.py
+local_settings.py
+
+# ------------------------------------------------------------
+# END OF MEDORBITS PYTHON GITIGNORE
+# ============================================================

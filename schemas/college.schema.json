@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://medorbits.in/schemas/college-record.schema.json",
+  "$id": "https://medorbits.in/schemas/college.schema.json",
   "title": "MedOrbits College Record",
   "description": "Validation schema for individual MedOrbits college records, including institutional information, admissions, courses, fees, facilities, accreditation, and official references.",
   "type": "object",

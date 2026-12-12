@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Generate structured reports for the MedOrbits repository.
 

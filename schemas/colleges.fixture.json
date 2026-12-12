@@ -1,4 +1,3 @@
-
 {
   "$schema": "../schemas/college-fixture.schema.json",
   "description": "Synthetic MedOrbits college records for development, search, filtering, listing, and automated testing. These are fictional institutions and do not represent actual recognized colleges.",

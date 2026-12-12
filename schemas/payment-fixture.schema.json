@@ -1,6 +1,6 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/payment-fixture.schema.json",
   "title": "MedOrbits Payment Fixture",
   "description": "Validates synthetic MedOrbits payment fixtures for development and automated testing. Does not verify real payment-provider transactions.",
   "type": "object",
@@ -52,10 +52,16 @@
           "minLength": 1
         },
         "applicationId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "subscriptionId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "purpose": {
           "type": "string",
@@ -70,10 +76,16 @@
           ]
         },
         "orderId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "paymentId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "amount": {
           "type": "integer",
@@ -101,7 +113,10 @@
           "minimum": 0
         },
         "failureCode": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "createdAt": {
           "type": "string",
@@ -112,11 +127,17 @@
           "format": "date-time"
         },
         "paidAt": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "format": "date-time"
         },
         "refundedAt": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "format": "date-time"
         },
         "metadata": {
@@ -131,10 +152,14 @@
                 "const": "refunded"
               }
             },
-            "required": ["status"]
+            "required": [
+              "status"
+            ]
           },
           "then": {
-            "required": ["refundedAmount"],
+            "required": [
+              "refundedAmount"
+            ],
             "properties": {
               "refundedAmount": {
                 "minimum": 1
@@ -149,10 +174,14 @@
                 "const": "partially_refunded"
               }
             },
-            "required": ["status"]
+            "required": [
+              "status"
+            ]
           },
           "then": {
-            "required": ["refundedAmount"],
+            "required": [
+              "refundedAmount"
+            ],
             "properties": {
               "refundedAmount": {
                 "minimum": 1

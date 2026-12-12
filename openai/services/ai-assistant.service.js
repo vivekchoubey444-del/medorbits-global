@@ -1,9 +1,7 @@
-"use strict";
+import { getOpenAIClient } from "../clients/openai.client.js";
+import { getOpenAIConfig } from "../config/openai.config.js";
 
-const { getOpenAIClient } = require("../clients/openai.client");
-const { getOpenAIConfig } = require("../config/openai.config");
-
-const SYSTEM_INSTRUCTIONS = [
+export const SYSTEM_INSTRUCTIONS = [
   "You are the MedOrbits educational information assistant.",
   "Provide clear, factual, appropriately qualified educational guidance.",
   "Do not claim to make official admission decisions or verify institutions, fees, cutoffs, or eligibility.",
@@ -12,36 +10,138 @@ const SYSTEM_INSTRUCTIONS = [
   "Do not request passwords, API keys, or unnecessary sensitive personal information."
 ].join(" ");
 
-function extractOutputText(response) {
-  if (typeof response.output_text === "string") return response.output_text;
+const MAX_MESSAGE_LENGTH = 12000;
+const MAX_CONTEXT_MESSAGES = 12;
+const MAX_CONTEXT_MESSAGE_LENGTH = 4000;
+
+export function extractOutputText(response) {
+  if (!response || typeof response !== "object") {
+    return "";
+  }
+
+  if (typeof response.output_text === "string") {
+    return response.output_text.trim();
+  }
+
+  if (!Array.isArray(response.output)) {
+    return "";
+  }
+
   const chunks = [];
-  for (const item of response.output || []) {
-    for (const part of item.content || []) {
-      if (part.type === "output_text" && typeof part.text === "string") chunks.push(part.text);
+
+  for (const item of response.output) {
+    if (!item || !Array.isArray(item.content)) {
+      continue;
+    }
+
+    for (const part of item.content) {
+      if (
+        part &&
+        part.type === "output_text" &&
+        typeof part.text === "string"
+      ) {
+        chunks.push(part.text);
+      }
     }
   }
+
   return chunks.join("\n").trim();
 }
 
-async function askAssistant({ message, context = [], client, config } = {}) {
+function validateMessage(message) {
   if (typeof message !== "string" || !message.trim()) {
     throw new TypeError("message must be a non-empty string.");
   }
-  if (message.length > 12000) throw new RangeError("message exceeds 12000 characters.");
-  if (!Array.isArray(context) || context.length > 12) {
-    throw new TypeError("context must be an array containing at most 12 messages.");
+
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    throw new RangeError(
+      `message exceeds ${MAX_MESSAGE_LENGTH} characters.`
+    );
   }
 
-  const cfg = config || getOpenAIConfig();
-  const api = client || getOpenAIClient();
+  return message.trim();
+}
+
+function normalizeContext(context) {
+  if (!Array.isArray(context) || context.length > MAX_CONTEXT_MESSAGES) {
+    throw new TypeError(
+      `context must be an array containing at most ${MAX_CONTEXT_MESSAGES} messages.`
+    );
+  }
+
+  return context.map((entry, index) => {
+    if (
+      !entry ||
+      typeof entry !== "object" ||
+      !["user", "assistant"].includes(entry.role) ||
+      typeof entry.content !== "string"
+    ) {
+      throw new TypeError(
+        `Context item ${index + 1} must have role "user" or "assistant" and string content.`
+      );
+    }
+
+    const content = entry.content.trim();
+
+    if (!content) {
+      throw new TypeError(
+        `Context item ${index + 1} must contain non-empty content.`
+      );
+    }
+
+    return {
+      role: entry.role,
+      content: content.slice(0, MAX_CONTEXT_MESSAGE_LENGTH)
+    };
+  });
+}
+
+export async function askAssistant({
+  message,
+  context = [],
+  client,
+  config
+} = {}) {
+  const normalizedMessage = validateMessage(message);
+  const normalizedContext = normalizeContext(context);
+
+  const cfg = config ?? getOpenAIConfig();
+
+  if (!cfg || typeof cfg !== "object") {
+    throw new TypeError("OpenAI configuration is invalid.");
+  }
+
+  if (cfg.enabled !== true) {
+    throw new Error(
+      "OpenAI integration is disabled. Set OPENAI_ENABLED=true to enable it."
+    );
+  }
+
+  if (typeof cfg.model !== "string" || !cfg.model.trim()) {
+    throw new Error("OpenAI model is not configured.");
+  }
+
+  if (
+    !Number.isSafeInteger(cfg.maxOutputTokens) ||
+    cfg.maxOutputTokens <= 0
+  ) {
+    throw new Error("OpenAI maxOutputTokens configuration is invalid.");
+  }
+
+  const api = client ?? getOpenAIClient();
+
+  if (!api?.responses || typeof api.responses.create !== "function") {
+    throw new TypeError(
+      "Invalid OpenAI client: responses.create() is required."
+    );
+  }
+
   const input = [
-    ...context.map((entry) => {
-      if (!entry || !["user", "assistant"].includes(entry.role) || typeof entry.content !== "string") {
-        throw new TypeError("Each context item must have role user/assistant and string content.");
-      }
-      return { role: entry.role, content: entry.content.slice(0, 4000) };
-    }),
-    { role: "user", content: message.trim() }
+    ...normalizedContext,
+    {
+      role: "user",
+      content: normalizedMessage
+    }
   ];
 
   const response = await api.responses.create({
@@ -53,8 +153,22 @@ async function askAssistant({ message, context = [], client, config } = {}) {
   });
 
   const text = extractOutputText(response);
-  if (!text) throw new Error("OpenAI returned no text output.");
-  return { text, responseId: response.id || null };
+
+  if (!text) {
+    throw new Error("OpenAI returned no text output.");
+  }
+
+  return {
+    text,
+    responseId:
+      typeof response.id === "string" && response.id.trim()
+        ? response.id
+        : null
+  };
 }
 
-module.exports = { askAssistant, extractOutputText, SYSTEM_INSTRUCTIONS };
+export default Object.freeze({
+  askAssistant,
+  extractOutputText,
+  SYSTEM_INSTRUCTIONS
+});

@@ -10,10 +10,15 @@
     "users"
   ],
   "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://medorbits.in/schemas/user-fixture.schema.json"
+    },
     "description": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 500
+      "maxLength": 500,
+      "pattern": ".*\\S.*"
     },
     "version": {
       "type": "string",
@@ -42,12 +47,15 @@
       ],
       "properties": {
         "source": {
+          "type": "string",
           "const": "fixture"
         },
         "synthetic": {
+          "type": "boolean",
           "const": true
         },
         "productionEligible": {
+          "type": "boolean",
           "const": false
         },
         "generatedAt": {
@@ -81,6 +89,7 @@
         "id": {
           "type": "string",
           "pattern": "^USR-TEST-[0-9]{4,}$",
+          "minLength": 13,
           "maxLength": 32
         },
         "name": {
@@ -169,6 +178,25 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "phoneVerified": {
+                "const": true
+              }
+            },
+            "required": [
+              "phoneVerified"
+            ]
+          },
+          "then": {
+            "properties": {
+              "phone": {
+                "type": "string"
+              }
+            }
+          }
         }
       ]
     },
@@ -183,6 +211,7 @@
       ],
       "properties": {
         "source": {
+          "type": "string",
           "const": "fixture"
         },
         "testCase": {
@@ -190,9 +219,11 @@
           "pattern": "^[a-z][a-z0-9_]{2,79}$"
         },
         "synthetic": {
+          "type": "boolean",
           "const": true
         },
         "verified": {
+          "type": "boolean",
           "const": false
         },
         "notes": {

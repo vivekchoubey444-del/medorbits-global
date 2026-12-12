@@ -1,16 +1,168 @@
-# IDE
-.idea/
-.vscode/
-*.swp
 
-# OS
+# ============================================================
+# MedOrbits
+# Directory: /schemas
+# File: .gitignore
+# Purpose: Schema directory hygiene and artifact protection
+# ============================================================
+
+# ------------------------------------------------------------
+# Operating system files
+# ------------------------------------------------------------
+
 .DS_Store
+.DS_Store?
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# Node
-node_modules/
-npm-debug.log
+# ------------------------------------------------------------
+# Editor and IDE files
+# ------------------------------------------------------------
 
-# Temporary
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
 *.tmp
 *.bak
+*~
+*.orig
+
+# ------------------------------------------------------------
+# Temporary files
+# ------------------------------------------------------------
+
+*.tmp
+*.temp
+*.log
+*.cache
+*.pid
+*.seed
+*.stackdump
+
+# ------------------------------------------------------------
+# Generated validation reports
+# ------------------------------------------------------------
+
+validation-report.json
+validation-report.jsonl
+validation-report.xml
+validation-report.html
+validation-report.txt
+
+schema-validation-report.*
+fixture-validation-report.*
+validation-summary.*
+ajv-errors.*
+
+# ------------------------------------------------------------
+# Generated schema artifacts
+# ------------------------------------------------------------
+
+*.schema.generated.json
+*.schema.compiled.json
+*.schema.bundle.json
+*.schema.min.json
+
+generated/
+compiled/
+bundles/
+.cache/
+.tmp/
+
+# ------------------------------------------------------------
+# Coverage and test output
+# ------------------------------------------------------------
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+junit.xml
+*.lcov
+
+# ------------------------------------------------------------
+# Local test data
+# ------------------------------------------------------------
+
+*.local.json
+*.private.json
+*.secret.json
+*.personal.json
+
+local/
+private/
+secrets/
+test-output/
+fixtures/local/
+
+# ------------------------------------------------------------
+# Environment and credentials
+# ------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.template
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+credentials.json
+service-account.json
+service-account-key.json
+private-key.json
+
+# ------------------------------------------------------------
+# Backup and recovery files
+# ------------------------------------------------------------
+
+*.backup
+*.backup.json
+*.bak.json
+*.old
+*.orig.json
+*.recovered.json
+*.corrupt
+
+# ------------------------------------------------------------
+# Dependency and runtime artifacts
+# ------------------------------------------------------------
+
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# ------------------------------------------------------------
+# Python artifacts
+# ------------------------------------------------------------
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# ------------------------------------------------------------
+# Explicitly preserve source-controlled schema files
+# ------------------------------------------------------------
+
+!.gitignore
+!*.schema.json
+!*.schema.js
+!*.schema.mjs
+!*.json
+!*.js
+!*.mjs
+!README.md
+!README.*

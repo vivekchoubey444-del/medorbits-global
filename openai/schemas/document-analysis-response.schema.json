@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/document-analysis-response.schema.json",
+  "title": "MedOrbits Document Analysis Response",
+  "description": "Validates structured document-analysis results returned by the MedOrbits AI document analysis service.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "success",
+    "data"
+  ],
+  "properties": {
+    "success": {
+      "type": "boolean",
+      "const": true,
+      "description": "Indicates that document analysis completed successfully."
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "keyPoints",
+        "purpose"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "description": "A concise summary of the analyzed document.",
+          "minLength": 1,
+          "maxLength": 30000,
+          "pattern": "\\S"
+        },
+        "keyPoints": {
+          "type": "array",
+          "description": "Important findings and information extracted from the document.",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          }
+        },
+        "purpose": {
+          "type": "string",
+          "description": "The analysis operation performed on the document.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "documentMetadata": {
+          "type": "object",
+          "description": "Optional metadata about the analyzed document.",
+          "additionalProperties": false,
+          "properties": {
+            "fileName": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 255
+            },
+            "mimeType": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "application/pdf",
+                "text/plain",
+                "text/markdown",
+                null
+              ]
+            },
+            "characterCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30000
+            },
+            "pageCount": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 10000
+            }
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "description": "Warnings about incomplete extraction, unclear content, or analysis limitations.",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "description": "Known limitations affecting the interpretation of the document analysis.",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional service execution metadata.",
+      "additionalProperties": false,
+      "properties": {
+        "responseId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "processingTimeMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

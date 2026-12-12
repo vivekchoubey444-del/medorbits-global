@@ -2,22 +2,174 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/education-query.schema.json",
   "title": "MedOrbits Education Query",
+  "description": "Validates education, academic guidance, course discovery, college admission, and entrance examination queries submitted to the MedOrbits AI service.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["query"],
+  "required": [
+    "query"
+  ],
   "properties": {
     "query": {
       "type": "string",
+      "description": "The user's education-related question or guidance request.",
       "minLength": 1,
-      "maxLength": 12000
+      "maxLength": 12000,
+      "pattern": "\\S"
+    },
+    "educationLevel": {
+      "type": "string",
+      "description": "The academic level relevant to the query.",
+      "enum": [
+        "secondary",
+        "higher_secondary",
+        "diploma",
+        "undergraduate",
+        "postgraduate",
+        "doctoral",
+        "postdoctoral",
+        "professional",
+        "vocational",
+        "other"
+      ]
     },
     "course": {
       "type": "string",
-      "maxLength": 200
+      "description": "The course, degree, specialization, or academic programme of interest.",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
     },
-    "location": {
+    "country": {
       "type": "string",
-      "maxLength": 200
+      "description": "The country where the user is seeking education or admission guidance.",
+      "minLength": 2,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "state": {
+      "type": "string",
+      "description": "The state, province, or regional jurisdiction relevant to the query.",
+      "minLength": 2,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "institutionType": {
+      "type": "string",
+      "description": "The type of educational institution being considered.",
+      "enum": [
+        "government",
+        "private",
+        "deemed",
+        "autonomous",
+        "central_university",
+        "state_university",
+        "open_university",
+        "foreign",
+        "other"
+      ]
+    },
+    "entranceExam": {
+      "type": "string",
+      "description": "The entrance examination relevant to the education query.",
+      "minLength": 1,
+      "maxLength": 150,
+      "pattern": "\\S"
+    },
+    "admissionYear": {
+      "type": "integer",
+      "description": "The intended academic admission year.",
+      "minimum": 2020,
+      "maximum": 2100
+    },
+    "queryType": {
+      "type": "string",
+      "description": "The primary category of education guidance requested.",
+      "enum": [
+        "general_guidance",
+        "course_information",
+        "college_search",
+        "university_search",
+        "admission_process",
+        "eligibility",
+        "entrance_exam",
+        "cutoff_information",
+        "fee_structure",
+        "scholarship",
+        "counselling",
+        "documentation",
+        "career_guidance",
+        "study_abroad",
+        "other"
+      ],
+      "default": "general_guidance"
+    },
+    "responseLanguage": {
+      "type": "string",
+      "description": "Preferred language for the AI-generated response.",
+      "enum": [
+        "en",
+        "hi",
+        "bn",
+        "as",
+        "ne",
+        "mr",
+        "gu",
+        "pa",
+        "ur",
+        "or",
+        "fr",
+        "de",
+        "es",
+        "zh",
+        "ar",
+        "ru"
+      ],
+      "default": "en"
+    },
+    "context": {
+      "type": "object",
+      "description": "Optional additional academic context supplied by the user.",
+      "additionalProperties": false,
+      "properties": {
+        "qualification": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "subjects": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          }
+        },
+        "percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "budget": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "preferredLocations": {
+          "type": "array",
+          "maxItems": 15,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "pattern": "\\S"
+          }
+        }
+      }
     }
   }
 }

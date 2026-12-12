@@ -1,37 +1,209 @@
-# IDE
+# ============================================================
+# MedOrbits OpenAI Integration
+# File: /openai/.gitignore
+#
+# Purpose:
+# Exclude local development files, secrets, dependencies,
+# generated artifacts, temporary files, and test outputs.
+#
+# Security:
+# Never commit environment files, API credentials,
+# private keys, or local secret configurations.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# IDE AND EDITORS
+# ------------------------------------------------------------
+
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
+*.swn
+.project
+.classpath
+.settings/
 
-# OS
+
+# ------------------------------------------------------------
+# OPERATING SYSTEM
+# ------------------------------------------------------------
+
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100/
+.Trashes/
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# Node
+
+# ------------------------------------------------------------
+# NODE.JS AND NPM
+# ------------------------------------------------------------
+
 node_modules/
-npm-debug.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 *.tgz
+*.tsbuildinfo
+.npm/
+.npmrc.local
 
-# Python
+
+# ------------------------------------------------------------
+# PYTHON
+# ------------------------------------------------------------
+
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+*$py.class
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+env/
+.coverage
+coverage.xml
+htmlcov/
 
-# Environment
+
+# ------------------------------------------------------------
+# ENVIRONMENT AND SECRETS
+# ------------------------------------------------------------
+
 .env
-.env.local
-*.local
+.env.*
+!.env.example
+!.env.template
 
-# Build
+*.local
+*.secret
+*.secrets
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+secrets/
+private/
+credentials/
+.local-secrets/
+
+
+# ------------------------------------------------------------
+# BUILD AND DISTRIBUTION
+# ------------------------------------------------------------
+
 dist/
 build/
 out/
+release/
+artifacts/
 
-# Temporary
+
+# ------------------------------------------------------------
+# TEMPORARY FILES
+# ------------------------------------------------------------
+
 *.tmp
-*.log
+*.temp
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*.swp
+*.swo
 .cache/
+.tmp/
+.temp/
+
+
+# ------------------------------------------------------------
+# LOGS AND DIAGNOSTICS
+# ------------------------------------------------------------
+
+*.log
+logs/
+log/
+npm-debug.log*
+debug.log
+error.log
+diagnostics/
+crash-reports/
+
+
+# ------------------------------------------------------------
+# TEST OUTPUTS
+# ------------------------------------------------------------
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+junit.xml
+*.lcov
+
+
+# ------------------------------------------------------------
+# GENERATED DOCUMENTATION AND REPORTS
+# ------------------------------------------------------------
+
+generated/
+reports/
+*.generated.json
+*.generated.yaml
+*.generated.yml
+
+
+# ------------------------------------------------------------
+# LOCAL DATABASES AND STORAGE
+# ------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+data/local/
+storage/local/
+uploads/local/
+
+
+# ------------------------------------------------------------
+# FRAMEWORK AND TOOL CACHES
+# ------------------------------------------------------------
+
+.parcel-cache/
+.turbo/
+.eslintcache
+.stylelintcache/
+.vite/
+.next/
+.nuxt/
+.svelte-kit/
+
+
+# ------------------------------------------------------------
+# LOCAL ENVIRONMENT OVERRIDES
+# ------------------------------------------------------------
+
+.env.development.local
+.env.test.local
+.env.production.local
+.env.staging.local
+
+
+# ============================================================
+# END OF FILE
+# ============================================================

@@ -1,4 +1,3 @@
-
 """Tests for MedOrbits validation utilities.
 
 Coverage:
