@@ -1,42 +1,69 @@
-
 # =============================================================================
-# MedOrbits -- Staging Deployment
+# MEDORBITS -- ENTERPRISE STAGING DEPLOYMENT
 # File: .github/workflows/deploy-staging.yml
-# Version: 3.0.1
+# Version: 4.0.0
+# Policy: MO-STAGING-DEPLOY-001
 #
-# Purpose:
-#   Deploy and verify the MedOrbits application in staging.
+# PROJECT:
+#   MedOrbits
+#   https://medorbits.in
 #
-# Provider:
+# PROVIDER:
 #   Render
 #
-# Trigger:
+# TRIGGERS:
 #   - Push to develop
 #   - Manual workflow dispatch
 #
-# Security:
+# DEPLOYMENT:
+#   - Render staging deploy hook
+#   - Protected staging environment
+#   - Deployment concurrency control
+#   - HTTPS endpoint validation
+#   - Bounded deployment request
+#   - Post-deployment health verification
+#   - Optional deployed commit verification
+#
+# REPORTING:
+#   - Deployment execution report
+#   - Health verification report
+#   - Downloadable workflow artifact
+#   - Failure issue automation
+#   - Final deployment gate
+#
+# SECURITY:
 #   - Least-privilege permissions
 #   - Staging-only deployment credentials
-#   - Protected deployment environment
-#   - Deployment concurrency control
-#   - HTTPS-only deployment endpoints
-#   - No production secrets
+#   - No production credentials
+#   - No production deployment
+#   - No source-code modification
+#   - No checkout credentials
+#   - No deployment secret in logs
 #
-# Required GitHub Environment:
+# REQUIRED GITHUB ENVIRONMENT:
 #   staging
 #
-# Required Environment Secret:
+# REQUIRED ENVIRONMENT SECRET:
 #   MEDORBITS_STAGING_RENDER_DEPLOY_HOOK_URL
 #
-# Required Environment Variable:
+# REQUIRED ENVIRONMENT VARIABLE:
 #   MEDORBITS_STAGING_HEALTH_URL
 #
-# Important:
-#   A successful deployment-hook request does not guarantee that
-#   the Render deployment has completed successfully.
+# OPTIONAL HEALTH RESPONSE FIELD:
+#   commit or sha
+#
+# IMPORTANT:
+#   A successful deploy-hook request confirms that the request was accepted.
+#   Health verification confirms application availability.
+#   Exact deployment identity is verified only when the health response
+#   exposes a commit or SHA matching GITHUB_SHA.
 # =============================================================================
 
-name: MedOrbits Staging Deployment
+name: "MedOrbits -- Staging Deployment"
+
+# =============================================================================
+# 01. WORKFLOW TRIGGERS
+# =============================================================================
 
 on:
   push:
@@ -50,61 +77,164 @@ on:
         required: true
         type: string
 
+# =============================================================================
+# 02. GLOBAL PERMISSIONS
+# =============================================================================
+
 permissions:
   contents: read
+
+# =============================================================================
+# 03. DEPLOYMENT CONCURRENCY
+# =============================================================================
 
 concurrency:
   group: medorbits-staging-deployment
   cancel-in-progress: false
 
+# =============================================================================
+# 04. GLOBAL ENVIRONMENT
+# =============================================================================
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: "true"
+  DEPLOYMENT_ENVIRONMENT: staging
+  DEPLOYMENT_PROVIDER: Render
+
+# =============================================================================
+# 05. JOBS
+# =============================================================================
+
 jobs:
 
-  # ---------------------------------------------------------------------------
-  # 1. Validate staging deployment request
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # JOB 01 -- DEPLOYMENT REQUEST VALIDATION
+  # ===========================================================================
 
   validate:
-    name: Validate Staging Deployment
+    name: "01 - Validate Staging Deployment"
+
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
+    permissions:
+      contents: read
+
+    outputs:
+      deployment_reason: ${{ steps.request.outputs.deployment_reason }}
+
     steps:
-      - name: Verify source branch
+
+      # -----------------------------------------------------------------------
+      # Validate source branch
+      # -----------------------------------------------------------------------
+
+      - name: Verify deployment source branch
         env:
           TARGET_BRANCH: ${{ github.ref }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ "$TARGET_BRANCH" != "refs/heads/develop" ]]; then
             echo "::error::Staging deployment is restricted to develop."
             exit 1
           fi
 
-          echo "Staging branch validation passed."
+          echo "Staging source branch verified."
+
+      # -----------------------------------------------------------------------
+      # Validate deployment request
+      # -----------------------------------------------------------------------
 
       - name: Validate deployment reason
-        if: github.event_name == 'workflow_dispatch'
+        id: request
         env:
-          DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_REASON: ${{ inputs.deployment_reason }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          if [[ -z "${DEPLOYMENT_REASON//[[:space:]]/}" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            REASON="$INPUT_REASON"
+          else
+            REASON="Automatic staging deployment after push to develop."
+          fi
+
+          if [[ -z "${REASON//[[:space:]]/}" ]]; then
             echo "::error::Deployment reason is required."
             exit 1
           fi
 
-          echo "Deployment reason validated."
+          if [[ "${#REASON}" -gt 500 ]]; then
+            echo "::error::Deployment reason exceeds 500 characters."
+            exit 1
+          fi
 
-  # ---------------------------------------------------------------------------
-  # 2. Deploy application to staging
-  # ---------------------------------------------------------------------------
+          {
+            echo "deployment_reason<<MEDORBITS_REASON"
+            printf '%s\n' "$REASON"
+            echo "MEDORBITS_REASON"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Deployment request validated."
+
+      # -----------------------------------------------------------------------
+      # Validate commit metadata
+      # -----------------------------------------------------------------------
+
+      - name: Validate deployment commit
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! "$COMMIT_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "::error::Invalid Git commit SHA."
+            exit 1
+          fi
+
+          echo "Deployment commit metadata validated."
+
+      # -----------------------------------------------------------------------
+      # Validation summary
+      # -----------------------------------------------------------------------
+
+      - name: Write validation summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          {
+            echo "# MedOrbits Staging Deployment Validation"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Validation | $JOB_STATUS |"
+            echo "| Branch | $BRANCH |"
+            echo "| Commit | \`$COMMIT_SHA\` |"
+            echo "| Trigger | $EVENT_NAME |"
+            echo "| Environment | Staging |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 02 -- RENDER STAGING DEPLOYMENT
+  # ===========================================================================
 
   deploy:
-    name: Deploy to Render Staging
+    name: "02 - Deploy to Render Staging"
+
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: validate
+
+    needs:
+      - validate
 
     environment:
       name: staging
@@ -112,64 +242,135 @@ jobs:
     permissions:
       contents: read
 
+    outputs:
+      deploy_http_status: ${{ steps.deploy.outputs.http_status }}
+      deployment_requested: ${{ steps.deploy.outputs.deployment_requested }}
+
     steps:
 
-      - name: Validate staging configuration
+      # -----------------------------------------------------------------------
+      # Validate deployment configuration
+      # -----------------------------------------------------------------------
+
+      - name: Validate Render staging deployment configuration
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_STAGING_RENDER_DEPLOY_HOOK_URL }}
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
             echo "::error::Staging Render deployment hook is missing."
             exit 1
           fi
 
-          case "$RENDER_DEPLOY_HOOK_URL" in
-            https://*)
-              echo "Secure staging deployment endpoint verified."
-              ;;
-            *)
-              echo "::error::Staging endpoint must use HTTPS."
-              exit 1
-              ;;
-          esac
+          python <<'PY'
+          import os
+          import sys
+          from urllib.parse import urlsplit
+
+          value = os.environ["RENDER_DEPLOY_HOOK_URL"]
+
+          try:
+              parsed = urlsplit(value)
+
+              valid = (
+                  parsed.scheme == "https"
+                  and parsed.hostname == "api.render.com"
+                  and parsed.path.startswith("/deploy/")
+                  and parsed.username is None
+                  and parsed.password is None
+                  and parsed.fragment == ""
+                  and parsed.query != ""
+              )
+
+          except ValueError:
+              valid = False
+
+          if not valid:
+              raise SystemExit(
+                  "Invalid Render deploy hook URL. "
+                  "Expected an HTTPS api.render.com deployment hook."
+              )
+
+          print("Render deployment endpoint validated.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # Trigger Render deployment
+      # -----------------------------------------------------------------------
 
       - name: Trigger Render staging deployment
+        id: deploy
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_STAGING_RENDER_DEPLOY_HOOK_URL }}
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          response_file="$RUNNER_TEMP/render-staging-response.txt"
+          RESPONSE_FILE="$RUNNER_TEMP/render-staging-response.txt"
 
-          http_status="$(
+          HTTP_STATUS="$(
             curl \
               --silent \
               --show-error \
-              --fail \
               --request POST \
-              --output "$response_file" \
+              --output "$RESPONSE_FILE" \
               --write-out "%{http_code}" \
               --connect-timeout 15 \
               --max-time 60 \
               "$RENDER_DEPLOY_HOOK_URL"
           )"
 
-          echo "Render staging deployment accepted."
-          echo "HTTP status: $http_status"
+          if [[ ! "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Render deployment hook returned HTTP $HTTP_STATUS."
+            exit 1
+          fi
 
-  # ---------------------------------------------------------------------------
-  # 3. Verify staging deployment
-  # ---------------------------------------------------------------------------
+          echo "http_status=$HTTP_STATUS" >> "$GITHUB_OUTPUT"
+          echo "deployment_requested=true" >> "$GITHUB_OUTPUT"
+
+          echo "Render staging deployment request accepted."
+          echo "HTTP status: $HTTP_STATUS"
+
+          # Do not print the response body; deployment services may return
+          # operational details that should not be exposed in workflow logs.
+
+      # -----------------------------------------------------------------------
+      # Deployment summary
+      # -----------------------------------------------------------------------
+
+      - name: Write deployment summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          HTTP_STATUS: ${{ steps.deploy.outputs.http_status }}
+          REQUESTED: ${{ steps.deploy.outputs.deployment_requested }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          {
+            echo "# Render Staging Deployment"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Deployment request | $JOB_STATUS |"
+            echo "| Provider | Render |"
+            echo "| Environment | Staging |"
+            echo "| HTTP response | ${HTTP_STATUS:-Unavailable} |"
+            echo "| Request accepted | ${REQUESTED:-false} |"
+            echo "| Commit | \`$COMMIT_SHA\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 03 -- STAGING HEALTH AND SMOKE TESTS
+  # ===========================================================================
 
   smoke-test:
-    name: Staging Smoke Tests
+    name: "03 - Staging Health and Smoke Tests"
+
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: deploy
+
+    needs:
+      - deploy
 
     environment:
       name: staging
@@ -177,152 +378,579 @@ jobs:
     permissions:
       contents: read
 
+    outputs:
+      health_status: ${{ steps.health.outputs.health_status }}
+      commit_verified: ${{ steps.health.outputs.commit_verified }}
+
     steps:
+
+      # -----------------------------------------------------------------------
+      # Validate health endpoint configuration
+      # -----------------------------------------------------------------------
 
       - name: Validate staging health URL
         env:
           HEALTH_URL: ${{ vars.MEDORBITS_STAGING_HEALTH_URL }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ -z "$HEALTH_URL" ]]; then
             echo "::error::Staging health URL is not configured."
             exit 1
           fi
 
-          case "$HEALTH_URL" in
-            https://*)
-              ;;
-            *)
-              echo "::error::Health endpoint must use HTTPS."
-              exit 1
-              ;;
-          esac
+          python <<'PY'
+          import os
+          from urllib.parse import urlsplit
 
-      - name: Wait for staging application
+          value = os.environ["HEALTH_URL"]
+
+          try:
+              parsed = urlsplit(value)
+
+              valid = (
+                  parsed.scheme == "https"
+                  and bool(parsed.hostname)
+                  and parsed.username is None
+                  and parsed.password is None
+                  and parsed.fragment == ""
+              )
+
+          except ValueError:
+              valid = False
+
+          if not valid:
+              raise SystemExit(
+                  "Health URL must be a valid HTTPS URL "
+                  "without embedded credentials or fragments."
+              )
+
+          print("Staging health endpoint validated.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # Wait for Render deployment and verify health
+      # -----------------------------------------------------------------------
+
+      - name: Wait for staging application health
+        id: health
         env:
           HEALTH_URL: ${{ vars.MEDORBITS_STAGING_HEALTH_URL }}
-        shell: bash
+          EXPECTED_COMMIT: ${{ github.sha }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          for attempt in $(seq 1 30); do
+          RESPONSE_FILE="$RUNNER_TEMP/staging-health.json"
 
-            if curl \
-              --silent \
-              --show-error \
-              --fail \
-              --output /dev/null \
-              --connect-timeout 10 \
-              --max-time 20 \
-              "$HEALTH_URL"; then
+          MAX_ATTEMPTS=30
+          WAIT_SECONDS=20
 
-              echo "Staging health endpoint is responding."
-              exit 0
-            fi
+          echo "Waiting for staging application readiness."
 
-            echo "Waiting for staging... $attempt/30"
-            sleep 20
-          done
+          HEALTH_STATUS="failed"
+          COMMIT_VERIFIED="false"
 
-          echo "::error::Staging health verification failed."
-          exit 1
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
 
-      - name: Verify staging HTTP response
-        env:
-          HEALTH_URL: ${{ vars.MEDORBITS_STAGING_HEALTH_URL }}
-        run: |
-          set -euo pipefail
+            HTTP_STATUS="$(
+              curl \
+                --silent \
+                --show-error \
+                --output "$RESPONSE_FILE" \
+                --write-out "%{http_code}" \
+                --connect-timeout 10 \
+                --max-time 20 \
+                "$HEALTH_URL" \
+                || true
+            )"
 
-          response="$(
-            curl \
-              --silent \
-              --show-error \
-              --fail \
-              --connect-timeout 10 \
-              --max-time 20 \
-              "$HEALTH_URL"
-          )"
+            if [[ "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
 
-          echo "$response" | python -c '
+              if python - "$RESPONSE_FILE" "$EXPECTED_COMMIT" <<'PY'
           import json
           import sys
 
+          response_file, expected_commit = sys.argv[1:3]
+
           try:
-              data = json.load(sys.stdin)
-          except json.JSONDecodeError:
-              print("Health endpoint did not return valid JSON.")
+              with open(
+                  response_file,
+                  "r",
+                  encoding="utf-8",
+              ) as source:
+                  data = json.load(source)
+
+          except (OSError, json.JSONDecodeError):
               sys.exit(1)
 
           if not isinstance(data, dict):
-              print("Health response must be a JSON object.")
               sys.exit(1)
 
           if data.get("status") != "ok":
-              print("Application health status is not ok.")
               sys.exit(1)
 
-          print("Staging application health verified.")
-          '
+          # When the health endpoint exposes deployment identity,
+          # require it to match the commit being deployed.
+          actual_commit = data.get("commit", data.get("sha"))
 
-  # ---------------------------------------------------------------------------
-  # 4. Final deployment status
-  # ---------------------------------------------------------------------------
+          if actual_commit is not None:
+              if not isinstance(actual_commit, str):
+                  sys.exit(1)
 
-  staging-status:
-    name: Staging Deployment Final Status
+              if not (
+                  actual_commit == expected_commit
+                  or expected_commit.startswith(actual_commit)
+                  or actual_commit.startswith(expected_commit)
+              ):
+                  print(
+                      "Health endpoint reports a different commit.",
+                      file=sys.stderr,
+                  )
+                  sys.exit(2)
+
+          sys.exit(0)
+          PY
+              then
+
+                HEALTH_STATUS="ok"
+
+                if python - "$RESPONSE_FILE" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              data = json.load(source)
+
+          identity = data.get("commit", data.get("sha"))
+
+          if identity is not None:
+              print("verified")
+          else:
+              print("unverified")
+          PY
+                then
+                  IDENTITY="$(
+                    python - "$RESPONSE_FILE" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              data = json.load(source)
+
+          identity = data.get("commit", data.get("sha"))
+
+          print("verified" if identity is not None else "unverified")
+          PY
+                  )"
+
+                  if [[ "$IDENTITY" == "verified" ]]; then
+                    COMMIT_VERIFIED="true"
+                  fi
+                fi
+
+                break
+
+              else
+                VALIDATION_STATUS=$?
+
+                if [[ "$VALIDATION_STATUS" -eq 2 ]]; then
+                  echo "::error::Staging health endpoint reports an unexpected commit."
+                  exit 1
+                fi
+              fi
+            fi
+
+            echo "Staging is not ready: attempt $attempt/$MAX_ATTEMPTS."
+
+            if [[ "$attempt" -lt "$MAX_ATTEMPTS" ]]; then
+              sleep "$WAIT_SECONDS"
+            fi
+
+          done
+
+          if [[ "$HEALTH_STATUS" != "ok" ]]; then
+            echo "::error::Staging health verification failed."
+            exit 1
+          fi
+
+          echo "health_status=ok" >> "$GITHUB_OUTPUT"
+          echo "commit_verified=$COMMIT_VERIFIED" >> "$GITHUB_OUTPUT"
+
+          echo "Staging health endpoint reports status ok."
+
+          if [[ "$COMMIT_VERIFIED" == "true" ]]; then
+            echo "Staging deployment commit verified."
+          else
+            echo "::notice::Health endpoint does not expose a commit or SHA. Exact deployment identity is unverified."
+          fi
+
+      # -----------------------------------------------------------------------
+      # Health verification summary
+      # -----------------------------------------------------------------------
+
+      - name: Write staging smoke test summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          HEALTH_STATUS: ${{ steps.health.outputs.health_status }}
+          COMMIT_VERIFIED: ${{ steps.health.outputs.commit_verified }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          {
+            echo "# MedOrbits Staging Smoke Tests"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Smoke test | $JOB_STATUS |"
+            echo "| Health status | ${HEALTH_STATUS:-Unavailable} |"
+            echo "| Deployment commit verified | ${COMMIT_VERIFIED:-false} |"
+            echo "| Expected commit | \`$COMMIT_SHA\` |"
+            echo "| Environment | Staging |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 04 -- DEPLOYMENT EXECUTION REPORT
+  # ===========================================================================
+
+  deployment-report:
+    name: "04 - Staging Deployment Report"
+
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: always()
 
     needs:
       - validate
       - deploy
       - smoke-test
 
+    if: always()
+
+    permissions: {}
+
     steps:
-      - name: Verify deployment jobs
+
+      - name: Generate staging deployment report
         env:
-          VALIDATE_RESULT: ${{ needs.validate.result }}
+          VALIDATION_RESULT: ${{ needs.validate.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
           SMOKE_RESULT: ${{ needs.smoke-test.result }}
+          DEPLOY_HTTP_STATUS: ${{ needs.deploy.outputs.deploy_http_status }}
+          HEALTH_STATUS: ${{ needs.smoke-test.outputs.health_status }}
+          COMMIT_VERIFIED: ${{ needs.smoke-test.outputs.commit_verified }}
           COMMIT_SHA: ${{ github.sha }}
-        shell: bash
+          BRANCH: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ACTOR: ${{ github.actor }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          echo "Validation: $VALIDATE_RESULT"
-          echo "Deployment: $DEPLOY_RESULT"
-          echo "Smoke tests: $SMOKE_RESULT"
+          mkdir -p staging-reports
+
+          REPORT="staging-reports/staging-deployment-report.md"
+
+          FAILED=0
 
           for result in \
-            "$VALIDATE_RESULT" \
+            "$VALIDATION_RESULT" \
             "$DEPLOY_RESULT" \
             "$SMOKE_RESULT"
           do
             if [[ "$result" != "success" ]]; then
-              echo "::error::Staging deployment did not pass all checks."
-              exit 1
+              FAILED=1
             fi
           done
 
-          echo "All staging deployment checks passed."
+          if [[ "$FAILED" -eq 0 ]]; then
+            OVERALL="PASSED"
+          else
+            OVERALL="FAILED"
+          fi
 
           {
-            echo "## MedOrbits Staging Deployment"
-            echo ""
-            echo "| Property | Result |"
+            echo "# MedOrbits Staging Deployment Report"
+            echo
+            echo "**Workflow version:** 4.0.0"
+            echo
+            echo "## Deployment Details"
+            echo
+            echo "| Property | Value |"
             echo "|---|---|"
-            echo "| Environment | Staging |"
+            echo "| Repository | $REPOSITORY |"
             echo "| Provider | Render |"
-            echo "| Branch | develop |"
+            echo "| Environment | Staging |"
+            echo "| Branch | $BRANCH |"
             echo "| Commit | \`$COMMIT_SHA\` |"
-            echo "| Validation | $VALIDATE_RESULT |"
-            echo "| Deployment | $DEPLOY_RESULT |"
-            echo "| Smoke tests | $SMOKE_RESULT |"
-            echo ""
+            echo "| Trigger | $EVENT_NAME |"
+            echo "| Actor | $ACTOR |"
+            echo "| Run ID | $RUN_ID |"
+            echo
+            echo "## Deployment Results"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Request validation | $VALIDATION_RESULT |"
+            echo "| Render deployment request | $DEPLOY_RESULT |"
+            echo "| Deployment HTTP status | ${DEPLOY_HTTP_STATUS:-Unavailable} |"
+            echo "| Staging smoke tests | $SMOKE_RESULT |"
+            echo "| Application health | ${HEALTH_STATUS:-Unavailable} |"
+            echo "| Commit identity verified | ${COMMIT_VERIFIED:-false} |"
+            echo
+            echo "## Overall Result"
+            echo
+            echo "**$OVERALL**"
+            echo
+            echo "## Security"
+            echo
+            echo "- Staging-only deployment credential."
+            echo "- No production secrets."
+            echo "- HTTPS endpoints required."
+            echo "- No source-code modifications."
+            echo "- No production deployment."
+            echo
+            echo "## Verification Limitations"
+            echo
+            echo "A successful Render deploy-hook request confirms acceptance, not completion."
+            echo "A healthy response confirms application availability."
+            echo "Exact deployment identity is confirmed only when the health endpoint exposes a matching commit or SHA."
+            echo
+            echo "## Workflow"
+            echo
+            echo "[Open workflow run](https://github.com/$REPOSITORY/actions/runs/$RUN_ID)"
+          } > "$REPORT"
+
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload staging deployment report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-staging-deployment-report-${{ github.run_id }}
+          path: staging-reports/staging-deployment-report.md
+          if-no-files-found: error
+          retention-days: 90
+
+  # ===========================================================================
+  # JOB 05 -- STAGING FAILURE ISSUE AUTOMATION
+  # ===========================================================================
+
+  staging-failure-issue:
+    name: "05 - Staging Failure Issue Automation"
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - validate
+      - deploy
+      - smoke-test
+
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/develop' &&
+      (
+        needs.validate.result == 'failure' ||
+        needs.deploy.result == 'failure' ||
+        needs.smoke-test.result == 'failure'
+      )
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+
+      - name: Create or update staging failure issue
+        uses: actions/github-script@v7
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          SMOKE_RESULT: ${{ needs.smoke-test.result }}
+        with:
+          script: |
+            const title = "[STAGING] MedOrbits deployment failed";
+
+            const results = {
+              "Deployment validation": process.env.VALIDATION_RESULT,
+              "Render deployment": process.env.DEPLOY_RESULT,
+              "Staging smoke tests": process.env.SMOKE_RESULT
+            };
+
+            const failed = Object.entries(results)
+              .filter(([, result]) => result !== "success");
+
+            const runUrl =
+              `${context.serverUrl}/${context.repo.owner}/` +
+              `${context.repo.repo}/actions/runs/${context.runId}`;
+
+            const body = [
+              "## MedOrbits Staging Deployment Failure",
+              "",
+              "The staging deployment workflow did not complete successfully.",
+              "",
+              "| Stage | Result |",
+              "|---|---|",
+              ...Object.entries(results).map(
+                ([name, result]) => `| ${name} | ${result} |`
+              ),
+              "",
+              "### Failed stages",
+              "",
+              ...failed.map(([name, result]) => `- ${name}: ${result}`),
+              "",
+              `- Commit: \`${context.sha}\``,
+              `- Branch: \`${context.ref}\``,
+              "",
+              `[Open workflow run](${runUrl})`,
+              "",
+              "### Required action",
+              "",
+              "1. Inspect the failed deployment step.",
+              "2. Verify Render deployment status.",
+              "3. Check staging application logs and health endpoint.",
+              "4. Correct the underlying issue.",
+              "5. Rerun the staging workflow.",
+              "",
+              "_Automatically generated by MedOrbits CI._"
+            ].join("\n");
+
+            const { owner, repo } = context.repo;
+
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              per_page: 100
+            });
+
+            const issue = existing.data.find(item =>
+              item.title === title && !item.pull_request
+            );
+
+            if (issue) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body
+              });
+
+              core.info(`Updated existing issue #${issue.number}.`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body
+              });
+
+              core.info(`Created issue #${created.data.number}.`);
+            }
+
+  # ===========================================================================
+  # JOB 06 -- FINAL STAGING DEPLOYMENT GATE
+  # ===========================================================================
+
+  staging-gate:
+    name: "06 - Staging Deployment Final Gate"
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: always()
+
+    permissions: {}
+
+    needs:
+      - validate
+      - deploy
+      - smoke-test
+      - deployment-report
+      - staging-failure-issue
+
+    steps:
+
+      - name: Evaluate staging deployment results
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          SMOKE_RESULT: ${{ needs.smoke-test.result }}
+          REPORT_RESULT: ${{ needs.deployment-report.result }}
+          ISSUE_RESULT: ${{ needs.staging-failure-issue.result }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "================================================"
+          echo "MEDORBITS STAGING DEPLOYMENT FINAL GATE"
+          echo "================================================"
+
+          echo "Validation: $VALIDATION_RESULT"
+          echo "Deployment: $DEPLOY_RESULT"
+          echo "Smoke tests: $SMOKE_RESULT"
+          echo "Report: $REPORT_RESULT"
+          echo "Failure issue: $ISSUE_RESULT"
+
+          FAILED=0
+
+          {
+            echo "# MedOrbits Staging Deployment Final Gate"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          for name in \
+            VALIDATION_RESULT \
+            DEPLOY_RESULT \
+            SMOKE_RESULT \
+            REPORT_RESULT
+          do
+            result="${!name}"
+
+            echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"
+
+            if [[ "$result" != "success" ]]; then
+              echo "::error title=Staging gate failed::$name returned $result."
+              FAILED=1
+            fi
+          done
+
+          if [[ "$ISSUE_RESULT" == "failure" ]]; then
+            echo "::warning::Staging failure issue automation failed."
+          fi
+
+          echo "| Failure issue automation | $ISSUE_RESULT |" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$FAILED" -ne 0 ]]; then
+            echo "STAGING DEPLOYMENT FAILED."
+
+            {
+              echo
+              echo "## Final Result"
+              echo
+              echo "**FAILED**"
+              echo
+              echo "One or more required deployment stages did not succeed."
+              echo "Inspect the original job logs and Render deployment status."
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            exit 1
+          fi
+
+          echo "STAGING DEPLOYMENT AND HEALTH VERIFICATION PASSED."
+
+          {
+            echo
+            echo "## Final Result"
+            echo
+            echo "**PASSED**"
+            echo
+            echo "Commit: \`$COMMIT_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "================================================"
+
 # =============================================================================
-# End of MedOrbits Staging Deployment
+# END OF MEDORBITS STAGING DEPLOYMENT
 # =============================================================================

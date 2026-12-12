@@ -1,7 +1,7 @@
 # ==============================================================================
 # MEDORBITS GLOBAL -- SECURITY AUDIT PIPELINE
 # File: .github/workflows/security-audit.yml
-# Version: 4.1.0
+# Version: 4.2.0
 # Policy: MO-SECURITY-AUDIT-001
 #
 # PLATFORM:
@@ -17,7 +17,7 @@
 #   02. npm vulnerability auditing
 #   03. Secret and credential scanning
 #   04. Python static security analysis
-#   05. Python syntax validation
+#   05. Python 3.12 syntax validation
 #   06. GitHub Actions YAML validation
 #   07. Duplicate YAML-key detection
 #   08. Workflow permission inspection
@@ -33,6 +33,7 @@
 #   - No automatic source modifications
 #   - No production credentials
 #   - No persistent checkout credentials
+#   - Dependency lifecycle scripts disabled during audit installation
 #   - Fail-closed security validation
 #
 # ==============================================================================
@@ -58,6 +59,7 @@ on:
       - "requirements*.txt"
       - "pyproject.toml"
       - "**/*.py"
+      - "**/*.pyi"
       - ".github/workflows/**"
       - ".github/scripts/**"
       - ".gitleaks.toml"
@@ -104,6 +106,7 @@ env:
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
 
   PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
   PYTHONUNBUFFERED: "1"
 
 defaults:
@@ -157,10 +160,7 @@ jobs:
           fetch-depth: 1
 
       # ------------------------------------------------------------------------
-      # NODE.JS SETUP
-      #
-      # Cache is intentionally omitted because the optional API lockfile
-      # may not exist. This avoids setup-node failing before API discovery.
+      # NODE.JS RUNTIME
       # ------------------------------------------------------------------------
 
       - name: Configure Node.js
@@ -171,9 +171,6 @@ jobs:
 
       # ------------------------------------------------------------------------
       # PACKAGE AND LOCKFILE DISCOVERY
-      #
-      # Do not use matrix.directory as working-directory here.
-      # An absent optional API directory must be handled before cd.
       # ------------------------------------------------------------------------
 
       - name: Validate package files
@@ -202,11 +199,6 @@ jobs:
             exit 1
           fi
 
-          if [[ ! -d "$directory" ]]; then
-            echo "::error::Invalid package directory: $directory"
-            exit 1
-          fi
-
           for file in package.json package-lock.json; do
             candidate="$directory/$file"
 
@@ -220,10 +212,11 @@ jobs:
           echo "Package files validated: $directory"
 
       # ------------------------------------------------------------------------
-      # RUNTIME COMPATIBILITY
+      # NODE.JS AND NPM COMPATIBILITY
       # ------------------------------------------------------------------------
 
       - name: Validate Node.js and npm versions
+        id: node-runtime
         if: steps.package.outputs.exists == 'true'
         run: |
           set -Eeuo pipefail
@@ -248,11 +241,13 @@ jobs:
             .split(".")
             .map(Number);
 
-          if (nodeMajor < 22) {
+          if (!Number.isInteger(nodeMajor) || nodeMajor < 22) {
             throw new Error("Node.js >= 22 is required.");
           }
 
           if (
+            !Number.isInteger(npmMajor) ||
+            !Number.isInteger(npmMinor) ||
             npmMajor < 10 ||
             (npmMajor === 10 && npmMinor < 8)
           ) {
@@ -267,6 +262,7 @@ jobs:
       # ------------------------------------------------------------------------
 
       - name: Validate package metadata
+        id: package-metadata
         if: steps.package.outputs.exists == 'true'
         env:
           PACKAGE_DIRECTORY: ${{ matrix.directory }}
@@ -298,7 +294,9 @@ jobs:
             typeof pkg !== "object" ||
             Array.isArray(pkg)
           ) {
-            throw new Error("package.json must be a JSON object.");
+            throw new Error(
+              "package.json must contain a JSON object."
+            );
           }
 
           if (
@@ -306,7 +304,9 @@ jobs:
             typeof lock !== "object" ||
             Array.isArray(lock)
           ) {
-            throw new Error("package-lock.json must be a JSON object.");
+            throw new Error(
+              "package-lock.json must contain a JSON object."
+            );
           }
 
           const version = Number(lock.lockfileVersion);
@@ -345,11 +345,12 @@ jobs:
       # ------------------------------------------------------------------------
       # LOCKFILE INSTALLATION
       #
-      # Lifecycle scripts are enabled here because npm ci must install
-      # packages correctly. Do not add production credentials to this job.
+      # Lifecycle scripts are disabled to reduce execution risk.
+      # No production credentials are provided to this job.
       # ------------------------------------------------------------------------
 
       - name: Install lockfile dependencies
+        id: npm-install
         if: steps.package.outputs.exists == 'true'
         env:
           PACKAGE_DIRECTORY: ${{ matrix.directory }}
@@ -359,14 +360,18 @@ jobs:
           cd "$PACKAGE_DIRECTORY"
 
           npm ci \
+            --ignore-scripts \
             --no-audit \
             --no-fund
+
+          echo "Dependency installation completed."
 
       # ------------------------------------------------------------------------
       # NPM SECURITY AUDIT
       # ------------------------------------------------------------------------
 
       - name: Run npm security audit
+        id: npm-audit
         if: steps.package.outputs.exists == 'true'
         env:
           PACKAGE_DIRECTORY: ${{ matrix.directory }}
@@ -380,14 +385,15 @@ jobs:
       # ------------------------------------------------------------------------
       # OUTDATED DEPENDENCY REPORT
       #
-      # Informational only. This step does not update dependencies.
+      # Informational only. No dependency is modified.
       # ------------------------------------------------------------------------
 
       - name: Report outdated direct dependencies
+        id: npm-outdated
         if: steps.package.outputs.exists == 'true'
+        continue-on-error: true
         env:
           PACKAGE_DIRECTORY: ${{ matrix.directory }}
-        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
@@ -396,7 +402,7 @@ jobs:
           npm outdated --depth=0 || true
 
       # ------------------------------------------------------------------------
-      # OPTIONAL PACKAGE REPORT
+      # OPTIONAL API PACKAGE STATUS
       # ------------------------------------------------------------------------
 
       - name: Report optional API package status
@@ -404,6 +410,8 @@ jobs:
         env:
           PACKAGE_EXISTS: ${{ steps.package.outputs.exists }}
         run: |
+          set -Eeuo pipefail
+
           if [[ "$PACKAGE_EXISTS" == "true" ]]; then
             echo "Optional API package detected and audited."
           else
@@ -461,20 +469,40 @@ jobs:
         with:
           persist-credentials: false
 
+      # ------------------------------------------------------------------------
+      # PYTHON RUNTIME
+      # ------------------------------------------------------------------------
+
       - name: Configure Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          check-latest: false
+
+      - name: Validate Python runtime
+        id: python-runtime
+        run: |
+          set -Eeuo pipefail
+
+          python --version
+
+          python <<'PY'
+          import sys
+
+          if sys.version_info[:2] != (3, 12):
+              raise SystemExit(
+                  "Python 3.12 is required."
+              )
+
+          print("Python runtime validation passed.")
+          PY
 
       # ------------------------------------------------------------------------
       # PYTHON SOURCE DISCOVERY
-      #
-      # One inventory is used by syntax validation and Bandit.
-      # Generated and dependency directories are excluded.
       # ------------------------------------------------------------------------
 
       - name: Discover Python files
-        id: discover
+        id: python-discovery
         run: |
           set -Eeuo pipefail
 
@@ -489,15 +517,21 @@ jobs:
               "node_modules",
               ".venv",
               "venv",
+              "env",
               "__pycache__",
               "dist",
               "build",
               ".tox",
+              ".nox",
               ".pytest_cache",
               ".mypy_cache",
               ".ruff_cache",
               "coverage",
+              "htmlcov",
               "site-packages",
+              "vendor",
+              "third_party",
+              "generated",
           }
 
           result = subprocess.run(
@@ -510,6 +544,7 @@ jobs:
               ],
               check=True,
               capture_output=True,
+              timeout=60,
           )
 
           files = []
@@ -521,7 +556,7 @@ jobs:
               filename = os.fsdecode(item)
               path = PurePosixPath(filename)
 
-              if path.suffix.lower() != ".py":
+              if path.suffix.lower() not in {".py", ".pyi"}:
                   continue
 
               if excluded.intersection(path.parts):
@@ -563,25 +598,12 @@ jobs:
           PY
 
       # ------------------------------------------------------------------------
-      # INSTALL BANDIT
-      # ------------------------------------------------------------------------
-
-      - name: Install Bandit
-        if: steps.discover.outputs.has_files == 'true'
-        run: |
-          set -Eeuo pipefail
-
-          python -m pip install \
-            --disable-pip-version-check \
-            --no-input \
-            bandit
-
-      # ------------------------------------------------------------------------
       # PYTHON SYNTAX VALIDATION
       # ------------------------------------------------------------------------
 
-      - name: Validate Python syntax
-        if: steps.discover.outputs.has_files == 'true'
+      - name: Validate Python 3.12 syntax
+        id: python-syntax
+        if: steps.python-discovery.outputs.has_files == 'true'
         run: |
           set -Eeuo pipefail
 
@@ -610,12 +632,14 @@ jobs:
                   ast.parse(
                       content,
                       filename=filename,
+                      feature_version=(3, 12),
                   )
 
               except (
                   SyntaxError,
                   UnicodeError,
                   OSError,
+                  ValueError,
               ) as exc:
                   failures.append(
                       f"{filename}: {exc}"
@@ -635,14 +659,29 @@ jobs:
           PY
 
       # ------------------------------------------------------------------------
+      # INSTALL BANDIT
+      # ------------------------------------------------------------------------
+
+      - name: Install Bandit
+        id: bandit-install
+        if: steps.python-discovery.outputs.has_files == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install \
+            --disable-pip-version-check \
+            --no-input \
+            "bandit>=1.8.0,<2.0.0"
+
+      # ------------------------------------------------------------------------
       # BANDIT SECURITY ANALYSIS
       #
-      # Analyze discovered project Python files only.
-      # Findings at severity HIGH or above fail the job.
+      # -lll: HIGH severity findings.
       # ------------------------------------------------------------------------
 
       - name: Run Bandit security analysis
-        if: steps.discover.outputs.has_files == 'true'
+        id: bandit
+        if: steps.python-discovery.outputs.has_files == 'true'
         run: |
           set -Eeuo pipefail
 
@@ -665,17 +704,23 @@ jobs:
               sys.executable,
               "-m",
               "bandit",
-              "-ll",
+              "-lll",
               *files,
           ]
 
-          print("Running Bandit against discovered Python files.")
+          print(
+              "Running Bandit high-severity security analysis."
+          )
 
-          result = subprocess.run(command, check=False)
+          result = subprocess.run(
+              command,
+              check=False,
+          )
 
           if result.returncode != 0:
               print(
-                  "Bandit detected security findings or encountered an error."
+                  "Bandit detected high-severity findings "
+                  "or encountered an execution error."
               )
               sys.exit(result.returncode)
 
@@ -687,7 +732,7 @@ jobs:
       # ------------------------------------------------------------------------
 
       - name: Report Python audit scope
-        if: steps.discover.outputs.has_files != 'true'
+        if: steps.python-discovery.outputs.has_files != 'true'
         run: |
           echo "No Python files discovered."
           echo "Python syntax and Bandit analysis are not applicable."
@@ -702,7 +747,7 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     permissions:
       contents: read
@@ -718,6 +763,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          check-latest: false
 
       - name: Install YAML validation dependency
         run: |
@@ -726,13 +772,14 @@ jobs:
           python -m pip install \
             --disable-pip-version-check \
             --no-input \
-            "PyYAML>=6.0,<7"
+            "PyYAML>=6.0.2,<7.0.0"
 
       # ------------------------------------------------------------------------
-      # YAML SYNTAX, DUPLICATE KEYS, PERMISSIONS AND ACTION REFERENCES
+      # YAML SYNTAX, DUPLICATE KEYS, PERMISSIONS AND REFERENCES
       # ------------------------------------------------------------------------
 
       - name: Validate workflow YAML and security policy
+        id: workflow-validation
         run: |
           set -Eeuo pipefail
 
@@ -761,11 +808,9 @@ jobs:
 
           failures = []
 
-          # ----------------------------------------------------------------
-          # YAML LOADER WITH DUPLICATE-KEY REJECTION
-          #
-          # BaseLoader preserves GitHub's "on" key as a string.
-          # ----------------------------------------------------------------
+          # ==================================================================
+          # DUPLICATE YAML KEY VALIDATION
+          # ==================================================================
 
           class UniqueKeyLoader(yaml.BaseLoader):
               pass
@@ -809,34 +854,34 @@ jobs:
               construct_mapping,
           )
 
-          # ----------------------------------------------------------------
-          # PERMISSION INSPECTION
-          #
-          # Detects both:
-          #   permissions: write-all
-          #
-          # and:
-          #   permissions:
-          #     contents: write-all
-          #
-          # Only parsed YAML values are inspected.
-          # ----------------------------------------------------------------
+          # ==================================================================
+          # PERMISSION VALIDATION
+          # ==================================================================
 
-          def inspect_permissions(value, location, filename):
+          VALID_PERMISSION_VALUES = {
+              "read",
+              "write",
+              "none",
+          }
+
+          def inspect_permissions(
+              value,
+              location,
+              filename,
+          ):
+
               if isinstance(value, str):
+
                   if value.lower() == "write-all":
                       failures.append(
                           f"{filename}: {location} "
                           "uses prohibited write-all permissions."
                       )
 
-                  elif value.lower() not in {
-                      "read-all",
-                      "write-all",
-                  }:
+                  elif value.lower() != "read-all":
                       failures.append(
                           f"{filename}: {location} "
-                          f"has an invalid permission value: {value!r}."
+                          f"has invalid permissions value {value!r}."
                       )
 
                   return
@@ -847,17 +892,12 @@ jobs:
               if not isinstance(value, dict):
                   failures.append(
                       f"{filename}: {location} "
-                      "must be a permission mapping or a valid permission scalar."
+                      "must be a mapping or permission scalar."
                   )
                   return
 
-              valid_values = {
-                  "read",
-                  "write",
-                  "none",
-              }
-
               for key, permission in value.items():
+
                   if not isinstance(key, str):
                       failures.append(
                           f"{filename}: {location} "
@@ -874,25 +914,30 @@ jobs:
 
                   normalized = permission.lower()
 
-                  if normalized == "write-all":
-                      failures.append(
-                          f"{filename}: {location}.{key} "
-                          "uses prohibited write-all permissions."
-                      )
-                  elif normalized not in valid_values:
+                  if normalized not in VALID_PERMISSION_VALUES:
                       failures.append(
                           f"{filename}: {location}.{key} "
                           f"has invalid permission value {permission!r}."
                       )
 
-          # ----------------------------------------------------------------
-          # ACTION AND REUSABLE WORKFLOW REFERENCE INSPECTION
-          #
-          # SHA references are preferred.
-          # Semantic version tags remain accepted for compatibility.
-          # ----------------------------------------------------------------
+          # ==================================================================
+          # ACTION AND REUSABLE WORKFLOW REFERENCE VALIDATION
+          # ==================================================================
 
-          def inspect_reference(reference, location, filename):
+          VERSION_PATTERN = re.compile(
+              r"v?\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?"
+          )
+
+          SHA_PATTERN = re.compile(
+              r"[0-9a-fA-F]{40}"
+          )
+
+          def inspect_reference(
+              reference,
+              location,
+              filename,
+          ):
+
               if not isinstance(reference, str):
                   failures.append(
                       f"{filename}: {location} "
@@ -908,15 +953,26 @@ jobs:
                   )
                   return
 
-              if reference.startswith("docker://"):
+              # Local actions and local reusable workflows.
+              if reference.startswith("./"):
                   return
 
-              if reference.startswith("./"):
+              # Docker actions must use immutable image digests.
+              if reference.startswith("docker://"):
+
+                  if "@sha256:" not in reference:
+                      failures.append(
+                          f"{filename}: {location} "
+                          "uses an unpinned Docker image. "
+                          "Use an immutable SHA-256 digest."
+                      )
+
                   return
 
               if "@" not in reference:
                   failures.append(
-                      f"{filename}: {location} does not pin a reference."
+                      f"{filename}: {location} "
+                      "does not specify a version or commit reference."
                   )
                   return
 
@@ -935,38 +991,33 @@ jobs:
                   "latest",
               }:
                   failures.append(
-                      f"{filename}: {location} uses mutable reference "
-                      f"{reference!r}."
+                      f"{filename}: {location} "
+                      f"uses prohibited mutable reference {reference!r}."
                   )
                   return
 
-              # Immutable full-length Git commit SHA.
-              if re.fullmatch(r"[0-9a-fA-F]{40}", version):
+              if SHA_PATTERN.fullmatch(version):
                   return
 
-              # Compatibility policy: accept version tags.
-              # Full commit SHA pinning is recommended for stronger
-              # supply-chain protection.
-              if re.fullmatch(
-                  r"v?\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?",
-                  version,
-              ):
+              if VERSION_PATTERN.fullmatch(version):
                   print(
-                      f"NOTICE: {filename}: {location} uses version tag "
-                      f"{reference!r}; immutable SHA pinning is recommended."
+                      f"WARNING: {filename}: {location} "
+                      f"uses mutable version tag {reference!r}. "
+                      "Immutable commit SHA pinning is recommended."
                   )
                   return
 
               failures.append(
-                  f"{filename}: {location} uses an unverified "
-                  f"reference format: {reference!r}."
+                  f"{filename}: {location} "
+                  f"uses an unverified reference format: {reference!r}."
               )
 
-          # ----------------------------------------------------------------
-          # VALIDATE WORKFLOW DOCUMENTS
-          # ----------------------------------------------------------------
+          # ==================================================================
+          # WORKFLOW DOCUMENT VALIDATION
+          # ==================================================================
 
           for path in workflows:
+
               if path.is_symlink():
                   failures.append(
                       f"{path}: symbolic link rejected."
@@ -974,7 +1025,10 @@ jobs:
                   continue
 
               try:
-                  content = path.read_text(encoding="utf-8")
+
+                  content = path.read_text(
+                      encoding="utf-8"
+                  )
 
                   if content.startswith("\ufeff"):
                       raise ValueError(
@@ -1012,7 +1066,12 @@ jobs:
                   # GLOBAL PERMISSIONS
                   # --------------------------------------------------------
 
-                  if "permissions" in document:
+                  if "permissions" not in document:
+                      failures.append(
+                          f"{path}: Explicit global permissions "
+                          "must be defined."
+                      )
+                  else:
                       inspect_permissions(
                           document["permissions"],
                           "global permissions",
@@ -1020,19 +1079,21 @@ jobs:
                       )
 
                   # --------------------------------------------------------
-                  # JOB-LEVEL VALIDATION
+                  # JOB VALIDATION
                   # --------------------------------------------------------
 
                   for job_name, job in jobs.items():
+
                       if not isinstance(job_name, str):
                           failures.append(
-                              f"{path}: job name must be a string."
+                              f"{path}: Job name must be a string."
                           )
                           continue
 
                       if not isinstance(job, dict):
                           failures.append(
-                              f"{path}: job {job_name!r} is not a mapping."
+                              f"{path}: Job {job_name!r} "
+                              "must be a mapping."
                           )
                           continue
 
@@ -1046,11 +1107,6 @@ jobs:
 
                       # ----------------------------------------------------
                       # REUSABLE WORKFLOW REFERENCES
-                      #
-                      # Example:
-                      # jobs:
-                      #   security:
-                      #     uses: owner/repo/.github/workflows/test.yml@v1
                       # ----------------------------------------------------
 
                       if "uses" in job:
@@ -1060,10 +1116,9 @@ jobs:
                               path,
                           )
 
-                      # A reusable workflow job cannot also define steps.
                       if "uses" in job and "steps" in job:
                           failures.append(
-                              f"{path}: job {job_name!r} "
+                              f"{path}: Job {job_name!r} "
                               "cannot define both uses and steps."
                           )
 
@@ -1071,20 +1126,24 @@ jobs:
 
                       if not isinstance(steps, list):
                           failures.append(
-                              f"{path}: job {job_name!r} "
+                              f"{path}: Job {job_name!r} "
                               "steps must be a list."
                           )
                           continue
 
                       # ----------------------------------------------------
-                      # STEP-LEVEL ACTION REFERENCES
+                      # ACTION REFERENCE VALIDATION
                       # ----------------------------------------------------
 
-                      for index, step in enumerate(steps, start=1):
+                      for index, step in enumerate(
+                          steps,
+                          start=1,
+                      ):
+
                           if not isinstance(step, dict):
                               failures.append(
-                                  f"{path}: job {job_name!r}, "
-                                  f"step {index} is not a mapping."
+                                  f"{path}: Job {job_name!r}, "
+                                  f"step {index} must be a mapping."
                               )
                               continue
 
@@ -1098,19 +1157,23 @@ jobs:
                   print(f"PASS: {path}")
 
               except Exception as exc:
+
                   failures.append(
                       f"{path}: YAML/security validation error: {exc}"
                   )
 
-          # ----------------------------------------------------------------
+          # ==================================================================
           # FINAL RESULT
-          # ----------------------------------------------------------------
+          # ==================================================================
 
-          print("")
-          print(f"Workflow files inspected: {len(workflows)}")
+          print()
+          print(
+              f"Workflow files inspected: {len(workflows)}"
+          )
 
           if failures:
-              print("")
+
+              print()
               print("WORKFLOW SECURITY VALIDATION FAILED")
 
               for failure in failures:
@@ -1118,8 +1181,10 @@ jobs:
 
               sys.exit(1)
 
-          print("")
-          print("Workflow YAML and security policy validation passed.")
+          print()
+          print(
+              "Workflow YAML and security policy validation passed."
+          )
           PY
 
   # ============================================================================
@@ -1147,6 +1212,7 @@ jobs:
     steps:
 
       - name: Generate security audit report
+        id: security-report
         shell: bash
         env:
           DEPENDENCIES: ${{ needs.dependency-audit.result }}

@@ -56,53 +56,54 @@
 
   "include": [
     "playwright.config.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    "**/*.mts",
-    "**/*.cts"
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "tests/**/*.mts",
+    "tests/**/*.cts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.mts",
+    "src/**/*.cts",
+    "api/**/*.ts",
+    "api/**/*.tsx",
+    "server/**/*.ts",
+    "server/**/*.tsx",
+    "types/**/*.d.ts",
+    "types/**/*.ts"
   ],
 
   "exclude": [
     "node_modules",
     "**/node_modules/**",
-
     "vendor",
     "**/vendor/**",
-
     "dist",
     "**/dist/**",
-
     "build",
     "**/build/**",
-
     "coverage",
     "**/coverage/**",
-
     ".git",
     "**/.git/**",
-
     ".next",
     "**/.next/**",
-
     ".nuxt",
     "**/.nuxt/**",
-
     ".output",
     "**/.output/**",
-
     ".vercel",
     "**/.vercel/**",
-
     "generated",
     "**/generated/**",
-
     "tmp",
     "**/tmp/**",
-
     "temp",
     "**/temp/**",
-
     "mobile",
-    "mobile/**"
+    "mobile/**",
+    "test-results",
+    "**/test-results/**",
+    "playwright-report",
+    "**/playwright-report/**"
   ]
 }

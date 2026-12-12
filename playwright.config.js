@@ -1,154 +1,339 @@
-import { defineConfig, devices } from "@playwright/test";
+# =============================================================================
+# MEDORBITS | ENTERPRISE DEPENDENCY & SUPPLY-CHAIN AUTOMATION POLICY
+# =============================================================================
+#
+# File              : .github/dependabot.yml
+# Project           : MedOrbits
+# Policy ID         : MO-SEC-DEPENDABOT-001
+# Revision          : 5.0.0
+# Schema            : Dependabot v2
+# Runtime           : Node.js >= 22
+# Package Manager   : npm
+# Timezone          : Asia/Kolkata
+# Policy Owner      : @vivekchoubey444-del
+#
+# OBJECTIVES
+#   - Automated dependency discovery and updates.
+#   - Security vulnerability remediation.
+#   - Controlled GitHub Actions updates.
+#   - Docker and Compose dependency maintenance.
+#   - Grouped routine updates.
+#   - Individually reviewable major updates.
+#   - Auditable pull-request automation.
+#
+# SECURITY MODEL
+#   - No automatic merging.
+#   - No unrestricted repository write access.
+#   - No arbitrary file deletion.
+#   - No automatic production publishing.
+#   - Human review remains mandatory.
+#
+# =============================================================================
 
-/**
- * ============================================================
- * MEDORBITS -- PLAYWRIGHT CONFIGURATION
- * File: playwright.config.ts
- * Version: 1.1.0
- *
- * Purpose:
- *   Configure reliable end-to-end browser testing.
- *
- * Coverage:
- *   - Chromium browser testing
- *   - Local development
- *   - GitHub Actions CI
- *   - HTML and JUnit reporting
- *   - Failure screenshots, videos, and traces
- *
- * Security:
- *   - HTTPS certificate validation enabled
- *   - No hardcoded credentials
- *   - Environment-based application URL
- * ============================================================
- */
+version: 2
 
-const isCI = process.env.CI === "true";
+updates:
 
-const baseURL =
-  process.env.PLAYWRIGHT_BASE_URL?.trim() ||
-  "http://127.0.0.1:3000";
+  # ---------------------------------------------------------------------------
+  # 01. ROOT NPM APPLICATION
+  # ---------------------------------------------------------------------------
 
-const testTimeout = 30_000;
-const assertionTimeout = 10_000;
+  - package-ecosystem: "npm"
+    directory: "/"
 
-export default defineConfig({
-  // ----------------------------------------------------------
-  // Test discovery
-  // ----------------------------------------------------------
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
 
-  testDir: "./tests/e2e",
+    open-pull-requests-limit: 10
 
-  testMatch: [
-    "**/*.spec.ts",
-    "**/*.spec.js",
-    "**/*.test.ts",
-    "**/*.test.js"
-  ],
+    versioning-strategy: "increase"
+    rebase-strategy: "auto"
 
-  // ----------------------------------------------------------
-  // Execution
-  // ----------------------------------------------------------
+    labels:
+      - "dependencies"
+      - "npm"
+      - "javascript"
+      - "automated"
+      - "security-review"
+      - "medorbits"
 
-  fullyParallel: true,
+    commit-message:
+      prefix: "deps(root)"
+      include: "scope"
 
-  forbidOnly: isCI,
+    groups:
 
-  retries: isCI ? 2 : 0,
+      root-production:
+        applies-to: "version-updates"
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
 
-  ...(isCI ? { workers: 2 } : {}),
+      root-development:
+        applies-to: "version-updates"
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
 
-  timeout: testTimeout,
+      root-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
 
-  globalTimeout: isCI ? 15 * 60 * 1000 : 0,
+  # ---------------------------------------------------------------------------
+  # 02. API NPM APPLICATION
+  # ---------------------------------------------------------------------------
 
-  ...(isCI ? { maxFailures: 10 } : {}),
+  - package-ecosystem: "npm"
+    directory: "/api"
 
-  // ----------------------------------------------------------
-  // Assertions
-  // ----------------------------------------------------------
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:30"
+      timezone: "Asia/Kolkata"
 
-  expect: {
-    timeout: assertionTimeout
-  },
+    open-pull-requests-limit: 10
 
-  // ----------------------------------------------------------
-  // Reporting
-  // ----------------------------------------------------------
+    versioning-strategy: "increase"
+    rebase-strategy: "auto"
 
-  reporter: [
-    ["list"],
+    labels:
+      - "dependencies"
+      - "npm"
+      - "api"
+      - "backend"
+      - "automated"
+      - "security-review"
+      - "medorbits"
 
-    [
-      "html",
-      {
-        outputFolder: "playwright-report",
-        open: "never"
-      }
-    ],
+    commit-message:
+      prefix: "deps(api)"
+      include: "scope"
 
-    [
-      "junit",
-      {
-        outputFile: "test-results/junit.xml"
-      }
-    ]
-  ],
+    groups:
 
-  // ----------------------------------------------------------
-  // Test artifacts
-  // ----------------------------------------------------------
+      api-production:
+        applies-to: "version-updates"
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
 
-  outputDir: "test-results/artifacts",
+      api-development:
+        applies-to: "version-updates"
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
 
-  // ----------------------------------------------------------
-  // Browser configuration
-  // ----------------------------------------------------------
+      api-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
 
-  use: {
-    baseURL,
+  # ---------------------------------------------------------------------------
+  # 03. GITHUB ACTIONS
+  # ---------------------------------------------------------------------------
 
-    actionTimeout: 15_000,
+  - package-ecosystem: "github-actions"
+    directory: "/"
 
-    navigationTimeout: 30_000,
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Asia/Kolkata"
 
-    trace: "retain-on-failure",
+    open-pull-requests-limit: 8
 
-    screenshot: "only-on-failure",
+    rebase-strategy: "auto"
 
-    video: "retain-on-failure",
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "ci-cd"
+      - "automation"
+      - "supply-chain"
+      - "review-required"
+      - "medorbits"
 
-    ignoreHTTPSErrors: false,
+    commit-message:
+      prefix: "ci"
+      include: "scope"
 
-    acceptDownloads: true,
+    groups:
 
-    headless: true
-  },
+      actions-routine:
+        applies-to: "version-updates"
+        update-types:
+          - "minor"
+          - "patch"
 
-  // ----------------------------------------------------------
-  // Browser projects
-  // ----------------------------------------------------------
+      actions-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
 
-  projects: [
-    {
-      name: "chromium",
+  # ---------------------------------------------------------------------------
+  # 04. DOCKER COMPOSE
+  # ---------------------------------------------------------------------------
 
-      use: {
-        ...devices["Desktop Chrome"],
-        browserName: "chromium"
-      }
-    }
-  ],
+  - package-ecosystem: "docker-compose"
+    directory: "/"
 
-  // ----------------------------------------------------------
-  // Web server
-  // ----------------------------------------------------------
-  //
-  // Intentionally not configured here.
-  //
-  // Enable webServer after confirming that the application
-  // can start in CI with all required database and environment
-  // variables available.
-  //
-  // ----------------------------------------------------------
-});
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:30"
+      timezone: "Asia/Kolkata"
+
+    open-pull-requests-limit: 5
+
+    rebase-strategy: "auto"
+
+    labels:
+      - "dependencies"
+      - "docker"
+      - "docker-compose"
+      - "infrastructure"
+      - "automated"
+      - "review-required"
+      - "medorbits"
+
+    commit-message:
+      prefix: "docker-compose"
+      include: "scope"
+
+    groups:
+
+      compose-routine:
+        applies-to: "version-updates"
+        update-types:
+          - "minor"
+          - "patch"
+
+      compose-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+# =============================================================================
+# 05. OPTIONAL DOCKERFILE MONITORING
+# =============================================================================
+#
+# Enable only after verifying a Dockerfile exists in /deployment.
+#
+# - package-ecosystem: "docker"
+#   directory: "/deployment"
+#
+#   schedule:
+#     interval: "weekly"
+#     day: "monday"
+#     time: "06:00"
+#     timezone: "Asia/Kolkata"
+#
+#   open-pull-requests-limit: 5
+#
+#   labels:
+#     - "dependencies"
+#     - "docker"
+#     - "infrastructure"
+#     - "automated"
+#     - "medorbits"
+#
+#   commit-message:
+#     prefix: "docker"
+#     include: "scope"
+#
+#   groups:
+#     docker-routine:
+#       applies-to: "version-updates"
+#       update-types:
+#         - "minor"
+#         - "patch"
+#
+#     docker-security:
+#       applies-to: "security-updates"
+#       patterns:
+#         - "*"
+
+# =============================================================================
+# 06. AUTOMATION GOVERNANCE
+# =============================================================================
+#
+# DEPENDABOT RESPONSIBILITIES
+#
+#   [x] Dependency discovery
+#   [x] Version update pull requests
+#   [x] Security update pull requests
+#   [x] GitHub Actions dependency updates
+#   [x] Docker Compose dependency updates
+#   [x] Routine dependency grouping
+#   [x] Major update separation
+#
+# SEPARATE GITHUB ACTIONS RESPONSIBILITIES
+#
+#   [ ] Approved file creation
+#   [ ] Approved file modifications
+#   [ ] Approved file removal
+#   [ ] Automated documentation generation
+#   [ ] Configuration synchronization
+#   [ ] Code formatting and linting
+#   [ ] Automated testing
+#   [ ] Pull-request creation
+#   [ ] Release and package publishing
+#
+# SECURITY REQUIREMENTS
+#
+#   - Use least-privilege GITHUB_TOKEN permissions.
+#   - Restrict automated file changes to approved directories.
+#   - Use pull requests for destructive changes.
+#   - Require mandatory CI checks.
+#   - Protect production branches.
+#   - Never expose deployment secrets to untrusted pull requests.
+#   - Keep release publishing in a separate protected workflow.
+#
+# =============================================================================
+# 07. REQUIRED REPOSITORY SETTINGS
+# =============================================================================
+#
+#   [ ] Dependency graph enabled.
+#   [ ] Dependabot alerts enabled.
+#   [ ] Dependabot security updates enabled.
+#   [ ] Grouped security updates configured.
+#   [ ] GitHub Actions PR creation permitted where required.
+#   [ ] Required labels created.
+#   [ ] Branch protection configured.
+#   [ ] CODEOWNERS review enforced.
+#   [ ] Node.js >= 22 enforced in CI.
+#   [ ] Root npm manifest verified.
+#   [ ] API npm manifest verified.
+#   [ ] Root Compose manifest verified.
+#
+# =============================================================================
+# 08. RENOVATE OVERLAP CONTROL
+# =============================================================================
+#
+# Dependabot is the primary dependency update manager.
+#
+# Renovate must not duplicate the same ecosystem and directory updates
+# unless an explicitly documented exception exists.
+#
+# =============================================================================
+# 09. POLICY VERSION
+# =============================================================================
+#
+# Policy ID : MO-SEC-DEPENDABOT-001
+# Revision  : 5.0.0
+# Schema    : 2
+# Status    : ACTIVE AFTER REPOSITORY VALIDATION
+#
+# =============================================================================
+# END OF CONFIGURATION
+# =============================================================================

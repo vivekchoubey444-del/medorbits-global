@@ -1,437 +1,1200 @@
-
 ===============================================================================
 MEDORBITS
-PROJECT VERSION & RELEASE GOVERNANCE MANIFEST
+ENTERPRISE PROJECT VERSION, RELEASE & LIFECYCLE GOVERNANCE MANIFEST
 ===============================================================================
 
 PROJECT IDENTITY
-----------------
-Project Name             : MedOrbits
-Project Identifier      : MEDORBITS
-Project Version         : 3.0.0-dev.1
-Manifest Revision       : 4.0.0
-Manifest Format         : Plain Text
-Manifest Path           : /VERSION
-Versioning Standard     : Semantic Versioning 2.0.0
-Release Channel         : DEVELOPMENT
-Release Classification  : PRE-RELEASE
-Project Lifecycle       : ACTIVE DEVELOPMENT
+-------------------------------------------------------------------------------
 
-CURRENT RELEASE PROFILE
------------------------
-Current Version         : 3.0.0-dev.1
-Current Major           : 3
-Current Minor           : 0
-Current Patch           : 0
-Pre-release Identifier  : dev
-Pre-release Sequence    : 1
-Build Metadata          : Not Assigned
-Release Stability       : Unstable
-Production Approved    : NO
-Release Published       : NO
+Project Name                  : MedOrbits
+Project Identifier            : MEDORBITS
+Project Type                  : Medical Education Platform
+Manifest Path                 : /VERSION
+Manifest Format               : Plain Text
+Manifest Revision             : 5.0.0
+Versioning Standard            : Semantic Versioning 2.0.0
+Governance Classification      : Project-Level Release Policy
+Project Lifecycle              : ACTIVE DEVELOPMENT
+Release Management Model       : Controlled and Auditable
+Release Immutability            : ENFORCED
+Release Authorization           : REQUIRED
 
-Last Updated            : 2026-12-08
-Manifest Owner          : MedOrbits Project
-Version Authority       : Root Project Maintainers
+PROJECT VERSION DECLARATION
+-------------------------------------------------------------------------------
+
+Declared Project Version       : 3.0.0-dev.1
+Major Version                  : 3
+Minor Version                  : 0
+Patch Version                  : 0
+Pre-release Channel            : dev
+Pre-release Sequence           : 1
+Build Metadata                 : Not Assigned
+
+Release Channel                : DEVELOPMENT
+Release Classification         : PRE-RELEASE
+Release Stability              : UNSTABLE
+Production Approval            : NOT APPROVED
+Publication Status              : NOT PUBLISHED
+
+Manifest Owner                 : MedOrbits Project
+Version Authority              : Authorized Root Project Maintainers
+Release Authority              : Designated Release Owner
+
+Last Policy Revision           : 2026-12-12
+Effective Date                 : 2026-12-12
 
 
 ===============================================================================
-1. VERSIONING STANDARD
+00. GOVERNANCE PRINCIPLES
+===============================================================================
+
+The MedOrbits release process MUST follow these principles:
+
+1. VERSION INTEGRITY
+   Every published release must have a valid, unique and immutable version.
+
+2. TRACEABILITY
+   Every release must be traceable to a source-control commit and build.
+
+3. REPRODUCIBILITY
+   Release artifacts must be produced through a controlled build process.
+
+4. AUTHORIZATION
+   Production publication requires explicit approval.
+
+5. SECURITY
+   Security checks cannot be bypassed to force a release.
+
+6. CONSISTENCY
+   Applicable version declarations must agree before publication.
+
+7. RECOVERABILITY
+   Every production release must have a documented rollback strategy.
+
+8. AUDITABILITY
+   Release decisions, approvals and artifacts must be retained.
+
+9. FAIL-SAFE VALIDATION
+   Missing or contradictory release information must block publication.
+
+10. IMMUTABILITY
+    Published release identifiers and artifacts must never be silently
+    replaced or rewritten.
+
+
+===============================================================================
+01. SEMANTIC VERSIONING STANDARD
 ===============================================================================
 
 MedOrbits follows Semantic Versioning 2.0.0.
 
-Version structure:
+Canonical format:
 
     MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]
 
-Definitions:
+Example:
 
-    MAJOR
-        Increment when incompatible public API or architectural changes
-        are introduced.
-
-    MINOR
-        Increment when backward-compatible functionality is added.
-
-    PATCH
-        Increment when backward-compatible bug fixes are introduced.
-
-    PRERELEASE
-        Identifies a version that is not yet a stable release.
-
-    BUILD
-        Optional build metadata. It does not affect version precedence.
-
-Examples:
-
-    3.0.0-dev.1
-    3.0.0-alpha.1
-    3.0.0-beta.1
-    3.0.0-rc.1
     3.0.0
     3.0.1
     3.1.0
     4.0.0
+    3.0.0-dev.1
+    3.0.0-alpha.1
+    3.0.0-beta.1
+    3.0.0-rc.1
+    3.0.0+build.20261212
+
+VERSION COMPONENTS
+-------------------------------------------------------------------------------
+
+MAJOR
+    Increment for incompatible public API, architecture or contract changes.
+
+MINOR
+    Increment for backward-compatible functionality.
+
+PATCH
+    Increment for backward-compatible corrections.
+
+PRERELEASE
+    Identifies a release that is not yet stable.
+
+BUILD METADATA
+    Identifies build information without changing SemVer precedence.
+
+PRECEDENCE
+-------------------------------------------------------------------------------
+
+For identical MAJOR.MINOR.PATCH values:
+
+    3.0.0-dev.1
+        <
+    3.0.0-alpha.1
+        <
+    3.0.0-beta.1
+        <
+    3.0.0-rc.1
+        <
+    3.0.0
+
+Important:
+
+SemVer compares pre-release identifiers lexically and numerically
+according to its specification. The channel progression above is the
+MedOrbits release policy, not a replacement for SemVer precedence.
+
+Build metadata does not affect version precedence.
+
+Examples:
+
+    3.0.0+build.1
+    3.0.0+build.2
+
+These versions have equal SemVer precedence.
 
 
 ===============================================================================
-2. RELEASE CHANNEL POLICY
+02. RELEASE CHANNEL GOVERNANCE
 ===============================================================================
 
-DEVELOPMENT
------------
-Format                  : MAJOR.MINOR.PATCH-dev.N
-Purpose                 : Active development and integration
-Stability               : Unstable
-Production Deployment   : Not permitted by default
+CHANNEL: DEVELOPMENT
+-------------------------------------------------------------------------------
 
-ALPHA
------
-Format                  : MAJOR.MINOR.PATCH-alpha.N
-Purpose                 : Early feature testing
-Stability               : Experimental
-Production Deployment   : Not recommended
+Identifier:
+    dev.N
 
-BETA
-----
-Format                  : MAJOR.MINOR.PATCH-beta.N
-Purpose                 : Feature-complete testing
-Stability               : Pre-release
-Production Deployment   : Requires explicit approval
+Purpose:
+    Active development, integration and internal verification.
 
-RELEASE CANDIDATE
------------------
-Format                  : MAJOR.MINOR.PATCH-rc.N
-Purpose                 : Final release verification
-Stability               : Release candidate
-Production Deployment   : Requires release approval
+Stability:
+    Unstable.
 
-STABLE
-------
-Format                  : MAJOR.MINOR.PATCH
-Purpose                 : Production release
-Stability               : Stable
-Production Deployment   : Permitted after release checks
+Requirements:
+    - Continuous integration.
+    - Basic automated quality checks.
+    - Development changelog updates.
+    - No production approval by default.
+
+Example:
+    3.0.0-dev.1
+
+CHANNEL: ALPHA
+-------------------------------------------------------------------------------
+
+Identifier:
+    alpha.N
+
+Purpose:
+    Early feature testing and architectural validation.
+
+Stability:
+    Experimental.
+
+Requirements:
+    - Maintainer approval.
+    - Basic regression testing.
+    - Known limitations documented.
+    - Test environment deployment where applicable.
+
+Example:
+    3.0.0-alpha.1
+
+CHANNEL: BETA
+-------------------------------------------------------------------------------
+
+Identifier:
+    beta.N
+
+Purpose:
+    Feature-complete testing and broader validation.
+
+Stability:
+    Pre-release.
+
+Requirements:
+    - Release owner approval.
+    - Regression testing.
+    - Security checks.
+    - Database compatibility review.
+    - Deployment validation.
+
+Example:
+    3.0.0-beta.1
+
+CHANNEL: RELEASE CANDIDATE
+-------------------------------------------------------------------------------
+
+Identifier:
+    rc.N
+
+Purpose:
+    Final release verification.
+
+Stability:
+    Release candidate.
+
+Requirements:
+    - Mandatory release checklist.
+    - Approved source commit.
+    - Complete required CI checks.
+    - Deployment readiness verification.
+    - Release owner authorization.
+    - Rollback readiness.
+
+Example:
+    3.0.0-rc.1
+
+CHANNEL: STABLE
+-------------------------------------------------------------------------------
+
+Identifier:
+    No pre-release suffix.
+
+Purpose:
+    Approved production release.
+
+Stability:
+    Stable.
+
+Requirements:
+    - All mandatory release checks pass.
+    - Security review completed.
+    - Database migration compatibility verified.
+    - Release artifacts generated and recorded.
+    - Release notes prepared.
+    - Authorized production approval recorded.
+
+Example:
+    3.0.0
 
 
 ===============================================================================
-3. VERSION INCREMENT RULES
+03. VERSION INCREMENT AND PROMOTION RULES
 ===============================================================================
 
-Development iteration:
+DEVELOPMENT ITERATION
+-------------------------------------------------------------------------------
+
     3.0.0-dev.1
     3.0.0-dev.2
     3.0.0-dev.3
 
-Alpha progression:
+ALPHA ITERATION
+-------------------------------------------------------------------------------
+
     3.0.0-alpha.1
     3.0.0-alpha.2
 
-Beta progression:
+BETA ITERATION
+-------------------------------------------------------------------------------
+
     3.0.0-beta.1
     3.0.0-beta.2
 
-Release candidate progression:
+RELEASE CANDIDATE ITERATION
+-------------------------------------------------------------------------------
+
     3.0.0-rc.1
     3.0.0-rc.2
 
-Stable release:
+STABLE RELEASE
+-------------------------------------------------------------------------------
+
     3.0.0
 
-Patch release:
+PATCH RELEASE
+-------------------------------------------------------------------------------
+
     3.0.1
 
-Feature release:
+FEATURE RELEASE
+-------------------------------------------------------------------------------
+
     3.1.0
 
-Breaking release:
+BREAKING RELEASE
+-------------------------------------------------------------------------------
+
     4.0.0
 
-Rules:
-    1. Increment pre-release sequence numbers monotonically.
-    2. Do not reuse a published version.
-    3. Do not modify an already published release.
-    4. Do not skip release verification for stable versions.
-    5. Do not treat build metadata as a version increment.
-    6. Do not publish a development build as a stable release.
-    7. A pre-release identifier must follow SemVer syntax.
+MANDATORY RULES
+-------------------------------------------------------------------------------
+
+1. Pre-release sequence numbers must increase monotonically within a
+   release line and channel.
+
+2. A published version must never be reused.
+
+3. A published release must never be silently replaced.
+
+4. A stable release must pass all mandatory release checks.
+
+5. Build metadata must not be treated as a version increment.
+
+6. Development releases must not be represented as stable releases.
+
+7. Pre-release identifiers must comply with SemVer syntax.
+
+8. Promotion must be explicitly recorded.
+
+9. A failed release must not be promoted automatically.
+
+10. A version must not be downgraded merely to make validation pass.
+
+11. Version changes must be reviewed and committed.
+
+12. A release candidate that requires a correction must receive a new
+    candidate identifier or an appropriately incremented release version.
 
 
 ===============================================================================
-4. VERSION SOURCE OF TRUTH
+04. VERSION SOURCE OF TRUTH AND SYNCHRONIZATION
 ===============================================================================
 
-The root VERSION file is the human-readable project release manifest.
+VERSION AUTHORITY
+-------------------------------------------------------------------------------
 
-The package.json version field is the authoritative Node.js package version.
+The root VERSION file is the human-readable release governance declaration.
 
-These values MUST remain synchronized:
+The root package.json version is the authoritative Node.js package version.
+
+The package-lock.json root package version must match package.json.
+
+These files have different responsibilities and must not be treated as
+interchangeable.
+
+REQUIRED VERSION DECLARATIONS
+-------------------------------------------------------------------------------
 
     /VERSION
     /package.json
     /package-lock.json
     /CHANGELOG.md
-    /release configuration
-    /deployment metadata
 
-Additional manifests may contain versions where applicable:
+CONDITIONAL VERSION DECLARATIONS
+-------------------------------------------------------------------------------
+
+Update only when present and applicable:
 
     /api/package.json
     /web/package.json
     /frontend/package.json
+    /mobile/package.json
     /deployment/status/release-history.json
+    /release configuration
+    /deployment metadata
 
-Synchronization requirements:
+SYNCHRONIZATION RULES
+-------------------------------------------------------------------------------
 
-    - Update only manifests that actually exist.
-    - Preserve valid JSON formatting.
-    - Update package-lock.json through npm version or an equivalent
-      controlled release process.
-    - Do not blindly replace version strings across source files.
-    - Validate all version declarations before publishing.
+1. Read actual manifests before changing any version.
 
-The VERSION file does not replace package.json or package-lock.json.
+2. Do not assume every optional manifest exists.
 
+3. Do not blindly replace version strings throughout the repository.
 
-===============================================================================
-5. RELEASE READINESS REQUIREMENTS
-===============================================================================
+4. Preserve JSON structure and formatting.
 
-A release must satisfy the applicable checks before publication.
+5. Update package-lock.json using a controlled npm operation.
 
-SOURCE CONTROL
---------------
-[ ] Release branch or approved commit selected.
-[ ] Working tree reviewed.
-[ ] Release commit recorded.
-[ ] No unintended generated files included.
-[ ] Release tag does not already exist.
+6. Validate package.json and package-lock.json together.
 
-CODE QUALITY
-------------
-[ ] ESLint passes.
-[ ] Prettier validation passes.
-[ ] Unit tests pass.
-[ ] Integration tests pass where configured.
-[ ] Build completes successfully.
-[ ] No unresolved critical application errors.
+7. Check independent application package versions separately.
 
-SECURITY
---------
-[ ] Dependency audit reviewed.
-[ ] Secret scanning passes.
-[ ] No credentials committed.
-[ ] Authentication and authorization reviewed.
-[ ] Production environment variables verified.
-[ ] Sensitive logging reviewed.
+8. Do not overwrite component versions unless the release policy requires
+   coordinated versioning.
 
-DATABASE
---------
-[ ] Database migrations reviewed.
-[ ] Migration compatibility verified.
-[ ] Backup and recovery procedure tested.
-[ ] No destructive migration without an approved recovery plan.
+9. Validate the release tag against the selected project version.
 
-DEPLOYMENT
-----------
-[ ] Deployment configuration validated.
-[ ] Health checks pass.
-[ ] Database connectivity verified.
-[ ] HTTPS configuration verified.
-[ ] Rollback procedure available.
-[ ] Release notes prepared.
+10. Record the final source commit.
 
-A failed mandatory release check blocks stable publication.
+VERSION MISMATCH POLICY
+-------------------------------------------------------------------------------
+
+A mismatch between required authoritative declarations is a release blocker.
+
+A validator must report:
+
+    - Expected version.
+    - Actual version.
+    - File path.
+    - Mismatch category.
+    - Required corrective action.
+
+A validator must not silently select the highest version or rewrite all
+files to whichever value happens to be encountered first.
 
 
 ===============================================================================
-6. RELEASE IMMUTABILITY POLICY
+05. RELEASE BRANCH AND SOURCE CONTROL POLICY
 ===============================================================================
 
-Published release versions are immutable.
+RELEASE BRANCHES
+-------------------------------------------------------------------------------
 
-Once a version is published:
+Recommended naming:
 
-    - Its source tag must not be moved.
-    - Its release artifact must not be silently replaced.
-    - Its release notes must not be rewritten to conceal changes.
-    - Corrections require a new version.
-    - Security fixes require a new release.
-    - Release artifacts should have recorded checksums.
-    - Release provenance should be retained.
+    develop
+    release/3.0.0
+    hotfix/3.0.1
+    feature/<description>
+    fix/<description>
 
-Recommended release identifiers:
+SOURCE CONTROL REQUIREMENTS
+-------------------------------------------------------------------------------
+
+- Release source must be associated with an identifiable Git commit.
+- Release branches must be reviewed before publication.
+- Protected branches must enforce required status checks.
+- Direct production release commits should be restricted.
+- Release tags must identify the approved commit.
+- Existing published tags must not be moved.
+- Release history must remain auditable.
+
+RELEASE TAG FORMAT
+-------------------------------------------------------------------------------
+
+Stable:
 
     v3.0.0
     v3.0.1
     v3.1.0
-    v4.0.0
 
-Pre-release tags:
+Pre-release:
 
     v3.0.0-dev.1
     v3.0.0-alpha.1
     v3.0.0-beta.1
     v3.0.0-rc.1
 
+TAG VALIDATION
+-------------------------------------------------------------------------------
+
+Before creating a release tag:
+
+    [ ] Version is valid SemVer.
+    [ ] Tag does not already exist.
+    [ ] Source commit is approved.
+    [ ] Required checks have passed.
+    [ ] Release notes are prepared.
+    [ ] Release owner approval is recorded.
+
+A tag collision must stop the release process.
+
 
 ===============================================================================
-7. BUILD AND ENVIRONMENT COMPATIBILITY
+06. RELEASE READINESS AND QUALITY GATES
 ===============================================================================
 
-Project Runtime           : Node.js
-Minimum Node.js Version   : 22.0.0
-Minimum npm Version       : 10.8.0
-Module System             : ECMAScript Modules (ESM)
+All checks must be evaluated against the actual repository configuration.
 
-Runtime requirements must remain synchronized with:
+A missing optional component must not be reported as successfully tested.
+
+SOURCE CONTROL
+-------------------------------------------------------------------------------
+
+[ ] Approved release commit selected.
+[ ] Working tree reviewed.
+[ ] Release branch reviewed.
+[ ] No unintended generated files included.
+[ ] Required Git checks pass.
+[ ] Release tag uniqueness verified.
+
+BUILD AND CODE QUALITY
+-------------------------------------------------------------------------------
+
+[ ] Repository validation passes.
+[ ] JavaScript syntax validation passes.
+[ ] TypeScript validation passes where applicable.
+[ ] JSON validation passes.
+[ ] YAML validation passes.
+[ ] HTML validation passes where applicable.
+[ ] ESLint passes.
+[ ] Prettier check passes.
+[ ] Production build completes.
+[ ] Build output is reviewed.
+
+TESTING
+-------------------------------------------------------------------------------
+
+[ ] Unit tests pass.
+[ ] Integration tests pass where configured.
+[ ] Database tests pass where configured.
+[ ] Vitest tests pass where configured.
+[ ] Playwright E2E tests pass where configured.
+[ ] Regression tests pass.
+[ ] No required test suite was silently skipped.
+
+SECURITY
+-------------------------------------------------------------------------------
+
+[ ] Repository secret scan passes.
+[ ] Dependency audit reviewed.
+[ ] Critical vulnerabilities addressed or formally dispositioned.
+[ ] Authentication reviewed.
+[ ] Authorization reviewed.
+[ ] Session and token handling reviewed.
+[ ] Production secrets verified.
+[ ] Sensitive logging reviewed.
+[ ] Security configuration reviewed.
+
+DATABASE
+-------------------------------------------------------------------------------
+
+[ ] Database engine and adapter identified.
+[ ] Migration scripts reviewed.
+[ ] Schema compatibility verified.
+[ ] Backup procedure verified.
+[ ] Recovery procedure reviewed.
+[ ] Destructive migrations approved.
+[ ] Rollback limitations documented.
+[ ] Data integrity checks completed.
+
+DEPLOYMENT
+-------------------------------------------------------------------------------
+
+[ ] Deployment configuration validated.
+[ ] Runtime version verified.
+[ ] Environment variables verified.
+[ ] HTTPS configuration verified.
+[ ] Health checks pass.
+[ ] Database connectivity verified.
+[ ] Deployment identity verified.
+[ ] Rollback procedure available.
+
+DOCUMENTATION
+-------------------------------------------------------------------------------
+
+[ ] Changelog updated.
+[ ] Release notes prepared.
+[ ] Known limitations documented.
+[ ] Migration instructions prepared.
+[ ] Operational notes updated.
+
+A mandatory failed check blocks stable publication.
+
+A skipped check must be explicitly classified and approved where policy
+permits skipping. It must never be silently treated as passed.
+
+
+===============================================================================
+07. RELEASE SECURITY AND SUPPLY CHAIN INTEGRITY
+===============================================================================
+
+RELEASE ARTIFACTS
+-------------------------------------------------------------------------------
+
+Every stable release should record:
+
+    Project version
+    Git commit SHA
+    Build timestamp
+    Node.js version
+    npm version
+    Dependency lockfile identity
+    Build workflow identity
+    Artifact filename
+    Artifact SHA-256 checksum
+
+DEPENDENCY INTEGRITY
+-------------------------------------------------------------------------------
+
+- package-lock.json must be committed.
+- CI should use npm ci.
+- Dependency changes must be reviewed.
+- Production dependencies must be distinguishable from development tools.
+- Dependency audit results must be retained.
+- Unapproved dependency overrides must not be introduced.
+
+ARTIFACT INTEGRITY
+-------------------------------------------------------------------------------
+
+- Calculate SHA-256 checksums for release artifacts.
+- Retain checksum records with release metadata.
+- Verify checksums before distribution.
+- Never silently replace published artifacts.
+- Record artifact storage location.
+
+PROVENANCE
+-------------------------------------------------------------------------------
+
+Where supported, retain:
+
+    - Source repository identity.
+    - Source commit.
+    - Workflow run identity.
+    - Build environment.
+    - Dependency lockfile digest.
+    - Artifact digest.
+    - Release authorization record.
+
+Signed tags and artifact attestations are recommended for stable releases.
+
+SECURITY EXCEPTIONS
+-------------------------------------------------------------------------------
+
+Security exceptions must include:
+
+    - Finding identifier.
+    - Affected component.
+    - Risk assessment.
+    - Mitigation.
+    - Responsible approver.
+    - Expiration or review date.
+
+An exception must never silently suppress a security finding.
+
+
+===============================================================================
+08. BUILD AND RUNTIME COMPATIBILITY
+===============================================================================
+
+PROJECT RUNTIME
+-------------------------------------------------------------------------------
+
+Runtime                     : Node.js
+Minimum Node.js             : 22.13.0
+Minimum npm                 : 10.8.0
+Package Manager             : npm
+Package Manager Version     : 10.9.0
+Module System               : ECMAScript Modules (ESM)
+Package Declaration         : type = module
+
+AUTHORITATIVE RUNTIME CONFIGURATION
+-------------------------------------------------------------------------------
 
     /package.json
     /package-lock.json
+
+CONDITIONAL DEPLOYMENT CONFIGURATION
+-------------------------------------------------------------------------------
+
     /deployment/Dockerfile
     /deployment/render.yaml
     /.github/workflows/
 
-Compatibility rules:
+COMPATIBILITY REQUIREMENTS
+-------------------------------------------------------------------------------
 
-    - Production runtime must satisfy package.json engines.
-    - CI must test the supported Node.js version.
-    - Docker runtime must satisfy application requirements.
-    - Dependency lockfiles must be committed.
-    - Runtime upgrades require compatibility testing.
+- Production runtime must satisfy package.json engines.
+- CI runtime must satisfy the supported runtime baseline.
+- Docker runtime must satisfy the application requirements.
+- npm version must meet the declared minimum.
+- Lockfiles must remain synchronized.
+- Runtime upgrades require compatibility testing.
+- Native dependencies must be validated against the target runtime.
+- CI must not use an older runtime than production requires.
 
-These requirements describe the intended project baseline and must be
-verified against the actual manifests before release.
+Any change to the minimum supported runtime must be reflected in the
+applicable package and deployment configurations.
 
 
 ===============================================================================
-8. CHANGE MANAGEMENT
+09. CHANGELOG AND CHANGE MANAGEMENT
 ===============================================================================
 
-Every release should document:
+Every release must document:
 
+    PROJECT
     VERSION
     RELEASE DATE
     RELEASE CHANNEL
-    GIT COMMIT
+    SOURCE COMMIT
     RELEASE SUMMARY
     NEW FEATURES
+    CHANGED FEATURES
     BUG FIXES
-    BREAKING CHANGES
     SECURITY FIXES
+    BREAKING CHANGES
+    DEPRECATED FEATURES
+    REMOVED FEATURES
     DATABASE MIGRATIONS
     DEPLOYMENT NOTES
     KNOWN LIMITATIONS
 
-Recommended change categories:
+CHANGE CATEGORIES
+-------------------------------------------------------------------------------
 
-    Added       : New functionality
-    Changed     : Existing functionality modified
-    Fixed       : Defects corrected
-    Security    : Security-related changes
-    Deprecated  : Features scheduled for removal
-    Removed     : Removed functionality
-    Migration   : Database or configuration changes
+Added
+    New functionality.
+
+Changed
+    Existing functionality modified.
+
+Fixed
+    Defects corrected.
+
+Security
+    Security-related improvements and corrections.
+
+Deprecated
+    Features scheduled for removal.
+
+Removed
+    Removed functionality.
+
+Migration
+    Database or configuration changes.
+
+Infrastructure
+    Deployment, CI/CD or operational changes.
+
+Documentation
+    Documentation and policy changes.
+
+CHANGELOG RULES
+-------------------------------------------------------------------------------
+
+- Every stable release must have a corresponding changelog entry.
+- Breaking changes must be clearly identified.
+- Security fixes must be described without exposing exploitable secrets.
+- Database migration requirements must be documented.
+- Unreleased changes must not be represented as published releases.
 
 
 ===============================================================================
-9. AUTOMATED VALIDATION POLICY
+10. RELEASE IMMUTABILITY AND RETENTION
 ===============================================================================
 
-Automated validation should verify:
+Published releases are immutable.
 
-    [ ] VERSION file exists.
-    [ ] Version string is valid SemVer.
-    [ ] Current release channel matches the version suffix.
-    [ ] Release status is consistent with the channel.
-    [ ] package.json version matches VERSION.
-    [ ] package-lock.json version matches package.json.
-    [ ] Release tag is unique.
-    [ ] Required release metadata is present.
-    [ ] No published version is being overwritten.
-    [ ] Release workflow checks pass.
+After publication:
 
-Validation must fail safely.
+- Never move an existing release tag.
+- Never silently replace a release artifact.
+- Never rewrite published release history to conceal changes.
+- Never reuse a published version.
+- Never silently change the release commit.
+- Never remove required provenance records.
+- Never overwrite published checksums.
 
-Automated tooling must not:
+CORRECTIONS
+-------------------------------------------------------------------------------
 
-    - Disable security checks to obtain a passing workflow.
-    - Delete failing tests or validation rules.
-    - Rewrite unrelated source files.
-    - Replace credentials or production configuration.
-    - Publish a release without authorization.
-    - Modify an immutable published version.
+A correction requires a new version.
+
+Examples:
+
+    3.0.0
+    3.0.1
+    3.1.0
+    4.0.0
+
+SECURITY CORRECTIONS
+-------------------------------------------------------------------------------
+
+Security fixes require a new release identifier according to the severity
+and compatibility of the change.
+
+RETENTION
+-------------------------------------------------------------------------------
+
+Retain, according to organizational policy:
+
+    - Source tags.
+    - Release notes.
+    - Build artifacts.
+    - Artifact checksums.
+    - Workflow logs.
+    - Provenance records.
+    - Approval records.
+    - Migration instructions.
 
 
 ===============================================================================
-10. RELEASE APPROVAL MATRIX
+11. DEPLOYMENT AND ROLLBACK GOVERNANCE
+===============================================================================
+
+ENVIRONMENTS
+-------------------------------------------------------------------------------
+
+DEVELOPMENT
+    Purpose:
+        Active development and integration.
+
+STAGING
+    Purpose:
+        Release candidate validation and deployment verification.
+
+PRODUCTION
+    Purpose:
+        Approved stable releases.
+
+DEPLOYMENT RULES
+-------------------------------------------------------------------------------
+
+- Production deployment requires explicit authorization.
+- Staging and production credentials must remain separate.
+- Deployment workflows must use least-privilege permissions.
+- Health checks must verify application availability.
+- Deployment identity should verify the expected release commit.
+- A successful deployment-hook response alone is not proof of deployment.
+- Production deployment must retain an auditable result.
+
+ROLLBACK REQUIREMENTS
+-------------------------------------------------------------------------------
+
+Before production publication:
+
+    [ ] Previous stable release identified.
+    [ ] Rollback process documented.
+    [ ] Database compatibility reviewed.
+    [ ] Data recovery limitations documented.
+    [ ] Operational owner identified.
+    [ ] Health-check failure response defined.
+
+DATABASE ROLLBACK
+-------------------------------------------------------------------------------
+
+Application rollback and database rollback are separate operations.
+
+A database migration must not be assumed reversible.
+
+Where a migration is destructive, use an approved recovery strategy such as:
+
+    - Verified backup restoration.
+    - Forward corrective migration.
+    - Compatible schema transition.
+    - Documented data recovery procedure.
+
+Do not automatically execute destructive rollback operations.
+
+
+===============================================================================
+12. AUTOMATED VALIDATION AND POLICY ENFORCEMENT
+===============================================================================
+
+The release validator should check:
+
+VERSION MANIFEST
+-------------------------------------------------------------------------------
+
+[ ] VERSION file exists.
+[ ] Version string is valid SemVer.
+[ ] Version components are internally consistent.
+[ ] Release channel matches the pre-release identifier.
+[ ] Release classification is consistent.
+[ ] Publication state is consistent.
+[ ] Required metadata is present.
+
+PACKAGE MANIFESTS
+-------------------------------------------------------------------------------
+
+[ ] Root package.json exists.
+[ ] package.json version is valid.
+[ ] package-lock.json exists where npm lockfile policy requires it.
+[ ] package-lock.json root version matches package.json.
+[ ] Optional package manifests are checked when present.
+[ ] Runtime declarations are consistent.
+
+SOURCE CONTROL
+-------------------------------------------------------------------------------
+
+[ ] Release tag is valid.
+[ ] Release tag is unique.
+[ ] Source commit is identifiable.
+[ ] Published tag immutability is respected.
+
+RELEASE CHECKS
+-------------------------------------------------------------------------------
+
+[ ] Required build checks pass.
+[ ] Required test suites pass.
+[ ] Security checks pass.
+[ ] Deployment checks pass where applicable.
+[ ] Approval requirements are satisfied.
+[ ] Release notes exist.
+
+FAIL-SAFE BEHAVIOR
+-------------------------------------------------------------------------------
+
+A validator must:
+
+- Return a non-zero exit code on mandatory validation failure.
+- Report all detected mismatches.
+- Identify affected files.
+- Preserve original repository content.
+- Avoid modifying source files.
+- Avoid publishing releases.
+- Avoid changing credentials.
+- Avoid deleting tests.
+- Avoid disabling security controls.
+- Avoid silently accepting missing metadata.
+
+AUTOMATED TOOLS MUST NOT
+-------------------------------------------------------------------------------
+
+- Rewrite unrelated source files.
+- Bypass failing workflows.
+- Delete validation rules.
+- Change production configuration without authorization.
+- Publish an unauthorized release.
+- Reuse a published version.
+- Change immutable tags.
+- Convert a failed check into a successful result by suppressing it.
+
+
+===============================================================================
+13. RELEASE APPROVAL MATRIX
 ===============================================================================
 
 DEVELOPMENT
-    Approval              : Development maintainer
-    Automated checks      : Required
-    Production release    : No
+-------------------------------------------------------------------------------
+
+Approver:
+    Development maintainer.
+
+Automated checks:
+    Required.
+
+Production publication:
+    Prohibited by default.
 
 ALPHA
-    Approval              : Project maintainer
-    Automated checks      : Required
-    Testing                : Required
+-------------------------------------------------------------------------------
+
+Approver:
+    Project maintainer.
+
+Automated checks:
+    Required.
+
+Testing:
+    Required.
+
+Production publication:
+    Not recommended.
 
 BETA
-    Approval              : Release maintainer
-    Automated checks      : Required
-    Regression testing    : Required
+-------------------------------------------------------------------------------
+
+Approver:
+    Release maintainer.
+
+Automated checks:
+    Required.
+
+Regression testing:
+    Required.
+
+Production publication:
+    Requires explicit exception and authorization.
 
 RELEASE CANDIDATE
-    Approval              : Release owner
-    Automated checks      : Mandatory
-    Deployment validation : Mandatory
+-------------------------------------------------------------------------------
+
+Approver:
+    Release owner.
+
+Automated checks:
+    Mandatory.
+
+Deployment validation:
+    Mandatory.
+
+Rollback readiness:
+    Mandatory.
 
 STABLE
-    Approval              : Authorized release owner
-    Automated checks      : Mandatory
-    Security review       : Mandatory
-    Deployment approval   : Mandatory
+-------------------------------------------------------------------------------
+
+Approver:
+    Authorized release owner.
+
+Automated checks:
+    Mandatory.
+
+Security review:
+    Mandatory.
+
+Production deployment:
+    Requires explicit approval.
+
+Approval must be recorded in an auditable release system or protected
+deployment environment.
 
 
 ===============================================================================
-11. CURRENT PROJECT RELEASE DECLARATION
+14. RELEASE RECORD AND AUDIT METADATA
 ===============================================================================
 
-PROJECT                  : MedOrbits
-VERSION                  : 3.0.0-dev.1
-CHANNEL                  : DEVELOPMENT
-STATUS                   : PRE-RELEASE
-STABILITY                : UNSTABLE
-PRODUCTION APPROVAL      : NO
-PUBLICATION STATUS       : NOT PUBLISHED
-MANIFEST REVISION        : 4.0.0
+Each published release should have a structured release record.
 
-This declaration describes the current manifest state.
-It does not certify that the repository has passed tests, security scans,
-deployment checks, or release approval.
+Required fields:
+
+    project
+    version
+    channel
+    release_date
+    source_commit
+    tag
+    publication_status
+    approval_identity
+    workflow_run
+    artifact_checksum
+
+Recommended additional fields:
+
+    build_environment
+    node_version
+    npm_version
+    lockfile_digest
+    artifact_location
+    security_review_reference
+    deployment_environment
+    deployment_timestamp
+    rollback_reference
+
+Do not store passwords, access tokens, private keys or other credentials
+in release records.
+
+The release record should be retained independently of the VERSION file.
 
 
 ===============================================================================
-12. MANIFEST MAINTENANCE
+15. MANIFEST MAINTENANCE AND OWNERSHIP
 ===============================================================================
 
-This file must be updated when:
+Update this manifest when:
 
-    - The project version changes.
-    - The release channel changes.
-    - A stable release is published.
-    - Versioning policy changes.
-    - Runtime compatibility requirements change.
-    - Release governance changes.
+- Project version changes.
+- Release channel changes.
+- A stable release is published.
+- Versioning policy changes.
+- Runtime compatibility changes.
+- Release authorization changes.
+- Deployment governance changes.
+- Artifact integrity requirements change.
 
-The manifest should be reviewed during every release preparation.
+MAINTENANCE RULES
+-------------------------------------------------------------------------------
 
-Do not manually change the release status to STABLE unless the release
-has passed the required approval and verification process.
+- Review this policy during release preparation.
+- Preserve the manifest revision history.
+- Require review for policy changes.
+- Keep release policy separate from build-generated metadata.
+- Do not use this file as a substitute for actual CI results.
+- Do not mark a release stable without verification and approval.
+
+MANIFEST REVISION POLICY
+-------------------------------------------------------------------------------
+
+Manifest revisions follow an independent three-component policy:
+
+    MAJOR.MINOR.PATCH
+
+MAJOR:
+    Incompatible governance policy changes.
+
+MINOR:
+    New governance controls or significant policy additions.
+
+PATCH:
+    Clarifications and non-breaking corrections.
+
+Manifest revision and application version are independent.
+
+A manifest revision increment does not imply an application release.
 
 
 ===============================================================================
-END OF MEDORBITS VERSION & RELEASE GOVERNANCE MANIFEST
+16. CURRENT PROJECT RELEASE DECLARATION
+===============================================================================
+
+PROJECT
+    MedOrbits
+
+PROJECT IDENTIFIER
+    MEDORBITS
+
+DECLARED VERSION
+    3.0.0-dev.1
+
+CHANNEL
+    DEVELOPMENT
+
+CLASSIFICATION
+    PRE-RELEASE
+
+STABILITY
+    UNSTABLE
+
+PRODUCTION APPROVAL
+    NO
+
+PUBLICATION STATUS
+    NOT PUBLISHED
+
+MANIFEST REVISION
+    5.0.0
+
+RUNTIME BASELINE
+    Node.js >= 22.13.0
+    npm >= 10.8.0
+
+DECLARATION LIMITATIONS
+-------------------------------------------------------------------------------
+
+This declaration describes the intended release-manifest state.
+
+It does not certify that:
+
+- The repository is synchronized.
+- The package lockfile is valid.
+- The application builds successfully.
+- Tests have passed.
+- Security scans have passed.
+- Database migrations are safe.
+- Deployment has succeeded.
+- Production approval has been granted.
+
+Actual release readiness must be established by independent validation
+and authorized approval.
+
+
+===============================================================================
+17. VERSION DISCREPANCY AND RELEASE BLOCKER POLICY
+===============================================================================
+
+The declared project version must be compared with the actual repository
+manifests before release.
+
+Known version declaration supplied during this manifest preparation:
+
+    /VERSION
+        3.0.0-dev.1
+
+    /package.json
+        3.1.0
+
+These declarations do not match.
+
+The discrepancy is unresolved.
+
+REQUIRED ACTION
+-------------------------------------------------------------------------------
+
+1. Inspect the current root VERSION file.
+2. Inspect root package.json.
+3. Inspect package-lock.json.
+4. Inspect existing release tags.
+5. Confirm the intended project release version.
+6. Confirm whether 3.1.0 is already published.
+7. Update the appropriate manifests through an approved process.
+8. Re-run version synchronization validation.
+
+Do not automatically downgrade package.json.
+
+Do not automatically upgrade VERSION.
+
+Do not overwrite a published release.
+
+Until the discrepancy is resolved:
+
+    RELEASE SYNCHRONIZATION STATUS : NOT VERIFIED
+    STABLE PUBLICATION             : BLOCKED
+
+
+===============================================================================
+END OF MEDORBITS ENTERPRISE VERSION & RELEASE GOVERNANCE MANIFEST
 ===============================================================================

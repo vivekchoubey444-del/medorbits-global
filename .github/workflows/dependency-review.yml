@@ -1,42 +1,47 @@
 # =============================================================================
-# MEDORBITS -- DEPENDENCY REVIEW
-# File: .github/workflows/dependency-review.yml
-# Version: 3.0.2
-# Policy: MO-SEC-DEPENDENCY-REVIEW-001
+# MEDORBITS | ENTERPRISE DEPENDENCY SECURITY REVIEW
+# =============================================================================
+#
+# File        : .github/workflows/dependency-review.yml
+# Project     : MedOrbits
+# Policy ID   : MO-SEC-DEPENDENCY-REVIEW-001
+# Version     : 4.0.0
+# Status      : ACTIVE
+# Engine      : actions/dependency-review-action@v4
+# Runtime     : GitHub-hosted runner
 #
 # PURPOSE
-#   Review dependency changes introduced through pull requests,
-#   merge queues and authorized manual security reviews.
+#   Review dependency changes for known vulnerabilities and prohibited
+#   open-source licenses before they enter protected branches.
 #
-# SECURITY COVERAGE
-#   - Known vulnerable dependencies
-#   - CVE and GitHub Security Advisory severity
-#   - Direct and transitive dependency changes
-#   - Package manifest and lockfile changes
+# SECURITY CONTROLS
+#   - HIGH and CRITICAL vulnerability enforcement
 #   - Runtime, development and unknown dependency scopes
-#   - Prohibited open-source licenses
+#   - Direct and transitive dependency review
+#   - Prohibited license enforcement
+#   - Merge queue dependency validation
+#   - Authorized manual dependency comparisons
 #
-# ENFORCEMENT
-#   - Fail on HIGH and CRITICAL vulnerabilities.
-#   - Reject explicitly prohibited licenses.
-#   - Do not use simultaneous license allowlists and denylists.
-#   - Do not automatically install or upgrade dependencies.
-#   - Do not deploy application code.
+# RESTRICTIONS
+#   - No dependency installation
+#   - No automatic dependency upgrades
+#   - No package publishing
+#   - No deployment
+#   - No repository modifications
+#   - No automatic commits or pushes
 #
-# REQUIREMENTS
-#   - GitHub Dependency Graph enabled.
-#   - Dependency Review support available.
-#   - Pull request comparison refs available.
-#   - Appropriate GitHub Actions permissions.
 # =============================================================================
 
-name: MedOrbits Dependency Review
+name: "MedOrbits | Dependency Security Review"
+
+run-name: "Dependency Review | ${{ github.event.pull_request.number || github.ref_name }}"
 
 # -----------------------------------------------------------------------------
-# WORKFLOW TRIGGERS
+# 01. WORKFLOW TRIGGERS
 # -----------------------------------------------------------------------------
 
 on:
+
   pull_request:
     branches:
       - main
@@ -50,79 +55,175 @@ on:
 
   workflow_dispatch:
     inputs:
+
       base_ref:
-        description: "Base branch or commit SHA for dependency comparison"
+        description: "Base branch or commit SHA for comparison"
         required: true
         type: string
 
       head_ref:
-        description: "Head branch or commit SHA for dependency comparison"
+        description: "Head branch or commit SHA for comparison"
         required: true
         type: string
 
+
 # -----------------------------------------------------------------------------
-# GLOBAL PERMISSIONS
+# 02. GLOBAL PERMISSIONS
 # -----------------------------------------------------------------------------
 
 permissions:
   contents: read
 
+
 # -----------------------------------------------------------------------------
-# CONCURRENCY CONTROL
+# 03. CONCURRENCY
 # -----------------------------------------------------------------------------
 
 concurrency:
   group: medorbits-dependency-review-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+
+# -----------------------------------------------------------------------------
+# 04. EXECUTION DEFAULTS
+# -----------------------------------------------------------------------------
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: "true"
+  NPM_CONFIG_IGNORE_SCRIPTS: "true"
+
+
 # =============================================================================
-# JOBS
+# 05. JOB: DEPENDENCY SECURITY REVIEW
 # =============================================================================
 
 jobs:
 
-  # ---------------------------------------------------------------------------
-  # 1. DEPENDENCY SECURITY REVIEW
-  # ---------------------------------------------------------------------------
-
   dependency-review:
 
-    name: Dependency Security Review
+    name: "Review Dependency Security"
 
     runs-on: ubuntu-latest
 
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     permissions:
       contents: read
-      pull-requests: write
 
     steps:
 
       # -----------------------------------------------------------------------
-      # 1.1 CHECKOUT REPOSITORY
+      # 05.1 CHECKOUT REPOSITORY
       # -----------------------------------------------------------------------
 
-      - name: Checkout repository
-
+      - name: "Checkout Repository"
         uses: actions/checkout@v4
-
         with:
           persist-credentials: false
           fetch-depth: 0
 
       # -----------------------------------------------------------------------
-      # 1.2 REVIEW DEPENDENCY CHANGES
+      # 05.2 VALIDATE MANUAL COMPARISON REFERENCES
       # -----------------------------------------------------------------------
 
-      - name: Review dependency changes
+      - name: "Validate Manual Comparison References"
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BASE_REF: ${{ inputs.base_ref }}
+          HEAD_REF: ${{ inputs.head_ref }}
+        run: |
+          set -Eeuo pipefail
 
+          validate_ref() {
+            local ref_name="$1"
+            local ref_value="$2"
+
+            if [[ -z "$ref_value" ]]; then
+              echo "::error::${ref_name} cannot be empty."
+              return 1
+            fi
+
+            if [[ "$ref_value" == -* ]]; then
+              echo "::error::${ref_name} cannot begin with a dash."
+              return 1
+            fi
+
+            if ! git rev-parse --verify --quiet \
+              --end-of-options "${ref_value}^{commit}" >/dev/null; then
+
+              echo "::error::${ref_name} does not resolve to a commit in the checkout."
+              return 1
+            fi
+
+            echo "[PASS] ${ref_name}: ${ref_value}"
+          }
+
+          validate_ref "base_ref" "$BASE_REF"
+          validate_ref "head_ref" "$HEAD_REF"
+
+      # -----------------------------------------------------------------------
+      # 05.3 DETERMINE COMPARISON REFERENCES
+      # -----------------------------------------------------------------------
+
+      - name: "Resolve Dependency Comparison"
+        id: comparison
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          MERGE_BASE: ${{ github.event.merge_group.base_sha }}
+          MERGE_HEAD: ${{ github.event.merge_group.head_sha }}
+          MANUAL_BASE: ${{ inputs.base_ref }}
+          MANUAL_HEAD: ${{ inputs.head_ref }}
+        run: |
+          set -Eeuo pipefail
+
+          case "$EVENT_NAME" in
+
+            pull_request)
+              echo "mode=pull_request" >> "$GITHUB_OUTPUT"
+              echo "Pull request comparison uses GitHub event references."
+              ;;
+
+            merge_group)
+              if [[ -z "$MERGE_BASE" || -z "$MERGE_HEAD" ]]; then
+                echo "::error::Merge group comparison references are missing."
+                exit 1
+              fi
+
+              echo "mode=merge_group" >> "$GITHUB_OUTPUT"
+              echo "base_ref=$MERGE_BASE" >> "$GITHUB_OUTPUT"
+              echo "head_ref=$MERGE_HEAD" >> "$GITHUB_OUTPUT"
+              ;;
+
+            workflow_dispatch)
+              echo "mode=manual" >> "$GITHUB_OUTPUT"
+              echo "base_ref=$MANUAL_BASE" >> "$GITHUB_OUTPUT"
+              echo "head_ref=$MANUAL_HEAD" >> "$GITHUB_OUTPUT"
+              ;;
+
+            *)
+              echo "::error::Unsupported event: $EVENT_NAME"
+              exit 1
+              ;;
+
+          esac
+
+      # -----------------------------------------------------------------------
+      # 05.4 DEPENDENCY REVIEW ENGINE
+      # -----------------------------------------------------------------------
+
+      - name: "Analyze Dependency Changes"
+        id: dependency-review
         uses: actions/dependency-review-action@v4
-
         with:
 
           # -------------------------------------------------------------------
-          # VULNERABILITY POLICY
+          # VULNERABILITY ENFORCEMENT
           # -------------------------------------------------------------------
 
           fail-on-severity: high
@@ -131,15 +232,14 @@ jobs:
 
           vulnerability-check: true
 
-          license-check: true
-
           # -------------------------------------------------------------------
-          # LICENSE POLICY
+          # LICENSE ENFORCEMENT
           #
-          # Only prohibited licenses are listed.
-          # Do not configure allow-licenses simultaneously.
-          # Values must be comma-separated SPDX identifiers.
+          # Only deny-licenses is configured.
+          # Do not combine it with allow-licenses.
           # -------------------------------------------------------------------
+
+          license-check: true
 
           deny-licenses: >-
             GPL-3.0-only,
@@ -148,32 +248,173 @@ jobs:
             AGPL-3.0-or-later
 
           # -------------------------------------------------------------------
-          # PULL REQUEST REPORTING
+          # PR REPORTING
           #
-          # Always comment on pull requests.
-          # Do not attempt PR comments for merge_group or manual runs.
+          # Keep comments disabled to retain read-only permissions.
           # -------------------------------------------------------------------
 
-          comment-summary-in-pr: ${{ github.event_name == 'pull_request' && 'always' || 'never' }}
+          comment-summary-in-pr: never
 
           # -------------------------------------------------------------------
           # COMPARISON REFERENCES
           #
-          # Pull requests: use their actual base and head commit SHAs.
-          # Merge queues: use the merge group's base and head SHAs.
-          # Manual runs: use the explicitly supplied references.
+          # Pull requests use the action's native event references.
+          # Merge groups and manual runs provide explicit references.
           # -------------------------------------------------------------------
 
-          base-ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || inputs.base_ref }}
+          base-ref: ${{ steps.comparison.outputs.base_ref }}
 
-          head-ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event_name == 'merge_group' && github.event.merge_group.head_sha || inputs.head_ref }}
+          head-ref: ${{ steps.comparison.outputs.head_ref }}
 
           # -------------------------------------------------------------------
-          # SNAPSHOT HANDLING
+          # DEPENDENCY SNAPSHOT HANDLING
           # -------------------------------------------------------------------
 
           retry-on-snapshot-warnings: true
 
+      # -----------------------------------------------------------------------
+      # 05.5 DEPENDENCY REVIEW SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: "Write Dependency Review Summary"
+        if: always()
+        env:
+          REVIEW_RESULT: ${{ steps.dependency-review.outcome }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ steps.comparison.outputs.base_ref }}
+          HEAD_REF: ${{ steps.comparison.outputs.head_ref }}
+        run: |
+          {
+            echo "# MedOrbits Dependency Security Review"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Review status | ${REVIEW_RESULT:-not-run} |"
+            echo "| Event | ${EVENT_NAME} |"
+            echo "| Base reference | ${BASE_REF:-GitHub PR base} |"
+            echo "| Head reference | ${HEAD_REF:-GitHub PR head} |"
+            echo "| Vulnerability checking | Enabled |"
+            echo "| License checking | Enabled |"
+            echo "| Failure threshold | HIGH and above |"
+            echo "| Dependency scopes | Runtime, development, unknown |"
+            echo "| Dependency installation | Disabled |"
+            echo "| Automatic upgrades | Disabled |"
+            echo "| Publishing | Disabled |"
+            echo "| Deployment | Disabled |"
+            echo
+            echo "## License Policy"
+            echo
+            echo "GPL-3.0-only, GPL-3.0-or-later,"
+            echo "AGPL-3.0-only and AGPL-3.0-or-later are prohibited."
+            echo
+            echo "## Interpretation"
+            echo
+            echo "The review evaluates dependency changes against GitHub's"
+            echo "available dependency and advisory data."
+            echo "An unavailable license classification is not automatically"
+            echo proof that a dependency is license-compliant."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # 05.6 FINAL JOB SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: "Dependency Review Execution Summary"
+        if: always()
+        run: |
+          echo "=========================================="
+          echo "MEDORBITS DEPENDENCY SECURITY REVIEW"
+          echo "=========================================="
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Commit: $GITHUB_SHA"
+          echo "=========================================="
+
+
 # =============================================================================
-# END OF MEDORBITS DEPENDENCY REVIEW
+# 06. JOB: FINAL SECURITY GATE
+# =============================================================================
+
+  dependency-security-gate:
+
+    name: "Dependency Security Gate"
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    if: always()
+
+    needs:
+      - dependency-review
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: "Evaluate Dependency Review"
+        env:
+          REVIEW_RESULT: ${{ needs.dependency-review.result }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "Dependency review result: $REVIEW_RESULT"
+
+          if [[ "$REVIEW_RESULT" != "success" ]]; then
+            echo "::error::Dependency security review failed or was skipped."
+            exit 1
+          fi
+
+          echo "Dependency security gate passed."
+
+      - name: "Write Security Gate Summary"
+        if: always()
+        run: |
+          {
+            echo "## MedOrbits Dependency Security Gate"
+            echo
+            echo "Review result: ${{ needs.dependency-review.result }}"
+            echo
+            echo "No dependencies were installed or upgraded."
+            echo "No packages were published."
+            echo "No deployment was performed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+
+# =============================================================================
+# 07. SECURITY GOVERNANCE
+# =============================================================================
+#
+# ENFORCEMENT
+#
+# - HIGH vulnerabilities: BLOCK
+# - CRITICAL vulnerabilities: BLOCK
+# - Runtime scope: CHECKED
+# - Development scope: CHECKED
+# - Unknown scope: CHECKED
+# - Prohibited licenses: BLOCK
+#
+# RESTRICTIONS
+#
+# - No npm install
+# - No npm update
+# - No npm audit fix
+# - No dependency file modification
+# - No repository commits
+# - No package publishing
+# - No deployment
+#
+# REQUIREMENTS
+#
+# - Enable GitHub Dependency Graph.
+# - Enable GitHub Actions.
+# - Ensure the repository plan supports Dependency Review.
+# - Make Dependency Security Gate a required status check.
+# - Review license policy with the project's legal/compliance requirements.
+#
+# =============================================================================
+# END OF MEDORBITS DEPENDENCY REVIEW AUTOMATION
+# POLICY ID: MO-SEC-DEPENDENCY-REVIEW-001
+# VERSION: 4.0.0
 # =============================================================================

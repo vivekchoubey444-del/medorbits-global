@@ -22,11 +22,24 @@
     "test:pending": "node --test tests src/tests",
     "test:watch": "node --test --watch tests/unit",
 
+    "test:db": "node --test tests/database",
+    "test:db:watch": "node --test --watch tests/database",
+
+    "test:vitest": "vitest run",
+    "test:vitest:watch": "vitest",
+    "test:vitest:coverage": "vitest run --coverage",
+    "test:vitest:ui": "vitest --ui",
+
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
     "test:e2e:chromium": "playwright test --project=chromium",
+    "test:e2e:firefox": "playwright test --project=firefox",
+    "test:e2e:webkit": "playwright test --project=webkit",
+    "test:e2e:all": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:list": "playwright test --list",
 
     "repair:lockfile": "node scripts/repair-lockfile.mjs",
 
@@ -62,7 +75,6 @@
     "validate:repository": "node tools/validate-repository.js",
     "validate:strict": "node tools/validate-repository.js --strict",
     "validate:lockfiles": "node tools/validate-lockfiles.js",
-
     "validate:all": "npm run validate",
 
     "security:audit": "npm audit",
@@ -121,6 +133,9 @@
     "lint-staged": "^15.5.2",
     "jsonc-parser": "^3.3.1",
     "ajv": "^8.17.0",
-    "ajv-formats": "^3.0.1"
+    "ajv-formats": "^3.0.1",
+    "vitest": "^4.0.0",
+    "@vitest/coverage-v8": "^4.0.0",
+    "@vitest/ui": "^4.0.0"
   }
 }

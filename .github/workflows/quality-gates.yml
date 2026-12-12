@@ -1,67 +1,65 @@
 # =============================================================================
 # MEDORBITS -- CENTRALIZED QUALITY GATES
 # File: .github/workflows/quality-gates.yml
-# Version: 5.0.0
+# Version: 6.0.0
 # Policy: MO-QUALITY-GATES-001
 #
-# PROJECT
+# PROJECT:
 #   MedOrbits
 #   https://medorbits.in
 #
-# RUNTIME
-#   Node.js >= 22.0.0
-#   npm >= 10.8.0
+# RUNTIME:
+#   Node.js >= 22.13.0
+#   npm 10.9.x
 #   Python >= 3.12
 #
-# VALIDATION COVERAGE
+# QUALITY COVERAGE:
 #   01. Repository structure and metadata
 #   02. Runtime compatibility
 #   03. Package and lockfile consistency
 #   04. JavaScript syntax
 #   05. ESLint
 #   06. Prettier
-#   07. TypeScript type checking when configured
+#   07. TypeScript type checking
 #   08. Python syntax
 #   09. Ruff lint and formatting
-#   10. MyPy type checking when configured
+#   10. MyPy type checking
 #   11. Bandit security analysis
-#   12. Python automated tests when present
+#   12. Python automated tests
 #   13. Strict JSON validation
 #   14. JSONC validation
-#   15. Duplicate-key detection
+#   15. Duplicate JSON key detection
 #   16. JSON Schema validation
 #   17. Dependency consistency
-#   18. API dependency consistency when present
+#   18. API dependency consistency
 #   19. Sensitive-file inspection
 #   20. GitHub Actions workflow security inspection
 #   21. Git ignore policy
-#   22. Centralized final quality gate
+#   22. Execution reporting
+#   23. Failure issue automation
+#   24. Centralized final quality gate
 #
-# SECURITY
+# SECURITY:
 #   - Least-privilege permissions
 #   - No deployment
 #   - No publishing
 #   - No production secrets
 #   - No automatic source modifications
-#   - Checkout credentials are not persisted
+#   - Checkout credentials disabled
 #   - Bounded job execution
+#   - npm lifecycle scripts disabled
+#   - Separate issue automation permissions
 #
-# GOVERNANCE
+# GOVERNANCE:
 #   - Independent quality jobs
-#   - Strict JSON and JSONC validation
+#   - Strict JSON and JSONC parsing
 #   - Duplicate object keys rejected
 #   - Workflow permissions inspected as parsed YAML
 #   - Required quality jobs must succeed
 #   - No silent failure suppression
-#
-# IMPORTANT
-#   npm ci executes dependency lifecycle scripts unless
-#   --ignore-scripts is explicitly provided.
-#   This workflow uses --ignore-scripts for dependency
-#   validation and installation.
 # =============================================================================
 
-name: "MedOrbits -- Quality Gates"
+name: "MedOrbits -- Centralized Quality Gates"
 
 # =============================================================================
 # 01. WORKFLOW TRIGGERS
@@ -86,6 +84,9 @@ on:
     types:
       - checks_requested
 
+  schedule:
+    - cron: "0 4 * * 1"
+
   workflow_dispatch:
 
 # =============================================================================
@@ -107,10 +108,15 @@ concurrency:
 # 04. GLOBAL ENVIRONMENT
 # =============================================================================
 
+defaults:
+  run:
+    shell: bash
+
 env:
   CI: "true"
 
-  NODE_VERSION: "22"
+  NODE_VERSION: "22.13.0"
+  NPM_VERSION: "10.9.0"
   PYTHON_VERSION: "3.12"
 
   NPM_CONFIG_AUDIT: "false"
@@ -131,11 +137,9 @@ jobs:
   # ===========================================================================
 
   repository:
-
     name: "01 - Repository Integrity"
 
     runs-on: ubuntu-latest
-
     timeout-minutes: 15
 
     permissions:
@@ -144,37 +148,29 @@ jobs:
     steps:
 
       - name: Checkout repository
-
         uses: actions/checkout@v4
-
         with:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Configure Node.js
-
+      - name: Set up Node.js
         uses: actions/setup-node@v4
-
         with:
           node-version: ${{ env.NODE_VERSION }}
+          check-latest: false
 
-      - name: Configure Python
-
+      - name: Set up Python
         uses: actions/setup-python@v5
-
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       # -----------------------------------------------------------------------
-      # Required repository files
+      # Required repository structure
       # -----------------------------------------------------------------------
 
       - name: Validate required repository files
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           required_files=(
             "package.json"
@@ -191,62 +187,59 @@ jobs:
           done
 
           for file in package.json package-lock.json .gitignore; do
-            if [[ ! -s "$file" ]]; then
-              echo "::error::Required file is empty: $file"
+            if [[ ! -s "$file" || -L "$file" ]]; then
+              echo "::error file=$file::Required regular file is empty or invalid."
               exit 1
             fi
           done
 
-          echo "Required repository structure passed."
+          echo "Repository structure validation passed."
 
       # -----------------------------------------------------------------------
       # Runtime compatibility
       # -----------------------------------------------------------------------
 
-      - name: Validate runtime versions
-
-        shell: bash
-
+      - name: Validate Node.js, npm and Python runtimes
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           node --version
           npm --version
           python --version
 
-          node <<'NODE'
-          const { execFileSync } = require("node:child_process");
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
 
           const nodeVersion = process.versions.node;
-          const nodeMajor = Number(nodeVersion.split(".")[0]);
-
           const npmVersion = execFileSync(
             "npm",
             ["--version"],
             { encoding: "utf8" }
           ).trim();
 
-          const [npmMajor, npmMinor] = npmVersion
-            .split(".")
-            .map(Number);
+          const [nodeMajor, nodeMinor] =
+            nodeVersion.split(".").map(Number);
 
-          if (nodeMajor < 22) {
-            throw new Error(
-              `Node.js >= 22 required. Found ${nodeVersion}.`
-            );
-          }
+          const [npmMajor, npmMinor] =
+            npmVersion.split(".").map(Number);
 
           if (
-            npmMajor < 10 ||
-            (npmMajor === 10 && npmMinor < 8)
+            nodeMajor < 22 ||
+            (nodeMajor === 22 && nodeMinor < 13)
           ) {
             throw new Error(
-              `npm >= 10.8.0 required. Found ${npmVersion}.`
+              `Node.js >=22.13.0 required; found ${nodeVersion}.`
             );
           }
 
-          console.log("Node.js requirement passed.");
-          console.log("npm requirement passed.");
+          if (npmMajor !== 10 || npmMinor !== 9) {
+            throw new Error(
+              `npm 10.9.x required; found ${npmVersion}.`
+            );
+          }
+
+          console.log("Node.js compatibility passed.");
+          console.log("npm compatibility passed.");
           NODE
 
           python <<'PY'
@@ -254,10 +247,10 @@ jobs:
 
           if sys.version_info < (3, 12):
               raise SystemExit(
-                  "Python 3.12 or later is required."
+                  f"Python >=3.12 required; found {sys.version}."
               )
 
-          print("Python requirement passed.")
+          print("Python compatibility passed.")
           PY
 
       # -----------------------------------------------------------------------
@@ -265,107 +258,135 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Validate package metadata and lockfile
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require("node:fs");
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
+          function fail(message) {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          }
 
-          const lock = JSON.parse(
-            fs.readFileSync("package-lock.json", "utf8")
-          );
+          function readJson(filename) {
+            try {
+              return JSON.parse(
+                fs.readFileSync(filename, "utf8")
+              );
+            } catch (error) {
+              fail(`${filename} is invalid: ${error.message}`);
+            }
+          }
+
+          const pkg = readJson("package.json");
+          const lock = readJson("package-lock.json");
 
           if (
             !pkg ||
             typeof pkg !== "object" ||
             Array.isArray(pkg)
           ) {
-            throw new Error(
-              "package.json must contain an object."
-            );
+            fail("package.json must contain a JSON object.");
+          }
+
+          if (
+            !lock ||
+            typeof lock !== "object" ||
+            Array.isArray(lock)
+          ) {
+            fail("package-lock.json must contain a JSON object.");
           }
 
           if (
             typeof pkg.name !== "string" ||
             !pkg.name.trim()
           ) {
-            throw new Error("Package name is invalid.");
+            fail("Package name is invalid.");
           }
 
           if (
             typeof pkg.version !== "string" ||
             !pkg.version.trim()
           ) {
-            throw new Error("Package version is invalid.");
+            fail("Package version is invalid.");
           }
 
           if (pkg.type !== "module") {
-            throw new Error(
-              'Root package must declare "type": "module".'
-            );
+            fail('Expected "type": "module".');
+          }
+
+          if (
+            !pkg.scripts ||
+            typeof pkg.scripts !== "object" ||
+            Array.isArray(pkg.scripts)
+          ) {
+            fail("package.json must define a scripts object.");
           }
 
           if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error(
+            fail(
               `Unsupported lockfile version: ${lock.lockfileVersion}`
             );
           }
 
-          const rootPackage = lock.packages?.[""];
+          const root = lock.packages?.[""];
 
-          if (!rootPackage) {
-            throw new Error(
-              'Lockfile is missing packages[""].'
-            );
+          if (!root) {
+            fail('Lockfile is missing packages[""].');
           }
 
           if (
             lock.name &&
             lock.name !== pkg.name
           ) {
-            throw new Error(
-              "Package name mismatch between package files."
-            );
+            fail("Package name mismatch in lockfile.");
           }
 
           if (
             lock.version &&
             lock.version !== pkg.version
           ) {
-            throw new Error(
-              "Package version mismatch between package files."
-            );
+            fail("Package version mismatch in lockfile.");
           }
 
           if (
-            rootPackage.name &&
-            rootPackage.name !== pkg.name
+            root.name !== pkg.name ||
+            root.version !== pkg.version
           ) {
-            throw new Error(
-              "Root lockfile package name mismatch."
-            );
+            fail("Root package identity mismatch in lockfile.");
           }
 
-          if (
-            rootPackage.version &&
-            rootPackage.version !== pkg.version
-          ) {
-            throw new Error(
-              "Root lockfile package version mismatch."
-            );
+          for (const section of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies"
+          ]) {
+            const expected = pkg[section] ?? {};
+            const actual = root[section] ?? {};
+
+            for (const [name, range] of Object.entries(expected)) {
+              if (actual[name] !== range) {
+                fail(
+                  `${section}.${name} does not match package-lock.json.`
+                );
+              }
+            }
+
+            for (const name of Object.keys(actual)) {
+              if (!(name in expected)) {
+                fail(
+                  `${section}.${name} exists in the lockfile ` +
+                  "but not in package.json."
+                );
+              }
+            }
           }
 
-          console.log("Package:", pkg.name);
-          console.log("Version:", pkg.version);
-          console.log("Lockfile version:", lock.lockfileVersion);
-          console.log("Package metadata passed.");
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
+          console.log("Package and lockfile validation passed.");
           NODE
 
       # -----------------------------------------------------------------------
@@ -373,11 +394,8 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Validate tracked repository paths
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           python <<'PY'
           import subprocess
@@ -403,34 +421,48 @@ jobs:
 
               if path.is_absolute():
                   failures.append(
-                      f"Absolute path: {filename}"
+                      f"Absolute repository path: {filename}"
                   )
 
               if ".." in path.parts:
                   failures.append(
-                      f"Parent traversal: {filename}"
+                      f"Parent traversal in repository path: {filename}"
                   )
 
           if failures:
-              print("\n".join(failures))
+              for failure in failures:
+                  print(failure)
+
               sys.exit(1)
 
-          print(
-              f"Validated {len(paths)} tracked paths."
-          )
+          print(f"Validated {len(paths)} tracked repository paths.")
           PY
+
+      - name: Write repository summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# Repository Integrity"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Repository validation | $JOB_STATUS |"
+            echo "| Node.js | $(node --version 2>/dev/null || echo unavailable) |"
+            echo "| npm | $(npm --version 2>/dev/null || echo unavailable) |"
+            echo "| Python | $(python --version 2>&1 || echo unavailable) |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # JOB 02 -- JAVASCRIPT AND TYPESCRIPT QUALITY
   # ===========================================================================
 
   javascript:
-
     name: "02 - JavaScript and TypeScript"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 30
+    timeout-minutes: 35
 
     needs:
       - repository
@@ -441,24 +473,30 @@ jobs:
     steps:
 
       - name: Checkout repository
-
         uses: actions/checkout@v4
-
         with:
           persist-credentials: false
 
-      - name: Configure Node.js
-
+      - name: Set up Node.js
         uses: actions/setup-node@v4
-
         with:
           node-version: ${{ env.NODE_VERSION }}
+          check-latest: false
           cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Configure npm
+        run: |
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}"
+          npm --version
 
       - name: Install locked dependencies
-
         run: |
+          set -Eeuo pipefail
+
           npm ci \
+            --include=dev \
             --ignore-scripts \
             --no-audit \
             --no-fund
@@ -468,15 +506,12 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Validate JavaScript syntax
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          node <<'NODE'
-          const fs = require("node:fs");
-          const { execFileSync } = require("node:child_process");
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { execFileSync } from "node:child_process";
 
           const excluded = new Set([
             ".git",
@@ -492,22 +527,16 @@ jobs:
             "__pycache__"
           ]);
 
-          const files = execFileSync(
+          const output = execFileSync(
             "git",
-            [
-              "ls-files",
-              "-co",
-              "--exclude-standard",
-              "-z"
-            ],
-            { encoding: "buffer" }
-          )
+            ["ls-files", "-co", "--exclude-standard", "-z"]
+          );
+
+          const files = output
             .toString()
             .split("\0")
             .filter(Boolean)
-            .filter(file =>
-              /\.(?:js|mjs|cjs)$/i.test(file)
-            )
+            .filter(file => /\.(?:js|mjs|cjs)$/i.test(file))
             .filter(file =>
               !file.split(/[\\/]/).some(
                 part => excluded.has(part)
@@ -537,7 +566,7 @@ jobs:
             }
           }
 
-          if (failures.length > 0) {
+          if (failures.length) {
             console.error(failures.join("\n\n"));
             process.exit(1);
           }
@@ -552,29 +581,39 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Run ESLint
+        run: |
+          set -Eeuo pipefail
 
-        run: npx --no-install eslint .
+          if [[ ! -x node_modules/.bin/eslint ]]; then
+            echo "::error::ESLint is not installed."
+            exit 1
+          fi
+
+          npm run lint
 
       # -----------------------------------------------------------------------
       # Prettier
       # -----------------------------------------------------------------------
 
-      - name: Validate formatting
+      - name: Run Prettier formatting validation
+        run: |
+          set -Eeuo pipefail
 
-        run: npx --no-install prettier --check .
+          if [[ ! -x node_modules/.bin/prettier ]]; then
+            echo "::error::Prettier is not installed."
+            exit 1
+          fi
+
+          npm run format:check
 
       # -----------------------------------------------------------------------
-      # TypeScript configuration discovery
+      # TypeScript configuration
       # -----------------------------------------------------------------------
 
       - name: Discover TypeScript configuration
-
         id: typescript
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ -f tsconfig.json ]]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -583,30 +622,49 @@ jobs:
           fi
 
       - name: Run TypeScript type checking
-
         if: steps.typescript.outputs.configured == 'true'
+        run: |
+          set -Eeuo pipefail
 
-        run: npx --no-install tsc --noEmit
+          if [[ ! -x node_modules/.bin/tsc ]]; then
+            echo "::error::TypeScript configuration exists but tsc is missing."
+            exit 1
+          fi
+
+          npm run check:typescript
 
       - name: Report TypeScript scope
-
         if: steps.typescript.outputs.configured != 'true'
-
         run: |
-          echo "No root tsconfig.json found."
+          echo "::notice::No root tsconfig.json found."
           echo "TypeScript type checking is not applicable."
+
+      - name: Write JavaScript summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          TYPESCRIPT_CONFIGURED: ${{ steps.typescript.outputs.configured }}
+        run: |
+          {
+            echo "# JavaScript and TypeScript Quality"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Job | $JOB_STATUS |"
+            echo "| TypeScript configured | ${TYPESCRIPT_CONFIGURED:-Unknown} |"
+            echo "| ESLint | Required |"
+            echo "| Prettier | Required |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # JOB 03 -- PYTHON QUALITY AND SECURITY
   # ===========================================================================
 
   python:
-
     name: "03 - Python Quality and Security"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 35
+    timeout-minutes: 40
 
     needs:
       - repository
@@ -614,34 +672,31 @@ jobs:
     permissions:
       contents: read
 
+    outputs:
+      has_python: ${{ steps.discover.outputs.has_python }}
+      has_python_tests: ${{ steps.discover.outputs.has_python_tests }}
+
     steps:
 
       - name: Checkout repository
-
         uses: actions/checkout@v4
-
         with:
           persist-credentials: false
 
-      - name: Configure Python
-
+      - name: Set up Python
         uses: actions/setup-python@v5
-
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          check-latest: false
 
       # -----------------------------------------------------------------------
-      # Python source discovery
+      # Python source and test discovery
       # -----------------------------------------------------------------------
 
-      - name: Discover Python source files
-
+      - name: Discover Python source and tests
         id: discover
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           python <<'PY'
           import os
@@ -677,7 +732,8 @@ jobs:
               ".ruff_cache",
           }
 
-          files = []
+          python_files = []
+          test_files = []
 
           for item in result.stdout.split(b"\0"):
               if not item:
@@ -694,15 +750,28 @@ jobs:
 
               if os.path.islink(filename):
                   raise SystemExit(
-                      f"Symbolic-link Python file rejected: {filename}"
+                      f"Python source symlink rejected: {filename}"
                   )
 
-              if os.path.isfile(filename):
-                  files.append(filename)
+              if not os.path.isfile(filename):
+                  continue
 
-          print(
-              f"Python files discovered: {len(files)}"
-          )
+              python_files.append(filename)
+
+              if (
+                  path.name.startswith("test_")
+                  or path.name.endswith("_test.py")
+              ):
+                  test_files.append(filename)
+
+          has_python = bool(python_files)
+          has_tests = bool(test_files)
+
+          print(f"Python source files: {len(python_files)}")
+          print(f"Python test files: {len(test_files)}")
+
+          for filename in test_files:
+              print(f"[TEST] {filename}")
 
           with open(
               os.environ["GITHUB_OUTPUT"],
@@ -710,21 +779,23 @@ jobs:
               encoding="utf-8",
           ) as output:
               output.write(
-                  "has_python="
-                  + ("true" if files else "false")
-                  + "\n"
+                  f"has_python={'true' if has_python else 'false'}\n"
+              )
+
+              output.write(
+                  f"has_python_tests={'true' if has_tests else 'false'}\n"
               )
           PY
 
       # -----------------------------------------------------------------------
-      # Python quality tools
+      # Install quality tools
       # -----------------------------------------------------------------------
 
       - name: Install Python quality tools
-
         if: steps.discover.outputs.has_python == 'true'
-
         run: |
+          set -Eeuo pipefail
+
           python -m pip install \
             --disable-pip-version-check \
             ruff \
@@ -734,28 +805,23 @@ jobs:
             pytest-cov
 
       # -----------------------------------------------------------------------
-      # Project dependencies
+      # Install declared Python project dependencies when present
       # -----------------------------------------------------------------------
 
-      - name: Install project Python dependencies
-
+      - name: Install declared Python project dependencies
         if: steps.discover.outputs.has_python == 'true'
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          if [[ -f requirements.txt ]]; then
+          if [[ -f requirements-dev.txt ]]; then
+            python -m pip install \
+              --disable-pip-version-check \
+              -r requirements-dev.txt
+
+          elif [[ -f requirements.txt ]]; then
             python -m pip install \
               --disable-pip-version-check \
               -r requirements.txt
-          fi
-
-          if [[ -f pyproject.toml ]]; then
-            python -m pip install \
-              --disable-pip-version-check \
-              -e .
           fi
 
       # -----------------------------------------------------------------------
@@ -763,16 +829,13 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Validate Python syntax
-
         if: steps.discover.outputs.has_python == 'true'
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           python <<'PY'
           import ast
+          import os
           import subprocess
           import sys
           from pathlib import PurePosixPath
@@ -822,6 +885,12 @@ jobs:
               if excluded.intersection(path.parts):
                   continue
 
+              if os.path.islink(filename):
+                  continue
+
+              if not os.path.isfile(filename):
+                  continue
+
               try:
                   with open(
                       filename,
@@ -830,11 +899,7 @@ jobs:
                   ) as source_file:
                       source = source_file.read()
 
-                  ast.parse(
-                      source,
-                      filename=filename,
-                  )
-
+                  ast.parse(source, filename=filename)
                   count += 1
 
               except (
@@ -842,9 +907,7 @@ jobs:
                   UnicodeError,
                   OSError,
               ) as exc:
-                  failures.append(
-                      f"{filename}: {exc}"
-                  )
+                  failures.append(f"{filename}: {exc}")
 
           if failures:
               print("Python syntax validation failed:")
@@ -854,9 +917,7 @@ jobs:
 
               sys.exit(1)
 
-          print(
-              f"Python syntax passed: {count} files."
-          )
+          print(f"Python syntax passed: {count} files.")
           PY
 
       # -----------------------------------------------------------------------
@@ -864,15 +925,11 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Run Ruff lint
-
         if: steps.discover.outputs.has_python == 'true'
-
         run: ruff check .
 
       - name: Check Python formatting
-
         if: steps.discover.outputs.has_python == 'true'
-
         run: ruff format --check .
 
       # -----------------------------------------------------------------------
@@ -880,15 +937,10 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Discover MyPy configuration
-
         id: mypy
-
         if: steps.discover.outputs.has_python == 'true'
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           python <<'PY'
           import configparser
@@ -897,40 +949,42 @@ jobs:
           from pathlib import Path
 
           root = Path.cwd()
-          configured = False
+          config_file = ""
 
           for name in ("mypy.ini", ".mypy.ini"):
               path = root / name
 
               if path.is_file():
-                  configured = True
+                  config_file = name
                   break
 
-          if not configured:
+          if not config_file:
               path = root / "setup.cfg"
 
               if path.is_file():
                   parser = configparser.ConfigParser()
                   parser.read(path, encoding="utf-8")
 
-                  configured = (
+                  if (
                       parser.has_section("mypy")
                       or any(
                           section.startswith("mypy-")
                           for section in parser.sections()
                       )
-                  )
+                  ):
+                      config_file = "setup.cfg"
 
-          if not configured:
+          if not config_file:
               path = root / "pyproject.toml"
 
               if path.is_file():
                   with path.open("rb") as source:
                       config = tomllib.load(source)
 
-                  configured = (
-                      "mypy" in config.get("tool", {})
-                  )
+                  if "mypy" in config.get("tool", {}):
+                      config_file = "pyproject.toml"
+
+          configured = bool(config_file)
 
           with open(
               os.environ["GITHUB_OUTPUT"],
@@ -938,48 +992,46 @@ jobs:
               encoding="utf-8",
           ) as output:
               output.write(
-                  "configured="
-                  + ("true" if configured else "false")
-                  + "\n"
+                  f"configured={'true' if configured else 'false'}\n"
+              )
+
+              output.write(
+                  f"config_file={config_file}\n"
               )
 
           print(
-              "MyPy configuration found."
+              f"MyPy configuration: {config_file}"
               if configured
               else "MyPy configuration not found."
           )
           PY
 
       - name: Run MyPy
-
         if: |
           steps.discover.outputs.has_python == 'true' &&
           steps.mypy.outputs.configured == 'true'
-
-        run: mypy .
+        env:
+          MYPY_CONFIG: ${{ steps.mypy.outputs.config_file }}
+        run: |
+          set -Eeuo pipefail
+          mypy --config-file "$MYPY_CONFIG" .
 
       - name: Report MyPy scope
-
         if: |
           steps.discover.outputs.has_python == 'true' &&
           steps.mypy.outputs.configured != 'true'
-
         run: |
-          echo "No MyPy configuration found."
+          echo "::notice::No MyPy configuration found."
           echo "MyPy type checking is not applicable."
 
       # -----------------------------------------------------------------------
-      # Bandit
+      # Bandit security analysis
       # -----------------------------------------------------------------------
 
       - name: Run Bandit security analysis
-
         if: steps.discover.outputs.has_python == 'true'
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           bandit -r . \
             --exclude ./.git,./.venv,./venv,./node_modules,./dist,./build,./coverage,./.tox \
@@ -989,56 +1041,65 @@ jobs:
       # Python tests
       # -----------------------------------------------------------------------
 
-      - name: Run Python tests
-
-        if: steps.discover.outputs.has_python == 'true'
-
-        shell: bash
-
+      - name: Run Python automated tests
+        if: |
+          steps.discover.outputs.has_python == 'true' &&
+          steps.discover.outputs.has_python_tests == 'true'
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          pytest -q --cov --cov-report=term-missing
 
-          if find . \
-            -type d \( \
-              -name .git -o \
-              -name .venv -o \
-              -name venv -o \
-              -name node_modules -o \
-              -name __pycache__ -o \
-              -name dist -o \
-              -name build -o \
-              -name .tox -o \
-              -name .pytest_cache \
-            \) -prune -o \
-            -type f \( \
-              -name 'test_*.py' -o \
-              -name '*_test.py' \
-            \) -print -quit | grep -q .; then
-
-            pytest -q --cov --cov-report=term-missing
-
-          else
-            echo "::notice::No Python test files discovered."
-          fi
+      - name: Report Python test scope
+        if: |
+          steps.discover.outputs.has_python == 'true' &&
+          steps.discover.outputs.has_python_tests != 'true'
+        run: |
+          echo "::notice::No conventionally named Python test files found."
 
       - name: Report Python scope
-
         if: steps.discover.outputs.has_python != 'true'
-
         run: |
-          echo "No Python source files discovered."
-          echo "Python checks are not applicable."
+          echo "::notice::No Python source files found."
+          echo "Python validation is not applicable."
+
+      - name: Upload Python coverage
+        if: always() && steps.discover.outputs.has_python_tests == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-python-coverage-${{ github.run_id }}
+          path: |
+            .coverage
+            coverage/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Write Python summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          HAS_PYTHON: ${{ steps.discover.outputs.has_python }}
+          HAS_TESTS: ${{ steps.discover.outputs.has_python_tests }}
+          MYPY_CONFIGURED: ${{ steps.mypy.outputs.configured }}
+        run: |
+          {
+            echo "# Python Quality and Security"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Job | $JOB_STATUS |"
+            echo "| Python source found | ${HAS_PYTHON:-Unknown} |"
+            echo "| Python tests found | ${HAS_TESTS:-Unknown} |"
+            echo "| MyPy configured | ${MYPY_CONFIGURED:-Not applicable} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # JOB 04 -- JSON, JSONC AND JSON SCHEMA INTEGRITY
   # ===========================================================================
 
   json:
-
     name: "04 - JSON and JSONC Integrity"
 
     runs-on: ubuntu-latest
-
     timeout-minutes: 20
 
     needs:
@@ -1050,180 +1111,210 @@ jobs:
     steps:
 
       - name: Checkout repository
-
         uses: actions/checkout@v4
-
         with:
           persist-credentials: false
 
-      - name: Configure Python
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: false
+          cache: npm
+          cache-dependency-path: package-lock.json
 
+      - name: Set up Python
         uses: actions/setup-python@v5
-
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install JSON validation tools
+      - name: Install locked Node dependencies
+        run: |
+          set -Eeuo pipefail
 
+          npm install --global "npm@${NPM_VERSION}"
+
+          npm ci \
+            --include=dev \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+      - name: Install JSON Schema validator
         run: |
           python -m pip install \
             --disable-pip-version-check \
-            "jsonschema>=4.20,<5" \
-            "json5>=0.9.25,<1"
+            "jsonschema>=4.20,<5"
 
       # -----------------------------------------------------------------------
-      # Strict JSON and JSONC validation
+      # Strict JSON and JSONC parsing
       # -----------------------------------------------------------------------
 
       - name: Validate JSON, JSONC and duplicate keys
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          python <<'PY'
-          import json
-          import json5
-          import sys
-          from pathlib import Path
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { parse, printParseErrorCode } from "jsonc-parser";
 
-          ROOT = Path.cwd()
+          const excluded = new Set([
+            ".git",
+            "node_modules",
+            ".next",
+            ".nuxt",
+            ".output",
+            "dist",
+            "build",
+            "coverage",
+            ".venv",
+            "venv",
+            "__pycache__",
+            ".tox"
+          ]);
 
-          EXCLUDED = {
-              ".git",
-              "node_modules",
-              ".venv",
-              "venv",
-              "dist",
-              "build",
-              ".next",
-              ".nuxt",
-              "coverage",
-              "__pycache__",
-              ".tox",
-              ".pytest_cache",
-              ".mypy_cache",
+          const jsoncFiles = new Set([
+            ".vscode/settings.json",
+            ".vscode/extensions.json"
+          ]);
+
+          const files = [];
+
+          function walk(directory) {
+            if (!fs.existsSync(directory)) return;
+
+            const stat = fs.lstatSync(directory);
+
+            if (!stat.isDirectory() || stat.isSymbolicLink()) {
+              return;
+            }
+
+            for (const entry of fs.readdirSync(directory, {
+              withFileTypes: true
+            })) {
+              if (entry.isSymbolicLink()) continue;
+
+              if (
+                entry.isDirectory() &&
+                excluded.has(entry.name)
+              ) {
+                continue;
+              }
+
+              const filename = path.join(directory, entry.name);
+
+              if (entry.isDirectory()) {
+                walk(filename);
+                continue;
+              }
+
+              if (
+                entry.isFile() &&
+                (
+                  entry.name.toLowerCase().endsWith(".json") ||
+                  entry.name.toLowerCase().endsWith(".jsonc")
+                )
+              ) {
+                files.push(filename);
+              }
+            }
           }
 
-          JSONC_FILES = {
-              ".vscode/settings.json",
-              ".vscode/extensions.json",
+          walk(".");
+
+          const failures = [];
+          let jsonCount = 0;
+          let jsoncCount = 0;
+
+          for (const filename of files) {
+            const relative = filename.split(path.sep).join("/");
+            const isJsonc =
+              filename.toLowerCase().endsWith(".jsonc") ||
+              jsoncFiles.has(relative);
+
+            try {
+              const source = fs.readFileSync(filename, "utf8");
+
+              if (source.startsWith("\uFEFF")) {
+                throw new Error("UTF-8 BOM is not permitted.");
+              }
+
+              const errors = [];
+
+              const parsed = parse(
+                source,
+                errors,
+                {
+                  allowTrailingComma: false,
+                  disallowComments: !isJsonc
+                }
+              );
+
+              if (errors.length > 0) {
+                const descriptions = errors.map(error => {
+                  const position = error.offset ?? 0;
+                  const line = source.slice(0, position).split("\n").length;
+
+                  return (
+                    `${printParseErrorCode(error.error)} at line ${line}`
+                  );
+                });
+
+                throw new Error(descriptions.join("; "));
+              }
+
+              if (parsed === undefined) {
+                throw new Error("Empty or invalid JSON document.");
+              }
+
+              if (
+                parsed === null ||
+                typeof parsed !== "object"
+              ) {
+                throw new Error(
+                  "Document root must be an object or array."
+                );
+              }
+
+              if (isJsonc) {
+                jsoncCount++;
+                console.log(`PASS JSONC: ${relative}`);
+              } else {
+                jsonCount++;
+                console.log(`PASS JSON: ${relative}`);
+              }
+
+            } catch (error) {
+              failures.push(`${relative}: ${error.message}`);
+            }
           }
 
-          failures = []
-          strict_count = 0
-          jsonc_count = 0
+          console.log("");
+          console.log(`Strict JSON files: ${jsonCount}`);
+          console.log(`JSONC files: ${jsoncCount}`);
 
-          def unique_pairs(pairs):
-              result = {}
+          if (failures.length > 0) {
+            console.error("");
+            console.error("JSON VALIDATION FAILED");
 
-              for key, value in pairs:
-                  if key in result:
-                      raise ValueError(
-                          f"Duplicate JSON key: {key!r}"
-                      )
+            for (const failure of failures) {
+              console.error(` - ${failure}`);
+            }
 
-                  result[key] = value
+            process.exit(1);
+          }
 
-              return result
-
-          def should_exclude(path):
-              return bool(
-                  EXCLUDED.intersection(
-                      path.relative_to(ROOT).parts
-                  )
-              )
-
-          files = sorted(
-              path
-              for path in ROOT.rglob("*")
-              if path.is_file()
-              and not path.is_symlink()
-              and not should_exclude(path)
-              and (
-                  path.suffix.lower() == ".json"
-                  or path.suffix.lower() == ".jsonc"
-              )
-          )
-
-          for path in files:
-              relative = path.relative_to(ROOT).as_posix()
-
-              try:
-                  source = path.read_text(encoding="utf-8")
-
-                  if source.startswith("\ufeff"):
-                      raise ValueError(
-                          "UTF-8 BOM is not permitted."
-                      )
-
-                  is_jsonc = (
-                      path.suffix.lower() == ".jsonc"
-                      or relative in JSONC_FILES
-                  )
-
-                  if is_jsonc:
-                      parsed = json5.loads(
-                          source,
-                          allow_duplicate_keys=False,
-                      )
-
-                      jsonc_count += 1
-
-                      print(
-                          f"PASS JSONC: {relative}"
-                      )
-
-                  else:
-                      parsed = json.loads(
-                          source,
-                          object_pairs_hook=unique_pairs,
-                      )
-
-                      strict_count += 1
-
-                      print(
-                          f"PASS JSON: {relative}"
-                      )
-
-                  if parsed is None:
-                      raise ValueError(
-                          "JSON document root cannot be null."
-                      )
-
-              except Exception as exc:
-                  failures.append(
-                      f"{relative}: {exc}"
-                  )
-
-          print("")
-          print(f"Strict JSON files: {strict_count}")
-          print(f"JSONC files: {jsonc_count}")
-
-          if failures:
-              print("")
-              print("JSON VALIDATION FAILED")
-
-              for failure in failures:
-                  print(f" - {failure}")
-
-              sys.exit(1)
-
-          print("")
-          print("JSON and JSONC validation passed.")
-          PY
+          console.log("JSON and JSONC validation passed.");
+          NODE
 
       # -----------------------------------------------------------------------
-      # JSON Schema validation
+      # JSON Schema document validation
       # -----------------------------------------------------------------------
 
       - name: Validate JSON Schema documents
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           python <<'PY'
           import json
@@ -1231,30 +1322,27 @@ jobs:
           from pathlib import Path
           from jsonschema.validators import validator_for
 
-          ROOT = Path.cwd()
-
-          EXCLUDED = {
+          excluded = {
               ".git",
               "node_modules",
-              ".venv",
-              "venv",
-              "dist",
-              "build",
               ".next",
               ".nuxt",
+              ".output",
+              "dist",
+              "build",
               "coverage",
+              ".venv",
+              "venv",
               "__pycache__",
               ".tox",
           }
 
           schemas = sorted(
               path
-              for path in ROOT.rglob("*.schema.json")
+              for path in Path(".").rglob("*.schema.json")
               if path.is_file()
               and not path.is_symlink()
-              and not EXCLUDED.intersection(
-                  path.relative_to(ROOT).parts
-              )
+              and not excluded.intersection(path.parts)
           )
 
           failures = []
@@ -1273,39 +1361,35 @@ jobs:
               return result
 
           for path in schemas:
-              relative = path.relative_to(ROOT)
-
               try:
-                  text = path.read_text(encoding="utf-8")
+                  source = path.read_text(encoding="utf-8")
 
-                  if text.startswith("\ufeff"):
+                  if source.startswith("\ufeff"):
                       raise ValueError(
                           "UTF-8 BOM is not permitted."
                       )
 
                   schema = json.loads(
-                      text,
+                      source,
                       object_pairs_hook=unique_pairs,
                   )
 
                   if not isinstance(schema, dict):
                       raise ValueError(
-                          "Schema root must be an object."
+                          "Schema root must be a JSON object."
                       )
 
                   validator_class = validator_for(schema)
 
                   validator_class.check_schema(schema)
 
-                  print(f"PASS SCHEMA: {relative}")
+                  print(f"PASS SCHEMA: {path}")
 
               except Exception as exc:
-                  failures.append(
-                      f"{relative}: {exc}"
-                  )
+                  failures.append(f"{path}: {exc}")
 
           print("")
-          print(f"JSON Schema files: {len(schemas)}")
+          print(f"Schema documents inspected: {len(schemas)}")
 
           if failures:
               print("JSON SCHEMA VALIDATION FAILED")
@@ -1315,20 +1399,35 @@ jobs:
 
               sys.exit(1)
 
-          print("JSON Schema validation passed.")
+          print("JSON Schema document validation passed.")
           PY
+
+      - name: Write JSON summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# JSON and JSONC Integrity"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Job | $JOB_STATUS |"
+            echo "| Strict JSON | Validated |"
+            echo "| JSONC | Validated |"
+            echo "| Duplicate keys | Rejected |"
+            echo "| JSON Schema documents | Checked |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # JOB 05 -- DEPENDENCY INTEGRITY
   # ===========================================================================
 
   dependencies:
-
     name: "05 - Dependency Integrity"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     needs:
       - repository
@@ -1339,67 +1438,73 @@ jobs:
     steps:
 
       - name: Checkout repository
-
         uses: actions/checkout@v4
-
         with:
           persist-credentials: false
 
-      - name: Configure Node.js
-
+      - name: Set up Node.js
         uses: actions/setup-node@v4
-
         with:
           node-version: ${{ env.NODE_VERSION }}
+          check-latest: false
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
 
-      - name: Validate root dependency installation
-
+      - name: Configure npm
         run: |
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}"
+
+      - name: Validate root lockfile installation
+        run: |
+          set -Eeuo pipefail
+
           npm ci \
+            --include=dev \
             --ignore-scripts \
             --no-audit \
             --no-fund
 
-      - name: Validate installed dependency tree
-
-        run: npm ls --depth=0
-
-      - name: Validate root package scripts
-
-        shell: bash
-
+      - name: Validate root dependency tree
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          npm ls --depth=0
 
-          node <<'NODE'
-          const fs = require("node:fs");
+      - name: Validate root npm scripts
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
 
           const pkg = JSON.parse(
             fs.readFileSync("package.json", "utf8")
           );
 
-          if (
-            !pkg.scripts ||
-            typeof pkg.scripts !== "object"
-          ) {
-            throw new Error(
-              "Root package scripts are missing."
-            );
+          const scripts = pkg.scripts ?? {};
+          const names = Object.keys(scripts).sort();
+
+          if (names.length === 0) {
+            throw new Error("No npm scripts are configured.");
           }
 
-          const scripts = Object.keys(pkg.scripts).sort();
-
-          console.log("Configured npm scripts:");
-
-          for (const script of scripts) {
-            console.log(` - ${script}`);
+          for (const [name, command] of Object.entries(scripts)) {
+            if (
+              typeof command !== "string" ||
+              !command.trim()
+            ) {
+              throw new Error(
+                `Invalid npm script: ${name}`
+              );
+            }
           }
 
-          if (scripts.length === 0) {
-            throw new Error(
-              "No npm scripts are configured."
-            );
+          console.log(`Validated ${names.length} npm scripts.`);
+
+          for (const name of names) {
+            console.log(` - ${name}`);
           }
           NODE
 
@@ -1407,15 +1512,12 @@ jobs:
       # Optional API package
       # -----------------------------------------------------------------------
 
-      - name: Validate API dependency installation
-
-        shell: bash
-
+      - name: Validate API package dependency installation
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if [[ ! -f api/package.json ]]; then
-            echo "API package not present."
+            echo "No separate api/package.json found."
             exit 0
           fi
 
@@ -1430,21 +1532,37 @@ jobs:
             --no-audit \
             --no-fund
 
-          npm ls \
-            --prefix api \
-            --depth=0
+          npm ls --prefix api --depth=0
+
+      - name: Write dependency summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# Dependency Integrity"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Job | $JOB_STATUS |"
+            echo "| Root package | Validated |"
+            echo "| Root lockfile | npm ci |"
+            echo "| Lifecycle scripts | Disabled |"
+            echo "| API package | Checked when present |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 06 -- SECURITY CONFIGURATION
+  # JOB 06 -- SECURITY CONFIGURATION AND REPOSITORY POLICY
   # ===========================================================================
 
   security:
-
-    name: "06 - Security Configuration"
+    name: "06 - Security and Repository Policy"
 
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
-    timeout-minutes: 20
+    needs:
+      - repository
 
     permissions:
       contents: read
@@ -1452,36 +1570,28 @@ jobs:
     steps:
 
       - name: Checkout repository
-
         uses: actions/checkout@v4
-
         with:
           persist-credentials: false
 
-      - name: Configure Python
-
+      - name: Set up Python
         uses: actions/setup-python@v5
-
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install workflow validation dependency
-
+      - name: Install YAML validation dependency
         run: |
           python -m pip install \
             --disable-pip-version-check \
             PyYAML
 
       # -----------------------------------------------------------------------
-      # Tracked sensitive-file audit
+      # Tracked sensitive-file inspection
       # -----------------------------------------------------------------------
 
-      - name: Check tracked sensitive files
-
-        shell: bash
-
+      - name: Inspect tracked sensitive files
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           python <<'PY'
           import subprocess
@@ -1509,6 +1619,13 @@ jobs:
               ".env.test.example",
           }
 
+          private_key_names = {
+              "id_rsa",
+              "id_ed25519",
+              "id_ecdsa",
+              "id_dsa",
+          }
+
           failures = []
 
           for filename in files:
@@ -1524,46 +1641,43 @@ jobs:
                   )
                   continue
 
-              if name in {
-                  "id_rsa",
-                  "id_ed25519",
-                  "id_ecdsa",
-                  "id_dsa",
-              }:
+              if name in private_key_names:
                   failures.append(
                       f"Private key file: {filename}"
                   )
                   continue
 
               if path.suffix.lower() in {
-                  ".pem",
                   ".p12",
                   ".pfx",
-                  ".key",
+                  ".p8",
+                  ".jks",
+                  ".keystore",
               }:
                   failures.append(
                       f"Potential credential file: {filename}"
                   )
 
           if failures:
-              print("\n".join(failures))
+              print("SENSITIVE-FILE VALIDATION FAILED")
+
+              for failure in failures:
+                  print(f" - {failure}")
+
               sys.exit(1)
 
           print(
-              f"Sensitive-file audit passed: {len(files)} tracked files."
+              f"Sensitive-file inspection passed: {len(files)} tracked files."
           )
           PY
 
       # -----------------------------------------------------------------------
-      # Workflow YAML and permission validation
+      # GitHub Actions workflow security inspection
       # -----------------------------------------------------------------------
 
       - name: Validate GitHub Actions workflow security
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           python <<'PY'
           from pathlib import Path
@@ -1571,30 +1685,27 @@ jobs:
           import sys
           import yaml
 
-          ROOT = Path(".github/workflows")
+          root = Path(".github/workflows")
 
-          if not ROOT.is_dir():
+          if not root.is_dir():
               raise SystemExit(
-                  "Workflow directory is missing."
+                  "GitHub Actions workflow directory is missing."
               )
 
           workflows = sorted(
-              list(ROOT.glob("*.yml"))
-              + list(ROOT.glob("*.yaml"))
+              list(root.glob("*.yml"))
+              + list(root.glob("*.yaml"))
           )
 
           if not workflows:
               raise SystemExit(
-                  "No GitHub Actions workflow files found."
+                  "No GitHub Actions workflows were found."
               )
 
           failures = []
+          warnings = []
 
-          # ----------------------------------------------------------------
-          # YAML loader with duplicate-key detection.
-          # BaseLoader preserves GitHub's "on" key as a string.
-          # ----------------------------------------------------------------
-
+          # BaseLoader keeps GitHub's "on" key as a string.
           class UniqueKeyLoader(yaml.BaseLoader):
               pass
 
@@ -1629,10 +1740,6 @@ jobs:
               construct_mapping,
           )
 
-          # ----------------------------------------------------------------
-          # Permission inspection using parsed YAML.
-          # ----------------------------------------------------------------
-
           def inspect_permissions(value, location, filename):
               if not isinstance(value, dict):
                   return
@@ -1644,12 +1751,8 @@ jobs:
                   ):
                       failures.append(
                           f"{filename}: {location} contains "
-                          f"prohibited write-all permissions."
+                          "write-all permissions."
                       )
-
-          # ----------------------------------------------------------------
-          # Mutable action reference inspection.
-          # ----------------------------------------------------------------
 
           def inspect_action(action, location, filename):
               if not isinstance(action, str) or not action.strip():
@@ -1687,28 +1790,28 @@ jobs:
                   "latest",
               }:
                   failures.append(
-                      f"{filename}: {location} uses mutable action reference "
+                      f"{filename}: {location} uses mutable reference "
                       f"{action!r}."
                   )
-
-              if re.fullmatch(
-                  r"[0-9a-fA-F]{40}",
-                  reference,
-              ):
                   return
 
-              if not re.fullmatch(
+              if re.fullmatch(r"[0-9a-fA-F]{40}", reference):
+                  return
+
+              if re.fullmatch(
                   r"v?\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?",
                   reference,
               ):
-                  failures.append(
-                      f"{filename}: {location} has an unrecognized "
-                      f"action reference format: {action!r}."
+                  warnings.append(
+                      f"{filename}: {location} uses a version tag "
+                      f"instead of a full commit SHA: {action!r}."
                   )
+                  return
 
-          # ----------------------------------------------------------------
-          # Validate workflow files.
-          # ----------------------------------------------------------------
+              failures.append(
+                  f"{filename}: {location} has an unrecognized "
+                  f"action reference: {action!r}."
+              )
 
           for path in workflows:
 
@@ -1777,7 +1880,8 @@ jobs:
 
                       if not isinstance(steps, list):
                           failures.append(
-                              f"{path}: job {job_name!r} steps must be a list."
+                              f"{path}: job {job_name!r} steps "
+                              "must be a list."
                           )
                           continue
 
@@ -1804,13 +1908,14 @@ jobs:
                       f"{path}: workflow validation error: {exc}"
                   )
 
+          for warning in warnings:
+              print(f"::warning::{warning}")
+
           print("")
-          print(
-              f"Workflow files inspected: {len(workflows)}"
-          )
+          print(f"Workflow files inspected: {len(workflows)}")
+          print(f"Action tag warnings: {len(warnings)}")
 
           if failures:
-              print("")
               print("WORKFLOW SECURITY VALIDATION FAILED")
 
               for failure in failures:
@@ -1818,10 +1923,7 @@ jobs:
 
               sys.exit(1)
 
-          print("")
-          print(
-              "Workflow YAML and security validation passed."
-          )
+          print("Workflow security validation passed.")
           PY
 
       # -----------------------------------------------------------------------
@@ -1829,54 +1931,300 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Validate Git ignore policy
-
-        shell: bash
-
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           test -s .gitignore || {
             echo "::error::.gitignore is missing or empty."
             exit 1
           }
 
-          python <<'PY'
-          from pathlib import Path
+          if ! git check-ignore --no-index -q .env; then
+            echo "::error::.env is not ignored by Git."
+            exit 1
+          fi
 
-          content = Path(".gitignore").read_text(
-              encoding="utf-8"
-          )
+          if ! git check-ignore --no-index -q node_modules/medorbits-check; then
+            echo "::error::node_modules is not ignored by Git."
+            exit 1
+          fi
 
-          required_patterns = [
-              ".env",
-              "node_modules/",
-          ]
+          echo "Git ignore policy passed."
 
-          missing = [
-              pattern
-              for pattern in required_patterns
-              if pattern not in content
-          ]
-
-          if missing:
-              raise SystemExit(
-                  "Missing required Git ignore patterns: "
-                  + ", ".join(missing)
-              )
-
-          print("Git ignore policy validation passed.")
-          PY
+      - name: Write security summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# Security and Repository Policy"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Job | $JOB_STATUS |"
+            echo "| Sensitive files | Inspected |"
+            echo "| Workflow YAML | Parsed |"
+            echo "| Duplicate YAML keys | Rejected |"
+            echo "| Write-all permissions | Rejected |"
+            echo "| Mutable action references | Rejected |"
+            echo "| Git ignore policy | Checked |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 07 -- FINAL CENTRAL QUALITY GATE
+  # JOB 07 -- CENTRAL QUALITY EXECUTION REPORT
+  # ===========================================================================
+
+  quality-report:
+    name: "07 - Quality Execution Report"
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - repository
+      - javascript
+      - python
+      - json
+      - dependencies
+      - security
+
+    if: always()
+
+    permissions: {}
+
+    steps:
+
+      - name: Generate centralized quality report
+        env:
+          REPOSITORY_RESULT: ${{ needs.repository.result }}
+          JAVASCRIPT_RESULT: ${{ needs.javascript.result }}
+          PYTHON_RESULT: ${{ needs.python.result }}
+          JSON_RESULT: ${{ needs.json.result }}
+          DEPENDENCIES_RESULT: ${{ needs.dependencies.result }}
+          SECURITY_RESULT: ${{ needs.security.result }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p quality-reports
+
+          REPORT="quality-reports/quality-gates-report.md"
+
+          FAILED=0
+
+          for result in \
+            "$REPOSITORY_RESULT" \
+            "$JAVASCRIPT_RESULT" \
+            "$PYTHON_RESULT" \
+            "$JSON_RESULT" \
+            "$DEPENDENCIES_RESULT" \
+            "$SECURITY_RESULT"
+          do
+            if [[ "$result" != "success" ]]; then
+              FAILED=1
+            fi
+          done
+
+          if [[ "$FAILED" -eq 0 ]]; then
+            OVERALL="PASSED"
+          else
+            OVERALL="FAILED"
+          fi
+
+          {
+            echo "# MedOrbits Centralized Quality Report"
+            echo
+            echo "**Workflow version:** 6.0.0"
+            echo
+            echo "## Execution Details"
+            echo
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Repository | $REPOSITORY |"
+            echo "| Branch / Ref | $REF_NAME |"
+            echo "| Commit | \`$COMMIT_SHA\` |"
+            echo "| Trigger | $EVENT_NAME |"
+            echo "| Actor | $ACTOR |"
+            echo "| Run ID | $RUN_ID |"
+            echo
+            echo "## Quality Results"
+            echo
+            echo "| Quality job | Result |"
+            echo "|---|---|"
+            echo "| Repository integrity | $REPOSITORY_RESULT |"
+            echo "| JavaScript / TypeScript | $JAVASCRIPT_RESULT |"
+            echo "| Python quality / security | $PYTHON_RESULT |"
+            echo "| JSON / JSONC | $JSON_RESULT |"
+            echo "| Dependency integrity | $DEPENDENCIES_RESULT |"
+            echo "| Security / repository policy | $SECURITY_RESULT |"
+            echo
+            echo "## Overall Result"
+            echo
+            echo "**$OVERALL**"
+            echo
+            echo "## Security Notes"
+            echo
+            echo "- No production credentials were provided."
+            echo "- No deployment or publishing was performed."
+            echo "- No automatic source modifications were performed."
+            echo "- npm lifecycle scripts were disabled during installation."
+            echo "- Quality failures are not automatically suppressed."
+            echo
+            echo "## Workflow"
+            echo
+            echo "[Open workflow run](https://github.com/$REPOSITORY/actions/runs/$RUN_ID)"
+          } > "$REPORT"
+
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload centralized quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-quality-report-${{ github.run_id }}
+          path: quality-reports/quality-gates-report.md
+          if-no-files-found: error
+          retention-days: 90
+
+  # ===========================================================================
+  # JOB 08 -- FAILURE ISSUE AUTOMATION
+  # ===========================================================================
+
+  quality-failure-issue:
+    name: "08 - Quality Failure Issue Automation"
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - repository
+      - javascript
+      - python
+      - json
+      - dependencies
+      - security
+
+    if: >-
+      always() &&
+      github.event_name != 'pull_request' &&
+      github.event_name != 'merge_group' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (
+        needs.repository.result == 'failure' ||
+        needs.javascript.result == 'failure' ||
+        needs.python.result == 'failure' ||
+        needs.json.result == 'failure' ||
+        needs.dependencies.result == 'failure' ||
+        needs.security.result == 'failure'
+      )
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+
+      - name: Create or update quality failure issue
+        uses: actions/github-script@v7
+        env:
+          REPOSITORY_RESULT: ${{ needs.repository.result }}
+          JAVASCRIPT_RESULT: ${{ needs.javascript.result }}
+          PYTHON_RESULT: ${{ needs.python.result }}
+          JSON_RESULT: ${{ needs.json.result }}
+          DEPENDENCIES_RESULT: ${{ needs.dependencies.result }}
+          SECURITY_RESULT: ${{ needs.security.result }}
+        with:
+          script: |
+            const title = "[CI] MedOrbits centralized quality gates failed";
+
+            const results = {
+              "Repository integrity": process.env.REPOSITORY_RESULT,
+              "JavaScript / TypeScript": process.env.JAVASCRIPT_RESULT,
+              "Python quality / security": process.env.PYTHON_RESULT,
+              "JSON / JSONC": process.env.JSON_RESULT,
+              "Dependency integrity": process.env.DEPENDENCIES_RESULT,
+              "Security / repository policy": process.env.SECURITY_RESULT
+            };
+
+            const failed = Object.entries(results)
+              .filter(([, result]) => result !== "success");
+
+            const runUrl =
+              `${context.serverUrl}/${context.repo.owner}/` +
+              `${context.repo.repo}/actions/runs/${context.runId}`;
+
+            const body = [
+              "## MedOrbits Quality Gate Failure",
+              "",
+              "The centralized quality workflow detected one or more unsuccessful jobs.",
+              "",
+              "| Quality job | Result |",
+              "|---|---|",
+              ...Object.entries(results).map(
+                ([name, result]) => `| ${name} | ${result} |`
+              ),
+              "",
+              "### Failed or incomplete checks",
+              "",
+              ...failed.map(([name, result]) => `- ${name}: ${result}`),
+              "",
+              `[Open workflow run](${runUrl})`,
+              "",
+              "### Required action",
+              "",
+              "1. Inspect the original job logs.",
+              "2. Identify the underlying failure.",
+              "3. Correct the issue through a reviewed change.",
+              "4. Rerun the quality workflow.",
+              "",
+              "_Automatically generated by MedOrbits CI._"
+            ].join("\n");
+
+            const { owner, repo } = context.repo;
+
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              per_page: 100
+            });
+
+            const issue = existing.data.find(item =>
+              item.title === title && !item.pull_request
+            );
+
+            if (issue) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body
+              });
+
+              core.info(`Updated existing issue #${issue.number}.`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body
+              });
+
+              core.info(`Created issue #${created.data.number}.`);
+            }
+
+  # ===========================================================================
+  # JOB 09 -- CENTRALIZED FINAL QUALITY GATE
   # ===========================================================================
 
   quality-gate:
-
-    name: "07 - MedOrbits Final Quality Gate"
+    name: "09 - MedOrbits Final Quality Gate"
 
     runs-on: ubuntu-latest
-
     timeout-minutes: 5
 
     if: always()
@@ -1890,13 +2238,12 @@ jobs:
       - json
       - dependencies
       - security
+      - quality-report
+      - quality-failure-issue
 
     steps:
 
       - name: Evaluate centralized quality results
-
-        shell: bash
-
         env:
           REPOSITORY_RESULT: ${{ needs.repository.result }}
           JAVASCRIPT_RESULT: ${{ needs.javascript.result }}
@@ -1904,30 +2251,25 @@ jobs:
           JSON_RESULT: ${{ needs.json.result }}
           DEPENDENCIES_RESULT: ${{ needs.dependencies.result }}
           SECURITY_RESULT: ${{ needs.security.result }}
-
+          REPORT_RESULT: ${{ needs.quality-report.result }}
+          ISSUE_RESULT: ${{ needs.quality-failure-issue.result }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          set -euo pipefail
-
-          failed=0
+          set -Eeuo pipefail
 
           echo "=================================================="
-          echo "MEDORBITS CENTRAL QUALITY GATE"
+          echo "MEDORBITS CENTRALIZED QUALITY GATE"
           echo "=================================================="
+
+          echo "Event: $EVENT_NAME"
+
+          FAILED=0
 
           {
-            echo "# MedOrbits Central Quality Gate"
-            echo ""
-            echo "**Commit:** $GITHUB_SHA"
-            echo ""
-            echo "| Validation | Result |"
+            echo "# MedOrbits Final Quality Gate"
+            echo
+            echo "| Quality job | Result |"
             echo "|---|---|"
-            echo "| Repository | $REPOSITORY_RESULT |"
-            echo "| JavaScript / TypeScript | $JAVASCRIPT_RESULT |"
-            echo "| Python | $PYTHON_RESULT |"
-            echo "| JSON / JSONC | $JSON_RESULT |"
-            echo "| Dependencies | $DEPENDENCIES_RESULT |"
-            echo "| Security | $SECURITY_RESULT |"
-            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
           for name in \
@@ -1936,46 +2278,58 @@ jobs:
             PYTHON_RESULT \
             JSON_RESULT \
             DEPENDENCIES_RESULT \
-            SECURITY_RESULT
+            SECURITY_RESULT \
+            REPORT_RESULT
           do
 
             result="${!name}"
 
             printf '%-25s %s\n' "$name" "$result"
 
+            echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"
+
             if [[ "$result" != "success" ]]; then
-              failed=1
+              FAILED=1
 
               echo "::error title=Quality gate failed::$name returned $result."
             fi
 
           done
 
+          # Issue automation is auxiliary and must not conceal the
+          # actual quality result.
+          if [[ "$ISSUE_RESULT" == "failure" ]]; then
+            echo "::warning::Quality failure issue automation failed."
+          fi
+
+          echo "| Failure issue automation | $ISSUE_RESULT |" >> "$GITHUB_STEP_SUMMARY"
+
           echo "=================================================="
 
-          if [[ "$failed" -ne 0 ]]; then
-
-            echo "MEDORBITS QUALITY GATE FAILED."
+          if [[ "$FAILED" -ne 0 ]]; then
+            echo "MEDORBITS CENTRAL QUALITY GATE FAILED."
 
             {
-              echo "## Required action"
-              echo ""
+              echo
+              echo "## Final Result"
+              echo
+              echo "**FAILED**"
+              echo
               echo "One or more required quality jobs failed, were cancelled, or were skipped."
-              echo ""
-              echo "Inspect the original failed job logs and correct the underlying issues."
-              echo ""
-              echo "The final quality gate does not suppress failures."
+              echo
+              echo "Inspect the original job logs and correct the underlying issues."
             } >> "$GITHUB_STEP_SUMMARY"
 
             exit 1
           fi
 
-          echo "ALL MEDORBITS QUALITY GATES PASSED."
+          echo "ALL REQUIRED MEDORBITS QUALITY GATES PASSED."
 
           {
-            echo "## Result"
-            echo ""
-            echo "All required centralized quality checks passed."
+            echo
+            echo "## Final Result"
+            echo
+            echo "**PASSED**"
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "=================================================="

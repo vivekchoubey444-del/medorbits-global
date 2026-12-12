@@ -2,50 +2,38 @@
 # MEDORBITS | ENTERPRISE PULL REQUEST LABELING AND REVIEW INTELLIGENCE
 # =============================================================================
 #
-# File             : .github/labeler.yml
-# Project          : MedOrbits
-# Policy ID        : MO-GOV-LABELER-001
-# Version          : 4.0.0
-# Status           : ACTIVE
-# Engine           : actions/labeler@v6
-# Runtime          : Node.js 24
-# Maintainer       : @vivekchoubey444-del
+# File        : .github/labeler.yml
+# Project     : MedOrbits
+# Policy ID   : MO-GOV-LABELER-001
+# Version     : 5.0.0
+# Status      : ACTIVE
+# Engine      : actions/labeler@v6
+# Runtime     : Node.js 24
 #
-# =============================================================================
-# 01. PURPOSE
-# =============================================================================
+# PURPOSE
+#   Classify pull requests by changed paths.
+#   Apply cumulative labels for application areas, governance and review impact.
 #
-# Automatically classify pull requests according to modified repository
-# files and directories.
+# GOVERNANCE
+#   Labels are metadata, not merge authorization.
+#   Labels do not replace required checks, CODEOWNERS or branch protection.
+#   Multiple labels may apply to one pull request.
 #
-# OBJECTIVES:
-#   - Improve pull request discoverability.
-#   - Standardize change classification.
-#   - Support reviewer identification.
-#   - Highlight security-sensitive modifications.
-#   - Improve CI/CD and infrastructure visibility.
-#   - Support accessibility and quality governance.
-#   - Reduce manual repository administration.
-#
-# LABELING MODEL:
-#   Labels are cumulative.
-#   Multiple labels may be applied to one pull request.
-#   Labels are classification metadata, not merge authorization.
-#
-# SAFETY:
-#   Large pull requests are subject to configured labeling limits.
-#   File-based rules must be tested against the actual repository.
-#
-# =============================================================================
-# 02. GLOBAL EXECUTION AND SAFETY LIMITS
 # =============================================================================
 
+# -----------------------------------------------------------------------------
+# 01. EXECUTION SAFEGUARDS
+# -----------------------------------------------------------------------------
+
+# Skip file-based classification for exceptionally large pull requests.
 max-files-changed: 300
+
+# Avoid overwhelming PRs with excessive newly matched labels.
 changed-files-labels-limit: 20
 
 
 # =============================================================================
-# 03. APPLICATION FRONTEND
+# 02. APPLICATION ARCHITECTURE
 # =============================================================================
 
 frontend:
@@ -66,6 +54,8 @@ frontend:
           - "src/components/**"
           - "src/pages/**"
           - "src/frontend/**"
+          - "app/**"
+          - "src/app/**"
           - "**/*.html"
           - "**/*.htm"
           - "**/*.css"
@@ -103,6 +93,8 @@ backend:
           - "src/services/**"
           - "src/middleware/**"
           - "src/models/**"
+          - "app/api/**"
+          - "app/server/**"
 
 api:
   - changed-files:
@@ -113,13 +105,20 @@ api:
           - "src/api/**"
           - "src/routes/**"
           - "src/controllers/**"
+          - "app/api/**"
+          - "pages/api/**"
+          - "functions/**"
           - "**/*endpoint*"
           - "**/*controller*"
           - "**/*route*"
+          - "**/openapi.yaml"
+          - "**/openapi.yml"
+          - "**/swagger.yaml"
+          - "**/swagger.yml"
 
 
 # =============================================================================
-# 04. DATABASE AND DATA GOVERNANCE
+# 03. DATABASE AND DATA GOVERNANCE
 # =============================================================================
 
 database:
@@ -173,7 +172,7 @@ education:
 
 
 # =============================================================================
-# 05. SECURITY, PRIVACY AND ACCESS CONTROL
+# 04. SECURITY, PRIVACY AND IDENTITY
 # =============================================================================
 
 security:
@@ -220,6 +219,7 @@ authentication:
           - "src/auth/**"
           - "src/users/**"
           - "src/identity/**"
+          - "app/api/auth/**"
           - "**/*login*"
           - "**/*register*"
           - "**/*authentication*"
@@ -232,7 +232,7 @@ authentication:
 
 
 # =============================================================================
-# 06. PAYMENTS AND DOCUMENT MANAGEMENT
+# 05. PAYMENTS AND DOCUMENT MANAGEMENT
 # =============================================================================
 
 payments:
@@ -247,12 +247,18 @@ payments:
           - "webhooks/payments/**"
           - "src/payments/**"
           - "src/billing/**"
+          - "app/api/webhook/**"
+          - "app/api/webhooks/**"
+          - "api/webhooks/**"
           - "**/*payment*"
           - "**/*billing*"
           - "**/*subscription*"
           - "**/*invoice*"
           - "**/*refund*"
           - "**/*transaction*"
+          - "**/*webhook*"
+          - "**/*razorpay*"
+          - "**/*stripe*"
 
 documents:
   - changed-files:
@@ -264,6 +270,7 @@ documents:
           - "file-storage/**"
           - "src/documents/**"
           - "src/storage/**"
+          - "app/api/documents/**"
           - "**/*document*"
           - "**/*upload*"
           - "**/*file-access*"
@@ -272,7 +279,7 @@ documents:
 
 
 # =============================================================================
-# 07. ARTIFICIAL INTELLIGENCE AND INTELLIGENT SERVICES
+# 06. ARTIFICIAL INTELLIGENCE AND INTELLIGENT SERVICES
 # =============================================================================
 
 ai:
@@ -326,6 +333,7 @@ notifications:
           - "communication/**"
           - "templates/email/**"
           - "src/notifications/**"
+          - "app/api/notifications/**"
           - "**/*notification*"
           - "**/*mailer*"
           - "**/*messaging*"
@@ -333,7 +341,7 @@ notifications:
 
 
 # =============================================================================
-# 08. EDUCATION, CAREER AND CONSULTANCY SERVICES
+# 07. EDUCATION, CAREER AND CONSULTANCY SERVICES
 # =============================================================================
 
 careers:
@@ -378,7 +386,7 @@ admissions:
 
 
 # =============================================================================
-# 09. TESTING AND SOFTWARE QUALITY
+# 08. TESTING AND SOFTWARE QUALITY
 # =============================================================================
 
 tests:
@@ -420,6 +428,9 @@ quality:
           - ".prettierrc*"
           - "prettier.config.*"
           - "sonar-project.properties"
+          - "vitest.config.*"
+          - "jest.config.*"
+          - "playwright.config.*"
 
 accessibility:
   - changed-files:
@@ -446,7 +457,7 @@ performance:
 
 
 # =============================================================================
-# 10. DESIGN, ASSETS AND INTERNATIONALIZATION
+# 09. DESIGN, ASSETS AND INTERNATIONALIZATION
 # =============================================================================
 
 design:
@@ -469,9 +480,24 @@ assets:
           - "public/images/**"
           - "public/fonts/**"
           - "uploads/**"
-          - "**/*.{png,jpg,jpeg,webp,avif,svg,ico,gif}"
-          - "**/*.{woff,woff2,ttf,otf,eot}"
-          - "**/*.{mp3,mp4,webm,ogg,wav}"
+          - "**/*.png"
+          - "**/*.jpg"
+          - "**/*.jpeg"
+          - "**/*.webp"
+          - "**/*.avif"
+          - "**/*.svg"
+          - "**/*.ico"
+          - "**/*.gif"
+          - "**/*.woff"
+          - "**/*.woff2"
+          - "**/*.ttf"
+          - "**/*.otf"
+          - "**/*.eot"
+          - "**/*.mp3"
+          - "**/*.mp4"
+          - "**/*.webm"
+          - "**/*.ogg"
+          - "**/*.wav"
 
 i18n:
   - changed-files:
@@ -490,7 +516,7 @@ i18n:
 
 
 # =============================================================================
-# 11. DEPENDENCIES AND CONFIGURATION
+# 10. DEPENDENCIES AND CONFIGURATION
 # =============================================================================
 
 dependencies:
@@ -503,6 +529,7 @@ dependencies:
           - "**/pnpm-workspace.yaml"
           - "**/yarn.lock"
           - "**/bun.lock"
+          - "**/bun.lockb"
           - "**/requirements*.txt"
           - "**/pyproject.toml"
           - "**/Pipfile*"
@@ -537,6 +564,8 @@ configuration:
           - "tsconfig.json"
           - "jsconfig.json"
           - "renovate.json"
+          - "package.json"
+          - "package-lock.json"
           - "**/*.config.js"
           - "**/*.config.cjs"
           - "**/*.config.mjs"
@@ -550,7 +579,7 @@ configuration:
 
 
 # =============================================================================
-# 12. GITHUB GOVERNANCE AND AUTOMATION
+# 11. GITHUB GOVERNANCE AND AUTOMATION
 # =============================================================================
 
 github-actions:
@@ -609,7 +638,7 @@ infrastructure:
 
 
 # =============================================================================
-# 13. DOCUMENTATION AND RELEASE MANAGEMENT
+# 12. DOCUMENTATION AND RELEASE MANAGEMENT
 # =============================================================================
 
 documentation:
@@ -661,7 +690,7 @@ release:
 
 
 # =============================================================================
-# 14. MONITORING AND OBSERVABILITY
+# 13. MONITORING AND OBSERVABILITY
 # =============================================================================
 
 monitoring:
@@ -681,11 +710,11 @@ monitoring:
 
 
 # =============================================================================
-# 15. REVIEW-IMPACT CLASSIFICATION
+# 14. REVIEW-IMPACT CLASSIFICATION
 # =============================================================================
 #
-# These labels identify relevant paths. They do not prove that a change
-# is breaking or high risk. Reviewers must verify the actual impact.
+# These labels identify files that deserve additional review.
+# They do not prove a breaking change or establish severity.
 #
 # =============================================================================
 
@@ -696,7 +725,10 @@ breaking-change:
           - "migrations/**"
           - "schemas/**"
           - "api/openapi.yaml"
+          - "api/openapi.yml"
           - "openapi.yaml"
+          - "openapi.yml"
+          - "prisma/schema.prisma"
 
 high-impact:
   - changed-files:
@@ -710,83 +742,60 @@ high-impact:
           - "infrastructure/**"
           - ".github/workflows/**"
           - "render.yaml"
+          - "app/api/webhook/**"
 
 
 # =============================================================================
-# 16. LABEL GOVERNANCE
+# 15. LABEL REGISTRY
 # =============================================================================
 #
-# RECOMMENDED LABEL REGISTRY:
+# Create these labels in GitHub before enabling the workflow.
 #
 # Application:
-#   frontend
-#   backend
-#   api
-#   database
+#   frontend, backend, api, database
 #
 # Education:
-#   education
-#   admissions
-#   careers
-#   consultancy
+#   education, admissions, careers, consultancy
 #
 # Security:
-#   security
-#   authentication
-#   payments
-#   documents
+#   security, authentication, payments, documents
+#
+# Intelligence:
+#   ai, search, notifications
 #
 # Quality:
-#   tests
-#   quality
-#   accessibility
-#   performance
+#   tests, quality, accessibility, performance
 #
-# Infrastructure:
-#   infrastructure
-#   ci-cd
-#   github-actions
-#   dependencies
-#   configuration
+# Design:
+#   design, assets, i18n
+#
+# Operations:
+#   dependencies, configuration, github-actions
+#   ci-cd, infrastructure, monitoring
 #
 # Documentation:
-#   documentation
-#   governance
-#   release
+#   documentation, governance, release
 #
-# IMPORTANT:
-#   Create the labels in GitHub before using them.
-#   Use consistent colors and descriptions.
-#   Avoid duplicate labels with different spelling or capitalization.
+# Review:
+#   breaking-change, high-impact
 #
 # =============================================================================
-# 17. SECURITY AND OPERATIONAL REQUIREMENTS
+# 16. OPERATIONAL REQUIREMENTS
 # =============================================================================
 #
-# 1. Use a pinned full commit SHA for third-party GitHub Actions in production.
-#
+# 1. Use a pinned full commit SHA for third-party Actions in production.
 # 2. Use least-privilege workflow permissions.
-#
-# 3. For untrusted fork PRs, never execute PR code with elevated privileges.
-#
-# 4. Use pull_request for untrusted code validation.
-#
-# 5. If pull_request_target is used for labeling, do not checkout or execute
-#    untrusted pull request code.
-#
-# 6. Review changed-file glob patterns whenever the repository structure
-#    changes.
-#
-# 7. Test the labeler using representative pull requests.
-#
-# 8. Labels must never replace branch protection or code-owner review.
-#
-# 9. Keep this policy synchronized with .github/CODEOWNERS.
-#
-# 10. Review the maximum file-change limits before increasing them.
+# 3. Use pull_request for untrusted code validation.
+# 4. If using pull_request_target for labeling, never checkout or execute
+#    untrusted pull request code in that privileged workflow.
+# 5. Keep this policy synchronized with the actual repository structure.
+# 6. Test representative PRs that touch multiple application areas.
+# 7. Labels must never replace branch protection or CODEOWNERS review.
+# 8. Review large PRs manually when file-based labeling is skipped.
+# 9. Keep label names, descriptions and capitalization consistent.
 #
 # =============================================================================
-# END OF MEDORBITS ENTERPRISE LABELING POLICY
+# END OF MEDORBITS LABELING POLICY
 # POLICY ID: MO-GOV-LABELER-001
-# VERSION: 4.0.0
+# VERSION: 5.0.0
 # =============================================================================

@@ -1,42 +1,93 @@
-
 # =============================================================================
-# MEDORBITS | REPOSITORY CODE OWNERSHIP
-# =============================================================================
-#
-# File          : .github/CODEOWNERS
-# Policy ID     : MO-GOV-CODEOWNERS-001
-# Version       : 4.0.0
-# Status        : ACTIVE
-# Classification: Repository Governance
-# Policy Owner  : MedOrbits Engineering
-# Primary Owner : @vivekchoubey444-del
-#
-# PURPOSE
-#   Establish repository-wide ownership and ensure that changes to the
-#   ownership policy itself receive review from the designated owner.
-#
-# IMPORTANT
-#   CODEOWNERS identifies reviewers. It does not independently enforce
-#   approvals, restrict repository access, or prevent direct pushes.
-#
-# =============================================================================
-# 01. DEFAULT REPOSITORY OWNERSHIP
+# MEDORBITS
+# REPOSITORY OWNERSHIP & CODE REVIEW GOVERNANCE
 # =============================================================================
 #
-# Every repository file is assigned to the primary repository owner.
+# DOCUMENT CONTROL
 #
-# This includes:
-#   - Application source code and frontend assets
-#   - Backend services and APIs
-#   - Authentication and security components
-#   - Databases, schemas and migrations
-#   - AI services and integrations
-#   - Tests and quality assurance
-#   - Dependencies and package manifests
-#   - CI/CD and GitHub automation
-#   - Infrastructure and deployment
-#   - Documentation and governance policies
-#   - Configuration and static data
+# Document Title    : Repository Code Ownership Policy
+# File              : .github/CODEOWNERS
+# Policy ID         : MO-GOV-CODEOWNERS-001
+# Policy Version    : 5.0.0
+# Policy Status     : ACTIVE
+# Classification    : INTERNAL | ENGINEERING GOVERNANCE
+# Policy Authority  : MedOrbits Engineering
+# Repository Owner  : @vivekchoubey444-del
+# Effective Scope   : Entire Repository
+# Review Cycle      : Periodic / On Material Ownership Change
+#
+# =============================================================================
+# 00 | POLICY PURPOSE
+# =============================================================================
+#
+# This file establishes accountable ownership for repository changes.
+#
+# Its objectives are to:
+#
+#   01. Establish a clear repository-wide review authority.
+#   02. Assign sensitive engineering domains to accountable reviewers.
+#   03. Protect security, infrastructure and deployment configuration.
+#   04. Ensure ownership-policy changes receive designated review.
+#   05. Support consistent engineering governance and auditability.
+#
+# GOVERNANCE NOTICE
+#
+# CODEOWNERS identifies reviewers for matching file changes.
+# It does not independently:
+#
+#   - Grant repository permissions.
+#   - Enforce approval requirements.
+#   - Prevent direct pushes.
+#   - Replace branch protection or repository rulesets.
+#   - Guarantee that a requested review is approved.
+#
+# Mandatory enforcement must be configured separately in GitHub.
+#
+# =============================================================================
+# 01 | ENTERPRISE OWNERSHIP MODEL
+# =============================================================================
+#
+# PRIMARY REPOSITORY OWNER
+#
+#   @vivekchoubey444-del
+#
+# ACCOUNTABILITY
+#
+#   Repository governance
+#   Engineering oversight
+#   Architecture and implementation review
+#   Security-sensitive change review
+#   Release and deployment configuration review
+#   Ownership-policy maintenance
+#
+# OWNERSHIP STRATEGY
+#
+#   Repository-wide default ownership is enabled.
+#   Domain-specific ownership is assigned to the same verified owner.
+#   Additional maintainers can be introduced after authorization.
+#
+# =============================================================================
+# 02 | GLOBAL REPOSITORY OWNERSHIP
+# =============================================================================
+#
+# All repository files are assigned to the primary repository owner unless
+# a more specific rule below applies.
+#
+# Covers:
+#
+#   Application source code
+#   Frontend and backend modules
+#   APIs and integrations
+#   Authentication and authorization
+#   Database models, schemas and migrations
+#   AI and automation services
+#   Payment and webhook integrations
+#   Tests and quality assurance
+#   Dependencies and package manifests
+#   Documentation and technical specifications
+#   Static data and application configuration
+#   Infrastructure and deployment definitions
+#   CI/CD workflows and repository automation
 #
 # =============================================================================
 
@@ -44,107 +95,274 @@
 
 
 # =============================================================================
-# 02. OWNERSHIP POLICY SELF-PROTECTION
+# 03 | ENGINEERING DOMAIN OWNERSHIP
 # =============================================================================
 #
-# Explicitly assign ownership of this CODEOWNERS file.
-# Keep this rule after the default ownership rule.
+# The following rules make critical review responsibilities explicit.
+# All assignments currently resolve to the primary repository owner.
+#
+# 03.01 | APPLICATION ARCHITECTURE
+# =============================================================================
+
+/app/                         @vivekchoubey444-del
+/src/                         @vivekchoubey444-del
+/pages/                       @vivekchoubey444-del
+/components/                  @vivekchoubey444-del
+/modules/                     @vivekchoubey444-del
+/services/                    @vivekchoubey444-del
+/controllers/                 @vivekchoubey444-del
+/models/                      @vivekchoubey444-del
+/routes/                      @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.02 | API, BACKEND AND INTEGRATIONS
+# =============================================================================
+
+/api/                         @vivekchoubey444-del
+/server/                      @vivekchoubey444-del
+/server.js                    @vivekchoubey444-del
+/api/**                       @vivekchoubey444-del
+/webhooks/                    @vivekchoubey444-del
+/integrations/                @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.03 | SECURITY, IDENTITY AND ACCESS CONTROL
+# =============================================================================
+
+/security/                    @vivekchoubey444-del
+/auth/                        @vivekchoubey444-del
+/middleware/                  @vivekchoubey444-del
+/.github/workflows/           @vivekchoubey444-del
+/.github/actions/             @vivekchoubey444-del
+/.github/scripts/             @vivekchoubey444-del
+/SECURITY.md                  @vivekchoubey444-del
+/.npmrc                       @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.04 | DATABASE AND DATA GOVERNANCE
+# =============================================================================
+
+/database/                    @vivekchoubey444-del
+/db/                          @vivekchoubey444-del
+/migrations/                  @vivekchoubey444-del
+/seeds/                       @vivekchoubey444-del
+/schemas/                     @vivekchoubey444-del
+/data/                        @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.05 | PAYMENTS AND FINANCIAL INTEGRATIONS
+# =============================================================================
+
+/payments/                    @vivekchoubey444-del
+/billing/                     @vivekchoubey444-del
+/subscriptions/               @vivekchoubey444-del
+/webhooks/                    @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.06 | INFRASTRUCTURE AND DEPLOYMENT
+# =============================================================================
+
+/infra/                       @vivekchoubey444-del
+/infrastructure/              @vivekchoubey444-del
+/deploy/                      @vivekchoubey444-del
+/docker/                      @vivekchoubey444-del
+Dockerfile                    @vivekchoubey444-del
+docker-compose.yml            @vivekchoubey444-del
+compose.yaml                  @vivekchoubey444-del
+render.yaml                   @vivekchoubey444-del
+vercel.json                   @vivekchoubey444-del
+wrangler.toml                 @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.07 | QUALITY ENGINEERING AND TESTING
+# =============================================================================
+
+/tests/                       @vivekchoubey444-del
+/test/                        @vivekchoubey444-del
+/__tests__/                   @vivekchoubey444-del
+/e2e/                         @vivekchoubey444-del
+/playwright/                  @vivekchoubey444-del
+/jest/                        @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.08 | DEPENDENCIES AND BUILD CONFIGURATION
+# =============================================================================
+
+package.json                  @vivekchoubey444-del
+package-lock.json             @vivekchoubey444-del
+npm-shrinkwrap.json           @vivekchoubey444-del
+pnpm-lock.yaml                @vivekchoubey444-del
+yarn.lock                     @vivekchoubey444-del
+tsconfig.json                 @vivekchoubey444-del
+vite.config.js                @vivekchoubey444-del
+vite.config.ts                @vivekchoubey444-del
+next.config.js                @vivekchoubey444-del
+next.config.ts                @vivekchoubey444-del
+eslint.config.js              @vivekchoubey444-del
+.prettierrc                   @vivekchoubey444-del
+
+
+# =============================================================================
+# 04 | GOVERNANCE POLICY SELF-PROTECTION
+# =============================================================================
+#
+# Ownership configuration must remain under the authority of the designated
+# repository owner.
+#
+# Keep these rules after the global ownership rule.
 #
 # =============================================================================
 
-/.github/CODEOWNERS @vivekchoubey444-del
+/.github/CODEOWNERS            @vivekchoubey444-del
+/.github/                      @vivekchoubey444-del
+/CODEOWNERS                    @vivekchoubey444-del
+/docs/CODEOWNERS               @vivekchoubey444-del
 
 
 # =============================================================================
-# 03. GOVERNANCE REQUIREMENTS
+# 05 | REVIEW AND APPROVAL GOVERNANCE
 # =============================================================================
 #
-# The designated code owner must have explicit repository write access.
+# RECOMMENDED GITHUB REPOSITORY SETTINGS
 #
-# For mandatory code-owner approval, configure GitHub branch protection
-# or repository rulesets separately.
+# [ ] Require a pull request before merging.
+# [ ] Require at least one approving review.
+# [ ] Require review from Code Owners.
+# [ ] Dismiss stale approvals when new commits are pushed.
+# [ ] Require approval of the most recent reviewable push.
+# [ ] Require all mandatory CI checks to pass.
+# [ ] Restrict force pushes on protected branches.
+# [ ] Restrict branch deletion on protected branches.
+# [ ] Restrict direct pushes where operationally appropriate.
 #
-# Recommended controls:
+# PROTECTED BRANCH SCOPE
 #
-#   [ ] Require pull requests before merging.
-#   [ ] Require at least one approving review.
-#   [ ] Require review from Code Owners.
-#   [ ] Dismiss stale approvals when new commits are pushed.
-#   [ ] Require approval of the most recent reviewable push.
-#   [ ] Require mandatory CI status checks.
-#   [ ] Restrict direct pushes to protected branches.
-#   [ ] Prevent force pushes to protected branches.
-#   [ ] Prevent deletion of protected branches.
-#
-# Apply the controls to the actual protected branches, such as:
+# Configure only branches that actually exist in the repository:
 #
 #   main
 #   production
 #   release/*
 #
-# Only configure branch patterns that are actually used by the repository.
+# CODEOWNERS alone does not configure these controls.
 #
 # =============================================================================
-# 04. SYNTAX AND MAINTENANCE
+# 06 | OWNER ELIGIBILITY AND ACCESS CONTROL
 # =============================================================================
 #
-# GitHub CODEOWNERS rules:
+# Every listed owner must:
+#
+#   01. Have a valid GitHub account.
+#   02. Have sufficient repository access to be requested as a reviewer.
+#   03. Be authorized to review the assigned engineering domain.
+#
+# The current owner account is:
+#
+#   @vivekchoubey444-del
+#
+# Additional individual owners or organization teams should be added only
+# after their identity, repository access and review responsibilities
+# have been verified.
+#
+# =============================================================================
+# 07 | CODEOWNERS SYNTAX AND FILE MANAGEMENT
+# =============================================================================
+#
+# GITHUB COMPATIBILITY REQUIREMENTS
 #
 #   - Paths are relative to the repository root.
 #   - Matching is case-sensitive.
 #   - The last matching rule takes precedence.
-#   - Owners must have explicit write access.
-#   - Invalid ownership lines are skipped.
-#   - Negation patterns (!) are unsupported.
-#   - Character ranges ([ ]) are unsupported.
-#   - CODEOWNERS must remain below GitHub's 3 MB size limit.
+#   - Negation patterns are unsupported.
+#   - Character ranges are unsupported.
+#   - Owners must have appropriate repository access.
+#   - Invalid ownership entries may be ignored by GitHub.
+#   - Keep the file below GitHub's 3 MB size limit.
 #
-# Supported locations:
+# SUPPORTED FILE LOCATIONS
 #
 #   .github/CODEOWNERS
 #   CODEOWNERS
 #   docs/CODEOWNERS
 #
-# If multiple files exist, GitHub prioritizes .github/CODEOWNERS.
+# REPOSITORY STANDARD
 #
-# Keep one authoritative ownership file.
-#
-# =============================================================================
-# 05. REVIEW AND VALIDATION
-# =============================================================================
-#
-# After modifying this file:
-#
-#   1. Confirm the owner account exists.
-#   2. Confirm repository write permission.
-#   3. Check CODEOWNERS syntax in GitHub.
-#   4. Inspect the repository's CODEOWNERS errors API.
-#   5. Open a test pull request.
-#   6. Confirm the expected code-owner review request.
-#   7. Verify branch protection or ruleset enforcement.
-#
-# Ownership changes should be reviewed before merging.
+#   Maintain one authoritative CODEOWNERS file.
+#   Prefer .github/CODEOWNERS as the canonical location.
+#   Avoid conflicting duplicate ownership files.
 #
 # =============================================================================
-# 06. OWNERSHIP MODEL
+# 08 | VALIDATION AND AUDIT PROCEDURE
 # =============================================================================
 #
-# Default owner:
+# Following any ownership-policy modification:
 #
-#   @vivekchoubey444-del
-#
-# Current model:
-#
-#   Repository-wide ownership : ENABLED
-#   Specialized ownership     : NOT CONFIGURED
-#   Multiple-owner approval   : NOT CONFIGURED
-#   Mandatory approval        : REQUIRES GITHUB SETTINGS
-#
-# Additional maintainers or specialist teams may be assigned in a future
-# revision when their GitHub accounts or organization teams have the
-# necessary repository permissions.
+#   01. Verify that every owner account exists.
+#   02. Verify repository access permissions.
+#   03. Check the CODEOWNERS file for syntax errors.
+#   04. Review GitHub's CODEOWNERS errors reporting.
+#   05. Open a controlled test pull request.
+#   06. Confirm that the expected owner is requested.
+#   07. Confirm branch protection or ruleset enforcement.
+#   08. Record material ownership changes in the project history.
 #
 # =============================================================================
-# POLICY END
-# MEDORBITS | MO-GOV-CODEOWNERS-001 | VERSION 4.0.0
+# 09 | CURRENT OWNERSHIP REGISTER
+# =============================================================================
+#
+# PRIMARY OWNER
+#
+#   GitHub Account       : @vivekchoubey444-del
+#   Repository Coverage  : Entire Repository
+#   Ownership Status     : ACTIVE
+#
+# DOMAIN OWNERSHIP
+#
+#   Application          : PRIMARY OWNER
+#   Backend and APIs     : PRIMARY OWNER
+#   Security             : PRIMARY OWNER
+#   Database             : PRIMARY OWNER
+#   Payments             : PRIMARY OWNER
+#   Infrastructure      : PRIMARY OWNER
+#   CI/CD                : PRIMARY OWNER
+#   Quality Engineering : PRIMARY OWNER
+#   Documentation       : PRIMARY OWNER
+#
+# CURRENT GOVERNANCE STATE
+#
+#   Global Ownership          : ENABLED
+#   Specialized Ownership     : ASSIGNED TO PRIMARY OWNER
+#   Additional Maintainers    : NOT CONFIGURED
+#   Multiple-Owner Review     : NOT CONFIGURED
+#   Mandatory Approval       : GITHUB SETTINGS REQUIRED
+#   Direct Push Restriction  : GITHUB SETTINGS REQUIRED
+#
+# =============================================================================
+# 10 | POLICY CHANGE MANAGEMENT
+# =============================================================================
+#
+# Changes to this policy should be:
+#
+#   - Intentional and documented.
+#   - Reviewed by the designated repository owner.
+#   - Consistent with repository access permissions.
+#   - Reflected in the policy version and ownership register.
+#
+# New maintainers should be assigned only after authorization.
+# Removed maintainers should be removed from all applicable ownership rules.
+#
+# =============================================================================
+# END OF GOVERNANCE POLICY
+#
+# MEDORBITS
+# MO-GOV-CODEOWNERS-001
+# VERSION 5.0.0
+# STATUS: ACTIVE
+#
 # =============================================================================

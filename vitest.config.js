@@ -2,59 +2,169 @@
  * =============================================================================
  * MEDORBITS -- VITEST CONFIGURATION
  * File: /vitest.config.js
- * Version: 2.2.0
+ * Version: 3.0.0
  *
  * Runtime:
- *   Node.js >= 22
+ *   Node.js >= 22.13
  *   npm >= 10.8
  *
- * Features:
+ * Capabilities:
  *   - Unit and integration testing
  *   - JavaScript, TypeScript and ESM test discovery
- *   - V8 code coverage
- *   - JUnit CI reporting
- *   - Test isolation and mock cleanup
- *   - Controlled CI execution
- *   - Explicit test discovery and exclusions
+ *   - Node.js test environment by default
+ *   - V8 coverage with HTML, LCOV and JSON reports
+ *   - JUnit reporting for CI pipelines
+ *   - CI-aware execution and retry policies
+ *   - Explicit discovery and exclusion rules
+ *   - Mock cleanup and environment restoration
+ *   - Configurable execution timeouts
+ *   - Deterministic test execution
  *
  * Notes:
- *   - Coverage is enabled through the CLI or npm script.
- *   - TypeScript type checking is handled separately.
- *   - No browser environment is assumed.
+ *   - Browser E2E tests are handled separately by Playwright.
+ *   - TypeScript type checking is handled by tsc.
+ *   - Coverage requires @vitest/coverage-v8.
+ *   - No browser DOM environment is assumed.
  * =============================================================================
  */
 
 import { defineConfig } from 'vitest/config';
 
-// -----------------------------------------------------------------------------
+// =============================================================================
 // ENVIRONMENT
-// -----------------------------------------------------------------------------
+// =============================================================================
 
 const normalizeBoolean = (value) =>
-  ['true', '1', 'yes'].includes(String(value ?? '').trim().toLowerCase());
+  ['true', '1', 'yes', 'on'].includes(
+    String(value ?? '').trim().toLowerCase()
+  );
 
 const isCI =
   normalizeBoolean(process.env.CI) ||
   normalizeBoolean(process.env.GITHUB_ACTIONS);
 
-const isCoverageEnabled = normalizeBoolean(process.env.VITEST_COVERAGE);
+const isCoverageEnabled = normalizeBoolean(
+  process.env.VITEST_COVERAGE
+);
 
-// -----------------------------------------------------------------------------
+const isDebug = normalizeBoolean(
+  process.env.VITEST_DEBUG
+);
+
+// =============================================================================
+// CONFIGURATION HELPERS
+// =============================================================================
+
+function positiveInteger(value, fallback, name) {
+  if (value === undefined || value === null || value === '') {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    throw new Error(
+      `[Vitest] ${name} must be a positive integer. Received: ${value}`
+    );
+  }
+
+  return parsed;
+}
+
+function nonNegativeInteger(value, fallback, name) {
+  if (value === undefined || value === null || value === '') {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    throw new Error(
+      `[Vitest] ${name} must be a non-negative integer. Received: ${value}`
+    );
+  }
+
+  return parsed;
+}
+
+// =============================================================================
 // PATHS
-// -----------------------------------------------------------------------------
+// =============================================================================
 
-const junitReport = './test-results/vitest-junit.xml';
+const junitReport = 'test-results/vitest-junit.xml';
 
-const coverageDirectory = './coverage/vitest';
+const coverageDirectory = 'coverage/vitest';
 
-// -----------------------------------------------------------------------------
+// =============================================================================
+// EXECUTION SETTINGS
+// =============================================================================
+
+const testTimeout = positiveInteger(
+  process.env.VITEST_TEST_TIMEOUT,
+  15000,
+  'VITEST_TEST_TIMEOUT'
+);
+
+const hookTimeout = positiveInteger(
+  process.env.VITEST_HOOK_TIMEOUT,
+  15000,
+  'VITEST_HOOK_TIMEOUT'
+);
+
+const teardownTimeout = positiveInteger(
+  process.env.VITEST_TEARDOWN_TIMEOUT,
+  10000,
+  'VITEST_TEARDOWN_TIMEOUT'
+);
+
+const retryCount = nonNegativeInteger(
+  process.env.VITEST_RETRY,
+  isCI ? 1 : 0,
+  'VITEST_RETRY'
+);
+
+const maxConcurrency = positiveInteger(
+  process.env.VITEST_MAX_CONCURRENCY,
+  5,
+  'VITEST_MAX_CONCURRENCY'
+);
+
+const maxWorkers = process.env.VITEST_MAX_WORKERS
+  ? positiveInteger(
+      process.env.VITEST_MAX_WORKERS,
+      undefined,
+      'VITEST_MAX_WORKERS'
+    )
+  : undefined;
+
+// =============================================================================
 // CONFIGURATION
-// -----------------------------------------------------------------------------
+// =============================================================================
 
 export default defineConfig({
+  // ---------------------------------------------------------------------------
+  // RESOLUTION
+  // ---------------------------------------------------------------------------
+
+  resolve: {
+    extensions: [
+      '.mjs',
+      '.js',
+      '.mts',
+      '.ts',
+      '.jsx',
+      '.tsx',
+      '.json'
+    ]
+  },
+
+  // ---------------------------------------------------------------------------
+  // TEST CONFIGURATION
+  // ---------------------------------------------------------------------------
+
   test: {
     // -------------------------------------------------------------------------
-    // TEST DISCOVERY
+    // DISCOVERY
     // -------------------------------------------------------------------------
 
     include: [
@@ -62,7 +172,7 @@ export default defineConfig({
       'test/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
       'src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
       'api/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
-      'server/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
+      'server/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'
     ],
 
     exclude: [
@@ -82,10 +192,12 @@ export default defineConfig({
       '**/deployment/status/**',
       '**/generated/**',
       '**/fixtures/**',
+      '**/vendor/**',
+      '**/public/**'
     ],
 
     // -------------------------------------------------------------------------
-    // TEST ENVIRONMENT
+    // ENVIRONMENT
     // -------------------------------------------------------------------------
 
     environment: 'node',
@@ -93,20 +205,40 @@ export default defineConfig({
     globals: false,
 
     // -------------------------------------------------------------------------
-    // ISOLATION AND EXECUTION
+    // EXECUTION
     // -------------------------------------------------------------------------
 
     isolate: true,
 
     fileParallelism: !isCI,
 
+    maxConcurrency,
+
+    ...(maxWorkers !== undefined
+      ? { maxWorkers }
+      : {}),
+
     sequence: {
       shuffle: false,
       hooks: 'stack',
-      setupFiles: 'list',
+      setupFiles: 'list'
     },
 
-    maxConcurrency: 5,
+    // -------------------------------------------------------------------------
+    // TIMEOUTS
+    // -------------------------------------------------------------------------
+
+    testTimeout,
+
+    hookTimeout,
+
+    teardownTimeout,
+
+    // -------------------------------------------------------------------------
+    // RETRIES
+    // -------------------------------------------------------------------------
+
+    retry: retryCount,
 
     // -------------------------------------------------------------------------
     // MOCK MANAGEMENT
@@ -123,24 +255,6 @@ export default defineConfig({
     unstubEnvs: true,
 
     // -------------------------------------------------------------------------
-    // TIMEOUTS
-    // -------------------------------------------------------------------------
-
-    testTimeout: 15000,
-
-    hookTimeout: 15000,
-
-    teardownTimeout: 10000,
-
-    // -------------------------------------------------------------------------
-    // RETRIES
-    // -----------------------------------------------------------------------------
-    // One CI retry helps diagnose intermittent infrastructure failures.
-    // It should not replace fixing nondeterministic tests.
-
-    retry: isCI ? 1 : 0,
-
-    // -------------------------------------------------------------------------
     // REPORTERS
     // -------------------------------------------------------------------------
 
@@ -148,14 +262,16 @@ export default defineConfig({
       ? ['default', 'junit']
       : ['default'],
 
-    outputFile: isCI
+    ...(isCI
       ? {
-          junit: junitReport,
+          outputFile: {
+            junit: junitReport
+          }
         }
-      : undefined,
+      : {}),
 
     // -------------------------------------------------------------------------
-    // CODE COVERAGE
+    // COVERAGE
     // -------------------------------------------------------------------------
 
     coverage: {
@@ -171,7 +287,7 @@ export default defineConfig({
         'json',
         'json-summary',
         'html',
-        'lcov',
+        'lcov'
       ],
 
       include: [
@@ -185,7 +301,7 @@ export default defineConfig({
         'middleware/**/*.{js,mjs,cjs,ts,mts,cts}',
         'validators/**/*.{js,mjs,cjs,ts,mts,cts}',
         'utils/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'server.js',
+        'server.js'
       ],
 
       exclude: [
@@ -201,11 +317,12 @@ export default defineConfig({
         '**/generated/**',
         '**/migrations/**',
         '**/fixtures/**',
+        '**/vendor/**'
       ],
 
       clean: true,
 
-      skipFull: true,
+      skipFull: true
     },
 
     // -------------------------------------------------------------------------
@@ -220,7 +337,7 @@ export default defineConfig({
     // LOGGING
     // -------------------------------------------------------------------------
 
-    logHeapUsage: isCI,
+    logHeapUsage: isCI || isDebug,
 
     // -------------------------------------------------------------------------
     // SNAPSHOTS
@@ -228,7 +345,7 @@ export default defineConfig({
 
     snapshotFormat: {
       escapeString: false,
-      printBasicPrototype: false,
-    },
-  },
+      printBasicPrototype: false
+    }
+  }
 });

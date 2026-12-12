@@ -1,0 +1,462 @@
+# =============================================================================
+# MEDORBITS | ENTERPRISE PULL REQUEST LABELING AUTOMATION
+# =============================================================================
+#
+# File        : .github/workflows/label-pull-requests.yml
+# Project     : MedOrbits
+# Policy ID   : MO-CI-PR-LABELING-001
+# Version     : 2.0.0
+# Status      : ACTIVE
+# Engine      : actions/labeler
+# Runtime     : Node.js 24
+#
+# FUNCTIONS
+#   1. Automatically classify pull requests.
+#   2. Validate labeler configuration.
+#   3. Detect malformed YAML and invalid rule structures.
+#   4. Preserve manually assigned labels.
+#   5. Avoid executing untrusted PR code with write permissions.
+#
+# SAFETY
+#   - No direct pushes.
+#   - No automatic merges.
+#   - No deployment.
+#   - No checkout in the privileged labeling job.
+#
+# =============================================================================
+
+name: "MedOrbits | Pull Request Labeling Intelligence"
+
+run-name: "PR Labeling | ${{ github.event.pull_request.number || github.ref_name }}"
+
+# -----------------------------------------------------------------------------
+# 01. TRIGGERS
+# -----------------------------------------------------------------------------
+
+on:
+
+  pull_request_target:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - ready_for_review
+
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - ready_for_review
+
+  push:
+    branches:
+      - main
+      - master
+
+  workflow_dispatch:
+
+
+# -----------------------------------------------------------------------------
+# 02. GLOBAL SECURITY
+# -----------------------------------------------------------------------------
+
+permissions:
+  contents: read
+
+
+# -----------------------------------------------------------------------------
+# 03. CONCURRENCY
+# -----------------------------------------------------------------------------
+
+concurrency:
+  group: medorbits-pr-labeling-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+
+# =============================================================================
+# 04. JOB: VALIDATE LABELER CONFIGURATION
+# =============================================================================
+
+jobs:
+
+  validate-labeler:
+
+    name: "Validate Labeler Configuration"
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # Checkout the PR branch for read-only validation.
+      # This job uses pull_request, not pull_request_target.
+      # -----------------------------------------------------------------------
+
+      - name: "Checkout Repository"
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: "Checkout Default Branch for Manual Runs"
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # Python runtime
+      # -----------------------------------------------------------------------
+
+      - name: "Configure Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # -----------------------------------------------------------------------
+      # YAML parser
+      # -----------------------------------------------------------------------
+
+      - name: "Install YAML Validator"
+        run: |
+          python -m pip install --disable-pip-version-check "PyYAML==6.0.2"
+
+      # -----------------------------------------------------------------------
+      # Validate YAML syntax, duplicate keys and labeler structure.
+      # -----------------------------------------------------------------------
+
+      - name: "Validate Labeler Policy"
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+          import yaml
+
+          CONFIG = Path(".github/labeler.yml")
+
+          class UniqueKeyLoader(yaml.SafeLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+
+                  if key in mapping:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          f"duplicate key: {key!r}",
+                          key_node.start_mark,
+                      )
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep,
+                  )
+
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping,
+          )
+
+          def fail(message):
+              print(f"::error::{message}")
+              sys.exit(1)
+
+          if not CONFIG.is_file():
+              fail(f"Missing configuration file: {CONFIG}")
+
+          try:
+              with CONFIG.open("r", encoding="utf-8") as file:
+                  config = yaml.load(file, Loader=UniqueKeyLoader)
+          except yaml.YAMLError as exc:
+              fail(f"Invalid YAML: {exc}")
+
+          if not isinstance(config, dict):
+              fail("Labeler configuration must be a YAML mapping.")
+
+          allowed_options = {
+              "max-files-changed",
+              "changed-files-labels-limit",
+          }
+
+          for option in allowed_options:
+              if option in config:
+                  value = config[option]
+
+                  if (
+                      not isinstance(value, int)
+                      or isinstance(value, bool)
+                      or value < 0
+                  ):
+                      fail(
+                          f"{option} must be a non-negative integer."
+                      )
+
+          labels = {
+              key: value
+              for key, value in config.items()
+              if key not in allowed_options
+          }
+
+          if not labels:
+              fail("No label rules were found.")
+
+          for label, rules in labels.items():
+
+              if not isinstance(label, str) or not label.strip():
+                  fail("Label names must be non-empty strings.")
+
+              if not isinstance(rules, list) or not rules:
+                  fail(
+                      f"Label '{label}' must contain a non-empty rule list."
+                  )
+
+              for rule in rules:
+
+                  if not isinstance(rule, dict):
+                      fail(
+                          f"Invalid rule in label '{label}'."
+                      )
+
+                  if "changed-files" not in rule:
+                      fail(
+                          f"Unsupported rule in label '{label}'."
+                      )
+
+                  changed_files = rule["changed-files"]
+
+                  if (
+                      not isinstance(changed_files, list)
+                      or not changed_files
+                  ):
+                      fail(
+                          f"Label '{label}' requires changed-files rules."
+                      )
+
+                  for matcher in changed_files:
+
+                      if not isinstance(matcher, dict):
+                          fail(
+                              f"Invalid matcher in label '{label}'."
+                          )
+
+                      patterns = matcher.get("any-glob-to-any-file")
+
+                      if (
+                          not isinstance(patterns, list)
+                          or not patterns
+                      ):
+                          fail(
+                              f"Label '{label}' has an invalid "
+                              "any-glob-to-any-file matcher."
+                          )
+
+                      if not all(
+                          isinstance(pattern, str) and pattern.strip()
+                          for pattern in patterns
+                      ):
+                          fail(
+                              f"Label '{label}' contains an empty "
+                              "or invalid file pattern."
+                          )
+
+          print("Labeler configuration syntax: VALID")
+          print(f"Configured labels: {len(labels)}")
+          print("Labeler rule structure: VALID")
+          print("Duplicate YAML keys: NONE")
+          PY
+
+      # -----------------------------------------------------------------------
+      # Validate workflow YAML syntax.
+      # -----------------------------------------------------------------------
+
+      - name: "Validate Workflow YAML"
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+          import yaml
+
+          class UniqueKeyLoader(yaml.SafeLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+
+                  if key in mapping:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          f"duplicate key: {key!r}",
+                          key_node.start_mark,
+                      )
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep,
+                  )
+
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping,
+          )
+
+          workflow_dir = Path(".github/workflows")
+
+          if not workflow_dir.exists():
+              print("No workflow directory found.")
+              sys.exit(0)
+
+          files = (
+              list(workflow_dir.glob("*.yml"))
+              + list(workflow_dir.glob("*.yaml"))
+          )
+
+          errors = []
+
+          for path in sorted(set(files)):
+              try:
+                  with path.open("r", encoding="utf-8") as file:
+                      yaml.load(file, Loader=UniqueKeyLoader)
+
+                  print(f"VALID: {path}")
+
+              except yaml.YAMLError as exc:
+                  errors.append((path, exc))
+                  print(f"INVALID: {path}: {exc}")
+
+          if errors:
+              sys.exit(1)
+
+          print(f"Validated {len(files)} workflow YAML files.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # Final status
+      # -----------------------------------------------------------------------
+
+      - name: "Validation Summary"
+        if: always()
+        run: |
+          echo "=========================================="
+          echo "MEDORBITS LABELER VALIDATION"
+          echo "=========================================="
+          echo "Event: ${{ github.event_name }}"
+          echo "Repository: ${{ github.repository }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "=========================================="
+
+
+# =============================================================================
+# 05. JOB: AUTOMATIC PULL REQUEST LABELING
+# =============================================================================
+
+  label-pull-request:
+
+    name: "Apply Pull Request Labels"
+
+    if: github.event_name == 'pull_request_target'
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # Do not checkout PR code in this privileged job.
+      # The labeler reads the configuration from the base repository.
+      # -----------------------------------------------------------------------
+
+      - name: "Apply Classification Labels"
+        id: labeler
+        uses: actions/labeler@v6.2.0
+        with:
+          configuration-path: .github/labeler.yml
+          sync-labels: false
+          dot: true
+
+      # -----------------------------------------------------------------------
+      # Report labeler result
+      # -----------------------------------------------------------------------
+
+      - name: "Labeling Summary"
+        if: success()
+        env:
+          NEW_LABELS: ${{ steps.labeler.outputs.new-labels }}
+          ALL_LABELS: ${{ steps.labeler.outputs.all-labels }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "=========================================="
+          echo "MEDORBITS PULL REQUEST LABELING"
+          echo "=========================================="
+          echo "Pull Request: #${PR_NUMBER}"
+          echo "New Labels: ${NEW_LABELS}"
+          echo "All Labels: ${ALL_LABELS}"
+          echo "=========================================="
+
+
+# =============================================================================
+# 06. JOB: WORKFLOW DISPATCH INFORMATION
+# =============================================================================
+
+  manual-run-summary:
+
+    name: "Manual Execution Summary"
+
+    if: github.event_name == 'workflow_dispatch'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: "Display Execution Information"
+        run: |
+          echo "MedOrbits labeler validation completed."
+          echo "Manual execution does not label a pull request."
+          echo "Open or update a PR to trigger automatic labeling."
+
+
+# =============================================================================
+# 07. POLICY
+# =============================================================================
+#
+# - Labeling does not approve pull requests.
+# - Labeling does not merge pull requests.
+# - Labeling does not bypass required checks.
+# - Labeling does not deploy application code.
+# - Validation does not execute pull request scripts.
+# - Privileged labeling does not checkout untrusted pull request code.
+#
+# =============================================================================
+# END OF MEDORBITS PR LABELING AUTOMATION
+# POLICY ID: MO-CI-PR-LABELING-001
+# VERSION: 2.0.0
+# =============================================================================

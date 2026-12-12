@@ -1,0 +1,902 @@
+# ============================================================
+# MEDORBITS -- REPOSITORY REPAIR & UPGRADE AUTOMATION
+# File: .github/workflows/repository-repair.yml
+# Version: 1.0.0
+#
+# READ:
+#   Inspect repository structure, metadata, source and configs.
+#
+# CREATE:
+#   Create missing standard repository support files and folders.
+#
+# REPAIR:
+#   Synchronize package-lock.json with package.json.
+#   Add missing safe .gitignore entries.
+#
+# VALIDATE:
+#   JSON, YAML, JavaScript, Python, npm and Git checks.
+#
+# TEST:
+#   Run available lint, typecheck, test and build scripts.
+#
+# PUBLISH:
+#   Commit and push successful changes to an automation branch.
+#   Open a Pull Request for review.
+#
+# SAFETY:
+#   - Never directly push to main/master.
+#   - Never automatically merge.
+#   - Never rewrite application source code.
+#   - Never invent API keys, credentials or business logic.
+#   - Never print secret values.
+#   - Only explicitly approved generated/support files are staged.
+#   - No deployment.
+#
+# RUNTIME:
+#   Node.js 22
+#   Python 3.12
+# ============================================================
+
+name: Repository Repair & Upgrade
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "30 3 * * 1"
+
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".gitignore"
+      - ".editorconfig"
+      - ".gitattributes"
+      - ".github/workflows/**"
+      - ".github/scripts/**"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: repository-repair-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+
+  repair-and-upgrade:
+    name: Inspect, Repair, Test and Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    # Do not run repair automation on untrusted PR branches.
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref_name == 'main' || github.ref_name == 'master')
+
+    steps:
+
+      # ========================================================
+      # 1. CHECKOUT
+      # ========================================================
+
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      # ========================================================
+      # 2. RUNTIME SETUP
+      # ========================================================
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate runtime
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --version
+          npm --version
+          python --version
+
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+
+          const parse = (value) =>
+            value.trim().split(".").map(Number);
+
+          const compare = (actual, required) => {
+            for (let i = 0; i < required.length; i++) {
+              if ((actual[i] ?? 0) > required[i]) return true;
+              if ((actual[i] ?? 0) < required[i]) return false;
+            }
+            return true;
+          };
+
+          const nodeVersion = parse(process.versions.node);
+          const npmVersion = parse(
+            execFileSync("npm", ["--version"], { encoding: "utf8" })
+          );
+
+          if (!compare(nodeVersion, [22, 0, 0])) {
+            throw new Error("Node.js 22 or newer is required.");
+          }
+
+          if (!compare(npmVersion, [10, 8, 0])) {
+            throw new Error("npm 10.8.0 or newer is required.");
+          }
+
+          console.log("Runtime requirements passed.");
+          NODE
+
+      # ========================================================
+      # 3. REPOSITORY DISCOVERY
+      # ========================================================
+
+      - name: Inspect repository
+        id: inspect
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF_NAME"
+
+          git rev-parse --is-inside-work-tree
+          git rev-parse HEAD
+
+          echo ""
+          echo "Tracked file count:"
+          git ls-files | wc -l
+
+          echo ""
+          echo "Top-level repository contents:"
+          find . -mindepth 1 -maxdepth 1 \
+            ! -name ".git" \
+            -printf "%f\n" | sort
+
+          if [[ ! -f package.json ]]; then
+            echo "::error::package.json is required."
+            exit 1
+          fi
+
+      # ========================================================
+      # 4. CREATE MISSING STANDARD SUPPORT FILES
+      # ========================================================
+
+      - name: Create missing repository support files
+        id: create
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p \
+            .github/scripts \
+            .github/reports
+
+          created=0
+
+          create_if_missing() {
+            local file="$1"
+
+            if [[ -e "$file" ]]; then
+              echo "Preserved existing file: $file"
+              return
+            fi
+
+            mkdir -p "$(dirname "$file")"
+            cat > "$file"
+            echo "Created: $file"
+            created=$((created + 1))
+          }
+
+          create_if_missing ".editorconfig" <<'EOF'
+          root = true
+
+          [*]
+          charset = utf-8
+          end_of_line = lf
+          insert_final_newline = true
+          trim_trailing_whitespace = true
+          indent_style = space
+          indent_size = 2
+
+          [*.py]
+          indent_size = 4
+
+          [Makefile]
+          indent_style = tab
+
+          [*.md]
+          trim_trailing_whitespace = false
+          EOF
+
+          create_if_missing ".gitattributes" <<'EOF'
+          * text=auto
+
+          *.js text eol=lf
+          *.mjs text eol=lf
+          *.cjs text eol=lf
+          *.json text eol=lf
+          *.yml text eol=lf
+          *.yaml text eol=lf
+          *.py text eol=lf
+          *.html text eol=lf
+          *.css text eol=lf
+          *.md text eol=lf
+
+          *.png binary
+          *.jpg binary
+          *.jpeg binary
+          *.webp binary
+          *.ico binary
+          *.pdf binary
+          *.woff binary
+          *.woff2 binary
+          EOF
+
+          create_if_missing ".github/README.md" <<'EOF'
+          # GitHub Repository Automation
+
+          This directory contains repository automation, workflows,
+          validation scripts, issue templates and generated reports.
+
+          ## Security
+
+          - Keep workflow permissions minimal.
+          - Never commit credentials or private keys.
+          - Review automation-generated Pull Requests.
+          - Do not bypass required repository checks.
+          EOF
+
+          create_if_missing ".github/scripts/README.md" <<'EOF'
+          # GitHub Scripts
+
+          Store repository-maintenance and validation scripts here.
+
+          Scripts should be deterministic, documented, safe to rerun,
+          and should never expose secret values.
+          EOF
+
+          create_if_missing ".github/reports/README.md" <<'EOF'
+          # Automated Repository Reports
+
+          This directory stores machine-generated repository reports.
+
+          Reports must not contain credentials, tokens, personal data,
+          or other sensitive information.
+          EOF
+
+          echo "CREATED_COUNT=$created" >> "$GITHUB_OUTPUT"
+
+      # ========================================================
+      # 5. SAFE GITIGNORE UPGRADE
+      # ========================================================
+
+      - name: Add missing safe ignore rules
+        id: gitignore
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          touch .gitignore
+
+          patterns=(
+            "node_modules/"
+            ".npm/"
+            ".venv/"
+            "venv/"
+            "__pycache__/"
+            "*.py[cod]"
+            ".pytest_cache/"
+            ".mypy_cache/"
+            ".ruff_cache/"
+            ".coverage"
+            "coverage/"
+            ".nyc_output/"
+            "dist/"
+            "build/"
+            ".DS_Store"
+            "Thumbs.db"
+            "*.log"
+          )
+
+          added=0
+
+          for pattern in "${patterns[@]}"; do
+            if ! grep -Fxq -- "$pattern" .gitignore; then
+              printf '%s\n' "$pattern" >> .gitignore
+              echo "Added ignore rule: $pattern"
+              added=$((added + 1))
+            fi
+          done
+
+          echo "ADDED_COUNT=$added" >> "$GITHUB_OUTPUT"
+
+      # ========================================================
+      # 6. PACKAGE LOCKFILE REPAIR
+      # ========================================================
+
+      - name: Synchronize npm lockfile
+        id: lockfile
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          npm install \
+            --package-lock-only \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::npm did not generate package-lock.json."
+            exit 1
+          fi
+
+          echo "Package lockfile synchronization completed."
+
+      # ========================================================
+      # 7. JSON VALIDATION
+      # ========================================================
+
+      - name: Validate JSON files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          paths = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+          files = [p for p in paths if p.suffix.lower() == ".json"]
+
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(f"Duplicate JSON key: {key}")
+                  result[key] = value
+
+              return result
+
+          for path in files:
+              try:
+                  with path.open("r", encoding="utf-8-sig") as file:
+                      json.load(
+                          file,
+                          object_pairs_hook=reject_duplicates,
+                      )
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} JSON files.")
+          PY
+
+      # ========================================================
+      # 8. YAML VALIDATION
+      # ========================================================
+
+      - name: Install YAML validator
+        shell: bash
+        run: |
+          python -m pip install \
+            --disable-pip-version-check \
+            "PyYAML>=6.0.2,<7.0.0"
+
+      - name: Validate YAML files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          import yaml
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          paths = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          files = [
+              p for p in paths
+              if p.suffix.lower() in {".yml", ".yaml"}
+          ]
+
+          class UniqueKeyLoader(yaml.BaseLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+
+                  if key in mapping:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          f"duplicate key {key!r}",
+                          key_node.start_mark,
+                      )
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep,
+                  )
+
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping,
+          )
+
+          errors = []
+
+          for path in files:
+              try:
+                  with path.open("r", encoding="utf-8-sig") as file:
+                      yaml.load(file, Loader=UniqueKeyLoader)
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} YAML files.")
+          PY
+
+      # ========================================================
+      # 9. JAVASCRIPT SYNTAX VALIDATION
+      # ========================================================
+
+      - name: Validate JavaScript
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              item.decode("utf-8", errors="surrogateescape")
+              for item in result.stdout.split(b"\0")
+              if item.endswith((b".js", b".mjs", b".cjs"))
+          ]
+
+          errors = []
+
+          for raw_path in files:
+              path = raw_path.decode("utf-8", errors="surrogateescape")
+
+              check = subprocess.run(
+                  ["node", "--check", path],
+                  text=True,
+                  capture_output=True,
+              )
+
+              if check.returncode:
+                  errors.append((path, check.stderr.strip()))
+
+          if errors:
+              for path, error in errors:
+                  print(f"::error file={path}::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} JavaScript files.")
+          PY
+
+      # ========================================================
+      # 10. PYTHON SYNTAX VALIDATION
+      # ========================================================
+
+      - name: Validate Python
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import ast
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item.endswith((b".py", b".pyi"))
+          ]
+
+          errors = []
+
+          for path in files:
+              try:
+                  source = path.read_text(encoding="utf-8-sig")
+                  ast.parse(source, filename=str(path))
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {len(files)} Python files.")
+          PY
+
+      # ========================================================
+      # 11. NPM INSTALLATION TEST
+      # ========================================================
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          npm ci \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+      # ========================================================
+      # 12. RUN AVAILABLE PROJECT TESTS
+      # ========================================================
+
+      - name: Run project checks
+        id: project_tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const scripts = pkg.scripts ?? {};
+
+          const names = ["lint", "typecheck", "test", "build"];
+          const available = names.filter((name) => scripts[name]);
+
+          fs.writeFileSync(
+            process.env.GITHUB_OUTPUT,
+            `available=${available.join(",")}\n`,
+            { flag: "a" }
+          );
+
+          console.log(
+            available.length
+              ? `Available project checks: ${available.join(", ")}`
+              : "No standard lint/typecheck/test/build scripts were found."
+          );
+          NODE
+
+          for script in lint typecheck test build; do
+            if npm run | grep -Eq "^[[:space:]]+$script([[:space:]]|$)"; then
+              echo ""
+              echo "Running npm run $script"
+              npm run "$script"
+            else
+              echo "Skipping unavailable script: $script"
+            fi
+          done
+
+      # ========================================================
+      # 13. GIT DIFF VALIDATION
+      # ========================================================
+
+      - name: Validate generated changes
+        id: diff
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          git diff --check
+
+          echo "Generated change summary:"
+          git status --short
+
+          echo "Change validation passed."
+
+      # ========================================================
+      # 14. GENERATE REPAIR REPORT
+      # ========================================================
+
+      - name: Generate repair report
+        if: always()
+        shell: bash
+        env:
+          TEST_OUTCOME: ${{ steps.project_tests.outcome }}
+          JOB_STATUS: ${{ job.status }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          WORKFLOW_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p .github/reports
+
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          report = f"""# MedOrbits Repository Repair Report
+
+          ## Execution
+
+          - Source branch: `{os.environ["SOURCE_BRANCH"]}`
+          - Source commit: `{os.environ["SOURCE_COMMIT"]}`
+          - Workflow status: **{os.environ["JOB_STATUS"]}**
+          - Project test step: **{os.environ.get("TEST_OUTCOME", "not-run")}**
+          - [Workflow execution]({os.environ["WORKFLOW_RUN"]})
+
+          ## Automated maintenance
+
+          - Missing standard support files: created when absent.
+          - Standard support directories: ensured.
+          - `.gitignore`: missing safe entries added.
+          - `package-lock.json`: synchronized from `package.json`.
+          - JSON files: syntax and duplicate-key validation.
+          - YAML files: syntax and duplicate-key validation.
+          - JavaScript files: syntax validation.
+          - Python files: syntax validation.
+          - npm dependencies: clean installation attempted.
+          - Project checks: available scripts executed.
+
+          ## Safety boundaries
+
+          - Existing support files were preserved.
+          - Application source code was not automatically rewritten.
+          - Existing application configuration was not guessed or replaced.
+          - No secrets or credentials were written into this report.
+          - No direct push to the protected source branch.
+          - No automatic merge or deployment.
+
+          Review the Pull Request and workflow logs before merging.
+          """
+
+          Path(
+              ".github/reports/repository-repair.md"
+          ).write_text(report, encoding="utf-8")
+
+          print("Repair report generated.")
+          PY
+
+      # ========================================================
+      # 15. STAGE ONLY APPROVED GENERATED FILES
+      # ========================================================
+
+      - name: Stage approved maintenance files
+        id: stage
+        if: >-
+          steps.project_tests.outcome == 'success' &&
+          steps.diff.outcome == 'success'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          git add -- \
+            .editorconfig \
+            .gitattributes \
+            .gitignore \
+            package-lock.json \
+            .github/README.md \
+            .github/scripts/README.md \
+            .github/reports/README.md \
+            .github/reports/repository-repair.md
+
+          if git diff --cached --quiet; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "No approved maintenance changes to publish."
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "Approved changes staged:"
+            git diff --cached --stat
+          fi
+
+      # ========================================================
+      # 16. COMMIT
+      # ========================================================
+
+      - name: Commit successful maintenance changes
+        id: commit
+        if: steps.stage.outputs.has_changes == 'true'
+        shell: bash
+        env:
+          SOURCE_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -Eeuo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          REPAIR_BRANCH="automation/repository-repair-${SOURCE_BRANCH}"
+
+          git checkout -B "$REPAIR_BRANCH"
+
+          git commit \
+            -m "chore(automation): repair and upgrade repository support files"
+
+          echo "branch=$REPAIR_BRANCH" >> "$GITHUB_OUTPUT"
+
+          echo "Commit created successfully."
+
+      # ========================================================
+      # 17. PUSH ONLY AFTER ALL TESTS PASS
+      # ========================================================
+
+      - name: Push successful repair branch
+        id: push
+        if: steps.commit.outcome == 'success'
+        shell: bash
+        env:
+          REPAIR_BRANCH: ${{ steps.commit.outputs.branch }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "$REPAIR_BRANCH" ]]; then
+            echo "::error::Repair branch was not generated."
+            exit 1
+          fi
+
+          git push origin "HEAD:refs/heads/${REPAIR_BRANCH}"
+
+          echo "Pushed branch: $REPAIR_BRANCH"
+          echo "branch=$REPAIR_BRANCH" >> "$GITHUB_OUTPUT"
+
+      # ========================================================
+      # 18. OPEN OR UPDATE PULL REQUEST
+      # ========================================================
+
+      - name: Create or update repair Pull Request
+        if: steps.push.outcome == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPAIR_BRANCH: ${{ steps.push.outputs.branch }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "$REPAIR_BRANCH" ]]; then
+            echo "::error::No repair branch available."
+            exit 1
+          fi
+
+          existing_pr="$(
+            gh pr list \
+              --base "$SOURCE_BRANCH" \
+              --head "$REPAIR_BRANCH" \
+              --json number \
+              --jq '.[0].number // empty'
+          )"
+
+          if [[ -n "$existing_pr" ]]; then
+            echo "An existing repair Pull Request was found: #$existing_pr"
+            gh pr view "$existing_pr" \
+              --json url \
+              --jq '.url'
+          else
+            gh pr create \
+              --base "$SOURCE_BRANCH" \
+              --head "$REPAIR_BRANCH" \
+              --title "chore(automation): repository repair and upgrade" \
+              --body "$(cat <<'EOF'
+          ## Automated Repository Maintenance
+
+          This Pull Request contains changes generated by the
+          MedOrbits Repository Repair & Upgrade workflow.
+
+          ### Maintenance scope
+
+          - Create missing standard support files.
+          - Ensure repository maintenance directories exist.
+          - Add safe missing `.gitignore` entries.
+          - Synchronize the npm lockfile.
+          - Generate a repository repair report.
+
+          ### Validation
+
+          The workflow runs repository syntax checks, npm installation,
+          and available lint, typecheck, test and build scripts before
+          committing and pushing these changes.
+
+          ### Review requirements
+
+          - Inspect the package-lock changes.
+          - Review generated support files.
+          - Confirm repository checks pass.
+          - Merge only after human review.
+
+          No application source code is automatically rewritten.
+          No deployment or automatic merge is performed.
+          EOF
+          )"
+          fi
+
+      # ========================================================
+      # 19. FINAL SUMMARY
+      # ========================================================
+
+      - name: Final automation summary
+        if: always()
+        shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+          TEST_OUTCOME: ${{ steps.project_tests.outcome }}
+          PUSH_OUTCOME: ${{ steps.push.outcome }}
+          BRANCH: ${{ steps.push.outputs.branch }}
+        run: |
+          {
+            echo "## MedOrbits Repository Repair & Upgrade"
+            echo ""
+            echo "| Operation | Result |"
+            echo "|---|---|"
+            echo "| Overall job | ${JOB_STATUS} |"
+            echo "| Project tests | ${TEST_OUTCOME:-not-run} |"
+            echo "| Commit and push | ${PUSH_OUTCOME:-not-run} |"
+            echo "| Automation branch | ${BRANCH:-not-created} |"
+            echo ""
+            echo "Application source code was not automatically rewritten."
+            echo "No automatic merge or deployment was performed."
+          } >> "$GITHUB_STEP_SUMMARY"

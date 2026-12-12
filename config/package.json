@@ -1,19 +1,66 @@
-
 {
   "name": "@medorbits/config",
-  "version": "3.0.1",
+  "version": "3.2.0",
   "private": true,
-  "description": "Shared environment configuration schema and configuration metadata for MedOrbits.",
+  "description": "MedOrbits centralized runtime configuration, environment profiles, validation schemas, security policies, database settings, constants, and shared configuration utilities.",
   "type": "module",
   "license": "UNLICENSED",
-  "files": [
-    "env.schema.json"
-  ],
-  "exports": {
-    "./env.schema.json": "./env.schema.json"
-  },
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10.8.0"
+  },
+  "sideEffects": false,
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "environment.js",
+    "environment.d.ts",
+    "constants.js",
+    "database.js",
+    "env.schema.js",
+    "env.schema.json",
+    "testing.json",
+    "environments/",
+    "schemas/",
+    "policies/",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js",
+      "default": "./index.js"
+    },
+    "./environment": {
+      "types": "./environment.d.ts",
+      "import": "./environment.js",
+      "default": "./environment.js"
+    },
+    "./constants": {
+      "types": "./constants.d.ts",
+      "import": "./constants.js",
+      "default": "./constants.js"
+    },
+    "./database": {
+      "types": "./database.d.ts",
+      "import": "./database.js",
+      "default": "./database.js"
+    },
+    "./env.schema": {
+      "types": "./env.schema.d.ts",
+      "import": "./env.schema.js",
+      "default": "./env.schema.js"
+    },
+    "./env.schema.json": "./env.schema.json",
+    "./testing.json": "./testing.json",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#config": "./index.js",
+    "#environment": "./environment.js",
+    "#constants": "./constants.js"
+  },
+  "publishConfig": {
+    "access": "restricted"
   }
 }

@@ -1,53 +1,42 @@
 # =============================================================================
-# MEDORBITS | ENTERPRISE DEPENDENCY AUTOMATION POLICY
+# MEDORBITS | ENTERPRISE DEPENDENCY & SUPPLY-CHAIN AUTOMATION POLICY
 # =============================================================================
 #
 # File              : .github/dependabot.yml
 # Project           : MedOrbits
 # Policy ID         : MO-SEC-DEPENDABOT-001
-# Configuration     : Dependabot v2
-# Configuration Rev : 4.0.0
-# Runtime Baseline  : Node.js >= 22
+# Revision          : 5.0.0
+# Schema            : Dependabot v2
+# Runtime           : Node.js >= 22
 # Package Manager   : npm
 # Timezone          : Asia/Kolkata
-# Maintainer        : @vivekchoubey444-del
-# Status            : ACTIVE AFTER PATH AND REPOSITORY VERIFICATION
+# Policy Owner      : @vivekchoubey444-del
 #
-# PURPOSE
-#   Maintain application dependencies, GitHub Actions, Docker images,
-#   and Docker Compose dependencies through controlled automation.
+# OBJECTIVES
+#   - Automated dependency discovery and updates.
+#   - Security vulnerability remediation.
+#   - Controlled GitHub Actions updates.
+#   - Docker and Compose dependency maintenance.
+#   - Grouped routine updates.
+#   - Individually reviewable major updates.
+#   - Auditable pull-request automation.
 #
-# GOVERNANCE
-#   - Routine updates are grouped by dependency type.
-#   - Major updates remain individually reviewable.
-#   - Security updates have separate groups.
-#   - No automatic merging is configured.
-#   - CI validation and human review remain mandatory.
+# SECURITY MODEL
+#   - No automatic merging.
+#   - No unrestricted repository write access.
+#   - No arbitrary file deletion.
+#   - No automatic production publishing.
+#   - Human review remains mandatory.
 #
-# IMPORTANT
-#   Dependabot configuration syntax remains version 2.
-#   The configuration revision above is an internal project version.
-#
-# =============================================================================
-# 01. GLOBAL CONFIGURATION
 # =============================================================================
 
 version: 2
 
 updates:
 
-  # ===========================================================================
-  # 02. ROOT APPLICATION | NPM
-  # ===========================================================================
-  #
-  # Required repository files:
-  #   /package.json
-  #   /package-lock.json (recommended)
-  #
-  # Node.js >= 22 must also be enforced in package.json and CI.
-  # Dependabot does not establish the project's Node.js runtime baseline.
-  #
-  # ===========================================================================
+  # ---------------------------------------------------------------------------
+  # 01. ROOT NPM APPLICATION
+  # ---------------------------------------------------------------------------
 
   - package-ecosystem: "npm"
     directory: "/"
@@ -58,7 +47,7 @@ updates:
       time: "04:00"
       timezone: "Asia/Kolkata"
 
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 10
 
     versioning-strategy: "increase"
     rebase-strategy: "auto"
@@ -68,7 +57,7 @@ updates:
       - "npm"
       - "javascript"
       - "automated"
-      - "review-required"
+      - "security-review"
       - "medorbits"
 
     commit-message:
@@ -96,17 +85,9 @@ updates:
         patterns:
           - "*"
 
-  # ===========================================================================
-  # 03. API APPLICATION | NPM
-  # ===========================================================================
-  #
-  # Required repository files:
-  #   /api/package.json
-  #   /api/package-lock.json (recommended)
-  #
-  # Keep this entry only if /api is an independent npm manifest location.
-  #
-  # ===========================================================================
+  # ---------------------------------------------------------------------------
+  # 02. API NPM APPLICATION
+  # ---------------------------------------------------------------------------
 
   - package-ecosystem: "npm"
     directory: "/api"
@@ -117,7 +98,7 @@ updates:
       time: "04:30"
       timezone: "Asia/Kolkata"
 
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 10
 
     versioning-strategy: "increase"
     rebase-strategy: "auto"
@@ -128,7 +109,7 @@ updates:
       - "api"
       - "backend"
       - "automated"
-      - "review-required"
+      - "security-review"
       - "medorbits"
 
     commit-message:
@@ -156,17 +137,9 @@ updates:
         patterns:
           - "*"
 
-  # ===========================================================================
-  # 04. GITHUB ACTIONS | CI/CD DEPENDENCIES
-  # ===========================================================================
-  #
-  # Dependabot checks:
-  #   /.github/workflows/
-  #   Root-level GitHub Action metadata files.
-  #
-  # Local actions referenced using ./ are not updated as external actions.
-  #
-  # ===========================================================================
+  # ---------------------------------------------------------------------------
+  # 03. GITHUB ACTIONS
+  # ---------------------------------------------------------------------------
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -177,7 +150,7 @@ updates:
       time: "05:00"
       timezone: "Asia/Kolkata"
 
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 8
 
     rebase-strategy: "auto"
 
@@ -185,7 +158,7 @@ updates:
       - "dependencies"
       - "github-actions"
       - "ci-cd"
-      - "automated"
+      - "automation"
       - "supply-chain"
       - "review-required"
       - "medorbits"
@@ -196,30 +169,20 @@ updates:
 
     groups:
 
-      github-actions-routine:
+      actions-routine:
         applies-to: "version-updates"
         update-types:
           - "minor"
           - "patch"
 
-      github-actions-security:
+      actions-security:
         applies-to: "security-updates"
         patterns:
           - "*"
 
-  # ===========================================================================
-  # 05. DOCKER COMPOSE | ROOT CONTAINER CONFIGURATION
-  # ===========================================================================
-  #
-  # Required repository file:
-  #   /compose.yaml
-  #
-  # This entry is retained because the project configuration identifies
-  # a root-level Compose manifest.
-  #
-  # If the file is renamed or moved, update directory accordingly.
-  #
-  # ===========================================================================
+  # ---------------------------------------------------------------------------
+  # 04. DOCKER COMPOSE
+  # ---------------------------------------------------------------------------
 
   - package-ecosystem: "docker-compose"
     directory: "/"
@@ -261,261 +224,116 @@ updates:
           - "*"
 
 # =============================================================================
-# 06. CONDITIONAL DOCKER IMAGE MONITORING
+# 05. OPTIONAL DOCKERFILE MONITORING
 # =============================================================================
 #
-# Enable this ecosystem only if the repository contains a Dockerfile
-# in /deployment.
+# Enable only after verifying a Dockerfile exists in /deployment.
 #
-# If the Dockerfile is in another directory, change directory accordingly.
+# - package-ecosystem: "docker"
+#   directory: "/deployment"
 #
-# DO NOT activate this entry merely because Compose references an image.
+#   schedule:
+#     interval: "weekly"
+#     day: "monday"
+#     time: "06:00"
+#     timezone: "Asia/Kolkata"
 #
-# Uncomment the complete block after verifying:
-#   /deployment/Dockerfile
+#   open-pull-requests-limit: 5
 #
-# updates:
+#   labels:
+#     - "dependencies"
+#     - "docker"
+#     - "infrastructure"
+#     - "automated"
+#     - "medorbits"
 #
-#   - package-ecosystem: "docker"
-#     directory: "/deployment"
+#   commit-message:
+#     prefix: "docker"
+#     include: "scope"
 #
-#     schedule:
-#       interval: "weekly"
-#       day: "monday"
-#       time: "05:45"
-#       timezone: "Asia/Kolkata"
+#   groups:
+#     docker-routine:
+#       applies-to: "version-updates"
+#       update-types:
+#         - "minor"
+#         - "patch"
 #
-#     open-pull-requests-limit: 5
-#     rebase-strategy: "auto"
-#
-#     labels:
-#       - "dependencies"
-#       - "docker"
-#       - "infrastructure"
-#       - "automated"
-#       - "supply-chain"
-#       - "review-required"
-#       - "medorbits"
-#
-#     commit-message:
-#       prefix: "docker"
-#       include: "scope"
-#
-#     groups:
-#
-#       docker-routine:
-#         applies-to: "version-updates"
-#         update-types:
-#           - "minor"
-#           - "patch"
-#
-#       docker-security:
-#         applies-to: "security-updates"
-#         patterns:
-#           - "*"
+#     docker-security:
+#       applies-to: "security-updates"
+#       patterns:
+#         - "*"
 
 # =============================================================================
-# 07. SECURITY UPDATE GOVERNANCE
+# 06. AUTOMATION GOVERNANCE
 # =============================================================================
 #
-# SECURITY UPDATES:
+# DEPENDABOT RESPONSIBILITIES
 #
-#   - Are handled separately from routine version updates.
-#   - Use explicitly defined security groups.
-#   - Are not restricted to the weekly version-update schedule.
-#   - Must receive appropriate technical review.
-#   - Must pass the required validation process before merging.
+#   [x] Dependency discovery
+#   [x] Version update pull requests
+#   [x] Security update pull requests
+#   [x] GitHub Actions dependency updates
+#   [x] Docker Compose dependency updates
+#   [x] Routine dependency grouping
+#   [x] Major update separation
 #
-# REQUIRED GITHUB SETTINGS:
+# SEPARATE GITHUB ACTIONS RESPONSIBILITIES
+#
+#   [ ] Approved file creation
+#   [ ] Approved file modifications
+#   [ ] Approved file removal
+#   [ ] Automated documentation generation
+#   [ ] Configuration synchronization
+#   [ ] Code formatting and linting
+#   [ ] Automated testing
+#   [ ] Pull-request creation
+#   [ ] Release and package publishing
+#
+# SECURITY REQUIREMENTS
+#
+#   - Use least-privilege GITHUB_TOKEN permissions.
+#   - Restrict automated file changes to approved directories.
+#   - Use pull requests for destructive changes.
+#   - Require mandatory CI checks.
+#   - Protect production branches.
+#   - Never expose deployment secrets to untrusted pull requests.
+#   - Keep release publishing in a separate protected workflow.
+#
+# =============================================================================
+# 07. REQUIRED REPOSITORY SETTINGS
+# =============================================================================
 #
 #   [ ] Dependency graph enabled.
 #   [ ] Dependabot alerts enabled.
 #   [ ] Dependabot security updates enabled.
-#   [ ] Security reporting configured.
-#   [ ] Appropriate repository permissions configured.
-#
-# IMPORTANT:
-#   YAML configuration alone does not enable GitHub security alerts
-#   or security updates.
-#
-#   Security update pull requests have a separate GitHub-managed limit.
-#   open-pull-requests-limit applies to version-update pull requests.
-#
-# =============================================================================
-# 08. PULL REQUEST GOVERNANCE
-# =============================================================================
-#
-# ROUTINE UPDATES:
-#
-#   - Minor and patch updates are grouped.
-#   - Major updates remain individually reviewable.
-#   - Grouped changes must receive appropriate regression testing.
-#
-# SECURITY UPDATES:
-#
-#   - Remain distinguishable from routine updates.
-#   - Must be assessed according to actual security impact.
-#   - Must not be delayed solely to follow routine update scheduling.
-#
-# MERGE REQUIREMENTS:
-#
-#   - Required CI checks must pass.
-#   - Required reviews must be obtained.
-#   - Code-owner approval must be enforced through repository rulesets.
-#   - Breaking changes must be reviewed.
-#   - Security-sensitive updates must receive appropriate scrutiny.
-#
-# AUTOMERGE:
-#
-#   Not configured.
-#
-# =============================================================================
-# 09. LABEL GOVERNANCE
-# =============================================================================
-#
-# Custom labels used in this file must already exist in the repository.
-# Dependabot ignores custom labels that are not defined.
-#
-# Suggested labels:
-#
-#   dependencies
-#   npm
-#   javascript
-#   api
-#   backend
-#   github-actions
-#   ci-cd
-#   docker
-#   docker-compose
-#   infrastructure
-#   automated
-#   supply-chain
-#   review-required
-#   medorbits
-#
-# Create the labels before relying on them for repository automation.
-#
-# =============================================================================
-# 10. NODE.JS RUNTIME GOVERNANCE
-# =============================================================================
-#
-# Required runtime baseline:
-#
-#   Node.js >= 22
-#
-# Enforce the runtime in the relevant package.json files:
-#
-#   "engines": {
-#     "node": ">=22.0.0"
-#   }
-#
-# Also enforce the runtime through CI configuration.
-#
-# Dependabot does not select or enforce the Node.js runtime version
-# through this configuration file.
-#
-# Verify that root and API package manifests have compatible engines
-# declarations where they are independently maintained.
-#
-# =============================================================================
-# 11. RENOVATE OVERLAP CONTROL
-# =============================================================================
-#
-# If Renovate is also enabled:
-#
-#   - Avoid duplicate updates for the same ecosystem and directory.
-#   - Select one primary dependency update manager.
-#   - Do not allow both tools to create competing PRs for identical files.
-#   - Keep security remediation responsibilities clearly assigned.
-#   - Document any intentionally separate responsibilities.
-#
-# Recommended:
-#
-#   Dependabot:
-#     Primary dependency version and security update automation.
-#
-#   Renovate:
-#     Disabled for overlapping ecosystems unless a specific,
-#     separately documented use case requires it.
-#
-# This is an operational recommendation, not a Dependabot setting.
-#
-# =============================================================================
-# 12. REPOSITORY ADMINISTRATION CHECKLIST
-# =============================================================================
-#
-# MANIFEST VALIDATION:
-#
-#   [ ] /package.json exists.
-#   [ ] /api/package.json exists.
-#   [ ] Root lockfile is present and synchronized, where applicable.
-#   [ ] API lockfile is present and synchronized, where applicable.
-#   [ ] /compose.yaml exists.
-#   [ ] /deployment/Dockerfile exists before enabling Docker monitoring.
-#
-# GITHUB CONFIGURATION:
-#
-#   [ ] Dependency graph enabled.
-#   [ ] Dependabot alerts enabled.
-#   [ ] Dependabot security updates enabled.
+#   [ ] Grouped security updates configured.
+#   [ ] GitHub Actions PR creation permitted where required.
 #   [ ] Required labels created.
-#   [ ] Branch protection or rulesets enabled.
-#   [ ] Code-owner review requirement enabled.
-#   [ ] Mandatory CI checks configured.
-#   [ ] Production deployment permissions restricted.
-#
-# AUTOMATION:
-#
-#   [ ] Renovate overlap reviewed.
-#   [ ] No duplicate ecosystem and directory entries.
-#   [ ] Dependabot pull requests tested.
-#   [ ] Security update workflow reviewed.
-#   [ ] Grouped dependency updates tested.
+#   [ ] Branch protection configured.
+#   [ ] CODEOWNERS review enforced.
+#   [ ] Node.js >= 22 enforced in CI.
+#   [ ] Root npm manifest verified.
+#   [ ] API npm manifest verified.
+#   [ ] Root Compose manifest verified.
 #
 # =============================================================================
-# 13. OPERATIONAL LIMITATIONS
+# 08. RENOVATE OVERLAP CONTROL
 # =============================================================================
 #
-# 1. Dependabot requires valid manifests or supported configuration files.
+# Dependabot is the primary dependency update manager.
 #
-# 2. open-pull-requests-limit controls version-update pull requests.
-#
-# 3. Security update pull requests use a separate GitHub-managed limit.
-#
-# 4. Grouped updates can increase the scope of regression testing.
-#
-# 5. Labels must exist before custom label assignments can be relied on.
-#
-# 6. Branch protection and code-owner approval are configured separately.
-#
-# 7. Security alerts and security updates require repository settings.
-#
-# 8. Dependabot does not automatically merge updates under this policy.
+# Renovate must not duplicate the same ecosystem and directory updates
+# unless an explicitly documented exception exists.
 #
 # =============================================================================
-# 14. POLICY ADMINISTRATION
+# 09. POLICY VERSION
 # =============================================================================
 #
-# Policy ID:
-#   MO-SEC-DEPENDABOT-001
-#
-# Configuration revision:
-#   4.0.0
-#
-# Configuration schema:
-#   Dependabot v2
-#
-# Policy owner:
-#   @vivekchoubey444-del
-#
-# Review requirements:
-#   Review when package locations, runtime versions, container structure,
-#   repository automation, or security requirements change.
+# Policy ID : MO-SEC-DEPENDABOT-001
+# Revision  : 5.0.0
+# Schema    : 2
+# Status    : ACTIVE AFTER REPOSITORY VALIDATION
 #
 # =============================================================================
-# END OF MEDORBITS DEPENDABOT CONFIGURATION
-#
-# POLICY ID : MO-SEC-DEPENDABOT-001
-# VERSION   : 4.0.0
-# SCHEMA    : 2
+# END OF CONFIGURATION
 # =============================================================================

@@ -1,12 +1,14 @@
 # ============================================================
 # MEDORBITS -- RUFF CONFIGURATION
 # File: /ruff.toml
-# Version: 4.0.0
+# Version: 4.1.0
 #
 # Purpose:
-#   Python linting, import sorting, formatting and code quality.
+#   Python linting, import sorting, formatting, security checks,
+#   modernization and code quality enforcement.
 #
 # Python compatibility: 3.12+
+# Configuration: Repository root
 # ============================================================
 
 
@@ -39,8 +41,9 @@ include = [
     "*.pyi",
 ]
 
-# Configuration files are excluded from Python source discovery.
-# Ruff reads its configuration automatically.
+respect-gitignore = true
+force-exclude = true
+
 
 # ============================================================
 # EXCLUDED DIRECTORIES AND GENERATED FILES
@@ -48,7 +51,6 @@ include = [
 
 extend-exclude = [
     ".git",
-    ".github",
     ".venv",
     "venv",
     "node_modules",
@@ -56,10 +58,17 @@ extend-exclude = [
     ".pytest_cache",
     ".mypy_cache",
     ".ruff_cache",
+    ".tox",
+    ".nox",
     "build",
     "dist",
     "coverage",
+    "htmlcov",
     "site-packages",
+    "vendor",
+    "third_party",
+    "generated",
+    "migrations/versions",
 ]
 
 
@@ -78,7 +87,6 @@ indent-width = 4
 output-format = "concise"
 show-fixes = true
 show-source = true
-respect-gitignore = true
 
 
 # ============================================================
@@ -112,11 +120,18 @@ select = [
     "ERA",     # commented-out code
     "PGH",     # pygrep-hooks
     "RUF",     # Ruff-specific rules
+    "S",       # flake8-bandit security checks
+    "PERF",    # performance improvements
+    "FURB",    # refurb modernization
+    "LOG",     # logging best practices
 ]
 
 ignore = [
     "E501",    # Formatter manages line length
 ]
+
+# Avoid enabling preview rules implicitly.
+preview = false
 
 
 # ============================================================
@@ -125,14 +140,23 @@ ignore = [
 
 [lint.per-file-ignores]
 
+# Tests may use unused fixtures and test-specific arguments.
 "tests/**/*.py" = [
     "ARG",
+    "S101",    # Assertions are appropriate in tests.
 ]
 
 "**/test_*.py" = [
     "ARG",
+    "S101",
 ]
 
+"**/*_test.py" = [
+    "ARG",
+    "S101",
+]
+
+# Repository automation scripts may print CLI output.
 ".github/scripts/**/*.py" = [
     "T201",
 ]
@@ -162,6 +186,8 @@ force-single-line = false
 combine-as-imports = true
 force-sort-within-sections = true
 
+split-on-trailing-comma = true
+
 
 # ============================================================
 # PYTHON FORMATTER
@@ -175,7 +201,7 @@ line-ending = "lf"
 
 skip-magic-trailing-comma = false
 
-# Format code examples inside docstrings.
+# Format Python code examples inside docstrings.
 docstring-code-format = true
 
 # Maximum line length for code examples inside docstrings.

@@ -2,105 +2,146 @@
 # MEDORBITS | COMMUNITY FUNDING AND SPONSORSHIP CONFIGURATION
 # =============================================================================
 #
-# File              : .github/FUNDING.yml
-# Project           : MedOrbits
-# Policy ID         : MO-GOV-FUNDING-001
-# Configuration     : 3.0.0
-# Policy Status     : INACTIVE UNTIL VERIFIED
-# Classification    : Community Relations and Financial Governance
-# Maintainer        : @vivekchoubey444-del
-# Website           : https://medorbits.in
-# Repository        : https://github.com/vivekchoubey444-del/MedOrbits
+# File          : .github/FUNDING.yml
+# Project       : MedOrbits
+# Policy ID     : MO-GOV-FUNDING-001
+# Version       : 4.0.0
+# Status        : INACTIVE
+# Classification: Community Relations and Financial Governance
+#
+# Maintainer    : @vivekchoubey444-del
+# Website       : https://medorbits.in
+# Repository    : https://github.com/vivekchoubey444-del/MedOrbits
 #
 # PURPOSE
-#   Define approved community funding and sponsorship destinations that
-#   GitHub may display through the repository Sponsor button.
+#   Define approved community funding destinations that GitHub may display
+#   through the repository Sponsor button.
 #
-# GOVERNANCE PRINCIPLES
-#   - Transparency and accountability
-#   - Voluntary participation
-#   - Verified payment destinations
-#   - Responsible financial management
-#   - Sponsor privacy and data protection
-#   - No preferential admissions or recruitment treatment
-#   - No unsupported tax or donation claims
-#   - No unverified payment destinations
+# GOVERNANCE
+#   - Transparency and accountability.
+#   - Voluntary participation.
+#   - Verified payment destinations.
+#   - Responsible financial management.
+#   - Sponsor privacy and data protection.
+#   - No preferential admissions or recruitment treatment.
+#   - No unsupported tax or charitable claims.
+#   - No unverified payment destinations.
 #
-# IMPORTANT
-#   This is a GitHub-recognized configuration file.
-#   Only supported provider keys may be used as active YAML entries.
-#
-#   All providers below remain inactive until verified.
-#   Do not uncomment an entry containing a placeholder.
+# ACTIVATION
+#   All providers remain inactive until independently verified.
+#   Only supported GitHub FUNDING.yml provider keys may be activated.
 #
 # =============================================================================
-# 01. CONFIGURATION METADATA
+# 01. ACTIVE GITHUB FUNDING CONFIGURATION
 # =============================================================================
-
-# Funding configuration status:
-#   inactive
-
-# Policy owner:
-#   @vivekchoubey444-del
-
-# Configuration review:
-#   Before activation and whenever funding arrangements change.
-
-# Default activation:
-#   No providers enabled.
-
+#
+# No providers are currently configured.
+#
+# GitHub recognizes the following provider keys:
+#
+# github:
+#   GitHub Sponsors username or organization slug.
+#
+# patreon:
+#   Patreon username.
+#
+# open_collective:
+#   Open Collective project slug.
+#
+# ko_fi:
+#   Ko-fi username.
+#
+# tidelift:
+#   Tidelift platform identifier, such as npm/package-name.
+#
+# community_bridge:
+#   Community Bridge project name.
+#
+# liberapay:
+#   Liberapay username.
+#
+# issuehunt:
+#   IssueHunt username.
+#
+# lfx_crowdfunding:
+#   LFX Crowdfunding project slug.
+#
+# polar:
+#   Polar account identifier.
+#
+# buy_me_a_coffee:
+#   Buy Me a Coffee username.
+#
+# custom:
+#   Up to four custom sponsorship URLs.
+#
+# IMPORTANT:
+#   Do not uncomment a placeholder.
+#   Activate only a verified account controlled by or authorized for
+#   the actual legal recipient of sponsorship contributions.
+#
 # =============================================================================
 # 02. GITHUB SPONSORS
 # =============================================================================
 #
-# Activate only after the official GitHub Sponsors profile is approved
-# and the account or organization is verified.
+# Activate only after the official GitHub Sponsors profile is approved.
 #
-# Individual account:
+# Individual:
 #
-# github: YOUR_VERIFIED_GITHUB_SPONSORS_USERNAME
+# github: VERIFIED_GITHUB_USERNAME
 #
-# Organization account:
+# Organization:
 #
-# github: YOUR_VERIFIED_ORGANIZATION_SLUG
+# github: VERIFIED_ORGANIZATION_SLUG
 #
-# Do not activate both entries without checking GitHub's supported
-# configuration format and intended sponsorship destination.
+# Use the actual account slug, not a display name or profile URL.
 #
 # =============================================================================
 # 03. COMMUNITY SPONSORSHIP PROVIDERS
 # =============================================================================
 #
-# Each provider must be independently verified.
-#
 # Patreon:
-# patreon: YOUR_VERIFIED_PATREON_USERNAME
+#
+# patreon: VERIFIED_PATREON_USERNAME
 #
 # Open Collective:
-# open_collective: YOUR_VERIFIED_OPEN_COLLECTIVE_SLUG
+#
+# open_collective: VERIFIED_OPEN_COLLECTIVE_SLUG
 #
 # Ko-fi:
-# ko_fi: YOUR_VERIFIED_KOFI_USERNAME
+#
+# ko_fi: VERIFIED_KOFI_USERNAME
 #
 # Liberapay:
-# liberapay: YOUR_VERIFIED_LIBERAPAY_USERNAME
+#
+# liberapay: VERIFIED_LIBERAPAY_USERNAME
 #
 # IssueHunt:
-# issuehunt: YOUR_VERIFIED_ISSUEHUNT_USERNAME
+#
+# issuehunt: VERIFIED_ISSUEHUNT_USERNAME
 #
 # Community Bridge:
-# community_bridge: YOUR_VERIFIED_PROJECT_NAME
+#
+# community_bridge: VERIFIED_PROJECT_NAME
 #
 # LFX Crowdfunding:
-# lfx_crowdfunding: YOUR_VERIFIED_PROJECT_SLUG
+#
+# lfx_crowdfunding: VERIFIED_PROJECT_SLUG
 #
 # Tidelift:
-# tidelift: npm/YOUR_VERIFIED_PACKAGE_NAME
 #
-# IMPORTANT:
-#   Provider availability and eligibility may change.
-#   Verify the provider's current GitHub-supported identifier format
-#   before activating an entry.
+# tidelift: npm/VERIFIED_PACKAGE_NAME
+#
+# Polar:
+#
+# polar: VERIFIED_POLAR_ACCOUNT
+#
+# Buy Me a Coffee:
+#
+# buy_me_a_coffee: VERIFIED_USERNAME
+#
+# Provider availability, eligibility and identifier formats must be
+# confirmed against the provider's current documentation.
 #
 # =============================================================================
 # 04. CUSTOM SPONSORSHIP DESTINATIONS
@@ -108,33 +149,32 @@
 #
 # GitHub supports up to four custom sponsorship URLs.
 #
-# Add only publicly accessible URLs controlled by or officially
-# authorized for MedOrbits.
-#
-# Example structure:
+# Example:
 #
 # custom:
 #   - "https://medorbits.in/sponsor"
 #   - "https://medorbits.in/community-support"
 #
 # ACTIVATION REQUIREMENTS:
-#   - Confirm domain ownership or authorization.
-#   - Use HTTPS.
-#   - Verify the destination and payment recipient.
-#   - Publish appropriate sponsorship disclosures.
-#   - Ensure the destination does not impersonate another organization.
 #
-# No placeholder URLs are active.
+#   - HTTPS must be used.
+#   - The domain must be controlled by or authorized for MedOrbits.
+#   - The payment recipient must be verified.
+#   - Sponsorship terms must be publicly available.
+#   - The destination must not impersonate another organization.
+#   - No payment credentials may appear in the URL.
+#
+# No custom URLs are currently active.
 #
 # =============================================================================
-# 05. FUNDING PURPOSE AND ALLOCATION
+# 05. FUNDING PURPOSE
 # =============================================================================
 #
-# Voluntary sponsorship contributions may support legitimate project
-# development and community activities, subject to the recipient's
-# legal status and applicable financial requirements.
+# Voluntary sponsorship may support legitimate project development
+# and community activities, subject to the recipient's legal status
+# and applicable financial requirements.
 #
-# Potential project purposes:
+# Potential funding purposes:
 #
 #   01. Platform infrastructure and hosting.
 #   02. Software development and maintenance.
@@ -148,63 +188,60 @@
 #   10. Community engagement and support.
 #
 # GOVERNANCE:
+#
 #   - Funding must be used consistently with published disclosures.
-#   - Material changes to the stated funding purpose should be disclosed.
-#   - Restricted contributions must be handled according to their
-#     applicable terms and legal requirements.
-#   - No allocation percentage should be published without supporting
+#   - Material changes to funding purposes should be disclosed.
+#   - Restricted contributions must follow applicable terms.
+#   - Allocation percentages must not be published without supporting
 #     financial records.
 #
-# This file does not establish a trust, charity, nonprofit organization,
-# tax-exempt entity, or charitable donation arrangement.
+# This configuration does not establish a trust, charity, nonprofit,
+# tax-exempt entity or charitable donation arrangement.
 #
 # =============================================================================
-# 06. FINANCIAL TRANSPARENCY AND ACCOUNTABILITY
+# 06. FINANCIAL TRANSPARENCY
 # =============================================================================
 #
-# Before accepting sponsorship contributions, the responsible recipient
-# should establish appropriate financial governance.
+# Before accepting contributions, the responsible recipient should:
 #
-# REQUIRED GOVERNANCE CONSIDERATIONS:
-#
-#   - Identify the legal recipient of contributions.
-#   - Confirm the recipient is eligible to receive the funds.
-#   - Disclose the intended use of collected funds.
+#   - Identify the legal recipient.
+#   - Confirm eligibility to receive funds.
+#   - Disclose the intended use of contributions.
 #   - Maintain appropriate transaction records.
 #   - Reconcile contributions with provider statements.
 #   - Review recurring sponsorship arrangements.
-#   - Handle refunds and disputes according to provider terms.
+#   - Handle refunds and disputes according to applicable terms.
 #   - Maintain appropriate accounting records.
 #   - Review applicable Indian legal and regulatory requirements.
 #
 # TAX AND DONATION REPRESENTATIONS:
 #
-#   - Do not advertise tax deductions without legal eligibility.
-#   - Do not issue tax receipts without proper authorization.
-#   - Do not describe sponsorship as a charitable donation unless
-#     the legal and regulatory requirements are satisfied.
+#   - Do not claim tax deductions without legal eligibility.
+#   - Do not issue tax receipts without authorization.
+#   - Do not describe sponsorship as charitable giving unless applicable
+#     legal requirements are satisfied.
 #   - Do not claim nonprofit or tax-exempt status without evidence.
-#   - Disclose applicable platform or payment processing fees where
-#     required or materially relevant.
+#   - Disclose material payment processing fees where appropriate.
 #
-# Financial disclosures must accurately reflect the actual recipient
-# and the legal nature of the contribution.
+# Public disclosures must accurately identify the recipient and
+# the legal nature of each contribution.
 #
 # =============================================================================
 # 07. ETHICAL SPONSORSHIP POLICY
 # =============================================================================
 #
-# Sponsorship is entirely voluntary.
+# Sponsorship is voluntary.
 #
 # Financial contributions do not guarantee:
 #
 #   - MBBS, BDS or other educational admissions.
 #   - Admission through any quota or counselling process.
+#   - Government or institutional reserved seats.
 #   - Employment or recruitment outcomes.
 #   - Preferential counselling or application processing.
 #   - Examination results or academic benefits.
 #   - Special access to government services.
-#   - Guaranteed platform availability or service outcomes.
+#   - Guaranteed platform availability.
 #   - Preferential treatment in admissions-related decisions.
 #
 # Sponsorship must remain independent of:
@@ -216,15 +253,15 @@
 #   - Institutional admission decisions.
 #   - Recruitment and employment selection.
 #
-# No sponsorship contribution may be represented as a payment
-# for guaranteed admission, a government quota, a reserved seat,
-# examination success, or an employment outcome.
+# Sponsorship must never be represented as payment for guaranteed
+# admission, a government quota, a reserved seat, examination success
+# or an employment outcome.
 #
 # =============================================================================
-# 08. CONFLICTS OF INTEREST AND SPONSOR INFLUENCE
+# 08. CONFLICTS OF INTEREST
 # =============================================================================
 #
-# Sponsorship arrangements must not compromise:
+# Sponsorship must not compromise:
 #
 #   - Editorial independence.
 #   - Educational information accuracy.
@@ -234,13 +271,13 @@
 #   - Fair treatment of students and applicants.
 #   - Repository governance.
 #
-# Maintainers should review potential conflicts involving:
+# Review potential conflicts involving:
 #
-#   - Sponsors with interests in educational institutions.
+#   - Educational institutions.
 #   - Recruitment agencies.
 #   - Admission-related service providers.
 #   - Vendors seeking preferential platform access.
-#   - Organizations requesting influence over educational content.
+#   - Organizations seeking influence over educational content.
 #
 # Sponsorship does not grant:
 #
@@ -252,7 +289,7 @@
 #   - Automatic approval of code or content contributions.
 #
 # =============================================================================
-# 09. SECURITY AND PAYMENT PROTECTION
+# 09. PAYMENT SECURITY
 # =============================================================================
 #
 # STRICTLY PROHIBITED:
@@ -263,25 +300,24 @@
 #   - Publishing payment gateway secret keys.
 #   - Publishing private API credentials.
 #   - Publishing authentication tokens.
-#   - Publishing private financial records.
-#   - Publishing confidential sponsor information.
+#   - Publishing confidential financial records.
 #
-# PAYMENT SECURITY REQUIREMENTS:
+# PAYMENT REQUIREMENTS:
 #
 #   - Use verified payment processors.
 #   - Use HTTPS-protected payment destinations.
 #   - Verify ownership of every sponsorship account.
 #   - Never request passwords or PINs from sponsors.
 #   - Never collect payment credentials through GitHub issues.
-#   - Do not store card security codes.
+#   - Never store card security codes.
 #   - Restrict access to payment administration.
 #   - Review suspicious payment activity.
-#   - Follow the payment provider's security requirements.
+#   - Follow provider security requirements.
 #
-# Do not process payments through an unverified destination.
+# Do not process contributions through unverified destinations.
 #
 # =============================================================================
-# 10. SPONSOR PRIVACY AND DATA PROTECTION
+# 10. SPONSOR PRIVACY
 # =============================================================================
 #
 # Sponsor information must be handled responsibly.
@@ -290,7 +326,8 @@
 #
 #   - Collect only necessary information.
 #   - Protect personal and financial information.
-#   - Do not publish donor identities without appropriate permission.
+#   - Do not publish sponsor identities without an appropriate legal
+#     basis and permission where required.
 #   - Do not expose transaction references or confidential receipts.
 #   - Restrict access to sponsorship records.
 #   - Follow applicable privacy and data-protection requirements.
@@ -299,67 +336,66 @@
 #
 # PUBLIC ACKNOWLEDGMENT:
 #
-#   Sponsor names, logos, photographs, or contribution amounts should
-#   not be publicly disclosed without an appropriate legal basis and,
-#   where required, the sponsor's permission.
+# Sponsor names, logos, photographs and contribution amounts should
+# not be publicly disclosed without an appropriate legal basis and,
+# where required, the sponsor's permission.
 #
 # =============================================================================
-# 11. SPONSORSHIP ELIGIBILITY AND ACCEPTANCE
+# 11. SPONSORSHIP ACCEPTANCE
 # =============================================================================
 #
-# MedOrbits may review sponsorship arrangements for:
+# Sponsorship arrangements may be reviewed for:
 #
 #   - Authenticity of the sponsoring organization.
 #   - Relevance to project objectives.
 #   - Legal and regulatory compliance.
 #   - Conflicts of interest.
 #   - Reputational and security risks.
-#   - Unreasonable conditions or restrictions.
+#   - Unreasonable restrictions or conditions.
 #   - Potential impact on user trust.
 #
 # Sponsorship may be declined or discontinued where an arrangement
-# conflicts with project principles, applicable law, platform rules,
+# conflicts with project principles, applicable law, provider terms
 # or responsible financial governance.
 #
 # =============================================================================
-# 12. REFUNDS, DISPUTES AND PAYMENT QUERIES
+# 12. REFUNDS AND PAYMENT DISPUTES
 # =============================================================================
 #
-# Sponsorship refund and dispute handling must follow:
+# Refund and dispute handling must follow:
 #
-#   - The applicable payment provider's terms.
-#   - The published sponsorship terms.
+#   - Applicable payment provider terms.
+#   - Published sponsorship terms.
 #   - Applicable consumer and financial requirements.
-#   - Any valid contractual obligations.
+#   - Valid contractual obligations.
 #
-# Before activating sponsorship destinations, publish clear information
-# about:
+# Before activating a sponsorship destination, publish information about:
 #
-#   - Whether contributions are recurring or one-time.
+#   - Whether contributions are one-time or recurring.
 #   - Whether refunds are available.
 #   - How payment disputes are handled.
-#   - Which entity receives the contribution.
-#   - How sponsors can raise a payment-related enquiry.
+#   - Which legal entity receives contributions.
+#   - How sponsors can raise payment-related enquiries.
 #
 # Do not promise refunds or non-refundable status without an approved
 # and legally appropriate policy.
 #
 # =============================================================================
-# 13. PROVIDER VERIFICATION AND MAINTENANCE
+# 13. PROVIDER VERIFICATION CHECKLIST
 # =============================================================================
 #
-# Before enabling any funding provider:
+# Before activating any provider:
 #
 #   [ ] Verify account ownership.
 #   [ ] Verify the public sponsorship URL.
 #   [ ] Verify payment processor authenticity.
 #   [ ] Review provider terms and eligibility.
 #   [ ] Confirm the legal recipient.
-#   [ ] Confirm the recipient is authorized to receive contributions.
-#   [ ] Publish funding purpose and relevant disclosures.
+#   [ ] Confirm authorization to receive contributions.
+#   [ ] Publish funding purpose and disclosures.
 #   [ ] Test the public sponsorship destination.
 #   [ ] Review security and privacy implications.
-#   [ ] Review applicable legal and regulatory requirements.
+#   [ ] Review applicable legal requirements.
 #   [ ] Obtain maintainer approval.
 #
 # REVIEW FREQUENCY:
@@ -368,10 +404,10 @@
 #   - Review active links periodically.
 #   - Remove compromised or expired destinations promptly.
 #   - Review provider terms when they change.
-#   - Update this file when providers change.
+#   - Update this file whenever providers change.
 #
 # =============================================================================
-# 14. CONTRIBUTION AND COMMUNITY GUIDANCE
+# 14. COMMUNITY CONTRIBUTION GUIDANCE
 # =============================================================================
 #
 # Community members can support MedOrbits through:
@@ -384,7 +420,7 @@
 #   - Educational content improvements.
 #   - Voluntary sponsorship through verified destinations.
 #
-# Sponsorship is optional and is not a prerequisite for:
+# Sponsorship is not a prerequisite for:
 #
 #   - Contributing to the repository.
 #   - Reporting bugs.
@@ -396,45 +432,42 @@
 # 15. PROVIDER ACTIVATION REGISTER
 # =============================================================================
 #
-# Current funding activation status:
+# Current status:
 #
-#   GitHub Sponsors    : Not configured
-#   Patreon            : Not configured
-#   Open Collective    : Not configured
-#   Ko-fi              : Not configured
-#   Liberapay          : Not configured
-#   IssueHunt          : Not configured
-#   Community Bridge   : Not configured
-#   LFX Crowdfunding   : Not configured
-#   Tidelift           : Not configured
-#   Custom URLs        : Not configured
+#   GitHub Sponsors   : INACTIVE
+#   Patreon           : INACTIVE
+#   Open Collective   : INACTIVE
+#   Ko-fi             : INACTIVE
+#   Liberapay         : INACTIVE
+#   IssueHunt         : INACTIVE
+#   Community Bridge  : INACTIVE
+#   LFX Crowdfunding  : INACTIVE
+#   Tidelift          : INACTIVE
+#   Polar             : INACTIVE
+#   Buy Me a Coffee   : INACTIVE
+#   Custom URLs       : INACTIVE
 #
-# ACTIVATION RULE:
-#
-#   An entry may be activated only after independent verification,
-#   appropriate authorization, and maintainer approval.
-#
-#   No provider is active merely because it is documented in this file.
+# No provider is active merely because it is documented here.
 #
 # =============================================================================
 # 16. CONFIGURATION VALIDATION
 # =============================================================================
 #
-# Before committing changes to this file:
+# Before committing changes:
 #
 #   [ ] YAML syntax is valid.
-#   [ ] Only GitHub-supported provider keys are active.
-#   [ ] Provider identifiers match the official account.
-#   [ ] No placeholder values are active.
+#   [ ] Only supported GitHub provider keys are active.
+#   [ ] Provider identifiers match official accounts.
+#   [ ] No placeholders are active.
 #   [ ] Custom URLs are valid HTTPS destinations.
 #   [ ] No credentials or private financial information are present.
-#   [ ] The actual legal recipient is identified in public disclosures.
-#   [ ] Funding purpose and terms are consistent with the public page.
+#   [ ] The legal recipient is identified in public disclosures.
+#   [ ] Funding purposes match published terms.
 #   [ ] No unsupported tax or charitable claims are made.
 #   [ ] Maintainer approval has been obtained.
 #
-# This checklist does not automatically validate provider eligibility,
-# legal status, payment security, or financial compliance.
+# This checklist does not independently validate provider eligibility,
+# legal status, payment security or financial compliance.
 #
 # =============================================================================
 # 17. POLICY ADMINISTRATION
@@ -444,14 +477,14 @@
 #   MO-GOV-FUNDING-001
 #
 # Configuration version:
-#   3.0.0
+#   4.0.0
 #
 # Policy owner:
 #   @vivekchoubey444-del
 #
 # Policy review:
 #   Review whenever funding providers, legal arrangements, recipient
-#   details, or sponsorship practices change.
+#   details or sponsorship practices change.
 #
 # Policy changes:
 #   Changes must be reviewed before activation.
@@ -478,5 +511,5 @@
 #
 # MEDORBITS
 # MO-GOV-FUNDING-001
-# VERSION 3.0.0
+# VERSION 4.0.0
 # =============================================================================

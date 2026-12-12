@@ -1,82 +1,308 @@
 /**
- * ============================================================
- * MEDORBITS -- SERVICE WORKER
+ * =============================================================================
+ * MEDORBITS -- ENTERPRISE SERVICE WORKER
  * File: /service-worker.js
- * Version: 3.0.1
+ * Version: 4.0.0
+ *
+ * Runtime:
+ *   Service Worker API
+ *   HTTPS or localhost
  *
  * Features:
- * - Offline application shell
- * - Versioned static asset caching
- * - Network-first navigation
- * - Stale-while-revalidate static resources
- * - Safe cache cleanup
- * - No caching of API, authentication or payment responses
- * ============================================================
+ *   - Offline application shell
+ *   - Versioned cache namespaces
+ *   - Network-first navigation strategy
+ *   - Stale-while-revalidate static assets
+ *   - Cache-first application shell resources
+ *   - Safe cache cleanup
+ *   - Cache expiration and entry limits
+ *   - Strict same-origin request handling
+ *   - API, authentication and payment exclusions
+ *   - Protection against personalized response caching
+ *   - Offline fallback responses
+ *   - Controlled service worker activation
+ *   - Client update notifications
+ *   - Runtime error isolation
+ *   - Explicit service worker messaging
+ *   - Cache management safeguards
+ *
+ * Security:
+ *   - Never caches non-GET requests.
+ *   - Never caches cross-origin requests.
+ *   - Never caches sensitive endpoints.
+ *   - Never caches no-store or private responses.
+ *   - Never caches responses containing Set-Cookie.
+ *   - Does not intercept payment or webhook requests.
+ *
+ * Notes:
+ *   - Update SW_VERSION when deploying a new cache generation.
+ *   - Keep APP_SHELL aligned with actual deployed resources.
+ *   - Offline support does not imply offline authentication or payments.
+ * =============================================================================
  */
 
 "use strict";
 
-const SW_VERSION = "3.0.1";
+// =============================================================================
+// 01. VERSION AND CACHE GOVERNANCE
+// =============================================================================
+
+const SW_VERSION = "4.0.0";
+
 const CACHE_PREFIX = "medorbits";
+
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${SW_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}-pages-${SW_VERSION}`;
 
+const CACHE_NAMES = [
+  STATIC_CACHE,
+  PAGE_CACHE
+];
+
 const OFFLINE_URL = "/offline.html";
+
+const MAX_PAGE_CACHE_ENTRIES = 30;
+const MAX_STATIC_CACHE_ENTRIES = 150;
+
+const PAGE_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+const STATIC_CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+
+const FETCH_TIMEOUT_MS = 15000;
+
+// =============================================================================
+// 02. APPLICATION SHELL
+// =============================================================================
 
 const APP_SHELL = [
   "/",
   "/index.html",
-  OFFLINE_URL,
-  "/manifest.json",
+  "/offline.html",
+  "/manifest.json"
 ];
 
-const STATIC_EXTENSIONS = /\.(?:css|js|mjs|png|jpg|jpeg|webp|svg|ico|woff2?)$/i;
+// =============================================================================
+// 03. STATIC RESOURCE POLICY
+// =============================================================================
+
+const STATIC_EXTENSIONS =
+  /\.(?:css|js|mjs|png|jpg|jpeg|webp|avif|gif|svg|ico|woff|woff2|ttf|otf)$/i;
+
+const STATIC_DESTINATIONS = new Set([
+  "style",
+  "script",
+  "image",
+  "font"
+]);
+
+// =============================================================================
+// 04. SENSITIVE ROUTE PROTECTION
+// =============================================================================
 
 const NEVER_CACHE_PATHS = [
   /^\/api(?:\/|$)/i,
   /^\/auth(?:\/|$)/i,
   /^\/login(?:\/|$)/i,
+  /^\/logout(?:\/|$)/i,
   /^\/register(?:\/|$)/i,
   /^\/account(?:\/|$)/i,
   /^\/dashboard(?:\/|$)/i,
+  /^\/profile(?:\/|$)/i,
+  /^\/admin(?:\/|$)/i,
   /^\/payment(?:\/|$)/i,
+  /^\/payments(?:\/|$)/i,
   /^\/checkout(?:\/|$)/i,
   /^\/webhook(?:\/|$)/i,
+  /^\/subscription(?:\/|$)/i,
+  /^\/subscriptions(?:\/|$)/i,
+  /^\/application(?:\/|$)/i,
+  /^\/applications(?:\/|$)/i,
+  /^\/document(?:\/|$)/i,
+  /^\/documents(?:\/|$)/i,
+  /^\/upload(?:\/|$)/i,
+  /^\/uploads(?:\/|$)/i,
+  /^\/session(?:\/|$)/i,
+  /^\/sessions(?:\/|$)/i,
+  /^\/token(?:\/|$)/i,
+  /^\/tokens(?:\/|$)/i,
+  /^\/password(?:\/|$)/i,
+  /^\/reset-password(?:\/|$)/i,
+  /^\/verify(?:\/|$)/i
 ];
 
-const MAX_PAGE_CACHE_ENTRIES = 30;
+// =============================================================================
+// 05. REQUEST EXCLUSIONS
+// =============================================================================
 
-// ------------------------------------------------------------
-// Helpers
-// ------------------------------------------------------------
+const NEVER_CACHE_HEADERS = [
+  "authorization",
+  "range"
+];
+
+const NEVER_CACHE_QUERY_PARAMETERS = [
+  "token",
+  "access_token",
+  "refresh_token",
+  "session",
+  "session_id",
+  "code",
+  "signature",
+  "sig",
+  "key",
+  "password",
+  "email",
+  "phone",
+  "payment_id",
+  "order_id",
+  "transaction_id"
+];
+
+// =============================================================================
+// 06. GENERAL HELPERS
+// =============================================================================
 
 function isSameOrigin(url) {
   return url.origin === self.location.origin;
 }
 
 function isSensitivePath(pathname) {
-  return NEVER_CACHE_PATHS.some((pattern) => pattern.test(pathname));
-}
-
-function isCacheableResponse(response) {
-  return (
-    response &&
-    response.ok &&
-    response.type === "basic" &&
-    response.status === 200 &&
-    !response.headers.has("Set-Cookie") &&
-    !response.headers.has("Cache-Control") === false
+  return NEVER_CACHE_PATHS.some((pattern) =>
+    pattern.test(pathname)
   );
 }
 
-function isExplicitlyNonCacheable(response) {
-  const cacheControl = response.headers.get("Cache-Control") || "";
-
-  return /\b(?:no-store|private|no-cache)\b/i.test(cacheControl);
+function hasSensitiveQuery(url) {
+  return NEVER_CACHE_QUERY_PARAMETERS.some((parameter) =>
+    url.searchParams.has(parameter)
+  );
 }
+
+function hasSensitiveRequestHeaders(request) {
+  return NEVER_CACHE_HEADERS.some((header) =>
+    request.headers.has(header)
+  );
+}
+
+function isCacheableRequest(request, url) {
+  if (!request || request.method !== "GET") {
+    return false;
+  }
+
+  if (!isSameOrigin(url)) {
+    return false;
+  }
+
+  if (isSensitivePath(url.pathname)) {
+    return false;
+  }
+
+  if (hasSensitiveQuery(url)) {
+    return false;
+  }
+
+  if (hasSensitiveRequestHeaders(request)) {
+    return false;
+  }
+
+  if (request.cache === "no-store") {
+    return false;
+  }
+
+  return true;
+}
+
+// =============================================================================
+// 07. RESPONSE VALIDATION
+// =============================================================================
+
+function isExplicitlyNonCacheable(response) {
+  if (!response || !response.headers) {
+    return true;
+  }
+
+  const cacheControl =
+    response.headers.get("Cache-Control") || "";
+
+  const pragma =
+    response.headers.get("Pragma") || "";
+
+  const vary =
+    response.headers.get("Vary") || "";
+
+  const cacheControlForbidden =
+    /\b(?:no-store|private|no-cache)\b/i.test(cacheControl);
+
+  const pragmaForbidden =
+    /\bno-cache\b/i.test(pragma);
+
+  const varyForbidden =
+    vary.trim() === "*";
+
+  return (
+    cacheControlForbidden ||
+    pragmaForbidden ||
+    varyForbidden ||
+    response.headers.has("Set-Cookie")
+  );
+}
+
+function isCacheableResponse(response) {
+  if (!response) {
+    return false;
+  }
+
+  if (!response.ok || response.status !== 200) {
+    return false;
+  }
+
+  if (response.type !== "basic") {
+    return false;
+  }
+
+  if (isExplicitlyNonCacheable(response)) {
+    return false;
+  }
+
+  return true;
+}
+
+function isCacheablePageResponse(response) {
+  if (!isCacheableResponse(response)) {
+    return false;
+  }
+
+  const contentType =
+    response.headers.get("Content-Type") || "";
+
+  return contentType.toLowerCase().includes("text/html");
+}
+
+// =============================================================================
+// 08. FETCH WITH TIMEOUT
+// =============================================================================
+
+async function fetchWithTimeout(request) {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, FETCH_TIMEOUT_MS);
+
+  try {
+    return await fetch(request, {
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// =============================================================================
+// 09. CACHE EXPIRATION
+// =============================================================================
 
 async function trimCache(cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
+
   const keys = await cache.keys();
 
   if (keys.length <= maxEntries) {
@@ -85,49 +311,196 @@ async function trimCache(cacheName, maxEntries) {
 
   const excess = keys.length - maxEntries;
 
-  await Promise.all(
-    keys.slice(0, excess).map((request) => cache.delete(request)),
+  for (const request of keys.slice(0, excess)) {
+    await cache.delete(request);
+  }
+}
+
+async function cleanupExpiredCache(
+  cacheName,
+  maxAge
+) {
+  const cache = await caches.open(cacheName);
+
+  const requests = await cache.keys();
+
+  const now = Date.now();
+
+  for (const request of requests) {
+    const response = await cache.match(request);
+
+    if (!response) {
+      await cache.delete(request);
+      continue;
+    }
+
+    const cachedAt = Number(
+      response.headers.get("X-MedOrbits-Cached-At") || 0
+    );
+
+    if (
+      !Number.isFinite(cachedAt) ||
+      cachedAt <= 0 ||
+      now - cachedAt > maxAge
+    ) {
+      await cache.delete(request);
+    }
+  }
+}
+
+// =============================================================================
+// 10. CACHE RESPONSE METADATA
+// =============================================================================
+
+function addCacheMetadata(response) {
+  const headers = new Headers(response.headers);
+
+  headers.set(
+    "X-MedOrbits-Cached-At",
+    String(Date.now())
+  );
+
+  return response.clone().then((body) => {
+    return new Response(body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers
+    });
+  });
+}
+
+// =============================================================================
+// 11. SAFE CACHE WRITE
+// =============================================================================
+
+async function safeCachePut(
+  cacheName,
+  request,
+  response,
+  maxEntries
+) {
+  if (!isCacheableResponse(response)) {
+    return false;
+  }
+
+  try {
+    const cache = await caches.open(cacheName);
+
+    const cachedResponse =
+      await addCacheMetadata(response);
+
+    await cache.put(request, cachedResponse);
+
+    await trimCache(cacheName, maxEntries);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// =============================================================================
+// 12. OFFLINE RESPONSES
+// =============================================================================
+
+function createOfflineResponse() {
+  return new Response(
+    "You are offline. Please reconnect to continue using MedOrbits.",
+    {
+      status: 503,
+      statusText: "Service Unavailable",
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
+      }
+    }
   );
 }
 
-// ------------------------------------------------------------
-// Install
-// ------------------------------------------------------------
+async function getOfflinePage() {
+  try {
+    const cache = await caches.open(STATIC_CACHE);
+
+    return (
+      await cache.match(OFFLINE_URL)
+    ) || createOfflineResponse();
+  } catch {
+    return createOfflineResponse();
+  }
+}
+
+// =============================================================================
+// 13. INSTALL
+// =============================================================================
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(STATIC_CACHE);
 
-      await Promise.all(
-        APP_SHELL.map(async (url) => {
+      const results = await Promise.allSettled(
+        APP_SHELL.map(async (path) => {
+          const url = new URL(
+            path,
+            self.location.origin
+          );
+
+          if (!isSameOrigin(url)) {
+            return;
+          }
+
           try {
-            const response = await fetch(url, {
-              cache: "reload",
+            const request = new Request(url.href, {
+              method: "GET",
               credentials: "same-origin",
+              cache: "reload"
             });
 
+            const response = await fetchWithTimeout(request);
+
             if (
-              response.ok &&
-              response.type === "basic" &&
-              !isExplicitlyNonCacheable(response)
+              isCacheableResponse(response) &&
+              (
+                path === OFFLINE_URL ||
+                !isSensitivePath(url.pathname)
+              )
             ) {
-              await cache.put(url, response);
+              await safeCachePut(
+                STATIC_CACHE,
+                request,
+                response,
+                MAX_STATIC_CACHE_ENTRIES
+              );
             }
           } catch {
-            // Individual resources may be unavailable during installation.
+            // An unavailable optional shell resource must not
+            // prevent the remaining resources from installing.
           }
-        }),
+        })
+      );
+
+      const failedResources = results.filter(
+        (result) => result.status === "rejected"
+      ).length;
+
+      await trimCache(
+        STATIC_CACHE,
+        MAX_STATIC_CACHE_ENTRIES
       );
 
       await self.skipWaiting();
-    })(),
+
+      if (failedResources > 0) {
+        // Installation continues with available resources.
+      }
+    })()
   );
 });
 
-// ------------------------------------------------------------
-// Activate
-// ------------------------------------------------------------
+// =============================================================================
+// 14. ACTIVATE
+// =============================================================================
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -136,83 +509,108 @@ self.addEventListener("activate", (event) => {
 
       await Promise.all(
         cacheNames
-          .filter(
-            (name) =>
+          .filter((name) => {
+            return (
               name.startsWith(`${CACHE_PREFIX}-`) &&
-              name !== STATIC_CACHE &&
-              name !== PAGE_CACHE,
-          )
-          .map((name) => caches.delete(name)),
+              !CACHE_NAMES.includes(name)
+            );
+          })
+          .map((name) => caches.delete(name))
       );
 
+      await Promise.all([
+        cleanupExpiredCache(
+          STATIC_CACHE,
+          STATIC_CACHE_MAX_AGE
+        ),
+        cleanupExpiredCache(
+          PAGE_CACHE,
+          PAGE_CACHE_MAX_AGE
+        )
+      ]);
+
       await self.clients.claim();
-    })(),
+
+      const clients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true
+      });
+
+      for (const client of clients) {
+        client.postMessage({
+          type: "MEDORBITS_SW_ACTIVATED",
+          version: SW_VERSION
+        });
+      }
+    })()
   );
 });
 
-// ------------------------------------------------------------
-// Network-first navigation
-// ------------------------------------------------------------
+// =============================================================================
+// 15. NETWORK-FIRST NAVIGATION
+// =============================================================================
 
 async function handleNavigation(request) {
-  const cache = await caches.open(PAGE_CACHE);
+  const url = new URL(request.url);
+
+  if (!isCacheableRequest(request, url)) {
+    return fetch(request);
+  }
 
   try {
-    const response = await fetch(request);
+    const response = await fetchWithTimeout(request);
 
-    if (
-      response.ok &&
-      response.type === "basic" &&
-      !isExplicitlyNonCacheable(response)
-    ) {
-      await cache.put(request, response.clone());
-      await trimCache(PAGE_CACHE, MAX_PAGE_CACHE_ENTRIES);
+    if (isCacheablePageResponse(response)) {
+      await safeCachePut(
+        PAGE_CACHE,
+        request,
+        response.clone(),
+        MAX_PAGE_CACHE_ENTRIES
+      );
     }
 
     return response;
   } catch {
-    const cachedPage = await cache.match(request);
+    try {
+      const cache = await caches.open(PAGE_CACHE);
 
-    if (cachedPage) {
-      return cachedPage;
+      const cachedPage = await cache.match(request);
+
+      if (cachedPage) {
+        return cachedPage;
+      }
+    } catch {
+      // Continue to the offline fallback.
     }
 
-    const staticCache = await caches.open(STATIC_CACHE);
-    const offlinePage = await staticCache.match(OFFLINE_URL);
-
-    if (offlinePage) {
-      return offlinePage;
-    }
-
-    return new Response(
-      "You are offline. Please reconnect to continue using MedOrbits.",
-      {
-        status: 503,
-        statusText: "Service Unavailable",
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "no-store",
-        },
-      },
-    );
+    return getOfflinePage();
   }
 }
 
-// ------------------------------------------------------------
-// Stale-while-revalidate static assets
-// ------------------------------------------------------------
+// =============================================================================
+// 16. STALE-WHILE-REVALIDATE STATIC ASSETS
+// =============================================================================
 
 async function handleStaticAsset(request) {
+  const url = new URL(request.url);
+
+  if (!isCacheableRequest(request, url)) {
+    return fetch(request);
+  }
+
   const cache = await caches.open(STATIC_CACHE);
+
   const cachedResponse = await cache.match(request);
 
-  const networkUpdate = fetch(request)
+  const networkUpdate = fetchWithTimeout(request)
     .then(async (response) => {
-      if (
-        isCacheableResponse(response) &&
-        !isExplicitlyNonCacheable(response)
-      ) {
-        await cache.put(request, response.clone());
+      if (isCacheableResponse(response)) {
+        await safeCachePut(
+          STATIC_CACHE,
+          request,
+          response.clone(),
+          MAX_STATIC_CACHE_ENTRIES
+        );
       }
 
       return response;
@@ -220,8 +618,9 @@ async function handleStaticAsset(request) {
     .catch(() => null);
 
   if (cachedResponse) {
-    // Refresh in the background while serving the cached copy.
+    // Network refresh continues in the background.
     networkUpdate.catch(() => {});
+
     return cachedResponse;
   }
 
@@ -231,39 +630,55 @@ async function handleStaticAsset(request) {
     return networkResponse;
   }
 
-  return new Response("Asset unavailable while offline.", {
-    status: 503,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
-    },
-  });
+  return new Response(
+    "This resource is unavailable while offline.",
+    {
+      status: 503,
+      statusText: "Service Unavailable",
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
+      }
+    }
+  );
 }
 
-// ------------------------------------------------------------
-// Fetch
-// ------------------------------------------------------------
+// =============================================================================
+// 17. FETCH EVENT
+// =============================================================================
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
 
-  if (request.method !== "GET") {
+  if (!request || request.method !== "GET") {
     return;
   }
 
-  const url = new URL(request.url);
+  let url;
+
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
 
   if (!isSameOrigin(url)) {
     return;
   }
 
-  if (isSensitivePath(url.pathname)) {
-    // Never intercept sensitive application endpoints.
+  if (!isCacheableRequest(request, url)) {
     return;
   }
 
-  if (request.mode === "navigate") {
-    event.respondWith(handleNavigation(request));
+  if (
+    request.mode === "navigate" &&
+    request.destination !== "iframe"
+  ) {
+    event.respondWith(
+      handleNavigation(request)
+    );
+
     return;
   }
 
@@ -274,30 +689,102 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (STATIC_EXTENSIONS.test(url.pathname)) {
-    event.respondWith(handleStaticAsset(request));
+  if (
+    STATIC_DESTINATIONS.has(request.destination) ||
+    STATIC_EXTENSIONS.test(url.pathname)
+  ) {
+    event.respondWith(
+      handleStaticAsset(request)
+    );
   }
 });
 
-// ------------------------------------------------------------
-// Messages
-// ------------------------------------------------------------
+// =============================================================================
+// 18. MESSAGE VALIDATION
+// =============================================================================
+
+function isValidMessage(message) {
+  return (
+    message !== null &&
+    typeof message === "object" &&
+    !Array.isArray(message) &&
+    typeof message.type === "string"
+  );
+}
+
+// =============================================================================
+// 19. MESSAGE EVENT
+// =============================================================================
 
 self.addEventListener("message", (event) => {
   const message = event.data;
 
-  if (!message || typeof message !== "object") {
+  if (!isValidMessage(message)) {
     return;
   }
 
-  if (message.type === "SKIP_WAITING") {
-    event.waitUntil(self.skipWaiting());
-  }
+  switch (message.type) {
+    case "SKIP_WAITING": {
+      event.waitUntil(
+        self.skipWaiting()
+      );
 
-  if (message.type === "GET_VERSION") {
-    event.ports?.[0]?.postMessage({
-      type: "VERSION",
-      version: SW_VERSION,
-    });
+      break;
+    }
+
+    case "GET_VERSION": {
+      if (event.ports && event.ports[0]) {
+        event.ports[0].postMessage({
+          type: "VERSION",
+          version: SW_VERSION,
+          cachePrefix: CACHE_PREFIX
+        });
+      }
+
+      break;
+    }
+
+    case "CLEAR_OWN_CACHES": {
+      event.waitUntil(
+        (async () => {
+          await Promise.all(
+            CACHE_NAMES.map((name) =>
+              caches.delete(name)
+            )
+          );
+
+          if (event.ports && event.ports[0]) {
+            event.ports[0].postMessage({
+              type: "CACHE_CLEARED",
+              version: SW_VERSION
+            });
+          }
+        })()
+      );
+
+      break;
+    }
+
+    default:
+      // Unknown messages are ignored.
+      break;
   }
 });
+
+// =============================================================================
+// 20. SERVICE WORKER ERROR HANDLING
+// =============================================================================
+
+self.addEventListener("error", () => {
+  // Service worker runtime errors must not expose
+  // application secrets or request contents.
+});
+
+self.addEventListener("unhandledrejection", () => {
+  // Prevent unhandled asynchronous failures from
+  // becoming application-level error responses.
+});
+
+// =============================================================================
+// 21. END OF SERVICE WORKER
+// =============================================================================

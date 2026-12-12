@@ -1,100 +1,294 @@
-
 # ============================================================
 # MedOrbits -- Configuration Directory Git Ignore
 # File: /config/.gitignore
+# Version: 3.1.0
+#
+# Purpose:
+# - Prevent accidental commits of secrets and credentials.
+# - Exclude machine-specific configuration.
+# - Ignore temporary files, caches, and generated logs.
+# - Preserve shared configuration schemas and templates.
 # ============================================================
 
-# Environment files and local secrets
+
+# ------------------------------------------------------------
+# 1. ENVIRONMENT FILES
+# ------------------------------------------------------------
+
 .env
 .env.*
 !.env.example
 !.env.sample
 !.env.template
+!.env.defaults
 
-# Local configuration overrides
+# Environment-specific local overrides
+.env.local
+.env.development.local
+.env.test.local
+.env.staging.local
+.env.production.local
+
+
+# ------------------------------------------------------------
+# 2. LOCAL CONFIGURATION OVERRIDES
+# ------------------------------------------------------------
+
 *.local.json
 *.local.yaml
 *.local.yml
 *.local.toml
+
 *.override.json
 *.override.yaml
 *.override.yml
+*.override.toml
 
-# Secret and credential files
+config.local.*
+config.override.*
+
+
+# ------------------------------------------------------------
+# 3. SECRET AND CREDENTIAL FILES
+# ------------------------------------------------------------
+
 *.secret
 *.secrets
+*.secret.*
+*.credentials
+*.credentials.*
+
 *.key
 *.pem
 *.p12
 *.pfx
 *.crt
 *.cer
+*.der
 *.jks
 *.keystore
 
-# Cloud provider credentials
+*.asc
+*.gpg
+*.pgp
+
+
+# ------------------------------------------------------------
+# 4. CLOUD PROVIDER CREDENTIALS
+# ------------------------------------------------------------
+
 credentials.json
+credentials.local.json
+
 service-account.json
 service-account-key.json
+
 firebase-adminsdk*.json
 gcloud-credentials.json
 aws-credentials
-azure-credentials.json
+aws-credentials.json
 
-# Private database configuration
+azure-credentials.json
+azure-service-principal.json
+
+google-credentials.json
+google-service-account.json
+
+
+# ------------------------------------------------------------
+# 5. DATABASE PRIVATE CONFIGURATION
+# ------------------------------------------------------------
+
 database.local.json
 database.production.json
 database.staging.json
 database.credentials.json
 
-# Authentication and session secrets
+database.secrets.json
+database.private.json
+
+postgres.credentials.json
+postgres.private.json
+
+mongodb.credentials.json
+mysql.credentials.json
+
+redis.credentials.json
+
+
+# ------------------------------------------------------------
+# 6. AUTHENTICATION AND ENCRYPTION SECRETS
+# ------------------------------------------------------------
+
 session-secret*
 jwt-secret*
 auth-secret*
 token-secret*
+
 encryption-key*
 signing-key*
+private-key*
 
-# Local runtime configuration
+refresh-token-secret*
+access-token-secret*
+
+csrf-secret*
+cookie-secret*
+webhook-secret*
+
+
+# ------------------------------------------------------------
+# 7. LOCAL RUNTIME AND DEPLOYMENT CONFIGURATION
+# ------------------------------------------------------------
+
 runtime.local.json
+runtime.development.json
 runtime.production.json
 runtime.staging.json
-deployment.local.json
-deployment.production.json
 
-# Local cache and temporary files
+deployment.local.json
+deployment.development.json
+deployment.production.json
+deployment.staging.json
+
+secrets.local.json
+secrets.production.json
+secrets.staging.json
+
+private.local.json
+private.production.json
+
+
+# ------------------------------------------------------------
+# 8. CERTIFICATES AND TLS MATERIAL
+# ------------------------------------------------------------
+
+certificates/
+certs/
+private-keys/
+tls/
+
+*.csr
+*.key.pem
+*.cert.pem
+*.chain.pem
+
+
+# ------------------------------------------------------------
+# 9. CACHE AND TEMPORARY FILES
+# ------------------------------------------------------------
+
 .cache/
+cache/
+
 tmp/
 temp/
+
 *.tmp
 *.temp
 *.bak
 *.backup
+*.old
+*.orig
+
 *.swp
 *.swo
 *~
 
-# Generated logs
+.npm/
+.eslintcache
+.turbo/
+
+
+# ------------------------------------------------------------
+# 10. GENERATED LOGS
+# ------------------------------------------------------------
+
 *.log
 logs/
 
-# Local test and coverage output
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+debug.log
+
+
+# ------------------------------------------------------------
+# 11. TEST AND COVERAGE OUTPUT
+# ------------------------------------------------------------
+
 coverage/
 .nyc_output/
+
 .pytest_cache/
 __pycache__/
-*.py[cod]
 
-# IDE and operating-system files
+*.py[cod]
+*.pyo
+
+test-results/
+playwright-report/
+allure-results/
+
+
+# ------------------------------------------------------------
+# 12. IDE AND OPERATING SYSTEM FILES
+# ------------------------------------------------------------
+
 .DS_Store
+.DS_Store?
+
 Thumbs.db
+Desktop.ini
+
 .idea/
 .vscode/
 
-# Never ignore the shared environment schema
+*.code-workspace
+
+
+# ------------------------------------------------------------
+# 13. GENERATED PACKAGE AND BUILD OUTPUT
+# ------------------------------------------------------------
+
+node_modules/
+
+dist/
+build/
+
+*.tsbuildinfo
+
+
+# ------------------------------------------------------------
+# 14. PRESERVE SHARED CONFIGURATION SOURCE FILES
+# ------------------------------------------------------------
+
 !.gitignore
+
+!package.json
+
+!environment.js
+!constants.js
+!env.schema.js
 !env.schema.json
 
-# ============================================================
+!index.js
+!index.d.ts
+!environment.d.ts
+
+!README.md
+
+
+# ------------------------------------------------------------
+# 15. PRESERVE SHARED EXAMPLE CONFIGURATION FILES
+# ------------------------------------------------------------
+
+!.env.example
+!.env.sample
+!.env.template
+
+# ------------------------------------------------------------
 # End of MedOrbits configuration ignore rules
 # ============================================================

@@ -1,32 +1,45 @@
-
 # =============================================================================
-# MEDORBITS -- PRODUCTION BUILD VALIDATION
+# MEDORBITS -- AUTOMATED PRODUCTION BUILD VALIDATION
 # File: .github/workflows/build.yml
-# Version: 3.0.1
+# Version: 4.0.0
 #
 # PURPOSE:
-#   Validate npm configuration, install locked dependencies,
-#   and execute the production build.
+#   Automatically validate, install, build, report, and publish build results.
+#
+# AUTOMATION:
+#   - Pull request validation
+#   - Main/develop branch validation
+#   - Manual execution
+#   - Weekly scheduled build
+#   - Automatic build report generation
+#   - Automatic report publication through a pull request
 #
 # VALIDATION:
 #   - Required package files
-#   - Package metadata
-#   - Lockfile structure
-#   - Build script availability
-#   - Dependency installation
+#   - Package metadata and scripts
+#   - Package-lock structure and consistency
+#   - Node.js runtime
+#   - npm dependency installation
 #   - Production build execution
 #
+# PERMISSIONS:
+#   - Validation: contents: read
+#   - Build: contents: read
+#   - Report generation: contents: read
+#   - Report publication: contents: write, pull-requests: write
+#
 # SECURITY:
-#   - Read-only repository permissions
 #   - No deployment
 #   - No package publishing
-#   - No registry publishing credentials
 #   - No production secrets
+#   - No registry publishing credentials
+#   - No direct pushes to protected branches
+#   - Generated reports published through a pull request
 #
 # RUNTIME:
 #   Node.js 22
 #
-# NOTE:
+# IMPORTANT:
 #   npm ci executes dependency lifecycle scripts.
 #   Review and trust dependencies before merging changes.
 # =============================================================================
@@ -35,6 +48,9 @@ name: MedOrbits Production Build
 
 on:
   workflow_dispatch:
+
+  schedule:
+    - cron: "30 2 * * 1"
 
   pull_request:
     branches:
@@ -86,11 +102,14 @@ on:
       - "tailwind.config.*"
       - "eslint.config.*"
 
+# Default permissions are read-only.
+# Write permissions are granted only to the report publication job.
+
 permissions:
   contents: read
 
 concurrency:
-  group: medorbits-build-${{ github.ref }}
+  group: medorbits-production-build-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -99,12 +118,11 @@ defaults:
 
 env:
   CI: "true"
-  NODE_ENV: production
 
 jobs:
 
   # ===========================================================================
-  # 1. BUILD CONFIGURATION VALIDATION
+  # 1. VALIDATE BUILD CONFIGURATION
   # ===========================================================================
 
   validate:
@@ -112,33 +130,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    permissions:
+      contents: read
+
     outputs:
       build_script: ${{ steps.package.outputs.build_script }}
+      package_name: ${{ steps.package.outputs.package_name }}
+      package_version: ${{ steps.package.outputs.package_version }}
 
     steps:
-
-      # -----------------------------------------------------------------------
-      # CHECKOUT
-      # -----------------------------------------------------------------------
 
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      # -----------------------------------------------------------------------
-      # NODE.JS SETUP
-      # -----------------------------------------------------------------------
-
-      - name: Set up Node.js
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           check-latest: false
-
-      # -----------------------------------------------------------------------
-      # REQUIRED FILES
-      # -----------------------------------------------------------------------
 
       - name: Verify required package files
         run: |
@@ -153,16 +164,12 @@ jobs:
             echo "[PASS] $file"
           done
 
-      # -----------------------------------------------------------------------
-      # PACKAGE METADATA AND BUILD SCRIPT
-      # -----------------------------------------------------------------------
-
-      - name: Validate package metadata
+      - name: Validate package metadata and lockfile
         id: package
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
+          node --input-type=commonjs <<'NODE'
           const fs = require('node:fs');
 
           function fail(message) {
@@ -171,21 +178,26 @@ jobs:
           }
 
           let pkg;
+          let lock;
 
           try {
-            pkg = JSON.parse(
-              fs.readFileSync('package.json', 'utf8')
-            );
+            pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           } catch (error) {
             fail(`Invalid package.json: ${error.message}`);
           }
 
-          if (
-            !pkg ||
-            typeof pkg !== 'object' ||
-            Array.isArray(pkg)
-          ) {
+          try {
+            lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          } catch (error) {
+            fail(`Invalid package-lock.json: ${error.message}`);
+          }
+
+          if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) {
             fail('package.json must contain a JSON object.');
+          }
+
+          if (!lock || typeof lock !== 'object' || Array.isArray(lock)) {
+            fail('package-lock.json must contain a JSON object.');
           }
 
           for (const field of ['name', 'version']) {
@@ -205,11 +217,9 @@ jobs:
             fail('package.json must define a scripts object.');
           }
 
-          const buildScript = pkg.scripts.build;
-
           if (
-            typeof buildScript !== 'string' ||
-            !buildScript.trim()
+            typeof pkg.scripts.build !== 'string' ||
+            !pkg.scripts.build.trim()
           ) {
             fail('A non-empty npm build script is required.');
           }
@@ -221,17 +231,8 @@ jobs:
             fail('engines.node must be a string.');
           }
 
-          const lock = JSON.parse(
-            fs.readFileSync('package-lock.json', 'utf8')
-          );
-
-          if (
-            !lock ||
-            typeof lock !== 'object' ||
-            Array.isArray(lock) ||
-            ![1, 2, 3].includes(lock.lockfileVersion)
-          ) {
-            fail('Invalid or unsupported package-lock.json.');
+          if (![1, 2, 3].includes(lock.lockfileVersion)) {
+            fail('Unsupported package-lock.json lockfileVersion.');
           }
 
           if (lock.name && lock.name !== pkg.name) {
@@ -258,27 +259,35 @@ jobs:
             }
           }
 
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            'build_script=build\n'
-          );
+          if (
+            !pkg.dependencies &&
+            !pkg.devDependencies &&
+            !pkg.optionalDependencies
+          ) {
+            console.log('No direct npm dependencies declared.');
+          }
+
+          const output = [
+            'build_script=build',
+            `package_name=${pkg.name}`,
+            `package_version=${pkg.version}`
+          ].join('\n') + '\n';
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, output);
 
           console.log('Package metadata validation passed.');
           console.log(`Package: ${pkg.name}`);
           console.log(`Version: ${pkg.version}`);
           console.log(`Node requirement: ${pkg.engines?.node || 'Not specified'}`);
-          console.log(`Build command: ${buildScript}`);
+          console.log(`Build command: ${pkg.scripts.build}`);
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
           NODE
-
-      # -----------------------------------------------------------------------
-      # FRAMEWORK INVENTORY
-      # -----------------------------------------------------------------------
 
       - name: Detect application framework
         run: |
           set -Eeuo pipefail
 
-          node <<'NODE'
+          node --input-type=commonjs <<'NODE'
           const fs = require('node:fs');
 
           const pkg = JSON.parse(
@@ -303,26 +312,40 @@ jobs:
             name => dependencies[name]
           );
 
-          if (detected.length === 0) {
-            console.log(
-              'No recognized framework dependency detected.'
-            );
-          } else {
-            console.log(
-              `Detected framework dependencies: ${detected.join(', ')}`
-            );
-          }
+          console.log(
+            detected.length
+              ? `Detected: ${detected.join(', ')}`
+              : 'No recognized framework dependency detected.'
+          );
 
           console.log(
-            'The configured npm build script is the authoritative build command.'
+            'The configured npm build script remains authoritative.'
           );
           NODE
 
-      # -----------------------------------------------------------------------
-      # VALIDATION SUMMARY
-      # -----------------------------------------------------------------------
+      - name: Validate npm configuration
+        run: |
+          set -Eeuo pipefail
 
-      - name: Write build configuration summary
+          if [[ -f .npmrc ]]; then
+            if [[ -L .npmrc ]]; then
+              echo "::error file=.npmrc::Symlinked .npmrc files are not permitted."
+              exit 1
+            fi
+
+            echo "[PASS] .npmrc exists as a regular file."
+          else
+            echo "[INFO] No project .npmrc file found."
+          fi
+
+          if [[ -f .nvmrc ]]; then
+            echo "[INFO] .nvmrc:"
+            cat .nvmrc
+          fi
+
+          echo "npm configuration check completed."
+
+      - name: Write validation summary
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
@@ -333,22 +356,23 @@ jobs:
             echo
             echo "| Check | Result |"
             echo "|---|---|"
-            echo "| Configuration | ${JOB_STATUS} |"
+            echo "| Validation | ${JOB_STATUS} |"
             echo "| Trigger | ${EVENT_NAME} |"
             echo "| Node.js | 22 |"
-            echo "| Package metadata | Validated |"
-            echo "| Lockfile metadata | Validated |"
+            echo "| Package metadata | Checked |"
+            echo "| Lockfile | Checked |"
             echo "| Build script | Required |"
+            echo "| npm configuration | Checked |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # 2. INSTALL DEPENDENCIES AND BUILD APPLICATION
+  # 2. INSTALL DEPENDENCIES AND BUILD
   # ===========================================================================
 
   build:
     name: Execute Production Build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
 
     needs:
       - validate
@@ -358,20 +382,12 @@ jobs:
 
     steps:
 
-      # -----------------------------------------------------------------------
-      # CHECKOUT
-      # -----------------------------------------------------------------------
-
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      # -----------------------------------------------------------------------
-      # NODE.JS SETUP AND NPM CACHE
-      # -----------------------------------------------------------------------
-
-      - name: Set up Node.js
+      - name: Set up Node.js 22 and npm cache
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -379,39 +395,41 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      # -----------------------------------------------------------------------
-      # VERIFY NPM VERSION
-      # -----------------------------------------------------------------------
-
-      - name: Verify Node.js and npm versions
+      - name: Verify Node.js and npm
         run: |
           set -Eeuo pipefail
 
           node --version
           npm --version
 
-          node -e "
-            const major = Number(process.versions.node.split('.')[0]);
+          node --input-type=commonjs <<'NODE'
+          const major = Number(process.versions.node.split('.')[0]);
 
-            if (major < 22) {
-              console.error('Node.js 22 or later is required.');
-              process.exit(1);
-            }
-          "
+          if (major !== 22) {
+            console.error(
+              `Expected Node.js 22, received ${process.version}.`
+            );
+            process.exit(1);
+          }
 
-      # -----------------------------------------------------------------------
-      # INSTALL LOCKFILE DEPENDENCIES
-      # -----------------------------------------------------------------------
+          console.log(`Runtime verified: ${process.version}`);
+          NODE
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: |
           set -Eeuo pipefail
 
-          npm ci --no-audit --no-fund
+          echo "Installing dependencies from package-lock.json."
 
-      # -----------------------------------------------------------------------
-      # VERIFY BUILD SCRIPT
-      # -----------------------------------------------------------------------
+          # Explicitly include development dependencies.
+          # Build tools and framework compilers are often devDependencies.
+          npm ci --include=dev --no-audit --no-fund
+
+      - name: Verify installed package tree
+        run: |
+          set -Eeuo pipefail
+
+          npm ls --depth=0
 
       - name: Verify build script
         env:
@@ -424,7 +442,7 @@ jobs:
             exit 1
           fi
 
-          node <<'NODE'
+          node --input-type=commonjs <<'NODE'
           const fs = require('node:fs');
 
           const pkg = JSON.parse(
@@ -441,11 +459,7 @@ jobs:
           console.log(`Build command: ${pkg.scripts.build}`);
           NODE
 
-      # -----------------------------------------------------------------------
-      # EXECUTE PRODUCTION BUILD
-      # -----------------------------------------------------------------------
-
-      - name: Build MedOrbits application
+      - name: Execute production build
         run: |
           set -Eeuo pipefail
 
@@ -455,15 +469,29 @@ jobs:
 
           echo "Production build completed successfully."
 
-      # -----------------------------------------------------------------------
-      # BUILD RESULT SUMMARY
-      # -----------------------------------------------------------------------
+      - name: Verify build output
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -d .next ]]; then
+            echo "[PASS] Next.js build output detected."
+          elif [[ -d dist ]]; then
+            echo "[PASS] dist build output detected."
+          elif [[ -d build ]]; then
+            echo "[PASS] build output detected."
+          elif [[ -d .output ]]; then
+            echo "[PASS] .output build output detected."
+          else
+            echo "[INFO] No standard output directory detected."
+            echo "[INFO] The configured npm build command completed."
+          fi
 
       - name: Write production build summary
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
-          NODE_VERSION: ${{ env.NODE_VERSION }}
+          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
+          PACKAGE_VERSION: ${{ needs.validate.outputs.package_version }}
         run: |
           {
             echo "# MedOrbits Production Build"
@@ -471,19 +499,22 @@ jobs:
             echo "| Property | Result |"
             echo "|---|---|"
             echo "| Build status | ${JOB_STATUS} |"
-            echo "| Node.js | ${NODE_VERSION} |"
+            echo "| Package | ${PACKAGE_NAME} |"
+            echo "| Version | ${PACKAGE_VERSION} |"
+            echo "| Node.js | 22 |"
             echo "| Build command | npm run build |"
+            echo "| Dependency installation | npm ci |"
             echo "| Deployment | Disabled |"
             echo "| Publishing | Disabled |"
             echo "| Production credentials | Not provided |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # 3. FINAL BUILD STATUS
+  # 3. GENERATE BUILD REPORT
   # ===========================================================================
 
-  build-status:
-    name: Production Build Status
+  build-report:
+    name: Generate Build Report
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -498,15 +529,261 @@ jobs:
 
     steps:
 
-      - name: Evaluate build results
+      - name: Generate automated report
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
           BUILD_RESULT: ${{ needs.build.result }}
+          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
+          PACKAGE_VERSION: ${{ needs.validate.outputs.package_version }}
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -Eeuo pipefail
 
+          mkdir -p build-reports
+
+          python3 <<'PY'
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          def value(name, default="Not available"):
+              return os.environ.get(name) or default
+
+          validation = value("VALIDATION_RESULT")
+          build = value("BUILD_RESULT")
+
+          passed = (
+              validation == "success"
+              and build == "success"
+          )
+
+          status = "PASSED" if passed else "FAILED"
+
+          lines = [
+              "# MedOrbits Production Build Report",
+              "",
+              f"**Overall status:** {status}",
+              "",
+              "## Execution details",
+              "",
+              "| Property | Value |",
+              "|---|---|",
+              f"| Package | {value('PACKAGE_NAME')} |",
+              f"| Version | {value('PACKAGE_VERSION')} |",
+              f"| Validation | {validation} |",
+              f"| Build | {build} |",
+              f"| Trigger | {value('EVENT_NAME')} |",
+              f"| Branch | {value('BRANCH_NAME')} |",
+              f"| Commit | `{value('COMMIT_SHA')}` |",
+              f"| Actor | {value('ACTOR')} |",
+              f"| Run number | {value('RUN_NUMBER')} |",
+              f"| Run ID | {value('RUN_ID')} |",
+              f"| Generated | {datetime.now(timezone.utc).isoformat()} |",
+              "",
+              "## Build configuration",
+              "",
+              "- Node.js: 22",
+              "- Dependency installation: `npm ci --include=dev`",
+              "- Build command: `npm run build`",
+              "- Deployment: Disabled",
+              "- Package publishing: Disabled",
+              "- Production secrets: Not provided",
+              "",
+              "## Security and permissions",
+              "",
+              "- Build jobs use read-only repository permissions.",
+              "- Report publication is handled separately.",
+              "- No deployment credentials are used.",
+              "- No registry publishing credentials are used.",
+              "",
+              "## Result",
+              "",
+              (
+                  "The production build completed successfully."
+                  if passed
+                  else "One or more required build stages failed or were skipped."
+              ),
+              "",
+          ]
+
+          Path("build-reports/production-build.md").write_text(
+              "\n".join(lines),
+              encoding="utf-8"
+          )
+
+          print(f"Build report generated: {status}")
+          PY
+
+      - name: Add report to workflow summary
+        if: always()
+        run: |
+          if [[ -f build-reports/production-build.md ]]; then
+            cat build-reports/production-build.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload build report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-production-build-report
+          path: build-reports/production-build.md
+          if-no-files-found: error
+          retention-days: 30
+
+  # ===========================================================================
+  # 4. PUBLISH REPORT THROUGH A PULL REQUEST
+  # ===========================================================================
+
+  publish-build-report:
+    name: Publish Build Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - build-report
+
+    # Publish only from the repository's default branch.
+    # PR builds and non-default branches never receive write access.
+    if: >-
+      always() &&
+      needs.build-report.result == 'success' &&
+      github.ref == format(
+        'refs/heads/{0}',
+        github.event.repository.default_branch
+      ) &&
+      (
+        github.event_name == 'push' ||
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'schedule'
+      )
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: true
+
+      - name: Download generated build report
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-production-build-report
+          path: .github/reports/production-build
+
+      - name: Verify generated report
+        run: |
+          set -Eeuo pipefail
+
+          REPORT=".github/reports/production-build/production-build.md"
+
+          if [[ ! -f "$REPORT" || -L "$REPORT" ]]; then
+            echo "::error::Generated build report is missing or invalid."
+            exit 1
+          fi
+
+          if [[ ! -s "$REPORT" ]]; then
+            echo "::error::Generated build report is empty."
+            exit 1
+          fi
+
+          echo "[PASS] Generated build report verified."
+
+      - name: Create report publication pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: automation/medorbits-production-build-report
+          delete-branch: true
+          add-paths: |
+            .github/reports/production-build/production-build.md
+          commit-message: "ci: update MedOrbits production build report"
+          title: "ci: update MedOrbits production build report"
+          body: |
+            ## Automated Production Build Report
+
+            This pull request contains the latest automatically generated
+            MedOrbits production build report.
+
+            ### Included file
+
+            `.github/reports/production-build/production-build.md`
+
+            ### Publication controls
+
+            - Generated by the production build workflow.
+            - Published through a pull request.
+            - No direct push to the protected default branch.
+            - No deployment or package publishing performed.
+
+            Please review the report before merging.
+          labels: |
+            automated
+            ci
+            build-report
+
+      - name: Publication summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# Build Report Publication"
+            echo
+            echo "Publication job: ${JOB_STATUS}"
+            echo
+            echo "Generated reports are submitted through a pull request."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 5. FINAL BUILD GATE
+  # ===========================================================================
+
+  build-status:
+    name: Final Production Build Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: always()
+
+    needs:
+      - validate
+      - build
+      - build-report
+      - publish-build-report
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Evaluate complete workflow results
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          REPORT_RESULT: ${{ needs.build-report.result }}
+          PUBLICATION_RESULT: ${{ needs.publish-build-report.result }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "======================================"
+          echo "MEDORBITS PRODUCTION BUILD GATE"
+          echo "======================================"
+
           echo "Configuration validation: $VALIDATION_RESULT"
-          echo "Production build: $BUILD_RESULT"
+          echo "Production build:          $BUILD_RESULT"
+          echo "Report generation:         $REPORT_RESULT"
+          echo "Report publication:        $PUBLICATION_RESULT"
 
           if [[ "$VALIDATION_RESULT" != "success" ]]; then
             echo "::error::Build configuration validation failed."
@@ -514,12 +791,41 @@ jobs:
           fi
 
           if [[ "$BUILD_RESULT" != "success" ]]; then
-            echo "::error::MedOrbits production build failed or was skipped."
+            echo "::error::Production build failed or was skipped."
             exit 1
           fi
 
-          echo "MedOrbits production build validation passed."
+          if [[ "$REPORT_RESULT" != "success" ]]; then
+            echo "::error::Build report generation failed."
+            exit 1
+          fi
+
+          if [[ "$PUBLICATION_RESULT" == "failure" ]]; then
+            echo "::warning::Build report publication failed."
+            echo "The build itself completed; report publication needs attention."
+          fi
+
+          if [[ "$PUBLICATION_RESULT" == "skipped" ]]; then
+            echo "Report publication skipped for this event or branch."
+          fi
+
+          echo "======================================"
+          echo "MEDORBITS BUILD VALIDATION PASSED"
+          echo "======================================"
+
+          {
+            echo "# Final Production Build Gate"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Configuration validation | ${VALIDATION_RESULT} |"
+            echo "| Production build | ${BUILD_RESULT} |"
+            echo "| Report generation | ${REPORT_RESULT} |"
+            echo "| Report publication | ${PUBLICATION_RESULT} |"
+            echo
+            echo "**Production build gate:** PASSED"
+          } >> "$GITHUB_STEP_SUMMARY"
 
 # =============================================================================
-# END OF MEDORBITS PRODUCTION BUILD
+# END OF MEDORBITS AUTOMATED PRODUCTION BUILD
 # =============================================================================

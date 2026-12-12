@@ -1,30 +1,31 @@
 # =============================================================================
-# MEDORBITS -- PYTHON RUNTIME AND REPOSITORY DEPENDENCIES
+# MEDORBITS -- PYTHON RUNTIME DEPENDENCIES
 # File: /requirements.txt
-# Project version: 4.0.0
-# Configuration revision: 4.0.0
-# Python: >=3.12
+# Project version: 4.1.0
+# Configuration revision: 4.1.0
+#
+# Python compatibility: >=3.12
 #
 # Purpose:
-#   Runtime dependencies required by Python application modules and
-#   repository validation, configuration processing, data validation,
-#   HTML parsing and HTTP integrations.
+#   Runtime dependencies for MedOrbits Python modules, application services,
+#   API integrations, configuration processing, data validation, document
+#   processing, HTTP communication and production integrations.
 #
-# Policy:
-#   - Use an isolated virtual environment.
-#   - Keep mandatory application dependencies in this file.
-#   - Keep development-only tooling in requirements-dev.txt.
-#   - Avoid duplicating development dependencies unnecessarily.
-#   - Use a separate lock file for reproducible installations.
+# POLICY:
+#   - Production dependencies only.
+#   - Development tools belong in requirements-dev.txt.
+#   - Use isolated Python environments.
+#   - Maintain a separate tested lockfile.
+#   - Install optional integrations only when implemented.
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# 01. HTTP AND API CLIENTS
+# 01. HTTP CLIENTS AND API COMMUNICATION
 # -----------------------------------------------------------------------------
 
 requests>=2.32.4,<3.0.0
-httpx>=0.27.2,<1.0.0
+httpx>=0.28.1,<1.0.0
 
 
 # -----------------------------------------------------------------------------
@@ -44,7 +45,7 @@ pydantic>=2.9.2,<3.0.0
 
 
 # -----------------------------------------------------------------------------
-# 04. HTML PARSING AND VALIDATION
+# 04. HTML, XML AND DOCUMENT PARSING
 # -----------------------------------------------------------------------------
 
 beautifulsoup4>=4.12.3,<5.0.0
@@ -53,29 +54,102 @@ html5lib>=1.1,<2.0.0
 
 
 # -----------------------------------------------------------------------------
-# 05. RETRY AND RESILIENCE
+# 05. RETRIES, TIMEOUTS AND RESILIENCE
 # -----------------------------------------------------------------------------
 
 tenacity>=9.0.0,<10.0.0
 
 
-# =============================================================================
-# OPTIONAL RUNTIME INTEGRATIONS
-# =============================================================================
-# Install only when the corresponding functionality is implemented.
-#
-# Do not add development-only testing, linting or security tools here.
+# -----------------------------------------------------------------------------
+# 06. TIMEZONE AND DATE HANDLING
+# -----------------------------------------------------------------------------
+
+# Reliable timezone database access across supported platforms.
+tzdata>=2025.2
 
 
 # -----------------------------------------------------------------------------
-# 06. OPTIONAL TERMINAL OUTPUT
+# 07. FILE TYPE AND CONTENT DETECTION
+# -----------------------------------------------------------------------------
+
+# Detect file formats using file signatures.
+filetype>=1.2.0,<2.0.0
+
+
+# =============================================================================
+# OPTIONAL RUNTIME INTEGRATIONS
+# =============================================================================
+# Install only when the corresponding application functionality is enabled.
+#
+# These packages are intentionally not mandatory.
+
+
+# -----------------------------------------------------------------------------
+# 08. POSTGRESQL DATABASE INTEGRATION
+# -----------------------------------------------------------------------------
+
+# PostgreSQL driver:
+# psycopg[binary]>=3.2.0,<4.0.0
+
+# Alternative PostgreSQL driver:
+# psycopg2-binary>=2.9.9,<3.0.0
+
+# SQLAlchemy ORM and database abstraction:
+# SQLAlchemy>=2.0.0,<3.0.0
+
+# Database migrations:
+# alembic>=1.14.0,<2.0.0
+
+
+# -----------------------------------------------------------------------------
+# 09. REDIS AND CACHING
+# -----------------------------------------------------------------------------
+
+# redis>=5.2.0,<7.0.0
+
+
+# -----------------------------------------------------------------------------
+# 10. CLOUD STORAGE
+# -----------------------------------------------------------------------------
+
+# AWS S3 integration:
+# boto3>=1.35.0,<2.0.0
+
+
+# -----------------------------------------------------------------------------
+# 11. API AND WEB FRAMEWORK INTEGRATIONS
+# -----------------------------------------------------------------------------
+
+# FastAPI:
+# fastapi>=0.115.0,<1.0.0
+
+# ASGI server:
+# uvicorn[standard]>=0.34.0,<1.0.0
+
+
+# -----------------------------------------------------------------------------
+# 12. SECURITY AND PASSWORD UTILITIES
+# -----------------------------------------------------------------------------
+
+# Password hashing:
+# argon2-cffi>=23.1.0,<26.0.0
+
+# Cryptographic utilities:
+# cryptography>=44.0.0,<47.0.0
+
+# JWT handling:
+# PyJWT>=2.10.0,<3.0.0
+
+
+# -----------------------------------------------------------------------------
+# 13. OPTIONAL TERMINAL AND APPLICATION UTILITIES
 # -----------------------------------------------------------------------------
 
 # rich>=13.9.0,<15.0.0
 
 
 # =============================================================================
-# INSTALLATION
+# 14. INSTALLATION
 # =============================================================================
 
 # Linux / macOS:
@@ -99,67 +173,113 @@ tenacity>=9.0.0,<10.0.0
 
 
 # =============================================================================
-# VALIDATION AND QUALITY CHECKS
+# 15. DEPENDENCY VALIDATION
 # =============================================================================
-# These tools are supplied through requirements-dev.txt.
+
+# Verify dependency consistency:
 #
-# Dependency consistency:
 # python -m pip check
 #
-# Run tests:
-# python -m pytest
+# Display installed dependencies:
+#
+# python -m pip list
+#
+# Export installed dependency information:
+#
+# python -m pip freeze
+#
+# Inspect a package:
+#
+# python -m pip show requests
+
+
+# =============================================================================
+# 16. TESTING AND QUALITY VALIDATION
+# =============================================================================
+# Development tools are provided by requirements-dev.txt.
 #
 # Discover tests:
+#
 # python -m pytest --collect-only -vv
 #
-# Run tests with branch coverage:
+# Run tests:
+#
+# python -m pytest
+#
+# Run branch coverage:
+#
 # python -m pytest \
 #   --cov \
 #   --cov-branch \
 #   --cov-report=term-missing
 #
-# Python lint:
+# Lint:
+#
 # python -m ruff check .
 #
-# Formatting check:
-# python -m ruff format --check .
+# Verify formatting:
+#
+# python -m ruff format . --check
 #
 # Type checking:
+#
 # python -m mypy --config-file pyproject.toml
 #
-# Security scan:
+# Security analysis:
+#
 # python -m bandit -r src/python .github/scripts scripts tools
 #
 # Dependency vulnerability audit:
+#
 # python -m pip_audit
 
 
 # =============================================================================
-# DEPENDENCY MANAGEMENT POLICY
+# 17. DEPENDENCY LOCKING
+# =============================================================================
+
+# requirements.txt contains compatibility ranges, not exact resolved versions.
+#
+# Generate a production lockfile in a clean, supported Python environment:
+#
+# pip-compile \
+#   --resolver=backtracking \
+#   --generate-hashes \
+#   --output-file=requirements.lock \
+#   requirements.txt
+#
+# Install the reviewed lockfile:
+#
+# python -m pip install \
+#   --require-hashes \
+#   -r requirements.lock
+#
+# Keep requirements.lock synchronized with requirements.txt.
+# Never invent package versions or dependency hashes.
+# Record the Python version and platform used during validation.
+
+
+# =============================================================================
+# 18. PRODUCTION DEPENDENCY POLICY
 # =============================================================================
 
 # 1. Use Python 3.12 or later.
-# 2. Install dependencies inside an isolated virtual environment.
-# 3. Keep mandatory application dependencies in this file.
-# 4. Keep development-only dependencies in requirements-dev.txt.
-# 5. Maintain a separate tested dependency lock file.
-# 6. Review compatibility before upgrading dependencies.
-# 7. Run tests, linting and security checks after dependency changes.
-# 8. Never commit credentials, tokens or private URLs.
-# 9. Do not automatically upgrade production dependencies.
-# 10. Keep optional integrations optional.
-# 11. Review pip-audit findings before deployment.
-# 12. Keep production and development dependencies separate.
-# 13. Record the Python version used to generate the lock file.
-# 14. Review transitive dependency changes before deployment.
-# 15. Avoid installing development tooling in production images.
-# 16. Validate dependency compatibility before every release.
-# 17. Keep package versions within reviewed compatibility ranges.
-# 18. Ensure CI and production use the intended Python version.
-# 19. Keep runtime dependencies limited to implemented functionality.
-# 20. Review direct and transitive dependencies for security risks.
+# 2. Install dependencies inside isolated environments.
+# 3. Keep runtime dependencies separate from development dependencies.
+# 4. Install optional integrations only when implemented.
+# 5. Maintain reviewed production lockfiles.
+# 6. Review direct and transitive dependency vulnerabilities.
+# 7. Avoid unreviewed automatic dependency upgrades.
+# 8. Never commit credentials or private connection strings.
+# 9. Validate dependency compatibility before releases.
+# 10. Keep production images free of development tooling.
+# 11. Review dependency licenses and security advisories.
+# 12. Test dependency updates before deployment.
+# 13. Keep CI and production Python versions aligned.
+# 14. Remove unused runtime dependencies.
+# 15. Review optional integration dependencies before enabling them.
 
 
 # =============================================================================
-# END OF MEDORBITS PYTHON DEPENDENCIES
+# END OF MEDORBITS PYTHON RUNTIME DEPENDENCIES
 # =============================================================================

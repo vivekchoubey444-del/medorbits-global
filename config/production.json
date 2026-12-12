@@ -1,8 +1,7 @@
-
 {
   "$schema": "./production.schema.json",
   "name": "medorbits-production",
-  "version": "3.0.1",
+  "version": "3.2.0",
   "environment": "production",
 
   "application": {
@@ -10,8 +9,11 @@
     "description": "Medical Education and Career Guidance Platform",
     "host": "0.0.0.0",
     "port": 3000,
+    "baseUrlFrom": "APP_URL",
     "timezone": "Asia/Kolkata",
     "locale": "en",
+    "defaultCurrency": "INR",
+    "defaultCountry": "IN",
     "trustProxy": false,
     "gracefulShutdown": true,
     "shutdownTimeoutMs": 30000
@@ -24,7 +26,11 @@
     "headersTimeoutMs": 35000,
     "keepAliveTimeoutMs": 5000,
     "maxHeaderSizeBytes": 16384,
-    "maxRequestBodySizeBytes": 10485760
+    "maxRequestBodySizeBytes": 10485760,
+    "rejectMalformedRequests": true,
+    "disableDirectoryListing": true,
+    "disableDebugEndpoints": true,
+    "requireRequestId": true
   },
 
   "security": {
@@ -37,13 +43,28 @@
     "noSniff": true,
     "referrerPolicy": "strict-origin-when-cross-origin",
     "permissionsPolicy": "camera=(), microphone=(), geolocation=()",
+    "hideServerInformation": true,
+    "preventClickjacking": true,
+    "preventMimeSniffing": true,
+    "disableUnsafeInlineScripts": true,
+    "requireCsrfProtection": true,
+    "requireStrictTransportSecurity": true,
+    "hstsMaxAgeSeconds": 31536000,
+    "hstsIncludeSubdomains": true,
+    "hstsPreload": false,
+    "disableDetailedErrorResponses": true,
+
     "rateLimit": {
       "enabled": true,
       "windowMs": 900000,
       "maxRequests": 100,
       "authWindowMs": 900000,
-      "authMaxRequests": 5
+      "authMaxRequests": 5,
+      "skipSuccessfulRequests": false,
+      "skipFailedRequests": false,
+      "trustProxyHeaders": false
     },
+
     "cors": {
       "enabled": true,
       "allowCredentials": true,
@@ -60,9 +81,15 @@
         "Content-Type",
         "Authorization",
         "Accept",
-        "X-Request-ID"
+        "X-Request-ID",
+        "X-CSRF-Token"
       ],
-      "maxAgeSeconds": 600
+      "exposedHeaders": [
+        "X-Request-ID",
+        "Content-Length"
+      ],
+      "maxAgeSeconds": 600,
+      "rejectUnknownOrigins": true
     }
   },
 
@@ -71,20 +98,49 @@
     "connectionFrom": "DATABASE_URL",
     "ssl": true,
     "rejectUnauthorized": true,
+    "applicationName": "medorbits-production",
+
     "pool": {
       "min": 0,
       "max": 10,
       "connectionTimeoutMs": 10000,
       "idleTimeoutMs": 30000,
-      "queryTimeoutMs": 30000
+      "queryTimeoutMs": 30000,
+      "statementTimeoutMs": 30000,
+      "maxLifetimeSeconds": 1800
     },
+
+    "retry": {
+      "enabled": true,
+      "maxAttempts": 3,
+      "delayMs": 1000,
+      "exponentialBackoff": true
+    },
+
+    "healthCheck": {
+      "enabled": true,
+      "intervalMs": 30000,
+      "timeoutMs": 5000
+    },
+
     "migrations": {
+      "enabled": true,
       "runAutomatically": false,
-      "requireBackupBeforeProductionMigration": true
+      "requireBackupBeforeProductionMigration": true,
+      "failOnPendingMigrations": true
     },
+
+    "seeds": {
+      "enabled": false,
+      "allowProductionSeeds": false
+    },
+
     "logging": {
       "logQueries": false,
-      "logParameters": false
+      "logParameters": false,
+      "logErrors": true,
+      "slowQueryThresholdMs": 1000,
+      "redactConnectionDetails": true
     }
   },
 
@@ -94,14 +150,35 @@
     "sessionMaxAgeMs": 86400000,
     "rotateSessionOnLogin": true,
     "invalidateSessionOnLogout": true,
+    "invalidateSessionsAfterPasswordChange": true,
     "requireStrongPasswords": true,
     "passwordMinLength": 12,
     "passwordMaxLength": 128,
     "maxLoginAttempts": 5,
     "lockoutDurationMs": 900000,
+    "allowAccountEnumeration": false,
+    "requireEmailVerification": true,
+    "requireSecureAuthentication": true,
+
+    "jwt": {
+      "enabled": true,
+      "secretFrom": "JWT_SECRET",
+      "algorithm": "HS256",
+      "accessTokenExpiresIn": "15m",
+      "refreshTokenExpiresIn": "7d",
+      "issuer": "medorbits",
+      "audience": "medorbits-users",
+      "requireTokenRotation": true,
+      "requireRefreshTokenRevocation": true
+    },
+
     "multiFactorAuthentication": {
       "enabled": false,
-      "requiredForAdministrators": false
+      "requiredForAdministrators": false,
+      "methods": [
+        "totp",
+        "email"
+      ]
     }
   },
 
@@ -110,6 +187,8 @@
     "provider": "local",
     "providerFrom": "STORAGE_PROVIDER",
     "maxFileSizeBytes": 10485760,
+    "maxFilesPerRequest": 10,
+
     "allowedExtensions": [
       ".pdf",
       ".jpg",
@@ -117,12 +196,25 @@
       ".png",
       ".webp"
     ],
+
     "validateMimeType": true,
+    "verifyFileSignature": true,
     "generateRandomFilenames": true,
     "preventExecutableUploads": true,
     "storeOutsidePublicDirectory": true,
     "scanUploadedFiles": true,
-    "scanRequiredBeforeProcessing": true
+    "scanRequiredBeforeProcessing": true,
+    "rejectDoubleExtensions": true,
+    "rejectPathTraversal": true,
+    "rejectSymbolicLinks": true,
+    "quarantineInfectedFiles": true,
+    "temporaryDirectory": "storage/tmp",
+    "uploadDirectory": "storage/uploads",
+    "quarantineDirectory": "storage/quarantine",
+    "cleanupTemporaryFiles": true,
+    "temporaryFileRetentionHours": 24,
+    "requireAuthorizationForDownloads": true,
+    "preventPublicDocumentIndexing": true
   },
 
   "payments": {
@@ -133,7 +225,13 @@
     "allowClientDeclaredPaymentSuccess": false,
     "allowDuplicateWebhookProcessing": false,
     "idempotencyRequired": true,
-    "storeCardDetails": false
+    "webhookReplayProtection": true,
+    "webhookTimestampToleranceSeconds": 300,
+    "storeCardDetails": false,
+    "logSensitivePaymentData": false,
+    "requireTransactionAudit": true,
+    "reconcilePaymentStatus": true,
+    "refundRequiresAuthorization": true
   },
 
   "email": {
@@ -145,7 +243,9 @@
     "passwordFrom": "SMTP_PASSWORD",
     "senderFrom": "SMTP_FROM",
     "requireTls": true,
-    "logEmailContent": false
+    "logEmailContent": false,
+    "allowExternalRecipients": true,
+    "verifySenderConfiguration": true
   },
 
   "ai": {
@@ -157,7 +257,11 @@
     "maxRetries": 2,
     "sendStudentDocuments": false,
     "sendSensitivePersonalData": false,
-    "requireHumanReviewForAdmissionsAdvice": true
+    "requireHumanReviewForAdmissionsAdvice": true,
+    "logPrompts": false,
+    "logModelResponses": false,
+    "requireOutputValidation": true,
+    "applyRequestRateLimits": true
   },
 
   "logging": {
@@ -171,7 +275,11 @@
     "redactSecrets": true,
     "redactAuthorizationHeaders": true,
     "redactPersonalData": true,
-    "auditEvents": true
+    "redactStudentDocuments": true,
+    "auditEvents": true,
+    "maxLogSizeMb": 50,
+    "maxLogFiles": 10,
+    "logRetentionDays": 30
   },
 
   "monitoring": {
@@ -179,8 +287,13 @@
     "readinessEndpoint": "/api/v1/health/ready",
     "livenessEndpoint": "/api/v1/health/live",
     "metricsEnabled": false,
+    "metricsRequireAuthentication": true,
     "errorReportingEnabled": false,
-    "errorReportingDsnFrom": "SENTRY_DSN"
+    "errorReportingDsnFrom": "SENTRY_DSN",
+    "includeDatabaseStatus": true,
+    "exposeDetailedHealthInformation": false,
+    "alertOnDatabaseFailure": true,
+    "alertOnPaymentWebhookFailure": true
   },
 
   "caching": {
@@ -188,7 +301,8 @@
     "provider": "memory",
     "redisUrlFrom": "REDIS_URL",
     "defaultTtlSeconds": 300,
-    "cacheSensitiveUserData": false
+    "cacheSensitiveUserData": false,
+    "clearOnShutdown": true
   },
 
   "backups": {
@@ -197,7 +311,10 @@
     "encryptBackups": true,
     "backupRetentionDays": 30,
     "verifyBackupIntegrity": true,
-    "restoreTestingRequired": true
+    "restoreTestingRequired": true,
+    "backupDirectory": "storage/backups",
+    "requireOffsiteBackup": true,
+    "requireBackupAccessAudit": true
   },
 
   "privacy": {
@@ -206,7 +323,12 @@
     "requireAuthorizationForDownloads": true,
     "preventSensitiveDataInLogs": true,
     "defineDataRetentionPolicy": true,
-    "requireConsentWhereApplicable": true
+    "requireConsentWhereApplicable": true,
+    "restrictAdministrativeAccess": true,
+    "preventPublicDocumentIndexing": true,
+    "maskPersonalDataInLogs": true,
+    "auditSensitiveDataAccess": true,
+    "requireSecureDocumentTransport": true
   },
 
   "features": {
@@ -229,6 +351,21 @@
     "requireHealthCheck": true,
     "requireHttps": true,
     "allowDebugMode": false,
-    "allowDevelopmentDependencies": false
+    "allowDevelopmentDependencies": false,
+    "productionBuild": true,
+    "validateEnvironmentBeforeStartup": true,
+    "requireDatabaseConnectivity": true,
+    "requireSecureSecrets": true,
+    "disableDevelopmentRoutes": true,
+    "disableTestAccounts": true,
+    "disableDatabaseReset": true,
+    "failOnConfigurationWarnings": true
+  },
+
+  "timeouts": {
+    "defaultMs": 10000,
+    "databaseMs": 15000,
+    "httpMs": 30000,
+    "shutdownMs": 30000
   }
 }

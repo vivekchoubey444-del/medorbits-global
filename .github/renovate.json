@@ -1,9 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "MedOrbits | Accessible Enterprise Dependency Management, Security Governance, Supply-Chain Protection and Automated Maintenance",
+  "description": "MedOrbits | Enterprise Dependency Governance, Security Automation, Supply-Chain Integrity and Continuous Maintenance",
 
   "extends": [
     "config:recommended",
+    "abandonments:recommended",
     ":dependencyDashboard",
     ":semanticCommits",
     ":separateMajorReleases",
@@ -20,11 +21,10 @@
   "onboarding": true,
   "requireConfig": "required",
   "configMigration": true,
-  "configWarningReuseIssue": true,
 
   "dependencyDashboard": true,
   "dependencyDashboardTitle": "MedOrbits | Dependency & Security Control Center",
-  "dependencyDashboardHeader": "## Welcome to MedOrbits Dependency Governance\n\nThis dashboard provides a centralized, accessible overview of software updates, security vulnerabilities, breaking changes and maintenance tasks.\n\n### Review checklist\n- [ ] Review dependency update summaries.\n- [ ] Check security advisories and vulnerability fixes.\n- [ ] Review breaking changes and migration instructions.\n- [ ] Verify GitHub Actions and Docker image integrity.\n- [ ] Confirm required CI checks have passed.\n- [ ] Review lockfile maintenance changes.\n\nAll updates require appropriate review before merging.",
+  "dependencyDashboardHeader": "## MedOrbits Dependency Governance\n\nCentralized management of dependency upgrades, security vulnerabilities, breaking changes and supply-chain risks.\n\n### Mandatory review checklist\n- [ ] Review dependency update summaries.\n- [ ] Check security advisories and vulnerability fixes.\n- [ ] Review breaking changes and migration instructions.\n- [ ] Verify GitHub Actions and Docker image integrity.\n- [ ] Confirm CI checks have passed.\n- [ ] Inspect lockfile changes.\n- [ ] Verify compatibility with Node.js 22 and npm 10.8+.\n- [ ] Review application and database compatibility.\n\nAll dependency changes require appropriate review before merging.",
   "dependencyDashboardFooter": "MedOrbits | Automated dependency governance | Asia/Kolkata",
   "dependencyDashboardAutoclose": false,
   "dependencyDashboardLabels": [
@@ -42,6 +42,8 @@
   "rangeStrategy": "bump",
   "rebaseWhen": "conflicted",
   "recreateWhen": "auto",
+
+  "minimumReleaseAge": "3 days",
 
   "labels": [
     "dependencies",
@@ -73,7 +75,8 @@
     "automerge": false,
     "labels": [
       "breaking-change",
-      "review-required"
+      "review-required",
+      "major-upgrade"
     ]
   },
 
@@ -135,7 +138,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Group development npm dependency updates",
       "matchManagers": [
@@ -151,11 +153,11 @@
       "groupName": "MedOrbits | Development Dependencies",
       "addLabels": [
         "javascript",
-        "development"
+        "development",
+        "review-required"
       ],
       "automerge": false
     },
-
     {
       "description": "Require review for npm dependency pinning",
       "matchManagers": [
@@ -170,7 +172,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Identify npm major dependency upgrades",
       "matchManagers": [
@@ -179,6 +180,7 @@
       "matchUpdateTypes": [
         "major"
       ],
+      "dependencyDashboardApproval": true,
       "addLabels": [
         "javascript",
         "breaking-change",
@@ -186,7 +188,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Group GitHub Actions minor and patch updates",
       "matchManagers": [
@@ -205,7 +206,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Review GitHub Actions digest updates",
       "matchManagers": [
@@ -223,7 +223,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Protect reusable GitHub workflow dependencies",
       "matchManagers": [
@@ -239,7 +238,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Pin Docker image digests",
       "matchManagers": [
@@ -253,11 +251,11 @@
       "addLabels": [
         "docker",
         "supply-chain",
-        "infrastructure"
+        "infrastructure",
+        "review-required"
       ],
       "automerge": false
     },
-
     {
       "description": "Group routine Docker image updates",
       "matchManagers": [
@@ -276,7 +274,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Review Docker digest changes",
       "matchManagers": [
@@ -294,7 +291,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Require review for Docker major upgrades",
       "matchManagers": [
@@ -304,6 +300,7 @@
       "matchUpdateTypes": [
         "major"
       ],
+      "dependencyDashboardApproval": true,
       "addLabels": [
         "docker",
         "breaking-change",
@@ -311,7 +308,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Require manual review for dependency replacements",
       "matchUpdateTypes": [
@@ -324,7 +320,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Require manual review for lockfile maintenance",
       "matchUpdateTypes": [
@@ -337,7 +332,6 @@
       ],
       "automerge": false
     },
-
     {
       "description": "Flag security-sensitive application dependencies",
       "matchPackageNames": [
@@ -360,15 +354,16 @@
       ],
       "automerge": false
     },
-
     {
-      "description": "Identify abandoned dependencies for maintenance review",
-      "matchPackageNames": [
-        "*"
+      "description": "Require dashboard approval for major updates",
+      "matchUpdateTypes": [
+        "major"
       ],
-      "matchCurrentVersion": "*",
+      "dependencyDashboardApproval": true,
       "addLabels": [
-        "dependency-health-review"
+        "major-upgrade",
+        "breaking-change",
+        "review-required"
       ],
       "automerge": false
     }

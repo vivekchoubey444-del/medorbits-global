@@ -1,25 +1,146 @@
+# =============================================================================
+# MEDORBITS -- CONTINUOUS INTEGRATION
+# File: .github/workflows/ci.yml
+#
+# Purpose:
+#   Automated quality gates for the MedOrbits repository.
+#
+# Runtime:
+#   Node.js >=22
+#   npm >=10.8
+#   Python 3.12
+#
+# Validation:
+#   - Repository discovery
+#   - Node.js and npm runtime validation
+#   - npm dependency installation
+#   - JavaScript linting, testing, type checking and build
+#   - Python source discovery
+#   - Python 3.12 syntax validation
+#   - Smart-quote detection
+#   - Smart-quote repair utility validation
+#   - GitHub Actions job summaries
+#
+# Security:
+#   - Read-only repository permissions
+#   - No deployment credentials
+#   - No automatic source modification
+#   - No automatic dependency upgrades
+# =============================================================================
 
-      - name: Validate Python syntax
-        if: steps.discover.outputs.has_python == 'true'
+name: MedOrbits CI
+
+# =============================================================================
+# TRIGGERS
+# =============================================================================
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+      - development
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+      - development
+
+  workflow_dispatch:
+
+# =============================================================================
+# GLOBAL PERMISSIONS
+# =============================================================================
+
+permissions:
+  contents: read
+
+# =============================================================================
+# CONCURRENCY
+# =============================================================================
+
+concurrency:
+  group: medorbits-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# =============================================================================
+# JOBS
+# =============================================================================
+
+jobs:
+
+  # ===========================================================================
+  # CONTINUOUS INTEGRATION
+  # ===========================================================================
+
+  ci:
+
+    name: MedOrbits -- CI Quality Gates
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    defaults:
+      run:
         shell: bash
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-          PYTHONUTF8: "1"
-          PYTHONUNBUFFERED: "1"
+
+    # =========================================================================
+    # ENVIRONMENT
+    # =========================================================================
+
+    env:
+      CI: "true"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTHONPYCACHEPREFIX: /tmp/medorbits-python-cache
+      FORCE_COLOR: "1"
+
+    steps:
+
+      # =======================================================================
+      # CHECKOUT
+      # =======================================================================
+
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # =======================================================================
+      # REPOSITORY DISCOVERY
+      # =======================================================================
+
+      - name: Discover project runtimes
+        id: discover
+        shell: bash
         run: |
           set -Eeuo pipefail
 
-          python <<'PY'
-          import ast
+          echo "=============================================="
+          echo "MEDORBITS -- REPOSITORY DISCOVERY"
+          echo "=============================================="
+
+          python3 <<'PY'
+          import json
           import os
           import subprocess
-          import sys
           from pathlib import PurePosixPath
 
-          EXCLUDED_DIRECTORIES = {
+          excluded = {
               ".git",
               ".venv",
               "venv",
+              "env",
               "node_modules",
               "__pycache__",
               "dist",
@@ -30,11 +151,357 @@
               ".pytest_cache",
               ".mypy_cache",
               ".ruff_cache",
-              "site-packages",
               ".tox",
               ".nox",
+              "site-packages",
+              "vendor",
+              "third_party",
+              "generated",
+          }
+
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-co",
+                  "--exclude-standard",
+                  "-z",
+              ],
+              check=True,
+              capture_output=True,
+              timeout=60,
+          )
+
+          files = [
+              item
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          has_python = False
+
+          for item in files:
+              filename = os.fsdecode(item)
+              path = PurePosixPath(filename)
+
+              if excluded.intersection(path.parts):
+                  continue
+
+              if path.suffix.lower() in {".py", ".pyi"}:
+                  if os.path.isfile(filename) and not os.path.islink(filename):
+                      has_python = True
+                      break
+
+          has_node = os.path.isfile("package.json")
+
+          if has_node:
+              with open(
+                  "package.json",
+                  encoding="utf-8",
+              ) as package_file:
+                  package = json.load(package_file)
+
+              if not isinstance(package, dict):
+                  raise SystemExit(
+                      "package.json must contain a JSON object."
+                  )
+
+              scripts = package.get("scripts", {})
+
+              if not isinstance(scripts, dict):
+                  raise SystemExit(
+                      "package.json scripts must be a JSON object."
+                  )
+
+              print(
+                  "Node package:",
+                  package.get("name", "unnamed"),
+              )
+
+              print(
+                  "Node version requirement:",
+                  package.get("engines", {}).get(
+                      "node",
+                      "not specified",
+                  ),
+              )
+
+              print(
+                  "npm scripts:",
+                  ", ".join(sorted(scripts)),
+              )
+
+          print("Python files detected:", has_python)
+          print("Node.js project detected:", has_node)
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              output.write(
+                  f"has_python={'true' if has_python else 'false'}\n"
+              )
+
+              output.write(
+                  f"has_node={'true' if has_node else 'false'}\n"
+              )
+          PY
+
+      # =======================================================================
+      # NODE.JS 22 -- RUNTIME
+      # =======================================================================
+
+      - name: Set up Node.js 22
+        id: node-runtime
+        if: steps.discover.outputs.has_node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: false
+
+      # =======================================================================
+      # NODE.JS -- ENGINE VALIDATION
+      # =======================================================================
+
+      - name: Validate Node.js and npm versions
+        id: node-engine
+        if: steps.discover.outputs.has_node == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          node --version
+          npm --version
+
+          node <<'JS'
+          const major = Number(process.versions.node.split(".")[0]);
+
+          if (!Number.isInteger(major) || major < 22) {
+            console.error("Node.js 22 or newer is required.");
+            process.exit(1);
+          }
+
+          console.log("Node.js engine validation passed.");
+          JS
+
+          npm_version="$(npm --version)"
+
+          npm_version="$npm_version" node <<'JS'
+          const version = process.env.npm_version;
+
+          const parse = (value) =>
+            value.split(".").map(Number);
+
+          const current = parse(version);
+          const required = [10, 8, 0];
+
+          let valid = false;
+
+          for (let index = 0; index < 3; index++) {
+            const actual = current[index] || 0;
+
+            if (actual > required[index]) {
+              valid = true;
+              break;
+            }
+
+            if (actual < required[index]) {
+              break;
+            }
+
+            if (index === 2) {
+              valid = true;
+            }
+          }
+
+          if (!valid) {
+            console.error(
+              `npm >=10.8.0 is required. Found ${version}.`
+            );
+            process.exit(1);
+          }
+
+          console.log("npm engine validation passed.");
+          JS
+
+      # =======================================================================
+      # NODE.JS -- DEPENDENCY INSTALLATION
+      # =======================================================================
+
+      - name: Install Node.js dependencies
+        id: npm-install
+        if: steps.discover.outputs.has_node == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -f package-lock.json ]]; then
+
+            echo "Installing dependencies using npm ci..."
+
+            npm ci \
+              --no-audit \
+              --no-fund
+
+          elif [[ -f npm-shrinkwrap.json ]]; then
+
+            echo "Installing dependencies using npm ci..."
+
+            npm ci \
+              --no-audit \
+              --no-fund
+
+          else
+
+            echo "::warning::No npm lockfile found. Using npm install."
+
+            npm install \
+              --no-audit \
+              --no-fund
+
+          fi
+
+          echo "Node.js dependency installation completed."
+
+      # =======================================================================
+      # NODE.JS -- LINT
+      # =======================================================================
+
+      - name: Run JavaScript lint
+        id: node-lint
+        if: steps.discover.outputs.has_node == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          npm run lint --if-present
+
+          echo "JavaScript lint stage completed."
+
+      # =======================================================================
+      # NODE.JS -- TYPE CHECK
+      # =======================================================================
+
+      - name: Run JavaScript type checking
+        id: node-typecheck
+        if: steps.discover.outputs.has_node == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          npm run typecheck --if-present
+
+          echo "JavaScript type-check stage completed."
+
+      # =======================================================================
+      # NODE.JS -- TESTS
+      # =======================================================================
+
+      - name: Run Node.js tests
+        id: node-tests
+        if: steps.discover.outputs.has_node == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          npm run test --if-present
+
+          echo "Node.js test stage completed."
+
+      # =======================================================================
+      # NODE.JS -- PRODUCTION BUILD
+      # =======================================================================
+
+      - name: Build Node.js application
+        id: node-build
+        if: steps.discover.outputs.has_node == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          npm run build --if-present
+
+          echo "Node.js build stage completed."
+
+      # =======================================================================
+      # PYTHON 3.12 -- RUNTIME
+      # =======================================================================
+
+      - name: Set up Python 3.12
+        id: python-runtime
+        if: steps.discover.outputs.has_python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          check-latest: false
+
+      # =======================================================================
+      # PYTHON 3.12 -- RUNTIME VALIDATION
+      # =======================================================================
+
+      - name: Validate Python runtime
+        id: python-engine
+        if: steps.discover.outputs.has_python == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          python --version
+
+          python <<'PY'
+          import sys
+
+          if sys.version_info[:2] != (3, 12):
+              raise SystemExit(
+                  "Python 3.12 is required."
+              )
+
+          print("Python 3.12 runtime validation passed.")
+          PY
+
+      # =======================================================================
+      # PYTHON 3.12 -- SOURCE DISCOVERY AND SYNTAX VALIDATION
+      # =======================================================================
+
+      - name: Validate Python source files
+        id: python-syntax
+        if: steps.discover.outputs.has_python == 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import ast
+          import os
+          import subprocess
+          import sys
+
+          from pathlib import PurePosixPath
+
+          EXCLUDED_DIRECTORIES = {
+              ".git",
+              ".venv",
+              "venv",
+              "env",
+              "node_modules",
+              "__pycache__",
+              "dist",
+              "build",
+              ".next",
+              ".nuxt",
+              "coverage",
               "htmlcov",
+              ".pytest_cache",
+              ".mypy_cache",
+              ".ruff_cache",
+              ".tox",
+              ".nox",
+              "site-packages",
               "eggs",
+              "vendor",
+              "third_party",
+              "generated",
+          }
+
+          PYTHON_EXTENSIONS = {
+              ".py",
+              ".pyi",
           }
 
           SMART_QUOTES = {
@@ -44,7 +511,8 @@
               "\u2019": "RIGHT SINGLE QUOTATION MARK",
           }
 
-          def discover_python_files():
+          def discover_python_files() -> list[str]:
+
               result = subprocess.run(
                   [
                       "git",
@@ -55,18 +523,20 @@
                   ],
                   check=True,
                   capture_output=True,
+                  timeout=60,
               )
 
               files = []
 
               for item in result.stdout.split(b"\0"):
+
                   if not item:
                       continue
 
                   filename = os.fsdecode(item)
                   path = PurePosixPath(filename)
 
-                  if path.suffix.lower() != ".py":
+                  if path.suffix.lower() not in PYTHON_EXTENSIONS:
                       continue
 
                   if EXCLUDED_DIRECTORIES.intersection(path.parts):
@@ -82,7 +552,8 @@
 
               return sorted(set(files))
 
-          def validate_file(filename):
+          def validate_file(filename: str):
+
               issues = []
               quote_occurrences = 0
 
@@ -93,30 +564,35 @@
                       encoding="utf-8-sig",
                       newline=None,
                   ) as source_file:
+
                       source = source_file.read()
 
               except (UnicodeError, OSError) as exc:
+
                   return [
-                      f"{filename}: Unable to read source file: {exc}"
+                      f"{filename}: Unable to read source: {exc}"
                   ], 0
 
               for line_number, line in enumerate(
                   source.splitlines(),
                   start=1,
               ):
+
                   for character, description in SMART_QUOTES.items():
+
                       occurrences = line.count(character)
 
-                      if occurrences:
-                          quote_occurrences += occurrences
+                      if not occurrences:
+                          continue
 
-                          issues.append(
-                              f"{filename}:{line_number}: "
-                              f"{description} ({character}) "
-                              f"found {occurrences} time(s). "
-                              "Replace typographic quotation marks "
-                              "with ASCII quotes where appropriate."
-                          )
+                      quote_occurrences += occurrences
+
+                      issues.append(
+                          f"{filename}:{line_number}: "
+                          f"{description} ({character}) "
+                          f"found {occurrences} time(s). "
+                          "Review whether these characters are intended."
+                      )
 
               try:
                   ast.parse(
@@ -126,6 +602,7 @@
                   )
 
               except SyntaxError as exc:
+
                   issues.append(
                       f"{filename}:{exc.lineno or 0}: "
                       f"Python syntax error: {exc.msg}"
@@ -137,95 +614,373 @@
                           f"{exc.text.rstrip()}"
                       )
 
+              except (ValueError, TypeError) as exc:
+
+                  issues.append(
+                      f"{filename}: Python parser error: {exc}"
+                  )
+
               return issues, quote_occurrences
 
+          def write_summary(
+              total,
+              passed,
+              failed,
+              quote_count,
+              diagnostics,
+              status,
+          ):
+
+              summary_path = os.environ.get(
+                  "GITHUB_STEP_SUMMARY"
+              )
+
+              if not summary_path:
+                  return
+
+              lines = [
+                  "# MedOrbits -- Python Source Validation",
+                  "",
+                  f"**Status:** {status}",
+                  "",
+                  "| Metric | Result |",
+                  "|---|---:|",
+                  f"| Python files discovered | {total} |",
+                  f"| Files passed | {passed} |",
+                  f"| Files failed | {failed} |",
+                  f"| Smart-quote occurrences | {quote_count} |",
+                  f"| Total diagnostics | {diagnostics} |",
+                  "| Python target | 3.12 |",
+                  "",
+              ]
+
+              with open(
+                  summary_path,
+                  "a",
+                  encoding="utf-8",
+              ) as summary:
+
+                  summary.write(
+                      "\n".join(lines) + "\n"
+                  )
+
           def main():
-              print("=" * 65)
-              print("MEDORBITS - PYTHON SYNTAX VALIDATION")
-              print("=" * 65)
+
+              print("=" * 72)
+              print("MEDORBITS -- PYTHON SOURCE VALIDATION")
+              print("=" * 72)
+
+              if sys.version_info[:2] != (3, 12):
+                  print(
+                      "::error::Python 3.12 is required."
+                  )
+                  return 1
 
               try:
                   files = discover_python_files()
 
-              except subprocess.CalledProcessError as exc:
+              except (
+                  subprocess.CalledProcessError,
+                  subprocess.TimeoutExpired,
+                  OSError,
+              ) as exc:
+
                   print(
-                      "::error::Unable to discover repository files."
+                      f"::error::Repository discovery failed: {exc}"
                   )
-
-                  if exc.stderr:
-                      print(exc.stderr.decode(errors="replace"))
-
                   return 1
 
               total_files = len(files)
-              failures = []
-              passed_files = 0
-              failed_files = 0
-              smart_quote_occurrences = 0
 
-              print(f"Python files discovered: {total_files}")
-              print("Target syntax: Python 3.12")
+              print(f"Files discovered: {total_files}")
+              print(f"Python version: {sys.version.split()[0]}")
+              print("Python target: 3.12")
+              print("Extensions: .py, .pyi")
               print("Smart-quote detection: enabled")
               print()
 
               if not files:
-                  print("No Python files were discovered.")
-                  return 0
 
-              for index, filename in enumerate(files, start=1):
-                  print(
-                      f"[{index}/{total_files}] Checking {filename}"
+                  write_summary(
+                      0, 0, 0, 0, 0,
+                      "PASSED -- NO PYTHON FILES",
                   )
 
-                  issues, quote_count = validate_file(filename)
+                  return 0
 
-                  smart_quote_occurrences += quote_count
+              passed = 0
+              failed = 0
+              quote_count = 0
+              diagnostics = []
+
+              for index, filename in enumerate(
+                  files,
+                  start=1,
+              ):
+
+                  print(
+                      f"[{index}/{total_files}] {filename}"
+                  )
+
+                  issues, occurrences = validate_file(filename)
+
+                  quote_count += occurrences
 
                   if issues:
-                      failed_files += 1
-                      failures.extend(issues)
+                      failed += 1
+                      diagnostics.extend(issues)
+                      print(f"[FAIL] {filename}")
+
                   else:
-                      passed_files += 1
+                      passed += 1
+                      print(f"[PASS] {filename}")
 
               print()
-              print("=" * 65)
+              print("=" * 72)
               print("PYTHON VALIDATION SUMMARY")
-              print("=" * 65)
+              print("=" * 72)
               print(f"Files discovered: {total_files}")
-              print(f"Files passed: {passed_files}")
-              print(f"Files failed: {failed_files}")
-              print(
-                  "Smart-quote occurrences: "
-                  f"{smart_quote_occurrences}"
-              )
-              print(f"Total diagnostics: {len(failures)}")
+              print(f"Files passed: {passed}")
+              print(f"Files failed: {failed}")
+              print(f"Smart-quote occurrences: {quote_count}")
+              print(f"Diagnostics: {len(diagnostics)}")
 
-              if failures:
+              if diagnostics:
+
                   print()
-                  print("::group::Python validation errors")
+                  print("::group::Python validation diagnostics")
 
-                  for issue in failures:
-                      print(f"::error::{issue}")
+                  for diagnostic in diagnostics:
+                      print(diagnostic)
 
                   print("::endgroup::")
-                  print()
+
+                  write_summary(
+                      total_files,
+                      passed,
+                      failed,
+                      quote_count,
+                      len(diagnostics),
+                      "FAILED",
+                  )
+
                   print(
-                      "::error::Python syntax validation failed. "
-                      "Review and correct the reported files."
+                      "::error::Python source validation failed."
                   )
 
                   return 1
 
+              write_summary(
+                  total_files,
+                  passed,
+                  failed,
+                  quote_count,
+                  0,
+                  "PASSED",
+              )
+
               print()
               print("Python syntax validation passed.")
-              print("No typographic quotation marks detected.")
-              print(
-                  "All discovered Python files passed "
-                  "Python 3.12 syntax parsing."
-              )
+              print("No typographic quotation characters detected.")
 
               return 0
 
           if __name__ == "__main__":
               sys.exit(main())
           PY
+
+      # =======================================================================
+      # PYTHON -- SMART-QUOTE REPAIR UTILITY VALIDATION
+      # =======================================================================
+
+      - name: Validate Python smart-quote repair utility
+        id: python-repair-script
+        if: steps.discover.outputs.has_python == 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          REPAIR_SCRIPT="repair-python-quotes.py"
+
+          echo "=============================================="
+          echo "MEDORBITS SMART-QUOTE REPAIR VALIDATION"
+          echo "=============================================="
+
+          if [[ ! -f "$REPAIR_SCRIPT" ]]; then
+            echo "::error::Missing root utility: $REPAIR_SCRIPT"
+            exit 1
+          fi
+
+          if [[ -L "$REPAIR_SCRIPT" ]]; then
+            echo "::error::Repair utility must not be a symbolic link."
+            exit 1
+          fi
+
+          echo "Validating repair utility syntax..."
+
+          python - "$REPAIR_SCRIPT" <<'PY'
+          import ast
+          import pathlib
+          import sys
+
+          path = pathlib.Path(sys.argv[1])
+
+          source = path.read_text(
+              encoding="utf-8-sig"
+          )
+
+          ast.parse(
+              source,
+              filename=str(path),
+              feature_version=(3, 12),
+          )
+
+          print("Repair utility syntax passed.")
+          PY
+
+          echo "Validating repair utility CLI..."
+
+          python "$REPAIR_SCRIPT" --help
+
+          echo "Checking repository smart-quote status..."
+
+          python "$REPAIR_SCRIPT" --check
+
+          echo "Smart-quote repair validation passed."
+
+      # =======================================================================
+      # NODE.JS -- DEPENDENCY AUDIT
+      # =======================================================================
+
+      - name: Audit production Node.js dependencies
+        id: npm-audit
+        if: >
+          steps.discover.outputs.has_node == 'true' &&
+          hashFiles('package-lock.json', 'npm-shrinkwrap.json') != ''
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          npm audit \
+            --omit=dev \
+            --audit-level=high
+
+      # =======================================================================
+      # FINAL CI QUALITY GATE SUMMARY
+      # =======================================================================
+
+      - name: Publish CI quality gate summary
+        id: ci-summary
+        if: always()
+        shell: bash
+        env:
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          DISCOVERY_OUTCOME: ${{ steps.discover.outcome }}
+          NODE_ENGINE_OUTCOME: ${{ steps.node-engine.outcome }}
+          NPM_INSTALL_OUTCOME: ${{ steps.npm-install.outcome }}
+          NODE_LINT_OUTCOME: ${{ steps.node-lint.outcome }}
+          NODE_TYPECHECK_OUTCOME: ${{ steps.node-typecheck.outcome }}
+          NODE_TEST_OUTCOME: ${{ steps.node-tests.outcome }}
+          NODE_BUILD_OUTCOME: ${{ steps.node-build.outcome }}
+          PYTHON_ENGINE_OUTCOME: ${{ steps.python-engine.outcome }}
+          PYTHON_SYNTAX_OUTCOME: ${{ steps.python-syntax.outcome }}
+          PYTHON_REPAIR_OUTCOME: ${{ steps.python-repair-script.outcome }}
+          NPM_AUDIT_OUTCOME: ${{ steps.npm-audit.outcome }}
+          HAS_NODE: ${{ steps.discover.outputs.has_node }}
+          HAS_PYTHON: ${{ steps.discover.outputs.has_python }}
+        run: |
+          set -Eeuo pipefail
+
+          {
+            echo ""
+            echo "# MedOrbits -- CI Quality Gate"
+            echo ""
+            echo "| Validation | Result |"
+            echo "|---|---|"
+            echo "| Checkout | ${CHECKOUT_OUTCOME:-not-run} |"
+            echo "| Repository discovery | ${DISCOVERY_OUTCOME:-not-run} |"
+            echo "| Node.js runtime | ${NODE_ENGINE_OUTCOME:-not-run} |"
+            echo "| npm installation | ${NPM_INSTALL_OUTCOME:-not-run} |"
+            echo "| JavaScript lint | ${NODE_LINT_OUTCOME:-not-run} |"
+            echo "| JavaScript type check | ${NODE_TYPECHECK_OUTCOME:-not-run} |"
+            echo "| Node.js tests | ${NODE_TEST_OUTCOME:-not-run} |"
+            echo "| Production build | ${NODE_BUILD_OUTCOME:-not-run} |"
+            echo "| Python runtime | ${PYTHON_ENGINE_OUTCOME:-not-run} |"
+            echo "| Python syntax | ${PYTHON_SYNTAX_OUTCOME:-not-run} |"
+            echo "| Python smart-quote repair | ${PYTHON_REPAIR_OUTCOME:-not-run} |"
+            echo "| Production npm audit | ${NPM_AUDIT_OUTCOME:-not-run} |"
+            echo ""
+            echo "## Detected runtimes"
+            echo ""
+            echo "- Node.js project: ${HAS_NODE:-not-detected}"
+            echo "- Python project: ${HAS_PYTHON:-not-detected}"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "CI summary published."
+
+      # =======================================================================
+      # FINAL STATUS
+      # =======================================================================
+
+      - name: Enforce CI quality gates
+        id: ci-final-status
+        if: always()
+        shell: bash
+        env:
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          DISCOVERY_OUTCOME: ${{ steps.discover.outcome }}
+          NODE_ENGINE_OUTCOME: ${{ steps.node-engine.outcome }}
+          NPM_INSTALL_OUTCOME: ${{ steps.npm-install.outcome }}
+          NODE_LINT_OUTCOME: ${{ steps.node-lint.outcome }}
+          NODE_TYPECHECK_OUTCOME: ${{ steps.node-typecheck.outcome }}
+          NODE_TEST_OUTCOME: ${{ steps.node-tests.outcome }}
+          NODE_BUILD_OUTCOME: ${{ steps.node-build.outcome }}
+          PYTHON_ENGINE_OUTCOME: ${{ steps.python-engine.outcome }}
+          PYTHON_SYNTAX_OUTCOME: ${{ steps.python-syntax.outcome }}
+          PYTHON_REPAIR_OUTCOME: ${{ steps.python-repair-script.outcome }}
+          HAS_NODE: ${{ steps.discover.outputs.has_node }}
+          HAS_PYTHON: ${{ steps.discover.outputs.has_python }}
+        run: |
+          set -Eeuo pipefail
+
+          failed=0
+
+          check_required() {
+            local name="$1"
+            local outcome="$2"
+
+            if [[ "$outcome" != "success" ]]; then
+              echo "::error::$name did not pass. Outcome: ${outcome:-not-run}"
+              failed=1
+            fi
+          }
+
+          check_required "Repository checkout" "$CHECKOUT_OUTCOME"
+          check_required "Repository discovery" "$DISCOVERY_OUTCOME"
+
+          if [[ "$HAS_NODE" == "true" ]]; then
+            check_required "Node.js engine" "$NODE_ENGINE_OUTCOME"
+            check_required "npm installation" "$NPM_INSTALL_OUTCOME"
+            check_required "JavaScript lint" "$NODE_LINT_OUTCOME"
+            check_required "JavaScript type check" "$NODE_TYPECHECK_OUTCOME"
+            check_required "Node.js tests" "$NODE_TEST_OUTCOME"
+            check_required "Node.js build" "$NODE_BUILD_OUTCOME"
+          fi
+
+          if [[ "$HAS_PYTHON" == "true" ]]; then
+            check_required "Python runtime" "$PYTHON_ENGINE_OUTCOME"
+            check_required "Python syntax validation" "$PYTHON_SYNTAX_OUTCOME"
+            check_required "Python smart-quote validation" "$PYTHON_REPAIR_OUTCOME"
+          fi
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "=============================================="
+            echo "MEDORBITS CI FAILED"
+            echo "=============================================="
+            exit 1
+          fi
+
+          echo "=============================================="
+          echo "MEDORBITS CI PASSED"
+          echo "=============================================="

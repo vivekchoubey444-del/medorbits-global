@@ -1,8 +1,7 @@
-
 {
   "$schema": "./env.schema.json",
   "name": "medorbits-testing",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "environment": "test",
   "application": {
     "name": "MedOrbits",

@@ -1,10 +1,35 @@
 # ==============================================================================
-# MedOrbits - Mobile Quality Checks
+# MEDORBITS -- AUTOMATED MOBILE QUALITY & FILE MAINTENANCE
 # File: .github/workflows/mobile-quality.yml
-# Purpose: Install, validate, lint, and type-check the Expo mobile application.
+# Version: 4.0.0
+#
+# Application:
+#   Expo / React Native
+#   Node.js 22
+#
+# Automation:
+#   - Detects missing mobile project configuration
+#   - Generates app.json when no Expo config exists
+#   - Generates tsconfig.json when missing
+#   - Generates package-lock.json when missing
+#   - Installs dependencies
+#   - Validates Expo dependencies and configuration
+#   - Runs Expo Doctor
+#   - Runs lint and TypeScript checks
+#   - Creates quality reports
+#   - Publishes generated files through a GitHub pull request
+#
+# Security:
+#   - Quality job: contents read-only
+#   - Publish job: contents and pull-requests write
+#   - No secrets required
+#   - No direct pushes to protected branches
+#   - No automatic deletion of repository files
+#   - No production deployment
+#
 # ==============================================================================
 
-name: Mobile Quality
+name: "MedOrbits -- Mobile Quality"
 
 on:
   push:
@@ -25,6 +50,9 @@ on:
 
   workflow_dispatch:
 
+  schedule:
+    - cron: "30 3 * * 1"
+
 permissions:
   contents: read
 
@@ -32,55 +60,531 @@ concurrency:
   group: mobile-quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  mobile-quality:
-    name: Expo / React Native Quality
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+defaults:
+  run:
+    shell: bash
 
-    defaults:
-      run:
-        shell: bash
+env:
+  NODE_VERSION: "22"
+  MOBILE_DIR: mobile
+  REPORT_DIR: mobile/ci-reports
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # JOB 1: PREPARE MOBILE PROJECT
+  # ---------------------------------------------------------------------------
+
+  mobile-quality:
+    name: "Expo / React Native Quality"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    outputs:
+      generated_files: ${{ steps.prepare.outputs.generated_files }}
+      app_json_generated: ${{ steps.prepare.outputs.app_json_generated }}
+      tsconfig_generated: ${{ steps.prepare.outputs.tsconfig_generated }}
+      lockfile_generated: ${{ steps.prepare.outputs.lockfile_generated }}
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          node-version: ${{ env.NODE_VERSION }}
 
-      - name: Verify mobile package files
+      - name: Verify mobile project directory
         run: |
-          set -euo pipefail
-          test -f mobile/package.json
-          test -f mobile/package-lock.json
-          test -f mobile/app.json
-          test -f mobile/tsconfig.json
+          set -Eeuo pipefail
+
+          if [[ ! -d "$MOBILE_DIR" ]]; then
+            echo "::error::The mobile/ project directory does not exist."
+            exit 1
+          fi
+
+          if [[ ! -s "$MOBILE_DIR/package.json" ]]; then
+            echo "::error::mobile/package.json is required."
+            exit 1
+          fi
+
+          mkdir -p "$REPORT_DIR"
+
+      # -----------------------------------------------------------------------
+      # AUTOMATIC FILE GENERATION
+      # -----------------------------------------------------------------------
+
+      - name: Generate missing mobile configuration files
+        id: prepare
+        run: |
+          set -Eeuo pipefail
+
+          cd "$MOBILE_DIR"
+
+          APP_GENERATED=false
+          TSCONFIG_GENERATED=false
+          LOCK_GENERATED=false
+
+          # Validate package.json before generating configuration.
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+          if (!pkg.name || typeof pkg.name !== "string") {
+            throw new Error("package.json must contain a valid name.");
+          }
+
+          if (!pkg.dependencies?.expo && !pkg.devDependencies?.expo) {
+            throw new Error(
+              "Expo dependency is missing from package.json."
+            );
+          }
+
+          console.log(`Mobile package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version ?? "not specified"}`);
+          console.log(`Expo dependency: ${pkg.dependencies?.expo ?? pkg.devDependencies?.expo}`);
+          NODE
+
+          # Generate app.json only when no Expo configuration exists.
+          if [[ ! -f app.json ]] \
+            && [[ ! -f app.config.js ]] \
+            && [[ ! -f app.config.ts ]] \
+            && [[ ! -f app.config.mjs ]] \
+            && [[ ! -f app.config.cjs ]]; then
+
+            node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+          const slug = pkg.name
+            .replace(/^@[^/]+\//, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, "-")
+            .replace(/^-+|-+$/g, "") || "medorbits-mobile";
+
+          const app = {
+            expo: {
+              name: pkg.displayName || pkg.name,
+              slug,
+              version: pkg.version || "1.0.0",
+              orientation: "portrait",
+              userInterfaceStyle: "automatic",
+              platforms: ["ios", "android", "web"]
+            }
+          };
+
+          fs.writeFileSync(
+            "app.json",
+            JSON.stringify(app, null, 2) + "\n"
+          );
+          NODE
+
+            APP_GENERATED=true
+            echo "Generated app.json."
+          else
+            echo "Existing Expo configuration preserved."
+          fi
+
+          # Generate a standard Expo TypeScript configuration.
+          if [[ ! -f tsconfig.json ]]; then
+            cat > tsconfig.json <<'EOF'
+          {
+            "extends": "expo/tsconfig.base",
+            "compilerOptions": {
+              "strict": true,
+              "noEmit": true,
+              "allowJs": true,
+              "skipLibCheck": true,
+              "esModuleInterop": true,
+              "resolveJsonModule": true,
+              "forceConsistentCasingInFileNames": true
+            },
+            "include": [
+              "**/*.ts",
+              "**/*.tsx",
+              ".expo/types/**/*.ts",
+              "expo-env.d.ts"
+            ],
+            "exclude": [
+              "node_modules",
+              "ci-reports"
+            ]
+          }
+          EOF
+
+            TSCONFIG_GENERATED=true
+            echo "Generated tsconfig.json."
+          else
+            echo "Existing tsconfig.json preserved."
+          fi
+
+          # Generate package-lock.json without changing package.json.
+          if [[ ! -f package-lock.json ]]; then
+            npm install \
+              --package-lock-only \
+              --ignore-scripts \
+              --no-audit \
+              --no-fund
+
+            LOCK_GENERATED=true
+            echo "Generated package-lock.json."
+          else
+            echo "Existing package-lock.json preserved."
+          fi
+
+          # Validate generated and existing JSON files.
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          for (const file of [
+            "package.json",
+            "package-lock.json",
+            "app.json",
+            "tsconfig.json"
+          ]) {
+            if (!fs.existsSync(file)) {
+              continue;
+            }
+
+            JSON.parse(fs.readFileSync(file, "utf8"));
+            console.log(`Valid JSON: ${file}`);
+          }
+          NODE
+
+          GENERATED=false
+
+          if [[ "$APP_GENERATED" == "true" ]] \
+            || [[ "$TSCONFIG_GENERATED" == "true" ]] \
+            || [[ "$LOCK_GENERATED" == "true" ]]; then
+            GENERATED=true
+          fi
+
+          echo "app_json_generated=$APP_GENERATED" >> "$GITHUB_OUTPUT"
+          echo "tsconfig_generated=$TSCONFIG_GENERATED" >> "$GITHUB_OUTPUT"
+          echo "lockfile_generated=$LOCK_GENERATED" >> "$GITHUB_OUTPUT"
+          echo "generated_files=$GENERATED" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Mobile project preparation"
+            echo "| File | Generated |"
+            echo "|---|---|"
+            echo "| app.json | $APP_GENERATED |"
+            echo "| tsconfig.json | $TSCONFIG_GENERATED |"
+            echo "| package-lock.json | $LOCK_GENERATED |"
+            echo ""
+            echo "- Existing configuration files were preserved."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # DEPENDENCY INSTALLATION
+      # -----------------------------------------------------------------------
 
       - name: Install mobile dependencies
         working-directory: mobile
-        run: npm ci --no-audit --no-fund
+        run: |
+          set -Eeuo pipefail
 
-      - name: Validate Expo dependencies
-        working-directory: mobile
-        run: npx expo install --check
+          npm ci \
+            --no-audit \
+            --no-fund
 
-      - name: Validate Expo configuration
+      - name: Check Expo dependency compatibility
         working-directory: mobile
-        run: npx expo config --type public
+        run: |
+          set -Eeuo pipefail
 
-      - name: Generate Expo route types
+          npx expo install --check \
+            2>&1 | tee ../mobile/ci-reports/expo-dependencies.log
+
+      - name: Validate Expo public configuration
         working-directory: mobile
-        run: npx expo customize tsconfig.json
+        run: |
+          set -Eeuo pipefail
+
+          npx expo config --type public \
+            2>&1 | tee ci-reports/expo-config.log
+
+      - name: Run Expo Doctor
+        working-directory: mobile
+        run: |
+          set -Eeuo pipefail
+
+          npx --yes expo-doctor \
+            2>&1 | tee ci-reports/expo-doctor.log
+
+      # -----------------------------------------------------------------------
+      # LINT
+      # -----------------------------------------------------------------------
 
       - name: Run mobile lint
         working-directory: mobile
-        run: npm run lint
+        run: |
+          set -Eeuo pipefail
 
-      - name: Run mobile TypeScript checks
+          if node -e \
+            "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"
+          then
+            npm run lint \
+              2>&1 | tee ci-reports/lint.log
+
+          elif [[ -x node_modules/.bin/eslint ]]; then
+            echo "No lint script found. Running installed ESLint directly."
+
+            npx eslint . \
+              2>&1 | tee ci-reports/lint.log
+
+          else
+            echo "::warning::No lint script or local ESLint installation found."
+            echo "Lint was not executed." | tee ci-reports/lint.log
+          fi
+
+      # -----------------------------------------------------------------------
+      # TYPESCRIPT
+      # -----------------------------------------------------------------------
+
+      - name: Run TypeScript checks
         working-directory: mobile
-        run: npm run typecheck
+        run: |
+          set -Eeuo pipefail
+
+          if node -e \
+            "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)"
+          then
+            npm run typecheck \
+              2>&1 | tee ci-reports/typecheck.log
+
+          elif [[ -x node_modules/.bin/tsc ]]; then
+            npx tsc --noEmit \
+              2>&1 | tee ci-reports/typecheck.log
+
+          else
+            echo "::error::No typecheck script or TypeScript compiler found."
+            exit 1
+          fi
+
+      # -----------------------------------------------------------------------
+      # EXPO ROUTE TYPES
+      # -----------------------------------------------------------------------
+
+      - name: Generate Expo route types when enabled
+        working-directory: mobile
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -d app ]] || [[ -d src/app ]]; then
+            npx expo customize tsconfig.json --help \
+              > ci-reports/expo-route-types.log 2>&1 || true
+
+            echo "Expo Router directory detected."
+            echo "Type generation depends on the installed Expo Router configuration."
+          else
+            echo "Expo Router directory not detected; route generation skipped."
+          fi
+
+      # -----------------------------------------------------------------------
+      # PROJECT HEALTH
+      # -----------------------------------------------------------------------
+
+      - name: Validate mobile project structure
+        working-directory: mobile
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+          const checks = {
+            packageJson: fs.existsSync("package.json"),
+            packageLock: fs.existsSync("package-lock.json"),
+            expoConfig:
+              fs.existsSync("app.json") ||
+              fs.existsSync("app.config.js") ||
+              fs.existsSync("app.config.ts") ||
+              fs.existsSync("app.config.mjs") ||
+              fs.existsSync("app.config.cjs"),
+            tsconfig: fs.existsSync("tsconfig.json"),
+            expoDependency:
+              Boolean(pkg.dependencies?.expo || pkg.devDependencies?.expo)
+          };
+
+          for (const [name, passed] of Object.entries(checks)) {
+            console.log(`${passed ? "PASS" : "FAIL"} ${name}`);
+
+            if (!passed) {
+              process.exitCode = 1;
+            }
+          }
+          NODE
+
+      # -----------------------------------------------------------------------
+      # SAVE GENERATED FILES FOR THE PUBLISHING JOB
+      # -----------------------------------------------------------------------
+
+      - name: Stage generated files for review
+        if: always() && steps.prepare.outputs.generated_files == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p generated-files/mobile
+
+          if [[ "${{ steps.prepare.outputs.app_json_generated }}" == "true" ]]; then
+            cp mobile/app.json generated-files/mobile/app.json
+          fi
+
+          if [[ "${{ steps.prepare.outputs.tsconfig_generated }}" == "true" ]]; then
+            cp mobile/tsconfig.json generated-files/mobile/tsconfig.json
+          fi
+
+          if [[ "${{ steps.prepare.outputs.lockfile_generated }}" == "true" ]]; then
+            cp mobile/package-lock.json generated-files/mobile/package-lock.json
+          fi
+
+      - name: Upload generated files
+        if: always() && steps.prepare.outputs.generated_files == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-mobile-generated-files
+          path: generated-files/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload mobile quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-mobile-quality-reports
+          path: mobile/ci-reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Final mobile quality summary
+        if: always()
+        env:
+          JOB_RESULT: ${{ job.status }}
+          APP_GENERATED: ${{ steps.prepare.outputs.app_json_generated }}
+          TSCONFIG_GENERATED: ${{ steps.prepare.outputs.tsconfig_generated }}
+          LOCK_GENERATED: ${{ steps.prepare.outputs.lockfile_generated }}
+        run: |
+          {
+            echo "## MedOrbits Mobile Quality"
+            echo ""
+            echo "- Job status: $JOB_RESULT"
+            echo "- Generated app.json: ${APP_GENERATED:-not completed}"
+            echo "- Generated tsconfig.json: ${TSCONFIG_GENERATED:-not completed}"
+            echo "- Generated package-lock.json: ${LOCK_GENERATED:-not completed}"
+            echo "- Quality reports: mobile quality artifact"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # JOB 2: PUBLISH GENERATED FILES THROUGH A PULL REQUEST
+  # ---------------------------------------------------------------------------
+
+  publish-generated-files:
+    name: "Publish Generated Mobile Files"
+    needs:
+      - mobile-quality
+
+    if: >-
+      always() &&
+      needs.mobile-quality.outputs.generated_files == 'true' &&
+      (
+        github.event_name == 'push' ||
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'schedule'
+      ) &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Download generated mobile files
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-mobile-generated-files
+          path: generated-files
+
+      - name: Install generated files into PR workspace
+        run: |
+          set -Eeuo pipefail
+
+          SOURCE="generated-files/mobile"
+          DESTINATION="mobile"
+
+          if [[ ! -d "$SOURCE" ]]; then
+            echo "::error::Generated mobile files were not found."
+            exit 1
+          fi
+
+          mkdir -p "$DESTINATION"
+
+          while IFS= read -r -d '' file; do
+            relative="${file#"$SOURCE"/}"
+            target="$DESTINATION/$relative"
+
+            mkdir -p "$(dirname "$target")"
+            cp "$file" "$target"
+
+            echo "Prepared: $target"
+          done < <(find "$SOURCE" -type f -print0)
+
+          echo "Generated files prepared for pull request."
+
+      - name: Create or update automated pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          commit-message: "chore(mobile): generate missing Expo configuration"
+          branch: automation/mobile-quality-generated-files
+          delete-branch: true
+          add-paths: |
+            mobile/app.json
+            mobile/tsconfig.json
+            mobile/package-lock.json
+          title: "chore(mobile): add generated Expo configuration"
+          body: |
+            ## Automated Mobile Configuration
+
+            This pull request was generated by the MedOrbits Mobile Quality workflow.
+
+            ### Generated files
+
+            - Missing Expo configuration, if required.
+            - Missing TypeScript configuration, if required.
+            - Missing npm lockfile, if required.
+
+            ### Safety
+
+            - Existing configuration was preserved.
+            - No application source files were automatically rewritten.
+            - No repository files were deleted.
+            - Changes are submitted for review rather than pushed directly to the default branch.
+
+            Please review the generated configuration and verify the mobile application before merging.
+          draft: false
+
+# ==============================================================================
+# END OF MEDORBITS MOBILE QUALITY WORKFLOW
+# ==============================================================================

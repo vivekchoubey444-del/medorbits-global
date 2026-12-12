@@ -1,47 +1,64 @@
-# ============================================================
-# MEDORBITS -- JAVASCRIPT QUALITY VALIDATION
+# =============================================================================
+# MEDORBITS -- ENTERPRISE JAVASCRIPT AND TYPESCRIPT QUALITY AUTOMATION
 # File: .github/workflows/javascript-quality.yml
-# Version: 3.1.0
+# Version: 4.0.0
 #
-# Purpose:
-#   Enforce JavaScript and TypeScript quality standards.
+# PURPOSE:
+#   Comprehensive JavaScript and TypeScript quality enforcement.
 #
-# Validation:
-#   - Node.js runtime validation
-#   - Package metadata validation
-#   - Package-lock consistency
+# AUTOMATION:
+#   - Push validation
+#   - Pull request validation
+#   - Merge queue validation
+#   - Manual execution
+#   - Weekly scheduled execution
+#   - Automatic quality reports
+#   - Automated failure issue creation
+#   - Duplicate issue detection
+#
+# VALIDATION:
+#   - Node.js 22.13.0
+#   - npm 10.9.0
+#   - package.json validation
+#   - package-lock consistency
+#   - npm dependency installation
+#   - Dependency tree validation
 #   - JavaScript syntax validation
 #   - ESLint static analysis
 #   - Prettier formatting verification
 #   - TypeScript type checking
-#   - Dependency tree validation
+#   - Source discovery
+#   - Configuration validation
 #
-# Runtime:
-#   - Node.js 22
-#   - npm supplied by the Node.js runtime
-#
-# Security:
-#   - Least-privilege repository permissions
-#   - Checkout credentials disabled
-#   - No repository secrets
-#   - No automatic source modifications
-#   - No publishing
+# SECURITY:
+#   - Read-only validation jobs
+#   - Isolated issue-bot write permission
+#   - No production secrets
+#   - No source-code auto-modification
 #   - No deployment
+#   - No package publishing
+#   - Checkout credentials disabled
 #
-# Notes:
-#   - Root package.json and package-lock.json are required.
-#   - Optional quality tools are detected automatically.
-#   - TypeScript requires a root tsconfig.json.
-#   - VS Code JSONC files are excluded from Prettier checks.
-# ============================================================
+# REPORTING:
+#   - Quality report in Markdown
+#   - GitHub Actions job summaries
+#   - 30-day report artifact retention
+#   - Automated failure issue
+#
+# IMPORTANT:
+#   Quality tools are not installed dynamically to make a failing project pass.
+#   They must be declared in package.json and package-lock.json.
+# =============================================================================
 
-name: "MedOrbits -- JavaScript Quality"
+name: "MedOrbits - Enterprise JavaScript Quality"
 
 on:
+
   push:
     branches:
       - main
       - master
+      - develop
     paths:
       - "**/*.js"
       - "**/*.jsx"
@@ -49,6 +66,12 @@ on:
       - "**/*.cjs"
       - "**/*.ts"
       - "**/*.tsx"
+      - "**/*.mts"
+      - "**/*.cts"
+      - "**/*.json"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.html"
       - "package.json"
       - "package-lock.json"
       - "eslint.config.*"
@@ -63,6 +86,7 @@ on:
     branches:
       - main
       - master
+      - develop
     paths:
       - "**/*.js"
       - "**/*.jsx"
@@ -70,6 +94,12 @@ on:
       - "**/*.cjs"
       - "**/*.ts"
       - "**/*.tsx"
+      - "**/*.mts"
+      - "**/*.cts"
+      - "**/*.json"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.html"
       - "package.json"
       - "package-lock.json"
       - "eslint.config.*"
@@ -80,30 +110,44 @@ on:
       - ".prettierignore"
       - ".github/workflows/javascript-quality.yml"
 
+  merge_group:
+    types:
+      - checks_requested
+
   workflow_dispatch:
+
+  schedule:
+    - cron: "45 2 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: javascript-quality-${{ github.workflow }}-${{ github.ref }}
+  group: medorbits-javascript-quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
 
 env:
   CI: "true"
   NODE_ENV: test
+  NODE_VERSION: "22.13.0"
+  NPM_VERSION: "10.9.0"
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
 
 jobs:
 
-  # ----------------------------------------------------------
-  # JOB 1: Validate project configuration
-  # ----------------------------------------------------------
-  validate:
-    name: "Validate JavaScript Configuration"
+  # ===========================================================================
+  # JOB 1: PROJECT CONFIGURATION AND SOURCE DISCOVERY
+  # ===========================================================================
 
+  validate:
+    name: Validate JavaScript Project Configuration
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -113,134 +157,173 @@ jobs:
       has_typescript: ${{ steps.detect.outputs.has_typescript }}
       has_eslint: ${{ steps.detect.outputs.has_eslint }}
       has_prettier: ${{ steps.detect.outputs.has_prettier }}
+      javascript_count: ${{ steps.detect.outputs.javascript_count }}
+      typescript_count: ${{ steps.detect.outputs.typescript_count }}
+      formatted_count: ${{ steps.detect.outputs.formatted_count }}
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
+          check-latest: false
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Validate Node.js and npm versions
-        shell: bash
+      - name: Pin and verify npm
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          node --version
-          npm --version
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
 
-          node --input-type=module <<'NODE'
-          const major = Number(process.versions.node.split(".")[0]);
+          ACTUAL_NODE="$(node -p 'process.version')"
+          ACTUAL_NPM="$(npm --version)"
 
-          if (major < 22) {
-            throw new Error("Node.js 22 or later is required.");
-          }
+          if [[ "$ACTUAL_NODE" != "v${NODE_VERSION}" ]]; then
+            echo "::error::Expected Node.js ${NODE_VERSION}, received ${ACTUAL_NODE}."
+            exit 1
+          fi
 
-          console.log(`Node.js ${process.version} validated.`);
-          NODE
+          if [[ "$ACTUAL_NPM" != "$NPM_VERSION" ]]; then
+            echo "::error::Expected npm ${NPM_VERSION}, received ${ACTUAL_NPM}."
+            exit 1
+          fi
+
+          echo "Node.js: $ACTUAL_NODE"
+          echo "npm: $ACTUAL_NPM"
+
+      # -----------------------------------------------------------------------
+      # PACKAGE METADATA
+      # -----------------------------------------------------------------------
 
       - name: Validate package metadata and lockfile
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          test -s package.json || {
-            echo "::error::Root package.json is missing or empty."
-            exit 1
-          }
-
-          test -s package-lock.json || {
-            echo "::error::Root package-lock.json is missing or empty."
-            exit 1
-          }
+          for file in package.json package-lock.json; do
+            if [[ ! -f "$file" || -L "$file" || ! -s "$file" ]]; then
+              echo "::error file=$file::Required package file is missing or invalid."
+              exit 1
+            fi
+          done
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
+
+          function fail(message) {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          }
 
           function readJson(file) {
             try {
               return JSON.parse(fs.readFileSync(file, "utf8"));
             } catch (error) {
-              throw new Error(`${file} is invalid: ${error.message}`);
+              fail(`${file} is invalid: ${error.message}`);
             }
           }
 
           const pkg = readJson("package.json");
           const lock = readJson("package-lock.json");
 
-          if (
-            typeof pkg.name !== "string" ||
-            !pkg.name.trim()
-          ) {
-            throw new Error("package.json must define a package name.");
+          if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
+            fail("package.json must contain an object.");
+          }
+
+          if (!lock || typeof lock !== "object" || Array.isArray(lock)) {
+            fail("package-lock.json must contain an object.");
           }
 
           if (
+            typeof pkg.name !== "string" ||
+            !pkg.name.trim() ||
             typeof pkg.version !== "string" ||
             !pkg.version.trim()
           ) {
-            throw new Error("package.json must define a package version.");
+            fail("package.json must define valid name and version fields.");
           }
 
           if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error(
-              `Unsupported package-lock version: ${lock.lockfileVersion}`
-            );
+            fail(`Unsupported lockfile version: ${lock.lockfileVersion}`);
           }
 
-          if (!lock.packages || typeof lock.packages !== "object") {
-            throw new Error(
-              "package-lock.json must contain a packages object."
-            );
-          }
-
-          const root = lock.packages[""];
+          const root = lock.packages?.[""];
 
           if (!root || typeof root !== "object") {
-            throw new Error(
-              "package-lock.json is missing its root package entry."
-            );
+            fail('package-lock.json is missing packages[""] metadata.');
           }
 
           if (root.name && root.name !== pkg.name) {
-            throw new Error(
-              "package.json name does not match package-lock.json."
-            );
+            fail("package.json and package-lock.json names differ.");
           }
 
           if (root.version && root.version !== pkg.version) {
-            throw new Error(
-              "package.json version does not match package-lock.json."
-            );
+            fail("package.json and package-lock.json versions differ.");
+          }
+
+          for (const section of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies"
+          ]) {
+            const expected = pkg[section] ?? {};
+            const actual = root[section] ?? {};
+
+            if (
+              typeof expected !== "object" ||
+              Array.isArray(expected)
+            ) {
+              fail(`Invalid package.json ${section}.`);
+            }
+
+            for (const [name, version] of Object.entries(expected)) {
+              if (actual[name] !== version) {
+                fail(`Lockfile mismatch: ${section}.${name}`);
+              }
+            }
           }
 
           if (
-            pkg.engines?.node &&
+            pkg.engines?.node !== undefined &&
             typeof pkg.engines.node !== "string"
           ) {
-            throw new Error("package.json engines.node must be a string.");
+            fail("package.json engines.node must be a string.");
           }
 
-          console.log("Package metadata validated.");
+          if (
+            pkg.scripts !== undefined &&
+            (
+              typeof pkg.scripts !== "object" ||
+              Array.isArray(pkg.scripts)
+            )
+          ) {
+            fail("package.json scripts must be an object.");
+          }
+
           console.log(`Package: ${pkg.name}`);
           console.log(`Version: ${pkg.version}`);
-          console.log(`Lockfile version: ${lock.lockfileVersion}`);
+          console.log(`Lockfile: ${lock.lockfileVersion}`);
           console.log(`Node requirement: ${pkg.engines?.node ?? "Not specified"}`);
           NODE
 
-      - name: Detect source files and quality tools
+      # -----------------------------------------------------------------------
+      # SOURCE AND TOOL DISCOVERY
+      # -----------------------------------------------------------------------
+
+      - name: Discover source files and quality tools
         id: detect
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
-          import path from "node:path";
           import { execFileSync } from "node:child_process";
 
           const pkg = JSON.parse(
@@ -260,44 +343,43 @@ jobs:
             ".nuxt",
             ".output",
             ".vercel",
+            ".turbo",
             "dist",
             "build",
             "coverage",
-            "vendor"
+            "vendor",
+            "__tests__/fixtures"
           ]);
 
-          const trackedFiles = execFileSync(
+          const files = execFileSync(
             "git",
             ["ls-files", "-co", "--exclude-standard", "-z"],
             { encoding: "utf8" }
-          ).split("\0").filter(Boolean);
+          )
+            .split("\0")
+            .filter(Boolean)
+            .filter(file => !file.split(/[\\/]/).some(part => excluded.has(part)))
+            .filter(file => {
+              try {
+                return fs.lstatSync(file).isFile();
+              } catch {
+                return false;
+              }
+            });
 
-          const sourceFiles = trackedFiles.filter((file) => {
-            const parts = file.split(/[\\/]/);
-
-            if (parts.some((part) => excluded.has(part))) {
-              return false;
-            }
-
-            try {
-              return fs.lstatSync(file).isFile();
-            } catch {
-              return false;
-            }
-          });
-
-          const hasJavaScript = sourceFiles.some((file) =>
+          const jsFiles = files.filter(file =>
             /\.(?:js|mjs|cjs)$/i.test(file)
           );
 
-          const typescriptFiles = sourceFiles.filter((file) =>
+          const tsFiles = files.filter(file =>
             /\.(?:ts|tsx|mts|cts)$/i.test(file)
           );
 
-          const hasTsConfig = fs.existsSync("tsconfig.json");
-          const hasTypeScript = Boolean(
-            dependencies.typescript && hasTsConfig
+          const jsxFiles = files.filter(file =>
+            /\.jsx$/i.test(file)
           );
+
+          const tsConfig = fs.existsSync("tsconfig.json");
 
           const eslintConfigs = [
             "eslint.config.js",
@@ -314,11 +396,6 @@ jobs:
             ".eslintrc.yml"
           ];
 
-          const hasEslint = Boolean(
-            dependencies.eslint ||
-            eslintConfigs.some((file) => fs.existsSync(file))
-          );
-
           const prettierConfigs = [
             ".prettierrc",
             ".prettierrc.json",
@@ -334,20 +411,35 @@ jobs:
             "prettier.config.mjs"
           ];
 
-          const hasPrettier = Boolean(
-            dependencies.prettier ||
-            prettierConfigs.some((file) => fs.existsSync(file))
+          const eslintConfigExists = eslintConfigs.some(
+            file => fs.existsSync(file)
           );
 
-          if (typescriptFiles.length > 0 && !hasTsConfig) {
+          const prettierConfigExists = prettierConfigs.some(
+            file => fs.existsSync(file)
+          );
+
+          const hasEslint = Boolean(
+            dependencies.eslint || eslintConfigExists
+          );
+
+          const hasPrettier = Boolean(
+            dependencies.prettier || prettierConfigExists
+          );
+
+          const hasTypeScript = Boolean(
+            tsConfig || tsFiles.length > 0
+          );
+
+          if (tsFiles.length > 0 && !tsConfig) {
             throw new Error(
-              "TypeScript source files were found, but root tsconfig.json is missing."
+              "TypeScript files were discovered but tsconfig.json is missing."
             );
           }
 
-          if (hasTsConfig && !dependencies.typescript) {
+          if (hasTypeScript && !dependencies.typescript) {
             throw new Error(
-              "tsconfig.json exists, but TypeScript is not declared in package.json."
+              "TypeScript source or configuration exists, but typescript is not declared in package.json."
             );
           }
 
@@ -363,39 +455,82 @@ jobs:
             );
           }
 
+          if (jsxFiles.length > 0 && !hasEslint) {
+            console.log(
+              "Notice: JSX files found. Node's native syntax checker does not parse JSX; ESLint or another JSX-aware parser is recommended."
+            );
+          }
+
+          const formatFiles = files.filter(file =>
+            /\.(?:js|jsx|mjs|cjs|ts|tsx|mts|cts|json|css|scss|md|html|yml|yaml)$/i.test(file)
+          ).filter(file => {
+            const normalized = file.replace(/\\/g, "/");
+
+            return !(
+              normalized.startsWith(".vscode/") &&
+              normalized.endsWith(".json")
+            );
+          });
+
           const values = {
-            has_javascript: hasJavaScript,
+            has_javascript: jsFiles.length > 0,
             has_typescript: hasTypeScript,
             has_eslint: hasEslint,
-            has_prettier: hasPrettier
+            has_prettier: hasPrettier,
+            javascript_count: jsFiles.length,
+            typescript_count: tsFiles.length,
+            formatted_count: formatFiles.length
           };
 
-          const output = Object.entries(values)
-            .map(([key, value]) => `${key}=${String(value)}`)
-            .join("\n") + "\n";
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            Object.entries(values)
+              .map(([key, value]) => `${key}=${value}`)
+              .join("\n") + "\n"
+          );
 
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, output);
-
-          console.log("Quality tool detection:");
+          console.log("Source discovery:");
           console.log(JSON.stringify(values, null, 2));
-          console.log(`TypeScript source files: ${typescriptFiles.length}`);
-          console.log(`Source files discovered: ${sourceFiles.length}`);
           NODE
 
-  # ----------------------------------------------------------
-  # JOB 2: Dependency and lockfile validation
-  # ----------------------------------------------------------
-  dependencies:
-    name: "Dependency Validation"
+      - name: Publish configuration summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          JS_COUNT: ${{ steps.detect.outputs.javascript_count }}
+          TS_COUNT: ${{ steps.detect.outputs.typescript_count }}
+          FORMAT_COUNT: ${{ steps.detect.outputs.formatted_count }}
+        run: |
+          {
+            echo "# MedOrbits JavaScript Configuration"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Validation | ${JOB_STATUS} |"
+            echo "| Node.js | ${NODE_VERSION} |"
+            echo "| npm | ${NPM_VERSION} |"
+            echo "| JavaScript files | ${JS_COUNT:-Unavailable} |"
+            echo "| TypeScript files | ${TS_COUNT:-Unavailable} |"
+            echo "| Formatting candidates | ${FORMAT_COUNT:-Unavailable} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-    needs: validate
+  # ===========================================================================
+  # JOB 2: LOCKED DEPENDENCY INSTALLATION AND VALIDATION
+  # ===========================================================================
+
+  dependencies:
+    name: Validate npm Dependencies
+    needs:
+      - validate
 
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     permissions:
       contents: read
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -404,26 +539,33 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
+          check-latest: false
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Validate npm lockfile
-        shell: bash
+      - name: Pin npm
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
 
-          npm ci --no-audit --no-fund
+          test "$(npm --version)" = "$NPM_VERSION"
 
-      - name: Validate dependency tree
-        shell: bash
+      - name: Install locked dependencies
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+
+          npm ci --include=dev --no-audit --no-fund
+
+      - name: Validate installed dependency tree
+        run: |
+          set -Eeuo pipefail
 
           npm ls --depth=0
 
-      - name: Validate declared package scripts
-        shell: bash
+      - name: Validate package scripts
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
@@ -434,7 +576,10 @@ jobs:
 
           const scripts = pkg.scripts ?? {};
 
-          if (typeof scripts !== "object" || Array.isArray(scripts)) {
+          if (
+            typeof scripts !== "object" ||
+            Array.isArray(scripts)
+          ) {
             throw new Error("package.json scripts must be an object.");
           }
 
@@ -444,14 +589,29 @@ jobs:
             }
           }
 
-          console.log(`Validated ${Object.keys(scripts).length} package scripts.`);
+          console.log(`Validated ${Object.keys(scripts).length} npm scripts.`);
           NODE
 
-  # ----------------------------------------------------------
-  # JOB 3: JavaScript syntax validation
-  # ----------------------------------------------------------
-  syntax:
-    name: "JavaScript Syntax Validation"
+      - name: Publish dependency summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# npm Dependency Validation"
+            echo
+            echo "Status: ${JOB_STATUS}"
+            echo
+            echo "Installation: npm ci --include=dev"
+            echo "Dependency tree: npm ls --depth=0"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 3: JAVASCRIPT SYNTAX
+  # ===========================================================================
+
+  javascript-syntax:
+    name: Validate JavaScript Syntax
 
     needs:
       - validate
@@ -460,11 +620,13 @@ jobs:
     if: needs.validate.outputs.has_javascript == 'true'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
       contents: read
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -473,12 +635,11 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
 
-      - name: Validate JavaScript syntax
-        shell: bash
+      - name: Validate JavaScript source syntax
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
@@ -491,6 +652,7 @@ jobs:
             ".nuxt",
             ".output",
             ".vercel",
+            ".turbo",
             "dist",
             "build",
             "coverage",
@@ -504,9 +666,9 @@ jobs:
           )
             .split("\0")
             .filter(Boolean)
-            .filter((file) => /\.(?:js|mjs|cjs)$/i.test(file))
-            .filter((file) => !file.split(/[\\/]/).some((part) => excluded.has(part)))
-            .filter((file) => {
+            .filter(file => /\.(?:js|mjs|cjs)$/i.test(file))
+            .filter(file => !file.split(/[\\/]/).some(part => excluded.has(part)))
+            .filter(file => {
               try {
                 return fs.lstatSync(file).isFile();
               } catch {
@@ -515,42 +677,51 @@ jobs:
             })
             .sort();
 
-          if (files.length === 0) {
-            console.log("No JavaScript source files found.");
-            process.exit(0);
-          }
-
-          let failures = 0;
+          let passed = 0;
+          const failures = [];
 
           for (const file of files) {
-            console.log(`Checking: ${file}`);
+            console.log(`[CHECK] ${file}`);
 
             const result = spawnSync(
               process.execPath,
               ["--check", file],
-              { stdio: "inherit" }
+              { encoding: "utf8" }
             );
 
             if (result.status !== 0) {
-              failures++;
-              console.error(`Syntax error: ${file}`);
+              failures.push(file);
+
+              if (result.stderr) {
+                process.stderr.write(result.stderr);
+              }
+
+              console.error(`[FAIL] ${file}`);
+            } else {
+              passed++;
+              console.log(`[PASS] ${file}`);
             }
           }
 
-          console.log(`JavaScript files checked: ${files.length}`);
+          console.log(`Files discovered: ${files.length}`);
+          console.log(`Files passed: ${passed}`);
+          console.log(`Files failed: ${failures.length}`);
 
-          if (failures > 0) {
-            throw new Error(`${failures} JavaScript file(s) failed syntax validation.`);
+          if (failures.length) {
+            throw new Error(
+              `JavaScript syntax validation failed for: ${failures.join(", ")}`
+            );
           }
 
           console.log("JavaScript syntax validation passed.");
           NODE
 
-  # ----------------------------------------------------------
-  # JOB 4: ESLint static analysis
-  # ----------------------------------------------------------
+  # ===========================================================================
+  # JOB 4: ESLINT STATIC ANALYSIS
+  # ===========================================================================
+
   eslint:
-    name: "ESLint Static Analysis"
+    name: ESLint Static Analysis
 
     needs:
       - validate
@@ -559,11 +730,13 @@ jobs:
     if: needs.validate.outputs.has_eslint == 'true'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     permissions:
       contents: read
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -572,23 +745,51 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pin npm
+        run: |
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Run ESLint
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          npm ci --include=dev --no-audit --no-fund
 
-          npx --no-install eslint .
+      - name: Verify ESLint installation
+        run: |
+          set -Eeuo pipefail
+          npx --no-install eslint --version
 
-  # ----------------------------------------------------------
-  # JOB 5: Prettier formatting validation
-  # ----------------------------------------------------------
+      - name: Execute ESLint
+        run: |
+          set -Eeuo pipefail
+
+          npx --no-install eslint . \
+            --max-warnings=0
+
+      - name: Publish ESLint summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# ESLint Static Analysis"
+            echo
+            echo "Status: ${JOB_STATUS}"
+            echo
+            echo "Warnings policy: Zero warnings allowed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 5: PRETTIER FORMATTING VALIDATION
+  # ===========================================================================
+
   prettier:
-    name: "Prettier Formatting Validation"
+    name: Prettier Formatting Validation
 
     needs:
       - validate
@@ -597,11 +798,13 @@ jobs:
     if: needs.validate.outputs.has_prettier == 'true'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     permissions:
       contents: read
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -610,15 +813,28 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pin npm
+        run: |
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Check formatting
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          npm ci --include=dev --no-audit --no-fund
+
+      - name: Verify Prettier installation
+        run: |
+          set -Eeuo pipefail
+          npx --no-install prettier --version
+
+      - name: Verify formatting
+        run: |
+          set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
@@ -631,13 +847,14 @@ jobs:
             ".nuxt",
             ".output",
             ".vercel",
+            ".turbo",
             "dist",
             "build",
             "coverage",
             "vendor"
           ]);
 
-          const supported = /\.(?:js|jsx|mjs|cjs|ts|tsx|json|css|scss|md|yml|yaml|html)$/i;
+          const supported = /\.(?:js|jsx|mjs|cjs|ts|tsx|mts|cts|json|css|scss|md|html|yml|yaml)$/i;
 
           const files = execFileSync(
             "git",
@@ -646,14 +863,19 @@ jobs:
           )
             .split("\0")
             .filter(Boolean)
-            .filter((file) => supported.test(file))
-            .filter((file) => !file.split(/[\\/]/).some((part) => excluded.has(part)))
-            // VS Code .json files support JSONC comments.
-            .filter((file) => ![
-              ".vscode/settings.json",
-              ".vscode/extensions.json"
-            ].includes(file))
-            .filter((file) => {
+            .filter(file => supported.test(file))
+            .filter(file => !file.split(/[\\/]/).some(part => excluded.has(part)))
+            .filter(file => {
+              const normalized = file.replace(/\\/g, "/");
+
+              // VS Code settings and extension files may use JSONC.
+              if (
+                normalized.startsWith(".vscode/") &&
+                normalized.endsWith(".json")
+              ) {
+                return false;
+              }
+
               try {
                 return fs.lstatSync(file).isFile();
               } catch {
@@ -662,39 +884,76 @@ jobs:
             })
             .sort();
 
-          if (files.length === 0) {
-            console.log("No supported files found for Prettier.");
+          if (!files.length) {
+            console.log("No supported formatting candidates found.");
             process.exit(0);
           }
 
-          const result = spawnSync(
-            "npx",
-            [
+          let failed = 0;
+
+          // Batches avoid operating-system command-line length limits.
+          for (let index = 0; index < files.length; index += 75) {
+            const batch = files.slice(index, index + 75);
+
+            console.log(
+              `Checking formatting batch ${Math.floor(index / 75) + 1}`
+            );
+
+            const args = [
               "--no-install",
               "prettier",
               "--check",
               "--ignore-unknown",
-              ...files
-            ],
-            { stdio: "inherit" }
-          );
+              ...batch.map(file => `./${file}`)
+            ];
 
-          if (result.error) {
-            throw result.error;
+            const result = spawnSync(
+              "npx",
+              args,
+              { stdio: "inherit" }
+            );
+
+            if (result.error) {
+              throw result.error;
+            }
+
+            if (result.status !== 0) {
+              failed++;
+            }
           }
 
-          if (result.status !== 0) {
-            process.exit(result.status ?? 1);
+          console.log(`Formatting candidates: ${files.length}`);
+
+          if (failed > 0) {
+            throw new Error(
+              `${failed} formatting batch(es) failed. Run Prettier locally and review the changes.`
+            );
           }
 
-          console.log(`Prettier checked ${files.length} files.`);
+          console.log("Prettier formatting validation passed.");
           NODE
 
-  # ----------------------------------------------------------
-  # JOB 6: TypeScript type checking
-  # ----------------------------------------------------------
+      - name: Publish Prettier summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# Prettier Formatting Validation"
+            echo
+            echo "Status: ${JOB_STATUS}"
+            echo
+            echo "Formatting mode: Check only"
+            echo "Automatic source modifications: Disabled"
+            echo "VS Code JSONC: Excluded"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 6: TYPESCRIPT TYPE CHECKING
+  # ===========================================================================
+
   typescript:
-    name: "TypeScript Type Checking"
+    name: TypeScript Type Checking
 
     needs:
       - validate
@@ -703,11 +962,13 @@ jobs:
     if: needs.validate.outputs.has_typescript == 'true'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     permissions:
       contents: read
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -716,28 +977,57 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pin npm
+        run: |
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Run TypeScript compiler
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          npm ci --include=dev --no-audit --no-fund
 
-          npx --no-install tsc --noEmit --project tsconfig.json
+      - name: Verify TypeScript installation
+        run: |
+          set -Eeuo pipefail
+          npx --no-install tsc --version
 
-  # ----------------------------------------------------------
-  # JOB 7: Final JavaScript quality gate
-  # ----------------------------------------------------------
-  quality-summary:
-    name: "JavaScript Quality Gate"
+      - name: Execute TypeScript type checking
+        run: |
+          set -Eeuo pipefail
+
+          npx --no-install tsc \
+            --noEmit \
+            --project tsconfig.json
+
+      - name: Publish TypeScript summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# TypeScript Type Checking"
+            echo
+            echo "Status: ${JOB_STATUS}"
+            echo
+            echo "Command: tsc --noEmit --project tsconfig.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 7: AGGREGATE QUALITY REPORT
+  # ===========================================================================
+
+  quality-report:
+    name: Generate Quality Report
 
     needs:
       - validate
       - dependencies
-      - syntax
+      - javascript-syntax
       - eslint
       - prettier
       - typescript
@@ -745,25 +1035,328 @@ jobs:
     if: always()
 
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Generate quality report
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          DEPENDENCY_RESULT: ${{ needs.dependencies.result }}
+          SYNTAX_RESULT: ${{ needs.javascript-syntax.result }}
+          ESLINT_RESULT: ${{ needs.eslint.result }}
+          PRETTIER_RESULT: ${{ needs.prettier.result }}
+          TYPESCRIPT_RESULT: ${{ needs.typescript.result }}
+          JS_COUNT: ${{ needs.validate.outputs.javascript_count }}
+          TS_COUNT: ${{ needs.validate.outputs.typescript_count }}
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p quality-reports
+
+          python3 <<'PY'
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          stages = {
+              "Project configuration": os.getenv("VALIDATE_RESULT", "unknown"),
+              "npm dependencies": os.getenv("DEPENDENCY_RESULT", "unknown"),
+              "JavaScript syntax": os.getenv("SYNTAX_RESULT", "skipped"),
+              "ESLint": os.getenv("ESLINT_RESULT", "skipped"),
+              "Prettier": os.getenv("PRETTIER_RESULT", "skipped"),
+              "TypeScript": os.getenv("TYPESCRIPT_RESULT", "skipped"),
+          }
+
+          mandatory = [
+              "Project configuration",
+              "npm dependencies",
+          ]
+
+          failed = any(
+              stages[name] != "success"
+              for name in mandatory
+          )
+
+          failed = failed or any(
+              result in ("failure", "cancelled")
+              for result in stages.values()
+          )
+
+          status = "FAILED" if failed else "PASSED"
+
+          def value(name, default="Not available"):
+              return os.getenv(name) or default
+
+          lines = [
+              "# MedOrbits JavaScript Quality Report",
+              "",
+              f"**Overall result: {status}**",
+              "",
+              "## Execution details",
+              "",
+              "| Property | Value |",
+              "|---|---|",
+              f"| Trigger | {value('EVENT_NAME')} |",
+              f"| Branch | {value('BRANCH_NAME')} |",
+              f"| Commit | `{value('COMMIT_SHA')}` |",
+              f"| Actor | {value('ACTOR')} |",
+              f"| Run ID | {value('RUN_ID')} |",
+              f"| Generated | {datetime.now(timezone.utc).isoformat()} |",
+              f"| JavaScript files | {value('JS_COUNT', '0')} |",
+              f"| TypeScript files | {value('TS_COUNT', '0')} |",
+              "",
+              "## Quality stages",
+              "",
+              "| Stage | Result |",
+              "|---|---|",
+          ]
+
+          for name, result in stages.items():
+              lines.append(f"| {name} | {result} |")
+
+          lines.extend([
+              "",
+              "## Runtime",
+              "",
+              "- Node.js: 22.13.0",
+              "- npm: 10.9.0",
+              "- Dependency installation: `npm ci --include=dev`",
+              "- Source modification: Disabled",
+              "- Deployment: Disabled",
+              "- Package publishing: Disabled",
+              "",
+              "## Security",
+              "",
+              "- Validation jobs use read-only repository permissions.",
+              "- No production credentials are provided.",
+              "- No automatic source-code repairs are performed.",
+              "- Failure notifications use a separate scoped job.",
+              "",
+              "## Conclusion",
+              "",
+              (
+                  "All mandatory and applicable quality stages passed."
+                  if not failed
+                  else "One or more mandatory or applicable quality stages failed or were cancelled."
+              ),
+              "",
+          ])
+
+          Path("quality-reports/javascript-quality.md").write_text(
+              "\n".join(lines),
+              encoding="utf-8"
+          )
+
+          print(f"Quality report generated: {status}")
+          PY
+
+      - name: Publish quality report summary
+        if: always()
+        run: |
+          cat quality-reports/javascript-quality.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload quality report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-javascript-quality-report
+          path: quality-reports/
+          if-no-files-found: error
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 8: AUTOMATED QUALITY FAILURE ISSUE BOT
+  # ===========================================================================
+
+  quality-failure-bot:
+    name: Automated Quality Failure Bot
+
+    needs:
+      - validate
+      - dependencies
+      - javascript-syntax
+      - eslint
+      - prettier
+      - typescript
+
+    if: >-
+      always() &&
+      (
+        needs.validate.result == 'failure' ||
+        needs.dependencies.result == 'failure' ||
+        needs.javascript-syntax.result == 'failure' ||
+        needs.eslint.result == 'failure' ||
+        needs.prettier.result == 'failure' ||
+        needs.typescript.result == 'failure'
+      ) &&
+      github.event_name != 'pull_request' &&
+      github.event_name != 'merge_group' &&
+      github.ref == format(
+        'refs/heads/{0}',
+        github.event.repository.default_branch
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      issues: write
+
+    steps:
+
+      - name: Create or update quality failure issue
+        uses: actions/github-script@v7
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          DEPENDENCY_RESULT: ${{ needs.dependencies.result }}
+          SYNTAX_RESULT: ${{ needs.javascript-syntax.result }}
+          ESLINT_RESULT: ${{ needs.eslint.result }}
+          PRETTIER_RESULT: ${{ needs.prettier.result }}
+          TYPESCRIPT_RESULT: ${{ needs.typescript.result }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            const title =
+              `MedOrbits JavaScript Quality Failure - ${process.env.BRANCH_NAME}`;
+
+            const runUrl =
+              `${context.serverUrl}/${owner}/${repo}/actions/runs/${process.env.RUN_ID}`;
+
+            const stages = {
+              "Configuration": process.env.VALIDATION_RESULT,
+              "Dependencies": process.env.DEPENDENCY_RESULT,
+              "JavaScript syntax": process.env.SYNTAX_RESULT,
+              "ESLint": process.env.ESLINT_RESULT,
+              "Prettier": process.env.PRETTIER_RESULT,
+              "TypeScript": process.env.TYPESCRIPT_RESULT
+            };
+
+            const body = [
+              "## Automated Quality Failure",
+              "",
+              "The MedOrbits JavaScript quality workflow detected one or more failures.",
+              "",
+              "### Execution",
+              "",
+              `- Branch: \`${process.env.BRANCH_NAME}\``,
+              `- Commit: \`${process.env.COMMIT_SHA}\``,
+              `- Workflow: [View execution](${runUrl})`,
+              "",
+              "### Stage results",
+              "",
+              "| Stage | Result |",
+              "|---|---|",
+              ...Object.entries(stages).map(
+                ([name, result]) => `| ${name} | ${result} |`
+              ),
+              "",
+              "### Recommended investigation",
+              "",
+              "1. Inspect the failed workflow job.",
+              "2. Download the quality report artifact.",
+              "3. Review ESLint and Prettier diagnostics.",
+              "4. Resolve TypeScript compiler errors.",
+              "5. Re-run the workflow after reviewed changes.",
+              "",
+              "This bot reports failures. It does not automatically modify source code."
+            ].join("\n");
+
+            const response =
+              await github.rest.issues.listForRepo({
+                owner,
+                repo,
+                state: "open",
+                per_page: 100
+              });
+
+            const existing = response.data.find(
+              issue =>
+                !issue.pull_request &&
+                issue.title === title
+            );
+
+            if (existing) {
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body
+              });
+
+              core.notice(
+                `Updated existing quality issue #${existing.number}.`
+              );
+            } else {
+              const created =
+                await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title,
+                  body
+                });
+
+              core.notice(
+                `Created quality issue #${created.data.number}.`
+              );
+            }
+
+  # ===========================================================================
+  # JOB 9: FINAL QUALITY GATE
+  # ===========================================================================
+
+  quality-gate:
+    name: Final JavaScript Quality Gate
+
+    needs:
+      - validate
+      - dependencies
+      - javascript-syntax
+      - eslint
+      - prettier
+      - typescript
+      - quality-report
+      - quality-failure-bot
+
+    if: always()
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     permissions: {}
 
     steps:
-      - name: Evaluate quality results
+
+      - name: Evaluate complete quality pipeline
         env:
           VALIDATE: ${{ needs.validate.result }}
           DEPENDENCIES: ${{ needs.dependencies.result }}
-          SYNTAX: ${{ needs.syntax.result }}
+          SYNTAX: ${{ needs.javascript-syntax.result }}
           ESLINT: ${{ needs.eslint.result }}
           PRETTIER: ${{ needs.prettier.result }}
           TYPESCRIPT: ${{ needs.typescript.result }}
-        shell: bash
+          REPORT: ${{ needs.quality-report.result }}
+          BOT: ${{ needs.quality-failure-bot.result }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          echo "======================================"
-          echo "MEDORBITS JAVASCRIPT QUALITY REPORT"
-          echo "======================================"
+          echo "=========================================="
+          echo "MEDORBITS JAVASCRIPT QUALITY GATE"
+          echo "=========================================="
 
           echo "Configuration: $VALIDATE"
           echo "Dependencies: $DEPENDENCIES"
@@ -771,25 +1364,51 @@ jobs:
           echo "ESLint: $ESLINT"
           echo "Prettier: $PRETTIER"
           echo "TypeScript: $TYPESCRIPT"
+          echo "Quality report: $REPORT"
+          echo "Failure bot: $BOT"
 
-          failed=0
+          {
+            echo "# MedOrbits JavaScript Quality Gate"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Configuration | ${VALIDATE} |"
+            echo "| Dependencies | ${DEPENDENCIES} |"
+            echo "| JavaScript syntax | ${SYNTAX} |"
+            echo "| ESLint | ${ESLINT} |"
+            echo "| Prettier | ${PRETTIER} |"
+            echo "| TypeScript | ${TYPESCRIPT} |"
+            echo "| Quality report | ${REPORT} |"
+            echo "| Failure issue bot | ${BOT} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-          for result in \
-            "$VALIDATE" \
-            "$DEPENDENCIES" \
-            "$SYNTAX" \
-            "$ESLINT" \
-            "$PRETTIER" \
-            "$TYPESCRIPT"
-          do
-            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
-              failed=1
+          # These stages must always succeed.
+          for result in "$VALIDATE" "$DEPENDENCIES" "$REPORT"; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::A mandatory quality stage failed or was skipped."
+              exit 1
             fi
           done
 
-          if [[ "$failed" -ne 0 ]]; then
-            echo "::error::JavaScript quality validation failed."
-            exit 1
+          # Optional checks may be skipped when their tools are not configured.
+          for result in "$SYNTAX" "$ESLINT" "$PRETTIER" "$TYPESCRIPT"; do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              echo "::error::A quality validation stage failed or was cancelled."
+              exit 1
+            fi
+          done
+
+          if [[ "$BOT" == "failure" ]]; then
+            echo "::warning::Failure notification bot did not complete."
           fi
 
-          echo "All applicable JavaScript quality checks passed."
+          echo "=========================================="
+          echo "MEDORBITS QUALITY VALIDATION PASSED"
+          echo "=========================================="
+
+          echo
+          echo "**Final result: PASSED**" >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# END OF MEDORBITS ENTERPRISE JAVASCRIPT QUALITY AUTOMATION
+# =============================================================================

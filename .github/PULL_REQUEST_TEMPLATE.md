@@ -1,666 +1,865 @@
+<!—
+===============================================================================
 MEDORBITS
+ENGINEERING CHANGE MANAGEMENT
+PULL REQUEST & TECHNICAL REVIEW STANDARD
+===============================================================================
 
-PULL REQUEST — ENGINEERING CHANGE & REVIEW RECORD
+DOCUMENT CONTROL
+-——————————————————————————
+Document ID          : MO-GOV-PR-001
+Document Version     : 4.0.0
+Document Status      : ACTIVE TEMPLATE — REPOSITORY APPROVAL REQUIRED
+Document Classification: INTERNAL | ENGINEERING GOVERNANCE
+Policy Owner         : MedOrbits Engineering
+Applies To           : Contributors, Maintainers and Authorized Reviewers
+Review Domains       : Engineering | Security | Quality | Privacy | Governance
+Repository           : https://github.com/vivekchoubey444-del/MedOrbits
+Website              : https://medorbits.in
+Effective Date       : Upon adoption
+Review Cycle         : Annual and following material governance changes
 
-Repository: MedOrbits
-Policy Reference: MO-GOV-PR-001
-Template Version: 3.0.0
-Review Classification: Engineering · Security · Quality · Governance
-Applies To: All contributors, maintainers and reviewers
-Official Repository: https://github.com/vivekchoubey444-del/MedOrbits
-Website: https://medorbits.in
+IMPORTANT
+-——————————————————————————
+This template is a review and documentation standard. It does not
+independently enforce branch protection, approvals, CI requirements,
+deployment permissions, or production change authorization.
 
-⸻
+===============================================================================
+END OF DOCUMENT CONTROL
+===============================================================================
+—>
 
-IMPORTANT — SUBMISSION REQUIREMENTS
+# MEDORBITS
 
-Before requesting review:
+## Pull Request & Engineering Change Review
 
-1. Complete every section relevant to this change.
-2. Remove instructional comments and replace placeholders with actual information.
-3. Do not claim that tests, builds, scans or validations passed unless they were actually executed.
-4. Disclose known failures, skipped checks, limitations and outstanding risks.
-5. Never include credentials, private keys, real student records or confidential customer information.
-6. Identify breaking changes, migration requirements and deployment implications.
-7. Request review only when the implementation is ready for the applicable review process.
+**ENGINEERING GOVERNANCE | QUALITY ASSURANCE | SECURITY | RELEASE CONTROL**
+
+| Document attribute | Details |
+|—|—|
+| Policy reference | `MO-GOV-PR-001` |
+| Template version | `4.0.0` |
+| Classification | Internal — Engineering Governance |
+| Policy owner | MedOrbits Engineering |
+| Applies to | Contributors, maintainers and authorized reviewers |
+| Review domains | Engineering, Security, Quality, Privacy and Governance |
+| Repository | [MedOrbits GitHub](https://github.com/vivekchoubey444-del/MedOrbits) |
+| Official website | [medorbits.in](https://medorbits.in) |
+
+—
+
+## SUBMISSION CONTROL NOTICE
+
+Before requesting review, the author must:
+
+1. Complete all sections applicable to the proposed change.
+2. Replace placeholders with accurate implementation details.
+3. Remove irrelevant instructional content where appropriate.
+4. Report only tests and validations that were actually executed.
+5. Disclose failed, skipped, unavailable and incomplete checks.
+6. Identify known limitations, technical debt and outstanding risks.
+7. Disclose breaking changes and migration requirements.
+8. Avoid committing credentials, private keys or confidential personal information.
+9. Provide sufficient evidence to support the requested review.
+10. Ensure the implementation is ready for the applicable review process.
+
+**Submission integrity:** A configured workflow, an expected result, or a successful local command does not establish that a separate CI or production validation has passed.
 
 Incomplete submissions may be returned for clarification.
 
-⸻
+—
 
-1. PULL REQUEST OVERVIEW
+# 01. CHANGE REQUEST IDENTIFICATION
 
-PR Title
+## 1.1 Pull request information
 
-<!— Use a clear, descriptive title. Follow the repository’s commit and PR naming conventions where configured. —>
+| Field | Author entry |
+|—|—|
+| Pull request title | <!— Descriptive title —> |
+| Pull request number | <!— GitHub PR number —> |
+| Author | <!— GitHub username —> |
+| Author team | <!— Team or department, if applicable —> |
+| Source branch | <!— feature/fix branch —> |
+| Target branch | <!— main / develop / release —> |
+| Related milestone | <!— Milestone, if applicable —> |
+| Target release | <!— Release version, if applicable —> |
+| Submission date | <!— YYYY-MM-DD —> |
 
-Change title:
+## 1.2 Executive change summary
 
-Summary
+**What does this change deliver?**
 
-<!— Explain what is changing, what problem it addresses, and the expected outcome. —>
+<!— Explain the implementation, problem addressed and intended outcome. —>
 
-What does this PR do?
+**Why is the change necessary?**
 
-Why is this change necessary?
+<!— Describe the requirement, defect, risk or business need. —>
 
-Expected outcome:
+**Expected result**
 
-Change classification
+<!— State the observable outcome after successful integration. —>
 
-* [ ]	New feature
-* [ ]	Bug fix
-* [ ]	Critical bug fix
-* [ ]	Security fix
-* [ ]	Performance optimization
-* [ ]	Refactoring
-* [ ]	UI/UX improvement
-* [ ]	Accessibility improvement
-* [ ]	Documentation
-* [ ]	Dependency update
-* [ ]	Database/schema/migration change
-* [ ]	API/backend change
-* [ ]	Frontend change
-* [ ]	CI/CD or deployment change
-* [ ]	Infrastructure change
-* [ ]	Configuration change
-* [ ]	Repository governance change
-* [ ]	Test coverage improvement
-* [ ]	Breaking change
-* [ ]	Revert
+## 1.3 Change classification
 
-Change risk classification
+Select all applicable categories.
 
-* [ ]	Low — isolated and limited impact
-* [ ]	Medium — affects multiple components or workflows
-* [ ]	High — affects critical functionality, data, authentication or infrastructure
-* [ ]	Critical — potential for major security, data integrity or service disruption
+- [ ] New feature
+- [ ] Bug fix
+- [ ] Critical bug fix
+- [ ] Security remediation
+- [ ] Performance optimization
+- [ ] Refactoring
+- [ ] UI/UX improvement
+- [ ] Accessibility improvement
+- [ ] Documentation
+- [ ] Dependency update
+- [ ] Database/schema/migration change
+- [ ] API/backend change
+- [ ] Frontend change
+- [ ] CI/CD or deployment change
+- [ ] Infrastructure change
+- [ ] Configuration change
+- [ ] Repository governance change
+- [ ] Test coverage improvement
+- [ ] Breaking change
+- [ ] Revert
+- [ ] Other
 
-Reason for selected risk level:
+## 1.4 Change risk classification
 
-⸻
+Select the highest reasonably applicable risk level.
 
-2. RELATED ISSUES AND CHANGE TRACEABILITY
+| Level | Classification | Description |
+|—|—|—|
+| L1 | Low | Isolated change with limited impact |
+| L2 | Medium | Multiple components or workflows affected |
+| L3 | High | Critical functionality, data, authentication or infrastructure affected |
+| L4 | Critical | Potential major security compromise, data integrity failure or service disruption |
 
-<!— Reference relevant issues, discussions, incidents, requirements or project tasks. —>
+**Selected classification:** <!— L1 / L2 / L3 / L4 —>
 
-Related issues:
+**Risk justification:**
 
-* Closes #
-* Fixes #
-* Resolves #
+<!— Explain affected assets, scope, potential impact and mitigation. —>
 
-Related discussions or tasks:
+—
 
-Related security or incident reference, if applicable:
+# 02. REQUIREMENT TRACEABILITY
 
-Requirement or acceptance criteria addressed:
+## 2.1 Related records
 
-⸻
+- Closes #
+- Fixes #
+- Resolves #
+- Related issue:
+- Related discussion:
+- Related project task:
+- Related incident:
+- Related security advisory:
+- Related change request:
 
-3. IMPLEMENTATION DETAILS
+## 2.2 Requirement coverage
 
-Files and components affected
+| Requirement ID | Requirement or acceptance criterion | Implementation reference | Status |
+|—|—|—|—|
+| REQ-01 | <!— Requirement —> | <!— File/module —> | <!— Complete / Partial / Pending —> |
+| REQ-02 | <!— Requirement —> | <!— File/module —> | <!— Complete / Partial / Pending —> |
 
-File / Directory / Module	Nature of Change	Reason
-		
-		
+## 2.3 Acceptance criteria
 
-Implementation summary
+- [ ] Functional requirements addressed.
+- [ ] Relevant non-functional requirements considered.
+- [ ] Acceptance criteria are verifiable.
+- [ ] Known exclusions are documented.
+- [ ] Outstanding requirements are identified.
 
-Key implementation decisions:
+**Traceability notes:**
 
-Architecture or design changes:
+<!— Explain incomplete requirements, dependencies or deviations. —>
 
-New components, services or modules:
+—
 
-Removed or deprecated functionality:
+# 03. IMPLEMENTATION AND ARCHITECTURE REVIEW
 
-Technical impact
+## 3.1 Files and components affected
 
-* [ ]	No architectural changes
-* [ ]	Existing architecture modified
-* [ ]	New module or service introduced
-* [ ]	Existing service modified
-* [ ]	Shared component or utility modified
-* [ ]	External dependency introduced
-* [ ]	Existing dependency removed
-* [ ]	Data flow modified
-* [ ]	Authentication or authorization flow modified
-* [ ]	Background processing or scheduled jobs modified
+| File / Directory / Module | Change type | Technical purpose | Impact |
+|—|—|—|—|
+| <!— Path —> | <!— Added / Modified / Removed —> | <!— Purpose —> | <!— Scope —> |
+| <!— Path —> | <!— Added / Modified / Removed —> | <!— Purpose —> | <!— Scope —> |
 
-Technical explanation:
+## 3.2 Implementation summary
 
-API and interface compatibility
+**Core implementation:**
 
-* [ ]	No API or interface changes
-* [ ]	Backward-compatible changes
-* [ ]	New API endpoint or interface
-* [ ]	Existing API behavior modified
-* [ ]	Breaking API/interface change
-* [ ]	Internal-only change
+<!— Explain what was implemented. —>
 
-Affected endpoints, contracts or interfaces:
+**Architecture and design decisions:**
 
-Request/response or contract changes:
+<!— Explain material architectural decisions. —>
 
-Compatibility considerations:
+**New modules, services or components:**
 
-⸻
+<!— List additions or N/A. —>
 
-4. TESTING AND VALIDATION EVIDENCE
+**Removed or deprecated functionality:**
 
-Only report checks that were actually executed. A configured workflow or an expected result is not proof of successful execution.
+<!— List removals or N/A. —>
 
-Validation checklist
+## 3.3 Technical impact
 
-* [ ]	Unit tests added or updated
-* [ ]	Unit tests executed
-* [ ]	Integration tests added or updated
-* [ ]	Integration tests executed
-* [ ]	End-to-end tests added or updated
-* [ ]	End-to-end tests executed
-* [ ]	Regression tests executed
-* [ ]	Linting completed
-* [ ]	Formatting checked
-* [ ]	Type checking completed, if configured
-* [ ]	Build completed
-* [ ]	JSON/schema validation completed, if applicable
-* [ ]	API validation completed, if applicable
-* [ ]	Database validation completed, if applicable
-* [ ]	Repository validation completed
-* [ ]	Dependency validation completed, if applicable
-* [ ]	Security scanning completed, if applicable
-* [ ]	Manual testing completed
-* [ ]	Not applicable — explain why
+- [ ] No architectural changes.
+- [ ] Existing architecture modified.
+- [ ] New module or service introduced.
+- [ ] Existing service modified.
+- [ ] Shared component or utility modified.
+- [ ] External dependency introduced.
+- [ ] Existing dependency removed.
+- [ ] Data flow modified.
+- [ ] Authentication or authorization flow modified.
+- [ ] Background processing or scheduled jobs modified.
+- [ ] Other.
 
-Commands actually executed
+**Technical explanation:**
 
-# Replace examples with the exact commands executed.
-# Remove commands that were not run.
+<!— Describe the relevant implementation impact. —>
+
+## 3.4 API and interface compatibility
+
+- [ ] No API or interface changes.
+- [ ] Backward-compatible changes.
+- [ ] New API endpoint or interface.
+- [ ] Existing API behavior modified.
+- [ ] Breaking API/interface change.
+- [ ] Internal-only change.
+
+| Interface / Endpoint | Previous behavior | New behavior | Compatibility |
+|—|—|—|—|
+| <!— Endpoint —> | <!— Existing —> | <!— Proposed —> | <!— Compatible / Breaking —> |
+
+**Contract changes:**
+
+<!— Document request, response, event or interface changes. —>
+
+**Compatibility considerations:**
+
+<!— Document affected clients and services. —>
+
+—
+
+# 04. TESTING AND VALIDATION EVIDENCE
+
+**Evidence requirement:** Only checks actually executed may be marked complete.
+
+## 4.1 Validation checklist
+
+### Automated testing
+
+- [ ] Unit tests added or updated.
+- [ ] Unit tests executed.
+- [ ] Integration tests added or updated.
+- [ ] Integration tests executed.
+- [ ] End-to-end tests added or updated.
+- [ ] End-to-end tests executed.
+- [ ] Regression tests executed.
+
+### Code quality
+
+- [ ] Linting completed.
+- [ ] Formatting checked.
+- [ ] Type checking completed, if configured.
+- [ ] Build completed.
+- [ ] Static analysis completed, if applicable.
+
+### Data and interface validation
+
+- [ ] JSON/schema validation completed.
+- [ ] API validation completed.
+- [ ] Database validation completed.
+- [ ] Repository validation completed.
+- [ ] Dependency validation completed.
+
+### Security and operational validation
+
+- [ ] Security scanning completed.
+- [ ] Dependency audit completed.
+- [ ] Manual testing completed.
+- [ ] Deployment validation completed, if applicable.
+- [ ] Not applicable — explanation provided.
+
+## 4.2 Commands actually executed
+
+Record exact commands. Remove examples that were not executed.
+
+```bash
+# Examples only — replace with commands actually executed.
+
 npm ci
 npm test
 npm run lint
 npm run build
+```
+
+**Additional commands:**
 
-Additional commands:
+```bash
+# Add exact commands and their purpose.
+```
 
-# Add relevant validation commands and their actual purpose.
+## 4.3 Validation results
 
-Results
+| Validation | Result | Evidence / Reference |
+|—|—|—|
+| Unit tests | <!— Passed / Failed / Skipped / N/A —> | <!— Link or log —> |
+| Integration tests | <!— Result —> | <!— Evidence —> |
+| E2E tests | <!— Result —> | <!— Evidence —> |
+| Lint | <!— Result —> | <!— Evidence —> |
+| Formatting | <!— Result —> | <!— Evidence —> |
+| Type checking | <!— Result —> | <!— Evidence —> |
+| Build | <!— Result —> | <!— Evidence —> |
+| Security scan | <!— Result —> | <!— Evidence —> |
+| Database validation | <!— Result —> | <!— Evidence —> |
+| Repository validation | <!— Result —> | <!— Evidence —> |
 
-Test summary:
+**Test summary:**
 
-Passed checks:
+**Passed checks:**
 
-Failed checks:
+**Failed checks:**
 
-Skipped checks:
+**Skipped checks:**
 
-Warnings:
+**Warnings:**
 
-Evidence:
+**Evidence references:**
 
-* CI workflow run:
-* Test report:
-* Build artifact or log:
-* Additional evidence:
+- CI workflow run:
+- Test report:
+- Build artifact or log:
+- Additional evidence:
 
-Test environment
+## 4.4 Test environment
 
-* Operating system:
-* Runtime version:
-* Package manager and version:
-* Database version, if applicable:
-* Browser/device, if applicable:
-* Environment type: Local / CI / Staging / Other
+| Environment attribute | Value |
+|—|—|
+| Operating system | <!— Version —> |
+| Runtime | <!— Node/Python/etc. —> |
+| Runtime version | <!— Exact version —> |
+| Package manager | <!— npm/pnpm/yarn —> |
+| Package manager version | <!— Exact version —> |
+| Database | <!— Engine/version or N/A —> |
+| Browser/device | <!— Version or N/A —> |
+| Environment type | <!— Local / CI / Staging / Other —> |
 
-Validation limitations
+## 4.5 Validation limitations
+
+<!— Identify mocked services, unavailable dependencies, incomplete coverage,
+environment restrictions and checks that remain outstanding. —>
+
+—
+
+# 05. SECURITY AND PRIVACY ASSESSMENT
+
+**Applicability:** Required for changes involving authentication, authorization, personal information, documents, APIs, payments, integrations, infrastructure, dependencies or deployment.
 
-Describe unavailable services, mocked dependencies, incomplete test coverage or environment-specific limitations.
+## 5.1 Security review
 
-⸻
+- [ ] No credentials or private keys committed.
+- [ ] Authentication controls reviewed.
+- [ ] Authorization and role permissions reviewed.
+- [ ] Input validation reviewed.
+- [ ] Output encoding and handling reviewed.
+- [ ] SQL injection and query safety considered.
+- [ ] Cross-site scripting risks considered.
+- [ ] CSRF protection considered.
+- [ ] Sensitive information exposure considered.
+- [ ] Logging does not expose credentials or personal information.
+- [ ] File upload and document access controls reviewed.
+- [ ] Rate limiting and abuse protection reviewed.
+- [ ] Dependency and supply-chain implications reviewed.
+- [ ] Privilege escalation risks considered.
+- [ ] Security headers and transport security considered.
+- [ ] Error handling does not disclose sensitive internals.
+- [ ] No unauthorized external data transmission introduced.
+- [ ] Applicable SECURITY.md requirements reviewed.
+- [ ] Not applicable — explanation provided.
+
+## 5.2 Privacy review
 
-5. SECURITY AND PRIVACY REVIEW
+- [ ] No new personal data collected.
+- [ ] Data collection purpose documented, if changed.
+- [ ] Data access limited to authorized roles.
+- [ ] Data retention implications reviewed.
+- [ ] Data deletion implications reviewed.
+- [ ] Sensitive information excluded from test fixtures.
+- [ ] Third-party data sharing reviewed.
+- [ ] Not applicable — explanation provided.
+
+## 5.3 Security impact declaration
+
+**Security considerations:**
+
+**New attack surface or permissions introduced:**
+
+**Sensitive information involved:**
 
-Required for changes involving authentication, authorization, user data, documents, APIs, payments, external integrations, infrastructure, dependencies or deployment.
+**Mitigation or compensating controls:**
 
-Security checklist
+**Security review reference:**
 
-* [ ]	No secrets, API keys, passwords, tokens or private certificates committed
-* [ ]	Authentication controls reviewed
-* [ ]	Authorization and role permissions reviewed
-* [ ]	Input validation reviewed
-* [ ]	Output encoding and handling reviewed
-* [ ]	SQL injection and query safety considered, if applicable
-* [ ]	Cross-site scripting risks considered, if applicable
-* [ ]	CSRF protection considered, if applicable
-* [ ]	Sensitive data exposure considered
-* [ ]	Logging does not expose credentials or personal information
-* [ ]	File upload and document access controls reviewed, if applicable
-* [ ]	Rate limiting and abuse protection reviewed, if applicable
-* [ ]	Dependency and supply-chain implications reviewed
-* [ ]	Privilege escalation risks considered
-* [ ]	Security headers and transport security considered, if applicable
-* [ ]	Error handling does not disclose sensitive internals
-* [ ]	No unauthorized external data transmission introduced
-* [ ]	Security policy requirements reviewed
-* [ ]	Not applicable — explain why
+**Outstanding security concerns:**
 
-Privacy checklist
+—
 
-* [ ]	No new personal data collected
-* [ ]	Data collection purpose documented, if changed
-* [ ]	Data access limited to authorized roles
-* [ ]	Data retention implications reviewed
-* [ ]	Data deletion implications reviewed
-* [ ]	Sensitive data excluded from test fixtures and screenshots
-* [ ]	Third-party data sharing reviewed, if applicable
-* [ ]	Not applicable — explain why
+# 06. DATABASE, SCHEMA AND DATA INTEGRITY
 
-Security impact statement
+Complete this section when database structures, migrations, queries, stored data, transactions or data-processing logic change.
 
-Security considerations:
+## 6.1 Database change classification
 
-New attack surface or permissions introduced:
+- [ ] No database changes.
+- [ ] New table or collection.
+- [ ] Existing table or collection modified.
+- [ ] Column or field added.
+- [ ] Column or field removed.
+- [ ] Column or field type changed.
+- [ ] Index or constraint changed.
+- [ ] Migration added or updated.
+- [ ] Query or transaction logic changed.
+- [ ] Data transformation or backfill added.
+- [ ] Seed or fixture data changed.
 
-Sensitive data involved:
+## 6.2 Database validation
 
-Mitigation or compensating controls:
+- [ ] Migration syntax reviewed.
+- [ ] Migration tested in a suitable environment.
+- [ ] Rollback strategy documented.
+- [ ] Existing data compatibility reviewed.
+- [ ] Data loss risks considered.
+- [ ] Indexes and constraints reviewed.
+- [ ] Transaction integrity reviewed.
+- [ ] Backup and recovery implications considered.
+- [ ] Referential integrity reviewed.
+- [ ] Concurrent access implications considered.
+- [ ] Not applicable — explanation provided.
 
-Security review reference, if applicable:
+## 6.3 Migration record
 
-⸻
+| Attribute | Details |
+|—|—|
+| Database engine | <!— Engine —> |
+| Database version | <!— Version —> |
+| Migration files | <!— Paths —> |
+| Execution order | <!— Order —> |
+| Rollback procedure | <!— Procedure —> |
+| Data compatibility | <!— Assessment —> |
+| Downtime implications | <!— Assessment —> |
+| Locking implications | <!— Assessment —> |
 
-6. DATABASE, SCHEMA AND DATA INTEGRITY
+**Data integrity considerations:**
 
-Complete this section whenever database structures, migrations, queries, stored data, transactions or data-processing logic change.
+<!— Describe consistency, constraints, transactions and backfills. —>
 
-Database change classification
+—
 
-* [ ]	No database changes
-* [ ]	New table or collection
-* [ ]	Existing table or collection modified
-* [ ]	Column or field added
-* [ ]	Column or field removed
-* [ ]	Column or field type changed
-* [ ]	Index or constraint changed
-* [ ]	Migration added or updated
-* [ ]	Query or transaction logic changed
-* [ ]	Data transformation or backfill added
-* [ ]	Seed or fixture data changed
+# 07. USER EXPERIENCE AND ACCESSIBILITY
 
-Database validation
+Complete for frontend, navigation, forms, interface or user-facing changes.
 
-* [ ]	Migration syntax reviewed
-* [ ]	Migration tested in a suitable environment
-* [ ]	Rollback strategy documented
-* [ ]	Existing data compatibility reviewed
-* [ ]	Data loss risks considered
-* [ ]	Indexes and constraints reviewed
-* [ ]	Transaction integrity reviewed
-* [ ]	Backup and recovery implications considered
-* [ ]	Referential integrity reviewed
-* [ ]	Concurrent access implications considered
-* [ ]	Not applicable — explain why
+## 7.1 User experience checklist
 
-Migration details
+- [ ] Responsive layout reviewed.
+- [ ] Mobile layout checked.
+- [ ] Tablet layout checked.
+- [ ] Desktop layout checked.
+- [ ] Navigation and routing reviewed.
+- [ ] Form validation reviewed.
+- [ ] Loading states handled.
+- [ ] Empty states handled.
+- [ ] Success states handled.
+- [ ] Error states handled.
+- [ ] Existing functionality preserved where required.
+- [ ] Browser compatibility considered.
+- [ ] Horizontal overflow checked.
+- [ ] Text readability and contrast reviewed.
 
-Database engine and version:
+## 7.2 Accessibility checklist
 
-Migration files:
+- [ ] Semantic HTML reviewed.
+- [ ] Keyboard navigation considered.
+- [ ] Visible focus indicators verified.
+- [ ] Accessible labels and descriptions reviewed.
+- [ ] Form errors are understandable.
+- [ ] Images have appropriate alternative text.
+- [ ] Color is not the only means of communicating status.
+- [ ] Interactive elements have meaningful names.
+- [ ] Reduced-motion preferences considered.
+- [ ] Screen-reader behavior considered.
+- [ ] Not applicable — explanation provided.
 
-Execution order:
+## 7.3 Visual evidence
 
-Rollback procedure:
+**Before:**
 
-Data compatibility and integrity considerations:
+<!— Attach a screenshot or reference. —>
 
-Downtime or locking implications:
+**After:**
 
-⸻
+<!— Attach a screenshot or reference. —>
 
-7. USER EXPERIENCE, FRONTEND AND ACCESSIBILITY
+**Responsive evidence:**
 
-Complete this section for frontend, interface, navigation, forms or user-facing behavior changes.
+**Accessibility evidence:**
 
-UX checklist
+**Privacy requirement:** Do not attach actual student records, applicant documents, credentials or customer personal information.
 
-* [ ]	Responsive layout reviewed
-* [ ]	Mobile layout checked
-* [ ]	Tablet layout checked
-* [ ]	Desktop layout checked
-* [ ]	Navigation and routing reviewed
-* [ ]	Form validation reviewed
-* [ ]	Loading states handled
-* [ ]	Empty states handled
-* [ ]	Success states handled
-* [ ]	Error states handled
-* [ ]	Existing functionality preserved where required
-* [ ]	Browser compatibility considered
-* [ ]	No unintended horizontal overflow
-* [ ]	Text readability and contrast reviewed
+—
 
-Accessibility checklist
+# 08. PERFORMANCE, RELIABILITY AND SCALABILITY
 
-* [ ]	Semantic HTML reviewed
-* [ ]	Keyboard navigation considered
-* [ ]	Visible focus indicators verified
-* [ ]	Accessible labels and descriptions reviewed
-* [ ]	Form errors are understandable
-* [ ]	Images have appropriate alternative text
-* [ ]	Color is not the only means of communicating status
-* [ ]	Interactive elements have meaningful names
-* [ ]	Reduced-motion preferences considered, if applicable
-* [ ]	Screen-reader behavior considered
-* [ ]	Not applicable — explain why
+## 8.1 Performance review
 
-Visual evidence
+- [ ] No material performance impact expected.
+- [ ] Rendering performance considered.
+- [ ] API response performance considered.
+- [ ] Database query performance considered.
+- [ ] Memory usage considered.
+- [ ] CPU usage considered.
+- [ ] Network and payload size considered.
+- [ ] Caching behavior reviewed.
+- [ ] Background processing reviewed.
+- [ ] Concurrency implications considered.
+- [ ] Resource cleanup reviewed.
+- [ ] Load or benchmark testing completed.
+- [ ] Not applicable — explanation provided.
 
-<!— Attach screenshots or recordings when they materially help review. —>
+## 8.2 Performance evidence
 
-Before:
+| Measurement | Before | After | Test method |
+|—|—|—|—|
+| API latency | <!— Value —> | <!— Value —> | <!— Method —> |
+| Build time | <!— Value —> | <!— Value —> | <!— Method —> |
+| Memory usage | <!— Value —> | <!— Value —> | <!— Method —> |
+| Payload size | <!— Value —> | <!— Value —> | <!— Method —> |
 
-After:
+**Potential bottlenecks:**
 
-Responsive evidence:
+**Reliability considerations:**
 
-Accessibility test evidence:
+**Scalability implications:**
 
-Privacy requirement: Never attach real student records, applicant documents, credentials or customer personal information.
+—
 
-⸻
+# 09. CONFIGURATION, DEPENDENCIES AND DEPLOYMENT
 
-8. PERFORMANCE, RELIABILITY AND SCALABILITY
+## 9.1 Configuration impact
 
-Performance checklist
+- [ ] No configuration changes.
+- [ ] Environment variables added.
+- [ ] Environment variables modified.
+- [ ] Environment variables removed.
+- [ ] Configuration schema modified.
+- [ ] Runtime settings modified.
+- [ ] Secret-management requirements changed.
+- [ ] Feature flags introduced or modified.
 
-* [ ]	No material performance impact expected
-* [ ]	Rendering performance considered
-* [ ]	API response performance considered
-* [ ]	Database query performance considered
-* [ ]	Memory usage considered
-* [ ]	CPU usage considered
-* [ ]	Network and payload size considered
-* [ ]	Caching behavior reviewed
-* [ ]	Background processing reviewed
-* [ ]	Concurrency implications considered
-* [ ]	Resource cleanup reviewed
-* [ ]	Load or benchmark testing completed, if applicable
-* [ ]	Not applicable — explain why
+## 9.2 Dependency impact
 
-Performance measurements or benchmarks:
+- [ ] No dependency changes.
+- [ ] Production dependency added.
+- [ ] Development dependency added.
+- [ ] Dependency upgraded.
+- [ ] Dependency removed.
+- [ ] Lockfile updated.
+- [ ] Dependency license reviewed, if applicable.
+- [ ] Known vulnerability implications reviewed.
 
-Potential bottlenecks:
+**Dependency details:**
 
-Reliability considerations:
+| Package | Previous version | New version | Purpose | Security impact |
+|—|—|—|—|—|
+| <!— Package —> | <!— Version —> | <!— Version —> | <!— Purpose —> | <!— Assessment —> |
 
-⸻
+## 9.3 Deployment impact
 
-9. CONFIGURATION, DEPENDENCIES AND DEPLOYMENT
+- [ ] No deployment changes.
+- [ ] Docker configuration changed.
+- [ ] Docker Compose configuration changed.
+- [ ] Render or hosting configuration changed.
+- [ ] GitHub Actions or CI configuration changed.
+- [ ] Database deployment changed.
+- [ ] External service integration changed.
+- [ ] Deployment instructions updated.
+- [ ] Rollback procedure reviewed.
 
-Configuration impact
+## 9.4 Environment variable register
 
-* [ ]	No configuration changes
-* [ ]	Environment variables added
-* [ ]	Environment variables modified
-* [ ]	Environment variables removed
-* [ ]	Configuration schema modified
-* [ ]	Runtime settings modified
-* [ ]	Secrets management requirements changed
-* [ ]	Feature flags introduced or modified
+Never include actual secret values.
 
-Dependency impact
+| Variable | Purpose | Required | Secret |
+|—|—|—|—|
+| <!— NAME —> | <!— Purpose —> | <!— Yes/No —> | <!— Yes/No —> |
 
-* [ ]	No dependency changes
-* [ ]	Production dependency added
-* [ ]	Development dependency added
-* [ ]	Dependency upgraded
-* [ ]	Dependency removed
-* [ ]	Lockfile updated
-* [ ]	Dependency license reviewed, if applicable
-* [ ]	Known vulnerability implications reviewed
+## 9.5 Release and deployment plan
 
-Dependency details:
+**Deployment steps:**
 
-Deployment impact
+**Required environment changes:**
 
-* [ ]	No deployment changes
-* [ ]	Docker configuration changed
-* [ ]	Docker Compose configuration changed
-* [ ]	Render or hosting configuration changed
-* [ ]	GitHub Actions or CI configuration changed
-* [ ]	Database deployment changed
-* [ ]	External service integration changed
-* [ ]	Deployment instructions updated
-* [ ]	Rollback procedure reviewed
+**Potential downtime:**
 
-Environment requirements
+**Operational impact:**
 
-New or changed environment variables:
+**Rollback procedure:**
 
-Variable	Purpose	Required	Secret?
-			
+**Post-deployment verification:**
 
-Never include actual secret values in this table.
+—
 
-Deployment steps:
+# 10. DOCUMENTATION AND DEVELOPER EXPERIENCE
 
-Potential downtime or operational impact:
+## 10.1 Documentation checklist
 
-Rollback procedure:
+- [ ] README updated.
+- [ ] API documentation updated.
+- [ ] Architecture documentation updated.
+- [ ] Environment variable documentation updated.
+- [ ] Installation instructions updated.
+- [ ] Deployment instructions updated.
+- [ ] User-facing documentation updated.
+- [ ] Security documentation updated.
+- [ ] Operational documentation updated.
+- [ ] Migration instructions updated.
+- [ ] Comments and examples updated.
+- [ ] No documentation changes required.
 
-Post-deployment verification:
+**Documentation files changed:**
 
-⸻
+**Additional developer instructions:**
 
-10. DOCUMENTATION AND DEVELOPER EXPERIENCE
+—
 
-Documentation checklist
+# 11. COMPATIBILITY AND BREAKING CHANGES
 
-* [ ]	README updated, if required
-* [ ]	API documentation updated, if required
-* [ ]	Architecture documentation updated, if required
-* [ ]	Environment variable documentation updated, if required
-* [ ]	Installation instructions updated, if required
-* [ ]	Deployment instructions updated, if required
-* [ ]	User-facing documentation updated, if required
-* [ ]	Security documentation updated, if required
-* [ ]	Operational documentation updated, if required
-* [ ]	Migration instructions updated, if required
-* [ ]	Comments and examples updated
-* [ ]	No documentation changes required
+## 11.1 Compatibility classification
 
-Documentation files changed:
+- [ ] No breaking changes.
+- [ ] Breaking changes introduced.
+- [ ] Deprecation introduced.
+- [ ] Compatibility not yet fully determined.
 
-Additional developer instructions:
+**Description:**
 
-⸻
+**Affected versions, clients, services or integrations:**
 
-11. COMPATIBILITY AND BREAKING CHANGES
+**Migration instructions:**
 
-Breaking change assessment
+**Deprecation timeline:**
 
-* [ ]	No breaking changes
-* [ ]	Breaking changes introduced
-* [ ]	Deprecation introduced
-* [ ]	Compatibility not yet fully determined
+**Backward compatibility strategy:**
 
-Description:
+—
 
-Affected versions, clients, services or integrations:
+# 12. RISK REGISTER AND FOLLOW-UP ACTIONS
 
-Migration instructions:
+## 12.1 Known risks
 
-Deprecation timeline, if applicable:
+<!— Document technical, operational, security and data-integrity risks. —>
 
-Backward compatibility strategy:
+## 12.2 Outstanding technical debt
 
-⸻
+<!— Identify unresolved engineering limitations. —>
 
-12. RISK ASSESSMENT AND FOLLOW-UP
+## 12.3 Follow-up action register
 
-Known risks
+| Task | Priority | Responsible owner | Related issue | Target |
+|—|—|—|—|—|
+| <!— Task —> | <!— Priority —> | <!— Owner —> | <!— Issue —> | <!— Date —> |
 
-Known limitations
+## 12.4 Operational risk
 
-Outstanding technical debt
+- [ ] No known operational risk.
+- [ ] Minor operational risk.
+- [ ] Moderate operational risk.
+- [ ] Significant operational risk.
 
-Follow-up work
+**Risk mitigation plan:**
 
-Task	Priority	Owner / Team	Related Issue
-			
+**Residual risk after mitigation:**
 
-Operational risk
+—
 
-* [ ]	No known operational risk
-* [ ]	Minor operational risk
-* [ ]	Moderate operational risk
-* [ ]	Significant operational risk
+# 13. AUTHOR DECLARATION
 
-Risk mitigation plan:
+The author confirms that the following statements accurately represent the submitted change.
 
-⸻
+- [ ] I have reviewed my changes before requesting review.
+- [ ] I have submitted changes relevant to the stated scope.
+- [ ] I have not knowingly committed secrets or unauthorized personal information.
+- [ ] I have tested the changes to the extent explicitly stated.
+- [ ] I have not represented skipped or failed checks as successful.
+- [ ] I have documented known limitations and material risks.
+- [ ] I have considered relevant security and privacy implications.
+- [ ] I have respected third-party licensing and intellectual property requirements.
+- [ ] I have followed applicable CONTRIBUTING.md requirements.
+- [ ] I have reviewed applicable SECURITY.md requirements.
+- [ ] I have followed the applicable MedOrbits Code of Conduct.
+- [ ] I understand that automated checks do not replace human review.
+- [ ] I understand that approval does not independently authorize production deployment.
 
-13. AUTHOR DECLARATION
+**Author’s additional declaration:**
 
-The author confirms that the following statements accurately describe this submission.
+<!— Add relevant qualifications or disclosures. —>
 
-* [ ]	I have reviewed my changes before requesting review.
-* [ ]	I have submitted changes relevant to the stated scope.
-* [ ]	I have not knowingly committed secrets, credentials or unauthorized personal data.
-* [ ]	I have tested the changes to the extent explicitly stated above.
-* [ ]	I have not falsely represented skipped or failed checks as successful.
-* [ ]	I have documented known limitations and material risks.
-* [ ]	I have considered relevant security and privacy implications.
-* [ ]	I have respected third-party licensing and intellectual property requirements.
-* [ ]	I have followed the repository’s CONTRIBUTING.md requirements.
-* [ ]	I have reviewed applicable SECURITY.md requirements.
-* [ ]	I have followed the applicable MedOrbits Code of Conduct.
-* [ ]	I understand that automated checks do not replace human review.
-* [ ]	I understand that approval does not automatically authorize production deployment.
+—
 
-Author’s additional notes:
+# 14. REVIEWER TECHNICAL ASSESSMENT
 
-⸻
+For maintainers and authorized reviewers.
 
-14. REVIEWER CHECKLIST
+## 14.1 Engineering review
 
-For maintainers and authorized reviewers. Complete the checks relevant to the submitted change.
+- [ ] Scope and implementation are appropriate.
+- [ ] Code quality and maintainability reviewed.
+- [ ] Architecture and design consistency reviewed.
+- [ ] Error handling reviewed.
+- [ ] Tests and validation evidence reviewed.
+- [ ] Regression risks considered.
+- [ ] Documentation is sufficient.
 
-Technical review
+## 14.2 Security and privacy review
 
-* [ ]	Scope and implementation are appropriate
-* [ ]	Code quality and maintainability reviewed
-* [ ]	Architecture and design consistency reviewed
-* [ ]	Error handling reviewed
-* [ ]	Tests and validation evidence reviewed
-* [ ]	Regression risks considered
-* [ ]	Documentation is sufficient
+- [ ] Security implications reviewed.
+- [ ] Privacy implications reviewed.
+- [ ] Authentication and authorization reviewed.
+- [ ] Data exposure risks reviewed.
+- [ ] Dependencies reviewed.
+- [ ] No unresolved blocking security concern.
 
-Security and privacy review
+## 14.3 Data and infrastructure review
 
-* [ ]	Security implications reviewed
-* [ ]	Privacy implications reviewed
-* [ ]	Authentication and authorization reviewed, if applicable
-* [ ]	Data exposure risks reviewed
-* [ ]	Dependencies reviewed, if applicable
-* [ ]	No unresolved critical security concern
+- [ ] Database integrity reviewed.
+- [ ] Migration safety reviewed.
+- [ ] Deployment impact reviewed.
+- [ ] Rollback strategy reviewed.
+- [ ] CI/CD impact reviewed.
+- [ ] Operational risks considered.
 
-Data and infrastructure review
+## 14.4 Governance review
 
-* [ ]	Database integrity reviewed, if applicable
-* [ ]	Migration safety reviewed, if applicable
-* [ ]	Deployment impact reviewed, if applicable
-* [ ]	Rollback strategy reviewed, if applicable
-* [ ]	CI/CD impact reviewed, if applicable
-* [ ]	Operational risks considered
+- [ ] Policy compliance reviewed.
+- [ ] Required approvals obtained.
+- [ ] Conflicts of interest disclosed and handled, where applicable.
+- [ ] No unresolved blocking issues.
+- [ ] Follow-up work documented.
+- [ ] Merge conditions satisfied.
 
-Governance review
+## 14.5 Reviewer observations
 
-* [ ]	Policy compliance reviewed
-* [ ]	Required approvals obtained
-* [ ]	Conflicts of interest disclosed and handled, if applicable
-* [ ]	No unresolved blocking issues
-* [ ]	Required follow-up work documented
-* [ ]	Merge conditions satisfied
+**Required changes:**
 
-Reviewer observations
+**Non-blocking recommendations:**
 
-Required changes:
+**Outstanding risks:**
 
-Non-blocking suggestions:
+**Reviewer reference:**
 
-Outstanding risks:
+—
 
-⸻
+# 15. APPROVAL AND MERGE AUTHORIZATION
 
-15. APPROVAL AND MERGE READINESS
+## 15.1 Review outcome
 
-Review outcome
+- [ ] Approved.
+- [ ] Changes requested.
+- [ ] Rejected.
+- [ ] Review pending.
+- [ ] Deferred pending external dependency or validation.
 
-* [ ]	Approved
-* [ ]	Changes requested
-* [ ]	Rejected
-* [ ]	Review pending
-* [ ]	Deferred pending external dependency or validation
+## 15.2 Merge-readiness requirements
 
-Merge-readiness checklist
+- [ ] Required approvals obtained.
+- [ ] Required CI checks passed.
+- [ ] Blocking review comments resolved.
+- [ ] Applicable security requirements satisfied.
+- [ ] Migrations and compatibility steps documented.
+- [ ] Branch is up to date, where required.
+- [ ] Merge strategy complies with repository rules.
+- [ ] No unauthorized bypass of required protections.
+- [ ] Deployment responsibility identified, if applicable.
 
-* [ ]	Required approvals obtained
-* [ ]	Required CI checks passed
-* [ ]	Blocking review comments resolved
-* [ ]	Security requirements satisfied
-* [ ]	Required migrations and compatibility steps documented
-* [ ]	Branch is up to date, where required
-* [ ]	Merge strategy complies with repository rules
-* [ ]	No unauthorized bypass of required protections
-* [ ]	Deployment responsibility identified, if applicable
+## 15.3 Approval record
 
-Merge authorization:
+| Approval field | Record |
+|—|—|
+| Reviewer / Maintainer | <!— GitHub username —> |
+| Review date | <!— YYYY-MM-DD —> |
+| Approval reference | <!— Review reference —> |
+| Merge authorization | <!— Approved / Pending / Rejected —> |
+| Merge commit | <!— Commit SHA —> |
 
-* Reviewer / Maintainer:
-* Review date:
-* Approval reference:
-* Merge commit or PR reference:
+Approval indicates acceptance under the applicable repository review process.
 
-Approval indicates acceptance for the repository’s applicable merge process. It does not independently authorize deployment, data migration or production operations.
+It does not independently authorize production deployment, database migration, or production operations.
 
-⸻
+—
 
-16. POST-MERGE AND RELEASE VERIFICATION
+# 16. POST-MERGE AND RELEASE VERIFICATION
 
-Complete this section when the change requires post-merge or deployment verification.
+Complete when post-merge or deployment verification is required.
 
-* [ ]	Merge completed
-* [ ]	Required workflows completed
-* [ ]	Deployment completed, if applicable
-* [ ]	Health checks passed, if applicable
-* [ ]	Database migration verified, if applicable
-* [ ]	Smoke tests completed
-* [ ]	Monitoring reviewed
-* [ ]	Rollback readiness confirmed
-* [ ]	Release notes updated, if required
-* [ ]	No post-merge verification required
+- [ ] Merge completed.
+- [ ] Required workflows completed.
+- [ ] Deployment completed, if applicable.
+- [ ] Health checks passed, if applicable.
+- [ ] Database migration verified, if applicable.
+- [ ] Smoke tests completed.
+- [ ] Monitoring reviewed.
+- [ ] Rollback readiness confirmed.
+- [ ] Release notes updated, if required.
+- [ ] No post-merge verification required.
 
-Deployment or release reference:
+**Deployment or release reference:**
 
-Verification evidence:
+**Verification evidence:**
 
-Post-merge issues:
+**Post-merge issues:**
 
-⸻
+**Outstanding actions:**
 
-17. FINAL SUBMISSION STATEMENT
+—
 
-By submitting this pull request, the author confirms that the information provided is accurate to the best of their knowledge and that material limitations, failures and risks have not knowingly been concealed.
+# 17. FINAL SUBMISSION AND GOVERNANCE DECLARATION
 
-The reviewer confirms that the review was conducted within their assigned authority and that approval is based on the available implementation and validation evidence.
+By submitting this pull request, the author confirms that the information provided is accurate to the best of their knowledge and that material limitations, failures, and risks have not knowingly been concealed.
 
-MEDORBITS ENGINEERING
+The reviewer confirms that the review was conducted within their assigned authority and that any approval is based on the implementation and validation evidence available at the time of review.
 
-Education · Admissions · Careers · Recruitment · Technology
+The repository’s applicable protection rules, required approvals, and CI checks remain authoritative.
 
-Policy Reference: MO-GOV-PR-001
-Template Version: 3.0.0
-*Copyright © 2026 MedOrbits. All rights reserved.
+## Submission completion
+
+- [ ] All applicable sections completed.
+- [ ] Evidence and references supplied.
+- [ ] Outstanding risks disclosed.
+- [ ] Author declaration completed.
+- [ ] Required review requested.
+- [ ] Submission is ready for the applicable review process.
+
+—
+
+**MEDORBITS ENGINEERING**
+
+*Education · Admissions · Careers · Recruitment · Technology*
+
+Engineering Change Management  
+Policy Reference: `MO-GOV-PR-001`  
+Template Version: `4.0.0`  
+Document Classification: Internal — Engineering Governance
+
+**END OF CONTROLLED TEMPLATE**
+
+—
+
+*Copyright © 2026 MedOrbits. All rights reserved.*

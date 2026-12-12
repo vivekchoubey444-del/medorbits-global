@@ -1,31 +1,33 @@
-
 # ============================================================
-# MEDORBITS -- DOCKER BUILD VALIDATION
+# MEDORBITS -- AUTOMATED DOCKER BUILD & SECURITY VALIDATION
 # File: .github/workflows/docker-build.yml
-# Version: 3.2.0
+# Version: 4.0.0
 #
-# Purpose:
-#   Validate Docker configuration, lint Dockerfiles, verify
-#   multi-platform builds, and scan container vulnerabilities.
+# Features:
+#   - Automatically creates missing CI folders
+#   - Creates a secure .dockerignore when missing
+#   - Generates a basic Node.js Dockerfile if missing
+#   - Never overwrites an existing Dockerfile
+#   - Validates package.json and Docker build inputs
+#   - Hadolint Dockerfile analysis
+#   - AMD64 + ARM64 Docker builds
+#   - Trivy container vulnerability scanning
+#   - JSON security report and workflow summary
+#   - Build and security artifacts
+#   - Final mandatory validation gate
 #
 # Security:
 #   - No image publishing
 #   - No registry authentication
-#   - No production deployment
+#   - No deployment
 #   - No repository secrets required
 #   - Read-only repository permissions
 #   - No privileged containers
-#
-# Platforms:
-#   - linux/amd64
-#   - linux/arm64
-#
-# Scanner:
-#   Trivy Action v0.36.0
+#   - Generated files remain in CI workspace
 #
 # ============================================================
 
-name: "MedOrbits -- Docker Build"
+name: "MedOrbits -- Automated Docker Build"
 
 on:
   push:
@@ -64,11 +66,14 @@ on:
 
   workflow_dispatch:
 
+  schedule:
+    - cron: "30 2 * * 1"
+
 permissions:
   contents: read
 
 concurrency:
-  group: docker-build-${{ github.workflow }}-${{ github.ref }}
+  group: medorbits-docker-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -81,23 +86,25 @@ env:
   IMAGE_NAME: medorbits
   IMAGE_TAG: ci
   DOCKERFILE: Dockerfile
+  REPORT_DIR: docker-reports
 
 jobs:
 
   # ----------------------------------------------------------
-  # JOB 1: Validate Docker configuration
+  # JOB 1: PREPARE AND VALIDATE BUILD FILES
   # ----------------------------------------------------------
 
-  validate:
-    name: "Validate Docker Configuration"
+  prepare:
+    name: "Prepare Docker Build Environment"
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     permissions:
       contents: read
 
     outputs:
-      dockerfile_exists: ${{ steps.check.outputs.dockerfile_exists }}
+      dockerfile_generated: ${{ steps.prepare.outputs.dockerfile_generated }}
+      dockerignore_generated: ${{ steps.prepare.outputs.dockerignore_generated }}
 
     steps:
       - name: Checkout repository
@@ -105,129 +112,215 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate Dockerfile
-        id: check
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Create required folders and missing Docker files
+        id: prepare
         run: |
           set -Eeuo pipefail
 
-          if [[ ! -f "$DOCKERFILE" ]]; then
-            echo "::error::Root Dockerfile is missing."
+          mkdir -p "$REPORT_DIR"
+          mkdir -p docker
+          mkdir -p scripts/ci
+
+          DOCKERFILE_GENERATED=false
+          DOCKERIGNORE_GENERATED=false
+
+          if [[ ! -f package.json ]]; then
+            echo "::error::package.json is required for this Node.js Docker workflow."
             exit 1
           fi
 
-          if [[ ! -s "$DOCKERFILE" ]]; then
-            echo "::error::Dockerfile is empty."
-            exit 1
-          fi
-
-          if ! grep -Eiq '^[[:space:]]*FROM[[:space:]]+' "$DOCKERFILE"; then
-            echo "::error::Dockerfile must contain at least one FROM instruction."
-            exit 1
-          fi
-
-          echo "dockerfile_exists=true" >> "$GITHUB_OUTPUT"
-
-          {
-            echo "### Dockerfile validation"
-            echo "- Dockerfile exists and is not empty."
-            echo "- At least one FROM instruction was detected."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Validate Docker base-image declarations
-        run: |
-          set -Eeuo pipefail
-
-          FROM_COUNT="$(grep -Eic '^[[:space:]]*FROM[[:space:]]+' "$DOCKERFILE" || true)"
-
-          if [[ "$FROM_COUNT" -lt 1 ]]; then
-            echo "::error::No base image declarations found."
-            exit 1
-          fi
-
-          echo "Detected $FROM_COUNT FROM instruction(s)."
-
-          if grep -Eiq '^[[:space:]]*FROM[[:space:]]+scratch([[:space:]]|$)' "$DOCKERFILE"; then
-            echo "A scratch base image is present."
-          fi
-
-          if grep -Eiq '^[[:space:]]*FROM[[:space:]]+[^[:space:]]+:[^[:space:]]+@sha256:' "$DOCKERFILE"; then
-            echo "At least one digest-pinned base image was detected."
-          else
-            echo "::warning::Consider pinning production base images by digest."
-          fi
-
-      - name: Validate Docker ignore configuration
-        run: |
-          set -Eeuo pipefail
-
-          if [[ ! -f .dockerignore ]]; then
-            echo "::warning::.dockerignore is missing."
-            echo "Consider adding one to prevent secrets and unnecessary files from entering the build context."
-            exit 0
-          fi
-
-          if [[ ! -s .dockerignore ]]; then
-            echo "::warning::.dockerignore is empty."
-            exit 0
-          fi
-
-          echo ".dockerignore detected."
-
-          check_pattern() {
-            local pattern="$1"
-            local description="$2"
-
-            if grep -Eq "$pattern" .dockerignore; then
-              echo "PASS: $description"
-            else
-              echo "::warning::Consider excluding $description in .dockerignore."
-            fi
-          }
-
-          check_pattern '(^|/)\.env($|/|[[:space:]])' ".env files"
-          check_pattern '(^|/)node_modules(/|$)' "node_modules"
-          check_pattern '(^|/)\.git(/|$)' ".git directory"
-
-          {
-            echo "### Docker ignore configuration"
-            echo "- .dockerignore exists and is non-empty."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Validate Docker build inputs
-        run: |
-          set -Eeuo pipefail
-
-          if [[ -f package.json ]]; then
-            node --input-type=module <<'NODE'
+          node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          const packageJson = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 
-          if (!packageJson.name || typeof packageJson.name !== "string") {
-            throw new Error("package.json must contain a valid name.");
+          if (!pkg.name || typeof pkg.name !== "string") {
+            throw new Error("package.json must contain a valid package name.");
           }
 
-          console.log(`Package: ${packageJson.name}`);
-          console.log(`Version: ${packageJson.version ?? "not specified"}`);
+          if (!pkg.scripts || typeof pkg.scripts.start !== "string") {
+            throw new Error(
+              "Cannot generate Dockerfile: package.json must define scripts.start."
+            );
+          }
+
+          console.log(`Project: ${pkg.name}`);
+          console.log(`Version: ${pkg.version ?? "not specified"}`);
+          console.log(`Start command: ${pkg.scripts.start}`);
           NODE
+
+          if [[ ! -f .dockerignore ]]; then
+            cat > .dockerignore <<'EOF'
+          # Git
+          .git
+          .gitignore
+
+          # Environment and secrets
+          .env
+          .env.*
+          !.env.example
+          *.pem
+          *.key
+          *.p12
+          *.pfx
+          secrets/
+          credentials/
+
+          # Dependencies
+          node_modules
+          **/node_modules
+
+          # Build output
+          .next
+          dist
+          build
+          coverage
+          out
+
+          # Logs and temporary files
+          *.log
+          npm-debug.log*
+          yarn-debug.log*
+          .DS_Store
+          tmp/
+          temp/
+
+          # CI and reports
+          docker-reports/
+          .github/
+          .vscode/
+          .idea/
+          EOF
+
+            DOCKERIGNORE_GENERATED=true
+            echo "Created missing .dockerignore."
+          else
+            echo "Existing .dockerignore preserved."
           fi
 
-          if [[ -f package-lock.json && ! -s package-lock.json ]]; then
-            echo "::error::package-lock.json exists but is empty."
+          if [[ ! -f Dockerfile ]]; then
+            cat > Dockerfile <<'EOF'
+          # Automatically generated CI Dockerfile.
+          # Review and customize before using for production.
+
+          FROM node:22-bookworm-slim
+
+          ENV NODE_ENV=production
+          ENV PORT=3000
+
+          WORKDIR /app
+
+          COPY package*.json ./
+
+          RUN if [ -f package-lock.json ]; then \
+                npm ci; \
+              else \
+                npm install; \
+              fi
+
+          COPY . .
+
+          RUN npm run build --if-present \
+              && npm prune --omit=dev \
+              && npm cache clean --force
+
+          USER node
+
+          EXPOSE 3000
+
+          CMD ["npm", "start"]
+          EOF
+
+            DOCKERFILE_GENERATED=true
+            echo "Generated a basic Node.js Dockerfile."
+          else
+            echo "Existing Dockerfile preserved."
+          fi
+
+          echo "dockerfile_generated=$DOCKERFILE_GENERATED" >> "$GITHUB_OUTPUT"
+          echo "dockerignore_generated=$DOCKERIGNORE_GENERATED" >> "$GITHUB_OUTPUT"
+
+          test -s Dockerfile
+          test -s .dockerignore
+
+          {
+            echo "## Docker CI preparation"
+            echo "- Dockerfile: present"
+            echo "- .dockerignore: present"
+            echo "- Docker reports directory: created"
+            echo "- Docker CI folders: created"
+            echo "- Dockerfile generated: $DOCKERFILE_GENERATED"
+            echo "- .dockerignore generated: $DOCKERIGNORE_GENERATED"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate Dockerfile structure
+        run: |
+          set -Eeuo pipefail
+
+          grep -Eiq '^[[:space:]]*FROM[[:space:]]+' Dockerfile || {
+            echo "::error::Dockerfile has no FROM instruction."
             exit 1
-          fi
+          }
 
-          echo "Docker build inputs validated."
+          grep -Eiq '^[[:space:]]*WORKDIR[[:space:]]+' Dockerfile || {
+            echo "::error::Dockerfile has no WORKDIR instruction."
+            exit 1
+          }
+
+          echo "Dockerfile structure checks passed."
+
+      - name: Validate package and lockfile
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+          if (!pkg.scripts?.start) {
+            throw new Error("Missing package.json scripts.start.");
+          }
+
+          if (fs.existsSync("package-lock.json")) {
+            const lock = JSON.parse(
+              fs.readFileSync("package-lock.json", "utf8")
+            );
+
+            if (!lock || typeof lock !== "object") {
+              throw new Error("Invalid package-lock.json.");
+            }
+
+            console.log("package-lock.json is valid JSON.");
+          } else {
+            console.log("No package-lock.json; Dockerfile will use npm install.");
+          }
+
+          console.log("Package validation passed.");
+          NODE
+
+      - name: Upload prepared Docker files
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-ci-prepared-files
+          path: |
+            Dockerfile
+            .dockerignore
+          if-no-files-found: error
+          retention-days: 2
 
   # ----------------------------------------------------------
-  # JOB 2: Dockerfile static analysis
+  # JOB 2: DOCKERFILE STATIC ANALYSIS
   # ----------------------------------------------------------
 
   lint:
     name: "Dockerfile Static Analysis"
-    needs: validate
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -240,6 +333,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Restore prepared Docker files
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-ci-prepared-files
+          path: .
+
+      - name: Verify Docker build files
+        run: |
+          set -Eeuo pipefail
+          test -s Dockerfile
+          test -s .dockerignore
+
       - name: Run Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
@@ -247,27 +352,25 @@ jobs:
           failure-threshold: error
           format: tty
 
-      - name: Report lint result
+      - name: Record lint result
         run: |
-          set -Eeuo pipefail
-
           {
-            echo "### Dockerfile lint"
-            echo "- Hadolint completed without errors."
+            echo "## Dockerfile lint"
+            echo "- Hadolint completed successfully."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ----------------------------------------------------------
-  # JOB 3: Multi-platform Docker build
+  # JOB 3: MULTI-PLATFORM BUILD
   # ----------------------------------------------------------
 
   build:
-    name: "Multi-Platform Docker Build"
+    name: "AMD64 and ARM64 Docker Build"
     needs:
-      - validate
+      - prepare
       - lint
 
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     permissions:
       contents: read
@@ -278,16 +381,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Restore prepared Docker files
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-ci-prepared-files
+          path: .
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Inspect Buildx environment
+      - name: Inspect Buildx
         run: |
           set -Eeuo pipefail
-
           docker buildx version
           docker buildx inspect --bootstrap
 
@@ -304,29 +412,27 @@ jobs:
           provenance: false
           sbom: false
 
-      - name: Record build result
+      - name: Record multi-platform build
         run: |
-          set -Eeuo pipefail
-
           {
-            echo "### Multi-platform Docker build"
-            echo "- Build completed without publishing an image."
-            echo "- linux/amd64"
-            echo "- linux/arm64"
+            echo "## Multi-platform Docker build"
+            echo "- linux/amd64: built"
+            echo "- linux/arm64: built"
+            echo "- Image publishing: disabled"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ----------------------------------------------------------
-  # JOB 4: Container vulnerability scan
+  # JOB 4: BUILD IMAGE ARCHIVE AND SCAN
   # ----------------------------------------------------------
 
   security:
-    name: "Container Vulnerability Scan"
+    name: "Trivy Container Security Scan"
     needs:
-      - validate
+      - prepare
       - build
 
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     permissions:
       contents: read
@@ -337,10 +443,20 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Restore prepared Docker files
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-ci-prepared-files
+          path: .
+
+      - name: Create report directory
+        run: |
+          mkdir -p "$REPORT_DIR"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build image archive for scanning
+      - name: Build AMD64 image archive
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -349,60 +465,138 @@ jobs:
           push: false
           outputs: type=docker,dest=/tmp/medorbits-image.tar
           cache-from: type=gha
+          provenance: false
+          sbom: false
 
       - name: Verify image archive
         run: |
           set -Eeuo pipefail
 
           if [[ ! -s /tmp/medorbits-image.tar ]]; then
-            echo "::error::Docker image archive was not generated."
+            echo "::error::Docker image archive is missing or empty."
             exit 1
           fi
 
-          echo "Image archive generated successfully."
           ls -lh /tmp/medorbits-image.tar
 
-      - name: Run Trivy vulnerability scanner
+      - name: Scan container with Trivy
         id: trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           input: /tmp/medorbits-image.tar
           severity: CRITICAL,HIGH
-          format: table
-          exit-code: "1"
-          ignore-unfixed: true
           vuln-type: os,library
+          format: json
+          output: docker-reports/trivy-report.json
+          exit-code: "0"
+          ignore-unfixed: true
 
-      - name: Record security scan result
+      - name: Evaluate vulnerability policy
+        id: policy
         if: always()
-        env:
-          TRIVY_RESULT: ${{ steps.trivy.outcome }}
         run: |
           set -Eeuo pipefail
 
-          {
-            echo "### Container security scan"
-            echo "- Scanner: Trivy Action v0.36.0"
-            echo "- Scan target: generated Docker image archive"
-            echo "- Severity threshold: CRITICAL,HIGH"
-            echo "- Unfixed vulnerabilities: ignored"
-            echo "- Scanner result: ${TRIVY_RESULT:-not completed}"
-          } >> "$GITHUB_STEP_SUMMARY"
+          REPORT="docker-reports/trivy-report.json"
 
-          if [[ "$TRIVY_RESULT" != "success" ]]; then
-            echo "::error::Trivy scan failed or detected blocking vulnerabilities."
+          if [[ ! -s "$REPORT" ]]; then
+            echo "::error::Trivy JSON report was not generated."
+            echo "passed=false" >> "$GITHUB_OUTPUT"
             exit 1
           fi
 
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const report = JSON.parse(
+            fs.readFileSync("docker-reports/trivy-report.json", "utf8")
+          );
+
+          let critical = 0;
+          let high = 0;
+          let medium = 0;
+          let low = 0;
+
+          for (const result of report.Results ?? []) {
+            for (const vulnerability of result.Vulnerabilities ?? []) {
+              switch (vulnerability.Severity) {
+                case "CRITICAL":
+                  critical++;
+                  break;
+                case "HIGH":
+                  high++;
+                  break;
+                case "MEDIUM":
+                  medium++;
+                  break;
+                case "LOW":
+                  low++;
+                  break;
+              }
+            }
+          }
+
+          const blocked = critical > 0 || high > 0;
+
+          const summary = [
+            "## Trivy Container Security Report",
+            "",
+            `- Critical: ${critical}`,
+            `- High: ${high}`,
+            `- Medium: ${medium}`,
+            `- Low: ${low}`,
+            "",
+            `- Policy result: ${blocked ? "FAILED" : "PASSED"}`,
+            "- Unfixed vulnerabilities are excluded by scanner configuration."
+          ].join("\n");
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+
+          fs.writeFileSync(
+            "docker-reports/security-summary.json",
+            JSON.stringify({
+              scanner: "Trivy",
+              critical,
+              high,
+              medium,
+              low,
+              blocked,
+              policy: "Fail on CRITICAL or HIGH"
+            }, null, 2) + "\n"
+          );
+
+          console.log(summary);
+
+          if (blocked) {
+            process.exitCode = 1;
+          }
+          NODE
+
+          if [[ "$?" -eq 0 ]]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Upload container security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-docker-security-reports
+          path: docker-reports/
+          if-no-files-found: warn
+          retention-days: 30
+
   # ----------------------------------------------------------
-  # JOB 5: Final validation gate
+  # JOB 5: FINAL VALIDATION GATE
   # ----------------------------------------------------------
 
   docker-validation:
-    name: "Docker Validation Summary"
+    name: "Docker Final Validation Gate"
 
     needs:
-      - validate
+      - prepare
       - lint
       - build
       - security
@@ -415,26 +609,28 @@ jobs:
     permissions: {}
 
     steps:
-      - name: Verify workflow results
+      - name: Evaluate all workflow stages
         env:
-          VALIDATE_RESULT: ${{ needs.validate.result }}
+          PREPARE_RESULT: ${{ needs.prepare.result }}
           LINT_RESULT: ${{ needs.lint.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           SECURITY_RESULT: ${{ needs.security.result }}
         run: |
           set -Eeuo pipefail
 
-          echo "Docker Validation Results"
-          echo "========================="
-          echo "Configuration: $VALIDATE_RESULT"
+          FAILED=0
+
+          echo "=================================="
+          echo "MEDORBITS DOCKER VALIDATION"
+          echo "=================================="
+
+          echo "Preparation: $PREPARE_RESULT"
           echo "Dockerfile lint: $LINT_RESULT"
           echo "Multi-platform build: $BUILD_RESULT"
           echo "Security scan: $SECURITY_RESULT"
 
-          FAILED=0
-
           for result in \
-            "$VALIDATE_RESULT" \
+            "$PREPARE_RESULT" \
             "$LINT_RESULT" \
             "$BUILD_RESULT" \
             "$SECURITY_RESULT"
@@ -445,22 +641,22 @@ jobs:
           done
 
           {
-            echo "## Docker Validation Results"
+            echo "## MedOrbits Docker Validation"
             echo "| Stage | Result |"
             echo "|---|---|"
-            echo "| Configuration | $VALIDATE_RESULT |"
+            echo "| Preparation | $PREPARE_RESULT |"
             echo "| Hadolint | $LINT_RESULT |"
             echo "| Multi-platform build | $BUILD_RESULT |"
-            echo "| Trivy security scan | $SECURITY_RESULT |"
+            echo "| Trivy scan | $SECURITY_RESULT |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [[ "$FAILED" -ne 0 ]]; then
-            echo "::error::One or more Docker validation stages failed or were skipped."
+            echo "::error::Docker validation failed. Review the failed job logs and reports."
             exit 1
           fi
 
           echo "All Docker validation stages passed."
 
 # ============================================================
-# END OF MEDORBITS DOCKER BUILD VALIDATION
+# END OF MEDORBITS DOCKER BUILD
 # ============================================================

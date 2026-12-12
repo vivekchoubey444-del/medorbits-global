@@ -1,32 +1,62 @@
-
 # =============================================================================
-# MEDORBITS -- RELEASE VALIDATION
-# File: .github/workflows/release.yml
-# Version: 3.0.1
+# MEDORBITS | ENTERPRISE RELEASE VALIDATION AUTOMATION
+# =============================================================================
 #
-# PURPOSE:
-#   Validate release metadata, package-lock consistency,
-#   JavaScript syntax and release readiness.
+# File        : .github/workflows/release.yml
+# Project     : MedOrbits
+# Policy ID   : MO-REL-VALIDATION-001
+# Version     : 4.0.0
+# Status      : ACTIVE
+# Runtime     : Node.js 22
 #
-# SECURITY:
+# PURPOSE
+#   Validate package metadata, lockfile consistency, JavaScript syntax,
+#   release tags and release readiness.
+#
+# AUTOMATION
+#   - Pull request validation
+#   - Main and develop branch validation
+#   - Version tag validation
+#   - Manual validation
+#   - Release-readiness report generation
+#   - Report artifact retention
+#   - Final validation status
+#
+# SECURITY POLICY
 #   - Read-only repository permissions
 #   - No dependency installation
+#   - No npm lifecycle script execution
 #   - No package publishing
 #   - No deployment
 #   - No repository modifications
-#   - No automatic release creation
+#   - No automatic GitHub release creation
+#   - No automatic commits or pushes
 #
-# NODE.JS: 22+
-#
-# PUBLISHING: DISABLED
-# DEPLOYMENT: DISABLED
-# DEPENDENCY INSTALLATION: DISABLED
 # =============================================================================
 
-name: MedOrbits Release Validation
+name: "MedOrbits | Release Validation"
+
+run-name: "Release Validation | ${{ github.ref_name }}"
+
+# -----------------------------------------------------------------------------
+# 01. WORKFLOW TRIGGERS
+# -----------------------------------------------------------------------------
 
 on:
+
   workflow_dispatch:
+
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/release.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "**/*.js"
+      - "**/*.mjs"
+      - "**/*.cjs"
 
   push:
     branches:
@@ -42,12 +72,27 @@ on:
       - "**/*.mjs"
       - "**/*.cjs"
 
+
+# -----------------------------------------------------------------------------
+# 02. GLOBAL SECURITY
+# -----------------------------------------------------------------------------
+
 permissions:
   contents: read
 
+
+# -----------------------------------------------------------------------------
+# 03. CONCURRENCY
+# -----------------------------------------------------------------------------
+
 concurrency:
-  group: medorbits-release-validation-${{ github.ref }}
+  group: medorbits-release-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+
+# -----------------------------------------------------------------------------
+# 04. DEFAULT EXECUTION SETTINGS
+# -----------------------------------------------------------------------------
 
 defaults:
   run:
@@ -56,66 +101,94 @@ defaults:
 env:
   NODE_VERSION: "22"
   CI: "true"
+  NPM_CONFIG_IGNORE_SCRIPTS: "true"
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+
+
+# =============================================================================
+# 05. JOB: RELEASE VALIDATION
+# =============================================================================
 
 jobs:
 
-  # ===========================================================================
-  # 1. RELEASE CONFIGURATION VALIDATION
-  # ===========================================================================
-
   validate:
-    name: Validate Release Configuration
+
+    name: "Validate Release Readiness"
+
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
 
     steps:
 
       # -----------------------------------------------------------------------
-      # CHECKOUT
+      # 05.1 CHECKOUT
       # -----------------------------------------------------------------------
 
-      - name: Checkout repository
+      - name: "Checkout Repository"
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 1
 
       # -----------------------------------------------------------------------
-      # NODE.JS SETUP
+      # 05.2 NODE.JS RUNTIME
       # -----------------------------------------------------------------------
 
-      - name: Set up Node.js
+      - name: "Configure Node.js"
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           check-latest: false
 
+      - name: "Display Runtime Information"
+        run: |
+          set -Eeuo pipefail
+
+          echo "Node.js:"
+          node --version
+
+          echo "npm:"
+          npm --version
+
+          echo "Dependency installation: DISABLED"
+          echo "Package publishing: DISABLED"
+          echo "Deployment: DISABLED"
+
       # -----------------------------------------------------------------------
-      # REQUIRED FILES
+      # 05.3 REQUIRED FILE VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Verify required package files
+      - name: "Validate Required Package Files"
+        id: required
         run: |
           set -Eeuo pipefail
 
           for file in package.json package-lock.json; do
+
             if [[ ! -f "$file" || -L "$file" ]]; then
               echo "::error file=$file::Required regular file is missing."
               exit 1
             fi
 
             echo "[PASS] $file"
+
           done
 
       # -----------------------------------------------------------------------
-      # PACKAGE METADATA
+      # 05.4 PACKAGE METADATA VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate package.json
+      - name: "Validate Package Metadata"
         id: package
         run: |
           set -Eeuo pipefail
 
-          node --input-type=commonjs <<'NODE'
+          node <<'NODE'
           const fs = require('node:fs');
 
           function fail(message) {
@@ -166,13 +239,15 @@ jobs:
           ];
 
           for (const section of sections) {
+
+            if (pkg[section] === undefined) {
+              continue;
+            }
+
             if (
-              pkg[section] !== undefined &&
-              (
-                !pkg[section] ||
-                typeof pkg[section] !== 'object' ||
-                Array.isArray(pkg[section])
-              )
+              !pkg[section] ||
+              typeof pkg[section] !== 'object' ||
+              Array.isArray(pkg[section])
             ) {
               fail(`${section} must be a JSON object.`);
             }
@@ -184,43 +259,77 @@ jobs:
             'optionalDependencies',
             'peerDependencies'
           ]) {
+
             for (const [name, version] of Object.entries(
               pkg[section] || {}
             )) {
+
               if (
                 !name.trim() ||
                 typeof version !== 'string' ||
                 !version.trim()
               ) {
-                fail(`Invalid dependency entry: ${section}.${name}`);
+                fail(`Invalid dependency: ${section}.${name}`);
               }
             }
           }
 
           if (
             pkg.engines?.node !== undefined &&
-            typeof pkg.engines.node !== 'string'
+            (
+              typeof pkg.engines.node !== 'string' ||
+              !pkg.engines.node.trim()
+            )
           ) {
-            fail('engines.node must be a string.');
+            fail('engines.node must be a non-empty string.');
+          }
+
+          if (
+            pkg.engines?.npm !== undefined &&
+            (
+              typeof pkg.engines.npm !== 'string' ||
+              !pkg.engines.npm.trim()
+            )
+          ) {
+            fail('engines.npm must be a non-empty string.');
+          }
+
+          if (pkg.scripts) {
+            for (const [name, command] of Object.entries(pkg.scripts)) {
+              if (
+                !name.trim() ||
+                typeof command !== 'string' ||
+                !command.trim()
+              ) {
+                fail(`Invalid package script: ${name}`);
+              }
+            }
           }
 
           console.log('Package metadata validation passed.');
           console.log(`Package: ${pkg.name}`);
           console.log(`Version: ${pkg.version}`);
           console.log(`Node requirement: ${pkg.engines?.node || 'Not specified'}`);
+          console.log(`npm requirement: ${pkg.engines?.npm || 'Not specified'}`);
           console.log(`Private: ${Boolean(pkg.private)}`);
           console.log(`Scripts: ${Object.keys(pkg.scripts || {}).length}`);
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `package_name=${pkg.name}\npackage_version=${pkg.version}\n`
+          );
           NODE
 
       # -----------------------------------------------------------------------
-      # LOCKFILE STRUCTURE AND CONSISTENCY
+      # 05.5 LOCKFILE STRUCTURE AND CONSISTENCY
       # -----------------------------------------------------------------------
 
-      - name: Validate package-lock.json
+      - name: "Validate Package Lockfile"
+        id: lockfile
         run: |
           set -Eeuo pipefail
 
-          node --input-type=commonjs <<'NODE'
+          node <<'NODE'
           const fs = require('node:fs');
 
           function fail(message) {
@@ -228,13 +337,21 @@ jobs:
             process.exit(1);
           }
 
-          const pkg = JSON.parse(
-            fs.readFileSync('package.json', 'utf8')
-          );
+          let pkg;
+          let lock;
 
-          const lock = JSON.parse(
-            fs.readFileSync('package-lock.json', 'utf8')
-          );
+          try {
+            pkg = JSON.parse(
+              fs.readFileSync('package.json', 'utf8')
+            );
+
+            lock = JSON.parse(
+              fs.readFileSync('package-lock.json', 'utf8')
+            );
+
+          } catch (error) {
+            fail(`Invalid package or lockfile JSON: ${error.message}`);
+          }
 
           if (
             !lock ||
@@ -257,6 +374,7 @@ jobs:
           }
 
           if (lock.lockfileVersion >= 2) {
+
             if (
               !lock.packages ||
               typeof lock.packages !== 'object' ||
@@ -291,6 +409,7 @@ jobs:
             ];
 
             for (const section of sections) {
+
               const expected = pkg[section] || {};
               const actual = root[section] || {};
 
@@ -303,14 +422,14 @@ jobs:
               }
 
               for (const [name, version] of Object.entries(expected)) {
+
                 if (actual[name] !== version) {
-                  fail(
-                    `Lockfile mismatch: ${section}.${name}`
-                  );
+                  fail(`Lockfile mismatch: ${section}.${name}`);
                 }
               }
 
               for (const name of Object.keys(actual)) {
+
                 if (!(name in expected)) {
                   fail(
                     `Unexpected root lockfile dependency: ${section}.${name}`
@@ -320,20 +439,22 @@ jobs:
             }
 
           } else {
+
             console.log(
-              'Legacy lockfile detected; root dependency metadata comparison is limited.'
+              'Legacy lockfile detected. Root dependency metadata comparison is limited.'
             );
           }
 
-          console.log('Lockfile structure validation passed.');
+          console.log('Lockfile validation passed.');
           console.log(`Lockfile version: ${lock.lockfileVersion}`);
           NODE
 
       # -----------------------------------------------------------------------
-      # NPM SCRIPT INVENTORY
+      # 05.6 RELEASE SCRIPT INVENTORY
       # -----------------------------------------------------------------------
 
-      - name: Validate release scripts
+      - name: "Inspect Release Scripts"
+        id: scripts
         run: |
           set -Eeuo pipefail
 
@@ -363,21 +484,17 @@ jobs:
             );
           }
 
-          if (
-            scripts.prepare !== undefined &&
-            typeof scripts.prepare !== 'string'
-          ) {
-            throw new Error('Invalid prepare script.');
-          }
-
-          console.log('Release script inventory completed.');
+          console.log('');
+          console.log('Scripts are inspected but never executed.');
+          console.log('Dependency installation remains disabled.');
           NODE
 
       # -----------------------------------------------------------------------
-      # JAVASCRIPT SYNTAX
+      # 05.7 JAVASCRIPT SYNTAX VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate JavaScript syntax
+      - name: "Validate JavaScript Syntax"
+        id: javascript
         run: |
           set -Eeuo pipefail
 
@@ -410,6 +527,7 @@ jobs:
           const errors = [];
 
           function walk(directory) {
+
             let entries;
 
             try {
@@ -422,6 +540,7 @@ jobs:
             }
 
             for (const entry of entries) {
+
               if (entry.isSymbolicLink()) {
                 continue;
               }
@@ -452,6 +571,7 @@ jobs:
           walk('.');
 
           if (errors.length) {
+
             for (const error of errors) {
               console.error(`[ERROR] ${error}`);
             }
@@ -462,6 +582,7 @@ jobs:
           let failed = false;
 
           for (const file of files.sort()) {
+
             const result = spawnSync(
               process.execPath,
               ['--check', file],
@@ -469,7 +590,9 @@ jobs:
             );
 
             if (result.error || result.status !== 0) {
+
               failed = true;
+
               console.error(`[FAIL] ${file}`);
 
               if (result.stderr) {
@@ -479,6 +602,7 @@ jobs:
               if (result.error) {
                 console.error(result.error.message);
               }
+
             } else {
               console.log(`[PASS] ${file}`);
             }
@@ -493,13 +617,19 @@ jobs:
           if (files.length === 0) {
             console.log('No JavaScript files found.');
           }
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `files_checked=${files.length}\n`
+          );
           NODE
 
       # -----------------------------------------------------------------------
-      # RELEASE VERSION AND TAG VALIDATION
+      # 05.8 RELEASE TAG VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate release version convention
+      - name: "Validate Release Tag"
+        id: tag
         run: |
           set -Eeuo pipefail
 
@@ -516,6 +646,7 @@ jobs:
           console.log(`Expected Git tag: ${expectedTag}`);
 
           if (process.env.GITHUB_REF_TYPE === 'tag') {
+
             const actualTag = process.env.GITHUB_REF_NAME;
 
             if (actualTag !== expectedTag) {
@@ -523,47 +654,112 @@ jobs:
                 `Git tag ${actualTag} does not match ${expectedTag}.`
               );
             }
+
+            console.log('Release tag validation passed.');
+
           } else {
             console.log('Tag comparison skipped for non-tag event.');
           }
           NODE
 
       # -----------------------------------------------------------------------
-      # VALIDATION SUMMARY
+      # 05.9 RELEASE READINESS REPORT
       # -----------------------------------------------------------------------
 
-      - name: Write release validation summary
+      - name: "Generate Release Validation Report"
+        id: report
         if: always()
         env:
-          JOB_STATUS: ${{ job.status }}
-          REF_NAME: ${{ github.ref_name }}
-          EVENT_NAME: ${{ github.event_name }}
+          REQUIRED_RESULT: ${{ steps.required.outcome }}
+          PACKAGE_RESULT: ${{ steps.package.outcome }}
+          LOCKFILE_RESULT: ${{ steps.lockfile.outcome }}
+          SCRIPTS_RESULT: ${{ steps.scripts.outcome }}
+          JAVASCRIPT_RESULT: ${{ steps.javascript.outcome }}
+          TAG_RESULT: ${{ steps.tag.outcome }}
+          PACKAGE_NAME: ${{ steps.package.outputs.package_name }}
+          PACKAGE_VERSION: ${{ steps.package.outputs.package_version }}
+          JS_FILES: ${{ steps.javascript.outputs.files_checked }}
         run: |
+          set -Eeuo pipefail
+
+          REPORT="release-validation-report.md"
+
           {
-            echo "# MedOrbits Release Validation"
+            echo "# MedOrbits Release Validation Report"
             echo
-            echo "| Property | Result |"
+            echo "## Execution Information"
+            echo
+            echo "| Property | Value |"
             echo "|---|---|"
-            echo "| Validation | ${JOB_STATUS} |"
-            echo "| Branch / tag | ${REF_NAME} |"
-            echo "| Trigger | ${EVENT_NAME} |"
-            echo "| Package validation | Enabled |"
-            echo "| Lockfile validation | Enabled |"
-            echo "| JavaScript syntax | Enabled |"
-            echo "| Publishing | Disabled |"
-            echo "| Deployment | Disabled |"
-            echo "| Dependency installation | Disabled |"
+            echo "| Repository | $GITHUB_REPOSITORY |"
+            echo "| Ref | $GITHUB_REF |"
+            echo "| Commit | $GITHUB_SHA |"
+            echo "| Event | $GITHUB_EVENT_NAME |"
+            echo "| Run ID | $GITHUB_RUN_ID |"
+            echo "| Package | ${PACKAGE_NAME:-Unavailable} |"
+            echo "| Version | ${PACKAGE_VERSION:-Unavailable} |"
             echo
-            echo "Release readiness validation only."
+            echo "## Validation Results"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Required files | ${REQUIRED_RESULT:-not-run} |"
+            echo "| Package metadata | ${PACKAGE_RESULT:-not-run} |"
+            echo "| Lockfile consistency | ${LOCKFILE_RESULT:-not-run} |"
+            echo "| Release script inventory | ${SCRIPTS_RESULT:-not-run} |"
+            echo "| JavaScript syntax | ${JAVASCRIPT_RESULT:-not-run} |"
+            echo "| Release tag | ${TAG_RESULT:-not-run} |"
+            echo "| JavaScript files checked | ${JS_FILES:-0} |"
+            echo
+            echo "## Operational Restrictions"
+            echo
+            echo "- Dependency installation: DISABLED"
+            echo "- npm lifecycle execution: DISABLED"
+            echo "- Package publishing: DISABLED"
+            echo "- GitHub release creation: DISABLED"
+            echo "- Deployment: DISABLED"
+            echo "- Repository modification: DISABLED"
+            echo "- Automatic commit and push: DISABLED"
+            echo
+            echo "## Interpretation"
+            echo
+            echo "This report records static release validation."
+            echo "It does not certify runtime behavior, successful application tests,"
+            echo "deployment readiness, or package publication readiness."
+          } > "$REPORT"
+
+          cat "$REPORT"
+
+          {
+            echo "## Release Validation"
+            echo
+            cat "$REPORT"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # ===========================================================================
-  # 2. FINAL RELEASE STATUS
-  # ===========================================================================
+      # -----------------------------------------------------------------------
+      # 05.10 REPORT ARTIFACT
+      # -----------------------------------------------------------------------
+
+      - name: "Upload Release Validation Report"
+        if: always() && hashFiles('release-validation-report.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-release-validation-${{ github.run_id }}
+          path: release-validation-report.md
+          if-no-files-found: error
+          retention-days: 30
+
+
+# =============================================================================
+# 06. JOB: FINAL RELEASE VALIDATION STATUS
+# =============================================================================
 
   release-status:
-    name: Release Validation Status
+
+    name: "Release Validation Status"
+
     runs-on: ubuntu-latest
+
     timeout-minutes: 5
 
     if: always()
@@ -576,21 +772,58 @@ jobs:
 
     steps:
 
-      - name: Evaluate release validation
+      - name: "Evaluate Release Validation"
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
         run: |
           set -Eeuo pipefail
 
-          echo "Validation result: $VALIDATION_RESULT"
+          echo "=========================================="
+          echo "MEDORBITS RELEASE VALIDATION"
+          echo "=========================================="
+          echo "Validation result: ${VALIDATION_RESULT}"
+          echo "=========================================="
 
           if [[ "$VALIDATION_RESULT" != "success" ]]; then
-            echo "::error::MedOrbits release validation failed."
+            echo "::error::Release validation did not complete successfully."
             exit 1
           fi
 
-          echo "All MedOrbits release validation checks passed."
+          echo "All configured release validation checks passed."
+
+      - name: "Final Status Summary"
+        if: always()
+        run: |
+          echo "## MedOrbits Release Status" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo "Validation job: ${{ needs.validate.result }}" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo "No package was published." >> "$GITHUB_STEP_SUMMARY"
+          echo "No deployment was performed." >> "$GITHUB_STEP_SUMMARY"
+
 
 # =============================================================================
-# END OF MEDORBITS RELEASE VALIDATION
+# 07. RELEASE GOVERNANCE
+# =============================================================================
+#
+# This workflow is intentionally non-mutating.
+#
+# It does not:
+#   - install npm dependencies
+#   - execute npm scripts
+#   - execute package lifecycle hooks
+#   - modify package.json
+#   - modify package-lock.json
+#   - create or push Git commits
+#   - create GitHub releases
+#   - publish npm packages
+#   - deploy application code
+#
+# A successful run means the configured static validation checks passed.
+# It does not mean the application has passed its test suite or build.
+#
+# =============================================================================
+# END OF MEDORBITS RELEASE VALIDATION AUTOMATION
+# POLICY ID: MO-REL-VALIDATION-001
+# VERSION: 4.0.0
 # =============================================================================

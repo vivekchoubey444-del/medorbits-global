@@ -1,766 +1,717 @@
 <!—
 ===============================================================================
-MEDORBITS | SECURITY POLICY & VULNERABILITY DISCLOSURE STANDARD
+MEDORBITS
+INFORMATION SECURITY & VULNERABILITY DISCLOSURE POLICY
 ===============================================================================
 
-File:              /SECURITY.md
-Project:           MedOrbits
-Website:           https://medorbits.in
-Repository:        https://github.com/vivekchoubey444-del/MedOrbits
+DOCUMENT CONTROL
+-——————————————————————————
+Document ID          : MEDORBITS-POL-SECURITY-001
+Document Version     : 4.0.0
+Document Status      : PROPOSED — MAINTAINER APPROVAL REQUIRED
+Document Owner       : MedOrbits Maintainers
+Policy Classification: PUBLIC
+Effective Date       : Upon formal approval
+Review Frequency     : Annual and following material security incidents
+Next Review          : 12 December 2027 (subject to approval date)
 
-Policy ID:         MEDORBITS-POL-SECURITY-001
-Policy Version:    3.0.0
-Policy Status:     Maintainer publication and configuration required
-Effective Date:    08 December 2026
-Last Updated:      11 December 2026
-Policy Owner:      MedOrbits Maintainers
-Classification:    Public
-Review Cycle:      At least annually and after material security incidents
+ORGANIZATION
+-——————————————————————————
+Project              : MedOrbits
+Website              : https://medorbits.in
+Source Repository    : https://github.com/vivekchoubey444-del/MedOrbits
+Policy Location      : /SECURITY.md
 
-SECURITY NOTICE:
-This document describes the intended security framework. It does not
-certify that the listed controls, reporting facilities, or operational
-procedures have already been configured.
+GOVERNANCE NOTICE
+-——————————————————————————
+This document defines the intended security governance framework for
+MedOrbits. Publication does not certify that every control, security
+process, reporting facility, or operational capability described herein
+has been implemented or independently verified.
 
-Do not conduct security testing against production systems without
-explicit authorization from the relevant system owner.
+All security testing requires appropriate authorization from the
+relevant system owner.
 
+===============================================================================
+END OF DOCUMENT CONTROL
 ===============================================================================
 —>
 
-# MedOrbits — Security Policy
+# MEDORBITS
 
-**Project:** MedOrbits  
-**Website:** https://medorbits.in  
-**Repository:** https://github.com/vivekchoubey444-del/MedOrbits  
-**Policy ID:** `MEDORBITS-POL-SECURITY-001`  
-**Policy Version:** `3.0.0`  
-**Policy Status:** Maintainer publication and configuration required  
-**Effective Date:** 8 December 2026  
-**Last Updated:** 11 December 2026  
-**Policy Owner:** MedOrbits Maintainers  
-**Review Cycle:** At least annually
+## Information Security & Vulnerability Disclosure Policy
+
+**SECURITY GOVERNANCE | RISK MANAGEMENT | RESPONSIBLE DISCLOSURE**
+
+| Document attribute | Controlled information |
+|—|—|
+| Document ID | `MEDORBITS-POL-SECURITY-001` |
+| Version | `4.0.0` |
+| Classification | Public |
+| Status | Proposed — maintainer approval required |
+| Document owner | MedOrbits Maintainers |
+| Effective date | Upon formal approval |
+| Review frequency | Annual and following material security incidents |
+| Policy location | `/SECURITY.md` |
+
+**Official website:** https://medorbits.in  
+**Source repository:** https://github.com/vivekchoubey444-del/MedOrbits
 
 —
 
-## 1. Purpose and Security Commitment
+## DOCUMENT GOVERNANCE
 
-MedOrbits is committed to protecting the confidentiality, integrity, and availability of its platform, users, information, applications, and infrastructure.
+### Document purpose
 
-This policy establishes the security requirements and operational expectations for:
+This policy establishes the information security principles, vulnerability disclosure requirements, security responsibilities, and incident management expectations applicable to MedOrbits systems and repository assets.
 
-- Reporting suspected security vulnerabilities.
-- Conducting authorized security research.
-- Investigating and classifying security findings.
-- Coordinating remediation and responsible disclosure.
-- Protecting user information and submitted documents.
-- Managing credentials, dependencies, source code, and deployment systems.
-- Responding to confirmed or suspected security incidents.
-- Maintaining appropriate repository and infrastructure security controls.
+It is intended to provide a consistent framework for protecting platform users, application information, educational records, infrastructure, software components, and operational systems.
 
-Security is a continuous responsibility shared by maintainers, contributors, authorized researchers, and relevant service providers.
+### Policy authority
 
-This policy is intended to support responsible security practices. It is not a certification, warranty, or guarantee that every component of MedOrbits is free from vulnerabilities.
+This document is maintained under the authority of MedOrbits Maintainers.
 
-### 1.1 Security objectives
+Changes to the policy must be reviewed and approved by an authorized maintainer before being represented as an approved organizational policy.
 
-MedOrbits aims to maintain the following security objectives:
+### Policy status interpretation
 
-| Objective | Requirement |
+| Status | Meaning |
 |—|—|
-| Confidentiality | Prevent unauthorized disclosure of protected information |
-| Integrity | Prevent unauthorized modification or destruction of data |
-| Availability | Protect services against unauthorized disruption |
-| Authentication | Verify the identity of users and services |
-| Authorization | Restrict actions to appropriately authorized identities |
-| Accountability | Maintain appropriate records of security-sensitive activities |
-| Resilience | Support containment, recovery, and continuity after incidents |
-| Privacy | Minimize unnecessary collection and exposure of personal information |
+| Proposed | Awaiting maintainer approval |
+| Approved | Formally approved by an authorized maintainer |
+| Published | Available through the official repository |
+| Under review | Being evaluated for revision |
+| Superseded | Replaced by a subsequent approved version |
 
-### 1.2 Protected assets
+**Current status:** Proposed — maintainer approval required.
 
-The security scope includes, where operated or controlled by MedOrbits:
+Publication of this document does not, by itself, establish that all operational controls described in it are active.
 
-- User accounts, authentication credentials, and sessions.
-- Personal information and uploaded documents.
-- Educational records and admission-related information.
-- Applications, enquiries, and student records.
-- Payment-related application data and transaction references.
-- Databases, storage systems, and backups.
-- APIs, application services, and administrative interfaces.
-- Website availability and infrastructure.
-- Source code and repository configuration.
-- CI/CD workflows and deployment configurations.
-- Third-party integration credentials used by MedOrbits.
-- Security logs, audit records, and operational configuration.
+—
 
-Actual scope depends on ownership, control, deployment status, and explicit authorization.
+# 01. EXECUTIVE SECURITY STATEMENT
 
-## 2. Scope and Authorization
+MedOrbits recognizes information security, privacy, and operational resilience as essential requirements for the responsible development and operation of its platform.
 
-### 2.1 Potentially in-scope systems
+The organization aims to protect the confidentiality, integrity, and availability of information and systems under its ownership or control.
 
-Security reports may concern MedOrbits-owned or controlled systems, including:
+This policy establishes a common security framework for:
 
-- The official MedOrbits website.
-- The MedOrbits GitHub repository.
-- Application APIs and backend services.
-- Authentication and authorization functionality.
-- Database and file-storage integrations.
-- Official deployment configurations.
-- CI/CD workflows and repository automation.
-- MedOrbits-operated administrative interfaces.
-- Application-level integrations developed and maintained by MedOrbits.
+- Secure software engineering.
+- Identity and access management.
+- Protection of personal and educational information.
+- Vulnerability identification and disclosure.
+- Security incident management.
+- Infrastructure and deployment security.
+- Third-party integration governance.
+- Dependency and software supply-chain security.
+- Repository and source-code protection.
+- Security review and continuous improvement.
 
-A component is not automatically in scope merely because it is linked from the MedOrbits website or repository.
+Security is a shared responsibility involving maintainers, contributors, authorized researchers, service providers, and other parties with legitimate access to MedOrbits systems.
 
-### 2.2 Scope verification
+This policy is a governance document. It is not a security certification, independent audit report, or guarantee that the platform is free from vulnerabilities.
 
-Before conducting any security testing, the researcher must verify:
+## 1.1 Security principles
+
+| Principle | Organizational expectation |
+|—|—|
+| Confidentiality | Information must be accessible only to authorized identities. |
+| Integrity | Information and systems must be protected against unauthorized modification. |
+| Availability | Services should remain resilient against disruption. |
+| Least privilege | Access must be limited to the minimum necessary permissions. |
+| Defense in depth | Multiple complementary safeguards should protect critical assets. |
+| Accountability | Security-sensitive actions should be attributable where practical. |
+| Privacy | Personal information must be handled responsibly and proportionately. |
+| Resilience | Systems should support containment, recovery, and continuity. |
+
+## 1.2 Security objectives
+
+MedOrbits aims to:
+
+1. Reduce exposure to preventable security weaknesses.
+2. Establish consistent vulnerability reporting procedures.
+3. Protect sensitive user and application information.
+4. Maintain appropriate repository and infrastructure controls.
+5. Respond to security incidents in a structured manner.
+6. Review security risks throughout the software lifecycle.
+7. Improve security practices through investigation and lessons learned.
+
+—
+
+# 02. SCOPE AND APPLICABILITY
+
+## 2.1 Organizational scope
+
+This policy applies to MedOrbits systems, services, source code, and operational assets to the extent that they are owned, operated, administered, or controlled by MedOrbits.
+
+It also establishes expectations for individuals who have authorized access to those assets.
+
+## 2.2 Protected information and assets
+
+The policy covers, where applicable:
+
+**Identity and account information**
+- User accounts.
+- Authentication credentials.
+- Session identifiers.
+- Account recovery information.
+- Administrative identities.
+
+**Educational and application information**
+- Student records.
+- Admission enquiries.
+- Application information.
+- Academic records.
+- Submitted certificates and documents.
+- Communication records.
+
+**Financial and transaction-related information**
+- Payment references.
+- Billing records.
+- Subscription information.
+- Transaction status information.
+- Payment integration credentials.
+
+**Technical assets**
+- Application source code.
+- Backend services.
+- APIs.
+- Databases.
+- Storage systems.
+- Infrastructure.
+- Deployment configuration.
+- CI/CD workflows.
+- Software dependencies.
+- Security logs and audit records.
+
+## 2.3 System scope
+
+Potentially relevant systems include:
+
+- `https://medorbits.in`
+- The official MedOrbits GitHub repository.
+- MedOrbits-operated application services.
+- Backend APIs and integrations.
+- Authentication and authorization components.
+- Database and storage integrations.
+- Administrative interfaces.
+- Deployment environments.
+- Repository automation and CI/CD workflows.
+
+A system is not automatically within scope merely because it is linked from the website or repository.
+
+## 2.4 Third-party exclusions
+
+Unless the relevant system owner provides explicit authorization, this policy does not authorize testing against:
+
+- Hosting provider infrastructure.
+- Payment provider infrastructure.
+- External identity services.
+- University or college systems.
+- Government portals.
+- Examination systems.
+- External cloud services.
+- Third-party email and communication systems.
+- Personal accounts or devices.
+- Other organizations’ networks and applications.
+
+Testing must be separately authorized by the appropriate system owner.
+
+## 2.5 Authorization requirement
+
+Nothing in this policy constitutes blanket authorization to conduct penetration testing, vulnerability scanning, exploitation, or other security assessments.
+
+Before testing, the researcher must establish:
 
 1. The identity of the system owner.
-2. The exact system or component being tested.
-3. Whether the relevant owner has authorized the activity.
-4. The permitted testing methods.
-5. Any restrictions on test accounts, data, or environments.
-6. The authorized testing period.
-7. The procedure for stopping or reporting an issue.
+2. The precise systems and components authorized for testing.
+3. The permitted testing techniques.
+4. The applicable restrictions.
+5. The approved testing period.
+6. The emergency stop procedure.
+7. The appropriate reporting channel.
 
-If any of these matters is unclear, testing must not proceed until written clarification is obtained.
+Where authorization is unclear, testing must not proceed until written clarification is obtained.
 
-### 2.3 Out-of-scope systems
+—
 
-Unless the relevant owner provides explicit authorization, this policy does not authorize testing of:
+# 03. SUPPORTED RELEASES
 
-- Third-party hosting infrastructure.
-- Payment gateway infrastructure.
-- External identity providers.
-- Cloud provider infrastructure.
-- University, college, government, or examination portals.
-- External email, messaging, and analytics services.
-- Systems belonging to other organizations or individuals.
-- Third-party packages and services outside MedOrbits’ administrative control.
-- Personal accounts or devices belonging to other individuals.
+Security maintenance is prioritized for actively maintained production releases.
 
-Researchers must obtain authorization from the appropriate system owner before testing those systems.
-
-### 2.4 Authorization requirement
-
-Publication of this policy is not blanket authorization to conduct penetration testing against production infrastructure.
-
-Testing must remain within the exact scope, methods, and limitations expressly authorized by the system owner.
-
-The existence of a vulnerability reporting channel does not independently grant permission to:
-
-- Access production user accounts.
-- Retrieve confidential documents.
-- Modify production data.
-- Perform destructive testing.
-- Conduct automated scanning that may disrupt services.
-- Bypass access controls beyond what has been expressly authorized.
-
-### 2.5 Production testing
-
-Production testing should be avoided unless specifically authorized.
-
-Where testing is approved, the authorization should identify:
-
-- Approved systems and endpoints.
-- Permitted testing methods.
-- Test accounts and synthetic data.
-- Testing dates and time window.
-- Rate and request limitations.
-- Emergency stop procedure.
-- Responsible contact person.
-
-Researchers must immediately stop if testing exposes sensitive information, affects service availability, or exceeds the authorized scope.
-
-## 3. Supported Versions
-
-Security fixes are prioritized for actively maintained production releases.
-
-| Release category | Security support |
+| Release category | Support position |
 |—|—|
-| Current production release | Supported |
+| Current production release | Primary security support target |
 | Previous production release | Reviewed where feasible |
-| Development builds | Best-effort |
-| Pre-release builds | Best-effort |
-| Unsupported releases | No guaranteed security support |
+| Development release | Best-effort review |
+| Pre-release build | Best-effort review |
+| Unsupported historical release | No guaranteed security maintenance |
 
-### 3.1 Version identification
+## 3.1 Version identification
 
-Where practical, vulnerability reports should identify:
+Security reports should identify, where available:
 
-- Release version.
+- Application release.
 - Git commit or revision.
 - Affected component.
 - Deployment environment.
 - Relevant configuration.
-- Whether the issue also affects the current production release.
+- Reproduction conditions.
 
-### 3.2 Unsupported releases
+## 3.2 Historical vulnerabilities
 
-A vulnerability affecting an unsupported release may still be investigated when it affects current users or reveals a security weakness in a supported component.
+A finding affecting an unsupported release may still be investigated when it reveals a weakness in a currently supported component or creates a material risk to current users.
 
-Security fixes may require upgrading to a newer supported release.
+MedOrbits does not guarantee separate security patches for every historical version.
 
-MedOrbits does not guarantee that every historical version will receive an independent security patch.
+—
 
-## 4. Reporting a Security Vulnerability
+# 04. SECURITY VULNERABILITY REPORTING
 
-Do not disclose suspected vulnerabilities through:
+## 4.1 Reporting principle
+
+Suspected security vulnerabilities must be reported privately.
+
+Do not publish vulnerability details through:
 
 - Public GitHub issues.
 - Public pull requests.
-- Public GitHub Discussions.
+- Public discussions.
 - Social media.
 - Public forums.
 - Unapproved support channels.
 
-### 4.1 Preferred reporting method
+## 4.2 Preferred reporting channel
 
-Use GitHub Private Vulnerability Reporting when it has been enabled for the MedOrbits repository.
+**GitHub Private Vulnerability Reporting**
 
 Repository:
 
 https://github.com/vivekchoubey444-del/MedOrbits
 
-Reporting procedure:
+When the facility is enabled:
 
 1. Open the MedOrbits repository.
-2. Navigate to the repository Security section.
-3. Locate the private vulnerability reporting facility.
-4. Submit the vulnerability report privately.
-5. Include sufficient technical information for investigation.
-6. Remove unnecessary personal information, credentials, and confidential data.
+2. Navigate to the repository’s Security section.
+3. Open the vulnerability reporting facility.
+4. Submit the report privately.
+5. Include the minimum technical evidence necessary.
+6. Avoid including live credentials or unnecessary personal information.
 
-The reporting facility must be verified as enabled before it is advertised as operational.
+**Operational dependency:** GitHub Private Vulnerability Reporting is a separate repository setting. The presence of this policy does not automatically enable the reporting facility.
 
-### 4.2 Alternative reporting method
+## 4.3 Alternative reporting channel
 
-If private vulnerability reporting is unavailable, use a security contact explicitly published on:
+If private vulnerability reporting is unavailable, researchers should use a security contact explicitly published on the official MedOrbits website.
+
+Website:
 
 https://medorbits.in
 
-Do not assume that a general admissions, sales, customer-support, or recruitment channel is an approved secure reporting channel.
+A general admissions, recruitment, marketing, or customer-support contact must not be assumed to be an approved security reporting channel.
 
-No unpublished or unverified email address should be treated as an official security contact.
+No unverified email address is designated by this policy.
 
-### 4.3 Reporting availability requirement
+## 4.4 Reporting readiness
 
-Before announcing this policy as fully operational, maintainers must:
+Before treating the reporting process as fully operational, maintainers must:
 
-- Enable GitHub Private Vulnerability Reporting, if available.
-- Publish a monitored security contact.
-- Assign responsibility for receiving and investigating reports.
-- Establish secure handling of vulnerability evidence.
+- Enable private vulnerability reporting or publish an approved alternative.
+- Verify that the reporting channel is monitored.
+- Assign responsibility for vulnerability triage.
 - Restrict access to sensitive reports.
-- Establish an escalation and remediation process.
+- Establish evidence-handling procedures.
+- Define escalation responsibilities.
+- Establish coordinated disclosure procedures.
 
-Until these actions are completed, reporting arrangements must be treated as pending configuration.
+Until verified, reporting availability remains a pending operational requirement.
 
-### 4.4 Emergency reports
+## 4.5 Emergency disclosure
 
-If a researcher believes a vulnerability is actively being exploited, the report should clearly identify the suspected active exploitation and immediate risk.
+Reports involving suspected active exploitation, compromised credentials, or ongoing exposure of sensitive information should clearly identify the immediate risk.
 
-Do not publish exploit details publicly.
+Researchers should stop unnecessary testing and submit the finding through an approved private channel.
 
-Use the approved private reporting channel and avoid further testing that could expose information or disrupt services.
+—
 
-## 5. Required Vulnerability Report Information
+# 05. VULNERABILITY REPORT REQUIREMENTS
 
-A useful report should include, where applicable:
+A report should contain sufficient information to allow safe investigation.
 
-1. Vulnerability title.
-2. Affected system, component, endpoint, or release.
-3. Technical description.
-4. Reproduction steps.
-5. Expected and actual behavior.
-6. Security impact.
-7. Potential attack scenario.
-8. Minimal proof of concept.
-9. Relevant sanitized request and response examples.
-10. Suggested remediation, if known.
-11. Researcher contact information for follow-up.
-12. Testing authorization or scope reference, where applicable.
+| Field | Expected information |
+|—|—|
+| Title | Concise vulnerability description |
+| Affected asset | Component, endpoint, or release |
+| Technical description | Nature of the weakness |
+| Reproduction | Controlled reproduction steps |
+| Expected behavior | Intended system behavior |
+| Actual behavior | Observed behavior |
+| Security impact | Potential confidentiality, integrity, or availability impact |
+| Evidence | Sanitized technical evidence |
+| Severity | Suggested severity, if known |
+| Researcher contact | Contact for clarification |
+| Remediation | Suggested corrective measure, if known |
 
-### 5.1 Example report
+## 5.1 Evidence standards
 
-**Title:** Broken access control in application document endpoint
-
-**Affected component:** Application document API
-
-**Description:**
-
-An authenticated user may be able to access an application document associated with another account.
-
-**Potential impact:**
-
-Unauthorized disclosure of confidential application information.
-
-**Reproduction:**
-
-Provide a controlled reproduction using authorized test accounts and synthetic documents in an approved environment.
-
-**Suggested remediation:**
-
-Enforce server-side authorization against the authenticated user’s permissions and the requested document’s ownership on every relevant operation.
-
-### 5.2 Evidence handling
-
-Do not submit:
-
-- Real passwords or authentication tokens.
-- Private keys or live API credentials.
-- Unredacted personal identification documents.
-- Actual student application files.
-- Payment card information.
-- Unnecessary personal or confidential records.
-- Unredacted production database exports.
-
-Use synthetic data and sanitized evidence wherever possible.
-
-### 5.3 Evidence minimization
-
-A vulnerability report should demonstrate the security issue without collecting more information than necessary.
+Evidence must be proportionate to the finding.
 
 Researchers should:
 
-- Capture the minimum evidence needed.
-- Redact personal identifiers.
-- Avoid downloading entire records or databases.
-- Avoid retaining copies of confidential information.
-- Securely dispose of temporary evidence when no longer required.
+- Use synthetic data.
+- Use authorized test accounts.
+- Sanitize request and response examples.
+- Redact identifiers and credentials.
+- Avoid downloading confidential records.
+- Avoid accessing other users’ information.
+- Avoid retaining unnecessary evidence.
 
-## 6. Vulnerability Categories
+## 5.2 Prohibited evidence collection
 
-MedOrbits welcomes good-faith reports involving demonstrable security weaknesses in authorized, in-scope systems.
+Do not submit:
 
-### 6.1 Authentication and account security
+- Live passwords.
+- Authentication tokens.
+- Private keys.
+- Production database exports.
+- Unredacted identification documents.
+- Actual student application files.
+- Payment card information.
+- Unnecessary personal information.
 
-Examples include:
+A report should demonstrate the issue without collecting more information than necessary.
 
-- Authentication bypass.
-- Account takeover.
-- Weak password-reset mechanisms.
-- Insecure session management.
-- Multi-factor authentication weaknesses.
-- Insecure token generation, validation, or storage.
-- Session fixation.
-- Improper session invalidation.
-- Inadequate authentication enforcement.
+## 5.3 Example vulnerability report
 
-### 6.2 Authorization and access control
+**Finding:** Potential broken object-level authorization.
 
-Examples include:
+**Component:** Application document service.
 
-- Broken object-level authorization.
-- Broken function-level authorization.
-- Privilege escalation.
-- Insecure direct object references.
-- Unauthorized administrative access.
-- Improper role-based access control.
-- Cross-account data access.
-- Missing server-side ownership checks.
+**Description:** A controlled test indicates that an authenticated user may be able to request a document belonging to another test account.
 
-### 6.3 Application and API security
+**Potential impact:** Unauthorized disclosure of application information.
 
-Examples include:
+**Evidence:** Sanitized request and response using synthetic documents and authorized test accounts.
 
-- SQL injection.
-- Command injection.
-- Cross-site scripting.
-- Server-side request forgery.
-- Insecure deserialization.
-- Improper input validation.
-- Sensitive information disclosure.
-- Insecure error handling.
-- Authentication and authorization weaknesses.
-- Security-relevant rate-limit bypass.
+**Suggested remediation:** Enforce server-side authorization against the authenticated identity and requested document ownership on every relevant operation.
 
-### 6.4 Database and storage security
+This example is illustrative and does not assert that such a vulnerability exists in MedOrbits.
 
-Examples include:
+—
 
-- Unauthorized database access.
-- SQL injection.
-- Insecure database configuration.
-- Publicly accessible private storage.
-- Inadequate access restrictions.
-- Unprotected sensitive information.
-- Improper backup access controls.
-- Inadequate separation between user records.
+# 06. VULNERABILITY CLASSIFICATION
 
-### 6.5 Frontend and browser security
+MedOrbits may use the Common Vulnerability Scoring System (CVSS) as a technical reference, together with actual business impact, exploitability, exposure, and information sensitivity.
 
-Examples include:
+## 6.1 Severity matrix
 
-- Cross-site scripting.
-- Cross-site request forgery.
-- Clickjacking.
-- Insecure client-side storage.
-- Content Security Policy weaknesses.
-- Exposure of confidential data in browser responses.
-- Unsafe handling of untrusted content.
-- Insecure cross-origin configuration.
+| Severity | General classification | Response priority |
+|—|—|—|
+| Critical | Severe compromise, widespread account compromise, or major sensitive-data exposure | Emergency |
+| High | Significant authentication bypass, privilege escalation, or unauthorized data access | Urgent |
+| Medium | Exploitable weakness with limited or conditional impact | Elevated |
+| Low | Limited security weakness with low practical impact | Normal |
+| Informational | Hardening recommendation without demonstrated vulnerability | Advisory |
 
-### 6.6 Infrastructure and deployment security
+## 6.2 Assessment criteria
 
-Examples include:
+Severity assessment may consider:
 
-- Exposed secrets or credentials.
-- Insecure server configuration.
-- Publicly exposed administrative services.
-- Insecure CI/CD workflows.
-- Excessive workflow permissions.
-- Misconfigured cloud storage.
-- Vulnerable dependencies.
-- Inadequate transport security.
-- Unauthorized deployment access.
-- Insecure environment configuration.
+- Attack complexity.
+- Authentication requirements.
+- User interaction.
+- Scope of affected systems.
+- Confidentiality impact.
+- Integrity impact.
+- Availability impact.
+- Number of potentially affected users.
+- Sensitivity of exposed information.
+- Available mitigations.
+- Practical exploitability.
 
-### 6.7 Privacy and document security
+## 6.3 Business impact
 
-Examples include:
+Technical scores should not be considered in isolation.
 
-- Unauthorized access to uploaded documents.
-- Disclosure of personal or educational information.
-- Improper document ownership checks.
-- Insecure file-upload handling.
-- Unsafe file processing.
-- Sensitive information exposed through logs.
-- Inadequate retention or deletion controls.
-- Insecure document download permissions.
+For example, a weakness affecting a document service may require additional attention because of the sensitive nature of educational or personal records.
 
-### 6.8 Supply-chain and repository security
+## 6.4 Severity changes
 
-Examples include:
+Classification may be revised when new evidence, technical findings, exposure information, or mitigation details become available.
 
-- Compromised dependencies.
-- Malicious package introduction.
-- Exposed repository secrets.
-- Insecure GitHub Actions permissions.
-- Untrusted workflow execution.
-- Unauthorized repository modifications.
-- Insecure release and deployment processes.
-- Inadequate protection of release artifacts.
+Material reclassification should be documented and communicated where appropriate.
 
-## 7. Findings That May Not Qualify
+—
 
-The following are not automatically considered valid vulnerabilities:
+# 07. RESPONSIBLE SECURITY RESEARCH
 
-- Missing security headers without a demonstrated security impact.
-- Version disclosure without a demonstrated exploitable weakness.
-- Generic scanner findings without evidence.
-- Self-XSS requiring a user to execute their own injected content.
-- Reports based solely on theoretical concerns.
-- Public information that is intentionally accessible.
-- Rate-limit observations without a meaningful security impact.
-- Vulnerabilities affecting only unauthorized third-party systems.
-- Issues that require access the reporter was never authorized to obtain.
-
-This section does not prevent maintainers from reviewing useful security-hardening recommendations.
-
-A finding’s validity depends on its actual impact, exploitability, and affected system.
-
-## 8. Responsible Research Requirements
+MedOrbits welcomes good-faith security research performed within explicitly authorized boundaries.
 
 Researchers must:
 
-- Obtain appropriate authorization before testing.
-- Follow the declared testing scope.
-- Prefer non-production environments.
-- Use test accounts and synthetic information.
-- Minimize the number of requests and actions needed to demonstrate a finding.
-- Avoid accessing other users’ accounts or documents.
-- Avoid modifying, deleting, or corrupting production data.
-- Stop testing immediately if sensitive information is exposed.
-- Report findings privately.
-- Preserve only the minimum evidence required.
-- Cooperate reasonably with investigation and disclosure coordination.
-- Respect any authorization restrictions and stop requests.
+1. Obtain appropriate authorization.
+2. Follow the defined scope.
+3. Prefer non-production environments.
+4. Use synthetic data and test accounts.
+5. Minimize testing activity.
+6. Avoid unnecessary access to sensitive information.
+7. Avoid modifying or deleting production data.
+8. Stop testing when a material risk is discovered.
+9. Report findings privately.
+10. Respect reasonable requests to stop testing.
+
+## 7.1 Prohibited activities
 
 Researchers must not:
 
-- Conduct denial-of-service or resource-exhaustion attacks.
+- Conduct denial-of-service attacks.
 - Perform destructive testing.
-- Exfiltrate personal, educational, financial, or confidential information.
-- Use social engineering against employees, students, applicants, or users.
-- Install malware, backdoors, or persistent access mechanisms.
+- Exfiltrate confidential information.
+- Access other users’ accounts or documents without authorization.
+- Conduct phishing or credential harvesting.
+- Use social engineering against users or personnel.
+- Install malware or persistent access mechanisms.
 - Attempt unauthorized access to third-party systems.
-- Exploit vulnerabilities beyond the minimum necessary to demonstrate impact.
-- Conduct phishing, credential harvesting, or impersonation.
-- Publicly disclose an unresolved vulnerability without appropriate coordination.
-- Continue testing after authorization has been withdrawn or a stop request has been issued.
-- Attempt to evade security monitoring or conceal unauthorized activity.
+- Continue after authorization is withdrawn.
+- Conceal unauthorized activity.
+- Publish unresolved exploit details without appropriate coordination.
 
-## 9. Safe Harbor
+## 7.2 Production testing
 
-MedOrbits values good-faith security research that follows this policy.
+Production testing should be avoided unless expressly authorized.
+
+Where approved, authorization should document:
+
+- Systems and endpoints.
+- Permitted methods.
+- Approved test accounts.
+- Synthetic data requirements.
+- Testing period.
+- Request and rate limitations.
+- Emergency contact.
+- Stop-testing procedure.
+
+Testing must stop immediately if it exposes confidential information, disrupts service, or exceeds the approved scope.
+
+—
+
+# 08. RESPONSIBLE DISCLOSURE AND SAFE HARBOR
+
+## 8.1 Coordinated disclosure
+
+MedOrbits supports responsible and coordinated vulnerability disclosure.
+
+Researchers and maintainers should work together to:
+
+- Validate findings.
+- Understand potential impact.
+- Identify affected versions.
+- Develop and test remediation.
+- Coordinate communication.
+- Protect users before public disclosure.
+
+## 8.2 Safe-harbor principles
 
 To the extent permitted by applicable law, MedOrbits does not intend to pursue legal action solely because a researcher has conducted security testing that:
 
-1. Is performed in good faith.
-2. Is limited to systems and activities expressly authorized.
-3. Complies with this policy.
-4. Avoids unnecessary access to personal or confidential information.
-5. Does not disrupt or degrade services.
-6. Is reported privately and promptly.
+- Is performed in good faith.
+- Is expressly authorized.
+- Remains within the approved scope.
+- Complies with this policy.
+- Avoids unnecessary access to confidential information.
+- Does not disrupt services.
+- Is reported privately and promptly.
 
-This statement:
+This statement does not:
 
-- Does not provide authorization to test systems outside the approved scope.
-- Does not extend to third-party systems or infrastructure.
-- Does not excuse unlawful conduct.
-- Does not override contractual obligations or third-party terms.
-- Does not guarantee immunity from legal action by other parties.
-- Does not create a financial reward or bug-bounty entitlement.
-- Does not prevent MedOrbits from taking appropriate action when research exceeds the authorized scope.
+- Authorize testing outside the approved scope.
+- Extend authorization to third-party systems.
+- Override applicable law.
+- Override contractual restrictions.
+- Guarantee immunity from claims by other parties.
+- Excuse destructive or unlawful activity.
+- Establish a financial reward entitlement.
 
-Where a researcher is uncertain whether an activity is authorized, they must stop and request written clarification before proceeding.
+Where uncertainty exists, researchers must stop and obtain written clarification.
 
-This section is a statement of intended policy and should not be interpreted as a legal guarantee or blanket waiver of rights.
+## 8.3 Public disclosure
 
-## 10. Acknowledgment and Response Targets
+Unresolved vulnerability details should not be disclosed publicly without appropriate coordination.
 
-MedOrbits aims to handle valid reports consistently and communicate meaningful progress.
+Disclosure planning should consider:
+
+- Remediation status.
+- User exposure.
+- Affected releases.
+- Availability of mitigations.
+- Third-party dependencies.
+- Applicable legal obligations.
+
+—
+
+# 09. RESPONSE AND REMEDIATION STANDARDS
+
+MedOrbits aims to acknowledge, assess, and investigate valid vulnerability reports within reasonable operational timeframes.
+
+## 9.1 Response targets
 
 | Activity | Target |
 |—|—|
 | Initial acknowledgment | Within 3 business days |
 | Initial assessment | Within 7 business days |
 | Severity classification | As soon as reasonably possible |
-| Remediation planning | Based on severity and exposure |
+| Remediation planning | Based on risk and exposure |
 | Researcher updates | At reasonable intervals |
-| Disclosure coordination | By agreement where feasible |
+| Disclosure coordination | By mutual agreement where feasible |
 
 These are operational targets, not guaranteed service-level agreements.
 
-Response times may be affected by:
+They become meaningful only when a monitored reporting channel and responsible personnel are in place.
 
-- Report quality.
-- Severity.
-- Investigation complexity.
-- Third-party dependencies.
-- Holidays.
-- Maintainer availability.
-- Available operational resources.
+## 9.2 Business-day convention
 
-If a report is incomplete, maintainers may request additional information before completing the assessment.
+Unless otherwise agreed:
 
-### 10.1 Business-day definition
-
-Unless a separate written agreement provides otherwise:
-
-- Business days are Monday through Friday.
-- The reference timezone is India Standard Time (IST).
+- Monday through Friday are business days.
+- India Standard Time (IST) is the reference timezone.
 - Public holidays and operational closures are excluded.
-- A response period begins when a report reaches an officially monitored security channel.
+- Response periods begin when a report reaches an officially monitored channel.
 
-An unmonitored channel must not be represented as an active reporting facility.
+## 9.3 Investigation lifecycle
 
-### 10.2 Acknowledgment versus resolution
+A valid report should follow a controlled process:
 
-Acknowledgment confirms receipt.
+1. Secure receipt.
+2. Scope verification.
+3. Initial acknowledgment.
+4. Technical reproduction.
+5. Impact assessment.
+6. Severity classification.
+7. Remediation planning.
+8. Security fix development.
+9. Regression and security testing.
+10. Controlled deployment.
+11. Remediation verification.
+12. Researcher communication.
+13. Closure and record retention.
 
-It does not mean:
+## 9.4 Emergency containment
 
-- The finding has been verified.
-- The finding has been accepted.
-- A vulnerability has been confirmed.
-- A remediation deadline has been agreed.
-- A security patch has been released.
-
-## 11. Severity Classification and Prioritization
-
-MedOrbits may use the Common Vulnerability Scoring System (CVSS) as a reference framework alongside business impact, exploitability, exposure, and the sensitivity of affected information.
-
-The following classification is an operational guideline.
-
-| Severity | Typical examples | Response priority |
-|—|—|—|
-| Critical | Severe remote compromise, widespread account compromise, large-scale sensitive data exposure | Emergency |
-| High | Authentication bypass, significant privilege escalation, serious authorization failure | Urgent |
-| Medium | Limited unauthorized access or exploitable security weakness | Elevated |
-| Low | Limited-impact information disclosure or minor security weakness | Normal |
-| Informational | Hardening recommendations without a demonstrated vulnerability | Advisory |
-
-### 11.1 Severity assessment criteria
-
-Maintainers may consider:
-
-- Exploitability and attack complexity.
-- Authentication requirements.
-- Required user interaction.
-- Scope of affected systems.
-- Confidentiality impact.
-- Integrity impact.
-- Availability impact.
-- Number and type of potentially affected users.
-- Exposure of sensitive educational or personal information.
-- Existing mitigations and compensating controls.
-
-### 11.2 Severity limitations
-
-A technical severity score is not necessarily equivalent to operational risk.
-
-For example, a weakness affecting a sensitive application-document service may require additional attention because of the nature of the exposed information.
-
-Final severity classification remains subject to technical investigation.
-
-### 11.3 Reclassification
-
-Maintainers may revise severity when:
-
-- New evidence becomes available.
-- Exploitability changes.
-- The affected system is identified more accurately.
-- The actual exposure is different from the initial report.
-- A mitigation changes the practical impact.
-
-Where appropriate, the reason for material reclassification should be communicated to the researcher.
-
-## 12. Investigation and Remediation Process
-
-For a valid vulnerability report, maintainers should:
-
-1. Record the report securely.
-2. Confirm that the affected system is within scope.
-3. Acknowledge receipt.
-4. Reproduce the issue safely.
-5. Identify affected components and versions.
-6. Assess exploitability and potential impact.
-7. Assign a severity classification.
-8. Determine remediation and containment measures.
-9. Develop and test the security fix.
-10. Deploy the fix through an approved release process.
-11. Verify remediation.
-12. Coordinate researcher communication and disclosure.
-13. Record the outcome without retaining unnecessary sensitive information.
-
-### 12.1 Emergency remediation
-
-For critical vulnerabilities, maintainers may prioritize immediate containment over normal release scheduling.
+For critical findings, maintainers may prioritize containment before the normal release schedule.
 
 Possible measures include:
 
-- Disabling an affected endpoint or feature.
+- Disabling an affected feature.
+- Restricting endpoint access.
 - Revoking compromised credentials.
-- Restricting access to an affected service.
-- Blocking a known attack path.
-- Applying an emergency security patch.
-- Temporarily suspending a vulnerable integration.
+- Suspending an affected integration.
+- Applying an emergency patch.
 - Restricting administrative access.
+- Temporarily disabling vulnerable functionality.
 
-Emergency actions must be documented and reviewed after containment.
+Emergency actions should be documented and reviewed after containment.
 
-### 12.2 Verification requirements
+## 9.5 Remediation verification
 
-A security fix should be evaluated for:
+A merged code change is not, by itself, proof that a production vulnerability has been resolved.
 
-- Confirmation of the original finding, where safely possible.
-- Confirmation that the original attack path is no longer exploitable.
-- Regression testing.
-- Authorization and access-control coverage.
+Where applicable, verification should cover:
+
+- The original attack path.
+- Authorization checks.
+- Regression tests.
 - Relevant automated security checks.
-- Unintended effects on legitimate users.
-- Compatibility with supported application versions.
+- Affected releases.
+- Deployment status.
+- Unintended impact on legitimate users.
 
-A merged code change alone is not proof that a production vulnerability has been resolved.
+—
 
-### 12.3 Remediation limitations
+# 10. INFORMATION PROTECTION AND PRIVACY
 
-Remediation may depend on:
+MedOrbits aims to apply responsible information-handling practices to personal, educational, application, and transaction-related information.
 
-- Third-party providers.
-- External infrastructure.
-- Release availability.
-- Compatibility requirements.
-- Data migration.
-- Operational risk.
-- Maintainer capacity.
-
-Where a complete fix is not immediately available, maintainers may apply a temporary mitigation.
-
-## 13. Data Protection and Privacy
-
-All maintainers and contributors must protect personal, educational, application, and payment-related information.
+## 10.1 Protected information
 
 Examples include:
 
 - Names and contact information.
 - Identification documents.
-- Academic records and certificates.
+- Academic records.
 - Admission applications.
-- Uploaded documents.
-- Authentication credentials.
-- Payment-related records and transaction references.
-- Confidential support communications.
+- Uploaded certificates.
+- Account credentials.
+- Payment references.
+- Confidential communications.
+- Internal administrative records.
 
-Sensitive information must not be placed in:
+## 10.2 Data-handling standards
 
-- Public GitHub issues or pull requests.
-- Commit messages.
-- Public test fixtures.
-- Unprotected application logs.
-- Public screenshots or recordings.
-- Unrestricted storage locations.
-- Source code or configuration files.
-- Public documentation or example datasets.
-
-### 13.1 Data-handling principles
-
-MedOrbits should apply:
+Where applicable, systems and personnel should apply:
 
 - Data minimization.
-- Least-privilege access.
 - Purpose limitation.
-- Appropriate encryption.
+- Least-privilege access.
 - Secure transmission.
+- Appropriate encryption.
 - Controlled retention.
+- Access logging.
+- Secure deletion.
 - Restricted administrative access.
-- Secure deletion where applicable.
-- Synthetic test data instead of real user records.
 
-### 13.2 Sensitive document protection
+## 10.3 Document security
 
-Where document handling is implemented, maintainers should review:
+Systems handling uploaded documents should be reviewed for:
 
 - Upload authorization.
-- File ownership verification.
+- File-type validation.
+- File-size restrictions.
+- Safe file processing.
+- Storage access restrictions.
+- Document ownership verification.
 - Download authorization.
-- File type and size validation.
-- Safe storage locations.
+- Path traversal protection.
 - Malware scanning where appropriate.
-- Access logging.
-- Retention and deletion procedures.
-- Protection against unauthorized document enumeration.
+- Retention and deletion controls.
 
-### 13.3 Internal handling
+## 10.4 Logging and privacy
 
-Authorized personnel should:
+Security logs should support investigation without unnecessarily recording sensitive information.
 
-- Restrict access to information on a need-to-know basis.
-- Avoid copying personal information into public issue discussions.
-- Use sanitized logs when investigating defects.
-- Avoid unnecessary downloads or local copies of confidential records.
-- Use approved storage and communication systems.
-- Follow applicable retention and deletion procedures.
-- Escalate suspected data exposure through the appropriate incident process.
+Passwords, authentication tokens, private keys, and unnecessary personal records must not be exposed through ordinary application logs.
 
-This policy does not itself establish a complete privacy notice, retention schedule, or legal basis for processing personal information.
+## 10.5 Policy limitation
 
-## 14. Secrets and Credential Management
+This document does not replace a privacy notice, data-retention schedule, data-processing agreement, or other legal documentation that may be required for the platform.
 
-The following must never be committed to the repository in live or usable form:
+—
+
+# 11. IDENTITY, ACCESS AND CREDENTIAL GOVERNANCE
+
+Access to MedOrbits systems should be restricted according to role, operational responsibility, and legitimate business need.
+
+## 11.1 Access principles
+
+- Unique user identities should be used where practical.
+- Shared administrative accounts should be avoided.
+- Privileged access should be limited.
+- Authentication mechanisms should be appropriately protected.
+- Access should be reviewed periodically.
+- Unused accounts should be disabled or removed.
+- Access should be revoked when no longer authorized.
+
+## 11.2 Credential protection
+
+The following must not be committed in usable form:
 
 - Database passwords.
-- API keys.
+- API secrets.
 - JWT signing secrets.
 - Session secrets.
-- Private certificates and keys.
+- Private certificates.
 - SSH private keys.
-- Cloud provider credentials.
+- Cloud credentials.
 - Payment gateway secrets.
 - SMTP credentials.
 - Production environment files.
@@ -768,368 +719,372 @@ The following must never be committed to the repository in live or usable form:
 - Deployment tokens.
 - Personal access tokens.
 
-Use approved secret-management facilities, such as GitHub Actions Secrets and protected environment variables provided by the deployment platform.
+Approved secret-management facilities should be used.
 
-### 14.1 Secret management requirements
+## 11.3 Credential exposure response
 
-Maintainers should:
+If a credential is exposed:
 
-1. Use separate credentials for development, staging, and production.
-2. Apply least-privilege permissions.
-3. Restrict secret access to approved workflows and personnel.
-4. Rotate credentials according to risk and operational requirements.
-5. Remove unused credentials.
-6. Review secret access periodically.
-7. Avoid printing secrets in CI logs.
-8. Prevent secrets from being exposed to untrusted pull-request code.
+1. Revoke or rotate the affected credential.
+2. Identify affected systems.
+3. Review relevant activity logs.
+4. Investigate potential unauthorized access.
+5. Replace the credential in approved configuration.
+6. Review affected deployments.
+7. Address repository history exposure where appropriate.
+8. Record corrective actions.
 
-### 14.2 Secret exposure response
+**Credential deletion is not credential revocation.** Removing a secret from a commit does not make the exposed credential safe.
 
-If a secret is exposed:
+—
 
-1. Revoke or rotate the credential immediately.
-2. Identify the systems and services that use it.
-3. Review relevant access logs and activity.
-4. Investigate possible unauthorized use.
-5. Replace the credential in authorized configuration.
-6. Remove exposed material from repository history where appropriate.
-7. Review affected deployments and integrations.
-8. Record the incident and corrective actions.
+# 12. SOFTWARE SUPPLY-CHAIN SECURITY
 
-**Critical reminder:** Deleting a secret from a commit, branch, or repository history does not invalidate the credential. Rotation or revocation is essential.
+MedOrbits may use external libraries, frameworks, packages, build tools, and deployment services.
 
-Never paste live credentials into security reports, support messages, or public discussions.
+Dependency security should be considered throughout development and release management.
 
-## 15. Dependency and Supply-Chain Security
+## 12.1 Dependency standards
 
-MedOrbits may use automated dependency-management and security-analysis tools where configured.
+Contributors and maintainers should:
 
-Contributors must:
-
-- Prefer maintained and reputable dependencies.
-- Review dependency changes before merging.
-- Keep package manifests and lockfiles synchronized.
+- Prefer maintained dependencies.
+- Review package changes.
+- Keep package manifests and lockfiles consistent.
 - Investigate security advisories.
 - Avoid unnecessary dependencies.
-- Review package lifecycle scripts and permissions.
+- Review lifecycle scripts and package permissions.
 - Use supported runtime versions.
-- Avoid unverified packages and suspicious installation instructions.
+- Avoid unverified or suspicious packages.
 - Review dependency provenance where practical.
 
-### 15.1 Potential security tools
+## 12.2 Potential security tooling
 
-Depending on repository configuration, the project may use:
+Depending on repository configuration, security reviews may use:
 
-- GitHub Dependabot.
-- Renovate.
-- GitHub CodeQL.
-- GitHub secret scanning.
-- GitHub dependency review.
-- npm audit.
-- Software composition analysis tools.
-- Container image scanning tools.
-- Static application security testing.
+| Tool or control | Intended purpose |
+|—|—|
+| Dependabot | Dependency vulnerability alerts and updates |
+| Renovate | Dependency update automation |
+| CodeQL | Static code security analysis |
+| Secret scanning | Detection of exposed credentials |
+| Dependency review | Review of dependency changes |
+| npm audit | npm dependency vulnerability assessment |
+| Container scanning | Image vulnerability assessment |
+| SAST tools | Static application security testing |
+| DAST tools | Authorized dynamic application testing |
 
-These tools must be configured and maintained before being represented as active controls.
+The presence of a tool in this table does not mean that it is installed, enabled, or actively monitored.
 
-### 15.2 Dependency update handling
+## 12.3 Dependency remediation
 
-Security-related dependency updates should be reviewed according to:
+Updates should be prioritized according to:
 
 - Advisory severity.
 - Affected version range.
 - Exploitability.
 - Application exposure.
-- Available patched version.
-- Compatibility and regression risk.
+- Patched version availability.
+- Compatibility.
+- Regression risk.
 
-Automated scanners are supplementary controls. They do not guarantee that an application is secure or replace code review and runtime testing.
+Automated tools supplement, but do not replace, engineering review.
 
-## 16. Repository and CI/CD Security
+—
 
-Repository and deployment changes must follow least-privilege principles.
+# 13. REPOSITORY AND CI/CD SECURITY
+
+Repository access, workflow execution, release management, and deployment configuration are security-sensitive functions.
+
+## 13.1 Repository governance
+
+Where supported, maintainers should configure:
+
+- Protected default branches.
+- Pull-request review requirements.
+- Required code-owner reviews.
+- Required status checks.
+- Restricted force pushes.
+- Restricted branch deletion.
+- Controlled release permissions.
+- Protected production environments.
+- Appropriate repository audit logging.
+
+## 13.2 GitHub Actions security
+
+Workflows should follow least-privilege principles.
 
 Maintainers should:
 
-- Restrict GitHub Actions permissions to the minimum required.
-- Pin third-party GitHub Actions to verified commit SHAs where practical.
-- Protect production deployment environments.
-- Require appropriate pull-request reviews.
-- Enable branch protection or repository rulesets.
-- Require relevant CI checks before merging.
-- Restrict direct and force pushes to protected branches.
-- Avoid exposing production secrets to untrusted pull-request code.
-- Review changes to workflows, permissions, and deployment scripts.
-- Audit repository access and credentials periodically.
-- Separate development, staging, and production credentials.
-- Review release and artifact integrity.
+- Use the minimum required workflow permissions.
+- Pin third-party actions to verified commit SHAs where practical.
+- Avoid exposing secrets to untrusted pull-request code.
+- Review workflow changes.
+- Protect deployment environments.
+- Validate untrusted input.
+- Avoid unnecessary write access.
+- Protect release artifacts and credentials.
 
-### 16.1 Workflow security
+## 13.3 Deployment security
 
-Security-sensitive workflow changes should receive additional review.
+Production deployments should use approved credentials, controlled environments, and appropriate release procedures.
 
-Workflows should avoid:
+Development, staging, and production credentials should be separated where practical.
 
-- Unnecessary write permissions.
-- Untrusted code execution with privileged credentials.
-- Unsafe use of untrusted pull-request data.
-- Exposing secrets in logs or artifacts.
-- Unverified external actions.
-- Unnecessary access to repository contents or environments.
+A successful CI workflow does not independently establish that the deployed application is secure.
 
-### 16.2 Branch and release protection
+—
 
-Where supported by the repository configuration, maintainers should use:
+# 14. APPLICATION SECURITY ENGINEERING
 
-- Protected default branches.
-- Required pull-request reviews.
-- Required status checks.
-- Restricted force pushes.
-- Controlled release permissions.
-- Protected production environments.
-- Appropriate audit logging.
+Security should be considered throughout the application development lifecycle.
 
-Security controls should be periodically reviewed for configuration drift.
+## 14.1 Authentication
 
-## 17. Application Security Engineering
-
-Security must be considered throughout the application lifecycle.
-
-Where relevant, MedOrbits development should incorporate:
-
-### 17.1 Secure authentication
+Application components should use:
 
 - Secure password handling.
 - Appropriate session expiration.
-- Secure password-reset processes.
+- Safe account recovery.
 - Server-side authentication checks.
-- Safe token storage and validation.
-- Appropriate account recovery protections.
+- Secure token validation.
+- Appropriate session invalidation.
 
-### 17.2 Authorization
+## 14.2 Authorization
 
-- Server-side permission enforcement.
-- Role-based access controls where appropriate.
+Protected operations should enforce:
+
+- Server-side permission checks.
+- Role-based authorization where appropriate.
 - Resource ownership verification.
-- Protection against privilege escalation.
-- Authorization checks on every sensitive operation.
+- Privilege separation.
+- Access restrictions for administrative functionality.
 
-### 17.3 Input and output handling
+Client-side visibility controls must not replace server-side authorization.
+
+## 14.3 Input and output security
+
+Application components should consider:
 
 - Input validation.
 - Output encoding.
 - Safe query construction.
-- Secure file processing.
-- Appropriate error handling.
-- Protection against injection vulnerabilities.
+- Secure error handling.
+- Injection prevention.
+- Safe file processing.
+- Untrusted-content handling.
 
-### 17.4 API protection
+## 14.4 API security
 
-- Authentication where required.
-- Authorization on protected operations.
-- Appropriate request validation.
+APIs should be reviewed for:
+
+- Authentication requirements.
+- Server-side authorization.
+- Request validation.
 - Rate limiting where justified.
 - Safe error responses.
-- Secure CORS configuration.
-- Appropriate logging and monitoring.
+- Secure cross-origin configuration.
+- Sensitive-data exposure.
+- Appropriate monitoring.
 
-### 17.5 Secure file handling
+## 14.5 File-upload security
 
-- Restrict allowed file types.
-- Validate file content where appropriate.
-- Apply upload-size limits.
-- Prevent path traversal.
-- Avoid publicly exposing confidential files.
-- Enforce access checks on downloads.
-- Avoid executing uploaded content.
+Where uploads are supported, controls should address:
 
-These are engineering requirements and recommendations. Their presence in this document does not establish that every control has been implemented.
+- Allowed file types.
+- Content validation.
+- Size restrictions.
+- Safe storage.
+- Download authorization.
+- Path traversal.
+- Execution prevention.
+- Malware scanning where appropriate.
 
-## 18. Security Incident Response
+These requirements describe the intended engineering standard, not a declaration that all controls have already been implemented.
 
-A confirmed or suspected security incident must be handled through a controlled response process.
+—
 
-### 18.1 Incident response stages
+# 15. SECURITY INCIDENT MANAGEMENT
 
-**Stage 1 — Detection**
+A suspected or confirmed security incident should be handled through a structured response process.
 
-Identify suspicious activity, exposed credentials, unauthorized access, or a confirmed vulnerability.
+## 15.1 Incident response lifecycle
 
-**Stage 2 — Triage**
+| Phase | Responsibility |
+|—|—|
+| Detection | Identify suspicious activity or exposure |
+| Triage | Establish affected systems and severity |
+| Containment | Limit further exposure or disruption |
+| Investigation | Determine cause and potential impact |
+| Eradication | Remove the vulnerability or unauthorized access |
+| Recovery | Restore secure operations |
+| Notification | Assess and perform required notifications |
+| Review | Record lessons and corrective actions |
 
-Determine affected services, severity, scope, and immediate risks.
+## 15.2 Incident categories
 
-**Stage 3 — Containment**
+Examples include:
 
-Restrict affected access, isolate vulnerable components, or disable compromised integrations where necessary.
+- Unauthorized account access.
+- Credential exposure.
+- Sensitive information disclosure.
+- Database compromise.
+- Malicious code execution.
+- Service disruption.
+- Unauthorized administrative activity.
+- Compromised dependencies.
+- Insecure deployment.
+- Unauthorized document access.
 
-**Stage 4 — Investigation**
+## 15.3 Incident records
 
-Preserve relevant evidence and investigate the likely cause and extent of exposure.
-
-**Stage 5 — Eradication**
-
-Remove the vulnerability, unauthorized access mechanism, or compromised configuration.
-
-**Stage 6 — Recovery**
-
-Restore secure service operation and verify affected systems.
-
-**Stage 7 — Notification**
-
-Notify affected parties when required by applicable law or justified by operational risk.
-
-**Stage 8 — Post-incident review**
-
-Document root causes, corrective measures, and preventive actions.
-
-### 18.2 Incident records
-
-Incident records should include, where applicable:
+Where appropriate, incident records should include:
 
 - Incident reference.
-- Detection and reporting timestamps.
+- Detection timestamp.
+- Reporting timestamp.
 - Affected systems.
-- Severity.
+- Severity classification.
 - Impact assessment.
-- Containment actions.
+- Containment measures.
 - Remediation status.
 - Notification decisions.
 - Lessons learned.
 
-Incident records must not contain unnecessary passwords, tokens, private keys, or personal documents.
+Records must be protected against unauthorized access.
 
-### 18.3 Evidence preservation
+## 15.4 Evidence preservation
 
-Evidence should be preserved in a controlled manner where appropriate.
+Evidence should be handled proportionately and securely.
 
 Maintainers should:
 
 - Restrict access.
 - Preserve relevant timestamps.
 - Avoid unnecessary modification.
-- Sanitize copies used for general investigation.
-- Document evidence handling where necessary.
+- Sanitize investigation copies.
+- Document handling where appropriate.
 - Follow applicable retention requirements.
 
-## 19. Third-Party Services and Integrations
+## 15.5 Post-incident review
 
-MedOrbits may depend on external providers for:
+Material incidents should be reviewed to identify:
 
-- Hosting.
-- Databases.
-- Payments.
-- Identity and authentication.
-- Email and communication.
-- File storage.
-- Analytics.
-- Software dependencies.
-- Monitoring and deployment.
+- Root cause.
+- Contributing factors.
+- Control failures.
+- Remediation effectiveness.
+- Required policy changes.
+- Preventive engineering improvements.
 
-Security findings involving third-party infrastructure should be reported to the appropriate provider unless the weakness arises from MedOrbits’ own integration, implementation, or configuration.
+—
 
-Researchers must not test third-party systems without authorization.
+# 16. THIRD-PARTY AND SERVICE PROVIDER SECURITY
 
-MedOrbits maintainers should:
+MedOrbits may depend on external service providers for hosting, payment processing, identity services, email, databases, storage, analytics, and software dependencies.
+
+## 16.1 Third-party responsibilities
+
+Security findings involving third-party infrastructure should be reported to the appropriate provider unless the weakness originates from MedOrbits’ own implementation or configuration.
+
+No testing of third-party infrastructure is authorized by this document.
+
+## 16.2 Integration standards
+
+Where applicable, maintainers should:
 
 - Review integration permissions.
 - Protect provider credentials.
-- Limit exchanged data to operational requirements.
+- Minimize exchanged information.
 - Review provider security advisories.
-- Remove unused integrations and credentials.
-- Assess security implications before introducing new providers.
-- Review relevant provider incident notifications.
+- Remove unused integrations.
+- Assess security implications before adopting new providers.
+- Review relevant incident notifications.
 
-MedOrbits cannot guarantee the security or availability of systems controlled by third parties.
+## 16.3 Third-party limitations
 
-## 20. Security Governance and Responsibilities
+MedOrbits cannot guarantee the security, availability, or operational performance of systems controlled by independent providers.
 
-### 20.1 Maintainers
+—
+
+# 17. SECURITY GOVERNANCE AND ACCOUNTABILITY
+
+## 17.1 Maintainers
 
 Maintainers are responsible for:
 
 - Maintaining this policy.
-- Configuring approved reporting channels.
-- Controlling access to vulnerability reports.
-- Assessing and prioritizing findings.
+- Establishing approved reporting channels.
+- Assigning vulnerability triage responsibility.
+- Restricting access to sensitive reports.
+- Reviewing security findings.
 - Coordinating remediation.
-- Protecting sensitive investigation material.
 - Managing security-related releases.
-- Recording confirmed incidents and outcomes.
-- Reviewing security-related repository configuration.
+- Recording material incidents.
+- Reviewing repository security configuration.
 
-### 20.2 Contributors
+## 17.2 Contributors
 
-Contributors are responsible for:
+Contributors are expected to:
 
-- Following secure development practices.
-- Avoiding hardcoded credentials.
-- Protecting sensitive information.
-- Reporting suspected vulnerabilities privately.
-- Reviewing security implications of their changes.
-- Following repository and deployment requirements.
-- Avoiding unauthorized production access.
+- Follow secure development practices.
+- Avoid hardcoded credentials.
+- Protect confidential information.
+- Report suspected vulnerabilities privately.
+- Review security implications of their changes.
+- Follow repository and deployment requirements.
+- Avoid unauthorized production access.
 
-### 20.3 Authorized researchers
+## 17.3 Authorized researchers
 
-Researchers are responsible for:
+Researchers are expected to:
 
-- Obtaining appropriate authorization.
-- Staying within the approved scope.
-- Minimizing impact.
-- Avoiding unnecessary data access.
-- Reporting findings privately.
-- Following applicable laws and this policy.
-- Respecting requests to stop testing.
+- Obtain appropriate authorization.
+- Follow approved testing scope.
+- Minimize operational impact.
+- Avoid unnecessary information access.
+- Report findings privately.
+- Respect applicable laws and stop requests.
 
-No individual role or policy statement grants access to production systems without appropriate authorization.
+## 17.4 Accountability limitation
 
-## 21. Disclosure and Researcher Acknowledgment
+This policy does not independently grant any individual production access, administrative authority, or permission to conduct security testing.
 
-MedOrbits supports coordinated vulnerability disclosure.
+—
 
-Where appropriate, maintainers and researchers should agree on a disclosure plan that considers:
+# 18. SECURITY ADVISORIES AND ACKNOWLEDGMENT
 
-- Remediation progress.
-- Affected releases and services.
-- User protection.
-- Third-party dependencies.
-- Regulatory or legal obligations.
-- Availability of a security advisory.
+Where appropriate, MedOrbits may publish security advisories through GitHub or another suitable official channel.
 
-Public disclosure should not expose exploitable details before affected systems have had a reasonable opportunity to be protected.
+An advisory may include:
 
-### 21.1 Security advisories
-
-Where appropriate, maintainers may publish a GitHub Security Advisory or another suitable security notification.
-
-A public advisory may contain:
-
-- A concise vulnerability summary.
+- Vulnerability summary.
 - Affected versions.
 - Patched versions.
-- Severity assessment.
+- Severity classification.
 - Available mitigations.
-- Remediation recommendations.
+- Remediation instructions.
 - Relevant references.
 
 Sensitive exploit details should not be published unnecessarily.
 
-### 21.2 Researcher acknowledgment
+## 18.1 Researcher acknowledgment
 
-With the researcher’s consent, MedOrbits may acknowledge valid contributions in security advisories or release notes.
+With the researcher’s permission, MedOrbits may acknowledge valid security contributions in an advisory or release note.
 
-No public acknowledgment will be made without appropriate permission.
+No public acknowledgment should be made without appropriate permission.
 
-### 21.3 Rewards
+## 18.2 Financial rewards
 
-MedOrbits does not currently promise financial rewards, bounty payments, or other compensation under this policy.
+This policy does not establish a paid bug-bounty program.
 
-Any future reward program would require separate, published terms.
+No financial reward, bounty, or compensation is promised unless a separate program with published terms is formally introduced.
 
-## 22. Security Monitoring and Audit
+—
 
-Where monitoring capabilities are implemented, maintainers should review relevant events, including:
+# 19. SECURITY MONITORING AND REVIEW
+
+Where monitoring capabilities are implemented, relevant security events may include:
 
 - Authentication failures.
 - Unusual account activity.
@@ -1139,11 +1094,9 @@ Where monitoring capabilities are implemented, maintainers should review relevan
 - Credential exposure alerts.
 - Security scanner findings.
 - Unexpected API activity.
-- Sensitive document access events.
+- Sensitive document access.
 
-### 22.1 Monitoring principles
-
-Monitoring should be proportionate to operational and security needs.
+## 19.1 Monitoring standards
 
 Logs should:
 
@@ -1153,174 +1106,181 @@ Logs should:
 - Have appropriate retention limits.
 - Support investigation where legally and operationally appropriate.
 
-### 22.2 Security review
+## 19.2 Periodic security review
 
-Security controls should be periodically reviewed for:
+Security controls should be periodically evaluated for:
 
 - Effectiveness.
 - Configuration accuracy.
 - Unnecessary permissions.
-- Outdated dependencies.
-- Exposed credentials.
-- Unprotected administrative access.
+- Dependency exposure.
+- Credential exposure.
+- Administrative access.
 - Unresolved vulnerabilities.
-- Incomplete incident procedures.
+- Incident response readiness.
+- Configuration drift.
 
-A security review does not automatically constitute an independent penetration test or formal certification.
+A periodic review does not automatically constitute an independent penetration test, external audit, or security certification.
 
-## 23. Security Policy Limitations
+—
+
+# 20. POLICY EXCEPTIONS AND LIMITATIONS
+
+Any proposed exception to this policy should be:
+
+1. Documented.
+2. Justified by a legitimate operational requirement.
+3. Reviewed by an authorized maintainer.
+4. Limited in scope and duration.
+5. Accompanied by appropriate compensating controls.
+6. Reassessed before renewal.
 
 This policy:
 
 - Does not authorize unrestricted penetration testing.
-- Does not authorize testing of third-party systems.
+- Does not authorize third-party security testing.
 - Does not guarantee financial rewards.
-- Does not create a contractual service-level agreement.
-- Does not guarantee that every report will result in a security advisory.
-- Does not guarantee immunity from legal action by third parties.
-- Does not replace applicable privacy, cybersecurity, or data-protection laws.
-- Does not certify the security of the MedOrbits platform.
-- Does not guarantee that every security issue will be identified or resolved.
-- Does not establish that all described controls are already operational.
+- Does not establish a guaranteed service-level agreement.
+- Does not guarantee that all reports will result in public advisories.
+- Does not guarantee immunity from third-party legal action.
+- Does not replace applicable privacy or cybersecurity laws.
+- Does not certify the security of the platform.
+- Does not guarantee that all vulnerabilities will be identified or resolved.
+- Does not establish that all described controls are operational.
 
-MedOrbits may revise this policy as the platform, infrastructure, and operational requirements evolve.
+MedOrbits may amend this policy as its systems, architecture, and operational requirements evolve.
 
-## 24. Official Contact and Resources
+—
 
-**Project:** MedOrbits
+# 21. OFFICIAL SECURITY RESOURCES
 
-**Website:**
-
-https://medorbits.in
-
-**GitHub Repository:**
-
-https://github.com/vivekchoubey444-del/MedOrbits
-
-**Preferred vulnerability reporting:**
-
-GitHub Security section → Private Vulnerability Reporting, when enabled.
-
-**Alternative security contact:**
-
-Use only a security contact officially published on the MedOrbits website.
-
-**Policy owner:**
-
-MedOrbits Maintainers
-
-**Policy file:**
-
-`/SECURITY.md`
-
-Do not assume that a general customer-support or admissions contact is an approved security-reporting channel.
-
-## 25. Maintainer Publication Checklist
-
-Before treating this policy as operational, maintainers should verify each item.
-
-### 25.1 Vulnerability reporting
-
-- [ ] GitHub Private Vulnerability Reporting is enabled, or an approved alternative is published.
-- [ ] A monitored security contact is available.
-- [ ] Security reports have restricted access.
-- [ ] A designated maintainer is responsible for triage.
-- [ ] A secure evidence-handling process is documented.
-- [ ] Researcher communication procedures are established.
-- [ ] Disclosure coordination procedures are documented.
-
-### 25.2 Repository security
-
-- [ ] Branch protection or repository rulesets are configured.
-- [ ] Appropriate pull-request review requirements are active.
-- [ ] Production deployment secrets are stored securely.
-- [ ] GitHub Actions permissions follow least privilege.
-- [ ] Third-party workflow actions are reviewed and pinned appropriately.
-- [ ] Secret scanning is configured where available.
-- [ ] Dependency security checks are configured.
-- [ ] Repository access is reviewed periodically.
-
-### 25.3 Application security
-
-- [ ] Authentication and authorization controls are reviewed.
-- [ ] Sensitive API operations enforce server-side authorization.
-- [ ] Document ownership and download permissions are verified.
-- [ ] File-upload controls are reviewed.
-- [ ] Database access follows least privilege.
-- [ ] Sensitive application logs are protected.
-- [ ] Development and production credentials are separated.
-
-### 25.4 Incident response
-
-- [ ] Incident escalation procedures are documented.
-- [ ] Credential rotation procedures are documented.
-- [ ] Security incident records are maintained securely.
-- [ ] Security fixes can be deployed through an approved process.
-- [ ] Relevant privacy and data-protection obligations have been reviewed.
-- [ ] Post-incident review responsibilities are assigned.
-
-**Readiness rule:** An unchecked item represents an outstanding operational requirement. Do not claim that the corresponding control is active until it has been verified.
-
-## 26. Policy Validation Requirements
-
-The following checks should be completed before publication.
-
-| Validation area | Acceptance requirement |
+| Resource | Official destination |
 |—|—|
-| File location | Root-level `SECURITY.md` |
-| Markdown | Valid headings, lists and tables |
-| Metadata | Version, dates, owner and policy ID present |
-| Repository links | Links point to the intended MedOrbits repository |
-| Reporting channel | Private reporting or approved alternative verified |
-| Scope | Ownership and authorization boundaries are explicit |
-| Supported versions | Release-support expectations are documented |
-| Severity | Classification considers technical and operational impact |
-| Safe harbor | No blanket authorization or unsupported legal guarantee |
-| Evidence | Sensitive information is minimized |
-| Credentials | Rotation and revocation requirements are documented |
-| Incident response | Containment, investigation and recovery are addressed |
-| Dependencies | Supply-chain security responsibilities are addressed |
-| CI/CD | Least-privilege and workflow protection requirements are addressed |
-| Privacy | Sensitive records are excluded from public reporting |
-| Disclosure | Coordinated disclosure process is documented |
-| Readiness | Outstanding controls are not represented as configured |
+| MedOrbits website | https://medorbits.in |
+| GitHub repository | https://github.com/vivekchoubey444-del/MedOrbits |
+| Security policy | `/SECURITY.md` |
+| Private vulnerability reporting | GitHub Security section, when enabled |
+| Alternative reporting | Security contact officially published on the website |
 
-### 26.1 Release acceptance criteria
-
-Before treating this document as a published operational policy:
-
-1. Confirm that the repository is correct.
-2. Confirm that the reporting facility is enabled or an alternative is published.
-3. Verify the monitored security contact.
-4. Confirm that responsible maintainers are assigned.
-5. Review the policy against actual infrastructure and application architecture.
-6. Verify consistency with the privacy notice and incident procedures.
-7. Review authorization and safe-harbor wording.
-8. Confirm that the document renders correctly.
-9. Record the approved policy version and effective date.
-
-This checklist is a validation standard. It is not evidence that validation has already been performed.
+**Reporting notice:** Do not submit confidential vulnerability details through a public issue or ordinary public discussion.
 
 —
 
-## 27. Final Security Statement
+# 22. IMPLEMENTATION AND READINESS REGISTER
 
-MedOrbits considers security, privacy, and responsible information handling essential to the trust and reliability of its platform.
+The following register identifies the operational requirements that must be verified before the policy is treated as fully implemented.
 
-We welcome responsible security research, constructive vulnerability reports, and collaboration that helps protect users, educational information, applications, and infrastructure.
+## 22.1 Vulnerability disclosure readiness
 
-Security findings should be reported privately, investigated responsibly, and addressed according to their actual impact and the resources available.
+- [ ] GitHub Private Vulnerability Reporting enabled, or an approved alternative published.
+- [ ] Security contact officially published and verified.
+- [ ] Reporting channel monitored.
+- [ ] Vulnerability triage responsibility assigned.
+- [ ] Restricted access to security reports established.
+- [ ] Secure evidence-handling procedure documented.
+- [ ] Researcher communication procedure established.
+- [ ] Coordinated disclosure procedure documented.
 
-**MedOrbits Security Team**
+## 22.2 Repository security readiness
 
-*Protecting users, educational information, applications, and platform infrastructure through responsible security practices.*
+- [ ] Branch protection or repository rulesets configured.
+- [ ] Pull-request review requirements enabled.
+- [ ] Code-owner review requirements configured where appropriate.
+- [ ] Production secrets stored securely.
+- [ ] GitHub Actions permissions reviewed.
+- [ ] Third-party workflow actions reviewed.
+- [ ] Secret scanning configured where available.
+- [ ] Dependency security checks configured.
+- [ ] Repository access reviewed.
 
-Website: https://medorbits.in
+## 22.3 Application security readiness
 
-Repository: https://github.com/vivekchoubey444-del/MedOrbits
+- [ ] Authentication controls reviewed.
+- [ ] Server-side authorization verified.
+- [ ] Sensitive API operations reviewed.
+- [ ] Document ownership checks verified.
+- [ ] File-upload controls reviewed.
+- [ ] Database access restrictions reviewed.
+- [ ] Sensitive logging practices reviewed.
+- [ ] Development and production credentials separated.
 
-Policy: `SECURITY.md`
+## 22.4 Incident response readiness
+
+- [ ] Incident escalation procedure documented.
+- [ ] Credential revocation and rotation procedure documented.
+- [ ] Secure incident recordkeeping established.
+- [ ] Emergency remediation process documented.
+- [ ] Recovery responsibilities assigned.
+- [ ] Applicable notification obligations reviewed.
+- [ ] Post-incident review procedure established.
+
+### Readiness declaration
+
+An unchecked item represents an outstanding implementation or verification requirement.
+
+No control should be described as active, certified, or independently validated until supporting evidence is available.
 
 —
 
-**Document End — MEDORBITS-POL-SECURITY-001 — Version 3.0.0**
+# 23. POLICY APPROVAL AND REVISION CONTROL
+
+## 23.1 Approval register
+
+| Approval field | Record |
+|—|—|
+| Policy authority | MedOrbits Maintainers |
+| Responsible owner | Authorized repository maintainer |
+| Approval status | Pending |
+| Approval date | To be recorded |
+| Publication date | To be recorded |
+| Next review | 12 months after approval |
+
+## 23.2 Revision history
+
+| Version | Date | Description | Status |
+|—|—|—|—|
+| 3.0.0 | 11 Dec 2026 | Previous security policy | Superseded upon approval of v4 |
+| 4.0.0 | 12 Dec 2026 | Corporate governance structure, expanded security standards, disclosure process, incident response and readiness register | Proposed |
+
+## 23.3 Review requirements
+
+This policy should be reviewed:
+
+- At least annually.
+- Following a material security incident.
+- Following a major architectural change.
+- Following a significant change in applicable requirements.
+- When vulnerability disclosure procedures change.
+- When security responsibilities change.
+
+## 23.4 Document control
+
+The authoritative version of this policy is the version maintained in the official MedOrbits repository.
+
+Uncontrolled copies, downloaded versions, and excerpts may not reflect the current approved policy.
+
+—
+
+# 24. FINAL POLICY DECLARATION
+
+MedOrbits recognizes the protection of users, information, software, and infrastructure as a continuing responsibility.
+
+The organization aims to develop and maintain secure systems through responsible engineering, controlled access, vulnerability disclosure, risk-based remediation, and ongoing security improvement.
+
+Security reports should be handled privately and responsibly. Confirmed vulnerabilities should be assessed according to their actual impact, and remediation should be prioritized according to risk.
+
+This policy establishes the intended governance standard for these activities. Its operational effectiveness depends on implementation, verification, appropriate authorization, and continuing maintenance.
+
+**MEDORBITS MAINTAINERS**
+
+Information Security & Vulnerability Disclosure Governance
+
+Official website: https://medorbits.in
+
+Official repository: https://github.com/vivekchoubey444-del/MedOrbits
+
+Document ID: `MEDORBITS-POL-SECURITY-001`
+
+Version: `4.0.0`
+
+**END OF CONTROLLED DOCUMENT**
