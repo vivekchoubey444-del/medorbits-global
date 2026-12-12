@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/",
-  "name": "MedOrbits -- Medical Education & Career Guidance",
+  "name": "MedOrbits - Medical Education Platform",
   "short_name": "MedOrbits",
-  "description": "Your trusted platform for medical education, MBBS and BDS admissions guidance, college discovery, career counselling, recruitment services and student support.",
+  "description": "MedOrbits is a medical education platform connecting students with colleges, admissions guidance, medical counselling, student services, career guidance and recruitment support.",
   "lang": "en-IN",
   "dir": "ltr",
 
@@ -33,71 +33,61 @@
     {
       "src": "/assets/icons/icon-48.png",
       "sizes": "48x48",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-72.png",
       "sizes": "72x72",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-96.png",
       "sizes": "96x96",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-128.png",
       "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-144.png",
       "sizes": "144x144",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-152.png",
       "sizes": "152x152",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-256.png",
       "sizes": "256x256",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-384.png",
       "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/assets/icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "/assets/icons/icon-maskable-192.png",
+      "src": "/assets/icons/maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/assets/icons/icon-maskable-512.png",
+      "src": "/assets/icons/maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -108,42 +98,39 @@
     {
       "name": "Explore Courses",
       "short_name": "Courses",
-      "description": "Explore medical and professional courses.",
+      "description": "Explore medical, healthcare and professional education courses.",
       "url": "/courses.html",
       "icons": [
         {
           "src": "/assets/icons/shortcut-courses.png",
           "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
+          "type": "image/png"
         }
       ]
     },
     {
       "name": "Find Colleges",
       "short_name": "Colleges",
-      "description": "Discover colleges and admission information.",
+      "description": "Discover colleges and explore admission opportunities.",
       "url": "/colleges.html",
       "icons": [
         {
           "src": "/assets/icons/shortcut-colleges.png",
           "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
+          "type": "image/png"
         }
       ]
     },
     {
       "name": "Request Guidance",
       "short_name": "Guidance",
-      "description": "Request admission and career guidance.",
+      "description": "Request personalised admission and career guidance.",
       "url": "/request-guidance.html",
       "icons": [
         {
           "src": "/assets/icons/shortcut-guidance.png",
           "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
+          "type": "image/png"
         }
       ]
     },
@@ -156,8 +143,7 @@
         {
           "src": "/assets/icons/shortcut-contact.png",
           "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
+          "type": "image/png"
         }
       ]
     }
@@ -169,14 +155,14 @@
       "sizes": "1920x1080",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "MedOrbits desktop home experience"
+      "label": "MedOrbits desktop home page"
     },
     {
       "src": "/assets/screenshots/home-mobile.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "MedOrbits mobile home experience"
+      "label": "MedOrbits mobile home page"
     }
   ],
 
