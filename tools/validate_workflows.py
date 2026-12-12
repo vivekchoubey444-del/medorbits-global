@@ -170,7 +170,6 @@ def construct_unique_mapping(
     explicit_keys: set[Any] = set()
 
     for key_node, _value_node in node.value:
-
         if key_node.tag == “tag:yaml.org,2002:merge”:
             continue
 
@@ -422,7 +421,6 @@ def read_regular_file(path: Path) -> bytes:
         total = 0
 
         while True:
-
             remaining = MAX_FILE_SIZE + 1 - total
 
             if remaining <= 0:
@@ -485,8 +483,10 @@ def discover_workflows(
     truncated = False
 
     while pending:
-
         current = pending.pop()
+
+        # Recheck directory before scanning it.
+        current = safe_workflow_path(current)
 
         try:
             with os.scandir(current) as iterator:
@@ -501,7 +501,6 @@ def discover_workflows(
             ) from exc
 
         for entry in entries:
-
             entry_path = Path(entry.path)
 
             try:
@@ -513,7 +512,6 @@ def discover_workflows(
                     continue
 
                 if entry.is_dir(follow_symlinks=False):
-
                     if entry.name not in IGNORED_DIRS:
                         pending.append(entry_path)
 
@@ -523,7 +521,6 @@ def discover_workflows(
                     entry.is_file(follow_symlinks=False)
                     and entry_path.suffix.lower() in WORKFLOW_SUFFIXES
                 ):
-
                     if len(results) >= max_files:
                         truncated = True
                         return sorted(results), truncated
@@ -555,7 +552,6 @@ def resolve_targets(
     truncated = False
 
     for target_text in targets:
-
         candidate = Path(target_text)
 
         if not candidate.is_absolute():
@@ -569,7 +565,6 @@ def resolve_targets(
             )
 
         if candidate.is_file():
-
             if candidate.suffix.lower() not in WORKFLOW_SUFFIXES:
                 raise ValueError(
                     f”Unsupported workflow extension: {target_text}”
@@ -578,7 +573,6 @@ def resolve_targets(
             files.add(candidate)
 
         elif candidate.is_dir():
-
             remaining = max_files - len(files)
 
             if remaining <= 0:
@@ -655,7 +649,6 @@ def validate_non_empty_string(
     value: Any,
     label: str,
 ) -> None:
-
     if not isinstance(value, str) or not value.strip():
         add_error(
             path,
@@ -671,7 +664,6 @@ def validate_permissions(
     “””Validate GitHub Actions permission configuration.”””
 
     if isinstance(value, str):
-
         if value not in {“read-all”, “write-all”}:
             add_error(
                 path,
@@ -694,7 +686,6 @@ def validate_permissions(
         return
 
     for permission, access in value.items():
-
         if not isinstance(permission, str):
             add_error(
                 path,
@@ -724,7 +715,6 @@ def validate_concurrency(
     value: Any,
     label: str,
 ) -> None:
-
     if isinstance(value, str):
         validate_non_empty_string(
             path,
@@ -754,7 +744,6 @@ def validate_concurrency(
         )
 
     if “cancel-in-progress” in value:
-
         cancel = value[“cancel-in-progress”]
 
         if not isinstance(cancel, (bool, str)):
@@ -770,7 +759,6 @@ def validate_needs(
     job: dict[Any, Any],
     job_ids: set[str],
 ) -> None:
-
     needs = job.get(“needs”)
 
     if needs is None:
@@ -790,7 +778,6 @@ def validate_needs(
         return
 
     for dependency in dependencies:
-
         if (
             not isinstance(dependency, str)
             or not dependency.strip()
@@ -847,7 +834,6 @@ def validate_local_action(
         valid_entrypoint = False
 
         for item in action_files:
-
             try:
                 safe_repository_path(item)
 
@@ -921,7 +907,6 @@ def validate_step(
     index: int,
     step: Any,
 ) -> None:
-
     prefix = f”job ‘{job_id}’, step {index}”
 
     if not isinstance(step, dict):
@@ -942,7 +927,6 @@ def validate_step(
         return
 
     if has_uses:
-
         uses = step[“uses”]
 
         validate_non_empty_string(
@@ -952,7 +936,6 @@ def validate_step(
         )
 
         if isinstance(uses, str) and uses.strip():
-
             if uses.startswith(“./“):
                 validate_local_action(
                     path,
@@ -992,7 +975,6 @@ def validate_step(
         )
 
     for field in (“env”, “with”):
-
         if field in step and not isinstance(step[field], dict):
             add_error(
                 path,
@@ -1000,7 +982,6 @@ def validate_step(
             )
 
     if “timeout-minutes” in step:
-
         timeout = step[“timeout-minutes”]
 
         if (
@@ -1039,7 +1020,6 @@ def validate_job(
     job: Any,
     job_ids: set[str],
 ) -> None:
-
     prefix = f”job ‘{job_id}’”
 
     if not isinstance(job_id, str) or not job_id.strip():
@@ -1084,7 +1064,6 @@ def validate_job(
         )
 
     if “uses” in job:
-
         uses = job[“uses”]
 
         validate_non_empty_string(
@@ -1094,7 +1073,6 @@ def validate_job(
         )
 
         if isinstance(uses, str) and uses.strip():
-
             if uses.startswith(“./“):
                 validate_local_reusable_workflow(
                     path,
@@ -1196,7 +1174,6 @@ def validate_triggers(
     path: Path,
     triggers: Any,
 ) -> None:
-
     if isinstance(triggers, str):
         validate_non_empty_string(
             path,
@@ -1206,7 +1183,6 @@ def validate_triggers(
         return
 
     if isinstance(triggers, list):
-
         if not triggers:
             add_error(
                 path,
@@ -1224,7 +1200,6 @@ def validate_triggers(
         return
 
     if isinstance(triggers, dict):
-
         if not triggers:
             add_error(
                 path,
@@ -1232,7 +1207,6 @@ def validate_triggers(
             )
 
         for trigger, configuration in triggers.items():
-
             if not isinstance(trigger, str) or not trigger.strip():
                 add_error(
                     path,
@@ -1261,7 +1235,6 @@ def validate_workflow(
     path: Path,
     strict: bool = False,
 ) -> None:
-
     print(
         f”[CHECK] {display_path(path)}”
     )
@@ -1364,7 +1337,6 @@ def validate_workflow(
         )
 
     if strict:
-
         strict_phrases = (
             “grants broad write permissions”,
             “has no explicit version”,
@@ -1396,7 +1368,6 @@ def validate_workflow(
 # ============================================================
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         description=“Validate MedOrbits GitHub Actions workflows.”
     )
@@ -1437,7 +1408,6 @@ def build_parser() -> argparse.ArgumentParser:
 # ============================================================
 
 def main() -> int:
-
     parser = build_parser()
     args = parser.parse_args()
 

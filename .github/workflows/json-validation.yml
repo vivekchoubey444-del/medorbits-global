@@ -186,71 +186,82 @@ jobs:
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
+
       # -----------------------------------------------------------------------
       # STRICT JSON VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate strict JSON syntax
         id: strict
+        shell: bash
         run: |
           set -Eeuo pipefail
-
-          mapfile -d '' files < <(
-            find . \
-              -type d \( \
-                -name .git \
-                -o -name node_modules \
-                -o -name .next \
-                -o -name dist \
-                -o -name build \
-                -o -name coverage \
-                -o -name .vscode \
-              \) -prune -o \
-              -type f -name '*.json' -print0
-          )
 
           passed=0
           failed=0
 
-          for file in "${files[@]}"; do
+          while IFS= read -r -d '' file; do
 
             if [[ ! -s "$file" ]]; then
-              echo "::error file=$file::JSON file is empty."
+              echo "::error file=$file,title=Empty JSON file::JSON file is empty."
+              echo "FAIL EMPTY: $file"
               failed=$((failed + 1))
               continue
             fi
 
-            if node -e '
-              const fs = require("node:fs");
-              const file = process.argv[1];
+            if node - "$file" <<'NODE'
+          const fs = require("node:fs");
+          const file = process.argv[2];
 
-              try {
-                JSON.parse(fs.readFileSync(file, "utf8"));
-              } catch (error) {
-                console.error(error.message);
-                process.exitCode = 1;
-              }
-            ' "$file"; then
+          try {
+            const content = fs.readFileSync(file, "utf8");
 
+            if (content.trim().length === 0) {
+              throw new Error("JSON file contains only whitespace.");
+            }
+
+            JSON.parse(content);
+          } catch (error) {
+            console.error(`${file}: ${error.message}`);
+            process.exit(1);
+          }
+          NODE
+            then
               echo "PASS JSON: $file"
               passed=$((passed + 1))
-
             else
-
-              echo "::error file=$file::Invalid strict JSON syntax."
+              echo "::error file=$file,title=Invalid JSON::Invalid strict JSON syntax."
               echo "FAIL JSON: $file"
               failed=$((failed + 1))
-
             fi
-          done
 
-          echo "passed=$passed" >> "$GITHUB_OUTPUT"
-          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+          done < <(
+            find . \
+              -type d \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name .next -o \
+                -name dist -o \
+                -name build -o \
+                -name coverage -o \
+                -name .vscode \
+              \) -prune -o \
+              -type f -name '*.json' -print0
+          )
+
+          {
+            echo "passed=$passed"
+            echo "failed=$failed"
+          } >> "$GITHUB_OUTPUT"
 
           echo ""
-          echo "Strict JSON validation:"
+          echo "========================================"
+          echo "       STRICT JSON VALIDATION"
+          echo "========================================"
           echo "Passed: $passed"
           echo "Failed: $failed"
+          echo "Total:  $((passed + failed))"
+          echo "========================================"
 
           if (( failed > 0 )); then
             echo "::error::$failed strict JSON file(s) failed."
