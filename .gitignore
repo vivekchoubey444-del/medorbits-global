@@ -1,15 +1,16 @@
 # ============================================================
 # MEDORBITS -- ENVIRONMENT VARIABLES AND SECRETS
 # Section: 01
-# Version: 4.3.0
+# Version: 4.4.0
 #
 # PURPOSE:
-#   Protect local environment configuration, credentials,
-#   private keys, cloud credentials and deployment secrets.
+#   Protect environment configuration, credentials, private
+#   keys, cloud credentials and deployment secrets.
 #
 # SECURITY POLICY:
 #   Never commit real credentials or private key material.
 #   Never use ignore rules to bypass secret scanning.
+#   Commit placeholder-only environment templates.
 #
 # IMPORTANT:
 #   .gitignore does not remove files already tracked by Git.
@@ -30,13 +31,14 @@
 .envrc
 **/.envrc
 
-# Explicitly approved public environment templates
+# Approved placeholder-only environment templates
 !.env.example
 !.env.sample
 !.env.template
 !.env.test.example
 !.env.development.example
 !.env.production.example
+!.env.e2e.example
 
 !**/.env.example
 !**/.env.sample
@@ -44,6 +46,13 @@
 !**/.env.test.example
 !**/.env.development.example
 !**/.env.production.example
+!**/.env.e2e.example
+
+# Explicitly keep real E2E environment files private.
+.env.e2e
+.env.e2e.local
+**/.env.e2e
+**/.env.e2e.local
 
 
 # ------------------------------------------------------------
@@ -265,6 +274,7 @@ session.json
 
 # - Never commit real secrets.
 # - Keep approved templates placeholder-only.
+# - Keep .env.e2e and other real environment files local.
 # - Do not exclude source directories from secret scanning.
 # - Do not use .gitignore as a substitute for secret scanning.
 # - Rotate credentials exposed in repository history.
@@ -273,10 +283,19 @@ session.json
 # Previously tracked files must be explicitly untracked:
 #
 #   git rm --cached -- .env
+#   git rm --cached -- .env.e2e
 #
 # Verify environment-file tracking:
 #
 #   git ls-files | grep -E '(^|/)\.env($|\.)'
+#
+# Verify ignore rules:
+#
+#   git check-ignore -v .env .env.e2e
+#
+# Verify the public E2E template is not ignored:
+#
+#   git check-ignore -v .env.e2e.example
 #
 # ============================================================
 # END OF MEDORBITS ENVIRONMENT AND SECRET PROTECTION

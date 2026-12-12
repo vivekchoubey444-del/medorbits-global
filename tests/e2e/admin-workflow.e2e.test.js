@@ -1,15 +1,14 @@
-
-'use strict';
-
 /**
  * MedOrbits -- Admin Workflow E2E Tests
  *
  * File: tests/e2e/admin-workflow.e2e.test.js
+ * Release: 1.2.0
  * Framework: Playwright Test
- * Requires: Node.js >= 20
+ * Runtime: Node.js >= 20
  *
  * Run:
- *   npx playwright test tests/e2e/admin-workflow.e2e.test.js
+ *   npx playwright test --config=playwright.config.mjs \
+ *     tests/e2e/admin-workflow.e2e.test.js
  *
  * Required for authenticated tests:
  *   E2E_ADMIN_EMAIL
@@ -23,6 +22,7 @@
  *   E2E_ADMIN_DASHBOARD_PATH
  *   E2E_ADMIN_USERS_PATH
  *   E2E_ADMIN_APPLICATIONS_PATH
+ *   E2E_ALLOW_REMOTE_TEST_TARGET
  *
  * Security:
  * - Use a dedicated test environment and synthetic test accounts.
@@ -31,41 +31,60 @@
  * - Never log passwords, cookies, tokens, or authorization headers.
  */
 
-const { test, expect } = require('@playwright/test');
+import {
+  test,
+  expect,
+} from "@playwright/test";
 
-const DEFAULT_BASE_URL = 'http://127.0.0.1:3000';
+// =============================================================================
+// ENVIRONMENT
+// =============================================================================
+
+const DEFAULT_BASE_URL = "http://127.0.0.1:3000";
 
 const TIMEOUTS = Object.freeze({
-  navigation: 15000,
-  action: 10000,
+  navigation: 15_000,
+  action: 10_000,
+  serverStart: 120_000,
 });
 
 function normalizePath(value, name) {
-  const path = String(value || '').trim();
+  const input = String(value || "").trim();
 
-  if (!path) {
+  if (!input) {
     throw new Error(`${name} must not be empty.`);
   }
 
   if (
-    !path.startsWith('/') ||
-    path.startsWith('//') ||
-    /[\r\n\\]/.test(path) ||
-    /^[a-z][a-z\d+.-]*:/i.test(path)
+    !input.startsWith("/") ||
+    input.startsWith("//") ||
+    /[\r\n\\]/.test(input) ||
+    /^[a-z][a-z\d+.-]*:/i.test(input)
   ) {
     throw new Error(
       `${name} must be a local absolute path beginning with "/".`,
     );
   }
 
-  const parsed = new URL(path, 'http://127.0.0.1');
+  const parsed = new URL(
+    input,
+    "http://127.0.0.1",
+  );
 
-  if (parsed.origin !== 'http://127.0.0.1') {
-    throw new Error(`${name} must not change the URL origin.`);
+  if (parsed.origin !== "http://127.0.0.1") {
+    throw new Error(
+      `${name} must not change the URL origin.`,
+    );
   }
 
-  return parsed.pathname.replace(/\/+$/, '') || '/';
+  return (
+    parsed.pathname.replace(/\/+$/, "") || "/"
+  );
 }
+
+// =============================================================================
+// BASE URL VALIDATION
+// =============================================================================
 
 function getBaseUrl() {
   const raw = String(
@@ -78,93 +97,130 @@ function getBaseUrl() {
     url = new URL(raw);
   } catch {
     throw new Error(
-      'E2E_BASE_URL must be a valid absolute HTTP(S) URL.',
+      "E2E_BASE_URL must be a valid absolute HTTP(S) URL.",
     );
   }
 
-  if (!['http:', 'https:'].includes(url.protocol)) {
-    throw new Error('E2E_BASE_URL must use HTTP or HTTPS.');
+  if (!["http:", "https:"].includes(url.protocol)) {
+    throw new Error(
+      "E2E_BASE_URL must use HTTP or HTTPS.",
+    );
   }
 
   if (url.username || url.password) {
     throw new Error(
-      'Do not include credentials in E2E_BASE_URL.',
+      "Do not include credentials in E2E_BASE_URL.",
     );
   }
 
   if (url.search || url.hash) {
     throw new Error(
-      'E2E_BASE_URL must not contain a query string or fragment.',
+      "E2E_BASE_URL must not contain a query string or fragment.",
     );
   }
 
   if (
-    process.env.NODE_ENV === 'production' ||
-    process.env.E2E_ALLOW_PRODUCTION === 'true'
+    process.env.NODE_ENV === "production" ||
+    process.env.E2E_ALLOW_PRODUCTION === "true"
   ) {
     throw new Error(
-      'Refusing to run admin E2E tests in a production environment.',
+      "Refusing to run admin E2E tests in a production environment.",
     );
   }
+
+  const localHosts = [
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "[::1]",
+  ];
 
   if (
     process.env.E2E_BASE_URL &&
-    !['localhost', '127.0.0.1', '::1'].includes(url.hostname) &&
-    process.env.E2E_ALLOW_REMOTE_TEST_TARGET !== 'true'
+    !localHosts.includes(url.hostname) &&
+    process.env.E2E_ALLOW_REMOTE_TEST_TARGET !== "true"
   ) {
     throw new Error(
-      'Remote E2E targets require E2E_ALLOW_REMOTE_TEST_TARGET=true. ' +
-      'Use only a dedicated, authorized test environment.',
+      "Remote E2E targets require " +
+      "E2E_ALLOW_REMOTE_TEST_TARGET=true. " +
+      "Use only a dedicated, authorized test environment.",
     );
   }
 
-  return url.origin.replace(/\/+$/, '');
+  return url.origin;
 }
 
 const BASE_URL = getBaseUrl();
 
+// =============================================================================
+// ROUTES
+// =============================================================================
+
 const ROUTES = Object.freeze({
   login: normalizePath(
-    process.env.E2E_LOGIN_PATH || '/login',
-    'E2E_LOGIN_PATH',
+    process.env.E2E_LOGIN_PATH || "/login",
+    "E2E_LOGIN_PATH",
   ),
+
   dashboard: normalizePath(
-    process.env.E2E_ADMIN_DASHBOARD_PATH || '/admin',
-    'E2E_ADMIN_DASHBOARD_PATH',
+    process.env.E2E_ADMIN_DASHBOARD_PATH || "/admin",
+    "E2E_ADMIN_DASHBOARD_PATH",
   ),
+
   users: normalizePath(
-    process.env.E2E_ADMIN_USERS_PATH || '/admin/users',
-    'E2E_ADMIN_USERS_PATH',
+    process.env.E2E_ADMIN_USERS_PATH || "/admin/users",
+    "E2E_ADMIN_USERS_PATH",
   ),
+
   applications: normalizePath(
     process.env.E2E_ADMIN_APPLICATIONS_PATH ||
-      '/admin/applications',
-    'E2E_ADMIN_APPLICATIONS_PATH',
+      "/admin/applications",
+    "E2E_ADMIN_APPLICATIONS_PATH",
   ),
 });
 
+// =============================================================================
+// TEST CREDENTIALS
+// =============================================================================
+
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
+
 const USER_EMAIL = process.env.E2E_USER_EMAIL;
 const USER_PASSWORD = process.env.E2E_USER_PASSWORD;
+
+function hasCredentials(...values) {
+  return values.every(
+    (value) =>
+      typeof value === "string" &&
+      value.trim().length > 0,
+  );
+}
+
+// =============================================================================
+// SELECTORS
+// =============================================================================
 
 const SELECTORS = Object.freeze({
   email: [
     'input[name="email"]',
     'input[type="email"]',
-    '#email',
+    "#email",
   ],
+
   password: [
     'input[name="password"]',
     'input[type="password"]',
-    '#password',
+    "#password",
   ],
+
   loginButton: [
     'button[type="submit"]',
     'button:has-text("Sign in")',
     'button:has-text("Log in")',
     'button:has-text("Login")',
   ],
+
   logoutButton: [
     'button:has-text("Log out")',
     'button:has-text("Logout")',
@@ -174,25 +230,25 @@ const SELECTORS = Object.freeze({
   ],
 });
 
-function hasCredentials(...values) {
-  return values.every(
-    (value) =>
-      typeof value === 'string' &&
-      value.trim().length > 0,
-  );
-}
+// =============================================================================
+// URL HELPERS
+// =============================================================================
 
 function routePattern(route) {
   const escaped = route.replace(
     /[.*+?^${}()|[\]\\]/g,
-    '\\$&',
+    "\\$&",
   );
 
-  return new RegExp(`${escaped}(?:[/?#]|$)`);
+  return new RegExp(
+    `${escaped}(?:[/?#]|$)`,
+  );
 }
 
 function currentPathname(page) {
-  return new URL(page.url()).pathname.replace(/\/+$/, '') || '/';
+  return (
+    new URL(page.url()).pathname.replace(/\/+$/, "") || "/"
+  );
 }
 
 function isLoginPath(page) {
@@ -219,47 +275,72 @@ function isAdminPath(page) {
   );
 }
 
+// =============================================================================
+// LOCATOR HELPERS
+// =============================================================================
+
 async function firstVisibleLocator(page, selectors) {
   for (const selector of selectors) {
     const locator = page.locator(selector).first();
 
-    if (await locator.isVisible().catch(() => false)) {
+    if (
+      await locator.isVisible().catch(() => false)
+    ) {
       return locator;
     }
   }
 
   throw new Error(
-    `No visible element found for selectors: ${selectors.join(', ')}`,
+    `No visible element found for selectors: ${selectors.join(", ")}`,
   );
 }
 
+// =============================================================================
+// PAGE VALIDATION
+// =============================================================================
+
 async function assertNoServerError(page) {
-  await expect(page.locator('body')).not.toContainText(
+  await expect(
+    page.locator("body"),
+  ).not.toContainText(
     /internal server error|uncaught exception|application error/i,
   );
 }
 
-async function assertPageLoadedSuccessfully(page, response) {
-  expect(
-    response,
-    'Expected a response from the application.',
-  ).not.toBeNull();
+async function assertPageLoadedSuccessfully(
+  page,
+  response,
+) {
+  if (!response) {
+    throw new Error(
+      "Expected a response from the application.",
+    );
+  }
 
   expect(
     response.status(),
-    'Page request must not return a server error.',
-  ).toBeLessThan(500);
+    "Page request must return a successful HTTP response.",
+  ).toBeLessThan(400);
 
-  await expect(page.locator('body')).toBeVisible();
+  await expect(
+    page.locator("body"),
+  ).toBeVisible();
 
   await assertNoServerError(page);
 }
 
+// =============================================================================
+// AUTHENTICATION
+// =============================================================================
+
 async function login(page, email, password) {
-  await page.goto(`${BASE_URL}${ROUTES.login}`, {
-    waitUntil: 'domcontentloaded',
-    timeout: TIMEOUTS.navigation,
-  });
+  await page.goto(
+    `${BASE_URL}${ROUTES.login}`,
+    {
+      waitUntil: "domcontentloaded",
+      timeout: TIMEOUTS.navigation,
+    },
+  );
 
   const emailInput = await firstVisibleLocator(
     page,
@@ -281,21 +362,31 @@ async function login(page, email, password) {
 
   await submitButton.click();
 
-  // Do not treat a redirect alone as proof of successful login.
-  // Protected-route authorization is verified separately.
+  // A redirect alone does not prove authorization.
+  // Protected-route access is verified independently.
+
   await expect
     .poll(
       async () => !isLoginPath(page),
-      { timeout: TIMEOUTS.navigation },
+      {
+        timeout: TIMEOUTS.navigation,
+      },
     )
     .toBeTruthy();
 }
 
+// =============================================================================
+// PROTECTED ROUTES
+// =============================================================================
+
 async function visitProtectedRoute(page, route) {
-  const response = await page.goto(`${BASE_URL}${route}`, {
-    waitUntil: 'domcontentloaded',
-    timeout: TIMEOUTS.navigation,
-  });
+  const response = await page.goto(
+    `${BASE_URL}${route}`,
+    {
+      waitUntil: "domcontentloaded",
+      timeout: TIMEOUTS.navigation,
+    },
+  );
 
   return {
     response,
@@ -310,7 +401,10 @@ async function assertAccessDenied(page, response) {
     return;
   }
 
-  if (isLoginPath(page) || isAccessDeniedUrl(page)) {
+  if (
+    isLoginPath(page) ||
+    isAccessDeniedUrl(page)
+  ) {
     return;
   }
 
@@ -322,20 +416,23 @@ async function assertAccessDenied(page, response) {
     .poll(
       async () =>
         deniedMessage.isVisible().catch(() => false),
-      { timeout: TIMEOUTS.navigation },
+      {
+        timeout: TIMEOUTS.navigation,
+      },
     )
     .toBeTruthy();
 }
 
-async function assertAdminRouteAccessible(page, route) {
-  const { response, pathname } = await visitProtectedRoute(
-    page,
-    route,
-  );
+async function assertAdminRouteAccessible(
+  page,
+  route,
+) {
+  const { response, pathname } =
+    await visitProtectedRoute(page, route);
 
   expect(
     response?.status(),
-    'The admin route must not return an HTTP error.',
+    "The admin route must not return an HTTP error.",
   ).toBeLessThan(400);
 
   expect(
@@ -343,15 +440,25 @@ async function assertAdminRouteAccessible(page, route) {
     `Expected access to remain on the requested admin route: ${route}`,
   ).toMatch(routePattern(route));
 
-  await assertPageLoadedSuccessfully(page, response);
+  await assertPageLoadedSuccessfully(
+    page,
+    response,
+  );
 }
 
-async function assertOrdinaryUserDenied(page, route) {
-  const { response } = await visitProtectedRoute(page, route);
+async function assertOrdinaryUserDenied(
+  page,
+  route,
+) {
+  const { response } =
+    await visitProtectedRoute(page, route);
 
   const redirectedAwayFromAdmin =
     !isAdminPath(page) &&
-    (isLoginPath(page) || isAccessDeniedUrl(page));
+    (
+      isLoginPath(page) ||
+      isAccessDeniedUrl(page)
+    );
 
   if ([401, 403].includes(response?.status())) {
     return;
@@ -362,12 +469,13 @@ async function assertOrdinaryUserDenied(page, route) {
   }
 
   await assertAccessDenied(page, response);
-
-  // A forbidden response, login redirect, or explicit denial message
-  // is required. A successful HTTP status alone does not prove access.
 }
 
-test.describe('MedOrbits admin workflow', () => {
+// =============================================================================
+// TEST SUITE
+// =============================================================================
+
+test.describe("MedOrbits admin workflow", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({
       width: 1440,
@@ -375,16 +483,23 @@ test.describe('MedOrbits admin workflow', () => {
     });
   });
 
-  test('login page provides credential inputs', async ({ page }) => {
+  // ---------------------------------------------------------------------------
+  // LOGIN PAGE
+  // ---------------------------------------------------------------------------
+
+  test("login page provides credential inputs", async ({ page }) => {
     const response = await page.goto(
       `${BASE_URL}${ROUTES.login}`,
       {
-        waitUntil: 'domcontentloaded',
+        waitUntil: "domcontentloaded",
         timeout: TIMEOUTS.navigation,
       },
     );
 
-    await assertPageLoadedSuccessfully(page, response);
+    await assertPageLoadedSuccessfully(
+      page,
+      response,
+    );
 
     const emailInput = await firstVisibleLocator(
       page,
@@ -400,17 +515,21 @@ test.describe('MedOrbits admin workflow', () => {
     await expect(passwordInput).toBeVisible();
 
     await expect(emailInput).toHaveAttribute(
-      'type',
+      "type",
       /^(email|text)$/i,
     );
 
     await expect(passwordInput).toHaveAttribute(
-      'type',
-      'password',
+      "type",
+      "password",
     );
   });
 
-  test('unauthenticated visitors cannot access the admin dashboard', async ({
+  // ---------------------------------------------------------------------------
+  // UNAUTHENTICATED ACCESS
+  // ---------------------------------------------------------------------------
+
+  test("unauthenticated visitors cannot access the admin dashboard", async ({
     page,
   }) => {
     const { response } = await visitProtectedRoute(
@@ -421,15 +540,26 @@ test.describe('MedOrbits admin workflow', () => {
     await assertAccessDenied(page, response);
   });
 
-  test('admin can sign in and access the dashboard', async ({
+  // ---------------------------------------------------------------------------
+  // ADMIN AUTHENTICATION
+  // ---------------------------------------------------------------------------
+
+  test("admin can sign in and access the dashboard", async ({
     page,
   }) => {
     test.skip(
-      !hasCredentials(ADMIN_EMAIL, ADMIN_PASSWORD),
-      'Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.',
+      !hasCredentials(
+        ADMIN_EMAIL,
+        ADMIN_PASSWORD,
+      ),
+      "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.",
     );
 
-    await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await login(
+      page,
+      ADMIN_EMAIL,
+      ADMIN_PASSWORD,
+    );
 
     await assertAdminRouteAccessible(
       page,
@@ -437,13 +567,22 @@ test.describe('MedOrbits admin workflow', () => {
     );
   });
 
-  test('admin can access user management', async ({ page }) => {
+  test("admin can access user management", async ({
+    page,
+  }) => {
     test.skip(
-      !hasCredentials(ADMIN_EMAIL, ADMIN_PASSWORD),
-      'Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.',
+      !hasCredentials(
+        ADMIN_EMAIL,
+        ADMIN_PASSWORD,
+      ),
+      "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.",
     );
 
-    await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await login(
+      page,
+      ADMIN_EMAIL,
+      ADMIN_PASSWORD,
+    );
 
     await assertAdminRouteAccessible(
       page,
@@ -451,13 +590,22 @@ test.describe('MedOrbits admin workflow', () => {
     );
   });
 
-  test('admin can access application review', async ({ page }) => {
+  test("admin can access application review", async ({
+    page,
+  }) => {
     test.skip(
-      !hasCredentials(ADMIN_EMAIL, ADMIN_PASSWORD),
-      'Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.',
+      !hasCredentials(
+        ADMIN_EMAIL,
+        ADMIN_PASSWORD,
+      ),
+      "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.",
     );
 
-    await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await login(
+      page,
+      ADMIN_EMAIL,
+      ADMIN_PASSWORD,
+    );
 
     await assertAdminRouteAccessible(
       page,
@@ -465,15 +613,26 @@ test.describe('MedOrbits admin workflow', () => {
     );
   });
 
-  test('ordinary user cannot access the admin dashboard', async ({
+  // ---------------------------------------------------------------------------
+  // ORDINARY USER AUTHORIZATION
+  // ---------------------------------------------------------------------------
+
+  test("ordinary user cannot access the admin dashboard", async ({
     page,
   }) => {
     test.skip(
-      !hasCredentials(USER_EMAIL, USER_PASSWORD),
-      'Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run this test.',
+      !hasCredentials(
+        USER_EMAIL,
+        USER_PASSWORD,
+      ),
+      "Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run this test.",
     );
 
-    await login(page, USER_EMAIL, USER_PASSWORD);
+    await login(
+      page,
+      USER_EMAIL,
+      USER_PASSWORD,
+    );
 
     await assertOrdinaryUserDenied(
       page,
@@ -481,15 +640,22 @@ test.describe('MedOrbits admin workflow', () => {
     );
   });
 
-  test('ordinary user cannot access admin user management', async ({
+  test("ordinary user cannot access admin user management", async ({
     page,
   }) => {
     test.skip(
-      !hasCredentials(USER_EMAIL, USER_PASSWORD),
-      'Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run this test.',
+      !hasCredentials(
+        USER_EMAIL,
+        USER_PASSWORD,
+      ),
+      "Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run this test.",
     );
 
-    await login(page, USER_EMAIL, USER_PASSWORD);
+    await login(
+      page,
+      USER_EMAIL,
+      USER_PASSWORD,
+    );
 
     await assertOrdinaryUserDenied(
       page,
@@ -497,15 +663,22 @@ test.describe('MedOrbits admin workflow', () => {
     );
   });
 
-  test('ordinary user cannot access application administration', async ({
+  test("ordinary user cannot access application administration", async ({
     page,
   }) => {
     test.skip(
-      !hasCredentials(USER_EMAIL, USER_PASSWORD),
-      'Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run this test.',
+      !hasCredentials(
+        USER_EMAIL,
+        USER_PASSWORD,
+      ),
+      "Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run this test.",
     );
 
-    await login(page, USER_EMAIL, USER_PASSWORD);
+    await login(
+      page,
+      USER_EMAIL,
+      USER_PASSWORD,
+    );
 
     await assertOrdinaryUserDenied(
       page,
@@ -513,15 +686,26 @@ test.describe('MedOrbits admin workflow', () => {
     );
   });
 
-  test('logout prevents subsequent access to the admin dashboard', async ({
+  // ---------------------------------------------------------------------------
+  // LOGOUT
+  // ---------------------------------------------------------------------------
+
+  test("logout prevents subsequent access to the admin dashboard", async ({
     page,
   }) => {
     test.skip(
-      !hasCredentials(ADMIN_EMAIL, ADMIN_PASSWORD),
-      'Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.',
+      !hasCredentials(
+        ADMIN_EMAIL,
+        ADMIN_PASSWORD,
+      ),
+      "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run this test.",
     );
 
-    await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await login(
+      page,
+      ADMIN_EMAIL,
+      ADMIN_PASSWORD,
+    );
 
     await assertAdminRouteAccessible(
       page,
@@ -538,7 +722,10 @@ test.describe('MedOrbits admin workflow', () => {
     await expect
       .poll(
         async () => {
-          if (isLoginPath(page) || isAccessDeniedUrl(page)) {
+          if (
+            isLoginPath(page) ||
+            isAccessDeniedUrl(page)
+          ) {
             return true;
           }
 
@@ -546,7 +733,9 @@ test.describe('MedOrbits admin workflow', () => {
             currentPathname(page),
           );
         },
-        { timeout: TIMEOUTS.navigation },
+        {
+          timeout: TIMEOUTS.navigation,
+        },
       )
       .toBeTruthy();
 
@@ -555,16 +744,26 @@ test.describe('MedOrbits admin workflow', () => {
       ROUTES.dashboard,
     );
 
-    await assertAccessDenied(page, response);
+    await assertAccessDenied(
+      page,
+      response,
+    );
   });
 
-  test('invalid credentials do not grant admin access', async ({
+  // ---------------------------------------------------------------------------
+  // INVALID CREDENTIALS
+  // ---------------------------------------------------------------------------
+
+  test("invalid credentials do not grant admin access", async ({
     page,
   }) => {
-    await page.goto(`${BASE_URL}${ROUTES.login}`, {
-      waitUntil: 'domcontentloaded',
-      timeout: TIMEOUTS.navigation,
-    });
+    await page.goto(
+      `${BASE_URL}${ROUTES.login}`,
+      {
+        waitUntil: "domcontentloaded",
+        timeout: TIMEOUTS.navigation,
+      },
+    );
 
     const emailInput = await firstVisibleLocator(
       page,
@@ -576,10 +775,12 @@ test.describe('MedOrbits admin workflow', () => {
       SELECTORS.password,
     );
 
-    await emailInput.fill('invalid.admin@example.test');
+    await emailInput.fill(
+      "invalid.admin@example.test",
+    );
 
     await passwordInput.fill(
-      'Invalid-Test-Password-Not-Real-123!',
+      "Invalid-Test-Password-Not-Real-123!",
     );
 
     const submitButton = await firstVisibleLocator(
@@ -600,9 +801,13 @@ test.describe('MedOrbits admin workflow', () => {
             return true;
           }
 
-          return errorMessage.isVisible().catch(() => false);
+          return errorMessage
+            .isVisible()
+            .catch(() => false);
         },
-        { timeout: TIMEOUTS.action },
+        {
+          timeout: TIMEOUTS.action,
+        },
       )
       .toBeTruthy();
 
@@ -611,6 +816,9 @@ test.describe('MedOrbits admin workflow', () => {
       ROUTES.dashboard,
     );
 
-    await assertAccessDenied(page, response);
+    await assertAccessDenied(
+      page,
+      response,
+    );
   });
 });
