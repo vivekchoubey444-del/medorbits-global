@@ -59,7 +59,12 @@ jobs:
 
           echo "npm:"
           npm --version
+      
+      
+      - name: Run package validation
+        run: node .github/scripts/package-validate.js
 
+      
       - name: Check package.json
         id: package
         shell: bash
