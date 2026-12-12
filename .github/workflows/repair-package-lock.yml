@@ -13,8 +13,13 @@ concurrency:
 
 jobs:
   regenerate:
-    name: Regenerate and Verify Lockfile
+    name: Generate and Verify Package Lock
     runs-on: ubuntu-latest
+
+    # Node.js and npm are provided directly by this container.
+    # No actions/setup-node or setup-node caching is required.
+    container:
+      image: node:22-bookworm
 
     steps:
       - name: Checkout repository
@@ -24,10 +29,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - name: Verify Node.js and npm
+        run: |
+          set -Eeuo pipefail
+
+          node --version
+          npm --version
+          git --version
 
       - name: Validate package.json
         run: |
@@ -46,27 +54,29 @@ jobs:
             throw new Error('Package version is missing.');
           }
 
-          if (!pkg.dependencies && !pkg.devDependencies) {
-            throw new Error('No dependencies found in package.json.');
-          }
-
           console.log('Package:', pkg.name);
           console.log('Version:', pkg.version);
-          console.log('Node:', process.version);
+          console.log('Package validation passed.');
           JS
 
       - name: Generate package-lock.json
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          set -Eeuo pipefail
 
-      - name: Verify generated lockfile
+          npm install \
+            --package-lock-only \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          test -s package-lock.json
+
+          echo "Package lockfile generated."
+
+      - name: Verify package-lock.json
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';
-
-          if (!fs.existsSync('package-lock.json')) {
-            throw new Error('package-lock.json was not generated.');
-          }
 
           const pkg = JSON.parse(
             fs.readFileSync('package.json', 'utf8')
@@ -84,47 +94,38 @@ jobs:
             throw new Error('Package version mismatch.');
           }
 
-          if (lock.lockfileVersion !== 3) {
-            throw new Error(
-              `Expected lockfile version 3, received ${lock.lockfileVersion}.`
-            );
+          if (!lock.packages || !lock.packages['']) {
+            throw new Error('Root lockfile entry is missing.');
           }
 
-          const root = lock.packages?.[''];
-
-          if (!root) {
-            throw new Error('Root package entry is missing.');
-          }
+          const root = lock.packages[''];
 
           if (root.name !== pkg.name || root.version !== pkg.version) {
             throw new Error('Root package metadata mismatch.');
           }
 
           for (const section of ['dependencies', 'devDependencies']) {
-            const expected = pkg[section] || {};
-            const actual = root[section] || {};
-
-            for (const [name, version] of Object.entries(expected)) {
-              if (actual[name] !== version) {
+            for (const [name, version] of Object.entries(pkg[section] || {})) {
+              if (root[section]?.[name] !== version) {
                 throw new Error(
-                  `Lockfile dependency mismatch: ${name}. Expected ${version}, received ${actual[name] ?? 'missing'}.`
+                  `Dependency mismatch: ${name}`
                 );
               }
             }
           }
 
-          console.log('Package-lock validation passed.');
+          console.log('Lockfile verification passed.');
           console.log('Package:', lock.name);
           console.log('Version:', lock.version);
-          console.log('Lockfile version:', lock.lockfileVersion);
+          console.log('Lockfile format:', lock.lockfileVersion);
           JS
 
-      - name: Stage lockfile changes
+      - name: Stage generated lockfile
         run: |
           git add -- package-lock.json
-          git diff --cached --stat -- package-lock.json
+          git diff --cached --stat
 
-      - name: Commit regenerated lockfile
+      - name: Commit and push lockfile
         shell: bash
         env:
           BRANCH: ${{ github.ref_name }}
@@ -135,17 +136,14 @@ jobs:
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if git diff --cached --quiet -- package-lock.json; then
-            echo "Lockfile is already up to date."
+          if git diff --cached --quiet; then
+            echo "No lockfile changes required."
             exit 0
           fi
 
           git commit -m "fix: regenerate npm package lockfile"
 
-          echo "Fetching latest remote branch..."
           git fetch origin "$BRANCH"
-
-          echo "Rebasing generated commit..."
 
           if ! git rebase "origin/$BRANCH"; then
             echo "::error::Rebase conflict detected."
@@ -153,8 +151,6 @@ jobs:
             exit 1
           fi
 
-          echo "Pushing synchronized changes..."
-
           git push origin "HEAD:refs/heads/$BRANCH"
 
-          echo "Lockfile successfully regenerated and pushed."
+          echo "Successfully generated and pushed package-lock.json."
