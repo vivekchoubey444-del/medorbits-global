@@ -1,25 +1,81 @@
+# ============================================================
+# MEDORBITS -- LOCAL AGENT
+# File: /local-agent/pyproject.toml
+# Version: 1.2.0
+#
+# Purpose:
+#   Python package metadata, build configuration,
+#   runtime dependencies, development tools and quality gates.
+#
+# Runtime:
+#   Python >= 3.12
+#   pip >= 24.0
+#
+# Build:
+#   setuptools
+#   wheel
+# ============================================================
+
+
+# ============================================================
+# BUILD SYSTEM
+# ============================================================
 
 [build-system]
-requires = ["setuptools>=69.0", "wheel>=0.42"]
+requires = [
+    "setuptools>=77.0.3",
+    "wheel>=0.45.0"
+]
 build-backend = "setuptools.build_meta"
+
+
+# ============================================================
+# PROJECT METADATA
+# ============================================================
 
 [project]
 name = "medorbits-local-agent"
-version = "1.1.0"
-description = "MedOrbits Local Agent -- offline, online and hybrid AI automation engine"
+version = "1.2.0"
+
+description = "MedOrbits Local Agent - offline, online and hybrid AI automation engine"
+
 readme = "README.md"
-requires-python = ">=3.10"
-license = { text = "Proprietary" }
+
+requires-python = ">=3.12"
+
+license = "LicenseRef-Proprietary"
+
 authors = [
     { name = "MedOrbits Development Team" }
 ]
+
 keywords = [
     "medorbits",
     "local-agent",
     "offline-ai",
     "online-ai",
     "hybrid-agent",
-    "automation"
+    "automation",
+    "artificial-intelligence",
+    "education",
+    "admissions",
+    "career-services",
+    "api-integration"
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: Other/Proprietary License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Internet :: WWW/HTTP"
 ]
 
 dependencies = [
@@ -33,7 +89,13 @@ dependencies = [
     "PyYAML>=6.0.1,<7.0"
 ]
 
+
+# ============================================================
+# OPTIONAL DEPENDENCIES
+# ============================================================
+
 [project.optional-dependencies]
+
 dev = [
     "pytest>=8.0,<10.0",
     "pytest-asyncio>=0.23,<2.0",
@@ -48,25 +110,89 @@ security = [
     "pip-audit>=2.7,<3.0"
 ]
 
-[tool.setuptools]
-include-package-data = true
-
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["local_agent*"]
-exclude = [
-    "tests*",
-    "public*",
-    "tools*",
-    "data*",
-    "logs*"
+all = [
+    "pytest>=8.0,<10.0",
+    "pytest-asyncio>=0.23,<2.0",
+    "pytest-cov>=5.0,<8.0",
+    "ruff>=0.5,<1.0",
+    "mypy>=1.10,<2.0",
+    "types-PyYAML>=6.0.12",
+    "bandit>=1.7.9,<2.0",
+    "pip-audit>=2.7,<3.0"
 ]
 
+
+# ============================================================
+# SETuptools CONFIGURATION
+# ============================================================
+
+[tool.setuptools]
+
+include-package-data = true
+
+
+[tool.setuptools.packages.find]
+
+where = ["."]
+
+include = [
+    "local_agent",
+    "local_agent.*"
+]
+
+exclude = [
+    "tests",
+    "tests.*",
+    "public",
+    "public.*",
+    "tools",
+    "tools.*",
+    "data",
+    "data.*",
+    "logs",
+    "logs.*"
+]
+
+namespaces = false
+
+
+# ============================================================
+# PACKAGE DATA
+# ============================================================
+
+[tool.setuptools.package-data]
+
+"*" = [
+    "*.json",
+    "*.yaml",
+    "*.yml",
+    "*.toml"
+]
+
+
+# ============================================================
+# PYTEST CONFIGURATION
+# ============================================================
+
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py", "*_test.py"]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
+
+testpaths = [
+    "tests"
+]
+
+python_files = [
+    "test_*.py",
+    "*_test.py"
+]
+
+python_classes = [
+    "Test*"
+]
+
+python_functions = [
+    "test_*"
+]
+
 addopts = [
     "-ra",
     "--strict-markers",
@@ -74,30 +200,85 @@ addopts = [
     "--cov=local_agent",
     "--cov-report=term-missing"
 ]
+
 asyncio_mode = "auto"
 
-[tool.coverage.run]
-branch = true
-source = ["local_agent"]
-omit = [
-    "tests/*",
-    "*/__init__.py"
+minversion = "8.0"
+
+markers = [
+    "unit: isolated unit tests",
+    "integration: integration tests",
+    "api: API communication tests",
+    "security: security validation tests",
+    "slow: tests that take longer to execute",
+    "network: tests requiring network access",
+    "offline: tests that must run without network access"
 ]
 
+
+# ============================================================
+# COVERAGE CONFIGURATION
+# ============================================================
+
+[tool.coverage.run]
+
+branch = true
+
+source = [
+    "local_agent"
+]
+
+omit = [
+    "tests/*",
+    "*/__init__.py",
+    "*/__main__.py"
+]
+
+relative_files = true
+
+
 [tool.coverage.report]
+
 show_missing = true
+
 skip_covered = true
+
 fail_under = 70
 
+precision = 1
+
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:"
+]
+
+
+# ============================================================
+# RUFF CONFIGURATION
+# ============================================================
+
 [tool.ruff]
+
 line-length = 100
-target-version = "py310"
-src = ["."]
+
+target-version = "py312"
+
+src = [
+    "."
+]
+
 exclude = [
     ".git",
     ".venv",
     "venv",
     "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".coverage",
+    "htmlcov",
     "build",
     "dist",
     "node_modules",
@@ -105,7 +286,9 @@ exclude = [
     "data"
 ]
 
+
 [tool.ruff.lint]
+
 select = [
     "E",
     "F",
@@ -116,38 +299,86 @@ select = [
     "C4",
     "SIM"
 ]
+
 ignore = [
     "E501"
 ]
 
+
 [tool.ruff.format]
+
 quote-style = "double"
+
 indent-style = "space"
+
 line-ending = "lf"
 
+skip-magic-trailing-comma = false
+
+
+# ============================================================
+# MYPY CONFIGURATION
+# ============================================================
+
 [tool.mypy]
-python_version = "3.10"
+
+python_version = "3.12"
+
 warn_return_any = true
+
 warn_unused_configs = true
+
+warn_redundant_casts = true
+
+warn_unused_ignores = true
+
 disallow_untyped_defs = true
+
+disallow_incomplete_defs = true
+
 check_untyped_defs = true
+
 no_implicit_optional = true
+
 strict_equality = true
+
 ignore_missing_imports = true
+
+show_error_codes = true
+
+pretty = true
+
 exclude = [
     "tests/",
     "build/",
-    "dist/"
+    "dist/",
+    "node_modules/"
 ]
+
+
+# ============================================================
+# BANDIT SECURITY CONFIGURATION
+# ============================================================
 
 [tool.bandit]
-exclude_dirs = ["tests", ".venv", "venv"]
-skips = ["B101"]
 
-[tool.setuptools.package-data]
-"*" = [
-    "*.json",
-    "*.yaml",
-    "*.yml",
-    "*.toml"
+exclude_dirs = [
+    "tests",
+    ".venv",
+    "venv",
+    "build",
+    "dist"
 ]
+
+skips = [
+    "B101"
+]
+
+
+# ============================================================
+# WHEEL CONFIGURATION
+# ============================================================
+
+[tool.wheel]
+
+universal = false

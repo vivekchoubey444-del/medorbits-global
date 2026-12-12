@@ -2,28 +2,29 @@ MEDORBITS
 
 Visual Studio Code Workspace Configuration & Developer Environment
 
-Document ID: MO-DEV-VSCODE-README-001
-Version: 6.0.0
-Status: Maintained
-Category: Developer Experience / Engineering Standards
-Project: MedOrbits
-Website: https://medorbits.in
-Repository: https://github.com/vivekchoubey444-del/MedOrbits
-Configuration Directory: .vscode/
-Last Updated: 12 December 2026
+Document Attribute	Details
+Document ID	MO-DEV-VSCODE-README-001
+Version	6.1.0
+Status	Maintained
+Category	Developer Experience / Engineering Standards
+Project	MedOrbits
+Website	https://medorbits.in
+Repository	https://github.com/vivekchoubey444-del/MedOrbits
+Configuration Directory	.vscode/
+Last Updated	12 December 2026
 
 ⸻
 
 1. Executive Overview
 
-The MedOrbits Visual Studio Code workspace configuration provides a standardized development environment for contributors, maintainers, and engineering teams.
+The MedOrbits Visual Studio Code workspace configuration establishes a consistent development environment for contributors, maintainers and engineering teams.
 
-It establishes a consistent foundation for:
+It provides a shared foundation for:
 
 * Editor configuration and developer productivity.
 * JavaScript and Node.js development.
 * Python development and repository automation.
-* Formatting, linting, and static analysis.
+* Formatting, linting and static analysis.
 * Application debugging and troubleshooting.
 * Reusable development tasks.
 * Language-specific code snippets.
@@ -31,9 +32,9 @@ It establishes a consistent foundation for:
 * Database and API development.
 * Accessibility and security-oriented development practices.
 
-The workspace configuration is designed to complement the project’s existing application architecture, package manifests, language tooling, and CI/CD pipelines.
+The workspace configuration complements the project’s application architecture, package manifests, language tooling and CI/CD pipelines.
 
-It does not independently enforce application security, authorization, deployment approval, or production readiness.
+It does not independently enforce application security, authorization, deployment approval or production readiness.
 
 1.1 Primary objectives
 
@@ -50,9 +51,9 @@ It does not independently enforce application security, authorization, deploymen
 
 2. Scope and Applicability
 
-This document governs the intended configuration and maintenance of the MedOrbits .vscode/ directory.
+This document governs the intended configuration, usage and maintenance of the MedOrbits .vscode/ directory.
 
-In scope
+2.1 In scope
 
 * Workspace settings.
 * Extension recommendations.
@@ -64,7 +65,7 @@ In scope
 * Configuration validation.
 * Developer environment troubleshooting.
 
-Out of scope
+2.2 Out of scope
 
 * Production server configuration.
 * Database credentials and production secrets.
@@ -117,12 +118,23 @@ extensions.json	Extension recommendations	JSONC
 launch.json	Debugging configurations	JSONC
 tasks.json	Development automation	JSONC
 keybindings.json	Optional shortcut reference	JSONC
-snippets/*.code-snippets	Reusable code templates	JSON/JSONC-compatible
+snippets/*.code-snippets	Reusable code templates	JSON-compatible JSON
 README.md	Workspace documentation	Markdown
 
 VS Code uses JSON with Comments (JSONC) for several workspace configuration files.
 
 Do not apply a strict JSON parser indiscriminately to JSONC files.
+
+3.3 Configuration ownership principles
+
+* Workspace settings control editor integration.
+* Package manifests control application dependencies and scripts.
+* ESLint configuration controls JavaScript and TypeScript linting.
+* Prettier configuration controls supported formatting rules.
+* Python project configuration controls Python tooling.
+* GitHub Actions controls automated CI validation.
+
+The workspace must not silently become a competing source of truth.
 
 ⸻
 
@@ -135,7 +147,7 @@ Visual Studio Code	Current stable release
 Node.js	22 or newer
 npm	10.8 or newer
 Python	3.12 recommended
-Git	Current stable release
+Git	Current supported release
 ESLint	Repository-configured version
 Prettier	Repository-configured version
 TypeScript	Optional, when configured
@@ -144,9 +156,11 @@ Docker	Optional, when required by the development environment
 
 4.2 Runtime compatibility
 
-The repository’s package.json, lockfile, Python dependency manifests, and CI workflows remain authoritative.
+The repository’s package.json, lockfiles, Python dependency manifests and CI workflows remain authoritative.
 
 Workspace settings must not independently introduce unsupported runtime requirements.
+
+Python interpreter selection must be performed through the VS Code Python environment selection mechanism or the project’s documented environment setup.
 
 4.3 ECMAScript modules
 
@@ -154,12 +168,12 @@ MedOrbits uses an ECMAScript module-oriented Node.js environment.
 
 Developers must preserve compatibility with:
 
-* The root package.json.
+* The applicable package.json.
 * The active module configuration.
 * eslint.config.js, where present.
 * Existing import and export conventions.
 * The project’s Node.js engine requirement.
-* The configured test and build tools.
+* Configured test and build tools.
 
 Do not introduce CommonJS-only assumptions into ESM application code without an explicit compatibility requirement.
 
@@ -192,7 +206,7 @@ Configuration principles
 4. Keep language-specific formatters explicitly configured where necessary.
 5. Exclude generated files and dependency directories from routine searches.
 6. Preserve source files and important project metadata.
-7. Keep workspace trust enabled.
+7. Keep workspace trust protections enabled.
 
 Source of truth
 
@@ -210,8 +224,6 @@ Workspace settings provide editor integration; they should not silently override
 5.2 extensions.json — Extension Recommendations
 
 Purpose: Recommend development extensions.
-
-Recommended categories:
 
 Category	Responsibility
 JavaScript	JavaScript and Node.js development
@@ -235,30 +247,33 @@ Extension governance
 * Avoid redundant extensions with overlapping responsibilities.
 * Prefer established publishers and supported releases.
 * Remove obsolete recommendations.
-* Never treat an extension as a runtime dependency.
+* Never treat an extension as an application runtime dependency.
 
-An extension recommendation does not guarantee that the extension is installed, configured, or available on every developer’s machine.
+An extension recommendation does not guarantee that the extension is installed, configured or available on every developer’s machine.
 
 5.3 launch.json — Debugging Configuration
 
 Purpose: Standardize application and script debugging.
 
-Intended configurations:
+Intended configurations
 
 Configuration	Purpose
-MedOrbits Debug Server	Debug the Node.js application
-Attach to Node.js	Attach to an existing process
-Debug Current Node.js File	Debug the active JavaScript file
-Run Python Validator	Debug repository validation
-Debug Current Python File	Debug the active Python file
-Compound Debugging	Run selected debugging configurations together
+MedOrbits: Debug Server	Debug the Node.js application
+MedOrbits: Attach to Node.js	Attach to an existing process
+MedOrbits: Debug Current Node.js File	Debug the active JavaScript file
+MedOrbits: Run Python Repository Validator	Debug repository validation
+MedOrbits: Debug Current Python File	Debug the active Python file
+MedOrbits: Debug Python Module	Launch a Python module such as pytest
+MedOrbits: Debug Server and Validator	Run selected debugging configurations together
+
+The configuration names above describe the current intended workspace setup. Keep this inventory synchronized with the actual launch.json.
 
 Node.js debugging
 
 Before using the server configuration:
 
 1. Confirm the application entry point.
-2. Install dependencies.
+2. Install dependencies using the appropriate lockfile.
 3. Verify the environment file.
 4. Confirm the runtime version.
 5. Check that source maps are available where required.
@@ -279,7 +294,9 @@ Before launching Python debugging:
 * Verify Python dependencies.
 * Check the validator path.
 * Confirm the workspace working directory.
-* Ensure the Python Debugger extension is installed.
+* Ensure the Python and Python Debugger extensions are installed.
+
+The configured validator path must correspond to an actual repository file.
 
 Compound debugging is a convenience feature. It does not establish an integration test or guarantee that the Python validator interacts with the running application.
 
@@ -290,12 +307,16 @@ Purpose: Provide repeatable local development commands.
 Task	Function
 Install Dependencies	Run npm ci
 Start Server	Run the configured start script
+JavaScript Syntax Check	Execute the repository syntax validator
 Run ESLint	Check supported source files
 Fix ESLint Issues	Apply supported automatic fixes
 Check Formatting	Run Prettier in check mode
 Format Files	Apply Prettier formatting
+Validate JSON and JSONC	Execute the configured JSON/JSONC validator, if present
 Validate Repository	Execute the repository validator
 Python Compile Check	Check Python syntax
+Ruff Check	Run Python lint checks
+Ruff Format Check	Verify Python formatting
 NPM Security Audit	Inspect reported dependency vulnerabilities
 Check Outdated Packages	Identify outdated dependencies
 Run Tests	Execute configured tests
@@ -313,8 +334,11 @@ Task safety requirements
 * Do not assume an npm script exists without checking package.json.
 * Do not assume the API is part of the root npm workspace.
 * Do not assume the root test command covers every subproject.
+* Do not treat optional validation scripts as mandatory until their existence is confirmed.
 
 Tasks should fail visibly when a required dependency or script is missing.
+
+A task that is documented but references a nonexistent script must be corrected or removed.
 
 5.5 keybindings.json — Optional Keyboard Shortcuts
 
@@ -446,6 +470,8 @@ python .github/scripts/validate-repository.py
 
 These commands are examples of the intended workflow, not proof that every corresponding dependency or script currently exists.
 
+For a multi-package repository, run commands in the correct package directory and use the relevant lockfile.
+
 7.3 Automatic formatting
 
 npx prettier —write .
@@ -465,6 +491,7 @@ The local quality gate should:
 * Avoid silently skipping mandatory validation.
 * Avoid modifying source files during check-only operations.
 * Distinguish unavailable optional tools from failed mandatory checks.
+* Execute checks in a documented and reproducible order.
 
 Local validation is supplementary. GitHub Actions remains the repository’s automated CI enforcement mechanism.
 
@@ -478,7 +505,7 @@ Recommended procedure:
 
 1. Open the repository root.
 2. Confirm the active Node.js version.
-3. Install dependencies using the appropriate lockfile.
+3. Install dependencies.
 4. Verify the application entry point.
 5. Confirm required environment variables.
 6. Open Run and Debug.
@@ -489,8 +516,8 @@ Recommended procedure:
 8.2 Python validator debugging
 
 1. Select the correct Python interpreter.
-2. Install the required development dependencies.
-3. Verify .github/scripts/validate-repository.py.
+2. Install required development dependencies.
+3. Verify the validator script path.
 4. Select the Python validator configuration.
 5. Start debugging.
 6. Review errors and stack traces.
@@ -503,11 +530,13 @@ Formatting unavailable	Verify Prettier installation and project configuration
 ESLint configuration error	Inspect ESLint version and configuration
 Debugger cannot find entry point	Verify the program path
 Python debugging unavailable	Verify Python Debugger extension and interpreter
-npm task fails	Check scripts and lockfile
+npm task fails	Check scripts, lockfile and working directory
 Task runs in wrong directory	Inspect cwd
 Git task fails	Verify Git installation and repository state
 Extension unavailable	Verify Marketplace publisher and extension ID
 JSON validation fails	Determine whether the file is JSON or JSONC
+Background task never becomes ready	Check the configured readiness output pattern
+Python formatter unavailable	Verify Ruff installation and interpreter selection
 
 ⸻
 
@@ -551,6 +580,8 @@ A local .env file may be referenced by debugging configurations.
 It must remain excluded from version control.
 
 A sanitized .env.example may document required variable names without containing actual credentials.
+
+Never use workspace settings or launch configuration as a substitute for secure secret management.
 
 ⸻
 
@@ -648,8 +679,9 @@ Examples:
 * .vscode/extensions.json
 * .vscode/launch.json
 * .vscode/tasks.json
+* .vscode/keybindings.json
 
-These are JSONC documents.
+These files must be treated as JSONC.
 
 12.1 Validation requirements
 
@@ -659,9 +691,11 @@ The CI pipeline should:
 2. Identify JSONC files.
 3. Validate strict JSON using a strict parser.
 4. Validate JSONC using a JSONC-aware parser.
-5. Reject duplicate keys where supported.
+5. Reject duplicate keys according to the applicable validation policy.
 6. Report file paths and line numbers.
 7. Return a nonzero exit code when validation fails.
+
+For VS Code settings, repeated language override sections such as [markdown] should be consolidated into a single object rather than accepted as duplicate keys.
 
 12.2 Recommended tooling
 
@@ -670,6 +704,14 @@ jsonc-parser may be used for JSONC validation.
 Strict JSON files should retain duplicate-key detection.
 
 Do not solve JSONC validation errors by indiscriminately deleting comments from workspace configuration files.
+
+12.3 Validation scope
+
+The validator must classify every .vscode/*.json file as JSONC, not only settings.json and extensions.json.
+
+Files with the .jsonc extension must also be handled by the JSONC parser.
+
+Do not weaken duplicate-key checks globally to accommodate intentional VS Code language override syntax.
 
 ⸻
 
@@ -681,7 +723,7 @@ Workspace configuration should support developers working on:
 * Linux.
 * macOS.
 
-Compatibility requirements
+13.1 Compatibility requirements
 
 * Prefer ${workspaceFolder} instead of machine-specific absolute paths.
 * Use portable npm scripts where possible.
@@ -690,6 +732,7 @@ Compatibility requirements
 * Review terminal profile differences.
 * Test shell commands on supported platforms.
 * Avoid assuming that python and python3 are interchangeable everywhere.
+* Use the selected VS Code Python interpreter where possible.
 
 A configuration that works on one developer’s machine is not automatically portable.
 
@@ -746,7 +789,7 @@ Configuration validity
 
 * [ ]	JSONC syntax is valid.
 * [ ]	Strict JSON files pass strict parsing.
-* [ ]	Duplicate keys are rejected.
+* [ ]	Duplicate keys are rejected according to the validation policy.
 * [ ]	Settings use supported VS Code options.
 * [ ]	Debug paths point to existing files.
 * [ ]	Task commands match actual project scripts.
@@ -797,7 +840,7 @@ It does not replace:
 * Incident response procedures.
 * Data protection and privacy requirements.
 
-A successful local VS Code task does not prove that the application is secure, compliant, or production-ready.
+A successful local VS Code task does not prove that the application is secure, compliant or production-ready.
 
 All production-facing changes must pass the repository’s applicable review, testing, security and deployment processes.
 
@@ -808,7 +851,7 @@ All production-facing changes must pass the repository’s applicable review, te
 Attribute	Value
 Document	VS Code Workspace Configuration
 Document ID	MO-DEV-VSCODE-README-001
-Version	6.0.0
+Version	6.1.0
 Project	MedOrbits
 Directory	.vscode/
 Owner	Repository maintainers
@@ -816,8 +859,8 @@ Status	Maintained
 Review frequency	At major tooling and architecture changes
 Authority	Repository configuration and approved engineering policies
 
-End of document.
-
 ⸻
+
+End of Document
 
 MEDORBITS — Engineering Consistency. Secure Development. Maintainable Software.

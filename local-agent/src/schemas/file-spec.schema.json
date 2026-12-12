@@ -1,4 +1,3 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/local-agent/file-spec.schema.json",
@@ -6,9 +5,7 @@
   "description": "Validates batches of file definitions for controlled repository operations.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "files"
-  ],
+  "required": ["files"],
   "properties": {
     "files": {
       "type": "array",
@@ -23,10 +20,7 @@
     "file": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "path",
-        "kind"
-      ],
+      "required": ["path", "kind"],
       "properties": {
         "path": {
           "type": "string",
@@ -63,23 +57,15 @@
       },
       "oneOf": [
         {
-          "required": [
-            "content"
-          ],
+          "required": ["content"],
           "not": {
-            "required": [
-              "data"
-            ]
+            "required": ["data"]
           }
         },
         {
-          "required": [
-            "data"
-          ],
+          "required": ["data"],
           "not": {
-            "required": [
-              "content"
-            ]
+            "required": ["content"]
           }
         }
       ]

@@ -1,18 +1,22 @@
-
 #!/usr/bin/env bash
 #
 # ==============================================================================
 # MedOrbits Local Agent -- Safe Git Commit Helper
 # File: /local-agent/COMMIT.sh
-# Version: 1.1.0
+# Version: 1.2.0
 #
 # Purpose:
 #   Validate repository files and create a Git commit only after explicit
-#   confirmation.
+#   interactive confirmation.
+#
+# Requirements:
+#   - Bash 4+
+#   - Git
+#   - Python 3 (recommended for JSON and Python validation)
 #
 # Usage:
 #   bash local-agent/COMMIT.sh
-#   bash local-agent/COMMIT.sh --message "fix: improve repository validation"
+#   bash local-agent/COMMIT.sh --message "fix: improve validation"
 #   bash local-agent/COMMIT.sh --dry-run
 #   bash local-agent/COMMIT.sh --allow-existing-staged
 #
@@ -20,23 +24,36 @@
 #   - Requires an existing Git working tree.
 #   - Refuses detached HEAD and unfinished Git operations.
 #   - Refuses pre-staged changes by default.
-#   - Dry-run uses a temporary Git index.
+#   - Dry-run uses a separate temporary Git index.
+#   - Checks staged paths for secret-looking filenames.
+#   - Scans staged additions for common secret patterns.
 #   - Does not push, deploy, reset, clean or rewrite history.
 #   - Does not intentionally stage ignored or secret-looking files.
-#   - Does not execute repository scripts.
+#   - Disables repository Git hooks for the commit created by this helper.
+#   - Does not execute repository validation scripts or arbitrary commands.
+#
+# Important:
+#   - Secret detection is heuristic and cannot guarantee that credentials
+#     are absent.
+#   - VS Code JSONC files are identified but are not parsed by Python's
+#     strict JSON validator.
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 
 DRY_RUN=false
 ALLOW_EXISTING_STAGED=false
 COMMIT_MESSAGE=""
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+
+TMP=""
+INDEX_FILE=""
+PYTHON_BIN=""
 
 log() {
     printf '[INFO] %s\n' "$*"
@@ -55,38 +72,44 @@ usage() {
     cat <<'USAGE'
 MedOrbits Local Agent -- Safe Git Commit Helper
 
+Usage:
+  bash local-agent/COMMIT.sh [OPTIONS]
+
 Options:
   --message TEXT
-      Commit message. Otherwise prompted interactively.
+      Commit message. If omitted, an interactive prompt is used.
 
   --dry-run
-      Validate and preview without modifying the real Git index
+      Validate and preview changes without modifying the real Git index
       or creating a commit.
 
   --allow-existing-staged
-      Allow deliberately including changes already staged.
+      Permit deliberately including changes already present in the
+      Git index. Secret-looking staged paths are still rejected.
 
   --help, -h
-      Display this help.
+      Display this help message.
 
 Safety:
-  - Requires an existing Git repository.
+  - Requires an existing Git working tree.
   - Refuses detached HEAD.
-  - Refuses merge, rebase, cherry-pick and revert operations.
-  - Refuses unresolved merge conflicts.
-  - Skips secret-looking files during automatic staging.
-  - Does not push or deploy.
+  - Refuses unfinished Git operations and unresolved conflicts.
+  - Skips secret-looking paths during automatic staging.
+  - Checks staged changes for common secret patterns.
+  - Does not push, deploy, reset, clean or rewrite history.
+  - Disables repository Git hooks for commits created by this helper.
 USAGE
 }
 
 # ------------------------------------------------------------------------------
-# Arguments
+# Argument parsing
 # ------------------------------------------------------------------------------
 
 while (($#)); do
     case "$1" in
         --message)
             (($# >= 2)) || die "--message requires a value."
+
             COMMIT_MESSAGE="$2"
             shift 2
             ;;
@@ -124,7 +147,6 @@ if command -v python3 >/dev/null 2>&1; then
 elif command -v python >/dev/null 2>&1; then
     PYTHON_BIN="python"
 else
-    PYTHON_BIN=""
     warn "Python is unavailable. Python and JSON validation will be skipped."
 fi
 
@@ -149,6 +171,9 @@ BRANCH="$(
 
 [[ -n "$BRANCH" ]] ||
     die "Detached HEAD detected. Checkout a branch first."
+
+GIT_DIR="$(git rev-parse --absolute-git-dir)" ||
+    die "Unable to determine the Git directory."
 
 # ------------------------------------------------------------------------------
 # Git operation checks
@@ -187,20 +212,36 @@ if [[ "$ALLOW_EXISTING_STAGED" != true ]] &&
 fi
 
 # ------------------------------------------------------------------------------
-# Temporary workspace
+# Temporary workspace and cleanup
 # ------------------------------------------------------------------------------
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-commit.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-commit.XXXXXX")" ||
+    die "Unable to create a temporary workspace."
 
 cleanup() {
-    rm -rf -- "$TMP"
+    if [[ -n "$TMP" && -d "$TMP" ]]; then
+        rm -rf -- "$TMP"
+    fi
 }
 
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# Use a private empty hooks directory. Git hooks are intentionally disabled
+# for this helper's commit operation to honor the no-repository-scripts policy.
+EMPTY_HOOKS="$TMP/empty-hooks"
+mkdir -p -- "$EMPTY_HOOKS"
+
+# ------------------------------------------------------------------------------
+# Git index selection
+# ------------------------------------------------------------------------------
+
 REAL_INDEX="$(git rev-parse --git-path index)"
+
+if [[ "$REAL_INDEX" != /* ]]; then
+    REAL_INDEX="$REPO_ROOT/$REAL_INDEX"
+fi
 
 if [[ "$DRY_RUN" == true ]]; then
     INDEX_FILE="$TMP/index"
@@ -208,7 +249,11 @@ if [[ "$DRY_RUN" == true ]]; then
     if [[ -f "$REAL_INDEX" ]]; then
         cp -- "$REAL_INDEX" "$INDEX_FILE"
     else
-        GIT_INDEX_FILE="$INDEX_FILE" git read-tree HEAD
+        if git rev-parse --verify HEAD >/dev/null 2>&1; then
+            GIT_INDEX_FILE="$INDEX_FILE" git read-tree HEAD
+        else
+            GIT_INDEX_FILE="$INDEX_FILE" git read-tree --empty
+        fi
     fi
 else
     INDEX_FILE="$REAL_INDEX"
@@ -223,12 +268,13 @@ git_index() {
 # ------------------------------------------------------------------------------
 
 if [[ -z "$COMMIT_MESSAGE" ]]; then
-    if [[ ! -t 0 ]]; then
+    [[ -r /dev/tty ]] ||
         die "Provide --message when running non-interactively."
-    fi
 
-    printf 'Commit message: '
-    IFS= read -r COMMIT_MESSAGE
+    printf 'Commit message: ' >/dev/tty
+
+    IFS= read -r COMMIT_MESSAGE </dev/tty ||
+        die "Unable to read the commit message."
 fi
 
 [[ -n "${COMMIT_MESSAGE//[[:space:]]/}" ]] ||
@@ -237,13 +283,13 @@ fi
 [[ "$COMMIT_MESSAGE" != -* ]] ||
     die "Commit message must not start with a hyphen."
 
-if ((${#COMMIT_MESSAGE} > 200)); then
-    die "Commit message must be 200 characters or fewer."
-fi
-
 if [[ "$COMMIT_MESSAGE" == *$'\n'* ||
       "$COMMIT_MESSAGE" == *$'\r'* ]]; then
     die "Commit message must be a single line."
+fi
+
+if ((${#COMMIT_MESSAGE} > 200)); then
+    die "Commit message must be 200 characters or fewer."
 fi
 
 # ------------------------------------------------------------------------------
@@ -251,8 +297,12 @@ fi
 # ------------------------------------------------------------------------------
 
 is_secret_path() {
-    local file="${1,,}"
-    local base="${file##*/}"
+    local file="$1"
+    local lower_file
+    local base
+
+    lower_file="$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]')"
+    base="${lower_file##*/}"
 
     case "$base" in
         .env)
@@ -278,16 +328,18 @@ is_secret_path() {
             return 0
             ;;
 
-        id_rsa|id_ed25519|id_ecdsa)
+        id_rsa|id_ed25519|id_ecdsa|id_dsa)
             return 0
             ;;
-    esac
 
-    return 1
+        *)
+            return 1
+            ;;
+    esac
 }
 
 # ------------------------------------------------------------------------------
-# Python syntax validation without generating __pycache__
+# Python syntax validation
 # ------------------------------------------------------------------------------
 
 if [[ -n "$PYTHON_BIN" ]]; then
@@ -320,11 +372,11 @@ PY
 fi
 
 # ------------------------------------------------------------------------------
-# JSON validation
+# Strict JSON validation
 # ------------------------------------------------------------------------------
 
 if [[ -n "$PYTHON_BIN" ]]; then
-    log "Checking JSON files..."
+    log "Checking strict JSON files..."
 
     if ! "$PYTHON_BIN" - "$REPO_ROOT" <<'PY'
 import json
@@ -344,6 +396,8 @@ excluded = {
     "dist",
     "build",
     ".next",
+    ".nuxt",
+    ".output",
     ".local-agent",
     "coverage",
 }
@@ -352,10 +406,18 @@ max_files = 10000
 max_size = 5_000_000
 
 checked = 0
+jsonc_skipped = 0
 errors = []
-oversized = 0
 
-for current, dirs, names in os.walk(root, followlinks=False):
+def walk_error(error):
+    print(f"ERROR: Unable to scan directory: {error}", file=sys.stderr)
+    raise SystemExit(2)
+
+for current, dirs, names in os.walk(
+    root,
+    followlinks=False,
+    onerror=walk_error,
+):
     base = Path(current)
 
     dirs[:] = [
@@ -368,28 +430,36 @@ for current, dirs, names in os.walk(root, followlinks=False):
     for name in names:
         file_path = base / name
 
-        if file_path.is_symlink():
+        if file_path.is_symlink() or not file_path.is_file():
             continue
 
-        if not file_path.is_file():
+        if file_path.suffix.lower() == ".jsonc":
+            jsonc_skipped += 1
             continue
 
         if file_path.suffix.lower() != ".json":
+            continue
+
+        # VS Code configuration files use JSONC syntax despite their
+        # .json extensions. Do not incorrectly parse them as strict JSON.
+        if file_path.parent == root / ".vscode":
+            jsonc_skipped += 1
             continue
 
         checked += 1
 
         if checked > max_files:
             print(
-                f"ERROR: JSON scan exceeded {max_files} files.",
+                f"ERROR: JSON scan exceeded the {max_files}-file limit.",
                 file=sys.stderr,
             )
             sys.exit(2)
 
         try:
             if file_path.stat().st_size > max_size:
-                oversized += 1
-                continue
+                raise ValueError(
+                    f"File exceeds the {max_size}-byte validation limit."
+                )
 
             with file_path.open("r", encoding="utf-8") as handle:
                 json.load(handle)
@@ -401,13 +471,13 @@ for current, dirs, names in os.walk(root, followlinks=False):
 for error in errors:
     print(f"ERROR: {error}", file=sys.stderr)
 
-print(f"JSON files scanned: {checked}")
-print(f"Large JSON files skipped: {oversized}")
+print(f"Strict JSON files checked: {checked}")
+print(f"JSONC files skipped: {jsonc_skipped}")
 
 if errors:
     sys.exit(1)
 
-print("JSON validation passed.")
+print("Strict JSON validation passed.")
 PY
     then
         die "JSON validation failed."
@@ -420,14 +490,16 @@ fi
 
 log "Staging eligible tracked changes..."
 
+git_index diff --name-only -z > "$TMP/tracked-changes"
+
 while IFS= read -r -d '' file; do
     if is_secret_path "$file"; then
-        warn "Skipping secret-looking tracked path: $file"
+        warn "Skipping secret-looking tracked path."
         continue
     fi
 
     git_index add -A -- "$file"
-done < <(git_index diff --name-only -z)
+done < "$TMP/tracked-changes"
 
 # ------------------------------------------------------------------------------
 # Stage eligible untracked files
@@ -435,9 +507,12 @@ done < <(git_index diff --name-only -z)
 
 log "Staging eligible untracked files..."
 
+git_index ls-files --others --exclude-standard -z \
+    > "$TMP/untracked-files"
+
 while IFS= read -r -d '' file; do
     if is_secret_path "$file"; then
-        warn "Skipping secret-looking untracked path: $file"
+        warn "Skipping secret-looking untracked path."
         continue
     fi
 
@@ -446,7 +521,22 @@ while IFS= read -r -d '' file; do
     fi
 
     git_index add -- "$file"
-done < <(git_index ls-files --others --exclude-standard -z)
+done < "$TMP/untracked-files"
+
+# ------------------------------------------------------------------------------
+# Staged path security validation
+# ------------------------------------------------------------------------------
+
+log "Checking staged file paths..."
+
+git_index diff --cached --name-only -z \
+    > "$TMP/staged-paths"
+
+while IFS= read -r -d '' file; do
+    if is_secret_path "$file"; then
+        die "A secret-looking file is staged. Remove it from the index before continuing."
+    fi
+done < "$TMP/staged-paths"
 
 # ------------------------------------------------------------------------------
 # Empty commit protection
@@ -473,13 +563,24 @@ fi
 # Secret material scan
 # ------------------------------------------------------------------------------
 
-log "Scanning staged changes for obvious secret patterns..."
+log "Scanning staged changes for common secret patterns..."
 
-if git_index diff --cached --no-ext-diff --unified=0 -- . |
-    grep -Eiq \
-        'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}'
+git_index diff \
+    --cached \
+    --no-ext-diff \
+    --unified=0 \
+    -- . > "$TMP/staged.diff"
+
+if grep -Eiq \
+    'BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN PGP PRIVATE KEY BLOCK-----' \
+    "$TMP/staged.diff"
 then
     die "Possible secret material detected. Review the staged diff before committing."
+else
+    grep_status=$?
+
+    [[ "$grep_status" -eq 1 ]] ||
+        die "Unable to complete the staged secret scan."
 fi
 
 # ------------------------------------------------------------------------------
@@ -490,8 +591,10 @@ if [[ "$DRY_RUN" == true ]]; then
     log "Dry run completed successfully."
     log "The real Git index has not been modified."
     log "No commit was created."
-    log "Review the proposed changes using:"
+    log "Repository Git hooks were not executed."
 
+    printf '\n'
+    printf 'Review the proposed changes with:\n'
     printf '  git diff HEAD\n'
     printf '  git status --short\n'
 
@@ -499,24 +602,39 @@ if [[ "$DRY_RUN" == true ]]; then
 fi
 
 # ------------------------------------------------------------------------------
-# Explicit confirmation
+# Explicit interactive confirmation
 # ------------------------------------------------------------------------------
 
-if [[ ! -t 0 ]]; then
-    die "Non-interactive commit requires --dry-run. Run interactively to confirm."
-fi
+[[ -r /dev/tty ]] ||
+    die "Interactive confirmation is required. Use --dry-run for non-interactive validation."
 
-printf '\n'
-printf 'Repository: %s\n' "$REPO_ROOT"
-printf 'Branch:     %s\n' "$BRANCH"
-printf 'Message:    %s\n' "$COMMIT_MESSAGE"
-printf '\n'
-printf 'Create this commit? Type YES to confirm: '
+printf '\n' >/dev/tty
+printf 'Repository: %s\n' "$REPO_ROOT" >/dev/tty
+printf 'Branch:     %s\n' "$BRANCH" >/dev/tty
+printf 'Message:    %s\n' "$COMMIT_MESSAGE" >/dev/tty
+printf '\n' >/dev/tty
+printf 'Create this commit? Type YES to confirm: ' >/dev/tty
 
-IFS= read -r confirmation
+IFS= read -r confirmation </dev/tty ||
+    die "Unable to read commit confirmation."
 
 [[ "$confirmation" == "YES" ]] ||
     die "Commit cancelled."
+
+# ------------------------------------------------------------------------------
+# Final repository state check
+# ------------------------------------------------------------------------------
+
+CURRENT_BRANCH="$(
+    git symbolic-ref --quiet --short HEAD 2>/dev/null || true
+)"
+
+[[ "$CURRENT_BRANCH" == "$BRANCH" ]] ||
+    die "The current branch changed during validation. Commit cancelled."
+
+if [[ -n "$(git ls-files -u)" ]]; then
+    die "Unmerged paths appeared during validation. Commit cancelled."
+fi
 
 # ------------------------------------------------------------------------------
 # Commit
@@ -524,9 +642,15 @@ IFS= read -r confirmation
 
 log "Creating Git commit..."
 
-git_index commit -m "$COMMIT_MESSAGE"
+GIT_INDEX_FILE="$INDEX_FILE" \
+    git \
+        -c core.hooksPath="$EMPTY_HOOKS" \
+        commit \
+        -m "$COMMIT_MESSAGE"
 
-log "Commit created successfully:"
+log "Commit created successfully."
+
 git log -1 --format='%h %s'
 
 log "No push or deployment was performed."
+log "Repository Git hooks were not executed."

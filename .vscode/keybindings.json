@@ -2,7 +2,7 @@
   // ===========================================================================
   // MEDORBITS -- VISUAL STUDIO CODE KEYBOARD SHORTCUTS
   // File: .vscode/keybindings.json
-  // Version: 5.0.0
+  // Version: 5.1.0
   // Policy: MO-DEV-VSCODE-005
   //
   // Project: MedOrbits
@@ -10,13 +10,20 @@
   // Repository: https://github.com/vivekchoubey444-del/MedOrbits
   //
   // Purpose:
-  //   Workspace-oriented keyboard shortcuts for editing,
-  //   navigation, debugging, formatting and task execution.
+  //   Reference keyboard shortcuts for editing, navigation,
+  //   debugging, formatting and task execution.
   //
-  // Note:
-  //   VS Code keybindings are user-profile settings.
-  //   This file is a reference configuration, not an automatically
-  //   activated workspace keybindings file.
+  // IMPORTANT:
+  //   VS Code does not automatically activate workspace-level
+  //   keybindings from .vscode/keybindings.json.
+  //   To activate these shortcuts, copy the required entries
+  //   into the user's Keyboard Shortcuts (JSON) profile.
+  //
+  // Governance:
+  //   - Avoid overriding essential operating-system shortcuts.
+  //   - Use context conditions for editor-specific commands.
+  //   - Avoid duplicate key and command combinations.
+  //   - Review conflicts with installed extensions.
   // ===========================================================================
 
   // ---------------------------------------------------------------------------
@@ -50,7 +57,7 @@
   },
 
   // ---------------------------------------------------------------------------
-  // 03. FILE OPERATIONS
+  // 03. FILE OPERATIONS AND FORMATTING
   // ---------------------------------------------------------------------------
 
   {
@@ -65,7 +72,7 @@
   {
     "key": "ctrl+shift+alt+f",
     "command": "editor.action.formatSelection",
-    "when": "editorTextFocus && !editorReadonly"
+    "when": "editorTextFocus && !editorReadonly && editorHasSelection"
   },
 
   // ---------------------------------------------------------------------------
@@ -156,23 +163,26 @@
   {
     "key": "f9",
     "command": "editor.debug.action.toggleBreakpoint",
-    "when": "editorTextFocus"
+    "when": "editorTextFocus && !editorReadonly"
   },
   {
     "key": "f10",
-    "command": "workbench.action.debug.stepOver"
+    "command": "workbench.action.debug.stepOver",
+    "when": "inDebugMode"
   },
   {
     "key": "f11",
-    "command": "workbench.action.debug.stepInto"
+    "command": "workbench.action.debug.stepInto",
+    "when": "inDebugMode"
   },
   {
     "key": "shift+f11",
-    "command": "workbench.action.debug.stepOut"
+    "command": "workbench.action.debug.stepOut",
+    "when": "inDebugMode"
   },
 
   // ---------------------------------------------------------------------------
-  // 09. EDITOR AND TERMINAL
+  // 09. TERMINAL
   // ---------------------------------------------------------------------------
 
   {
@@ -182,9 +192,5 @@
   {
     "key": "ctrl+shift+`",
     "command": "workbench.action.terminal.new"
-  },
-  {
-    "key": "ctrl+shift+alt+n",
-    "command": "workbench.action.files.newUntitledFile"
   }
 ]

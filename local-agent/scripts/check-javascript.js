@@ -1,35 +1,56 @@
-
-'use strict';
-
 /**
  * MedOrbits Local Agent
  * File: /local-agent/scripts/check-javascript.js
- * Version: 1.2.0
+ * Version: 1.3.0
  *
  * Purpose:
  *   Recursively discover JavaScript files and validate their syntax
  *   using the current Node.js executable.
  *
- * Runtime: Node.js 20+
+ * Runtime:
+ *   Node.js 22+
+ *   ES Modules
  *
  * Usage:
  *   node local-agent/scripts/check-javascript.js
  *
- * Optional:
- *   node local-agent/scripts/check-javascript.js --root .
- *   node local-agent/scripts/check-javascript.js --max-files 5000
- *   node local-agent/scripts/check-javascript.js --timeout 20000
- *   node local-agent/scripts/check-javascript.js --json
+ * Options:
+ *   --root PATH
+ *   --max-files N
+ *   --max-depth N
+ *   --timeout N
+ *   --json
+ *   --help
+ *
+ * Security:
+ *   - Does not execute discovered JavaScript files.
+ *   - Uses Node.js --check for syntax validation.
+ *   - Does not follow symbolic links during discovery.
+ *   - Rejects discovered paths outside the configured root.
+ *   - Excludes dependency, VCS, cache, and generated directories.
+ *   - Does not pass NODE_OPTIONS or NODE_PATH to child processes.
+ *   - Applies per-file timeout and output limits.
+ *   - Does not modify project files.
  */
 
-const fs = require('node:fs');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { performance } from 'node:perf_hooks';
 
-const VERSION = '1.2.0';
+// -----------------------------------------------------------------------------
+// Module metadata
+// -----------------------------------------------------------------------------
+
+const VERSION = '1.3.0';
+
+const SCRIPT_PATH = fileURLToPath(import.meta.url);
+
+const SCRIPT_DIR = path.dirname(SCRIPT_PATH);
 
 const DEFAULTS = Object.freeze({
-  root: path.resolve(__dirname, '..'),
+  root: path.resolve(SCRIPT_DIR, '..'),
   maxFiles: 10000,
   maxDepth: 30,
   timeoutMs: 15000,
@@ -37,21 +58,50 @@ const DEFAULTS = Object.freeze({
   maxBufferBytes: 2 * 1024 * 1024
 });
 
+// -----------------------------------------------------------------------------
+// Discovery configuration
+// -----------------------------------------------------------------------------
+
 const EXCLUDED_DIRECTORIES = new Set([
   '.git',
   '.svn',
   '.hg',
+
   'node_modules',
+  '.pnpm-store',
+  '.yarn',
+
   'coverage',
+  '.nyc_output',
+
   'dist',
   'build',
+  'out',
+
   '.next',
   '.nuxt',
+  '.output',
+  '.svelte-kit',
+  '.angular',
+
   '.cache',
   '.turbo',
+  '.parcel-cache',
+  '.vite',
+
   '.venv',
   'venv',
-  '__pycache__'
+  'ENV',
+  '__pycache__',
+
+  '.pytest_cache',
+  '.mypy_cache',
+  '.ruff_cache',
+  '.tox',
+  '.nox',
+
+  '.terraform',
+  '.serverless'
 ]);
 
 const EXTENSIONS = new Set([
@@ -60,13 +110,22 @@ const EXTENSIONS = new Set([
   '.mjs'
 ]);
 
+// -----------------------------------------------------------------------------
+// Error handling
+// -----------------------------------------------------------------------------
+
 class SyntaxCheckError extends Error {
   constructor(message, code = 'SYNTAX_CHECK_ERROR', options = {}) {
     super(message, options);
+
     this.name = 'SyntaxCheckError';
     this.code = code;
   }
 }
+
+// -----------------------------------------------------------------------------
+// Validation helpers
+// -----------------------------------------------------------------------------
 
 function isInsideRoot(root, candidate) {
   const relative = path.relative(root, candidate);
@@ -81,10 +140,50 @@ function isInsideRoot(root, candidate) {
   );
 }
 
-function parseArguments(argv) {
+function validatePositiveInteger(value, name, maximum) {
+  if (
+    !Number.isSafeInteger(value) ||
+    value <= 0 ||
+    value > maximum
+  ) {
+    throw new SyntaxCheckError(
+      `${name} must be a positive integer not exceeding ${maximum}.`,
+      'INVALID_ARGUMENT'
+    );
+  }
+
+  return value;
+}
+
+function truncateOutput(value, maximumBytes) {
+  const output = String(value || '');
+  const buffer = Buffer.from(output, 'utf8');
+
+  if (buffer.length <= maximumBytes) {
+    return output;
+  }
+
+  const truncated = buffer.subarray(0, maximumBytes).toString('utf8');
+
+  return `${truncated}\n[Output truncated at ${maximumBytes} bytes.]`;
+}
+
+// -----------------------------------------------------------------------------
+// Argument parsing
+// -----------------------------------------------------------------------------
+
+function parseArguments(argv = []) {
   const options = {
     ...DEFAULTS,
-    json: false
+    json: false,
+    help: false
+  };
+
+  const optionMap = {
+    '--root': 'root',
+    '--max-files': 'maxFiles',
+    '--max-depth': 'maxDepth',
+    '--timeout': 'timeoutMs'
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -100,13 +199,6 @@ function parseArguments(argv) {
       continue;
     }
 
-    const optionMap = {
-      '--root': 'root',
-      '--max-files': 'maxFiles',
-      '--max-depth': 'maxDepth',
-      '--timeout': 'timeoutMs'
-    };
-
     const key = optionMap[argument];
 
     if (!key) {
@@ -118,9 +210,13 @@ function parseArguments(argv) {
 
     const value = argv[index + 1];
 
-    if (!value || value.startsWith('--')) {
+    if (
+      value === undefined ||
+      value.length === 0 ||
+      value.startsWith('--')
+    ) {
       throw new SyntaxCheckError(
-        `Missing value for ${argument}.`,
+        `Missing or invalid value for ${argument}.`,
         'INVALID_ARGUMENT'
       );
     }
@@ -129,45 +225,42 @@ function parseArguments(argv) {
 
     if (key === 'root') {
       options.root = path.resolve(value);
-    } else {
-      const number = Number(value);
-
-      if (!Number.isSafeInteger(number) || number <= 0) {
-        throw new SyntaxCheckError(
-          `Invalid numeric value for ${argument}.`,
-          'INVALID_ARGUMENT'
-        );
-      }
-
-      options[key] = number;
+      continue;
     }
-  }
 
-  if (options.maxFiles > 100000) {
-    throw new SyntaxCheckError(
-      '--max-files cannot exceed 100000.',
-      'INVALID_ARGUMENT'
-    );
-  }
+    const number = Number(value);
 
-  if (options.maxDepth > 100) {
-    throw new SyntaxCheckError(
-      '--max-depth cannot exceed 100.',
-      'INVALID_ARGUMENT'
-    );
-  }
+    const limits = {
+      maxFiles: 100000,
+      maxDepth: 100,
+      timeoutMs: 300000
+    };
 
-  if (options.timeoutMs > 300000) {
-    throw new SyntaxCheckError(
-      '--timeout cannot exceed 300000 milliseconds.',
-      'INVALID_ARGUMENT'
+    options[key] = validatePositiveInteger(
+      number,
+      argument,
+      limits[key]
     );
   }
 
   return options;
 }
 
+// -----------------------------------------------------------------------------
+// Root validation
+// -----------------------------------------------------------------------------
+
 function validateRoot(requestedRoot) {
+  if (
+    typeof requestedRoot !== 'string' ||
+    requestedRoot.trim().length === 0
+  ) {
+    throw new SyntaxCheckError(
+      'Repository root must be a non-empty path.',
+      'INVALID_ROOT'
+    );
+  }
+
   let realRoot;
 
   try {
@@ -202,23 +295,38 @@ function validateRoot(requestedRoot) {
   return realRoot;
 }
 
-function isExcluded(entryName, includeHidden = false) {
-  if (EXCLUDED_DIRECTORIES.has(entryName)) {
-    return true;
-  }
+// -----------------------------------------------------------------------------
+// Directory exclusion
+// -----------------------------------------------------------------------------
 
-  if (!includeHidden && entryName.startsWith('.')) {
-    return true;
-  }
-
-  return false;
+function isExcluded(entryName) {
+  return EXCLUDED_DIRECTORIES.has(entryName);
 }
+
+// -----------------------------------------------------------------------------
+// Discovery error helper
+// -----------------------------------------------------------------------------
+
+function createDiscoveryError(root, target, code, message) {
+  return {
+    path: path.relative(root, target) || '.',
+    code,
+    message
+  };
+}
+
+// -----------------------------------------------------------------------------
+// JavaScript file discovery
+// -----------------------------------------------------------------------------
 
 function discoverJavaScriptFiles(options = {}) {
   const root = validateRoot(options.root || DEFAULTS.root);
-  const maxFiles = options.maxFiles || DEFAULTS.maxFiles;
-  const maxDepth = options.maxDepth || DEFAULTS.maxDepth;
-  const includeHidden = options.includeHidden === true;
+
+  const maxFiles = options.maxFiles ?? DEFAULTS.maxFiles;
+  const maxDepth = options.maxDepth ?? DEFAULTS.maxDepth;
+
+  validatePositiveInteger(maxFiles, 'maxFiles', 100000);
+  validatePositiveInteger(maxDepth, 'maxDepth', 100);
 
   const files = [];
   const errors = [];
@@ -227,6 +335,8 @@ function discoverJavaScriptFiles(options = {}) {
     directory: root,
     depth: 0
   }];
+
+  let truncated = false;
 
   while (pending.length > 0) {
     const current = pending.pop();
@@ -238,11 +348,14 @@ function discoverJavaScriptFiles(options = {}) {
         withFileTypes: true
       });
     } catch (error) {
-      errors.push({
-        path: path.relative(root, current.directory),
-        code: error.code || 'DIRECTORY_READ_ERROR',
-        message: 'Unable to read directory.'
-      });
+      errors.push(
+        createDiscoveryError(
+          root,
+          current.directory,
+          error.code || 'DIRECTORY_READ_ERROR',
+          'Unable to read directory.'
+        )
+      );
 
       continue;
     }
@@ -255,21 +368,25 @@ function discoverJavaScriptFiles(options = {}) {
         entry.name
       );
 
+      // Do not follow symbolic links.
       if (entry.isSymbolicLink()) {
         continue;
       }
 
       if (entry.isDirectory()) {
-        if (isExcluded(entry.name, includeHidden)) {
+        if (isExcluded(entry.name)) {
           continue;
         }
 
         if (current.depth >= maxDepth) {
-          errors.push({
-            path: path.relative(root, absolutePath),
-            code: 'MAX_DEPTH_REACHED',
-            message: 'Directory depth limit reached.'
-          });
+          errors.push(
+            createDiscoveryError(
+              root,
+              absolutePath,
+              'MAX_DEPTH_REACHED',
+              `Maximum directory depth of ${maxDepth} reached.`
+            )
+          );
 
           continue;
         }
@@ -291,31 +408,77 @@ function discoverJavaScriptFiles(options = {}) {
       }
 
       if (!isInsideRoot(root, absolutePath)) {
-        errors.push({
-          path: entry.name,
-          code: 'PATH_OUTSIDE_ROOT',
-          message: 'Discovered path is outside the repository root.'
-        });
+        errors.push(
+          createDiscoveryError(
+            root,
+            absolutePath,
+            'PATH_OUTSIDE_ROOT',
+            'Discovered path is outside the repository root.'
+          )
+        );
 
         continue;
       }
 
-      if (files.length >= maxFiles) {
-        errors.push({
-          path: path.relative(root, absolutePath),
-          code: 'MAX_FILES_REACHED',
-          message: 'Maximum JavaScript file count reached.'
-        });
+      // Resolve the actual file path again before accepting it.
+      // This also detects a path that has become a symlink since
+      // the directory entry was originally read.
+      let realFilePath;
+      let fileStat;
 
+      try {
+        realFilePath = fs.realpathSync(absolutePath);
+        fileStat = fs.statSync(realFilePath);
+      } catch (error) {
+        errors.push(
+          createDiscoveryError(
+            root,
+            absolutePath,
+            error.code || 'FILE_ACCESS_ERROR',
+            'Unable to resolve or inspect JavaScript file.'
+          )
+        );
+
+        continue;
+      }
+
+      if (!isInsideRoot(root, realFilePath)) {
+        errors.push(
+          createDiscoveryError(
+            root,
+            absolutePath,
+            'PATH_OUTSIDE_ROOT',
+            'Resolved file is outside the repository root.'
+          )
+        );
+
+        continue;
+      }
+
+      if (!fileStat.isFile()) {
+        continue;
+      }
+
+      if (files.length >= maxFiles) {
+        errors.push(
+          createDiscoveryError(
+            root,
+            absolutePath,
+            'MAX_FILES_REACHED',
+            `Maximum JavaScript file count of ${maxFiles} reached.`
+          )
+        );
+
+        truncated = true;
         return {
           root,
           files,
           errors,
-          truncated: true
+          truncated
         };
       }
 
-      files.push(absolutePath);
+      files.push(realFilePath);
     }
   }
 
@@ -329,40 +492,65 @@ function discoverJavaScriptFiles(options = {}) {
     root,
     files,
     errors,
-    truncated: false
+    truncated
   };
 }
 
+// -----------------------------------------------------------------------------
+// Syntax validation
+// -----------------------------------------------------------------------------
+
 function checkFileSyntax(filePath, options = {}) {
-  const timeoutMs = options.timeoutMs || DEFAULTS.timeoutMs;
+  const timeoutMs = options.timeoutMs ?? DEFAULTS.timeoutMs;
+
+  validatePositiveInteger(
+    timeoutMs,
+    'timeoutMs',
+    300000
+  );
+
+  const root = options.root || path.dirname(filePath);
 
   const result = spawnSync(
     process.execPath,
     ['--check', filePath],
     {
-      cwd: options.root,
+      cwd: root,
       encoding: 'utf8',
       timeout: timeoutMs,
       maxBuffer: DEFAULTS.maxBufferBytes,
       windowsHide: true,
       shell: false,
+
+      // Deliberately do not forward NODE_OPTIONS, NODE_PATH,
+      // or the full parent environment to the child process.
       env: {
         PATH: process.env.PATH || '',
         SYSTEMROOT: process.env.SYSTEMROOT || '',
-        WINDIR: process.env.WINDIR || ''
+        WINDIR: process.env.WINDIR || '',
+        TEMP: process.env.TEMP || '',
+        TMP: process.env.TMP || ''
       }
     }
   );
 
   if (result.error) {
     const timedOut = result.error.code === 'ETIMEDOUT';
+    const outputLimitExceeded = result.error.code === 'ENOBUFS';
 
     return {
       valid: false,
-      code: timedOut ? 'SYNTAX_CHECK_TIMEOUT' : 'SYNTAX_CHECK_ERROR',
+      code: timedOut
+        ? 'SYNTAX_CHECK_TIMEOUT'
+        : outputLimitExceeded
+          ? 'SYNTAX_CHECK_OUTPUT_LIMIT'
+          : 'SYNTAX_CHECK_ERROR',
+
       message: timedOut
         ? `Syntax check exceeded ${timeoutMs} milliseconds.`
-        : result.error.message
+        : outputLimitExceeded
+          ? 'Syntax checker exceeded its maximum output buffer.'
+          : result.error.message
     };
   }
 
@@ -378,7 +566,10 @@ function checkFileSyntax(filePath, options = {}) {
     return {
       valid: false,
       code: 'SYNTAX_ERROR',
-      message: output || `Node.js exited with status ${result.status}.`
+      message: truncateOutput(
+        output || `Node.js exited with status ${result.status}.`,
+        DEFAULTS.maxOutputBytes
+      )
     };
   }
 
@@ -389,8 +580,15 @@ function checkFileSyntax(filePath, options = {}) {
   };
 }
 
+// -----------------------------------------------------------------------------
+// Complete syntax check
+// -----------------------------------------------------------------------------
+
 function runSyntaxCheck(options = {}) {
+  const startedAt = performance.now();
+
   const discovery = discoverJavaScriptFiles(options);
+
   const failures = [];
   const checked = [];
 
@@ -418,41 +616,77 @@ function runSyntaxCheck(options = {}) {
     }
   }
 
+  const durationMs = Math.round(
+    performance.now() - startedAt
+  );
+
+  const passed =
+    failures.length === 0 &&
+    discovery.errors.length === 0 &&
+    discovery.truncated === false;
+
   return {
     version: VERSION,
-    status:
-      failures.length === 0 &&
-      discovery.errors.length === 0
-        ? 'passed'
-        : 'failed',
+    status: passed ? 'passed' : 'failed',
+
+    runtime: {
+      node: process.version,
+      executable: process.execPath
+    },
+
     root: discovery.root,
-    totalFiles: discovery.files.length,
-    checkedFiles: checked.length,
-    passedFiles: checked.length - failures.length,
-    failedFiles: failures.length,
+
+    summary: {
+      totalFiles: discovery.files.length,
+      checkedFiles: checked.length,
+      passedFiles: checked.length - failures.length,
+      failedFiles: failures.length,
+      discoveryErrors: discovery.errors.length,
+      truncated: discovery.truncated,
+      durationMs
+    },
+
+    checked,
     discoveryErrors: discovery.errors,
-    failures,
-    truncated: discovery.truncated
+    failures
   };
 }
+
+// -----------------------------------------------------------------------------
+// Help
+// -----------------------------------------------------------------------------
 
 function printHelp() {
   process.stdout.write([
     'MedOrbits JavaScript Syntax Checker',
+    `Version: ${VERSION}`,
     '',
     'Usage:',
     '  node local-agent/scripts/check-javascript.js [options]',
     '',
     'Options:',
     '  --root PATH       Repository root',
-    '  --max-files N     Maximum files to inspect',
-    '  --max-depth N     Maximum directory depth',
-    '  --timeout N       Per-file timeout in milliseconds',
+    '  --max-files N     Maximum files to inspect (default: 10000)',
+    '  --max-depth N     Maximum directory depth (default: 30)',
+    '  --timeout N       Per-file timeout in milliseconds (default: 15000)',
     '  --json            Print machine-readable JSON',
-    '  --help            Display this help',
+    '  --help, -h        Display this help',
+    '',
+    'Discovery:',
+    '  Includes hidden directories unless explicitly excluded.',
+    '  Skips symbolic links and configured dependency/cache directories.',
+    '',
+    'Exit codes:',
+    '  0  All discovered files passed syntax validation',
+    '  1  Syntax or discovery validation failed',
+    '  2  Invalid arguments or checker execution error',
     ''
   ].join('\n'));
 }
+
+// -----------------------------------------------------------------------------
+// Main
+// -----------------------------------------------------------------------------
 
 function main(argv = process.argv.slice(2)) {
   let options;
@@ -474,7 +708,7 @@ function main(argv = process.argv.slice(2)) {
     } else {
       if (report.failures.length > 0) {
         console.error(
-          `JavaScript syntax failures (${report.failedFiles}/${report.totalFiles} files):`
+          `JavaScript syntax failures (${report.summary.failedFiles}/${report.summary.totalFiles} files):`
         );
 
         for (const failure of report.failures) {
@@ -486,24 +720,29 @@ function main(argv = process.argv.slice(2)) {
 
       for (const error of report.discoveryErrors) {
         console.error(
-          `\nDiscovery issue: ${error.path || '.'}\n${error.message}`
+          `\nDiscovery issue: ${error.path}\n${error.message}`
         );
       }
 
       if (report.status === 'passed') {
         console.log(
-          `JavaScript syntax passed: ${report.checkedFiles} files checked.`
+          `JavaScript syntax passed: ${report.summary.checkedFiles} files checked in ${report.summary.durationMs} ms.`
         );
       } else {
         console.error(
-          `JavaScript syntax check failed: ${report.failedFiles} syntax failures, ${report.discoveryErrors.length} discovery issues.`
+          `JavaScript syntax check failed: ${report.summary.failedFiles} syntax failures, ${report.summary.discoveryErrors} discovery issues.`
         );
+
+        if (report.summary.truncated) {
+          console.error('Discovery was truncated by a configured limit.');
+        }
       }
     }
 
     return report.status === 'passed' ? 0 : 1;
   } catch (error) {
     const output = {
+      version: VERSION,
       status: 'failed',
       error: {
         code: error.code || 'CHECKER_ERROR',
@@ -512,26 +751,58 @@ function main(argv = process.argv.slice(2)) {
     };
 
     if (options?.json) {
-      process.stderr.write(`${JSON.stringify(output, null, 2)}\n`);
+      process.stderr.write(
+        `${JSON.stringify(output, null, 2)}\n`
+      );
     } else {
-      console.error(`JavaScript checker failed: ${error.message}`);
+      console.error(
+        `JavaScript checker failed: ${error.message}`
+      );
     }
 
     return 2;
   }
 }
 
-if (require.main === module) {
+// -----------------------------------------------------------------------------
+// ESM entry-point detection
+// -----------------------------------------------------------------------------
+
+function isMainModule() {
+  if (!process.argv[1]) {
+    return false;
+  }
+
+  try {
+    const invokedPath = fs.realpathSync(
+      path.resolve(process.argv[1])
+    );
+
+    const currentPath = fs.realpathSync(SCRIPT_PATH);
+
+    return invokedPath === currentPath;
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
   process.exitCode = main();
 }
 
-module.exports = {
+// -----------------------------------------------------------------------------
+// Public API
+// -----------------------------------------------------------------------------
+
+export {
   VERSION,
   DEFAULTS,
   EXCLUDED_DIRECTORIES,
   EXTENSIONS,
   SyntaxCheckError,
   isInsideRoot,
+  validatePositiveInteger,
+  truncateOutput,
   parseArguments,
   validateRoot,
   isExcluded,
@@ -539,5 +810,6 @@ module.exports = {
   checkFileSyntax,
   runSyntaxCheck,
   printHelp,
-  main
+  main,
+  isMainModule
 };

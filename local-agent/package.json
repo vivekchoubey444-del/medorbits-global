@@ -1,14 +1,16 @@
-
 {
+  "$schema": "https://json.schemastore.org/package",
   "name": "medorbits-local-agent",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "MedOrbits AI Local Agent - Offline and Online Automation, API Integration, and Intelligent Workflow Management",
   "license": "UNLICENSED",
 
+  "type": "module",
+
   "engines": {
-    "node": ">=20.0.0",
-    "npm": ">=10.0.0"
+    "node": ">=22.0.0",
+    "npm": ">=10.8.0"
   },
 
   "packageManager": "npm@10.9.0",
@@ -16,15 +18,32 @@
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "check:json": "node -e \"const fs=require('fs');for(const f of fs.readdirSync('.').filter(x=>x.endsWith('.json'))){JSON.parse(fs.readFileSync(f,'utf8'));console.log('PASS:',f)}\"",
+
+    "check:javascript": "node scripts/check-javascript.js --root .",
+    "check:json": "node scripts/validate-json.js --root .",
+    "check:shell": "bash scripts/check-shell.sh --root .",
+
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "lint:fix": "eslint . --fix",
+
+    "format": "prettier --write \"**/*.{js,jsx,mjs,cjs,json,jsonc,md,yml,yaml,html,css,scss,sh,toml}\"",
+    "format:check": "prettier --check \"**/*.{js,jsx,mjs,cjs,json,jsonc,md,yml,yaml,html,css,scss,sh,toml}\"",
+
     "security:audit": "npm audit",
     "security:audit:production": "npm audit --omit=dev",
+
     "lockfile:generate": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
     "lockfile:check": "npm ci --dry-run --ignore-scripts --no-audit --no-fund",
-    "validate": "npm run check:json && npm run test"
+
+    "validate:javascript": "npm run check:javascript && npm run lint",
+    "validate:data": "npm run check:json",
+    "validate:shell": "npm run check:shell",
+    "validate:tests": "npm test",
+
+    "validate": "npm run check:javascript && npm run check:json && npm run check:shell && npm run lint && npm test",
+
+    "quality": "npm run validate && npm run format:check",
+    "ci": "npm run quality && npm run security:audit"
   },
 
   "devDependencies": {
@@ -38,8 +57,17 @@
       "eslint --fix",
       "prettier --write"
     ],
-    "*.{json,md,yml,yaml}": [
+    "*.{json,jsonc,md,yml,yaml}": [
+      "prettier --write"
+    ],
+    "*.{html,css,scss}": [
       "prettier --write"
     ]
+  },
+
+  "overrides": {},
+
+  "publishConfig": {
+    "access": "restricted"
   }
 }

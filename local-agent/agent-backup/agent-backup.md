@@ -1,221 +1,332 @@
-
 # MedOrbits Local Agent — Backup Manager
 
-**File:** `/local-agent/agent-backup/agent-backup.md`  
-**Script:** `/local-agent/agent-backup/agent-backup.sh`  
-**Documentation version:** `1.1.0`  
-**Target runtime:** Bash 4+  
-**Dependencies:** `tar`, `gzip`, `sha256sum`, `find`, `sort`, `date`, `mktemp`, `mkdir`, `rm`, `flock` (if used for locking)
+> **Technical Documentation · Backup & Recovery · Local Operations**
+
+| Document property | Value |
+|—|—|
+| Document | `agent-backup.md` |
+| Script | `agent-backup.sh` |
+| Documentation version | `1.2.0` |
+| Compatible script version | `1.2.0` |
+| Runtime | Bash 4+ |
+| Archive format | TAR.GZ |
+| Integrity algorithm | SHA-256 |
+| Restore validation | Python 3 |
+| Default retention | 30 days |
+| Operational scope | Local-agent / Full repository |
 
 —
 
-## 1. Purpose
+## 1. Overview
 
-The MedOrbits Local Agent Backup Manager provides a controlled backup and recovery mechanism for the local-agent project and its parent repository.
+The MedOrbits Local Agent Backup Manager provides a controlled mechanism for creating, verifying, listing, retaining, and restoring project backups.
 
-It supports:
+It supports two backup scopes:
 
-- Local-agent directory backups.
-- Full-repository backups.
-- Timestamped compressed archives.
-- SHA-256 checksum generation and verification.
-- Backup listing.
-- Configurable backup retention.
-- Safe restoration into a separate destination.
-- Exclusion of environment secrets, private keys, caches, and generated artifacts.
-- Basic concurrency protection for backup and restore operations.
-- Backup integrity checks before restoration.
+- **Local-agent backup:** Archives the `local-agent/` directory.
+- **Full-repository backup:** Archives the detected repository root.
 
-The backup manager is intended for local development, maintenance, and disaster recovery preparation.
+The implementation creates compressed timestamped archives, generates SHA-256 checksum sidecars, validates archive contents, and restores backups into isolated directories.
+
+### Core capabilities
+
+| Capability | Description |
+|—|—|
+| Local backup | Back up the local-agent directory |
+| Full backup | Back up the repository |
+| Compression | GNU TAR with gzip |
+| Integrity | SHA-256 checksum generation and verification |
+| Listing | Discover recognized backup archives |
+| Retention | Remove expired recognized backup archives |
+| Restoration | Extract into a separate destination |
+| Archive validation | Reject unsafe paths, links, and special entries |
+| Concurrency | Exclusive lock directory |
+| Configuration | Environment-variable based settings |
+
+**Operational objective:** Maintain recoverable project copies without directly overwriting the active repository during restoration.
 
 —
 
 ## 2. Directory Structure
 
-Expected project structure:
+Expected repository layout:
 
 ```text
 repository-root/
+│
 ├── local-agent/
+│   │
 │   ├── agent-backup/
 │   │   ├── agent-backup.sh
 │   │   └── agent-backup.md
+│   │
 │   ├── backups/
 │   │   ├── medorbits-local-agent-YYYYMMDD-HHMMSS.tar.gz
 │   │   ├── medorbits-local-agent-YYYYMMDD-HHMMSS.tar.gz.sha256
 │   │   ├── medorbits-repository-YYYYMMDD-HHMMSS.tar.gz
 │   │   └── medorbits-repository-YYYYMMDD-HHMMSS.tar.gz.sha256
+│   │
 │   └── ...
-├── ...
-└── .git/
+│
+├── .git/
+├── package.json
+└── ...
 ```
 
-### Runtime files
+The actual backup location can be changed through `MEDORBITS_BACKUP_DIR`.
 
-The backup manager may create temporary files during operations:
+### Runtime-generated files
 
-- Lock files.
-- Temporary checksum files.
+During execution, the script may create:
+
 - Temporary archive files.
-- Temporary extraction directories.
+- Temporary checksum files.
+- Lock directories and PID files.
+- Temporary archive-inspection files.
+- Isolated restoration directories.
 
-These files must be removed when operations complete successfully or fail.
+Temporary files are removed during normal cleanup and handled termination.
 
-The backup destination must be excluded from the source archive to prevent recursive backups.
+A partially restored directory may remain after extraction failure so that its contents can be inspected. Remove it manually after review.
 
-The active lock file must also be excluded from backup archives.
+### Backup naming convention
+
+```text
+medorbits-{type}-{timestamp}.tar.gz
+```
+
+Supported types:
+
+- `local-agent`
+- `repository`
+
+Timestamp format:
+
+```text
+YYYYMMDD-HHMMSS
+```
+
+A numeric suffix is added when an archive with the same timestamp already exists.
 
 —
 
 ## 3. Installation
 
-From the repository root:
+Run from the repository root.
+
+### Step 1 — Set executable permission
 
 ```bash
 chmod +x local-agent/agent-backup/agent-backup.sh
 ```
 
-Check the installed script version:
-
-```bash
-./local-agent/agent-backup/agent-backup.sh —version
-```
-
-Display available commands:
-
-```bash
-./local-agent/agent-backup/agent-backup.sh —help
-```
-
-Check shell syntax:
+### Step 2 — Validate shell syntax
 
 ```bash
 bash -n local-agent/agent-backup/agent-backup.sh
 ```
 
+### Step 3 — Check the version
+
+```bash
+./local-agent/agent-backup/agent-backup.sh —version
+```
+
+### Step 4 — Display help
+
+```bash
+./local-agent/agent-backup/agent-backup.sh —help
+```
+
+Expected version output:
+
+```text
+MedOrbits Local Agent Backup Manager 1.2.0
+```
+
 —
 
-## 4. Commands
+## 4. Runtime Requirements
 
-### 4.1 Create a local-agent backup
+### Required software
+
+| Dependency | Purpose |
+|—|—|
+| Bash 4+ | Script execution |
+| GNU tar | Archive creation and extraction |
+| gzip | Compression validation |
+| sha256sum | Checksum generation and verification |
+| find | File discovery |
+| sort | Archive listing order |
+| date | Timestamp generation |
+| mktemp | Secure temporary files and directories |
+| mkdir | Directory and lock creation |
+| rm | Temporary and expired-file cleanup |
+| mv | Archive publication |
+| du | Archive size reporting |
+| awk | Size formatting |
+| tr | Supporting text processing |
+| grep | Validation checks |
+| Python 3 | Archive-member safety validation |
+
+### Compatibility
+
+The implementation targets GNU/Linux environments with GNU tar and standard GNU utilities.
+
+macOS, Windows Git Bash, MSYS2, and other Unix-like environments may require dependency adjustments.
+
+The script explicitly checks for GNU tar and Python 3.
+
+—
+
+## 5. Available Commands
+
+### 5.1 Local-agent backup
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh backup
 ```
 
-Creates a timestamped compressed archive of the local-agent directory.
+Creates a compressed backup of:
 
-The archive should exclude:
+```text
+repository-root/local-agent/
+```
 
-- `.env` files.
-- Private keys and certificates.
-- Runtime logs.
-- Python caches.
-- Node.js dependencies.
-- Generated reports.
-- Local databases.
-- AI model files.
-- Existing backup archives.
-- Temporary files.
-- Active lock files.
+The archive excludes configured secret files, private-key patterns, caches, dependencies, generated artifacts, and backup storage.
 
-### 4.2 Create a full-repository backup
+### 5.2 Full-repository backup
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh backup —full
 ```
 
-Creates a timestamped archive of the repository root.
+Creates a compressed backup of the detected repository root.
 
-The full-repository backup should exclude:
+The full backup excludes Git metadata and configured runtime, dependency, cache, secret, and generated-file patterns.
 
-- `.git/` metadata by default.
-- `node_modules/`.
-- Python virtual environments.
-- Build and distribution folders.
-- Environment secrets.
-- Private credentials.
-- Local backup storage.
-- Temporary files.
-- Runtime caches.
-
-### 4.3 List available backups
+### 5.3 List backups
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh list
 ```
 
-Displays recognized backup archives, including:
+Displays recognized archives, their sizes, and checksum availability.
 
-- Archive filename.
-- Backup type.
-- File size.
-- Modification date.
-- Checksum availability.
-
-### 4.4 Verify backups
+### 5.4 Verify backups
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh verify
 ```
 
-Verification should:
+The verification procedure:
 
-1. Locate recognized backup archives.
-2. Check whether their SHA-256 sidecar files exist.
-3. Verify archive checksums.
-4. Test archive readability.
-5. Report successful and failed verification results.
+1. Discovers recognized archive files.
+2. Checks for the matching `.sha256` sidecar.
+3. Verifies the SHA-256 checksum.
+4. Tests gzip integrity.
+5. Validates archive member paths and entry types.
+6. Reports individual success or failure.
+7. Returns a failure status if one or more backups fail verification.
 
-A backup without a checksum file should be reported as unverified.
+A missing checksum is treated as a verification failure.
 
-### 4.5 Restore a backup
+### 5.5 Restore a backup
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh restore \
   /path/to/medorbits-local-agent-YYYYMMDD-HHMMSS.tar.gz
 ```
 
-The restore operation must:
+Restoration takes place in a newly created directory under the configured backup directory.
 
-1. Confirm that the archive exists.
-2. Verify its checksum when a sidecar is available.
-3. Test archive readability.
-4. Inspect archive entries for unsafe paths.
-5. Reject path traversal and unsafe extraction targets.
-6. Create a new, separate restoration directory.
-7. Extract without overwriting the active repository.
-8. Report the restoration destination.
+Example destination:
 
-**Never extract an untrusted archive directly into the production repository.**
+```text
+local-agent/backups/
+└── restored-20261212-020000-XXXXXXXXXX/
+```
 
-Review restored files before transferring them into the active project.
+The exact suffix is generated automatically.
+
+The active repository is not intentionally overwritten.
+
+### 5.6 Help and version
+
+```bash
+./local-agent/agent-backup/agent-backup.sh —help
+
+./local-agent/agent-backup/agent-backup.sh —version
+```
 
 —
 
-## 5. Configuration
+## 6. Backup Exclusion Policy
 
-Configuration is supplied through environment variables.
+The backup manager excludes common sensitive and generated content.
 
-| Variable | Default | Purpose |
+| Category | Examples |
+|—|—|
+| Git metadata | `.git/` |
+| Dependencies | `node_modules/` |
+| Python environments | `.venv/`, `venv/`, `env/` |
+| Python caches | `__pycache__/`, `.pytest_cache/` |
+| Build output | `dist/`, `build/`, `.next/` |
+| Environment files | `.env`, `.env.*` |
+| Private keys | `*.pem`, `*.key`, `*.p12`, `*.pfx` |
+| Credential files | `credentials.json`, `secrets.json` |
+| SSH keys | `id_rsa`, `id_ed25519`, related patterns |
+| Local databases | `*.sqlite`, `*.sqlite3`, `*.db` |
+| Runtime files | `*.log`, `*.pid`, `*.tmp` |
+| AI model files | `*.gguf`, `*.safetensors`, `*.onnx` |
+| Backup storage | `backups/` |
+| Backup locks | `.agent-backup.lock.d/` |
+
+### Symbolic links
+
+The current implementation excludes symbolic links from newly generated archives.
+
+This is a deliberate restriction to reduce the risk of restoring links that point outside the intended destination.
+
+### Important exclusion limitation
+
+Exclusion patterns are not a complete secret-detection system.
+
+A secret stored under an unexpected filename, embedded in application data, or included in a permitted file may still enter the archive.
+
+Inspect backup contents before transferring them outside the machine.
+
+```bash
+tar -tzf backup-file.tar.gz
+```
+
+Also review the actual exclusion patterns in `agent-backup.sh` whenever new sensitive or generated directories are introduced.
+
+—
+
+## 7. Configuration
+
+The backup manager uses environment variables.
+
+| Variable | Default | Description |
 |—|—|—|
 | `MEDORBITS_REPO_ROOT` | Auto-detected | Explicit repository root |
 | `MEDORBITS_BACKUP_DIR` | `local-agent/backups` | Backup storage directory |
-| `MEDORBITS_BACKUP_RETENTION_DAYS` | `30` | Backup retention period |
- 
-### Example: Set repository root
+| `MEDORBITS_BACKUP_RETENTION_DAYS` | `30` | Retention period in days |
+
+### 7.1 Configure repository root
 
 ```bash
 export MEDORBITS_REPO_ROOT=“$PWD”
 ```
 
-### Example: Set a custom backup directory
+### 7.2 Configure a custom backup destination
 
 ```bash
 export MEDORBITS_BACKUP_DIR=“$HOME/medorbits-backups”
 ```
 
-### Example: Change retention to 14 days
+### 7.3 Set retention to 14 days
 
 ```bash
 MEDORBITS_REPO_ROOT=“$PWD” \
@@ -223,104 +334,193 @@ MEDORBITS_BACKUP_RETENTION_DAYS=14 \
 ./local-agent/agent-backup/agent-backup.sh backup —full
 ```
 
-### Disable automatic retention rotation
+### 7.4 Disable automatic retention
 
 ```bash
 MEDORBITS_BACKUP_RETENTION_DAYS=0 \
 ./local-agent/agent-backup/agent-backup.sh backup
 ```
 
-A retention value of `0` should disable automatic deletion of old backups.
+A value of `0` disables automatic backup rotation.
 
-Retention cleanup should only operate on recognized backup files inside the configured backup directory. It must never delete arbitrary files or follow symlinks outside that directory.
+### Configuration validation
+
+The script validates:
+
+- Retention is a non-negative integer.
+- The repository root exists.
+- The local-agent directory exists.
+- The backup destination can be created and resolved.
+- The backup directory is not the repository root, local-agent directory, or backup script directory.
+
+Use a dedicated backup destination with restricted filesystem permissions.
 
 —
 
-## 6. Backup Integrity
+## 8. Backup Integrity
 
-Every successful backup should generate a SHA-256 checksum file alongside the archive.
+Every successfully published backup should have a corresponding SHA-256 checksum sidecar.
 
 Example:
 
 ```text
-medorbits-local-agent-20261129-020000.tar.gz
-medorbits-local-agent-20261129-020000.tar.gz.sha256
+medorbits-local-agent-20261212-020000.tar.gz
+medorbits-local-agent-20261212-020000.tar.gz.sha256
 ```
 
-Verify a specific archive independently:
+### Checksum generation
+
+The script generates the checksum from the completed temporary archive and publishes it alongside the final archive.
+
+### Independent checksum verification
 
 ```bash
 cd local-agent/backups
 
 sha256sum —check \
-  medorbits-local-agent-20261129-020000.tar.gz.sha256
+  medorbits-local-agent-20261212-020000.tar.gz.sha256
 ```
 
-A successful checksum comparison establishes that the archive matches its checksum file.
+Expected output:
+
+```text
+medorbits-local-agent-20261212-020000.tar.gz: OK
+```
+
+### Integrity interpretation
+
+A successful checksum comparison establishes that the archive matches the checksum value in its sidecar.
 
 It does not establish authenticity if an attacker can modify both files.
 
-For stronger protection, store signed checksums or authenticated backup manifests separately from the backup archive.
+For stronger protection:
+
+- Sign backup manifests.
+- Store signatures separately.
+- Keep an independent copy of checksums.
+- Use encrypted external storage.
+- Restrict write access to backup destinations.
 
 —
 
-## 7. Security Requirements
+## 9. Archive Validation and Restore Safety
 
-The backup manager must follow these security requirements:
+Before extraction, the script validates archive contents using Python 3.
 
-1. Never intentionally include `.env` files or production secrets.
-2. Exclude private keys, credentials, and certificates.
-3. Restrict access to the backup directory.
-4. Avoid following symbolic links outside the intended source directory.
-5. Exclude the backup destination from the archive source.
-6. Validate archive paths before extraction.
-7. Reject absolute paths and `..` path traversal entries.
-8. Never overwrite the active repository during restoration.
-9. Verify checksums before restoration whenever possible.
-10. Do not execute restored scripts automatically.
-11. Encrypt backups before transferring them to external storage.
-12. Maintain at least one backup outside the primary machine.
-13. Avoid placing backup archives in public web-accessible directories.
+### Rejected archive entries
 
-### Important
+The current implementation rejects:
 
-Excluding common secret filenames and extensions is not a complete data-loss-prevention mechanism.
+- Absolute archive paths.
+- Parent-directory traversal (`..`).
+- Invalid or empty member names.
+- Backslash-based paths.
+- Duplicate normalized member paths.
+- Symbolic links.
+- Hard links.
+- Special filesystem entries.
+- Archives exceeding the configured member-count limit.
 
-Before transferring or sharing an archive, inspect its contents:
+The restore procedure also:
 
-```bash
-tar -tzf backup-file.tar.gz
+1. Checks archive existence.
+2. Verifies the checksum when a sidecar exists.
+3. Tests gzip integrity.
+4. Validates archive member paths and types.
+5. Creates a new isolated destination.
+6. Restricts destination directory permissions.
+7. Extracts without restoring original ownership or permissions.
+8. Reports the destination.
+
+### Missing checksum behavior
+
+If the checksum sidecar is missing, restoration reports a warning.
+
+The archive may still be restored after compression and archive-safety checks, but its integrity cannot be independently verified against a trusted checksum.
+
+### Security warning
+
+Archive validation reduces common extraction risks but cannot guarantee safety against every malicious archive, parser vulnerability, filesystem race, or resource-exhaustion attack.
+
+Do not restore untrusted archives on a production machine.
+
+Never extract directly into the active repository.
+
+—
+
+## 10. Concurrency Protection
+
+The script uses an exclusive lock directory:
+
+```text
+local-agent/agent-backup/
+└── .agent-backup.lock.d/
+    └── pid
 ```
 
-Check for potentially sensitive filenames and unexpected files.
+The lock is acquired before backup or restore operations.
+
+### Lock behavior
+
+- A running operation prevents another operation from acquiring the lock.
+- The current process records its PID.
+- The lock is released during normal cleanup and handled termination.
+- An existing lock is not automatically removed.
+- A lock that appears stale is reported for manual review.
+
+### Stale lock handling
+
+If the recorded PID no longer appears to be running, the script reports a possible stale lock.
+
+Inspect the lock before removing it:
+
+```bash
+cat local-agent/agent-backup/.agent-backup.lock.d/pid
+```
+
+Confirm that no backup or restore process is active before manual removal.
+
+Do not delete a lock belonging to an active process.
 
 —
 
-## 8. Concurrency Protection
+## 11. Backup Retention
 
-Backup and restore operations should use a lock mechanism to prevent conflicting operations.
+Automatic rotation runs after successful backup creation.
 
-The lock should:
+Default retention:
 
-- Be acquired before modifying backup storage.
-- Prevent simultaneous backup or restore operations where necessary.
-- Be released on normal exit.
-- Be released on handled interruption or failure.
-- Avoid deleting a lock owned by another running process.
+```text
+30 days
+```
 
-Stale lock files must be reviewed before removal.
+The script identifies recognized archive files in the configured backup directory using filesystem modification time.
 
-Do not automatically delete a lock simply because its file exists. Confirm that the owning process is no longer running.
+Expired archives are removed together with their matching checksum sidecars.
 
-If the implementation uses `flock`, verify that it is available on the target operating system.
+### Retention controls
+
+| Value | Behavior |
+|—|—|
+| `0` | Disable automatic rotation |
+| `7` | Retain approximately the most recent seven days |
+| `14` | Retain approximately the most recent fourteen days |
+| `30` | Default retention |
+| `90` | Retain approximately the most recent ninety days |
+
+Retention is based on filesystem modification time, not archive creation metadata.
+
+Only recognized `medorbits-*.tar.gz` archives and their matching checksum sidecars are targeted.
+
+Review retention settings before enabling scheduled backups.
 
 —
 
-## 9. Automation and Scheduling
+## 12. Automation and Scheduling
 
-A daily backup can be scheduled through cron.
+A daily backup can be scheduled using cron.
 
-Example — execute every day at 02:00:
+Example: run every day at 02:00.
 
 ```cron
 0 2 * * * cd /path/to/repository && ./local-agent/agent-backup/agent-backup.sh backup >> /var/log/medorbits-backup.log 2>&1
@@ -328,26 +528,31 @@ Example — execute every day at 02:00:
 
 Replace `/path/to/repository` with the actual repository path.
 
-Before enabling scheduled execution:
+### Before enabling cron
 
-1. Test the command manually.
-2. Verify the backup destination permissions.
-3. Confirm the required commands are available in the cron environment.
-4. Check that the backup destination has sufficient disk space.
-5. Verify the resulting archive and checksum.
-6. Configure log rotation for the backup log.
+1. Test the backup manually.
+2. Verify backup destination permissions.
+3. Confirm dependencies are available in the cron environment.
+4. Check available disk space.
+5. Verify the generated archive and checksum.
+6. Configure log rotation.
+7. Schedule periodic restoration tests.
 
-Do not assume that a successful cron invocation means the backup is valid. Monitor the backup verification results.
+A successful cron invocation alone does not establish that a backup is recoverable.
+
+Use the `verify` command and perform regular test restorations.
 
 —
 
-## 10. Recovery Procedure
+## 13. Recovery Procedure
 
-Follow this procedure when restoring a backup.
+Follow this sequence during recovery.
 
 ### Step 1 — Stop modifying processes
 
-Stop application processes that may modify files being recovered.
+Stop application processes that may be writing to files being recovered.
+
+For database-backed applications, coordinate recovery with database operations.
 
 ### Step 2 — Identify the backup
 
@@ -357,13 +562,13 @@ Stop application processes that may modify files being recovered.
 
 Select the appropriate archive.
 
-### Step 3 — Verify integrity
+### Step 3 — Verify backup integrity
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh verify
 ```
 
-### Step 4 — Restore separately
+### Step 4 — Restore into an isolated directory
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh restore \
@@ -372,76 +577,137 @@ Select the appropriate archive.
 
 ### Step 5 — Inspect restored content
 
-Review the restored directory and compare it with the active repository.
+Review the restored directory.
+
+Check:
+
+- Expected project files.
+- Configuration templates.
+- Application source.
+- Dependency manifests.
+- Required documentation.
+- Unexpected or sensitive files.
 
 ### Step 6 — Recover required files
 
-Copy only the files that are required.
+Copy only the required files into the active repository.
 
-Avoid blindly replacing the entire production repository.
+Avoid blindly replacing the complete production project.
 
 ### Step 7 — Validate the project
 
-Run applicable checks:
+Run checks supported by the actual repository configuration.
 
 ```bash
 bash -n local-agent/agent-backup/agent-backup.sh
 
-python -m compileall -q local-agent
+python3 -m compileall -q local-agent
 
 npm run lint
 ```
 
-Run only the checks supported by the actual project configuration.
+The final command should only be executed if the relevant `package.json` defines a `lint` script.
 
 ### Step 8 — Resume services
 
-Restart application services after confirming that the restored files are correct.
+Restart application services after confirming that recovered files are correct.
 
 —
 
-## 11. Operational Limitations
+## 14. Database Backup Responsibilities
 
-The backup manager has the following limitations:
+The Backup Manager is a filesystem archive utility.
 
-- It is not a live database backup system.
-- Files modified during archive creation may not represent a consistent snapshot.
-- Git metadata is excluded by default.
-- Environment files and common private-key files are intentionally excluded.
-- SHA-256 sidecar files are not independently signed.
-- Retention is based on filesystem modification time.
-- A backup cannot guarantee recovery of files excluded by its configuration.
-- External storage and encryption are separate operational responsibilities.
-- Platform-specific commands may require adjustments on Windows or non-GNU Unix systems.
+It is not a live database backup system and does not guarantee transactionally consistent database snapshots.
 
-### Database backups
+Use database-native tools for database recovery.
 
-Use database-native backup utilities for database recovery.
+| Database | Recommended backup utility |
+|—|—|
+| PostgreSQL | `pg_dump` |
+| MySQL | `mysqldump` |
+| SQLite | SQLite backup API or coordinated backup |
 
-For example:
+Database backup procedures should account for:
 
-- PostgreSQL: `pg_dump`
-- MySQL: `mysqldump`
-- SQLite: SQLite backup API or a coordinated database backup
+- Active transactions.
+- Database writes.
+- Backup consistency.
+- Credentials and encryption.
+- Retention.
+- Independent recovery testing.
 
-Coordinate database backups with application activity to avoid inconsistent data.
+Store database backups separately when their operational requirements differ from filesystem backups.
 
 —
 
-## 12. Recommended Validation
+## 15. Security and Operational Requirements
 
-Run these commands after installing the backup manager:
+The following controls are required for responsible operation.
 
-### Syntax validation
+1. Never intentionally include production `.env` files or secrets.
+2. Exclude private keys and known credential files.
+3. Restrict access to the backup directory.
+4. Avoid following symbolic links during backup and restoration.
+5. Exclude backup storage from source archives.
+6. Validate archive paths before extraction.
+7. Reject unsafe archive entry types.
+8. Never intentionally overwrite the active repository during restoration.
+9. Verify checksums whenever a trusted sidecar is available.
+10. Do not execute restored scripts automatically.
+11. Encrypt backups before transferring them to external storage.
+12. Maintain at least one backup outside the primary machine.
+13. Avoid public web-accessible backup destinations.
+14. Periodically test restoration.
+15. Monitor backup failures and storage capacity.
+
+### Recommended backup storage permissions
+
+The backup directory should only be accessible to authorized users.
+
+Example on Linux:
+
+```bash
+chmod 700 local-agent/backups
+```
+
+For external backup storage, apply the corresponding access-control policy.
+
+### Off-machine protection
+
+A backup stored only on the same machine does not protect against every hardware failure, theft, ransomware incident, or filesystem loss.
+
+Maintain a separate, protected copy.
+
+—
+
+## 16. Operational Limitations
+
+| Limitation | Explanation |
+|—|—|
+| No live snapshot | Files changing during backup may produce an inconsistent point-in-time copy |
+| Git metadata excluded | Repository history and Git configuration are not included by default |
+| Secrets excluded | Recovery may require restoring configuration separately |
+| No database snapshot | Database-native backup tools are required |
+| Unsigned checksums | SHA-256 sidecars are not authenticated |
+| Retention by mtime | Rotation uses filesystem modification time |
+| Symbolic links excluded | Link-based project structures may require separate handling |
+| GNU dependency | Non-GNU platforms may require adjustments |
+| No automatic encryption | Encryption is an external operational responsibility |
+| No offsite synchronization | External storage must be configured separately |
+
+Review these limitations before adopting the utility as the only recovery mechanism.
+
+—
+
+## 17. Recommended Validation
+
+Run the following checks after installation.
+
+### Shell syntax
 
 ```bash
 bash -n local-agent/agent-backup/agent-backup.sh
-```
-
-### Help
-
-```bash
-./local-agent/agent-backup/agent-backup.sh —help
 ```
 
 ### Version
@@ -450,74 +716,159 @@ bash -n local-agent/agent-backup/agent-backup.sh
 ./local-agent/agent-backup/agent-backup.sh —version
 ```
 
-### Create a backup
+### Help
+
+```bash
+./local-agent/agent-backup/agent-backup.sh —help
+```
+
+### Local-agent backup
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh backup
 ```
 
-### Verify backups
+### Full-repository backup
 
 ```bash
-./local-agent/agent-backup/agent-backup.sh verify
+./local-agent/agent-backup/agent-backup.sh backup —full
 ```
 
-### List backups
+### List archives
 
 ```bash
 ./local-agent/agent-backup/agent-backup.sh list
 ```
 
+### Verify archives
+
+```bash
+./local-agent/agent-backup/agent-backup.sh verify
+```
+
 ### Test restoration
 
-Restore a test archive into a separate directory and inspect the resulting files.
+Restore a test archive into a separate destination and inspect the resulting files.
 
-Do not rely on the backup system for disaster recovery until a complete test restoration has been successfully performed.
+Do not declare the backup system production-ready until a complete restoration test has succeeded.
 
 —
 
-## 13. Maintenance
+## 18. Implementation Checklist
+
+### Installation and runtime
+
+- [ ] Script is executable.
+- [ ] Bash 4+ is available.
+- [ ] GNU tar is available.
+- [ ] Python 3 is available.
+- [ ] Required utilities are installed.
+- [ ] Shell syntax validation succeeds.
+
+### Backup creation
+
+- [ ] Local-agent backup works.
+- [ ] Full-repository backup works.
+- [ ] Timestamp naming works.
+- [ ] Duplicate timestamps are handled.
+- [ ] Backup destination is excluded.
+- [ ] Active lock directory is excluded.
+- [ ] Sensitive-file exclusions are reviewed.
+- [ ] Temporary files are cleaned up.
+- [ ] Archive publication succeeds.
+
+### Integrity
+
+- [ ] SHA-256 sidecars are generated.
+- [ ] Checksum verification works.
+- [ ] Gzip integrity checks work.
+- [ ] Archive path validation works.
+- [ ] Unsafe entry types are rejected.
+- [ ] Missing checksums are reported.
+
+### Listing and retention
+
+- [ ] Archive listing works.
+- [ ] Archive sizes are displayed.
+- [ ] Checksum availability is displayed.
+- [ ] Retention period is configurable.
+- [ ] Retention value `0` disables rotation.
+- [ ] Only recognized archives are removed.
+
+### Restoration
+
+- [ ] Restore rejects missing archives.
+- [ ] Restore verifies available checksums.
+- [ ] Restore rejects traversal paths.
+- [ ] Restore rejects links and special entries.
+- [ ] Restore uses a separate destination.
+- [ ] Restore does not intentionally overwrite the active repository.
+- [ ] Restored content is manually inspected.
+- [ ] A complete restoration test succeeds.
+
+### Security and operations
+
+- [ ] Backup directory permissions are restricted.
+- [ ] Lock behavior is tested.
+- [ ] Stale locks are reviewed manually.
+- [ ] Secret exclusions are reviewed.
+- [ ] External backup storage is configured.
+- [ ] Encryption requirements are addressed.
+- [ ] Scheduled backups are monitored.
+- [ ] Recovery procedures are documented.
+
+—
+
+## 19. Maintenance and Version Policy
 
 Update this document whenever the backup implementation changes.
 
 Keep the following synchronized:
 
 - Script version.
+- Documentation version.
+- Runtime requirements.
 - Supported operating systems.
-- Runtime dependencies.
-- Backup naming conventions.
-- Exclusion rules.
-- Configuration variables.
+- Dependency requirements.
+- Archive naming conventions.
+- Exclusion patterns.
+- Environment variables.
 - Retention behavior.
-- Restore behavior.
+- Lock behavior.
+- Restore validation.
 - Security controls.
 - Validation commands.
 
-Review the backup exclusion list whenever new secret, cache, database, or runtime directories are added to MedOrbits Local Agent.
+### Versioning
+
+Use semantic versioning for implementation changes:
+
+- **Major:** Incompatible command or archive-format changes.
+- **Minor:** New capabilities or backward-compatible operational improvements.
+- **Patch:** Bug fixes, security corrections, and documentation alignment.
+
+The documentation version should track the compatible script release.
 
 —
 
-## 14. Implementation Checklist
+## 20. Release Information
 
-- [ ] Script supports `—help`.
-- [ ] Script supports `—version`.
-- [ ] Local-agent backup works.
-- [ ] Full-repository backup works.
-- [ ] Backup storage is excluded from source archives.
-- [ ] Temporary files are cleaned up.
-- [ ] Checksum files are generated.
-- [ ] Checksum verification works.
-- [ ] Archive readability is tested.
-- [ ] Backup listing works.
-- [ ] Retention behavior is correct.
-- [ ] Restore uses a separate destination.
-- [ ] Unsafe archive paths are rejected.
-- [ ] Concurrent operations are controlled.
-- [ ] Secret exclusions are reviewed.
-- [ ] Test restoration succeeds.
+| Field | Status |
+|—|—|
+| Product | MedOrbits Local Agent Backup Manager |
+| Script version | 1.2.0 |
+| Documentation version | 1.2.0 |
+| Archive format | TAR.GZ |
+| Integrity | SHA-256 |
+| Restore mode | Isolated directory |
+| Retention default | 30 days |
+| Documentation status | Updated |
+| Runtime verification | Pending |
+| Recovery test | Pending |
+| Production approval | Pending |
+
+**Release note:** This document describes the v1.2.0 implementation. Documentation alignment does not constitute runtime verification. The script must be tested in the target repository, including successful backup creation, checksum verification, retention behavior, and a complete restoration test, before production approval.
 
 —
 
-**Documentation status:** Prepared for MedOrbits Local Agent Backup Manager.
-
-**Release status:** Documentation only. The installed `agent-backup.sh` must be inspected and tested against these requirements before declaring the backup manager production-ready.
+*MedOrbits Local Agent · Backup & Recovery Documentation*

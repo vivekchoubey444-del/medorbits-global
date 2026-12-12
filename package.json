@@ -1,13 +1,15 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits",
-  "version": "3.0.6",
+  "version": "3.0.8",
   "private": true,
   "type": "module",
   "description": "Medical Education Platform - Connect students with colleges and career guidance",
   "main": "server.js",
+  "packageManager": "npm@10.9.0",
 
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=22.13.0",
     "npm": ">=10.8.0"
   },
 
@@ -24,6 +26,8 @@
 
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
+
+    "check:typescript": "tsc --noEmit --project tsconfig.json",
 
     "check:data": "node tools/validate-json.js",
     "check:data:strict": "node tools/validate-json.js --strict",
@@ -46,7 +50,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
 
-    "validate": "npm run check:syntax && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
+    "validate": "npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
 
     "validate:repository": "node tools/validate-repository.js",
     "validate:strict": "node tools/validate-repository.js --strict",
@@ -95,11 +99,18 @@
   "devDependencies": {
     "nodemon": "^3.1.11",
     "jest": "^30.5.2",
+
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.0.3",
+
+    "typescript": "^7.0.2",
+
     "yaml": "^2.8.1",
     "lint-staged": "^15.5.2",
-    "jsonc-parser": "^3.3.1"
+    "jsonc-parser": "^3.3.1",
+
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
   }
 }

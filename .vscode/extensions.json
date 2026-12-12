@@ -2,7 +2,7 @@
   // ===========================================================================
   // MEDORBITS -- WORKSPACE EXTENSION RECOMMENDATIONS
   // File: .vscode/extensions.json
-  // Version: 6.1.0
+  // Version: 6.2.0
   // Policy: MO-DEV-VSCODE-001
   //
   // Project: MedOrbits
@@ -12,20 +12,21 @@
   // Runtime:
   //   Node.js >= 22.0.0
   //   npm >= 10.8.0
-  //   Python >= 3.10
+  //   Python >= 3.12
   //
   // Purpose:
-  //   Recommend useful development extensions for JavaScript,
-  //   TypeScript, Python, frontend, GitHub, containers, databases,
-  //   API development, testing, accessibility and security.
+  //   Recommend verified development tools for JavaScript,
+  //   TypeScript, Python, frontend, GitHub, containers,
+  //   databases, API development, testing, accessibility,
+  //   security and documentation.
   //
   // Governance:
   //   - Recommendations never force-install extensions.
   //   - Verify publisher identity before installation.
-  //   - Avoid redundant tools with overlapping responsibilities.
-  //   - Project dependencies and CI remain authoritative.
   //   - Review extension permissions before installation.
-  //   - Extensions must not replace repository security checks.
+  //   - Avoid unnecessary overlapping extensions.
+  //   - Repository dependencies and CI remain authoritative.
+  //   - Extensions do not replace automated security checks.
   // ===========================================================================
 
   "recommendations": [
@@ -49,7 +50,7 @@
     "charliermarsh.ruff",
 
     // Ruff is the preferred Python linting and formatting tool.
-    // Do not install a second formatter unless the project requires it.
+    // Avoid installing a second formatter without a project requirement.
 
     // -------------------------------------------------------------------------
     // 03. HTML, CSS AND FRONTEND
@@ -82,8 +83,8 @@
     // 06. AI-ASSISTED DEVELOPMENT
     // -------------------------------------------------------------------------
 
-    // Optional AI assistance. Installation and account access
-    // remain under individual developer control.
+    // Optional AI assistance.
+    // Account access and installation remain developer-controlled.
 
     "github.copilot",
 
@@ -102,6 +103,8 @@
     "mtxr.sqltools-driver-pg",
     "mtxr.sqltools-driver-mysql",
 
+    // Install only the database drivers required by your environment.
+
     // -------------------------------------------------------------------------
     // 09. API DEVELOPMENT AND OPENAPI
     // -------------------------------------------------------------------------
@@ -113,7 +116,7 @@
     // 10. TESTING AND CODE COVERAGE
     // -------------------------------------------------------------------------
 
-    // Vitest is the project's configured JavaScript test runner.
+    // Vitest is the configured JavaScript test runner.
 
     "vitest.explorer",
     "ryanluker.vscode-coverage-gutters",

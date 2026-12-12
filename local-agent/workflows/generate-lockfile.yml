@@ -1,50 +1,156 @@
-
 # ==============================================================================
 # MedOrbits -- Local Agent Lockfile Generator
 # File: local-agent/workflows/generate-lockfile.yml
-# Version: 2.0.0
+# Version: 2.1.0
 #
 # Purpose:
-#   Define the lockfile generation and validation workflow for Local Agent.
+#   Define the lockfile generation and validation configuration for the
+#   MedOrbits Local Agent.
 #
 # Responsibilities:
-#   - Validate package.json.
-#   - Generate package-lock.json.
-#   - Validate lockfile structure.
-#   - Check dependency consistency.
-#   - Verify npm and Node.js versions.
-#   - Produce a validation report.
+#   - Validate the Node.js and npm runtime.
+#   - Validate package.json metadata and structure.
+#   - Generate package-lock.json without running lifecycle scripts.
+#   - Validate lockfile JSON and structural integrity.
+#   - Verify manifest and lockfile dependency consistency.
+#   - Produce a machine-readable validation report.
+#   - Publish the generated lockfile as a workflow artifact.
 #
 # Execution:
-#   Invoked by the parent GitHub Actions workflow.
+#   Consumed by the parent GitHub Actions workflow or compatible
+#   Local Agent workflow orchestrator.
 #
 # Security:
 #   - npm lifecycle scripts disabled.
-#   - No automatic Git commits.
-#   - No automatic pushes.
+#   - npm audit network requests disabled.
+#   - No automatic Git commits or pushes.
 #   - No deployment.
 #   - No database migrations.
-#   - No environment file modifications.
+#   - No environment-file modifications.
+#   - No automatic package.json dependency changes.
+#
+# Important:
+#   This file is a workflow configuration document, not a standalone
+#   GitHub Actions workflow definition.
 # ==============================================================================
 
-name: MedOrbits Local Agent Lockfile
+name: MedOrbits Local Agent Lockfile Generator
 
-version: "2.0.0"
+version: "2.1.0"
+
+metadata:
+  id: medorbits-local-agent-lockfile
+  category: dependency-management
+  component: local-agent
+  description: Generate and validate the Local Agent npm lockfile.
+  maintainers:
+    - MedOrbits
+  status: active
 
 project:
   name: medorbits-local-agent
   directory: local-agent
 
+  files:
+    manifest: package.json
+    lockfile: package-lock.json
+
 runtime:
-  node: "22"
-  package_manager: npm
+  operating_system: ubuntu-latest
+
+  node:
+    version: "22"
+    minimum_version: "22.0.0"
+    required: true
+
+  package_manager:
+    name: npm
+    minimum_version: "10.8.0"
+    required: true
+
+  shell: bash
+
+  environment:
+    ci: true
+    color: false
+    telemetry: false
 
 configuration:
-  package_manifest: package.json
-  lockfile: package-lock.json
+  working_directory: local-agent
+
+  package_manifest:
+    file: package.json
+    required: true
+    format: json
+
+    validation:
+      syntax: true
+      root_object: true
+      name: true
+      version: true
+      package_manager_compatibility: true
+      dependency_sections: true
+      dependency_versions: true
+      scripts_structure: true
+      engines_structure: true
+
+    requirements:
+      name:
+        required: true
+        type: string
+
+      version:
+        required: true
+        type: semver
+
+      dependencies:
+        required: false
+        type: object
+
+      devDependencies:
+        required: false
+        type: object
+
+      optionalDependencies:
+        required: false
+        type: object
+
+      peerDependencies:
+        required: false
+        type: object
+
+      overrides:
+        required: false
+        type: object
+
+      engines:
+        required: false
+        type: object
+
+  lockfile:
+    file: package-lock.json
+    required: true
+    format: json
+
+    expected:
+      lockfile_version: 3
+      root_package_entry: true
+      package_metadata: true
+      dependency_metadata: true
+
+    validation:
+      json_syntax: true
+      root_object: true
+      lockfile_version: true
+      packages_object: true
+      root_package_entry: true
+      package_metadata: true
+      dependency_integrity: true
+      manifest_consistency: true
 
   generation:
     enabled: true
+
     command:
       - npm
       - install
@@ -54,12 +160,55 @@ configuration:
       - --no-fund
       - --no-progress
 
+    environment:
+      npm_config_ignore_scripts: "true"
+      npm_config_audit: "false"
+      npm_config_fund: "false"
+      npm_config_update_notifier: "false"
+
+    behavior:
+      modify_manifest: false
+      generate_lockfile: true
+      run_lifecycle_scripts: false
+      install_node_modules: false
+      perform_audit: false
+      perform_deployment: false
+
+    dependency_resolution:
+      enabled: true
+      respect_manifest_ranges: true
+      preserve_existing_lockfile_where_possible: true
+      automatic_manifest_upgrades: false
+      automatic_major_upgrades: false
+      automatic_git_commit: false
+
   validation:
-    json_syntax: true
-    package_metadata: true
-    lockfile_structure: true
-    lockfile_version: true
-    dependency_consistency: true
+    enabled: true
+
+    json_syntax:
+      enabled: true
+      files:
+        - package.json
+        - package-lock.json
+
+    package_metadata:
+      enabled: true
+      validate_name: true
+      validate_version: true
+      validate_engines: true
+      validate_dependency_sections: true
+
+    lockfile_structure:
+      enabled: true
+      expected_version: 3
+      require_packages_object: true
+      require_root_package_entry: true
+
+    dependency_consistency:
+      enabled: true
+      compare_manifest: true
+      compare_dependency_sections: true
+      compare_root_metadata: true
 
     consistency_command:
       - npm
@@ -70,37 +219,123 @@ configuration:
       - --no-fund
       - --no-progress
 
+    consistency_environment:
+      npm_config_ignore_scripts: "true"
+      npm_config_audit: "false"
+      npm_config_fund: "false"
+      npm_config_update_notifier: "false"
+
+    fail_on:
+      invalid_json: true
+      invalid_manifest: true
+      invalid_lockfile: true
+      unsupported_lockfile_version: true
+      missing_root_package_entry: true
+      dependency_mismatch: true
+      incompatible_runtime: true
+      missing_required_files: true
+
   security:
+    enabled: true
+
     lifecycle_scripts: false
+    npm_audit: false
+
     automatic_installation: false
     automatic_dependency_upgrades: false
+    automatic_manifest_modification: false
+
     automatic_commit: false
     automatic_push: false
+
     deployment: false
     database_migrations: false
     environment_modification: false
 
+    secret_scanning:
+      enabled: true
+      fail_on_detected_secrets: true
+
+    permissions:
+      repository_write: false
+      contents_write: false
+      packages_write: false
+      deployment_write: false
+
+    restrictions:
+      execute_project_scripts: false
+      execute_dependency_lifecycle_scripts: false
+      modify_environment_files: false
+      modify_git_configuration: false
+
   artifact:
     enabled: true
+
     name: local-agent-package-lock
+    path: local-agent/package-lock.json
     file: package-lock.json
+
+    required: true
+    if_missing: fail
+
     retention_days: 7
+
+    include:
+      - package-lock.json
+
+    exclude:
+      - node_modules/
+      - .env
+      - .env.*
+      - credentials.json
+      - secrets.json
+      - "*.pem"
+      - "*.key"
 
   reporting:
     enabled: true
+
+    format:
+      - json
+      - markdown
+
+    output_directory: reports/lockfile
+
+    files:
+      json: lockfile-validation.json
+      markdown: lockfile-validation.md
+
     include:
+      - workflow_version
       - node_version
       - npm_version
       - package_name
       - package_version
       - lockfile_version
+      - dependency_count
       - validation_status
+      - artifact_status
+      - execution_timestamp
+
+    status:
+      success: passed
+      failure: failed
+      skipped: skipped
+
+    fail_if_report_generation_fails: true
 
 execution:
+  enabled: true
+
   timeout_minutes: 15
+
+  continue_on_error: false
+
   fail_on_invalid_manifest: true
   fail_on_invalid_lockfile: true
   fail_on_dependency_mismatch: true
+  fail_on_runtime_mismatch: true
+  fail_on_artifact_failure: true
 
   steps:
     - validate_runtime
@@ -109,3 +344,61 @@ execution:
     - validate_lockfile
     - check_dependency_consistency
     - generate_report
+    - publish_artifact
+
+  step_policy:
+    sequential: true
+    stop_on_failure: true
+    retry_failed_steps: false
+
+  cleanup:
+    enabled: true
+    preserve_validation_reports: true
+    remove_temporary_files: true
+    remove_temporary_installation_data: true
+
+outputs:
+  lockfile:
+    path: local-agent/package-lock.json
+    required: true
+
+  validation_report:
+    json: local-agent/reports/lockfile/lockfile-validation.json
+    markdown: local-agent/reports/lockfile/lockfile-validation.md
+
+  status:
+    name: lockfile_validation_status
+    values:
+      - passed
+      - failed
+      - skipped
+
+  artifact:
+    name: local-agent-package-lock
+    retention_days: 7
+
+exit_codes:
+  success: 0
+  validation_failure: 1
+  runtime_failure: 2
+  generation_failure: 3
+  consistency_failure: 4
+  artifact_failure: 5
+
+documentation:
+  related_files:
+    - local-agent/package.json
+    - local-agent/package-lock.json
+    - local-agent/workflows/README.md
+
+  maintenance:
+    synchronize_runtime_versions: true
+    review_npm_flags: true
+    review_artifact_paths: true
+    review_security_controls: true
+
+  release:
+    version: "2.1.0"
+    status: configuration_updated
+    runtime_verified: false
+    production_approved: false

@@ -1,27 +1,74 @@
+# ============================================================
+# MEDORBITS -- LOCAL AGENT
+# File: /local-agent/requirements.txt
+# Version: 1.2.0
+#
+# Purpose:
+#   Runtime dependencies for the MedOrbits Local Agent.
+#
+# Runtime:
+#   Python >= 3.12
+#
+# Installation:
+#   python -m pip install -r requirements.txt
+#
+# Dependency policy:
+#   - Bounded major-version ranges.
+#   - No unbounded dependency upgrades.
+#   - Development tools are managed separately.
+# ============================================================
 
-# MedOrbits Local Agent -- Python dependencies
-# Python version: >= 3.10
 
-# HTTP client for online API requests, retries and hybrid mode
+# ------------------------------------------------------------
+# HTTP AND API COMMUNICATION
+# ------------------------------------------------------------
+
+# Asynchronous HTTP client for API communication,
+# connection pooling, timeouts and hybrid operation.
 httpx>=0.27.0,<1.0
 
-# Load environment variables from .env files
+
+# ------------------------------------------------------------
+# ENVIRONMENT AND CONFIGURATION
+# ------------------------------------------------------------
+
+# Load environment variables from .env files.
 python-dotenv>=1.0.1,<2.0
 
-# Configuration and data validation
+# Configuration models, validation and typed data structures.
 pydantic>=2.7.0,<3.0
 
-# Cross-platform process and system information
+# YAML configuration file parsing and serialization.
+PyYAML>=6.0.1,<7.0
+
+
+# ------------------------------------------------------------
+# SYSTEM AND PROCESS MANAGEMENT
+# ------------------------------------------------------------
+
+# Cross-platform process, CPU, memory and system information.
 psutil>=5.9.8,<8.0
 
-# Structured logging support
+
+# ------------------------------------------------------------
+# LOGGING AND OBSERVABILITY
+# ------------------------------------------------------------
+
+# Structured application logging.
 structlog>=24.1.0,<26.0
 
-# Retry utilities for network and transient failures
+
+# ------------------------------------------------------------
+# RETRIES AND RESILIENCE
+# ------------------------------------------------------------
+
+# Retry utilities for transient failures and resilient operations.
 tenacity>=8.2.3,<10.0
 
-# Secure password/token hashing utilities
-bcrypt>=4.1.2,<6.0
 
-# YAML configuration support
-PyYAML>=6.0.1,<7.0
+# ------------------------------------------------------------
+# SECURITY AND CREDENTIAL HANDLING
+# ------------------------------------------------------------
+
+# Password hashing and verification utilities.
+bcrypt>=4.1.2,<6.0

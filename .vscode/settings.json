@@ -2,7 +2,7 @@
   // ===========================================================================
   // MEDORBITS -- VISUAL STUDIO CODE WORKSPACE SETTINGS
   // File: .vscode/settings.json
-  // Version: 6.0.0
+  // Version: 6.1.0
   // Policy: MO-DEV-VSCODE-002
   //
   // Project: MedOrbits
@@ -12,7 +12,7 @@
   // Runtime:
   //   Node.js >= 22.0.0
   //   npm >= 10.8.0
-  //   Python >= 3.10
+  //   Python >= 3.12
   //
   // Purpose:
   //   Standardize editing, formatting, linting, testing, debugging,
@@ -115,6 +115,7 @@
     "**/build": true,
     "**/.next": true,
     "**/.nuxt": true,
+    "**/.output": true,
     "**/.cache": true,
     "**/__pycache__": true,
     "**/.pytest_cache": true,
@@ -141,6 +142,7 @@
     "**/.git": true,
     "**/.next": true,
     "**/.nuxt": true,
+    "**/.output": true,
     "**/.cache": true,
     "**/__pycache__": true,
     "**/.pytest_cache": true,
@@ -212,7 +214,7 @@
   "prettier.enableDebugLogs": false,
 
   // Formatting rules are maintained centrally in .prettierrc.json.
-  // Python and TOML use their dedicated formatters.
+  // Python uses Ruff. TOML uses its dedicated formatter.
 
   // ---------------------------------------------------------------------------
   // 09. LANGUAGE-SPECIFIC FORMATTERS
@@ -249,9 +251,7 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[markdown]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  },
-  "[markdown]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true
   },
   "[yaml]": {
@@ -336,7 +336,7 @@
   "json.schemaDownload.enable": true,
 
   // VS Code workspace configuration files use JSONC.
-  // CI must parse these files as JSONC, not strict JSON.
+  // CI must parse them as JSONC, not strict JSON.
 
   // ---------------------------------------------------------------------------
   // 13. HTML AND CSS
@@ -344,7 +344,6 @@
 
   "html.format.indentInnerHtml": false,
   "html.format.wrapLineLength": 100,
-  "html.suggest.html5": true,
   "html.validate.scripts": true,
   "html.validate.styles": true,
 
