@@ -1,34 +1,51 @@
 # =============================================================================
-# MEDORBITS | ENTERPRISE PULL REQUEST LABELING AND REVIEW INTELLIGENCE
+# MEDORBITS
+# ENTERPRISE PULL REQUEST LABELING & REVIEW INTELLIGENCE POLICY
 # =============================================================================
 #
-# File        : .github/labeler.yml
-# Project     : MedOrbits
-# Policy ID   : MO-GOV-LABELER-001
-# Version     : 5.0.0
-# Status      : ACTIVE
-# Engine      : actions/labeler@v6
-# Runtime     : Node.js 24
+# File                  : /.github/labeler.yml
+# Project               : MedOrbits
+# Project Identifier    : MEDORBITS
+# Policy ID             : MO-GOV-LABELER-001
+# Policy Revision       : 6.0.0
+# Configuration Engine  : actions/labeler@v6
+# Action Runtime        : Node.js 24
+# Runner Requirement    : GitHub Actions runner v2.327.1 or later
 #
-# PURPOSE
-#   Classify pull requests by changed paths.
-#   Apply cumulative labels for application areas, governance and review impact.
+# Project Version       : 3.1.0
+# Policy Owner          : @vivekchoubey444-del
+# Policy Status         : ACTIVE AFTER VALIDATION
+#
+# OBJECTIVES
+#   - Classify pull requests using changed file paths.
+#   - Apply multiple relevant labels cumulatively.
+#   - Identify application architecture and affected services.
+#   - Highlight security-sensitive and high-impact changes.
+#   - Identify database, API and infrastructure review requirements.
+#   - Support branch-based classification.
+#   - Preserve manual labels and reviewer decisions.
+#   - Improve pull-request triage and ownership routing.
 #
 # GOVERNANCE
-#   Labels are metadata, not merge authorization.
-#   Labels do not replace required checks, CODEOWNERS or branch protection.
-#   Multiple labels may apply to one pull request.
+#   Labels are classification metadata.
+#   Labels do not authorize merging or deployment.
+#   Labels do not replace CODEOWNERS.
+#   Labels do not replace branch protection.
+#   Labels do not establish security approval.
+#   Labels do not prove that a change is breaking.
 #
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# 01. EXECUTION SAFEGUARDS
-# -----------------------------------------------------------------------------
 
-# Skip file-based classification for exceptionally large pull requests.
+# =============================================================================
+# 01. EXECUTION SAFEGUARDS
+# =============================================================================
+
+# Skip all file-based classification when a PR exceeds this number of files.
 max-files-changed: 300
 
-# Avoid overwhelming PRs with excessive newly matched labels.
+# If the number of newly matched changed-file labels exceeds this limit,
+# the action applies no changed-file labels for that run.
 changed-files-labels-limit: 20
 
 
@@ -54,8 +71,8 @@ frontend:
           - "src/components/**"
           - "src/pages/**"
           - "src/frontend/**"
-          - "app/**"
           - "src/app/**"
+          - "app/**"
           - "**/*.html"
           - "**/*.htm"
           - "**/*.css"
@@ -76,14 +93,12 @@ backend:
           - "server/**"
           - "backend/**"
           - "node/**"
-          - "api/**"
           - "controllers/**"
           - "routes/**"
           - "services/**"
           - "middleware/**"
           - "models/**"
           - "handlers/**"
-          - "functions/**"
           - "lib/**"
           - "utils/**"
           - "src/server/**"
@@ -93,7 +108,6 @@ backend:
           - "src/services/**"
           - "src/middleware/**"
           - "src/models/**"
-          - "app/api/**"
           - "app/server/**"
 
 api:
@@ -115,7 +129,7 @@ api:
           - "**/openapi.yml"
           - "**/swagger.yaml"
           - "**/swagger.yml"
-
+          - "**/openapi.json"
 
 # =============================================================================
 # 03. DATABASE AND DATA GOVERNANCE
@@ -170,6 +184,17 @@ education:
           - "**/documents.json"
           - "**/hostels.json"
 
+data-integrity:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "data/**"
+          - "datasets/**"
+          - "seeds/**"
+          - "database/seeds/**"
+          - "**/*.json"
+          - "**/*.csv"
+          - "**/*.xml"
+          - "**/*.ndjson"
 
 # =============================================================================
 # 04. SECURITY, PRIVACY AND IDENTITY
@@ -230,6 +255,19 @@ authentication:
           - "**/*oauth*"
           - "**/*password*"
 
+privacy:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "privacy/**"
+          - "consent/**"
+          - "data-protection/**"
+          - "retention/**"
+          - "policies/privacy/**"
+          - "**/*privacy*"
+          - "**/*consent*"
+          - "**/*retention*"
+          - "**/*personal-data*"
+          - "**/*data-protection*"
 
 # =============================================================================
 # 05. PAYMENTS AND DOCUMENT MANAGEMENT
@@ -276,7 +314,6 @@ documents:
           - "**/*file-access*"
           - "**/*storage*"
           - "**/*attachment*"
-
 
 # =============================================================================
 # 06. ARTIFICIAL INTELLIGENCE AND INTELLIGENT SERVICES
@@ -339,9 +376,8 @@ notifications:
           - "**/*messaging*"
           - "**/*email-template*"
 
-
 # =============================================================================
-# 07. EDUCATION, CAREER AND CONSULTANCY SERVICES
+# 07. EDUCATION, CAREER AND CONSULTANCY
 # =============================================================================
 
 careers:
@@ -384,7 +420,6 @@ admissions:
           - "**/*eligibility*"
           - "**/*quota*"
 
-
 # =============================================================================
 # 08. TESTING AND SOFTWARE QUALITY
 # =============================================================================
@@ -394,6 +429,7 @@ tests:
       - any-glob-to-any-file:
           - "test/**"
           - "tests/**"
+          - "src/tests/**"
           - "__tests__/**"
           - "spec/**"
           - "e2e/**"
@@ -417,12 +453,17 @@ tests:
 quality:
   - changed-files:
       - any-glob-to-any-file:
+          - "quality/**"
+          - "lint/**"
+          - "tools/validate-*.js"
+          - "tools/validate-*.mjs"
+          - ".github/scripts/validate-*.py"
+          - ".github/scripts/check-*.py"
+          - ".github/scripts/check-*.mjs"
           - ".github/workflows/quality*.yml"
           - ".github/workflows/quality*.yaml"
           - ".github/workflows/lint*.yml"
           - ".github/workflows/lint*.yaml"
-          - "quality/**"
-          - "lint/**"
           - "eslint.config.*"
           - ".eslintrc*"
           - ".prettierrc*"
@@ -455,7 +496,6 @@ performance:
           - "**/*lazy-load*"
           - "**/*profiling*"
 
-
 # =============================================================================
 # 09. DESIGN, ASSETS AND INTERNATIONALIZATION
 # =============================================================================
@@ -479,7 +519,6 @@ assets:
           - "assets/**"
           - "public/images/**"
           - "public/fonts/**"
-          - "uploads/**"
           - "**/*.png"
           - "**/*.jpg"
           - "**/*.jpeg"
@@ -514,7 +553,6 @@ i18n:
           - "**/*.arb"
           - "**/*translation*"
 
-
 # =============================================================================
 # 10. DEPENDENCIES AND CONFIGURATION
 # =============================================================================
@@ -522,6 +560,9 @@ i18n:
 dependencies:
   - changed-files:
       - any-glob-to-any-file:
+          - "package.json"
+          - "package-lock.json"
+          - "npm-shrinkwrap.json"
           - "**/package.json"
           - "**/package-lock.json"
           - "**/npm-shrinkwrap.json"
@@ -576,7 +617,6 @@ configuration:
           - "**/*.toml"
           - "**/*.ini"
           - "**/*.conf"
-
 
 # =============================================================================
 # 11. GITHUB GOVERNANCE AND AUTOMATION
@@ -636,7 +676,6 @@ infrastructure:
           - "**/*.tfvars"
           - "**/Chart.yaml"
 
-
 # =============================================================================
 # 12. DOCUMENTATION AND RELEASE MANAGEMENT
 # =============================================================================
@@ -674,6 +713,7 @@ governance:
           - "SUPPORT.md"
           - "LICENSE*"
           - "NOTICE*"
+          - "VERSION"
 
 release:
   - changed-files:
@@ -687,7 +727,6 @@ release:
           - "scripts/release/**"
           - "release/**"
           - "releases/**"
-
 
 # =============================================================================
 # 13. MONITORING AND OBSERVABILITY
@@ -708,27 +747,14 @@ monitoring:
           - "**/*telemetry*"
           - "**/*logging*"
 
-
 # =============================================================================
 # 14. REVIEW-IMPACT CLASSIFICATION
 # =============================================================================
 #
-# These labels identify files that deserve additional review.
-# They do not prove a breaking change or establish severity.
+# These labels identify additional review requirements.
+# They do not assert that a change is breaking or unsafe.
 #
 # =============================================================================
-
-breaking-change:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "database/migrations/**"
-          - "migrations/**"
-          - "schemas/**"
-          - "api/openapi.yaml"
-          - "api/openapi.yml"
-          - "openapi.yaml"
-          - "openapi.yml"
-          - "prisma/schema.prisma"
 
 high-impact:
   - changed-files:
@@ -744,58 +770,195 @@ high-impact:
           - "render.yaml"
           - "app/api/webhook/**"
 
+migration-review:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "migrations/**"
+          - "database/migrations/**"
+          - "db/migrations/**"
+          - "**/*migration*"
+          - "**/*.sql"
+          - "**/*.prisma"
+
+api-contract-review:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/openapi.yaml"
+          - "**/openapi.yml"
+          - "**/openapi.json"
+          - "**/swagger.yaml"
+          - "**/swagger.yml"
+          - "**/*.graphql"
+          - "api/contracts/**"
+          - "contracts/**"
+
+workflow-review:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
+          - ".github/actions/**"
+          - ".github/scripts/**"
+
+release-review:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "VERSION"
+          - "CHANGELOG*"
+          - "release/**"
+          - "releases/**"
+          - "scripts/release/**"
+          - ".github/workflows/release*.yml"
+          - ".github/workflows/release*.yaml"
 
 # =============================================================================
-# 15. LABEL REGISTRY
+# 15. BRANCH-BASED CLASSIFICATION
 # =============================================================================
 #
-# Create these labels in GitHub before enabling the workflow.
-#
-# Application:
-#   frontend, backend, api, database
-#
-# Education:
-#   education, admissions, careers, consultancy
-#
-# Security:
-#   security, authentication, payments, documents
-#
-# Intelligence:
-#   ai, search, notifications
-#
-# Quality:
-#   tests, quality, accessibility, performance
-#
-# Design:
-#   design, assets, i18n
-#
-# Operations:
-#   dependencies, configuration, github-actions
-#   ci-cd, infrastructure, monitoring
-#
-# Documentation:
-#   documentation, governance, release
-#
-# Review:
-#   breaking-change, high-impact
+# These labels can apply independently of changed-file classification.
+# Branch patterns should match your actual naming conventions.
 #
 # =============================================================================
-# 16. OPERATIONAL REQUIREMENTS
+
+feature:
+  - head-branch:
+      - "^feature/"
+      - "^feat/"
+
+bug:
+  - head-branch:
+      - "^fix/"
+      - "^bugfix/"
+
+hotfix:
+  - head-branch:
+      - "^hotfix/"
+
+maintenance:
+  - head-branch:
+      - "^chore/"
+      - "^maintenance/"
+      - "^refactor/"
+
+release-candidate:
+  - head-branch:
+      - "^release/"
+      - "^rc/"
+
+# =============================================================================
+# 16. LABEL REGISTRY
 # =============================================================================
 #
-# 1. Use a pinned full commit SHA for third-party Actions in production.
+# Create these labels in GitHub before relying on this policy.
+#
+# APPLICATION
+#   frontend
+#   backend
+#   api
+#   database
+#   education
+#   data-integrity
+#
+# SECURITY AND OPERATIONS
+#   security
+#   authentication
+#   privacy
+#   payments
+#   documents
+#   github-actions
+#   ci-cd
+#   infrastructure
+#   monitoring
+#
+# PLATFORM SERVICES
+#   ai
+#   search
+#   notifications
+#   careers
+#   consultancy
+#   admissions
+#
+# QUALITY AND DESIGN
+#   tests
+#   quality
+#   accessibility
+#   performance
+#   design
+#   assets
+#   i18n
+#
+# CONFIGURATION AND DOCUMENTATION
+#   dependencies
+#   configuration
+#   documentation
+#   governance
+#   release
+#
+# REVIEW IMPACT
+#   high-impact
+#   migration-review
+#   api-contract-review
+#   workflow-review
+#   release-review
+#
+# BRANCH CLASSIFICATION
+#   feature
+#   bug
+#   hotfix
+#   maintenance
+#   release-candidate
+#
+# =============================================================================
+# 17. OPERATIONAL AND SECURITY REQUIREMENTS
+# =============================================================================
+#
+# 1. Pin third-party GitHub Actions to verified full commit SHAs in production.
+#
 # 2. Use least-privilege workflow permissions.
-# 3. Use pull_request for untrusted code validation.
-# 4. If using pull_request_target for labeling, never checkout or execute
-#    untrusted pull request code in that privileged workflow.
-# 5. Keep this policy synchronized with the actual repository structure.
-# 6. Test representative PRs that touch multiple application areas.
-# 7. Labels must never replace branch protection or CODEOWNERS review.
-# 8. Review large PRs manually when file-based labeling is skipped.
-# 9. Keep label names, descriptions and capitalization consistent.
+#
+# 3. For pull_request_target labeling:
+#      - Do not checkout untrusted PR code.
+#      - Do not execute PR scripts.
+#      - Do not install PR dependencies.
+#      - Do not expose secrets to untrusted code.
+#
+# 4. Use a runner compatible with the Node.js 24 action runtime.
+#
+# 5. Keep the labeler configuration synchronized with real repository paths.
+#
+# 6. Test PRs that touch multiple application areas.
+#
+# 7. Review large PRs manually when file-based labeling is skipped.
+#
+# 8. Labels must not replace CODEOWNERS or branch protection.
+#
+# 9. Preserve manually applied labels unless explicit synchronization is
+#    intentionally enabled.
+#
+# 10. Do not use labels as the sole authorization mechanism for releases.
 #
 # =============================================================================
-# END OF MEDORBITS LABELING POLICY
-# POLICY ID: MO-GOV-LABELER-001
-# VERSION: 5.0.0
+# 18. POLICY MAINTENANCE
+# =============================================================================
+#
+# Policy ID       : MO-GOV-LABELER-001
+# Policy Revision : 6.0.0
+# Engine          : actions/labeler@v6
+# Runtime         : Node.js 24
+# Status          : ACTIVE AFTER REPOSITORY VALIDATION
+#
+# Review Cycle:
+#   - Quarterly.
+#   - After major repository restructuring.
+#   - After material security-policy changes.
+#   - When labeler action versions change.
+#
+# Policy updates require:
+#   - YAML syntax validation.
+#   - Label-name verification.
+#   - Path-pattern review.
+#   - Workflow permission review.
+#   - Representative pull-request testing.
+#
+# =============================================================================
+# END OF MEDORBITS PULL REQUEST LABELING POLICY
 # =============================================================================

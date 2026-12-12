@@ -1,32 +1,35 @@
 # =============================================================================
-# MEDORBITS | ENTERPRISE DEPENDENCY & SUPPLY-CHAIN AUTOMATION POLICY
+# MEDORBITS
+# ENTERPRISE DEPENDENCY & SOFTWARE SUPPLY-CHAIN GOVERNANCE
 # =============================================================================
 #
-# File              : .github/dependabot.yml
-# Project           : MedOrbits
-# Policy ID         : MO-SEC-DEPENDABOT-001
-# Revision          : 5.0.0
-# Schema            : Dependabot v2
-# Runtime           : Node.js >= 22
-# Package Manager   : npm
-# Timezone          : Asia/Kolkata
-# Policy Owner      : @vivekchoubey444-del
+# File                  : /.github/dependabot.yml
+# Project               : MedOrbits
+# Project Identifier    : MEDORBITS
+# Policy ID             : MO-SEC-DEPENDABOT-001
+# Policy Revision       : 6.0.0
+# Configuration Schema  : Dependabot v2
 #
-# OBJECTIVES
-#   - Automated dependency discovery and updates.
-#   - Security vulnerability remediation.
-#   - Controlled GitHub Actions updates.
-#   - Docker and Compose dependency maintenance.
-#   - Grouped routine updates.
-#   - Individually reviewable major updates.
-#   - Auditable pull-request automation.
+# Runtime Baseline      : Node.js >= 22.13.0
+# Package Manager       : npm
+# npm Baseline          : >= 10.8.0
+# Preferred npm Version : 10.9.0
+# Timezone              : Asia/Kolkata
 #
-# SECURITY MODEL
-#   - No automatic merging.
+# Policy Owner          : @vivekchoubey444-del
+# Governance Model      : Human-reviewed dependency automation
+# Automation Status     : ACTIVE AFTER REPOSITORY VALIDATION
+#
+# CORE SECURITY PRINCIPLES
+#
+#   - No automatic dependency merging.
+#   - No automatic production deployment.
+#   - No automatic package publication.
 #   - No unrestricted repository write access.
-#   - No arbitrary file deletion.
-#   - No automatic production publishing.
-#   - Human review remains mandatory.
+#   - No silent dependency replacement.
+#   - No suppression of security findings.
+#   - No uncontrolled major-version upgrades.
+#   - All dependency changes remain reviewable.
 #
 # =============================================================================
 
@@ -34,9 +37,9 @@ version: 2
 
 updates:
 
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
   # 01. ROOT NPM APPLICATION
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
 
   - package-ecosystem: "npm"
     directory: "/"
@@ -50,7 +53,6 @@ updates:
     open-pull-requests-limit: 10
 
     versioning-strategy: "increase"
-    rebase-strategy: "auto"
 
     labels:
       - "dependencies"
@@ -64,8 +66,17 @@ updates:
       prefix: "deps(root)"
       include: "scope"
 
+    # Routine updates receive a stabilization period.
+    # Security updates are not delayed by cooldown.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+
     groups:
 
+      # Production dependencies: compatible updates.
       root-production:
         applies-to: "version-updates"
         dependency-type: "production"
@@ -73,6 +84,7 @@ updates:
           - "minor"
           - "patch"
 
+      # Development dependencies: compatible updates.
       root-development:
         applies-to: "version-updates"
         dependency-type: "development"
@@ -80,14 +92,36 @@ updates:
           - "minor"
           - "patch"
 
-      root-security:
+      # Production security remediation.
+      root-security-production:
         applies-to: "security-updates"
+        dependency-type: "production"
         patterns:
           - "*"
 
-  # ---------------------------------------------------------------------------
+      # Development security remediation.
+      root-security-development:
+        applies-to: "security-updates"
+        dependency-type: "development"
+        patterns:
+          - "*"
+
+    # Major version updates intentionally remain individually reviewable.
+    #
+    # No major-version group is defined.
+    # No automatic merge is configured.
+
+
+  # ===========================================================================
   # 02. API NPM APPLICATION
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  #
+  # ENABLE ONLY IF /api/package.json EXISTS.
+  # Keep this entry if the API has an independent npm manifest and lockfile.
+  #
+  # If /api does not contain a package manifest, remove this entire entry.
+  #
+  # ===========================================================================
 
   - package-ecosystem: "npm"
     directory: "/api"
@@ -98,10 +132,9 @@ updates:
       time: "04:30"
       timezone: "Asia/Kolkata"
 
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 8
 
     versioning-strategy: "increase"
-    rebase-strategy: "auto"
 
     labels:
       - "dependencies"
@@ -115,6 +148,12 @@ updates:
     commit-message:
       prefix: "deps(api)"
       include: "scope"
+
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
 
     groups:
 
@@ -132,14 +171,22 @@ updates:
           - "minor"
           - "patch"
 
-      api-security:
+      api-security-production:
         applies-to: "security-updates"
+        dependency-type: "production"
         patterns:
           - "*"
 
-  # ---------------------------------------------------------------------------
-  # 03. GITHUB ACTIONS
-  # ---------------------------------------------------------------------------
+      api-security-development:
+        applies-to: "security-updates"
+        dependency-type: "development"
+        patterns:
+          - "*"
+
+
+  # ===========================================================================
+  # 03. GITHUB ACTIONS WORKFLOW DEPENDENCIES
+  # ===========================================================================
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -151,8 +198,6 @@ updates:
       timezone: "Asia/Kolkata"
 
     open-pull-requests-limit: 8
-
-    rebase-strategy: "auto"
 
     labels:
       - "dependencies"
@@ -167,22 +212,45 @@ updates:
       prefix: "ci"
       include: "scope"
 
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+
     groups:
 
+      # Routine GitHub Actions updates.
       actions-routine:
         applies-to: "version-updates"
         update-types:
           - "minor"
           - "patch"
 
+      # Security remediation for workflow dependencies.
       actions-security:
         applies-to: "security-updates"
         patterns:
           - "*"
 
-  # ---------------------------------------------------------------------------
-  # 04. DOCKER COMPOSE
-  # ---------------------------------------------------------------------------
+    # Major GitHub Actions updates remain separate for review.
+
+
+  # ===========================================================================
+  # 04. ROOT DOCKER COMPOSE DEPENDENCIES
+  # ===========================================================================
+  #
+  # ENABLE ONLY IF A SUPPORTED COMPOSE MANIFEST EXISTS IN THE ROOT.
+  #
+  # Examples:
+  #   /compose.yaml
+  #   /compose.yml
+  #   /docker-compose.yaml
+  #   /docker-compose.yml
+  #
+  # Remove this entry if the repository has no root Compose manifest.
+  #
+  # ===========================================================================
 
   - package-ecosystem: "docker-compose"
     directory: "/"
@@ -194,8 +262,6 @@ updates:
       timezone: "Asia/Kolkata"
 
     open-pull-requests-limit: 5
-
-    rebase-strategy: "auto"
 
     labels:
       - "dependencies"
@@ -210,6 +276,12 @@ updates:
       prefix: "docker-compose"
       include: "scope"
 
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+
     groups:
 
       compose-routine:
@@ -223,117 +295,252 @@ updates:
         patterns:
           - "*"
 
-# =============================================================================
-# 05. OPTIONAL DOCKERFILE MONITORING
-# =============================================================================
-#
-# Enable only after verifying a Dockerfile exists in /deployment.
-#
-# - package-ecosystem: "docker"
-#   directory: "/deployment"
-#
-#   schedule:
-#     interval: "weekly"
-#     day: "monday"
-#     time: "06:00"
-#     timezone: "Asia/Kolkata"
-#
-#   open-pull-requests-limit: 5
-#
-#   labels:
-#     - "dependencies"
-#     - "docker"
-#     - "infrastructure"
-#     - "automated"
-#     - "medorbits"
-#
-#   commit-message:
-#     prefix: "docker"
-#     include: "scope"
-#
-#   groups:
-#     docker-routine:
-#       applies-to: "version-updates"
-#       update-types:
-#         - "minor"
-#         - "patch"
-#
-#     docker-security:
-#       applies-to: "security-updates"
-#       patterns:
-#         - "*"
+
+  # ===========================================================================
+  # 05. DOCKERFILE DEPENDENCY MONITORING
+  # ===========================================================================
+  #
+  # OPTIONAL.
+  #
+  # ENABLE ONLY AFTER VERIFYING THAT /deployment CONTAINS A DOCKERFILE.
+  #
+  # Do not enable this entry merely because Docker Compose is present.
+  #
+  # ===========================================================================
+
+  # - package-ecosystem: "docker"
+  #   directory: "/deployment"
+  #
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "monday"
+  #     time: "06:00"
+  #     timezone: "Asia/Kolkata"
+  #
+  #   open-pull-requests-limit: 5
+  #
+  #   labels:
+  #     - "dependencies"
+  #     - "docker"
+  #     - "infrastructure"
+  #     - "automated"
+  #     - "review-required"
+  #     - "medorbits"
+  #
+  #   commit-message:
+  #     prefix: "docker"
+  #     include: "scope"
+  #
+  #   cooldown:
+  #     default-days: 7
+  #     semver-major-days: 30
+  #     semver-minor-days: 7
+  #     semver-patch-days: 3
+  #
+  #   groups:
+  #
+  #     docker-routine:
+  #       applies-to: "version-updates"
+  #       update-types:
+  #         - "minor"
+  #         - "patch"
+  #
+  #     docker-security:
+  #       applies-to: "security-updates"
+  #       patterns:
+  #         - "*"
+
 
 # =============================================================================
-# 06. AUTOMATION GOVERNANCE
+# 06. OPTIONAL PRIVATE REGISTRY GOVERNANCE
 # =============================================================================
 #
-# DEPENDABOT RESPONSIBILITIES
+# Configure private registries only when the project actually uses them.
 #
-#   [x] Dependency discovery
-#   [x] Version update pull requests
-#   [x] Security update pull requests
-#   [x] GitHub Actions dependency updates
-#   [x] Docker Compose dependency updates
-#   [x] Routine dependency grouping
-#   [x] Major update separation
+# Never hardcode credentials in this file.
 #
-# SEPARATE GITHUB ACTIONS RESPONSIBILITIES
+# Example:
 #
-#   [ ] Approved file creation
-#   [ ] Approved file modifications
-#   [ ] Approved file removal
-#   [ ] Automated documentation generation
-#   [ ] Configuration synchronization
-#   [ ] Code formatting and linting
-#   [ ] Automated testing
-#   [ ] Pull-request creation
-#   [ ] Release and package publishing
+# registries:
+#   private-npm:
+#     type: "npm-registry"
+#     url: "https://registry.example.com"
+#     token: "${{secrets.PRIVATE_NPM_TOKEN}}"
 #
-# SECURITY REQUIREMENTS
+# Then reference the registry in the relevant update entry:
 #
-#   - Use least-privilege GITHUB_TOKEN permissions.
-#   - Restrict automated file changes to approved directories.
-#   - Use pull requests for destructive changes.
-#   - Require mandatory CI checks.
-#   - Protect production branches.
-#   - Never expose deployment secrets to untrusted pull requests.
-#   - Keep release publishing in a separate protected workflow.
+# registries:
+#   - "private-npm"
+#
+# Private registry credentials must be managed through GitHub secrets.
 #
 # =============================================================================
-# 07. REQUIRED REPOSITORY SETTINGS
+
+
 # =============================================================================
+# 07. DEPENDABOT UPDATE GOVERNANCE
+# =============================================================================
+#
+# VERSION UPDATES
+#
+#   - Weekly dependency discovery.
+#   - Compatible minor and patch updates are grouped.
+#   - Major updates remain individually reviewable.
+#   - Routine updates use configured cooldown periods.
+#   - Dependency changes must pass CI before merging.
+#
+# SECURITY UPDATES
+#
+#   - Security remediation is independently grouped.
+#   - Production and development dependency groups are separated for npm.
+#   - Security updates are not delayed by cooldown.
+#   - Security PRs must receive priority review.
+#   - Critical findings must be handled according to incident policy.
+#
+# PULL REQUEST POLICY
+#
+#   - No automatic merging.
+#   - No automatic production publishing.
+#   - No automatic deployment authorization.
+#   - Required checks must pass before merging.
+#   - Reviewers must inspect lockfile changes.
+#   - Breaking changes require compatibility review.
+#
+# =============================================================================
+
+
+# =============================================================================
+# 08. REQUIRED CI VALIDATION
+# =============================================================================
+#
+# Every dependency pull request should be evaluated against applicable checks:
+#
+#   [ ] Package manifest validation.
+#   [ ] Package-lock synchronization.
+#   [ ] npm ci installation.
+#   [ ] Node.js runtime compatibility.
+#   [ ] JavaScript syntax validation.
+#   [ ] TypeScript validation where applicable.
+#   [ ] JSON validation.
+#   [ ] YAML validation.
+#   [ ] ESLint.
+#   [ ] Prettier.
+#   [ ] Unit tests.
+#   [ ] Integration tests where configured.
+#   [ ] Database tests where configured.
+#   [ ] E2E tests where configured.
+#   [ ] Dependency security audit.
+#   [ ] Production build where applicable.
+#
+# A skipped mandatory check must not be treated as successful.
+#
+# Dependabot configuration does not itself enforce branch protection,
+# required status checks or human approval. Configure those separately
+# in GitHub repository settings.
+#
+# =============================================================================
+
+
+# =============================================================================
+# 09. REPOSITORY SECURITY REQUIREMENTS
+# =============================================================================
+#
+# REQUIRED REPOSITORY SETTINGS
 #
 #   [ ] Dependency graph enabled.
 #   [ ] Dependabot alerts enabled.
 #   [ ] Dependabot security updates enabled.
-#   [ ] Grouped security updates configured.
-#   [ ] GitHub Actions PR creation permitted where required.
+#   [ ] Grouped security updates reviewed and enabled where appropriate.
+#   [ ] Required GitHub Actions permissions configured.
 #   [ ] Required labels created.
-#   [ ] Branch protection configured.
-#   [ ] CODEOWNERS review enforced.
-#   [ ] Node.js >= 22 enforced in CI.
-#   [ ] Root npm manifest verified.
-#   [ ] API npm manifest verified.
-#   [ ] Root Compose manifest verified.
+#   [ ] Default branch protected.
+#   [ ] CODEOWNERS review configured.
+#   [ ] Required CI checks enforced.
+#   [ ] Production deployment protected by environment approval.
+#   [ ] Node.js >= 22.13.0 enforced in CI.
+#   [ ] Root package manifest verified.
+#   [ ] Root package-lock.json committed.
+#   [ ] API package manifest verified if applicable.
+#   [ ] Compose manifest verified if applicable.
+#
+# SECURITY CONTROLS
+#
+#   - Apply least-privilege workflow permissions.
+#   - Restrict production secrets to trusted deployment workflows.
+#   - Never expose production secrets to untrusted pull requests.
+#   - Require review for dependency changes affecting authentication,
+#     authorization, payment processing or database operations.
+#   - Preserve dependency audit records.
+#   - Do not bypass security checks to merge a dependency update.
 #
 # =============================================================================
-# 08. RENOVATE OVERLAP CONTROL
+
+
+# =============================================================================
+# 10. RENOVATE OVERLAP CONTROL
 # =============================================================================
 #
 # Dependabot is the primary dependency update manager.
 #
-# Renovate must not duplicate the same ecosystem and directory updates
-# unless an explicitly documented exception exists.
+# Renovate must not independently manage the same ecosystem and directory
+# unless a documented exception has been approved.
+#
+# Avoid duplicate pull requests for:
+#
+#   - Root npm dependencies.
+#   - API npm dependencies.
+#   - GitHub Actions.
+#   - Docker Compose.
+#   - Docker images.
 #
 # =============================================================================
-# 09. POLICY VERSION
+
+
+# =============================================================================
+# 11. RELEASE AND VERSION GOVERNANCE
 # =============================================================================
 #
-# Policy ID : MO-SEC-DEPENDABOT-001
-# Revision  : 5.0.0
-# Schema    : 2
-# Status    : ACTIVE AFTER REPOSITORY VALIDATION
+# Project Version:
+#   3.1.0
+#
+# Release Policy:
+#   /VERSION
+#
+# Package Manifest:
+#   /package.json
+#
+# Lockfile:
+#   /package-lock.json
+#
+# Dependency updates must not independently change the project release
+# version unless the application release process explicitly requires it.
+#
+# Published release tags and artifacts remain immutable.
+#
+# Dependency pull requests must not publish application releases.
 #
 # =============================================================================
-# END OF CONFIGURATION
+
+
+# =============================================================================
+# 12. POLICY MAINTENANCE
+# =============================================================================
+#
+# Policy ID       : MO-SEC-DEPENDABOT-001
+# Revision        : 6.0.0
+# Schema          : Dependabot v2
+# Status          : ACTIVE AFTER REPOSITORY VALIDATION
+# Review Cycle    : Quarterly and upon material security changes
+# Policy Owner    : @vivekchoubey444-del
+#
+# Policy changes require:
+#
+#   - Configuration review.
+#   - YAML validation.
+#   - Repository path verification.
+#   - Dependabot configuration validation.
+#   - Commit and change-history retention.
+#
+# =============================================================================
+# END OF MEDORBITS DEPENDENCY & SUPPLY-CHAIN GOVERNANCE POLICY
 # =============================================================================
