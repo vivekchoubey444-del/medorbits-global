@@ -1,38 +1,39 @@
 # ============================================================
 # MEDORBITS -- AUTOMATED REPOSITORY ERROR CORRECTION
 # File: .github/workflows/correct-repository.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
-# READ:
-#   Discover tracked and untracked repository files.
+# DISCOVER:
+#   Tracked and untracked repository files.
 #
 # CORRECT:
 #   Python: Ruff safe autofixes and formatting.
 #   JavaScript: ESLint autofixes when installed.
-#   Supported text files: Prettier formatting when installed.
+#   Text files: Prettier formatting when installed.
 #
 # VALIDATE:
 #   JSON syntax and duplicate keys.
 #   YAML syntax and duplicate keys.
 #   JavaScript syntax.
-#   Python syntax.
+#   Python syntax and Ruff compliance.
 #   npm lockfile consistency.
 #
 # TEST:
-#   Run available lint, typecheck, test and build scripts.
+#   Available lint, typecheck, test and build scripts.
 #
 # PUBLISH:
-#   Commit and push successful corrections to a unique branch.
+#   Create a unique correction branch.
+#   Push only after successful validation and tests.
 #   Open a Pull Request for review.
 #
 # SAFETY:
-#   - No direct push to main/master.
-#   - No automatic merge or deployment.
-#   - No disabling or skipping failing tests.
-#   - No arbitrary application-code replacement.
-#   - No automatic unsafe Ruff fixes.
-#   - No secrets printed.
-#   - Only runs on trusted main/master pushes or manual dispatch.
+#   No direct push to main/master.
+#   No automatic merge or deployment.
+#   No disabled tests.
+#   No unsafe Ruff fixes.
+#   No automatic application-code replacement.
+#   No secrets printed.
+#   No dependency lifecycle scripts during installation.
 #
 # RUNTIME:
 #   Node.js 22
@@ -57,6 +58,10 @@ concurrency:
   group: repository-correction-${{ github.repository }}-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
 
   correction:
@@ -66,8 +71,13 @@ jobs:
 
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' &&
-      (github.ref_name == 'main' || github.ref_name == 'master'))
+      (
+        github.event_name == 'push' &&
+        (
+          github.ref_name == 'main' ||
+          github.ref_name == 'master'
+        )
+      )
 
     steps:
 
@@ -90,6 +100,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          check-latest: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -97,7 +108,6 @@ jobs:
           python-version: "3.12"
 
       - name: Validate runtime
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -113,16 +123,20 @@ jobs:
           }
 
           function atLeast(actual, required) {
-            for (let i = 0; i < required.length; i++) {
-              if ((actual[i] ?? 0) > required[i]) return true;
-              if ((actual[i] ?? 0) < required[i]) return false;
+            for (let index = 0; index < required.length; index++) {
+              if ((actual[index] ?? 0) > required[index]) return true;
+              if ((actual[index] ?? 0) < required[index]) return false;
             }
+
             return true;
           }
 
           const nodeVersion = parse(process.versions.node);
+
           const npmVersion = parse(
-            execFileSync("npm", ["--version"], { encoding: "utf8" })
+            execFileSync("npm", ["--version"], {
+              encoding: "utf8"
+            })
           );
 
           if (!atLeast(nodeVersion, [22, 0, 0])) {
@@ -141,7 +155,6 @@ jobs:
       # ========================================================
 
       - name: Validate clean starting repository
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -157,22 +170,27 @@ jobs:
             echo "::warning::.gitignore is missing."
           fi
 
-          if ! git diff --quiet || ! git diff --cached --quiet; then
-            echo "::error::Unexpected working-tree changes at checkout."
+          if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
+            echo "::error::Repository is not clean at checkout."
+            git status --short
             exit 1
           fi
+
+          echo "Starting repository is clean."
 
       # ========================================================
       # 4. INSTALL DEPENDENCIES
       # ========================================================
 
       - name: Validate and synchronize npm lockfile
-        shell: bash
         run: |
           set -Eeuo pipefail
 
           if [[ -f package-lock.json ]]; then
-            npm ci --no-audit --no-fund
+            npm ci \
+              --ignore-scripts \
+              --no-audit \
+              --no-fund
           else
             echo "::warning::package-lock.json is missing. Generating it."
 
@@ -182,18 +200,22 @@ jobs:
               --no-audit \
               --no-fund
 
-            npm ci --no-audit --no-fund
+            npm ci \
+              --ignore-scripts \
+              --no-audit \
+              --no-fund
           fi
 
+          echo "npm dependency installation completed."
+
       - name: Install Python correction tools
-        shell: bash
         run: |
           set -Eeuo pipefail
 
           python -m pip install \
             --disable-pip-version-check \
-            "ruff>=0.11.0,<1.0.0" \
-            "PyYAML>=6.0.2,<7.0.0"
+            "ruff==0.11.0" \
+            "PyYAML==6.0.2"
 
           ruff --version
 
@@ -203,24 +225,18 @@ jobs:
 
       - name: Correct Python files with Ruff
         id: python_fix
-        shell: bash
         run: |
           set -Eeuo pipefail
 
-          echo "Running safe Python autofixes."
+          echo "Running safe Ruff corrections."
 
-          # Apply safe, non-unsafe Ruff fixes.
-          # Existing project configuration is respected.
-          #
-          # Do not hide failures: the final validation step
-          # will enforce Ruff compliance.
-
+          # Unsafe fixes are deliberately excluded.
           ruff check \
             --fix \
             --output-format github \
             . || echo "::warning::Some Python issues require manual correction."
 
-          # Normalize Python formatting.
+          # Apply Ruff formatting.
           ruff format .
 
           echo "Python correction stage completed."
@@ -231,19 +247,18 @@ jobs:
 
       - name: Correct JavaScript with ESLint
         id: javascript_fix
-        shell: bash
         run: |
           set -Eeuo pipefail
 
           ESLINT="./node_modules/.bin/eslint"
 
           if [[ -x "$ESLINT" ]]; then
-            echo "ESLint detected. Applying available autofixes."
+            echo "ESLint detected."
 
             "$ESLINT" . --fix || \
-              echo "::warning::Some ESLint issues need manual correction."
+              echo "::warning::Some ESLint issues require manual correction."
           else
-            echo "::notice::ESLint is not installed. JavaScript autofix skipped."
+            echo "::notice::ESLint is not installed. Autofix unavailable."
           fi
 
       # ========================================================
@@ -252,7 +267,6 @@ jobs:
 
       - name: Format supported files with Prettier
         id: prettier_fix
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -262,10 +276,10 @@ jobs:
             echo "Prettier detected."
 
             "$PRETTIER" --write \
-              "**/*.{js,mjs,cjs,jsx,ts,tsx,json,yml,yaml,css,scss,html,md}" \
+              "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts,json,json5,yml,yaml,css,scss,html,md}" \
               --ignore-unknown
           else
-            echo "::notice::Prettier is not installed. Formatting skipped."
+            echo "::notice::Prettier is not installed. Formatting unavailable."
           fi
 
       # ========================================================
@@ -273,7 +287,6 @@ jobs:
       # ========================================================
 
       - name: Validate all repository JSON files
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -285,7 +298,8 @@ jobs:
 
           result = subprocess.run(
               [
-                  "git", "ls-files",
+                  "git",
+                  "ls-files",
                   "-co",
                   "--exclude-standard",
                   "-z",
@@ -304,6 +318,7 @@ jobs:
               path for path in paths
               if path.suffix.lower() == ".json"
               and path.is_file()
+              and not path.is_symlink()
           ]
 
           errors = []
@@ -314,23 +329,29 @@ jobs:
               for key, value in pairs:
                   if key in output:
                       raise ValueError(f"Duplicate JSON key: {key}")
+
                   output[key] = value
 
               return output
 
           for path in files:
               try:
-                  with path.open("r", encoding="utf-8-sig") as file:
+                  with path.open(
+                      "r",
+                      encoding="utf-8-sig"
+                  ) as file:
                       json.load(
                           file,
                           object_pairs_hook=unique_keys,
                       )
+
               except Exception as exc:
                   errors.append(f"{path}: {exc}")
 
           if errors:
               for error in errors:
                   print(f"::error::{error}")
+
               sys.exit(1)
 
           print(f"JSON validation passed: {len(files)} files.")
@@ -341,7 +362,6 @@ jobs:
       # ========================================================
 
       - name: Validate all repository YAML files
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -353,7 +373,8 @@ jobs:
 
           result = subprocess.run(
               [
-                  "git", "ls-files",
+                  "git",
+                  "ls-files",
                   "-co",
                   "--exclude-standard",
                   "-z",
@@ -372,6 +393,7 @@ jobs:
               path for path in paths
               if path.suffix.lower() in {".yaml", ".yml"}
               and path.is_file()
+              and not path.is_symlink()
           ]
 
           class UniqueKeyLoader(yaml.BaseLoader):
@@ -381,9 +403,22 @@ jobs:
               mapping = {}
 
               for key_node, value_node in node.value:
-                  key = loader.construct_object(key_node, deep=deep)
+                  key = loader.construct_object(
+                      key_node,
+                      deep=deep
+                  )
 
-                  if key in mapping:
+                  try:
+                      duplicate = key in mapping
+                  except TypeError as exc:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          "unhashable mapping key",
+                          key_node.start_mark,
+                      ) from exc
+
+                  if duplicate:
                       raise yaml.constructor.ConstructorError(
                           "while constructing a mapping",
                           node.start_mark,
@@ -407,14 +442,22 @@ jobs:
 
           for path in files:
               try:
-                  with path.open("r", encoding="utf-8-sig") as file:
-                      yaml.load(file, Loader=UniqueKeyLoader)
+                  with path.open(
+                      "r",
+                      encoding="utf-8-sig"
+                  ) as file:
+                      yaml.load(
+                          file,
+                          Loader=UniqueKeyLoader
+                      )
+
               except Exception as exc:
                   errors.append(f"{path}: {exc}")
 
           if errors:
               for error in errors:
                   print(f"::error::{error}")
+
               sys.exit(1)
 
           print(f"YAML validation passed: {len(files)} files.")
@@ -425,7 +468,6 @@ jobs:
       # ========================================================
 
       - name: Validate JavaScript syntax
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -435,7 +477,8 @@ jobs:
 
           result = subprocess.run(
               [
-                  "git", "ls-files",
+                  "git",
+                  "ls-files",
                   "-co",
                   "--exclude-standard",
                   "-z",
@@ -447,14 +490,14 @@ jobs:
           files = [
               item.decode("utf-8", errors="surrogateescape")
               for item in result.stdout.split(b"\0")
-              if item.endswith((b".js", b".mjs", b".cjs"))
+              if item.lower().endswith(
+                  (b".js", b".mjs", b".cjs")
+              )
           ]
 
           errors = []
 
-          for raw_path in files:
-              path = raw_path
-
+          for path in files:
               check = subprocess.run(
                   ["node", "--check", path],
                   text=True,
@@ -467,6 +510,7 @@ jobs:
           if errors:
               for path, error in errors:
                   print(f"::error file={path}::{error}")
+
               sys.exit(1)
 
           print(f"JavaScript syntax passed: {len(files)} files.")
@@ -477,12 +521,10 @@ jobs:
       # ========================================================
 
       - name: Validate Python syntax and lint
-        shell: bash
         run: |
           set -Eeuo pipefail
 
           ruff check --output-format github .
-
           ruff format --check .
 
           python - <<'PY'
@@ -493,7 +535,8 @@ jobs:
 
           result = subprocess.run(
               [
-                  "git", "ls-files",
+                  "git",
+                  "ls-files",
                   "-co",
                   "--exclude-standard",
                   "-z",
@@ -511,18 +554,20 @@ jobs:
           errors = []
 
           for path in files:
-              if not path.is_file():
+              if not path.is_file() or path.is_symlink():
                   continue
 
               try:
                   source = path.read_text(encoding="utf-8-sig")
                   ast.parse(source, filename=str(path))
+
               except Exception as exc:
                   errors.append(f"{path}: {exc}")
 
           if errors:
               for error in errors:
                   print(f"::error::{error}")
+
               sys.exit(1)
 
           print(f"Python syntax passed: {len(files)} files.")
@@ -533,7 +578,6 @@ jobs:
       # ========================================================
 
       - name: Validate JavaScript lint
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -551,31 +595,43 @@ jobs:
 
       - name: Run project lint, typecheck, tests and build
         id: tests
-        shell: bash
         run: |
           set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
           const scripts = pkg.scripts ?? {};
 
-          const checks = ["lint", "typecheck", "test", "build"];
-
-          for (const name of checks) {
-            if (scripts[name]) {
-              console.log(`Available: npm run ${name}`);
-            } else {
-              console.log(`Unavailable: ${name}`);
-            }
+          for (const name of [
+            "lint",
+            "typecheck",
+            "test",
+            "build"
+          ]) {
+            console.log(
+              `${name}: ${scripts[name] ? "available" : "not configured"}`
+            );
           }
           NODE
 
           for script in lint typecheck test build; do
-            if npm run | grep -Eq "^[[:space:]]+$script([[:space:]]|$)"; then
+
+            AVAILABLE="$(node --input-type=module -e "
+              import fs from 'node:fs';
+              const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+              process.stdout.write(p.scripts?.['$script'] ? 'yes' : 'no');
+            ")"
+
+            if [[ "$AVAILABLE" == "yes" ]]; then
               echo "::group::npm run $script"
+
               npm run "$script"
+
               echo "::endgroup::"
             else
               echo "::notice::No npm script named $script."
@@ -588,18 +644,19 @@ jobs:
 
       - name: Validate corrected changes
         id: changes
-        shell: bash
         run: |
           set -Eeuo pipefail
 
           git diff --check
 
-          if git diff --quiet; then
+          if [[ -z "$(git status --porcelain --untracked-files=all)" ]]; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
             echo "No corrections were necessary."
           else
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
-            echo "Corrections made:"
+
+            echo "Detected corrections:"
+            git status --short
             git diff --stat
           fi
 
@@ -608,19 +665,16 @@ jobs:
       # ========================================================
 
       - name: Generate correction report
-        if: steps.tests.outcome == 'success'
-        shell: bash
+        id: report
+        if: >-
+          steps.tests.outcome == 'success' &&
+          steps.changes.outputs.has_changes == 'true'
         env:
           SOURCE_BRANCH: ${{ github.ref_name }}
           SOURCE_COMMIT: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -Eeuo pipefail
-
-          if [[ "${{ steps.changes.outputs.has_changes }}" != "true" ]]; then
-            echo "No source corrections to report."
-            exit 0
-          fi
 
           mkdir -p .github/reports
 
@@ -645,22 +699,26 @@ jobs:
           - YAML: syntax and duplicate-key validation.
           - JavaScript: Node syntax validation.
           - Python: AST syntax and Ruff validation.
+          - npm: locked dependency installation.
           - Project: available lint, typecheck, test and build scripts.
 
           ## Safety
 
-          - No automatic application-code replacement.
-          - No disabled tests or ignored final validation errors.
-          - No credentials or secret values included.
-          - No direct push to main/master.
+          - No automatic unsafe Ruff fixes.
+          - No disabled tests.
+          - No arbitrary application-code replacement.
+          - No direct protected-branch push.
           - No automatic merge or deployment.
 
-          Review the associated Pull Request before merging.
+          Review all changes before merging.
           """
 
           Path(
               ".github/reports/repository-correction.md"
-          ).write_text(report, encoding="utf-8")
+          ).write_text(
+              report,
+              encoding="utf-8"
+          )
 
           print("Correction report generated.")
           PY
@@ -674,20 +732,36 @@ jobs:
         if: >-
           steps.tests.outcome == 'success' &&
           steps.changes.outputs.has_changes == 'true'
-        shell: bash
         env:
           SOURCE_BRANCH: ${{ github.ref_name }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -Eeuo pipefail
 
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
-          REPAIR_BRANCH="automation/repository-correction-${SOURCE_BRANCH}-${RUN_ID}"
+          REPAIR_BRANCH="automation/repository-correction-${SOURCE_BRANCH}-${RUN_ID}-${RUN_ATTEMPT}"
 
+          # Stage modified tracked files and explicitly generated report.
           git add -u
-          git add .github/reports/repository-correction.md
+
+          git add -- .github/reports/repository-correction.md
+
+          # Validate every staged path before committing.
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              *.py|*.pyi|*.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.mts|*.cts|*.json|*.json5|*.yaml|*.yml|*.css|*.scss|*.html|*.md)
+                echo "Allowed staged file: $file"
+                ;;
+              *)
+                echo "::error::Unexpected staged file: $file"
+                exit 1
+                ;;
+            esac
+          done < <(git diff --cached --name-only -z)
 
           if git diff --cached --quiet; then
             echo "No publishable changes."
@@ -703,7 +777,7 @@ jobs:
 
           echo "branch=$REPAIR_BRANCH" >> "$GITHUB_OUTPUT"
 
-          echo "Commit created."
+          echo "Correction commit created."
 
       # ========================================================
       # 17. PUSH CORRECTIONS AFTER TESTS PASS
@@ -712,7 +786,6 @@ jobs:
       - name: Push corrected repository branch
         id: push
         if: steps.commit.outcome == 'success'
-        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPAIR_BRANCH: ${{ steps.commit.outputs.branch }}
@@ -724,8 +797,11 @@ jobs:
             exit 0
           fi
 
-          git push \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+          # Configure GitHub CLI authentication without embedding
+          # the token in the remote URL.
+          gh auth setup-git
+
+          git push origin \
             "HEAD:refs/heads/${REPAIR_BRANCH}"
 
           echo "branch=$REPAIR_BRANCH" >> "$GITHUB_OUTPUT"
@@ -733,12 +809,11 @@ jobs:
           echo "Corrected files pushed successfully."
 
       # ========================================================
-      # 18. CREATE PULL REQUEST
+      # 18. CREATE OR REUSE CORRECTION PULL REQUEST
       # ========================================================
 
       - name: Create correction Pull Request
         if: steps.push.outcome == 'success'
-        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPAIR_BRANCH: ${{ steps.push.outputs.branch }}
@@ -748,6 +823,20 @@ jobs:
 
           if [[ -z "$REPAIR_BRANCH" ]]; then
             echo "No correction branch was created."
+            exit 0
+          fi
+
+          EXISTING_PR="$(
+            gh pr list \
+              --base "$SOURCE_BRANCH" \
+              --head "$REPAIR_BRANCH" \
+              --state open \
+              --json number \
+              --jq '.[0].number // empty'
+          )"
+
+          if [[ -n "$EXISTING_PR" ]]; then
+            echo "Existing correction PR: #$EXISTING_PR"
             exit 0
           fi
 
@@ -765,14 +854,14 @@ jobs:
           - Python Ruff autofixes and formatting.
           - JavaScript ESLint autofixes, when available.
           - Prettier formatting, when available.
-          - Corrected formatting and generated correction report.
+          - Generated repository correction report.
 
           ### Validation
 
           The workflow completed its available syntax checks,
-          lint checks, tests and build scripts before publishing.
+          lint checks, tests and build scripts before publication.
 
-          ### Review
+          ### Review requirements
 
           - Review all file changes.
           - Check application behavior.
@@ -789,23 +878,30 @@ jobs:
 
       - name: Publish workflow summary
         if: always()
-        shell: bash
         env:
           JOB_STATUS: ${{ job.status }}
           TEST_STATUS: ${{ steps.tests.outcome }}
+          CHANGE_STATUS: ${{ steps.changes.outputs.has_changes }}
           PUSH_STATUS: ${{ steps.push.outcome }}
           REPAIR_BRANCH: ${{ steps.push.outputs.branch }}
         run: |
+          set -Eeuo pipefail
+
           {
             echo "## MedOrbits Repository Error Correction"
             echo ""
             echo "| Stage | Result |"
             echo "|---|---|"
             echo "| Overall workflow | ${JOB_STATUS} |"
+            echo "| Changes detected | ${CHANGE_STATUS:-unknown} |"
             echo "| Project tests | ${TEST_STATUS:-not-run} |"
             echo "| Push | ${PUSH_STATUS:-not-run} |"
             echo "| Correction branch | ${REPAIR_BRANCH:-not-created} |"
             echo ""
-            echo "Corrections are published only after successful tests."
+            echo "Corrections are published only after successful validation and tests."
             echo "No automatic merge or deployment was performed."
           } >> "$GITHUB_STEP_SUMMARY"
+
+# ============================================================
+# END OF MEDORBITS AUTOMATED REPOSITORY ERROR CORRECTION
+# ============================================================
