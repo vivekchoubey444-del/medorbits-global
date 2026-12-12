@@ -1,12 +1,12 @@
 # =============================================================================
 # MEDORBITS -- WORKFLOW HEALTH
 # File: .github/workflows/workflow-health.yml
-# Version: 2.0.0
+# Version: 3.0.0
 # Policy: MO-WORKFLOW-HEALTH-001
 #
 # PURPOSE:
 #   Validate GitHub Actions workflow configuration and identify common
-#   workflow reliability, structural and security issues.
+#   structural, reliability and security issues.
 #
 # CHECKS:
 #   01. Workflow YAML syntax
@@ -16,7 +16,7 @@
 #   05. Job and step structure
 #   06. Action reference integrity
 #   07. Reusable workflow integrity
-#   08. Local action path integrity
+#   08. Local action path and metadata integrity
 #   09. Explicit permission configuration
 #   10. Dangerous write-all permissions
 #   11. Floating third-party action references
@@ -25,8 +25,7 @@
 # SECURITY:
 #   - Read-only repository permissions
 #   - No repository modifications
-#   - No deployment
-#   - No publishing
+#   - No deployment or publishing
 #   - No automatic workflow repair
 #   - No production credentials
 #   - No persistent checkout credentials
@@ -77,7 +76,7 @@ permissions:
 
 concurrency:
   group: workflow-health-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 # =============================================================================
 # 04. GLOBAL ENVIRONMENT
@@ -104,11 +103,8 @@ jobs:
   # ===========================================================================
 
   workflow-validation:
-
     name: Validate GitHub Actions Workflows
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 15
 
     permissions:
@@ -166,7 +162,7 @@ jobs:
 
           import yaml
 
-          ROOT = Path(".").resolve()
+          ROOT = Path.cwd().resolve()
           WORKFLOW_DIR = Path(".github/workflows")
 
           ERRORS = []
@@ -192,10 +188,7 @@ jobs:
           # ==================================================================
           # YAML LOADER
           #
-          # BaseLoader preserves all YAML scalar values as strings.
-          # This prevents YAML 1.1 from interpreting GitHub's "on" key
-          # as a boolean.
-          #
+          # BaseLoader preserves GitHub's "on" key as a string.
           # Duplicate keys are rejected at every mapping level.
           # ==================================================================
 
@@ -244,7 +237,7 @@ jobs:
           # ==================================================================
           # FILE DISCOVERY
           #
-          # Include tracked and non-ignored untracked workflow files.
+          # Include tracked and non-ignored untracked files.
           # Reject symbolic links.
           # ==================================================================
 
@@ -299,7 +292,7 @@ jobs:
 
           def inspect_permissions(value, location, filename):
               """
-              Validate workflow permission syntax.
+              Validate GitHub Actions permission syntax.
 
               Supported scalar forms:
                   read-all
@@ -310,7 +303,7 @@ jobs:
                   write
                   none
 
-              write-all is an error.
+              write-all is prohibited.
               Individual write grants are warnings.
               """
 
@@ -378,8 +371,8 @@ jobs:
 
           def resolve_repository_path(reference, filename, location):
               """
-              Resolve a local reference without allowing it to escape
-              the repository root or traverse symbolic links.
+              Resolve local references without allowing repository escape,
+              traversal through '..', or symbolic-link traversal.
               """
 
               if not isinstance(reference, str):
@@ -418,7 +411,6 @@ jobs:
                   return None
 
               candidate = ROOT.joinpath(*relative.parts)
-
               current = ROOT
 
               for part in relative.parts:
@@ -481,9 +473,9 @@ jobs:
                   )
                   return
 
-              match = REMOTE_REFERENCE_PATTERN.fullmatch(
-                  reference.strip()
-              )
+              reference = reference.strip()
+
+              match = REMOTE_REFERENCE_PATTERN.fullmatch(reference)
 
               if not match:
                   error(
@@ -530,8 +522,9 @@ jobs:
           # ==================================================================
 
           def inspect_step_action(action, filename, location):
-              global action_count, local_action_count
+              nonlocal_placeholder = None
 
+              global action_count, local_action_count
               action_count += 1
 
               if not isinstance(action, str) or not action.strip():
@@ -569,14 +562,23 @@ jobs:
                       local_path / "action.yaml",
                   ]
 
-                  if not any(
-                      item.is_file() and not item.is_symlink()
+                  valid_metadata = [
+                      item
                       for item in metadata_files
-                  ):
+                      if item.is_file() and not item.is_symlink()
+                  ]
+
+                  if not valid_metadata:
                       error(
                           filename,
                           f"{location} local action directory "
                           "must contain action.yml or action.yaml.",
+                      )
+                  elif len(valid_metadata) > 1:
+                      warning(
+                          filename,
+                          f"{location} contains both action.yml "
+                          "and action.yaml; keep one metadata file.",
                       )
 
                   return
@@ -585,7 +587,10 @@ jobs:
               if action.startswith("docker://"):
                   image = action.removeprefix("docker://").strip()
 
-                  if not image or any(character.isspace() for character in image):
+                  if (
+                      not image
+                      or any(character.isspace() for character in image)
+                  ):
                       error(
                           filename,
                           f"{location} has an invalid Docker action reference.",
@@ -606,7 +611,6 @@ jobs:
 
           def inspect_reusable_workflow(reference, filename, job_name):
               global reusable_count
-
               reusable_count += 1
 
               location = f"job {job_name!r} reusable workflow"
@@ -648,16 +652,23 @@ jobs:
                       )
                       return
 
-                  if PurePosixPath(
-                      local_path.as_posix()
-                  ).parts[:3] != (
-                      ".github",
-                      "workflows",
-                      local_path.name,
+                  try:
+                      relative_path = local_path.relative_to(ROOT)
+                  except ValueError:
+                      error(
+                          filename,
+                          f"{location} is outside the repository.",
+                      )
+                      return
+
+                  if (
+                      len(relative_path.parts) != 3
+                      or relative_path.parts[:2]
+                      != (".github", "workflows")
                   ):
                       error(
                           filename,
-                          f"{location} must be inside "
+                          f"{location} must be directly inside "
                           ".github/workflows.",
                       )
                       return
@@ -683,8 +694,9 @@ jobs:
 
                   triggers = reusable_document.get("on")
 
-                  if not isinstance(triggers, dict) or (
-                      "workflow_call" not in triggers
+                  if (
+                      not isinstance(triggers, dict)
+                      or "workflow_call" not in triggers
                   ):
                       error(
                           filename,
@@ -776,8 +788,6 @@ jobs:
 
               # ------------------------------------------------------------
               # TRIGGERS
-              #
-              # BaseLoader preserves "on" as a string.
               # ------------------------------------------------------------
 
               if "on" not in document:
@@ -788,10 +798,7 @@ jobs:
               else:
                   triggers = document["on"]
 
-                  if not isinstance(
-                      triggers,
-                      (dict, list, str),
-                  ):
+                  if not isinstance(triggers, (dict, list, str)):
                       error(
                           filename,
                           "Workflow trigger configuration is invalid.",
@@ -850,7 +857,10 @@ jobs:
               for job_name, job in jobs.items():
                   job_count += 1
 
-                  if not isinstance(job_name, str) or not job_name.strip():
+                  if (
+                      not isinstance(job_name, str)
+                      or not job_name.strip()
+                  ):
                       error(
                           filename,
                           "Job identifier must be a non-empty string.",
@@ -935,9 +945,7 @@ jobs:
                   for index, step in enumerate(steps, start=1):
                       step_count += 1
 
-                      location = (
-                          f"job {job_name!r}, step {index}"
-                      )
+                      location = f"job {job_name!r}, step {index}"
 
                       if not isinstance(step, dict):
                           error(
@@ -1026,10 +1034,10 @@ jobs:
                       if "continue-on-error" in step:
                           value = step["continue-on-error"]
 
-                          if value.lower() not in {
-                              "true",
-                              "false",
-                          }:
+                          if (
+                              not isinstance(value, str)
+                              or value.lower() not in {"true", "false"}
+                          ):
                               error(
                                   filename,
                                   f"{location} continue-on-error "
@@ -1045,6 +1053,7 @@ jobs:
           print("MEDORBITS WORKFLOW HEALTH REPORT")
           print("=" * 65)
 
+          print(f"Workflow files discovered: {len(workflow_files)}")
           print(f"Workflow files inspected: {workflow_count}")
           print(f"Jobs inspected: {job_count}")
           print(f"Steps inspected: {step_count}")
@@ -1080,10 +1089,7 @@ jobs:
           echo "result=success" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # LOCAL ACTION AND REUSABLE WORKFLOW VALIDATION
-      #
-      # Local references are validated in the main Python validator.
-      # This step provides an independent summary of local action metadata.
+      # LOCAL ACTION METADATA VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate local action metadata
@@ -1094,6 +1100,38 @@ jobs:
           from pathlib import Path
           import sys
           import yaml
+
+          class UniqueKeyLoader(yaml.BaseLoader):
+              pass
+
+          def construct_unique_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(
+                      key_node,
+                      deep=deep,
+                  )
+
+                  if key in mapping:
+                      mark = key_node.start_mark
+                      raise ValueError(
+                          f"Duplicate YAML key {key!r} at "
+                          f"line {mark.line + 1}, "
+                          f"column {mark.column + 1}."
+                      )
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep,
+                  )
+
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_unique_mapping,
+          )
 
           root = Path(".github/actions")
 
@@ -1107,16 +1145,13 @@ jobs:
                   ".github/actions must not be a symbolic link."
               )
 
-          action_directories = sorted(
-              path
-              for path in root.rglob("*")
-              if path.is_dir() and not path.is_symlink()
-          )
-
           failures = []
           inspected = 0
 
-          for directory in action_directories:
+          for directory in sorted(root.rglob("*")):
+              if directory.is_symlink() or not directory.is_dir():
+                  continue
+
               metadata = [
                   directory / "action.yml",
                   directory / "action.yaml",
@@ -1131,33 +1166,90 @@ jobs:
               if not existing:
                   continue
 
+              if len(existing) > 1:
+                  failures.append(
+                      f"{directory}: contains both action.yml "
+                      "and action.yaml; retain one metadata file."
+                  )
+                  continue
+
               inspected += 1
+              metadata_file = existing[0]
 
               try:
-                  with existing[0].open(
-                      "r",
-                      encoding="utf-8",
-                  ) as file:
-                      document = yaml.safe_load(file)
+                  document = yaml.load(
+                      metadata_file.read_text(encoding="utf-8"),
+                      Loader=UniqueKeyLoader,
+                  )
 
                   if not isinstance(document, dict):
                       raise ValueError(
                           "Action metadata root must be a mapping."
                       )
 
-                  if not document.get("runs"):
+                  if not isinstance(document.get("name"), str) or (
+                      not document["name"].strip()
+                  ):
                       raise ValueError(
-                          "Action metadata must define runs."
+                          "Action metadata must define a non-empty name."
                       )
 
-                  if not document.get("name"):
+                  runs = document.get("runs")
+
+                  if not isinstance(runs, dict):
                       raise ValueError(
-                          "Action metadata must define a name."
+                          "Action metadata must define a runs mapping."
                       )
+
+                  using = runs.get("using")
+
+                  if using not in {
+                      "node12",
+                      "node16",
+                      "node20",
+                      "node24",
+                      "docker",
+                      "composite",
+                  }:
+                      raise ValueError(
+                          f"Unsupported or missing runs.using value: "
+                          f"{using!r}."
+                      )
+
+                  if using == "composite":
+                      steps = runs.get("steps")
+
+                      if not isinstance(steps, list) or not steps:
+                          raise ValueError(
+                              "Composite action must define non-empty "
+                              "runs.steps."
+                          )
+
+                  elif using in {"node12", "node16", "node20", "node24"}:
+                      main = runs.get("main")
+
+                      if not isinstance(main, str) or not main.strip():
+                          raise ValueError(
+                              "Node action must define runs.main."
+                          )
+
+                      if not (metadata_file.parent / main).is_file():
+                          raise ValueError(
+                              f"Node action entry point does not exist: "
+                              f"{main!r}."
+                          )
+
+                  elif using == "docker":
+                      image = runs.get("image")
+
+                      if not isinstance(image, str) or not image.strip():
+                          raise ValueError(
+                              "Docker action must define runs.image."
+                          )
 
               except Exception as exc:
                   failures.append(
-                      f"{existing[0]}: {exc}"
+                      f"{metadata_file}: {exc}"
                   )
 
           print(f"Local action metadata files inspected: {inspected}")
@@ -1181,6 +1273,7 @@ jobs:
 
           python <<'PY'
           from pathlib import Path
+          import os
           import subprocess
           import sys
 
@@ -1199,7 +1292,7 @@ jobs:
           )
 
           files = [
-              Path(item.decode("utf-8"))
+              Path(os.fsdecode(item))
               for item in result.stdout.split(b"\0")
               if item
           ]
@@ -1207,16 +1300,16 @@ jobs:
           failures = []
 
           for path in files:
-              if path.suffix.lower() not in {
-                  ".yml",
-                  ".yaml",
-              }:
+              if path.suffix.lower() not in {".yml", ".yaml"}:
                   continue
 
               if path.is_symlink():
                   failures.append(
                       f"{path}: symbolic link rejected."
                   )
+                  continue
+
+              if not path.is_file():
                   continue
 
               try:
@@ -1267,7 +1360,8 @@ jobs:
             echo "| Workflow structure | Checked |"
             echo "| Permissions | Inspected |"
             echo "| Action references | Inspected |"
-            echo "| Local actions | Inspected |"
+            echo "| Reusable workflows | Inspected |"
+            echo "| Local action metadata | Checked |"
             echo "| Whitespace | Checked |"
             echo
             echo "This workflow performs validation only."
@@ -1279,11 +1373,8 @@ jobs:
   # ===========================================================================
 
   workflow-health-status:
-
     name: Workflow Health Status
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 5
 
     if: always()

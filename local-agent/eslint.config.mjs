@@ -1,7 +1,7 @@
 /**
  * MedOrbits Local Agent -- ESLint Flat Configuration
  * File: /local-agent/eslint.config.mjs
- * Version: 1.2.0
+ * Version: 1.2.1
  *
  * Runtime: Node.js >= 20
  * Linter: ESLint >= 9
@@ -113,7 +113,7 @@ const BROWSER_GLOBALS = Object.freeze({
   ImageData: 'readonly',
   CanvasRenderingContext2D: 'readonly',
 
-  matchMedia: 'readonly,
+  matchMedia: 'readonly',
   getComputedStyle: 'readonly',
   alert: 'readonly',
   confirm: 'readonly',
@@ -205,23 +205,16 @@ const config = [
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',
-
       globals: NODE_GLOBALS
     },
 
     rules: {
-      // ---------------------------------------------------------------------
       // Diagnostics
-      // ---------------------------------------------------------------------
-
       'no-console': 'off',
       'no-debugger': 'error',
       'no-alert': 'warn',
 
-      // ---------------------------------------------------------------------
       // Dynamic execution and prototype security
-      // ---------------------------------------------------------------------
-
       'no-eval': 'error',
       'no-implied-eval': 'error',
       'no-new-func': 'error',
@@ -229,10 +222,7 @@ const config = [
       'no-prototype-builtins': 'error',
       'no-new-wrappers': 'error',
 
-      // ---------------------------------------------------------------------
       // Code correctness
-      // ---------------------------------------------------------------------
-
       'no-constant-condition': [
         'error',
         {
@@ -249,10 +239,7 @@ const config = [
       'no-unsafe-negation': 'error',
       'no-unsafe-optional-chaining': 'error',
 
-      // ---------------------------------------------------------------------
       // Equality and control flow
-      // ---------------------------------------------------------------------
-
       eqeqeq: [
         'error',
         'always',
@@ -266,10 +253,7 @@ const config = [
         'all'
       ],
 
-      // ---------------------------------------------------------------------
       // Variable declarations
-      // ---------------------------------------------------------------------
-
       'no-var': 'error',
       'prefer-const': 'error',
 
@@ -283,19 +267,13 @@ const config = [
         }
       ],
 
-      // ---------------------------------------------------------------------
       // Maintainability
-      // ---------------------------------------------------------------------
-
       'object-shorthand': 'warn',
       'prefer-template': 'warn',
       'no-nested-ternary': 'warn',
       'no-else-return': 'warn',
 
-      // ---------------------------------------------------------------------
       // Unused variables
-      // ---------------------------------------------------------------------
-
       'no-unused-vars': [
         'error',
         {
@@ -309,22 +287,13 @@ const config = [
         }
       ],
 
-      // ---------------------------------------------------------------------
       // Async and Promise handling
-      // ---------------------------------------------------------------------
-
       'require-await': 'warn',
 
-      // ---------------------------------------------------------------------
       // Import and export consistency
-      // ---------------------------------------------------------------------
-
       'no-duplicate-imports': 'error',
 
-      // ---------------------------------------------------------------------
       // Safer object handling
-      // ---------------------------------------------------------------------
-
       'guard-for-in': 'error',
       'no-case-declarations': 'error',
       'no-implicit-coercion': 'warn',
@@ -344,7 +313,6 @@ const config = [
 
     languageOptions: {
       sourceType: 'commonjs',
-
       globals: COMMONJS_GLOBALS
     }
   },
@@ -424,7 +392,6 @@ const config = [
     },
 
     rules: {
-      // Assertions may use expression-style APIs.
       'no-unused-expressions': 'off'
     }
   },

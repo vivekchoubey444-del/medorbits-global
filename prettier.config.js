@@ -1,8 +1,7 @@
-
 /**
  * MedOrbits -- Prettier Configuration
  * File: /prettier.config.js
- * Configuration revision: 3.0.0
+ * Configuration revision: 3.0.1
  * Project version: 3.0.0
  *
  * Requirements:

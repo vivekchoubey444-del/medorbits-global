@@ -1,39 +1,38 @@
 # =============================================================================
 # MEDORBITS -- PYTHON QUALITY VALIDATION
 # File: /.github/workflows/python-quality.yml
-# Version: 4.0.0
-# Configuration revision: 4.0.0
+# Version: 5.0.0
 #
 # Python: >=3.12
 #
 # Purpose:
-#   Enforce Python syntax, linting, formatting, typing,
-#   compatibility, security, testing and coverage.
+#   Validate Python syntax, compatibility, dependencies, linting,
+#   formatting, static typing, security, tests and coverage.
 #
-# Validation:
-#   - Python syntax compilation
-#   - Python 3.12 and 3.13 compatibility
-#   - Runtime and development dependency validation
-#   - Ruff linting and formatting
-#   - MyPy static type checking
-#   - Pyright static type checking
-#   - Bandit security scanning
-#   - Pytest with pytest-asyncio
-#   - Coverage and test reports
-#   - Final quality gate
+# Quality gates:
+#   1. Project configuration validation
+#   2. Python syntax compilation
+#   3. Python 3.12 / 3.13 compatibility
+#   4. Ruff lint and formatting
+#   5. MyPy static type checking
+#   6. Pyright static type checking
+#   7. Bandit security analysis
+#   8. Pytest and coverage
+#   9. Final quality summary
+#
+# Configuration authority:
+#   pyproject.toml       -> MyPy, Ruff, Coverage, package metadata
+#   ruff.toml            -> Ruff, if present as the authoritative config
+#   pytest.ini           -> Pytest configuration
+#   requirements.txt     -> Runtime dependencies
+#   requirements-dev.txt -> Development dependencies
 #
 # Security:
 #   - Least-privilege permissions
 #   - Checkout credentials disabled
 #   - No repository secrets
 #   - No automatic source modifications
-#   - No publishing or deployment
-#
-# Configuration:
-#   - pyproject.toml: Ruff, MyPy and Coverage
-#   - pytest.ini: Authoritative pytest configuration
-#   - requirements.txt: Runtime dependencies
-#   - requirements-dev.txt: Development dependencies
+#   - No deployment or publishing
 # =============================================================================
 
 name: "MedOrbits -- Python Quality"
@@ -47,6 +46,11 @@ on:
       - "**/*.py"
       - "**/*.pyi"
       - "src/python/**"
+      - "python/**"
+      - "scripts/**"
+      - "tools/**"
+      - "deployment/**"
+      - "local-agent/**"
       - "pyproject.toml"
       - "requirements.txt"
       - "requirements-dev.txt"
@@ -58,6 +62,7 @@ on:
       - "setup.cfg"
       - "setup.py"
       - "tox.ini"
+      - ".github/scripts/**"
       - ".github/workflows/python-quality.yml"
 
   pull_request:
@@ -68,6 +73,11 @@ on:
       - "**/*.py"
       - "**/*.pyi"
       - "src/python/**"
+      - "python/**"
+      - "scripts/**"
+      - "tools/**"
+      - "deployment/**"
+      - "local-agent/**"
       - "pyproject.toml"
       - "requirements.txt"
       - "requirements-dev.txt"
@@ -79,16 +89,27 @@ on:
       - "setup.cfg"
       - "setup.py"
       - "tox.ini"
+      - ".github/scripts/**"
       - ".github/workflows/python-quality.yml"
 
   workflow_dispatch:
 
+# ---------------------------------------------------------------------------
+# GLOBAL PERMISSIONS
+# ---------------------------------------------------------------------------
+
 permissions:
   contents: read
 
+# Do not automatically cancel a running quality check.
+# A newer commit may wait for the current run instead.
 concurrency:
   group: python-quality-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+# ---------------------------------------------------------------------------
+# GLOBAL ENVIRONMENT
+# ---------------------------------------------------------------------------
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -124,7 +145,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -162,7 +183,12 @@ jobs:
               print(f"Invalid pyproject.toml: {error}", file=sys.stderr)
               raise SystemExit(1)
 
-          for section in ("project", "build-system", "tool", "dependency-groups"):
+          for section in (
+              "project",
+              "build-system",
+              "tool",
+              "dependency-groups",
+          ):
               value = config.get(section)
 
               if value is not None and not isinstance(value, dict):
@@ -180,9 +206,10 @@ jobs:
               "Build backend:",
               build_system.get("build-backend", "Not defined"),
           )
-          print("Development dependency groups:", list(
-              config.get("dependency-groups", {}).keys()
-          ))
+          print(
+              "Dependency groups:",
+              list(config.get("dependency-groups", {}).keys()),
+          )
           PY
 
       - name: Validate requirements files
@@ -193,10 +220,11 @@ jobs:
           for file in requirements.txt requirements-dev.txt; do
             if [[ -f "$file" ]]; then
               echo "Found: $file"
-              test -s "$file" || {
+
+              if [[ ! -s "$file" ]]; then
                 echo "::error file=$file::Requirements file is empty."
                 exit 1
-              }
+              fi
             else
               echo "Not present: $file"
             fi
@@ -233,13 +261,7 @@ jobs:
           }
 
           result = subprocess.run(
-              [
-                  "git",
-                  "ls-files",
-                  "-co",
-                  "--exclude-standard",
-                  "-z",
-              ],
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
               check=True,
               capture_output=True,
               text=True,
@@ -279,17 +301,21 @@ jobs:
           runtime_requirements = Path("requirements.txt").is_file()
           dev_requirements = Path("requirements-dev.txt").is_file()
 
-          project_metadata = False
+          project_metadata = (
+              Path("setup.py").is_file()
+              or Path("setup.cfg").is_file()
+          )
 
           if Path("pyproject.toml").is_file():
               with Path("pyproject.toml").open("rb") as file:
                   config = tomllib.load(file)
 
-              project_metadata = (
+              project_metadata = project_metadata or (
                   isinstance(config.get("project"), dict)
-                  or isinstance(config.get("build-system"), dict)
-                  or Path("setup.py").is_file()
-                  or Path("setup.cfg").is_file()
+                  and bool(config["project"])
+              ) or (
+                  isinstance(config.get("build-system"), dict)
+                  and bool(config["build-system"])
               )
 
           values = {
@@ -340,7 +366,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -414,6 +440,7 @@ jobs:
           if errors:
               for error in errors:
                   print(f"::error::{error}")
+
               raise SystemExit(1)
 
           print("Python syntax validation passed.")
@@ -502,13 +529,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install Ruff
         run: python -m pip install "ruff>=0.11,<1.0"
+
+      - name: Validate Ruff configuration
+        run: python -m ruff check --show-settings src/python
 
       - name: Ruff lint
         run: python -m ruff check .
@@ -538,7 +568,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -555,6 +585,9 @@ jobs:
         if: needs.validate.outputs.has_dev_requirements == 'true'
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Install MyPy
+        run: python -m pip install "mypy>=1.15,<2"
+
       - name: Install project
         if: needs.validate.outputs.has_project_metadata == 'true'
         run: python -m pip install .
@@ -567,7 +600,15 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          python -m mypy --config-file pyproject.toml
+          if [[ -d src/python ]]; then
+            python -m mypy --config-file pyproject.toml src/python
+          elif [[ -d python ]]; then
+            python -m mypy --config-file pyproject.toml python
+          elif [[ -d app ]]; then
+            python -m mypy --config-file pyproject.toml app
+          else
+            python -m mypy --config-file pyproject.toml .
+          fi
 
   # ===========================================================================
   # JOB 6: PYRIGHT STATIC TYPE CHECKING
@@ -599,7 +640,7 @@ jobs:
       - name: Install Pyright
         run: npm install --global pyright
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -621,7 +662,19 @@ jobs:
         run: python -m pip install .
 
       - name: Run Pyright
-        run: pyright .
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -d src/python ]]; then
+            pyright src/python
+          elif [[ -d python ]]; then
+            pyright python
+          elif [[ -d app ]]; then
+            pyright app
+          else
+            pyright .
+          fi
 
   # ===========================================================================
   # JOB 7: BANDIT SECURITY ANALYSIS
@@ -645,7 +698,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -724,7 +777,6 @@ jobs:
           raise SystemExit(subprocess.run(command).returncode)
           PY
 
-
   # ===========================================================================
   # JOB 8: PYTEST AND COVERAGE
   # ===========================================================================
@@ -747,7 +799,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -858,6 +910,7 @@ jobs:
 
     steps:
       - name: Evaluate Python quality results
+        shell: bash
         env:
           VALIDATE: ${{ needs.validate.result }}
           SYNTAX: ${{ needs.syntax.result }}
@@ -867,22 +920,21 @@ jobs:
           PYRIGHT: ${{ needs.pyright.result }}
           SECURITY: ${{ needs.security.result }}
           TESTS: ${{ needs.tests.result }}
-        shell: bash
         run: |
-          set -Eeuo pipefail
+          set -uo pipefail
 
           echo "================================================"
           echo "MEDORBITS -- PYTHON QUALITY REPORT"
           echo "================================================"
 
-          echo "Configuration: $VALIDATE"
-          echo "Syntax:        $SYNTAX"
-          echo "Compatibility: $COMPATIBILITY"
-          echo "Ruff:          $RUFF"
-          echo "MyPy:          $MYPY"
-          echo "Pyright:       $PYRIGHT"
-          echo "Security:      $SECURITY"
-          echo "Tests:         $TESTS"
+          printf '%-18s %s\n' "Configuration:" "$VALIDATE"
+          printf '%-18s %s\n' "Syntax:" "$SYNTAX"
+          printf '%-18s %s\n' "Compatibility:" "$COMPATIBILITY"
+          printf '%-18s %s\n' "Ruff:" "$RUFF"
+          printf '%-18s %s\n' "MyPy:" "$MYPY"
+          printf '%-18s %s\n' "Pyright:" "$PYRIGHT"
+          printf '%-18s %s\n' "Security:" "$SECURITY"
+          printf '%-18s %s\n' "Tests:" "$TESTS"
 
           failed=0
 
@@ -896,18 +948,43 @@ jobs:
             "$SECURITY" \
             "$TESTS"
           do
-            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
-              failed=1
-            fi
+            case "$result" in
+              success|skipped)
+                ;;
+              *)
+                echo "::error::Quality job did not pass: $result"
+                failed=1
+                ;;
+            esac
           done
 
+          {
+            echo "## MedOrbits Python Quality Report"
+            echo
+            echo "| Quality check | Result |"
+            echo "|---|---|"
+            echo "| Configuration | $VALIDATE |"
+            echo "| Syntax | $SYNTAX |"
+            echo "| Compatibility | $COMPATIBILITY |"
+            echo "| Ruff | $RUFF |"
+            echo "| MyPy | $MYPY |"
+            echo "| Pyright | $PYRIGHT |"
+            echo "| Security | $SECURITY |"
+            echo "| Tests | $TESTS |"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
           if [[ "$failed" -ne 0 ]]; then
-            echo "::error::One or more Python quality checks failed."
+            echo "::error::One or more Python quality checks did not pass."
+            echo "Quality gate: FAILED" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
-          echo "================================================"
           echo "All applicable Python quality checks passed."
+          echo "Quality gate: PASSED" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "================================================"
+          echo "MEDORBITS PYTHON QUALITY GATE PASSED"
           echo "================================================"
 
 # =============================================================================

@@ -1,29 +1,22 @@
-
 # =============================================================================
 # MEDORBITS GLOBAL -- JSON & JSONC VALIDATION
 # File: .github/workflows/json-validation.yml
-# Version: 3.0.0
+# Version: 4.0.0
 #
 # POLICY: MO-CODE-JSON-001
 #
 # PURPOSE
-#   - Discover repository JSON files.
+#   - Discover repository JSON and JSONC files.
 #   - Validate strict JSON syntax.
 #   - Validate VS Code JSONC configuration.
+#   - Detect duplicate object keys.
 #   - Detect empty, malformed and unreadable files.
-#   - Generate a detailed validation summary.
+#   - Generate a detailed GitHub Actions summary.
 #
 # VALIDATION
-#   - Standard JSON: native Node.js JSON.parse().
+#   - Strict JSON: Node.js JSON.parse().
 #   - JSONC: jsonc-parser.
-#
-# EXCLUSIONS
-#   - .git
-#   - node_modules
-#   - .next
-#   - dist
-#   - build
-#   - coverage
+#   - Duplicate keys: JSONC abstract syntax tree inspection.
 #
 # SECURITY
 #   - Read-only repository permissions.
@@ -39,8 +32,8 @@ on:
     branches:
       - main
     paths:
-      - '**.json'
       - '**/*.json'
+      - '**/*.jsonc'
       - '.vscode/**'
       - '.github/workflows/json-validation.yml'
 
@@ -48,8 +41,8 @@ on:
     branches:
       - main
     paths:
-      - '**.json'
       - '**/*.json'
+      - '**/*.jsonc'
       - '.vscode/**'
       - '.github/workflows/json-validation.yml'
 
@@ -60,25 +53,19 @@ permissions:
 
 concurrency:
   group: medorbits-json-validation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 defaults:
   run:
     shell: bash
 
 jobs:
-
-  # ===========================================================================
-  # 1. DISCOVER AND VALIDATE JSON FILES
-  # ===========================================================================
-
   validate:
-    name: Validate JSON and JSONC Files
+    name: Validate JSON and JSONC
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
-
       # -----------------------------------------------------------------------
       # CHECKOUT
       # -----------------------------------------------------------------------
@@ -100,12 +87,11 @@ jobs:
       - name: Verify Node.js and npm
         run: |
           set -Eeuo pipefail
-
           node --version
           npm --version
 
       # -----------------------------------------------------------------------
-      # INSTALL JSONC PARSER
+      # JSONC DEPENDENCY
       # -----------------------------------------------------------------------
 
       - name: Install JSONC validation dependency
@@ -120,18 +106,18 @@ jobs:
             --no-fund \
             jsonc-parser@3.3.1
 
-          node --input-type=module -e '
-            import { parse } from "jsonc-parser";
+          node --input-type=module <<'NODE'
+          import { parseTree } from "jsonc-parser";
 
-            if (typeof parse !== "function") {
-              throw new Error("jsonc-parser installation failed.");
-            }
+          if (typeof parseTree !== "function") {
+            throw new Error("jsonc-parser installation failed.");
+          }
 
-            console.log("JSONC parser is available.");
-          '
+          console.log("JSONC parser successfully installed.");
+          NODE
 
       # -----------------------------------------------------------------------
-      # DISCOVER FILES
+      # DISCOVERY
       # -----------------------------------------------------------------------
 
       - name: Discover JSON and JSONC files
@@ -139,30 +125,62 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          mapfile -d '' strict_files < <(
-            find . \
-              -type d \( \
-                -name .git \
-                -o -name node_modules \
-                -o -name .next \
-                -o -name dist \
-                -o -name build \
-                -o -name coverage \
-                -o -name .vscode \
-              \) -prune -o \
-              -type f -name '*.json' -print0
-          )
+          strict_list="$RUNNER_TEMP/medorbits-strict-json-files"
+          jsonc_list="$RUNNER_TEMP/medorbits-jsonc-files"
 
-          mapfile -d '' jsonc_files < <(
-            if [[ -d .vscode ]]; then
-              find .vscode \
-                -type f -name '*.json' -print0
-            fi
-          )
+          : > "$strict_list"
+          : > "$jsonc_list"
+
+          # Strict JSON excludes the root VS Code configuration directory.
+          find . \
+            -type d \( \
+              -name .git \
+              -o -name node_modules \
+              -o -name .next \
+              -o -name .nuxt \
+              -o -name .output \
+              -o -name .vercel \
+              -o -name dist \
+              -o -name build \
+              -o -name out \
+              -o -name coverage \
+              -o -name vendor \
+            \) -prune -o \
+            -type d -name .vscode -prune -o \
+            -type f -name '*.json' -print0 \
+            > "$strict_list"
+
+          # VS Code configuration files are treated as JSONC.
+          if [[ -d .vscode ]]; then
+            find .vscode \
+              -type f -name '*.json' -print0 \
+              >> "$jsonc_list"
+          fi
+
+          # Discover standalone .jsonc files outside excluded directories.
+          find . \
+            -type d \( \
+              -name .git \
+              -o -name node_modules \
+              -o -name .next \
+              -o -name .nuxt \
+              -o -name .output \
+              -o -name .vercel \
+              -o -name dist \
+              -o -name build \
+              -o -name out \
+              -o -name coverage \
+              -o -name vendor \
+              -o -name .vscode \
+            \) -prune -o \
+            -type f -name '*.jsonc' -print0 \
+            >> "$jsonc_list"
+
+          mapfile -d '' strict_files < "$strict_list"
+          mapfile -d '' jsonc_files < "$jsonc_list"
 
           strict_count=${#strict_files[@]}
           jsonc_count=${#jsonc_files[@]}
-
           total_count=$((strict_count + jsonc_count))
 
           echo "Strict JSON files: $strict_count"
@@ -173,27 +191,29 @@ jobs:
             echo "strict_count=$strict_count"
             echo "jsonc_count=$jsonc_count"
             echo "total_count=$total_count"
+            echo "strict_list=$strict_list"
+            echo "jsonc_list=$jsonc_list"
           } >> "$GITHUB_OUTPUT"
 
           {
-            echo "## JSON Validation -- File Discovery"
+            echo "## MedOrbits JSON Validation"
             echo ""
-            echo "| File type | Count |"
+            echo "| File type | Discovered |"
             echo "|---|---:|"
             echo "| Strict JSON | $strict_count |"
-            echo "| VS Code JSONC | $jsonc_count |"
+            echo "| JSONC | $jsonc_count |"
             echo "| Total | $total_count |"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
-
 
       # -----------------------------------------------------------------------
       # STRICT JSON VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate strict JSON syntax
+      - name: Validate strict JSON syntax and duplicate keys
         id: strict
-        shell: bash
+        env:
+          STRICT_LIST: ${{ steps.discover.outputs.strict_list }}
         run: |
           set -Eeuo pipefail
 
@@ -204,23 +224,100 @@ jobs:
 
             if [[ ! -s "$file" ]]; then
               echo "::error file=$file,title=Empty JSON file::JSON file is empty."
-              echo "FAIL EMPTY: $file"
               failed=$((failed + 1))
               continue
             fi
 
-            if node - "$file" <<'NODE'
-          const fs = require("node:fs");
-          const file = process.argv[2];
+            if JSON_FILE="$file" node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { parseTree, printParseErrorCode } from "jsonc-parser";
+
+          const file = process.env.JSON_FILE;
+          const content = fs.readFileSync(file, "utf8");
+
+          function location(offset) {
+            const before = content.slice(0, offset);
+            const line = before.split("\n").length;
+            const column = offset - before.lastIndexOf("\n");
+
+            return `${line}:${column}`;
+          }
+
+          function findDuplicateKeys(node, issues = []) {
+            if (!node) return issues;
+
+            if (node.type === "object") {
+              const seen = new Map();
+
+              for (const property of node.children ?? []) {
+                const keyNode = property.children?.[0];
+                const valueNode = property.children?.[1];
+                const key = keyNode?.value;
+
+                if (typeof key === "string") {
+                  if (seen.has(key)) {
+                    issues.push(
+                      `Duplicate key ${JSON.stringify(key)} at ` +
+                      `${location(keyNode.offset)}`
+                    );
+                  } else {
+                    seen.set(key, keyNode.offset);
+                  }
+                }
+
+                findDuplicateKeys(valueNode, issues);
+              }
+            } else if (node.type === "array") {
+              for (const child of node.children ?? []) {
+                findDuplicateKeys(child, issues);
+              }
+            }
+
+            return issues;
+          }
 
           try {
-            const content = fs.readFileSync(file, "utf8");
-
-            if (content.trim().length === 0) {
+            if (!content.trim()) {
               throw new Error("JSON file contains only whitespace.");
             }
 
+            // Native strict JSON validation.
             JSON.parse(content);
+
+            // AST inspection catches duplicate keys that JSON.parse ignores.
+            const parseErrors = [];
+
+            const tree = parseTree(content, parseErrors, {
+              allowTrailingComma: false,
+              disallowComments: true,
+              allowEmptyContent: false
+            });
+
+            if (parseErrors.length > 0) {
+              for (const error of parseErrors) {
+                console.error(
+                  `${file}:${location(error.offset)}: ` +
+                  printParseErrorCode(error.error)
+                );
+              }
+
+              process.exit(1);
+            }
+
+            if (!tree) {
+              throw new Error("Unable to construct JSON syntax tree.");
+            }
+
+            const duplicates = findDuplicateKeys(tree);
+
+            if (duplicates.length > 0) {
+              for (const issue of duplicates) {
+                console.error(`${file}: ${issue}`);
+              }
+
+              process.exit(1);
+            }
+
           } catch (error) {
             console.error(`${file}: ${error.message}`);
             process.exit(1);
@@ -230,24 +327,12 @@ jobs:
               echo "PASS JSON: $file"
               passed=$((passed + 1))
             else
-              echo "::error file=$file,title=Invalid JSON::Invalid strict JSON syntax."
+              echo "::error file=$file,title=Invalid JSON::Strict JSON validation failed."
               echo "FAIL JSON: $file"
               failed=$((failed + 1))
             fi
 
-          done < <(
-            find . \
-              -type d \( \
-                -name .git -o \
-                -name node_modules -o \
-                -name .next -o \
-                -name dist -o \
-                -name build -o \
-                -name coverage -o \
-                -name .vscode \
-              \) -prune -o \
-              -type f -name '*.json' -print0
-          )
+          done < "$STRICT_LIST"
 
           {
             echo "passed=$passed"
@@ -255,13 +340,9 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
           echo ""
-          echo "========================================"
-          echo "       STRICT JSON VALIDATION"
-          echo "========================================"
+          echo "STRICT JSON VALIDATION"
           echo "Passed: $passed"
           echo "Failed: $failed"
-          echo "Total:  $((passed + failed))"
-          echo "========================================"
 
           if (( failed > 0 )); then
             echo "::error::$failed strict JSON file(s) failed."
@@ -274,87 +355,141 @@ jobs:
       # JSONC VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate VS Code JSONC configuration
+      - name: Validate JSONC syntax and duplicate keys
         id: jsonc
+        env:
+          JSONC_LIST: ${{ steps.discover.outputs.jsonc_list }}
         run: |
           set -Eeuo pipefail
-
-          mapfile -d '' files < <(
-            if [[ -d .vscode ]]; then
-              find .vscode \
-                -type f -name '*.json' -print0
-            fi
-          )
 
           passed=0
           failed=0
 
-          for file in "${files[@]}"; do
+          while IFS= read -r -d '' file; do
 
             if [[ ! -s "$file" ]]; then
-              echo "::error file=$file::JSONC file is empty."
+              echo "::error file=$file,title=Empty JSONC file::JSONC file is empty."
               failed=$((failed + 1))
               continue
             fi
 
             if JSONC_FILE="$file" node --input-type=module <<'NODE'
           import fs from "node:fs";
-          import { parse, printParseErrorCode } from "jsonc-parser";
+          import {
+            parseTree,
+            printParseErrorCode
+          } from "jsonc-parser";
 
           const file = process.env.JSONC_FILE;
           const content = fs.readFileSync(file, "utf8");
 
-          const errors = [];
+          function location(offset) {
+            const before = content.slice(0, offset);
+            const line = before.split("\n").length;
+            const column = offset - before.lastIndexOf("\n");
 
-          const result = parse(content, errors, {
-            allowTrailingComma: true,
-            disallowComments: false,
-            allowEmptyContent: false
-          });
+            return `${line}:${column}`;
+          }
 
-          if (errors.length > 0) {
-            for (const error of errors) {
-              const position = error.offset;
-              const before = content.slice(0, position);
+          function findDuplicateKeys(node, issues = []) {
+            if (!node) return issues;
 
-              const line = before.split("\n").length;
-              const column = position - before.lastIndexOf("\n");
+            if (node.type === "object") {
+              const seen = new Map();
 
-              console.error(
-                `${file}:${line}:${column}: ` +
-                printParseErrorCode(error.error)
+              for (const property of node.children ?? []) {
+                const keyNode = property.children?.[0];
+                const valueNode = property.children?.[1];
+                const key = keyNode?.value;
+
+                if (typeof key === "string") {
+                  if (seen.has(key)) {
+                    issues.push(
+                      `Duplicate key ${JSON.stringify(key)} at ` +
+                      `${location(keyNode.offset)}`
+                    );
+                  } else {
+                    seen.set(key, keyNode.offset);
+                  }
+                }
+
+                findDuplicateKeys(valueNode, issues);
+              }
+            } else if (node.type === "array") {
+              for (const child of node.children ?? []) {
+                findDuplicateKeys(child, issues);
+              }
+            }
+
+            return issues;
+          }
+
+          try {
+            if (!content.trim()) {
+              throw new Error("JSONC file contains only whitespace.");
+            }
+
+            const parseErrors = [];
+
+            const tree = parseTree(content, parseErrors, {
+              allowTrailingComma: true,
+              disallowComments: false,
+              allowEmptyContent: false
+            });
+
+            if (parseErrors.length > 0) {
+              for (const error of parseErrors) {
+                console.error(
+                  `${file}:${location(error.offset)}: ` +
+                  printParseErrorCode(error.error)
+                );
+              }
+
+              process.exit(1);
+            }
+
+            if (
+              !tree ||
+              !["object", "array"].includes(tree.type)
+            ) {
+              throw new Error(
+                "Expected a JSON object or array at the root."
               );
             }
 
-            process.exitCode = 1;
-          } else if (
-            result === undefined ||
-            result === null ||
-            typeof result !== "object"
-          ) {
-            console.error(`${file}: Expected a JSON object or array.`);
-            process.exitCode = 1;
+            const duplicates = findDuplicateKeys(tree);
+
+            if (duplicates.length > 0) {
+              for (const issue of duplicates) {
+                console.error(`${file}: ${issue}`);
+              }
+
+              process.exit(1);
+            }
+
+          } catch (error) {
+            console.error(`${file}: ${error.message}`);
+            process.exit(1);
           }
           NODE
             then
-
               echo "PASS JSONC: $file"
               passed=$((passed + 1))
-
             else
-
-              echo "::error file=$file::Invalid JSONC syntax."
+              echo "::error file=$file,title=Invalid JSONC::JSONC validation failed."
               echo "FAIL JSONC: $file"
               failed=$((failed + 1))
-
             fi
-          done
 
-          echo "passed=$passed" >> "$GITHUB_OUTPUT"
-          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+          done < "$JSONC_LIST"
+
+          {
+            echo "passed=$passed"
+            echo "failed=$failed"
+          } >> "$GITHUB_OUTPUT"
 
           echo ""
-          echo "JSONC validation:"
+          echo "JSONC VALIDATION"
           echo "Passed: $passed"
           echo "Failed: $failed"
 
@@ -386,9 +521,13 @@ jobs:
           jp=${JSONC_PASSED:-0}
           jf=${JSONC_FAILED:-0}
 
+          strict_discovered=${STRICT_COUNT:-0}
+          jsonc_discovered=${JSONC_COUNT:-0}
+
+          total_discovered=$((strict_discovered + jsonc_discovered))
           total_passed=$((sp + jp))
           total_failed=$((sf + jf))
-          total=$((total_passed + total_failed))
+          total_validated=$((total_passed + total_failed))
 
           {
             echo ""
@@ -396,18 +535,40 @@ jobs:
             echo ""
             echo "| Metric | Result |"
             echo "|---|---:|"
-            echo "| Strict JSON discovered | ${STRICT_COUNT:-0} |"
-            echo "| JSONC discovered | ${JSONC_COUNT:-0} |"
-            echo "| Total validated | $total |"
+            echo "| Strict JSON discovered | $strict_discovered |"
+            echo "| JSONC discovered | $jsonc_discovered |"
+            echo "| Total discovered | $total_discovered |"
+            echo "| Total validated | $total_validated |"
             echo "| Passed | $total_passed |"
             echo "| Failed | $total_failed |"
+            echo "| Not validated | $((total_discovered - total_validated)) |"
             echo ""
-            if (( total_failed == 0 )); then
-              echo "**Result:** All completed validations passed."
+
+            if (( total_failed == 0 && total_validated == total_discovered )); then
+              echo "**Result:** All discovered files passed validation."
             else
-              echo "**Result:** Validation failures detected."
+              echo "**Result:** Validation failed or some files were not validated."
             fi
+
+            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "========================================"
+          echo "MEDORBITS JSON VALIDATION SUMMARY"
+          echo "========================================"
+          echo "Discovered: $total_discovered"
+          echo "Validated:  $total_validated"
+          echo "Passed:     $total_passed"
+          echo "Failed:     $total_failed"
+          echo "========================================"
+
+          if (( total_failed > 0 )); then
+            echo "::error::JSON validation failures detected."
+          fi
+
+          if (( total_validated != total_discovered )); then
+            echo "::error::Some discovered files were not validated."
+          fi
 
       # -----------------------------------------------------------------------
       # COMPLETION
@@ -416,6 +577,7 @@ jobs:
       - name: Validation completion
         if: success()
         run: |
+          set -Eeuo pipefail
           echo "All discovered JSON and JSONC files passed validation."
 
 # =============================================================================
