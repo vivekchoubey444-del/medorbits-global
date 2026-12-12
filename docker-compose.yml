@@ -1,27 +1,33 @@
 # ============================================================
-# MEDORBITS - HARDENED DOCKER COMPOSE
+# MEDORBITS -- HARDENED PRODUCTION DOCKER COMPOSE
 # File: /docker-compose.yml
-# Version: 3.1.0
+# Version: 3.2.0
 #
 # Runtime:
 #   Node.js 22+
 #   Docker Engine
 #   Docker Compose v2
 #
-# Assumptions:
-#   - Root Dockerfile exists.
-#   - Application listens on port 3000.
-#   - Application provides GET /health.
-#   - Dockerfile configures a non-root application user.
-#   - PostgreSQL is external to this Compose project.
+# Database:
+#   External PostgreSQL
 #
-# This configuration does not run migrations or initialize
-# database records.
+# Build:
+#   Root Dockerfile
+#   package.json + package-lock.json
+#
+# IMPORTANT:
+#   This configuration does not bypass npm ci.
+#   The Docker image must build using a synchronized lockfile.
 # ============================================================
 
 name: medorbits
 
 services:
+
+  # ----------------------------------------------------------
+  # APPLICATION
+  # ----------------------------------------------------------
+
   app:
     image: medorbits:local
 
@@ -33,50 +39,49 @@ services:
     restart: unless-stopped
 
     # --------------------------------------------------------
-    # Runtime environment
+    # Environment
     # --------------------------------------------------------
+
     environment:
       NODE_ENV: production
       HOST: "0.0.0.0"
       PORT: "3000"
-      API_PREFIX: "/api/v1"
 
       APP_URL: "${APP_URL:-https://medorbits.in}"
-      APP_VERSION: "${APP_VERSION:-3.0.1}"
+      APP_VERSION: "${APP_VERSION:-3.2.0}"
+      API_PREFIX: "${API_PREFIX:-/api}"
 
-      # Required application session secret.
-      # Do not commit the actual value.
-      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be configured}"
+      # External PostgreSQL.
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be configured}"
 
-      # External PostgreSQL configuration.
-      # DATABASE_URL should be supplied by the deployment environment.
-      DATABASE_URL: "${DATABASE_URL:-}"
+      # Database SSL is controlled by the application.
       DATABASE_SSL: "${DATABASE_SSL:-true}"
 
-      # Authentication secrets.
-      # Configure both when required by the application.
-      # The application must reject missing secrets when authentication
-      # functionality depends on them.
+      # Authentication.
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be configured}"
+
       JWT_SECRET: "${JWT_SECRET:-}"
       JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET:-}"
 
-      # CORS configuration.
+      # Browser security.
       CORS_ORIGINS: "${CORS_ORIGINS:-https://medorbits.in}"
 
       # Logging.
       LOG_LEVEL: "${LOG_LEVEL:-info}"
 
-      # AI integration.
+      # Optional AI integration.
+      AI_ENABLED: "${AI_ENABLED:-false}"
       AI_API_KEY: "${AI_API_KEY:-}"
       AI_API_URL: "${AI_API_URL:-}"
       AI_MODEL: "${AI_MODEL:-}"
 
+      # Process configuration.
+      SHUTDOWN_TIMEOUT_MS: "${SHUTDOWN_TIMEOUT_MS:-10000}"
+
     # --------------------------------------------------------
     # Network exposure
     # --------------------------------------------------------
-    # Defaults to localhost for use behind a host-level reverse
-    # proxy. Set APP_BIND_ADDRESS=0.0.0.0 only when direct
-    # external exposure is intentionally required.
+
     ports:
       - target: 3000
         published: "${APP_PORT:-3000}"
@@ -87,33 +92,34 @@ services:
       - "3000"
 
     # --------------------------------------------------------
-    # Persistent application storage
+    # Persistent storage
     # --------------------------------------------------------
-    # The application user in the Dockerfile must have write
-    # permission to these mount points.
+
     volumes:
+      - type: volume
+        source: app_uploads
+        target: /app/storage/uploads
+
+      - type: volume
+        source: app_downloads
+        target: /app/storage/downloads
+
       - type: volume
         source: app_private
         target: /app/storage/private
-        volume:
-          nocopy: true
-
-      - type: volume
-        source: app_temporary
-        target: /app/storage/temporary
-        volume:
-          nocopy: true
 
       - type: volume
         source: app_logs
-        target: /app/storage/logs
-        volume:
-          nocopy: true
+        target: /app/logs
 
     # --------------------------------------------------------
-    # Container hardening
+    # Filesystem hardening
     # --------------------------------------------------------
+
     read_only: true
+
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
 
     security_opt:
       - no-new-privileges:true
@@ -121,15 +127,10 @@ services:
     cap_drop:
       - ALL
 
-    # No privileged mode, host PID namespace, host network,
-    # Docker socket mount, or host filesystem mounts.
-
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
-
     # --------------------------------------------------------
     # Resource limits
     # --------------------------------------------------------
+
     mem_limit: 512m
     mem_reservation: 128m
     cpus: 1.0
@@ -143,21 +144,21 @@ services:
     # --------------------------------------------------------
     # Graceful shutdown
     # --------------------------------------------------------
+
     stop_signal: SIGTERM
     stop_grace_period: 30s
 
     # --------------------------------------------------------
     # Health monitoring
     # --------------------------------------------------------
-    # Requires Node.js 22+ and GET /health returning HTTP 2xx.
-    # Health checks do not expose database credentials.
+
     healthcheck:
       test:
         - CMD
         - node
         - -e
         - >-
-          fetch('http://127.0.0.1:3000/health',
+          fetch('http://127.0.0.1:3000/api/health',
           {signal: AbortSignal.timeout(4000)})
           .then(response => process.exit(response.ok ? 0 : 1))
           .catch(() => process.exit(1))
@@ -168,8 +169,9 @@ services:
       retries: 3
 
     # --------------------------------------------------------
-    # Container log rotation
+    # Logging
     # --------------------------------------------------------
+
     logging:
       driver: json-file
       options:
@@ -177,32 +179,31 @@ services:
         max-file: "5"
 
     # --------------------------------------------------------
-    # Application network
+    # Network
     # --------------------------------------------------------
+
     networks:
       - medorbits_network
 
 # ============================================================
-# Persistent named volumes
-#
-# Ordinary "docker compose down" preserves these volumes.
-# "docker compose down -v" permanently removes them.
-#
-# Back up important application data independently.
+# NAMED VOLUMES
 # ============================================================
 
 volumes:
+  app_uploads:
+    name: medorbits_uploads
+
+  app_downloads:
+    name: medorbits_downloads
+
   app_private:
     name: medorbits_private_data
-
-  app_temporary:
-    name: medorbits_temporary_data
 
   app_logs:
     name: medorbits_application_logs
 
 # ============================================================
-# Application network
+# APPLICATION NETWORK
 # ============================================================
 
 networks:
