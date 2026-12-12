@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits",
-  "version": "3.0.9",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "description": "Medical Education Platform - Connect students with colleges and career guidance",
@@ -15,7 +15,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
 
-    "build": "npm run validate:repository && npm run check:syntax && npm run check:data && npm run build:documents",
+    "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
     "build:documents": "node scripts/build-document-index.js",
 
     "test": "node scripts/run-ci-tests.js",
@@ -27,12 +27,13 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
     "test:e2e:chromium": "playwright test --project=chromium",
+
     "repair:lockfile": "node scripts/repair-lockfile.mjs",
 
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
 
-    "check:typescript": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --exactOptionalPropertyTypes --noUnusedLocals --noUnusedParameters --skipLibCheck --types node playwright.config.ts",
+    "check:typescript": "tsc --noEmit --project tsconfig.json",
 
     "check:data": "node tools/validate-json.js",
     "check:data:strict": "node tools/validate-json.js --strict",

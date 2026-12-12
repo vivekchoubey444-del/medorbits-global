@@ -7,11 +7,13 @@
       "DOM",
       "DOM.Iterable"
     ],
+
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "types": [
       "node"
     ],
+
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "esModuleInterop": true,
@@ -41,47 +43,65 @@
     "allowJs": false,
     "checkJs": false,
     "jsx": "preserve",
+
     "noEmit": true,
     "incremental": false,
     "skipLibCheck": true,
+
     "sourceMap": false,
     "declaration": false,
     "declarationMap": false,
     "preserveConstEnums": true
   },
+
   "include": [
+    "playwright.config.ts",
     "**/*.ts",
     "**/*.tsx",
     "**/*.mts",
     "**/*.cts"
   ],
+
   "exclude": [
     "node_modules",
     "**/node_modules/**",
+
     "vendor",
     "**/vendor/**",
+
     "dist",
     "**/dist/**",
+
     "build",
     "**/build/**",
+
     "coverage",
     "**/coverage/**",
+
     ".git",
     "**/.git/**",
+
     ".next",
     "**/.next/**",
+
     ".nuxt",
     "**/.nuxt/**",
+
     ".output",
     "**/.output/**",
+
     ".vercel",
     "**/.vercel/**",
+
     "generated",
     "**/generated/**",
+
     "tmp",
     "**/tmp/**",
+
     "temp",
     "**/temp/**",
+
     "mobile",
     "mobile/**"
   ]
