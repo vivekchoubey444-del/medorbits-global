@@ -1,35 +1,4 @@
 [
-  // ===========================================================================
-  // MEDORBITS -- VISUAL STUDIO CODE KEYBOARD SHORTCUTS
-  // File: .vscode/keybindings.json
-  // Version: 5.1.0
-  // Policy: MO-DEV-VSCODE-005
-  //
-  // Project: MedOrbits
-  // Website: https://medorbits.in
-  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
-  //
-  // Purpose:
-  //   Reference keyboard shortcuts for editing, navigation,
-  //   debugging, formatting and task execution.
-  //
-  // IMPORTANT:
-  //   VS Code does not automatically activate workspace-level
-  //   keybindings from .vscode/keybindings.json.
-  //   To activate these shortcuts, copy the required entries
-  //   into the user's Keyboard Shortcuts (JSON) profile.
-  //
-  // Governance:
-  //   - Avoid overriding essential operating-system shortcuts.
-  //   - Use context conditions for editor-specific commands.
-  //   - Avoid duplicate key and command combinations.
-  //   - Review conflicts with installed extensions.
-  // ===========================================================================
-
-  // ---------------------------------------------------------------------------
-  // 01. COMMAND PALETTE AND WORKSPACE
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+shift+p",
     "command": "workbench.action.showCommands"
@@ -42,11 +11,6 @@
     "key": "ctrl+shift+n",
     "command": "workbench.action.files.newUntitledFile"
   },
-
-  // ---------------------------------------------------------------------------
-  // 02. BUILD AND TASK EXECUTION
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+shift+b",
     "command": "workbench.action.tasks.build"
@@ -55,11 +19,6 @@
     "key": "ctrl+shift+t",
     "command": "workbench.action.tasks.runTask"
   },
-
-  // ---------------------------------------------------------------------------
-  // 03. FILE OPERATIONS AND FORMATTING
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+alt+l",
     "command": "workbench.action.files.save"
@@ -74,11 +33,6 @@
     "command": "editor.action.formatSelection",
     "when": "editorTextFocus && !editorReadonly && editorHasSelection"
   },
-
-  // ---------------------------------------------------------------------------
-  // 04. WORKSPACE NAVIGATION
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+shift+e",
     "command": "workbench.view.explorer"
@@ -95,11 +49,6 @@
     "key": "ctrl+shift+d",
     "command": "workbench.view.debug"
   },
-
-  // ---------------------------------------------------------------------------
-  // 05. OUTPUT, PROBLEMS AND PANEL
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+shift+m",
     "command": "workbench.actions.view.problems"
@@ -112,11 +61,6 @@
     "key": "ctrl+shift+u",
     "command": "workbench.action.output.toggleOutput"
   },
-
-  // ---------------------------------------------------------------------------
-  // 06. CODE EDITING
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+shift+/",
     "command": "editor.action.commentLine",
@@ -132,11 +76,6 @@
     "command": "editor.action.outdentLines",
     "when": "editorTextFocus && !editorReadonly"
   },
-
-  // ---------------------------------------------------------------------------
-  // 07. LINE DUPLICATION
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+alt+down",
     "command": "editor.action.copyLinesDownAction",
@@ -147,11 +86,6 @@
     "command": "editor.action.copyLinesUpAction",
     "when": "editorTextFocus && !editorReadonly"
   },
-
-  // ---------------------------------------------------------------------------
-  // 08. DEBUGGING
-  // ---------------------------------------------------------------------------
-
   {
     "key": "f5",
     "command": "workbench.action.debug.start"
@@ -180,11 +114,6 @@
     "command": "workbench.action.debug.stepOut",
     "when": "inDebugMode"
   },
-
-  // ---------------------------------------------------------------------------
-  // 09. TERMINAL
-  // ---------------------------------------------------------------------------
-
   {
     "key": "ctrl+`",
     "command": "workbench.action.terminal.toggleTerminal"

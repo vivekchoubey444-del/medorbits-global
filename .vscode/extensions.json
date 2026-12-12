@@ -1,171 +1,49 @@
 {
-  // ===========================================================================
-  // MEDORBITS -- WORKSPACE EXTENSION RECOMMENDATIONS
-  // File: .vscode/extensions.json
-  // Version: 6.2.0
-  // Policy: MO-DEV-VSCODE-001
-  //
-  // Project: MedOrbits
-  // Website: https://medorbits.in
-  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
-  //
-  // Runtime:
-  //   Node.js >= 22.0.0
-  //   npm >= 10.8.0
-  //   Python >= 3.12
-  //
-  // Purpose:
-  //   Recommend verified development tools for JavaScript,
-  //   TypeScript, Python, frontend, GitHub, containers,
-  //   databases, API development, testing, accessibility,
-  //   security and documentation.
-  //
-  // Governance:
-  //   - Recommendations never force-install extensions.
-  //   - Verify publisher identity before installation.
-  //   - Review extension permissions before installation.
-  //   - Avoid unnecessary overlapping extensions.
-  //   - Repository dependencies and CI remain authoritative.
-  //   - Extensions do not replace automated security checks.
-  // ===========================================================================
-
   "recommendations": [
-    // -------------------------------------------------------------------------
-    // 01. JAVASCRIPT AND TYPESCRIPT
-    // -------------------------------------------------------------------------
-
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
     "christian-kohler.npm-intellisense",
     "christian-kohler.path-intellisense",
     "yoavbls.pretty-ts-errors",
-
-    // -------------------------------------------------------------------------
-    // 02. PYTHON DEVELOPMENT
-    // -------------------------------------------------------------------------
-
     "ms-python.python",
     "ms-python.vscode-pylance",
     "ms-python.debugpy",
     "charliermarsh.ruff",
-
-    // Ruff is the preferred Python linting and formatting tool.
-    // Avoid installing a second formatter without a project requirement.
-
-    // -------------------------------------------------------------------------
-    // 03. HTML, CSS AND FRONTEND
-    // -------------------------------------------------------------------------
-
     "ecmel.vscode-html-css",
     "formulahendry.auto-rename-tag",
     "formulahendry.auto-close-tag",
     "bradlc.vscode-tailwindcss",
-
-    // -------------------------------------------------------------------------
-    // 04. CONFIGURATION AND ENVIRONMENT FILES
-    // -------------------------------------------------------------------------
-
     "redhat.vscode-yaml",
     "tamasfe.even-better-toml",
     "mikestead.dotenv",
     "usernamehw.errorlens",
     "editorconfig.editorconfig",
-
-    // -------------------------------------------------------------------------
-    // 05. GITHUB AND VERSION CONTROL
-    // -------------------------------------------------------------------------
-
     "github.vscode-github-actions",
     "github.vscode-pull-request-github",
     "eamodio.gitlens",
-
-    // -------------------------------------------------------------------------
-    // 06. AI-ASSISTED DEVELOPMENT
-    // -------------------------------------------------------------------------
-
-    // Optional AI assistance.
-    // Account access and installation remain developer-controlled.
-
     "github.copilot",
-
-    // -------------------------------------------------------------------------
-    // 07. DOCKER AND CONTAINER DEVELOPMENT
-    // -------------------------------------------------------------------------
-
     "docker.docker",
     "ms-vscode-remote.remote-containers",
-
-    // -------------------------------------------------------------------------
-    // 08. DATABASE DEVELOPMENT
-    // -------------------------------------------------------------------------
-
     "mtxr.sqltools",
     "mtxr.sqltools-driver-pg",
     "mtxr.sqltools-driver-mysql",
-
-    // Install only the database drivers required by your environment.
-
-    // -------------------------------------------------------------------------
-    // 09. API DEVELOPMENT AND OPENAPI
-    // -------------------------------------------------------------------------
-
     "humao.rest-client",
     "42crunch.vscode-openapi",
-
-    // -------------------------------------------------------------------------
-    // 10. TESTING AND CODE COVERAGE
-    // -------------------------------------------------------------------------
-
-    // Vitest is the configured JavaScript test runner.
-
     "vitest.explorer",
     "ryanluker.vscode-coverage-gutters",
-
-    // -------------------------------------------------------------------------
-    // 11. ACCESSIBILITY
-    // -------------------------------------------------------------------------
-
     "deque-systems.vscode-axe-linter",
-
-    // -------------------------------------------------------------------------
-    // 12. SECURITY AND STATIC ANALYSIS
-    // -------------------------------------------------------------------------
-
     "snyk-security.snyk-vulnerability-scanner",
     "sonarsource.sonarlint-vscode",
-
-    // -------------------------------------------------------------------------
-    // 13. DOCUMENTATION AND SPELL CHECKING
-    // -------------------------------------------------------------------------
-
     "yzhang.markdown-all-in-one",
     "davidanson.vscode-markdownlint",
     "streetsidesoftware.code-spell-checker",
-
-    // -------------------------------------------------------------------------
-    // 14. SHELL AND AUTOMATION
-    // -------------------------------------------------------------------------
-
     "timonwong.shellcheck",
     "foxundermoon.shell-format",
-
-    // -------------------------------------------------------------------------
-    // 15. DEVELOPMENT UTILITIES
-    // -------------------------------------------------------------------------
-
     "alefragnani.project-manager",
     "gruntfuggly.todo-tree"
   ],
-
-  // ---------------------------------------------------------------------------
-  // EXTENSIONS NOT RECOMMENDED FOR THIS WORKSPACE
-  // ---------------------------------------------------------------------------
-
   "unwantedRecommendations": [
-    // Avoid preview TypeScript language-service builds unless required.
     "ms-vscode.vscode-typescript-next",
-
-    // Vitest is used instead of Jest for the configured test suite.
     "orta.vscode-jest"
   ]
 }

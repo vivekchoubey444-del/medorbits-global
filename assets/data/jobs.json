@@ -1,5 +1,5 @@
-
 {
+  "$schema": "../api/schemas/jobs-catalog.schema.json",
   "metadata": {
     "schemaVersion": "1.1.0",
     "dataset": "jobs",
@@ -668,7 +668,7 @@
       "vacancyNoticeUrl": null,
       "deadline": null,
       "salaryINR": null,
-      "verificationStatus": "official-directory-reference",
+      "verificationStatus": "official-portal-reference",
       "lastVerified": null
     }
   ]

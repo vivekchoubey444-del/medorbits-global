@@ -4,7 +4,7 @@
     "dataset": "medorbits-live-notifications",
     "description": "Homepage ticker messages. Replace sample announcements with verified, current information before publishing.",
     "generatedOn": "2026-10-25",
-    "verificationPolicy": "Confirm announcement details, dates and destination links before publishing."
+    "verificationPolicy": "Confirm announcement details, publication dates, expiry dates, and destination links with the relevant official authority before publishing."
   },
   "notifications": [
     {

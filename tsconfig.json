@@ -1,15 +1,12 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    /* Language and runtime */
     "target": "ES2022",
     "lib": [
       "ES2022",
       "DOM",
       "DOM.Iterable"
     ],
-
-    /* Module system */
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "verbatimModuleSyntax": true,
@@ -17,8 +14,6 @@
     "esModuleInterop": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
-
-    /* Type safety */
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -30,8 +25,6 @@
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
     "noPropertyAccessFromIndexSignature": true,
-
-    /* Code quality */
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
     "noUnusedLocals": true,
@@ -39,31 +32,23 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "forceConsistentCasingInFileNames": true,
-
-    /* JavaScript and JSX */
     "allowJs": false,
     "checkJs": false,
     "jsx": "preserve",
-
-    /* Build behavior */
     "noEmit": true,
     "incremental": false,
     "skipLibCheck": true,
     "sourceMap": false,
     "declaration": false,
     "declarationMap": false,
-
-    /* Interoperability */
     "preserveConstEnums": true
   },
-
   "include": [
     "**/*.ts",
     "**/*.tsx",
     "**/*.mts",
     "**/*.cts"
   ],
-
   "exclude": [
     "**/node_modules/**",
     "**/vendor/**",

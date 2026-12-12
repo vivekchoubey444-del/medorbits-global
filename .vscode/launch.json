@@ -1,226 +1,124 @@
 {
-  // ===========================================================================
-  // MEDORBITS -- VISUAL STUDIO CODE DEBUG CONFIGURATION
-  // File: .vscode/launch.json
-  // Version: 5.1.0
-  // Policy: MO-DEV-VSCODE-004
-  //
-  // Project: MedOrbits
-  // Website: https://medorbits.in
-  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
-  //
-  // Runtime:
-  //   Node.js >= 22.0.0
-  //   npm >= 10.8.0
-  //   Python >= 3.12
-  //
-  // Purpose:
-  //   Standardized local debugging for Node.js services,
-  //   JavaScript files, Python validators and test workflows.
-  //
-  // Security:
-  //   - Debug inspector binds to loopback only.
-  //   - Environment variables are loaded from local files.
-  //   - Never commit credentials, tokens or private keys.
-  //   - Production debugging is not configured here.
-  //   - Do not expose the inspector port to public networks.
-  //
-  // Requirements:
-  //   - JavaScript Debugger (built into VS Code).
-  //   - Python and Python Debugger extensions for Python targets.
-  // ===========================================================================
-
   "version": "0.2.0",
-
-  // ---------------------------------------------------------------------------
-  // 01. DEBUG CONFIGURATIONS
-  // ---------------------------------------------------------------------------
-
   "configurations": [
-    // -------------------------------------------------------------------------
-    // 01. MAIN NODE.JS APPLICATION
-    // -------------------------------------------------------------------------
-
     {
       "name": "MedOrbits: Debug Server",
       "type": "node",
       "request": "launch",
-
       "program": "${workspaceFolder}/server.js",
       "cwd": "${workspaceFolder}",
-
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "--enable-source-maps"
       ],
-
       "envFile": "${workspaceFolder}/.env",
-
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
-
       "sourceMaps": true,
       "smartStep": true,
-
       "outFiles": [
-        "${workspaceFolder}/**/*.js",
-        "${workspaceFolder}/**/*.mjs"
+        "${workspaceFolder}/dist/**/*.js",
+        "${workspaceFolder}/build/**/*.js"
       ],
-
       "resolveSourceMapLocations": [
         "${workspaceFolder}/**",
         "!**/node_modules/**",
         "!**/dist/**",
         "!**/coverage/**"
       ],
-
       "skipFiles": [
         "<node_internals>/**",
         "${workspaceFolder}/node_modules/**"
       ],
-
       "autoAttachChildProcesses": true,
       "restart": false
     },
-
-    // -------------------------------------------------------------------------
-    // 02. ATTACH TO AN EXISTING NODE.JS PROCESS
-    // -------------------------------------------------------------------------
-
     {
       "name": "MedOrbits: Attach to Node.js",
       "type": "node",
       "request": "attach",
-
       "address": "127.0.0.1",
       "port": 9229,
-
       "restart": false,
       "timeout": 10000,
-
       "sourceMaps": true,
       "smartStep": true,
-
       "outFiles": [
-        "${workspaceFolder}/**/*.js",
-        "${workspaceFolder}/**/*.mjs"
+        "${workspaceFolder}/dist/**/*.js",
+        "${workspaceFolder}/build/**/*.js"
       ],
-
       "resolveSourceMapLocations": [
         "${workspaceFolder}/**",
         "!**/node_modules/**"
       ],
-
       "skipFiles": [
         "<node_internals>/**",
         "${workspaceFolder}/node_modules/**"
       ]
     },
-
-    // -------------------------------------------------------------------------
-    // 03. DEBUG THE CURRENT NODE.JS FILE
-    // -------------------------------------------------------------------------
-
     {
       "name": "MedOrbits: Debug Current Node.js File",
       "type": "node",
       "request": "launch",
-
       "program": "${file}",
       "cwd": "${workspaceFolder}",
-
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "--enable-source-maps"
       ],
-
       "envFile": "${workspaceFolder}/.env",
-
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
-
       "sourceMaps": true,
       "smartStep": true,
-
       "skipFiles": [
         "<node_internals>/**",
         "${workspaceFolder}/node_modules/**"
       ],
-
       "resolveSourceMapLocations": [
         "${workspaceFolder}/**",
         "!**/node_modules/**"
       ]
     },
-
-    // -------------------------------------------------------------------------
-    // 04. DEBUG THE PYTHON REPOSITORY VALIDATOR
-    // -------------------------------------------------------------------------
-
     {
       "name": "MedOrbits: Run Python Repository Validator",
       "type": "debugpy",
       "request": "launch",
-
       "program": "${workspaceFolder}/.github/scripts/validate-repository.py",
       "cwd": "${workspaceFolder}",
-
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
-
       "justMyCode": true,
       "redirectOutput": true,
       "subProcess": false
     },
-
-    // -------------------------------------------------------------------------
-    // 05. DEBUG THE CURRENT PYTHON FILE
-    // -------------------------------------------------------------------------
-
     {
       "name": "MedOrbits: Debug Current Python File",
       "type": "debugpy",
       "request": "launch",
-
       "program": "${file}",
       "cwd": "${workspaceFolder}",
-
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
-
       "justMyCode": true,
       "redirectOutput": true,
       "subProcess": false
     },
-
-    // -------------------------------------------------------------------------
-    // 06. DEBUG A PYTHON MODULE
-    // -------------------------------------------------------------------------
-
     {
-      "name": "MedOrbits: Debug Python Module",
+      "name": "MedOrbits: Debug Python Tests",
       "type": "debugpy",
       "request": "launch",
-
       "module": "pytest",
       "args": [
         "-q"
       ],
-
       "cwd": "${workspaceFolder}",
-
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
-
       "justMyCode": true,
       "subProcess": false
     }
   ],
-
-  // ---------------------------------------------------------------------------
-  // 02. COMPOUND DEBUGGING
-  // ---------------------------------------------------------------------------
-
   "compounds": [
     {
       "name": "MedOrbits: Debug Server and Validator",

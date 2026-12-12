@@ -1,38 +1,6 @@
 {
-  // ===========================================================================
-  // MEDORBITS -- VISUAL STUDIO CODE TASK AUTOMATION
-  // File: .vscode/tasks.json
-  // Version: 5.1.0
-  // Policy: MO-DEV-VSCODE-003
-  //
-  // Project: MedOrbits
-  // Website: https://medorbits.in
-  // Repository: https://github.com/vivekchoubey444-del/MedOrbits
-  //
-  // Runtime:
-  //   Node.js >= 22.0.0
-  //   npm >= 10.8.0
-  //   Python >= 3.12
-  //
-  // Purpose:
-  //   Standardize local installation, development, testing,
-  //   formatting, security and repository validation.
-  //
-  // Governance:
-  //   - Tasks execute only when explicitly invoked.
-  //   - No production deployment or publishing tasks.
-  //   - Dependency installation requires a valid lockfile.
-  //   - Local tasks do not replace GitHub Actions CI.
-  //   - Tasks must not expose credentials or secret values.
-  // ===========================================================================
-
   "version": "2.0.0",
-
   "tasks": [
-    // -------------------------------------------------------------------------
-    // 01. DEPENDENCY INSTALLATION
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Install Dependencies",
       "type": "process",
@@ -47,11 +15,6 @@
       "group": "build",
       "detail": "Install exact dependencies from the root package-lock.json."
     },
-
-    // -------------------------------------------------------------------------
-    // 02. APPLICATION DEVELOPMENT
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Start Server",
       "type": "process",
@@ -76,11 +39,6 @@
       },
       "detail": "Start the application. The server must emit MEDORBITS_SERVER_READY when ready."
     },
-
-    // -------------------------------------------------------------------------
-    // 03. NODE.JS VALIDATION
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: JavaScript Syntax Check",
       "type": "process",
@@ -95,11 +53,6 @@
       "group": "test",
       "detail": "Run the repository JavaScript syntax validator."
     },
-
-    // -------------------------------------------------------------------------
-    // 04. ESLINT
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Run ESLint",
       "type": "process",
@@ -121,7 +74,6 @@
       "group": "test",
       "detail": "Run the locally installed ESLint without downloading packages."
     },
-
     {
       "label": "MedOrbits: Fix ESLint Issues",
       "type": "process",
@@ -142,11 +94,6 @@
       ],
       "detail": "Automatically fix supported ESLint issues."
     },
-
-    // -------------------------------------------------------------------------
-    // 05. PRETTIER FORMATTING
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Check Formatting",
       "type": "process",
@@ -167,7 +114,6 @@
       "group": "test",
       "detail": "Check supported project files using the Prettier configuration."
     },
-
     {
       "label": "MedOrbits: Format Files",
       "type": "process",
@@ -187,11 +133,6 @@
       "problemMatcher": [],
       "detail": "Format supported project files. Review changes before committing."
     },
-
-    // -------------------------------------------------------------------------
-    // 06. JSON AND JSONC VALIDATION
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Validate JSON and JSONC",
       "type": "process",
@@ -204,13 +145,8 @@
       },
       "problemMatcher": [],
       "group": "test",
-      "detail": "Run the repository JSON and JSONC validator, if configured."
+      "detail": "Run the repository JSON and JSONC validator."
     },
-
-    // -------------------------------------------------------------------------
-    // 07. REPOSITORY VALIDATION
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Validate Repository",
       "type": "process",
@@ -225,11 +161,6 @@
       "group": "test",
       "detail": "Validate repository structure and required project files."
     },
-
-    // -------------------------------------------------------------------------
-    // 08. PYTHON VALIDATION
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Python Compile Check",
       "type": "process",
@@ -249,11 +180,6 @@
       "group": "test",
       "detail": "Compile Python files while excluding dependency and cache directories."
     },
-
-    // -------------------------------------------------------------------------
-    // 09. PYTHON STATIC ANALYSIS
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Ruff Check",
       "type": "process",
@@ -271,7 +197,6 @@
       "group": "test",
       "detail": "Run Ruff lint checks using the installed Python environment."
     },
-
     {
       "label": "MedOrbits: Ruff Format Check",
       "type": "process",
@@ -290,11 +215,6 @@
       "group": "test",
       "detail": "Verify Python formatting without modifying files."
     },
-
-    // -------------------------------------------------------------------------
-    // 10. DEPENDENCY SECURITY
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: NPM Security Audit",
       "type": "process",
@@ -310,7 +230,6 @@
       "group": "test",
       "detail": "Check dependencies for high and critical reported vulnerabilities."
     },
-
     {
       "label": "MedOrbits: Check Outdated Packages",
       "type": "process",
@@ -324,11 +243,6 @@
       "problemMatcher": [],
       "detail": "Report outdated npm dependencies. A nonzero exit may indicate outdated packages."
     },
-
-    // -------------------------------------------------------------------------
-    // 11. AUTOMATED TESTING
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Run Tests",
       "type": "process",
@@ -343,11 +257,6 @@
       "group": "test",
       "detail": "Run the root package configured test script."
     },
-
-    // -------------------------------------------------------------------------
-    // 12. GIT VALIDATION
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Git Status",
       "type": "process",
@@ -363,7 +272,6 @@
       "problemMatcher": [],
       "detail": "Display the current Git working tree status."
     },
-
     {
       "label": "MedOrbits: Git Diff Check",
       "type": "process",
@@ -379,19 +287,15 @@
       "group": "test",
       "detail": "Detect whitespace errors in unstaged Git changes."
     },
-
-    // -------------------------------------------------------------------------
-    // 13. FULL QUALITY GATE
-    // -------------------------------------------------------------------------
-
     {
       "label": "MedOrbits: Full Quality Check",
       "dependsOrder": "sequence",
       "dependsOn": [
         "MedOrbits: JavaScript Syntax Check",
+        "MedOrbits: Validate JSON and JSONC",
+        "MedOrbits: Validate Repository",
         "MedOrbits: Run ESLint",
         "MedOrbits: Check Formatting",
-        "MedOrbits: Validate Repository",
         "MedOrbits: Python Compile Check",
         "MedOrbits: Ruff Check",
         "MedOrbits: Ruff Format Check",
@@ -404,7 +308,7 @@
         "kind": "build",
         "isDefault": true
       },
-      "detail": "Execute local quality checks sequentially. All referenced tools and scripts must be installed and configured."
+      "detail": "Run the local repository quality checks sequentially. Required scripts and tools must exist and be configured."
     }
   ]
 }

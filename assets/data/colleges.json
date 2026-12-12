@@ -1,454 +1,1145 @@
 {
-"metadata": {
-"schemaVersion": "1.0.0",
-"dataset": "colleges",
-"description": "Source-linked directory of real Indian higher-education institutions for education discovery, institution search and directory linking.",
-"defaultCountryCode": "IN",
-"currency": "INR",
-"dateFormat": "YYYY-MM-DD",
-"generatedOn": "2026-10-24",
-"verificationPolicy": "Verify institution identity, official website, current course availability, recognition, admission eligibility and other time-sensitive claims using the relevant official institution or regulatory source before relying on them.",
-"notes": [
-"This dataset is an institution directory and is not a complete national register of all Indian colleges and universities.",
-"An official website reference does not independently verify current course availability, accreditation, regulatory approval, admission eligibility, fees, rankings or seat counts.",
-"Institution types describe broad categories and must not be interpreted as a current accreditation or approval status.",
-"Use the relevant regulator or admission authority for course-specific and admission-cycle-specific claims.",
-"Confirm each official website URL and institution details before production publication.",
-"Unknown facts must not be fabricated. Add optional fields only when supported by appropriate sources.",
-"Keep stable record IDs when correcting institution names or website URLs.",
-"The dataset contains directory references, not current admission notices or live seat availability."
-]
-},
-"records": [
-{
-"id": "jadavpur-university",
-"name": "Jadavpur University",
-"city": "Kolkata",
-"state": "West Bengal",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://jadavpuruniversity.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "university-of-calcutta",
-"name": "University of Calcutta",
-"city": "Kolkata",
-"state": "West Bengal",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://www.caluniv.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "banaras-hindu-university",
-"name": "Banaras Hindu University",
-"city": "Varanasi",
-"state": "Uttar Pradesh",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://www.bhu.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "jawaharlal-nehru-university",
-"name": "Jawaharlal Nehru University",
-"city": "New Delhi",
-"state": "Delhi",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://www.jnu.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "university-of-hyderabad",
-"name": "University of Hyderabad",
-"city": "Hyderabad",
-"state": "Telangana",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://uohyd.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-delhi",
-"name": "Indian Institute of Technology Delhi",
-"city": "New Delhi",
-"state": "Delhi",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://home.iitd.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-bombay",
-"name": "Indian Institute of Technology Bombay",
-"city": "Mumbai",
-"state": "Maharashtra",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitb.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "aiims-new-delhi",
-"name": "All India Institute of Medical Sciences, New Delhi",
-"city": "New Delhi",
-"state": "Delhi",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.aiims.edu/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-madras",
-"name": "Indian Institute of Technology Madras",
-"city": "Chennai",
-"state": "Tamil Nadu",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitm.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-kanpur",
-"name": "Indian Institute of Technology Kanpur",
-"city": "Kanpur",
-"state": "Uttar Pradesh",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitk.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-kharagpur",
-"name": "Indian Institute of Technology Kharagpur",
-"city": "Kharagpur",
-"state": "West Bengal",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitkgp.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-roorkee",
-"name": "Indian Institute of Technology Roorkee",
-"city": "Roorkee",
-"state": "Uttarakhand",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitr.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-guwahati",
-"name": "Indian Institute of Technology Guwahati",
-"city": "Guwahati",
-"state": "Assam",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitg.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-bhubaneswar",
-"name": "Indian Institute of Technology Bhubaneswar",
-"city": "Bhubaneswar",
-"state": "Odisha",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitbbs.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-hyderabad",
-"name": "Indian Institute of Technology Hyderabad",
-"city": "Sangareddy",
-"state": "Telangana",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://iith.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "indian-institute-of-science",
-"name": "Indian Institute of Science",
-"city": "Bengaluru",
-"state": "Karnataka",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://iisc.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-indore",
-"name": "Indian Institute of Technology Indore",
-"city": "Indore",
-"state": "Madhya Pradesh",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iiti.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-varanasi",
-"name": "Indian Institute of Technology (BHU) Varanasi",
-"city": "Varanasi",
-"state": "Uttar Pradesh",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://iitbhu.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-patna",
-"name": "Indian Institute of Technology Patna",
-"city": "Patna",
-"state": "Bihar",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitp.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "iit-mandi",
-"name": "Indian Institute of Technology Mandi",
-"city": "Mandi",
-"state": "Himachal Pradesh",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.iitmandi.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "nit-trichy",
-"name": "National Institute of Technology Tiruchirappalli",
-"city": "Tiruchirappalli",
-"state": "Tamil Nadu",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.nitt.edu/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "nit-warangal",
-"name": "National Institute of Technology Warangal",
-"city": "Warangal",
-"state": "Telangana",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.nitw.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "nit-surathkal",
-"name": "National Institute of Technology Karnataka, Surathkal",
-"city": "Mangaluru",
-"state": "Karnataka",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.nitk.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "nit-rourkela",
-"name": "National Institute of Technology Rourkela",
-"city": "Rourkela",
-"state": "Odisha",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.nitrkl.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "nit-durgapur",
-"name": "National Institute of Technology Durgapur",
-"city": "Durgapur",
-"state": "West Bengal",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://nitdgp.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "university-of-delhi",
-"name": "University of Delhi",
-"city": "New Delhi",
-"state": "Delhi",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://www.du.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "jamia-millia-islamia",
-"name": "Jamia Millia Islamia",
-"city": "New Delhi",
-"state": "Delhi",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://www.jmi.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "aligarh-muslim-university",
-"name": "Aligarh Muslim University",
-"city": "Aligarh",
-"state": "Uttar Pradesh",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://www.amu.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "university-of-allahabad",
-"name": "University of Allahabad",
-"city": "Prayagraj",
-"state": "Uttar Pradesh",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://www.allduniv.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "visva-bharati-university",
-"name": "Visva-Bharati",
-"city": "Santiniketan",
-"state": "West Bengal",
-"countryCode": "IN",
-"institutionType": "Central University",
-"officialUrl": "https://visvabharati.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "panjab-university",
-"name": "Panjab University",
-"city": "Chandigarh",
-"state": "Chandigarh",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://puchd.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "anna-university",
-"name": "Anna University",
-"city": "Chennai",
-"state": "Tamil Nadu",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://www.annauniv.edu/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "savitribai-phule-pune-university",
-"name": "Savitribai Phule Pune University",
-"city": "Pune",
-"state": "Maharashtra",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://www.unipune.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "university-of-mumbai",
-"name": "University of Mumbai",
-"city": "Mumbai",
-"state": "Maharashtra",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://mu.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "osmania-university",
-"name": "Osmania University",
-"city": "Hyderabad",
-"state": "Telangana",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://www.osmania.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "gauhati-university",
-"name": "Gauhati University",
-"city": "Guwahati",
-"state": "Assam",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://gauhati.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "university-of-kerala",
-"name": "University of Kerala",
-"city": "Thiruvananthapuram",
-"state": "Kerala",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://www.keralauniversity.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "university-of-lucknow",
-"name": "University of Lucknow",
-"city": "Lucknow",
-"state": "Uttar Pradesh",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://www.lkouniv.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "gujarat-university",
-"name": "Gujarat University",
-"city": "Ahmedabad",
-"state": "Gujarat",
-"countryCode": "IN",
-"institutionType": "State University",
-"officialUrl": "https://www.gujaratuniversity.ac.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "aiims-jodhpur",
-"name": "All India Institute of Medical Sciences, Jodhpur",
-"city": "Jodhpur",
-"state": "Rajasthan",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://www.aiimsjodhpur.edu.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "aiims-bhopal",
-"name": "All India Institute of Medical Sciences, Bhopal",
-"city": "Bhopal",
-"state": "Madhya Pradesh",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://aiimsbhopal.edu.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "aiims-bhubaneswar",
-"name": "All India Institute of Medical Sciences, Bhubaneswar",
-"city": "Bhubaneswar",
-"state": "Odisha",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://aiimsbhubaneswar.nic.in/",
-"verificationStatus": "official-website-reference"
-},
-{
-"id": "aiims-rishikesh",
-"name": "All India Institute of Medical Sciences, Rishikesh",
-"city": "Rishikesh",
-"state": "Uttarakhand",
-"countryCode": "IN",
-"institutionType": "Institute of National Importance",
-"officialUrl": "https://aiimsrishikesh.edu.in/",
-"verificationStatus": "official-website-reference"
-}
-]
+  "$schema": "../api/schemas/colleges.schema.json",
+  "metadata": {
+    "schemaVersion": "1.0.0",
+    "dataset": "colleges",
+    "description": "Source-linked directory of real Indian higher-education institutions for education discovery, institution search and directory linking.",
+    "defaultCountryCode": "IN",
+    "currency": "INR",
+    "dateFormat": "YYYY-MM-DD",
+    "generatedOn": "2026-10-24",
+    "verificationPolicy": "Verify institution identity, official website, current course availability, recognition, admission eligibility and other time-sensitive claims using the relevant official institution or regulatory source before relying on them.",
+    "notes": [
+      "This dataset is an institution directory and is not a complete national register of all Indian colleges and universities.",
+      "An official website reference does not independently verify current course availability, accreditation, regulatory approval, admission eligibility, fees, rankings or seat counts.",
+      "Institution types describe broad categories and must not be interpreted as a current accreditation or approval status.",
+      "Use the relevant regulator or admission authority for course-specific and admission-cycle-specific claims.",
+      "Confirm each official website URL and institution details before production publication.",
+      "Unknown facts must not be fabricated. Add optional fields only when supported by appropriate sources.",
+      "Keep stable record IDs when correcting institution names or website URLs.",
+      "The dataset contains directory references, not current admission notices or live seat availability.",
+      "Institution categories and ownership details are not inferred where the supplied source data does not establish them.",
+      "The draft status indicates that records require review before publication."
+    ]
+  },
+  "records": [
+    {
+      "id": "jadavpur-university",
+      "name": "Jadavpur University",
+      "slug": "jadavpur-university",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Kolkata",
+        "state": "West Bengal"
+      },
+      "contact": {
+        "website": "https://jadavpuruniversity.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://jadavpuruniversity.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "university-of-calcutta",
+      "name": "University of Calcutta",
+      "slug": "university-of-calcutta",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Kolkata",
+        "state": "West Bengal"
+      },
+      "contact": {
+        "website": "https://www.caluniv.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.caluniv.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "banaras-hindu-university",
+      "name": "Banaras Hindu University",
+      "slug": "banaras-hindu-university",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Varanasi",
+        "state": "Uttar Pradesh"
+      },
+      "contact": {
+        "website": "https://www.bhu.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.bhu.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "jawaharlal-nehru-university",
+      "name": "Jawaharlal Nehru University",
+      "slug": "jawaharlal-nehru-university",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "New Delhi",
+        "state": "Delhi"
+      },
+      "contact": {
+        "website": "https://www.jnu.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.jnu.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "university-of-hyderabad",
+      "name": "University of Hyderabad",
+      "slug": "university-of-hyderabad",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Hyderabad",
+        "state": "Telangana"
+      },
+      "contact": {
+        "website": "https://uohyd.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://uohyd.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-delhi",
+      "name": "Indian Institute of Technology Delhi",
+      "slug": "iit-delhi",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "New Delhi",
+        "state": "Delhi"
+      },
+      "contact": {
+        "website": "https://home.iitd.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://home.iitd.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-bombay",
+      "name": "Indian Institute of Technology Bombay",
+      "slug": "iit-bombay",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Mumbai",
+        "state": "Maharashtra"
+      },
+      "contact": {
+        "website": "https://www.iitb.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitb.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "aiims-new-delhi",
+      "name": "All India Institute of Medical Sciences, New Delhi",
+      "slug": "aiims-new-delhi",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "New Delhi",
+        "state": "Delhi"
+      },
+      "contact": {
+        "website": "https://www.aiims.edu/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.aiims.edu/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-madras",
+      "name": "Indian Institute of Technology Madras",
+      "slug": "iit-madras",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Chennai",
+        "state": "Tamil Nadu"
+      },
+      "contact": {
+        "website": "https://www.iitm.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitm.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-kanpur",
+      "name": "Indian Institute of Technology Kanpur",
+      "slug": "iit-kanpur",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Kanpur",
+        "state": "Uttar Pradesh"
+      },
+      "contact": {
+        "website": "https://www.iitk.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitk.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-kharagpur",
+      "name": "Indian Institute of Technology Kharagpur",
+      "slug": "iit-kharagpur",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Kharagpur",
+        "state": "West Bengal"
+      },
+      "contact": {
+        "website": "https://www.iitkgp.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitkgp.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-roorkee",
+      "name": "Indian Institute of Technology Roorkee",
+      "slug": "iit-roorkee",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Roorkee",
+        "state": "Uttarakhand"
+      },
+      "contact": {
+        "website": "https://www.iitr.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitr.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-guwahati",
+      "name": "Indian Institute of Technology Guwahati",
+      "slug": "iit-guwahati",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Guwahati",
+        "state": "Assam"
+      },
+      "contact": {
+        "website": "https://www.iitg.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitg.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-bhubaneswar",
+      "name": "Indian Institute of Technology Bhubaneswar",
+      "slug": "iit-bhubaneswar",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Bhubaneswar",
+        "state": "Odisha"
+      },
+      "contact": {
+        "website": "https://www.iitbbs.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitbbs.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-hyderabad",
+      "name": "Indian Institute of Technology Hyderabad",
+      "slug": "iit-hyderabad",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Sangareddy",
+        "state": "Telangana"
+      },
+      "contact": {
+        "website": "https://iith.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://iith.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "indian-institute-of-science",
+      "name": "Indian Institute of Science",
+      "slug": "indian-institute-of-science",
+      "institutionType": "research-institute",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Bengaluru",
+        "state": "Karnataka"
+      },
+      "contact": {
+        "website": "https://iisc.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://iisc.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional classification and current details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-indore",
+      "name": "Indian Institute of Technology Indore",
+      "slug": "iit-indore",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Indore",
+        "state": "Madhya Pradesh"
+      },
+      "contact": {
+        "website": "https://www.iiti.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iiti.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-varanasi",
+      "name": "Indian Institute of Technology (BHU) Varanasi",
+      "slug": "iit-varanasi",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Varanasi",
+        "state": "Uttar Pradesh"
+      },
+      "contact": {
+        "website": "https://iitbhu.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://iitbhu.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-patna",
+      "name": "Indian Institute of Technology Patna",
+      "slug": "iit-patna",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Patna",
+        "state": "Bihar"
+      },
+      "contact": {
+        "website": "https://www.iitp.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitp.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "iit-mandi",
+      "name": "Indian Institute of Technology Mandi",
+      "slug": "iit-mandi",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Mandi",
+        "state": "Himachal Pradesh"
+      },
+      "contact": {
+        "website": "https://www.iitmandi.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.iitmandi.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "nit-trichy",
+      "name": "National Institute of Technology Tiruchirappalli",
+      "slug": "nit-trichy",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Tiruchirappalli",
+        "state": "Tamil Nadu"
+      },
+      "contact": {
+        "website": "https://www.nitt.edu/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.nitt.edu/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "nit-warangal",
+      "name": "National Institute of Technology Warangal",
+      "slug": "nit-warangal",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Warangal",
+        "state": "Telangana"
+      },
+      "contact": {
+        "website": "https://www.nitw.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.nitw.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "nit-surathkal",
+      "name": "National Institute of Technology Karnataka, Surathkal",
+      "slug": "nit-surathkal",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Mangaluru",
+        "state": "Karnataka"
+      },
+      "contact": {
+        "website": "https://www.nitk.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.nitk.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "nit-rourkela",
+      "name": "National Institute of Technology Rourkela",
+      "slug": "nit-rourkela",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Rourkela",
+        "state": "Odisha"
+      },
+      "contact": {
+        "website": "https://www.nitrkl.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.nitrkl.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "nit-durgapur",
+      "name": "National Institute of Technology Durgapur",
+      "slug": "nit-durgapur",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Durgapur",
+        "state": "West Bengal"
+      },
+      "contact": {
+        "website": "https://nitdgp.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://nitdgp.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "university-of-delhi",
+      "name": "University of Delhi",
+      "slug": "university-of-delhi",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "New Delhi",
+        "state": "Delhi"
+      },
+      "contact": {
+        "website": "https://www.du.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.du.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "jamia-millia-islamia",
+      "name": "Jamia Millia Islamia",
+      "slug": "jamia-millia-islamia",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "New Delhi",
+        "state": "Delhi"
+      },
+      "contact": {
+        "website": "https://www.jmi.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.jmi.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "aligarh-muslim-university",
+      "name": "Aligarh Muslim University",
+      "slug": "aligarh-muslim-university",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Aligarh",
+        "state": "Uttar Pradesh"
+      },
+      "contact": {
+        "website": "https://www.amu.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.amu.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "university-of-allahabad",
+      "name": "University of Allahabad",
+      "slug": "university-of-allahabad",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Prayagraj",
+        "state": "Uttar Pradesh"
+      },
+      "contact": {
+        "website": "https://www.allduniv.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.allduniv.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "visva-bharati-university",
+      "name": "Visva-Bharati",
+      "slug": "visva-bharati-university",
+      "institutionType": "university",
+      "institutionCategory": "central-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Santiniketan",
+        "state": "West Bengal"
+      },
+      "contact": {
+        "website": "https://visvabharati.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://visvabharati.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "panjab-university",
+      "name": "Panjab University",
+      "slug": "panjab-university",
+      "institutionType": "university",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Chandigarh",
+        "state": "Chandigarh"
+      },
+      "contact": {
+        "website": "https://puchd.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://puchd.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional category and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "anna-university",
+      "name": "Anna University",
+      "slug": "anna-university",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Chennai",
+        "state": "Tamil Nadu"
+      },
+      "contact": {
+        "website": "https://www.annauniv.edu/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.annauniv.edu/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "savitribai-phule-pune-university",
+      "name": "Savitribai Phule Pune University",
+      "slug": "savitribai-phule-pune-university",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Pune",
+        "state": "Maharashtra"
+      },
+      "contact": {
+        "website": "https://www.unipune.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.unipune.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "university-of-mumbai",
+      "name": "University of Mumbai",
+      "slug": "university-of-mumbai",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Mumbai",
+        "state": "Maharashtra"
+      },
+      "contact": {
+        "website": "https://mu.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://mu.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "osmania-university",
+      "name": "Osmania University",
+      "slug": "osmania-university",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Hyderabad",
+        "state": "Telangana"
+      },
+      "contact": {
+        "website": "https://www.osmania.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.osmania.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "gauhati-university",
+      "name": "Gauhati University",
+      "slug": "gauhati-university",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Guwahati",
+        "state": "Assam"
+      },
+      "contact": {
+        "website": "https://gauhati.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://gauhati.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "university-of-kerala",
+      "name": "University of Kerala",
+      "slug": "university-of-kerala",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Thiruvananthapuram",
+        "state": "Kerala"
+      },
+      "contact": {
+        "website": "https://www.keralauniversity.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.keralauniversity.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "university-of-lucknow",
+      "name": "University of Lucknow",
+      "slug": "university-of-lucknow",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Lucknow",
+        "state": "Uttar Pradesh"
+      },
+      "contact": {
+        "website": "https://www.lkouniv.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.lkouniv.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "gujarat-university",
+      "name": "Gujarat University",
+      "slug": "gujarat-university",
+      "institutionType": "university",
+      "institutionCategory": "state-university",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Ahmedabad",
+        "state": "Gujarat"
+      },
+      "contact": {
+        "website": "https://www.gujaratuniversity.ac.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.gujaratuniversity.ac.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institutional details and current recognition require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "aiims-jodhpur",
+      "name": "All India Institute of Medical Sciences, Jodhpur",
+      "slug": "aiims-jodhpur",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Jodhpur",
+        "state": "Rajasthan"
+      },
+      "contact": {
+        "website": "https://www.aiimsjodhpur.edu.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://www.aiimsjodhpur.edu.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "aiims-bhopal",
+      "name": "All India Institute of Medical Sciences, Bhopal",
+      "slug": "aiims-bhopal",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Bhopal",
+        "state": "Madhya Pradesh"
+      },
+      "contact": {
+        "website": "https://aiimsbhopal.edu.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://aiimsbhopal.edu.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "aiims-bhubaneswar",
+      "name": "All India Institute of Medical Sciences, Bhubaneswar",
+      "slug": "aiims-bhubaneswar",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Bhubaneswar",
+        "state": "Odisha"
+      },
+      "contact": {
+        "website": "https://aiimsbhubaneswar.nic.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://aiimsbhubaneswar.nic.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    },
+    {
+      "id": "aiims-rishikesh",
+      "name": "All India Institute of Medical Sciences, Rishikesh",
+      "slug": "aiims-rishikesh",
+      "institutionType": "other",
+      "institutionCategory": "other",
+      "location": {
+        "country": "India",
+        "countryCode": "IN",
+        "city": "Rishikesh",
+        "state": "Uttarakhand"
+      },
+      "contact": {
+        "website": "https://aiimsrishikesh.edu.in/"
+      },
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [
+          "https://aiimsrishikesh.edu.in/"
+        ],
+        "notes": "Official website reference supplied in the source dataset. Institute classification and current institutional details require verification."
+      },
+      "status": "draft",
+      "createdAt": "2026-10-24T00:00:00+05:30",
+      "updatedAt": "2026-10-24T00:00:00+05:30"
+    }
+  ]
 }

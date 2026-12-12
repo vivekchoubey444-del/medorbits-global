@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://www.medorbits.in/api/schemas/jobs.schema.json",
+  "$id": "https://www.medorbits.in/api/schemas/job.schema.json",
   "title": "MedOrbits Job Schema",
   "description": "Validation schema for job listings, government jobs, private-sector jobs, fresher jobs, internships, apprenticeships, remote jobs, and recruitment opportunities on MedOrbits.",
   "type": "object",
