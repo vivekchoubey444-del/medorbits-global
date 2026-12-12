@@ -6,26 +6,29 @@
  * Requirements:
  * - Node.js >= 22
  * - ES Modules
+ * - No third-party dependencies
  *
  * Features:
  * - Loads config/env.schema.json
  * - Validates environment variables
- * - Supports environment string coercion
+ * - Supports primitive environment-value coercion
  * - Supports JSON Schema primitive types
  * - Supports enum, pattern and format
- * - Supports min/max and minLength/maxLength
+ * - Supports minimum, maximum, minLength and maxLength
+ * - Supports minItems and maxItems
  * - Supports required properties
  * - Supports additionalProperties
  * - Supports URI and email validation
- * - Validates schema structure
- * - Prevents symlink schema-file access
+ * - Validates schema structure and constraints
+ * - Rejects symbolic links to the schema file
  * - Provides structured validation errors
- * - No third-party dependencies
+ * - Never modifies process.env
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 // ============================================================
 // MODULE CONFIGURATION
@@ -41,6 +44,21 @@ const DEFAULT_SCHEMA_PATH = path.join(
 );
 
 const MAX_ERRORS = 100;
+
+const VALID_TYPES = new Set([
+  "object",
+  "array",
+  "string",
+  "number",
+  "integer",
+  "boolean",
+  "null",
+]);
+
+const VALID_FORMATS = new Set([
+  "uri",
+  "email",
+]);
 
 const BOOLEAN_TRUE_VALUES = new Set([
   "true",
@@ -60,9 +78,14 @@ const BOOLEAN_FALSE_VALUES = new Set([
 
 export class EnvironmentValidationError extends Error {
   constructor(errors = []) {
+    const normalizedErrors = errors.map((error) => ({
+      path: String(error.path ?? "$"),
+      message: String(error.message ?? "Validation failed."),
+    }));
+
     const message = [
       "MedOrbits environment configuration validation failed.",
-      ...errors.map(
+      ...normalizedErrors.map(
         (error) => `- ${error.path}: ${error.message}`,
       ),
     ].join("\n");
@@ -71,10 +94,16 @@ export class EnvironmentValidationError extends Error {
 
     this.name = "EnvironmentValidationError";
     this.code = "ENV_VALIDATION_FAILED";
+
     this.errors = Object.freeze(
-      errors.map((error) =>
-        Object.freeze({ ...error }),
+      normalizedErrors.map((error) =>
+        Object.freeze(error),
       ),
+    );
+
+    Error.captureStackTrace?.(
+      this,
+      EnvironmentValidationError,
     );
   }
 }
@@ -111,34 +140,37 @@ function isPlainObject(value) {
   );
 }
 
-function deepFreeze(value) {
+function deepFreeze(value, visited = new WeakSet()) {
   if (
     value === null ||
     typeof value !== "object" ||
-    Object.isFrozen(value)
+    visited.has(value)
   ) {
     return value;
   }
 
-  Object.freeze(value);
+  visited.add(value);
 
   for (const nestedValue of Object.values(value)) {
-    deepFreeze(nestedValue);
+    deepFreeze(nestedValue, visited);
   }
 
-  return value;
+  return Object.freeze(value);
 }
 
 function isValidTypeName(type) {
-  return [
-    "object",
-    "array",
-    "string",
-    "number",
-    "integer",
-    "boolean",
-    "null",
-  ].includes(type);
+  return VALID_TYPES.has(type);
+}
+
+function isNonNegativeInteger(value) {
+  return (
+    Number.isSafeInteger(value) &&
+    value >= 0
+  );
+}
+
+function hasOwn(object, property) {
+  return Object.hasOwn(object, property);
 }
 
 // ============================================================
@@ -146,59 +178,48 @@ function isValidTypeName(type) {
 // ============================================================
 
 /**
- * Environment variables are normally strings.
+ * Converts supported environment values for validation.
  *
- * This function converts supported primitive values
- * only for validation. It never modifies process.env.
+ * This function does not modify process.env or the original
+ * environment object.
  */
 function coerceValue(value, expectedTypes) {
   for (const type of expectedTypes) {
     switch (type) {
-      case "string":
+      case "string": {
         if (typeof value === "string") {
-          return {
-            valid: true,
-            value,
-          };
+          return { valid: true, value };
         }
-        break;
 
-      case "boolean":
+        break;
+      }
+
+      case "boolean": {
         if (typeof value === "boolean") {
-          return {
-            valid: true,
-            value,
-          };
+          return { valid: true, value };
         }
 
         if (typeof value === "string") {
           const normalized = value.trim().toLowerCase();
 
           if (BOOLEAN_TRUE_VALUES.has(normalized)) {
-            return {
-              valid: true,
-              value: true,
-            };
+            return { valid: true, value: true };
           }
 
           if (BOOLEAN_FALSE_VALUES.has(normalized)) {
-            return {
-              valid: true,
-              value: false,
-            };
+            return { valid: true, value: false };
           }
         }
-        break;
 
-      case "integer":
+        break;
+      }
+
+      case "integer": {
         if (
           typeof value === "number" &&
           Number.isSafeInteger(value)
         ) {
-          return {
-            valid: true,
-            value,
-          };
+          return { valid: true, value };
         }
 
         if (
@@ -208,46 +229,38 @@ function coerceValue(value, expectedTypes) {
           const parsed = Number(value.trim());
 
           if (Number.isSafeInteger(parsed)) {
-            return {
-              valid: true,
-              value: parsed,
-            };
+            return { valid: true, value: parsed };
           }
         }
-        break;
 
-      case "number":
+        break;
+      }
+
+      case "number": {
         if (
           typeof value === "number" &&
           Number.isFinite(value)
         ) {
-          return {
-            valid: true,
-            value,
-          };
+          return { valid: true, value };
         }
 
         if (
           typeof value === "string" &&
           value.trim() !== ""
         ) {
-          const parsed = Number(value);
+          const parsed = Number(value.trim());
 
           if (Number.isFinite(parsed)) {
-            return {
-              valid: true,
-              value: parsed,
-            };
+            return { valid: true, value: parsed };
           }
         }
-        break;
 
-      case "array":
+        break;
+      }
+
+      case "array": {
         if (Array.isArray(value)) {
-          return {
-            valid: true,
-            value,
-          };
+          return { valid: true, value };
         }
 
         if (typeof value === "string") {
@@ -255,23 +268,19 @@ function coerceValue(value, expectedTypes) {
             const parsed = JSON.parse(value);
 
             if (Array.isArray(parsed)) {
-              return {
-                valid: true,
-                value: parsed,
-              };
+              return { valid: true, value: parsed };
             }
           } catch {
-            // Invalid JSON array; continue checking.
+            // Continue checking supported types.
           }
         }
-        break;
 
-      case "object":
+        break;
+      }
+
+      case "object": {
         if (isPlainObject(value)) {
-          return {
-            valid: true,
-            value,
-          };
+          return { valid: true, value };
         }
 
         if (typeof value === "string") {
@@ -279,25 +288,23 @@ function coerceValue(value, expectedTypes) {
             const parsed = JSON.parse(value);
 
             if (isPlainObject(parsed)) {
-              return {
-                valid: true,
-                value: parsed,
-              };
+              return { valid: true, value: parsed };
             }
           } catch {
-            // Invalid JSON object.
+            // Continue checking supported types.
           }
         }
-        break;
 
-      case "null":
-        if (value === null) {
-          return {
-            valid: true,
-            value: null,
-          };
-        }
         break;
+      }
+
+      case "null": {
+        if (value === null) {
+          return { valid: true, value: null };
+        }
+
+        break;
+      }
 
       default:
         break;
@@ -377,7 +384,7 @@ function validateFormat(value, format) {
     );
   }
 
-  return true;
+  return false;
 }
 
 // ============================================================
@@ -391,7 +398,16 @@ function validateSchemaDefinition(schema) {
     !isPlainObject(schema.properties)
   ) {
     throw new Error(
-      "Environment schema must define an object with properties.",
+      "Environment schema must define an object with a properties object.",
+    );
+  }
+
+  if (
+    schema.$id !== undefined &&
+    typeof schema.$id !== "string"
+  ) {
+    throw new Error(
+      "Schema $id must be a string.",
     );
   }
 
@@ -400,12 +416,21 @@ function validateSchemaDefinition(schema) {
     (
       !Array.isArray(schema.required) ||
       !schema.required.every(
-        (item) => typeof item === "string",
+        (item) => typeof item === "string" && item.length > 0,
       )
     )
   ) {
     throw new Error(
-      "Schema required must be an array of property names.",
+      "Schema required must be an array of non-empty property names.",
+    );
+  }
+
+  if (
+    schema.required !== undefined &&
+    new Set(schema.required).size !== schema.required.length
+  ) {
+    throw new Error(
+      "Schema required must not contain duplicate property names.",
     );
   }
 
@@ -418,12 +443,28 @@ function validateSchemaDefinition(schema) {
     );
   }
 
-  for (const [name, rules] of Object.entries(schema.properties)) {
-    if (!isPlainObject(rules)) {
+  const propertyNames = new Set(
+    Object.keys(schema.properties),
+  );
+
+  for (const requiredName of schema.required ?? []) {
+    if (!propertyNames.has(requiredName)) {
       throw new Error(
-        `Invalid schema definition for property ${name}.`,
+        `Required property "${requiredName}" is not defined in properties.`,
       );
     }
+  }
+
+  for (const [name, rules] of Object.entries(schema.properties)) {
+    if (!name || !isPlainObject(rules)) {
+      throw new Error(
+        `Invalid schema definition for property "${name}".`,
+      );
+    }
+
+    // --------------------------------------------------------
+    // TYPE
+    // --------------------------------------------------------
 
     if (rules.type !== undefined) {
       const types = Array.isArray(rules.type)
@@ -432,38 +473,139 @@ function validateSchemaDefinition(schema) {
 
       if (
         types.length === 0 ||
-        !types.every(isValidTypeName)
+        !types.every(isValidTypeName) ||
+        new Set(types).size !== types.length
       ) {
         throw new Error(
-          `Invalid type definition for property ${name}.`,
+          `Invalid type definition for property "${name}".`,
+        );
+      }
+    }
+
+    // --------------------------------------------------------
+    // ENUM
+    // --------------------------------------------------------
+
+    if (
+      rules.enum !== undefined &&
+      (
+        !Array.isArray(rules.enum) ||
+        rules.enum.length === 0
+      )
+    ) {
+      throw new Error(
+        `Enum for property "${name}" must be a non-empty array.`,
+      );
+    }
+
+    // --------------------------------------------------------
+    // PATTERN
+    // --------------------------------------------------------
+
+    if (rules.pattern !== undefined) {
+      if (typeof rules.pattern !== "string") {
+        throw new Error(
+          `Pattern for property "${name}" must be a string.`,
+        );
+      }
+
+      try {
+        new RegExp(rules.pattern);
+      } catch {
+        throw new Error(
+          `Invalid regular expression for property "${name}".`,
+        );
+      }
+    }
+
+    // --------------------------------------------------------
+    // FORMAT
+    // --------------------------------------------------------
+
+    if (
+      rules.format !== undefined &&
+      !VALID_FORMATS.has(rules.format)
+    ) {
+      throw new Error(
+        `Unsupported format "${rules.format}" for property "${name}". Supported formats: ${[...VALID_FORMATS].join(", ")}.`,
+      );
+    }
+
+    // --------------------------------------------------------
+    // NUMERIC CONSTRAINTS
+    // --------------------------------------------------------
+
+    for (const constraint of ["minimum", "maximum"]) {
+      if (
+        rules[constraint] !== undefined &&
+        (
+          typeof rules[constraint] !== "number" ||
+          !Number.isFinite(rules[constraint])
+        )
+      ) {
+        throw new Error(
+          `${constraint} for property "${name}" must be a finite number.`,
         );
       }
     }
 
     if (
-      rules.enum !== undefined &&
-      !Array.isArray(rules.enum)
+      typeof rules.minimum === "number" &&
+      typeof rules.maximum === "number" &&
+      rules.minimum > rules.maximum
     ) {
       throw new Error(
-        `Invalid enum definition for property ${name}.`,
+        `Minimum cannot exceed maximum for property "${name}".`,
       );
     }
 
-    if (
-      rules.pattern !== undefined &&
-      typeof rules.pattern !== "string"
-    ) {
-      throw new Error(
-        `Invalid pattern definition for property ${name}.`,
-      );
+    // --------------------------------------------------------
+    // STRING CONSTRAINTS
+    // --------------------------------------------------------
+
+    for (const constraint of ["minLength", "maxLength"]) {
+      if (
+        rules[constraint] !== undefined &&
+        !isNonNegativeInteger(rules[constraint])
+      ) {
+        throw new Error(
+          `${constraint} for property "${name}" must be a non-negative safe integer.`,
+        );
+      }
     }
 
     if (
-      rules.format !== undefined &&
-      typeof rules.format !== "string"
+      Number.isInteger(rules.minLength) &&
+      Number.isInteger(rules.maxLength) &&
+      rules.minLength > rules.maxLength
     ) {
       throw new Error(
-        `Invalid format definition for property ${name}.`,
+        `minLength cannot exceed maxLength for property "${name}".`,
+      );
+    }
+
+    // --------------------------------------------------------
+    // ARRAY CONSTRAINTS
+    // --------------------------------------------------------
+
+    for (const constraint of ["minItems", "maxItems"]) {
+      if (
+        rules[constraint] !== undefined &&
+        !isNonNegativeInteger(rules[constraint])
+      ) {
+        throw new Error(
+          `${constraint} for property "${name}" must be a non-negative safe integer.`,
+        );
+      }
+    }
+
+    if (
+      Number.isInteger(rules.minItems) &&
+      Number.isInteger(rules.maxItems) &&
+      rules.minItems > rules.maxItems
+    ) {
+      throw new Error(
+        `minItems cannot exceed maxItems for property "${name}".`,
       );
     }
   }
@@ -518,9 +660,35 @@ function validateProperty(
 
   const value = converted.value;
 
+  // ----------------------------------------------------------
+  // TYPE CHECK
+  // ----------------------------------------------------------
+
+  if (
+    expectedTypes.length > 0 &&
+    !expectedTypes.some(
+      (type) => matchesType(value, type),
+    )
+  ) {
+    addError(
+      errors,
+      propertyPath,
+      `Value does not match expected type ${expectedTypes.join(" or ")}.`,
+    );
+
+    return;
+  }
+
+  // ----------------------------------------------------------
+  // ENUM
+  // ----------------------------------------------------------
+
   if (
     Array.isArray(rules.enum) &&
-    !rules.enum.includes(value)
+    !rules.enum.some(
+      (allowedValue) =>
+        isDeepStrictEqual(allowedValue, value),
+    )
   ) {
     addError(
       errors,
@@ -528,6 +696,10 @@ function validateProperty(
       "Value is not one of the permitted options.",
     );
   }
+
+  // ----------------------------------------------------------
+  // STRING LENGTH
+  // ----------------------------------------------------------
 
   if (
     typeof value === "string" &&
@@ -553,23 +725,15 @@ function validateProperty(
     );
   }
 
+  // ----------------------------------------------------------
+  // REGULAR EXPRESSION
+  // ----------------------------------------------------------
+
   if (
     typeof value === "string" &&
     typeof rules.pattern === "string"
   ) {
-    let pattern;
-
-    try {
-      pattern = new RegExp(rules.pattern);
-    } catch {
-      addError(
-        errors,
-        propertyPath,
-        "Invalid regular expression in schema.",
-      );
-
-      return;
-    }
+    const pattern = new RegExp(rules.pattern);
 
     if (!pattern.test(value)) {
       addError(
@@ -580,8 +744,12 @@ function validateProperty(
     }
   }
 
+  // ----------------------------------------------------------
+  // FORMAT
+  // ----------------------------------------------------------
+
   if (
-    typeof rules.format === "string" &&
+    rules.format !== undefined &&
     !validateFormat(value, rules.format)
   ) {
     addError(
@@ -590,6 +758,10 @@ function validateProperty(
       `Value is not a valid ${rules.format}.`,
     );
   }
+
+  // ----------------------------------------------------------
+  // NUMERIC LIMITS
+  // ----------------------------------------------------------
 
   if (
     typeof value === "number" &&
@@ -614,6 +786,10 @@ function validateProperty(
       `Must be less than or equal to ${rules.maximum}.`,
     );
   }
+
+  // ----------------------------------------------------------
+  // ARRAY LIMITS
+  // ----------------------------------------------------------
 
   if (
     Array.isArray(value) &&
@@ -661,8 +837,29 @@ export function loadEnvironmentSchema(
   let fileDescriptor;
 
   try {
-    const noFollowFlag =
-      fs.constants.O_NOFOLLOW ?? 0;
+    // --------------------------------------------------------
+    // REJECT SYMBOLIC LINKS
+    // --------------------------------------------------------
+
+    const linkStats = fs.lstatSync(absolutePath);
+
+    if (linkStats.isSymbolicLink()) {
+      throw new Error(
+        "Symbolic links are not permitted for the environment schema file.",
+      );
+    }
+
+    if (!linkStats.isFile()) {
+      throw new Error(
+        "Environment schema must be a regular file.",
+      );
+    }
+
+    // --------------------------------------------------------
+    // OPEN FILE WITHOUT FOLLOWING FINAL-COMPONENT SYMLINKS
+    // --------------------------------------------------------
+
+    const noFollowFlag = fs.constants.O_NOFOLLOW ?? 0;
 
     fileDescriptor = fs.openSync(
       absolutePath,
@@ -677,10 +874,30 @@ export function loadEnvironmentSchema(
       );
     }
 
+    // Detect replacement between lstat and open.
+    if (
+      stats.dev !== linkStats.dev ||
+      stats.ino !== linkStats.ino
+    ) {
+      throw new Error(
+        "Environment schema file changed during secure file access.",
+      );
+    }
+
+    // --------------------------------------------------------
+    // READ FILE
+    // --------------------------------------------------------
+
     const contents = fs.readFileSync(
       fileDescriptor,
       "utf8",
     );
+
+    if (!contents.trim()) {
+      throw new Error(
+        "Environment schema file is empty.",
+      );
+    }
 
     let schema;
 
@@ -689,11 +906,13 @@ export function loadEnvironmentSchema(
     } catch (error) {
       throw new Error(
         `Environment schema contains invalid JSON: ${error.message}`,
-        {
-          cause: error,
-        },
+        { cause: error },
       );
     }
+
+    // --------------------------------------------------------
+    // VALIDATE AND FREEZE
+    // --------------------------------------------------------
 
     validateSchemaDefinition(schema);
 
@@ -701,16 +920,14 @@ export function loadEnvironmentSchema(
   } catch (error) {
     throw new Error(
       `Unable to load environment schema: ${error.message}`,
-      {
-        cause: error,
-      },
+      { cause: error },
     );
   } finally {
     if (fileDescriptor !== undefined) {
       try {
         fs.closeSync(fileDescriptor);
       } catch {
-        // Do not replace the original loading error.
+        // Preserve the original error.
       }
     }
   }
@@ -733,6 +950,19 @@ export function validateEnvironment(
         {
           path: "$",
           message: "Environment configuration must be a plain object.",
+        },
+      ],
+      checkedVariables: 0,
+    };
+  }
+
+  if (!isPlainObject(options)) {
+    return {
+      valid: false,
+      errors: [
+        {
+          path: "$options",
+          message: "Validation options must be a plain object.",
         },
       ],
       checkedVariables: 0,
@@ -770,7 +1000,7 @@ export function validateEnvironment(
   );
 
   for (const name of requiredProperties) {
-    if (!Object.hasOwn(environment, name)) {
+    if (!hasOwn(environment, name)) {
       addError(
         errors,
         `$.${name}`,
@@ -784,7 +1014,7 @@ export function validateEnvironment(
   // ----------------------------------------------------------
 
   for (const [name, rules] of Object.entries(schema.properties)) {
-    if (!Object.hasOwn(environment, name)) {
+    if (!hasOwn(environment, name)) {
       continue;
     }
 
@@ -794,6 +1024,10 @@ export function validateEnvironment(
       rules,
       errors,
     );
+
+    if (errors.length >= MAX_ERRORS) {
+      break;
+    }
   }
 
   // ----------------------------------------------------------
@@ -812,9 +1046,17 @@ export function validateEnvironment(
           `$.${name}`,
           "Unknown environment variable.",
         );
+
+        if (errors.length >= MAX_ERRORS) {
+          break;
+        }
       }
     }
   }
+
+  // ----------------------------------------------------------
+  // RESULT
+  // ----------------------------------------------------------
 
   return Object.freeze({
     valid: errors.length === 0,
@@ -828,7 +1070,7 @@ export function validateEnvironment(
     checkedVariables: Object.keys(
       schema.properties,
     ).filter((name) =>
-      Object.hasOwn(environment, name),
+      hasOwn(environment, name),
     ).length,
 
     schema: schema.$id ??

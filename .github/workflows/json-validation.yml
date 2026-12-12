@@ -1,28 +1,30 @@
 # =============================================================================
-# MEDORBITS GLOBAL | AUTOMATED JSON AND JSONC REPAIR INTELLIGENCE
+# MEDORBITS GLOBAL | JSON AND JSONC AUTOMATION
 # =============================================================================
 #
 # File        : .github/workflows/json-validation.yml
 # Project     : MedOrbits
 # Policy ID   : MO-CODE-JSON-001
-# Version     : 5.0.0
-# Status      : ACTIVE
+# Version     : 6.0.0
 # Runtime     : Node.js 22
 #
 # AUTOMATION
-#   - Automatic JSON and JSONC discovery
-#   - Automatic formatting with Prettier
+#   - Recursive JSON and JSONC discovery
+#   - Prettier formatting for valid files
 #   - Strict JSON syntax validation
 #   - JSONC syntax validation
 #   - Duplicate object-key detection
 #   - Empty and unreadable file detection
-#   - Automated correction branch creation
-#   - Automatic commit and pull request creation
-#   - Validation report and artifact generation
+#   - Symlink exclusion
+#   - Automated formatting branch and pull request
+#   - Validation reports and artifacts
 #
-# PUBLISHING
-#   - Creates an automation branch and pull request.
-#   - Does not push directly to protected branches.
+# SAFETY
+#   - Never guesses how malformed JSON should be repaired.
+#   - Never resolves duplicate keys automatically.
+#   - Never pushes directly to protected branches.
+#   - Never modifies package.json or package-lock.json.
+#   - Publishes formatting changes through a pull request.
 #
 # =============================================================================
 
@@ -30,12 +32,11 @@ name: "MedOrbits | JSON and JSONC Automation"
 
 run-name: "JSON Automation | ${{ github.event_name }} | ${{ github.ref_name }}"
 
-# -----------------------------------------------------------------------------
-# 01. AUTOMATED TRIGGERS
-# -----------------------------------------------------------------------------
+# =============================================================================
+# 01. TRIGGERS
+# =============================================================================
 
 on:
-
   push:
     branches:
       - main
@@ -52,27 +53,24 @@ on:
   schedule:
     - cron: "0 3 * * 1"
 
-
-# -----------------------------------------------------------------------------
+# =============================================================================
 # 02. GLOBAL PERMISSIONS
-# -----------------------------------------------------------------------------
+# =============================================================================
 
 permissions:
   contents: read
 
-
-# -----------------------------------------------------------------------------
+# =============================================================================
 # 03. CONCURRENCY
-# -----------------------------------------------------------------------------
+# =============================================================================
 
 concurrency:
   group: medorbits-json-automation-${{ github.ref }}
   cancel-in-progress: false
 
-
-# -----------------------------------------------------------------------------
-# 04. DEFAULT EXECUTION
-# -----------------------------------------------------------------------------
+# =============================================================================
+# 04. DEFAULTS
+# =============================================================================
 
 defaults:
   run:
@@ -84,20 +82,17 @@ env:
   JSONC_PARSER_VERSION: "3.3.1"
   CI: "true"
   NPM_CONFIG_IGNORE_SCRIPTS: "true"
-
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
 
 # =============================================================================
-# 05. JOB: AUTOMATIC JSON AND JSONC CORRECTION
+# 05. JSON AUTOMATION
 # =============================================================================
 
 jobs:
-
   json-automation:
-
-    name: "Format, Repair and Validate JSON"
-
+    name: "Format, Repair Assessment and Validate JSON"
     runs-on: ubuntu-latest
-
     timeout-minutes: 25
 
     permissions:
@@ -105,7 +100,6 @@ jobs:
       pull-requests: write
 
     steps:
-
       # -----------------------------------------------------------------------
       # 05.1 CHECKOUT
       # -----------------------------------------------------------------------
@@ -113,7 +107,7 @@ jobs:
       - name: "Checkout Repository"
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
 
@@ -124,7 +118,7 @@ jobs:
       - name: "Configure Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           check-latest: false
 
       - name: "Verify Runtime"
@@ -135,14 +129,19 @@ jobs:
           npm --version
 
       # -----------------------------------------------------------------------
-      # 05.3 INSTALL VALIDATION TOOLS
+      # 05.3 ISOLATED TOOL INSTALLATION
       # -----------------------------------------------------------------------
 
-      - name: "Install JSON Automation Tools"
+      - name: "Install Isolated JSON Tools"
         run: |
           set -Eeuo pipefail
 
+          TOOL_DIRECTORY="${RUNNER_TEMP}/medorbits-json-tools"
+
+          mkdir -p "$TOOL_DIRECTORY"
+
           npm install \
+            --prefix "$TOOL_DIRECTORY" \
             --no-save \
             --package-lock=false \
             --ignore-scripts \
@@ -151,27 +150,51 @@ jobs:
             "prettier@${PRETTIER_VERSION}" \
             "jsonc-parser@${JSONC_PARSER_VERSION}"
 
+          test -f "$TOOL_DIRECTORY/node_modules/prettier/package.json"
+          test -f "$TOOL_DIRECTORY/node_modules/jsonc-parser/package.json"
+
+          echo "JSON_TOOL_DIRECTORY=$TOOL_DIRECTORY" >> "$GITHUB_ENV"
+
+          echo "JSON automation tools installed successfully."
+
+      # -----------------------------------------------------------------------
+      # 05.4 VERIFY TOOL INSTALLATION
+      # -----------------------------------------------------------------------
+
+      - name: "Verify JSON Tool Installation"
+        run: |
+          set -Eeuo pipefail
+
           node --input-type=module <<'NODE'
-          import prettier from 'prettier';
-          import { parseTree } from 'jsonc-parser';
+          import { createRequire } from 'node:module';
+          import path from 'node:path';
+
+          const require = createRequire(
+            path.join(process.env.JSON_TOOL_DIRECTORY, 'package.json')
+          );
+
+          const prettier = require('prettier');
+          const jsonc = require('jsonc-parser');
 
           if (typeof prettier.format !== 'function') {
-            throw new Error('Prettier installation failed.');
+            throw new Error('Prettier format API is unavailable.');
           }
 
-          if (typeof parseTree !== 'function') {
-            throw new Error('JSONC parser installation failed.');
+          if (typeof jsonc.parseTree !== 'function') {
+            throw new Error('JSONC parser API is unavailable.');
           }
 
-          console.log('Prettier and JSONC parser are available.');
+          console.log('Prettier:', prettier.version ?? 'installed');
+          console.log('JSONC parser: installed');
           NODE
 
       # -----------------------------------------------------------------------
-      # 05.4 AUTOMATIC DISCOVERY, FORMATTING AND VALIDATION
+      # 05.5 DISCOVER, FORMAT AND VALIDATE
       # -----------------------------------------------------------------------
 
-      - name: "Automatically Format and Validate JSON and JSONC"
+      - name: "Discover, Format and Validate JSON and JSONC"
         id: json
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
@@ -180,14 +203,20 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import path from 'node:path';
-          import prettier from 'prettier';
+          import { createRequire } from 'node:module';
 
-          import {
+          const require = createRequire(
+            path.join(process.env.JSON_TOOL_DIRECTORY, 'package.json')
+          );
+
+          const prettier = require('prettier');
+
+          const {
             parseTree,
             printParseErrorCode
-          } from 'jsonc-parser';
+          } = require('jsonc-parser');
 
-          const excludedDirectories = new Set([
+          const EXCLUDED_DIRECTORIES = new Set([
             '.git',
             'node_modules',
             '.next',
@@ -209,10 +238,14 @@ jobs:
 
           const strictFiles = [];
           const jsoncFiles = [];
-
+          const skippedFiles = [];
           const changedFiles = [];
           const passedFiles = [];
           const failedFiles = [];
+
+          // ---------------------------------------------------------------
+          // FILE DISCOVERY
+          // ---------------------------------------------------------------
 
           function discover(directory = '.') {
             let entries;
@@ -226,27 +259,21 @@ jobs:
                 file: directory,
                 error: `Cannot read directory: ${error.message}`
               });
+
               return;
             }
 
             for (const entry of entries) {
-              if (entry.isSymbolicLink()) {
-                continue;
-              }
-
               const fullPath = path.join(directory, entry.name);
               const relativePath = fullPath.replaceAll('\\', '/');
 
-              if (entry.isDirectory()) {
-                if (excludedDirectories.has(entry.name)) {
-                  continue;
-                }
+              if (entry.isSymbolicLink()) {
+                skippedFiles.push(relativePath);
+                continue;
+              }
 
-                if (
-                  entry.name === '.vscode' &&
-                  relativePath !== '.vscode'
-                ) {
-                  discover(fullPath);
+              if (entry.isDirectory()) {
+                if (EXCLUDED_DIRECTORIES.has(entry.name)) {
                   continue;
                 }
 
@@ -258,25 +285,26 @@ jobs:
                 continue;
               }
 
-              const isVSCodeJson =
+              const isVSCodeConfiguration =
                 relativePath.startsWith('.vscode/') &&
                 entry.name.endsWith('.json');
 
               if (
                 entry.name.endsWith('.jsonc') ||
-                isVSCodeJson
+                isVSCodeConfiguration
               ) {
                 jsoncFiles.push(relativePath);
-              } else if (
-                entry.name.endsWith('.json') &&
-                !relativePath.startsWith('.vscode/')
-              ) {
+              } else if (entry.name.endsWith('.json')) {
                 strictFiles.push(relativePath);
               }
             }
           }
 
-          function location(content, offset) {
+          // ---------------------------------------------------------------
+          // SOURCE LOCATION
+          // ---------------------------------------------------------------
+
+          function getLocation(content, offset) {
             const before = content.slice(0, offset);
             const line = before.split('\n').length;
             const column = offset - before.lastIndexOf('\n');
@@ -284,7 +312,16 @@ jobs:
             return `${line}:${column}`;
           }
 
-          function findDuplicateKeys(node, content, file, issues = []) {
+          // ---------------------------------------------------------------
+          // DUPLICATE OBJECT KEY DETECTION
+          // ---------------------------------------------------------------
+
+          function findDuplicateKeys(
+            node,
+            content,
+            file,
+            issues = []
+          ) {
             if (!node) {
               return issues;
             }
@@ -302,8 +339,12 @@ jobs:
                     issues.push({
                       file,
                       key,
-                      location: location(content, keyNode.offset),
-                      message: `Duplicate object key: ${JSON.stringify(key)}`
+                      location: getLocation(
+                        content,
+                        keyNode.offset
+                      ),
+                      message:
+                        `Duplicate object key: ${JSON.stringify(key)}`
                     });
                   } else {
                     seen.set(key, keyNode.offset);
@@ -317,7 +358,6 @@ jobs:
                   issues
                 );
               }
-
             } else if (node.type === 'array') {
               for (const child of node.children ?? []) {
                 findDuplicateKeys(
@@ -332,11 +372,15 @@ jobs:
             return issues;
           }
 
-          function validateFile(file, isJsonc) {
-            const content = fs.readFileSync(file, 'utf8');
+          // ---------------------------------------------------------------
+          // SYNTAX VALIDATION
+          // ---------------------------------------------------------------
 
+          function validateContent(content, file, isJsonc) {
             if (!content.trim()) {
-              throw new Error('File is empty or contains only whitespace.');
+              throw new Error(
+                'File is empty or contains only whitespace.'
+              );
             }
 
             const errors = [];
@@ -349,15 +393,19 @@ jobs:
 
             if (errors.length > 0) {
               const details = errors.map(error => {
-                return `${location(content, error.offset)}: ` +
-                  printParseErrorCode(error.error);
+                return (
+                  `${getLocation(content, error.offset)}: ` +
+                  printParseErrorCode(error.error)
+                );
               });
 
               throw new Error(details.join('; '));
             }
 
             if (!tree) {
-              throw new Error('Unable to parse file syntax tree.');
+              throw new Error(
+                'Unable to construct JSON syntax tree.'
+              );
             }
 
             const duplicates = findDuplicateKeys(
@@ -369,7 +417,9 @@ jobs:
             if (duplicates.length > 0) {
               throw new Error(
                 duplicates.map(item => {
-                  return `${item.location}: ${item.message}`;
+                  return (
+                    `${item.location}: ${item.message}`
+                  );
                 }).join('; ')
               );
             }
@@ -379,78 +429,93 @@ jobs:
             }
           }
 
-          async function formatFile(file, isJsonc) {
-            const original = fs.readFileSync(file, 'utf8');
+          // ---------------------------------------------------------------
+          // SAFE FILE VALIDATION AND FORMATTING
+          // ---------------------------------------------------------------
 
-            if (!original.trim()) {
-              throw new Error('Empty file cannot be formatted.');
-            }
+          async function processFile(file, isJsonc) {
+            let original;
 
-            // Validate before formatting so duplicate keys are not
-            // silently rewritten or discarded.
-            validateFile(file, isJsonc);
+            try {
+              const fileStats = fs.lstatSync(file);
 
-            const formatted = await prettier.format(original, {
-              filepath: file,
-              endOfLine: 'lf'
-            });
+              if (
+                fileStats.isSymbolicLink() ||
+                !fileStats.isFile()
+              ) {
+                throw new Error(
+                  'File is not a regular, non-symbolic-link file.'
+                );
+              }
 
-            // Validate the formatted output before writing.
-            const errors = [];
+              original = fs.readFileSync(file, 'utf8');
 
-            const tree = parseTree(formatted, errors, {
-              allowTrailingComma: isJsonc,
-              disallowComments: !isJsonc,
-              allowEmptyContent: false
-            });
+              // Never format invalid input.
+              validateContent(original, file, isJsonc);
 
-            if (errors.length > 0 || !tree) {
-              throw new Error(
-                'Formatted output failed syntax validation.'
+              const formatted = await prettier.format(original, {
+                parser: isJsonc ? 'jsonc' : 'json',
+                filepath: file,
+                endOfLine: 'lf'
+              });
+
+              // Validate formatter output before writing.
+              validateContent(formatted, file, isJsonc);
+
+              if (formatted !== original) {
+                // Recheck the file before writing to avoid replacing
+                // a file that was changed into a symlink.
+                const currentStats = fs.lstatSync(file);
+
+                if (
+                  currentStats.isSymbolicLink() ||
+                  !currentStats.isFile() ||
+                  currentStats.dev !== fileStats.dev ||
+                  currentStats.ino !== fileStats.ino
+                ) {
+                  throw new Error(
+                    'File identity changed during formatting.'
+                  );
+                }
+
+                fs.writeFileSync(file, formatted, {
+                  encoding: 'utf8',
+                  flag: 'w'
+                });
+
+                changedFiles.push(file);
+              }
+
+              // Validate the final content.
+              validateContent(
+                fs.readFileSync(file, 'utf8'),
+                file,
+                isJsonc
+              );
+
+              passedFiles.push(file);
+
+              console.log(`[PASS] ${file}`);
+
+            } catch (error) {
+              failedFiles.push({
+                file,
+                error: error.message
+              });
+
+              console.error(
+                `[FAIL] ${file}: ${error.message}`
               );
             }
-
-            const duplicates = findDuplicateKeys(
-              tree,
-              formatted,
-              file
-            );
-
-            if (duplicates.length > 0) {
-              throw new Error(
-                'Formatted output contains duplicate object keys.'
-              );
-            }
-
-            if (!isJsonc) {
-              JSON.parse(formatted);
-            }
-
-            if (formatted !== original) {
-              fs.writeFileSync(file, formatted, 'utf8');
-              changedFiles.push(file);
-            }
-
-            // Validate the final file on disk.
-            validateFile(file, isJsonc);
           }
+
+          // ---------------------------------------------------------------
+          // PROCESS FILE COLLECTIONS
+          // ---------------------------------------------------------------
 
           async function processFiles(files, isJsonc) {
             for (const file of files) {
-              try {
-                await formatFile(file, isJsonc);
-
-                passedFiles.push(file);
-                console.log(`[PASS] ${file}`);
-
-              } catch (error) {
-                failedFiles.push({
-                  file,
-                  error: error.message
-                });
-
-                console.error(`[FAIL] ${file}: ${error.message}`);
-              }
+              await processFile(file, isJsonc);
             }
           }
 
@@ -462,20 +527,35 @@ jobs:
           await processFiles(strictFiles, false);
           await processFiles(jsoncFiles, true);
 
+          // ---------------------------------------------------------------
+          // GENERATE REPORT
+          // ---------------------------------------------------------------
+
           const result = {
-            status: failedFiles.length === 0 ? 'PASSED' : 'FAILED',
+            policy_id: 'MO-CODE-JSON-001',
+            version: '6.0.0',
+            status: failedFiles.length === 0
+              ? 'PASSED'
+              : 'FAILED',
             generated_at: new Date().toISOString(),
+
             strict_json_discovered: strictFiles.length,
             jsonc_discovered: jsoncFiles.length,
-            total_discovered: strictFiles.length + jsoncFiles.length,
+
+            total_discovered:
+              strictFiles.length + jsoncFiles.length,
+
             passed: passedFiles.length,
             failed: failedFiles.length,
             changed: changedFiles.length,
+            skipped_symlinks: skippedFiles.length,
+
             strict_json_files: strictFiles,
             jsonc_files: jsoncFiles,
             changed_files: changedFiles,
             passed_files: passedFiles,
-            failed_files: failedFiles
+            failed_files: failedFiles,
+            skipped_files: skippedFiles
           };
 
           fs.writeFileSync(
@@ -499,9 +579,10 @@ jobs:
             `| Total discovered | ${result.total_discovered} |`,
             `| Passed | ${result.passed} |`,
             `| Failed | ${result.failed} |`,
-            `| Automatically formatted | ${result.changed} |`,
+            `| Formatted | ${result.changed} |`,
+            `| Skipped symbolic links | ${result.skipped_symlinks} |`,
             '',
-            '## Modified Files',
+            '## Automatically Formatted Files',
             '',
             ...(changedFiles.length
               ? changedFiles.map(file => `- \`${file}\``)
@@ -515,14 +596,18 @@ jobs:
                 )
               : ['- No validation failures.']),
             '',
-            '## Automation',
+            '## Skipped Symbolic Links',
             '',
-            '- JSON formatting: enabled',
-            '- JSONC formatting: enabled',
-            '- Duplicate key detection: enabled',
-            '- Strict JSON validation: enabled',
-            '- JSONC syntax validation: enabled',
-            '- Source modification: formatting only',
+            ...(skippedFiles.length
+              ? skippedFiles.map(file => `- \`${file}\``)
+              : ['- None.']),
+            '',
+            '## Repair Policy',
+            '',
+            '- Valid files are formatted automatically.',
+            '- Invalid JSON is reported, not reconstructed.',
+            '- Duplicate keys are reported, not automatically resolved.',
+            '- Original files are not formatted when validation fails.',
             ''
           ].join('\n');
 
@@ -531,10 +616,12 @@ jobs:
             markdown
           );
 
-          fs.appendFileSync(
-            process.env.GITHUB_STEP_SUMMARY,
-            `## MedOrbits JSON Automation\n\n${markdown}`
-          );
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(
+              process.env.GITHUB_STEP_SUMMARY,
+              markdown
+            );
+          }
 
           console.log(markdown);
 
@@ -555,7 +642,7 @@ jobs:
           NODE
 
       # -----------------------------------------------------------------------
-      # 05.5 UPLOAD REPORTS
+      # 05.6 UPLOAD REPORTS
       # -----------------------------------------------------------------------
 
       - name: "Upload JSON Automation Reports"
@@ -568,12 +655,19 @@ jobs:
           retention-days: 30
 
       # -----------------------------------------------------------------------
-      # 05.6 AUTOMATIC COMMIT AND PULL REQUEST
+      # 05.7 CREATE FORMATTING PULL REQUEST
       # -----------------------------------------------------------------------
 
-      - name: "Publish JSON Formatting Corrections"
+      - name: "Create JSON Formatting Pull Request"
         id: publish
-        if: success()
+        if: >-
+          steps.json.outcome == 'success' &&
+          steps.json.outputs.failed == '0' &&
+          steps.json.outputs.changed != '0' &&
+          github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+          (github.event_name == 'push' ||
+           github.event_name == 'schedule' ||
+           github.event_name == 'workflow_dispatch')
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -582,34 +676,37 @@ jobs:
           commit-message: "style(json): automatically format JSON and JSONC files"
           title: "style(json): automated JSON and JSONC formatting"
           body: |
-            ## MedOrbits JSON and JSONC Automation
+            ## MedOrbits JSON and JSONC Formatting
 
-            This pull request contains automated formatting changes.
+            This pull request contains automated formatting changes
+            generated by the MedOrbits JSON validation workflow.
 
-            ### Automated operations
-            - JSON formatting with Prettier
-            - JSONC formatting with Prettier
-            - Strict JSON syntax validation
-            - JSONC syntax validation
+            ### Operations
+            - Strict JSON validation
+            - JSONC validation
             - Duplicate object-key detection
+            - Prettier formatting
+            - Post-format syntax validation
 
-            ### Validation
-            All discovered files passed the configured validation checks.
+            ### Safety
+            - No application logic changes.
+            - No dependency version changes.
+            - No automatic duplicate-key resolution.
+            - No direct push to protected branches.
 
-            ### Scope
-            This pull request contains formatting changes only.
-            It does not change dependency versions or application logic.
+            See the workflow artifact for the full validation report.
           add-paths: |
             **/*.json
             **/*.jsonc
 
       # -----------------------------------------------------------------------
-      # 05.7 PUBLISHING SUMMARY
+      # 05.8 FINAL JOB SUMMARY
       # -----------------------------------------------------------------------
 
-      - name: "Report Automation Result"
+      - name: "Publish Automation Summary"
         if: always()
         env:
+          VALIDATION_OUTCOME: ${{ steps.json.outcome }}
           VALIDATION_STATUS: ${{ steps.json.outputs.status }}
           FILES_DISCOVERED: ${{ steps.json.outputs.discovered }}
           FILES_CHANGED: ${{ steps.json.outputs.changed }}
@@ -617,37 +714,54 @@ jobs:
           PR_OPERATION: ${{ steps.publish.outputs.pull-request-operation }}
           PR_URL: ${{ steps.publish.outputs.pull-request-url }}
         run: |
+          set -Eeuo pipefail
+
           {
-            echo "## MedOrbits JSON Automation Result"
+            echo "## MedOrbits JSON Automation"
             echo
             echo "| Operation | Result |"
             echo "|---|---|"
+            echo "| Step outcome | ${VALIDATION_OUTCOME:-not-completed} |"
             echo "| Validation | ${VALIDATION_STATUS:-not-completed} |"
             echo "| Files discovered | ${FILES_DISCOVERED:-0} |"
             echo "| Files formatted | ${FILES_CHANGED:-0} |"
             echo "| Files failed | ${FILES_FAILED:-0} |"
-            echo "| Pull request operation | ${PR_OPERATION:-not-created} |"
+            echo "| PR operation | ${PR_OPERATION:-not-created} |"
             echo
+
             if [[ -n "${PR_URL:-}" ]]; then
-              echo "Automated correction PR: ${PR_URL}"
+              echo "Formatting pull request: ${PR_URL}"
             else
-              echo "No correction pull request was created."
+              echo "No formatting pull request was created."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # -----------------------------------------------------------------------
+      # 05.9 FAIL JOB WHEN VALIDATION FAILED
+      # -----------------------------------------------------------------------
+
+      - name: "Enforce JSON Validation Result"
+        if: always()
+        env:
+          VALIDATION_OUTCOME: ${{ steps.json.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$VALIDATION_OUTCOME" != "success" ]]; then
+            echo "::error::JSON or JSONC validation failed."
+            exit 1
+          fi
+
+          echo "JSON and JSONC validation passed."
 
 # =============================================================================
-# 06. FINAL JSON AUTOMATION STATUS
+# 06. FINAL STATUS
 # =============================================================================
 
   json-status:
-
     name: "JSON Automation Status"
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 5
-
     if: always()
 
     needs:
@@ -657,8 +771,7 @@ jobs:
       contents: read
 
     steps:
-
-      - name: "Evaluate JSON Automation"
+      - name: "Evaluate Automation Result"
         env:
           RESULT: ${{ needs.json-automation.result }}
         run: |
@@ -673,17 +786,17 @@ jobs:
 
           echo "JSON automation completed successfully."
 
-      - name: "Final Summary"
+      - name: "Final Status Summary"
         if: always()
         run: |
           {
             echo "## MedOrbits JSON Automation Status"
             echo
-            echo "Automation result: ${{ needs.json-automation.result }}"
+            echo "Result: ${{ needs.json-automation.result }}"
             echo
-            echo "JSON and JSONC formatting and validation completed."
+            echo "Policy: MO-CODE-JSON-001"
+            echo "Version: 6.0.0"
           } >> "$GITHUB_STEP_SUMMARY"
-
 
 # =============================================================================
 # 07. AUTOMATION POLICY
@@ -691,27 +804,28 @@ jobs:
 #
 # AUTOMATICALLY PERFORMED
 #
-# - Discover JSON and JSONC files.
-# - Format valid JSON and JSONC.
+# - Discover tracked-workspace JSON and JSONC candidates.
+# - Format syntactically valid JSON and JSONC.
 # - Validate strict JSON syntax.
 # - Validate JSONC syntax.
 # - Detect duplicate object keys.
-# - Generate validation reports.
-# - Commit formatting changes to an automation branch.
-# - Create or update an automated pull request.
+# - Reject empty and unreadable files.
+# - Generate JSON and Markdown reports.
+# - Upload validation reports.
+# - Create a formatting pull request when changes are safe.
 #
 # NOT AUTOMATICALLY RESOLVED
 #
-# - Conflicting duplicate keys.
-# - Invalid or ambiguous JSON values.
-# - Missing application-specific required fields.
+# - Invalid or ambiguous JSON.
+# - Duplicate object keys.
 # - Incorrect business data.
-# - Incorrect API schemas.
+# - Missing application-specific properties.
+# - Incorrect API contracts.
 #
-# These require a meaningful data correction rather than formatting.
+# These require an explicit, meaningful correction.
 #
 # =============================================================================
 # END OF MEDORBITS JSON AUTOMATION
 # POLICY ID: MO-CODE-JSON-001
-# VERSION: 5.0.0
+# VERSION: 6.0.0
 # =============================================================================
