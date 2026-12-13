@@ -1,218 +1,491 @@
+
 #!/usr/bin/env node
 
 /**
  * =============================================================================
- * MedOrbits -- Python Source Validation Utility
- * File: .github/scripts/validate-python.js
- * Version: 1.0.0
+ * MEDORBITS GLOBAL
+ * PYTHON SOURCE VALIDATION UTILITY
+ * =============================================================================
  *
- * Purpose:
- *   Validate Python source files through a Node.js entry point.
+ * File           : /.github/scripts/validate-python.js
+ * Version        : 2.0.0
+ * Policy         : MO-PYTHON-SOURCE-VALIDATION-001
+ * Status         : ACTIVE
+ * Classification : Code Quality / Repository Integrity
  *
- * Validation:
- *   - Discovers tracked .py and .pyi files.
+ * =============================================================================
+ * 01. PURPOSE
+ * =============================================================================
+ *
+ * Provide a secure Node.js entry point for validating tracked Python source
+ * files without executing application code.
+ *
+ * =============================================================================
+ * 02. VALIDATION CAPABILITIES
+ * =============================================================================
+ *
+ *   - Discovers Git-tracked .py and .pyi files.
+ *   - Resolves the Git repository root automatically.
  *   - Checks file existence and regular-file status.
  *   - Rejects symbolic links.
- *   - Validates UTF-8 and Python source encoding.
- *   - Parses Python syntax using ast.parse().
+ *   - Rejects paths outside the repository.
+ *   - Validates Python source encoding using tokenize.open().
+ *   - Validates Python syntax using ast.parse().
  *   - Supports Python type comments.
- *   - Reports GitHub Actions annotations.
- *   - Produces a validation summary.
+ *   - Checks the minimum Python runtime version.
+ *   - Reports file-specific syntax errors and source locations.
+ *   - Produces GitHub Actions workflow annotations.
+ *   - Generates a GitHub Actions job summary.
+ *   - Reports accurate per-file validation statistics.
  *
- * Requirements:
- *   - Node.js 22+
- *   - Python 3.10+
- *   - Git
+ * =============================================================================
+ * 03. RUNTIME REQUIREMENTS
+ * =============================================================================
  *
- * Security:
- *   - Read-only validation.
- *   - Does not execute Python application code.
- *   - Does not modify repository files.
- *   - No third-party npm dependencies.
+ * Node.js : >= 22.13.0
+ * Python  : >= 3.10
+ * Git     : Available on PATH
+ *
+ * =============================================================================
+ * 04. SECURITY POLICY
+ * =============================================================================
+ *
+ *   - Read-only repository validation.
+ *   - Does not execute Python application modules.
+ *   - Does not modify source files.
+ *   - Does not modify Git state.
+ *   - Does not invoke a shell.
+ *   - Does not install dependencies.
+ *   - Does not access repository secrets.
+ *   - Rejects symbolic links.
+ *   - Enforces repository path boundaries.
+ *   - Uses bounded subprocess output.
+ *   - Uses structured JSON communication with Python.
+ *
+ * =============================================================================
+ * 05. EXIT CODES
+ * =============================================================================
+ *
+ *   0 = All discovered Python files passed.
+ *   1 = One or more Python source files failed validation.
+ *   2 = Configuration, runtime, Git, or execution failure.
+ *
  * =============================================================================
  */
 
-import { spawnSync } from "node:child_process";
+import { spawnSync } from 'node:child_process';
+
 import {
+  appendFileSync,
   lstatSync,
-  readFileSync,
-} from "node:fs";
-import path from "node:path";
-import process from "node:process";
+} from 'node:fs';
 
-const VERSION = "1.0.0";
+import path from 'node:path';
+import process from 'node:process';
 
-const ROOT = process.cwd();
+// =============================================================================
+// 01. CONSTANTS
+// =============================================================================
+
+const VERSION = '2.0.0';
+
+const POLICY = 'MO-PYTHON-SOURCE-VALIDATION-001';
+
+const MINIMUM_PYTHON_VERSION = [3, 10, 0];
+
+const MAX_BUFFER = 32 * 1024 * 1024;
+
+const ROOT_DIRECTORY = process.cwd();
 
 const PYTHON_EXECUTABLE =
-  process.env.PYTHON || "python";
+  process.env.PYTHON?.trim() || 'python';
 
 const FILE_PATTERNS = [
-  "*.py",
-  "*.pyi",
+  '*.py',
+  '*.pyi',
 ];
 
-const MAX_BUFFER = 16 * 1024 * 1024;
-
-const EXIT_CODES = {
+const EXIT_CODES = Object.freeze({
   SUCCESS: 0,
   VALIDATION_FAILURE: 1,
   CONFIGURATION_ERROR: 2,
-};
+});
+
+// =============================================================================
+// 02. PYTHON VALIDATION ENGINE
+// =============================================================================
+
+/**
+ * Python validation runs inside an isolated interpreter process.
+ *
+ * The script:
+ *   - Checks Python runtime compatibility.
+ *   - Rechecks filesystem boundaries.
+ *   - Rejects symbolic links.
+ *   - Reads source using Python's encoding-cookie support.
+ *   - Parses syntax without executing application code.
+ *   - Returns structured JSON results.
+ *
+ * Python exceptions are converted into individual file results.
+ */
 
 const PYTHON_VALIDATOR = String.raw`
 import ast
+import json
 import os
+import stat
 import sys
 import tokenize
 import traceback
 
-def escape_property(value):
-    return (
-        str(value)
-        .replace("%", "%25")
-        .replace("\r", "%0D")
-        .replace("\n", "%0A")
-        .replace(":", "%3A")
-        .replace(",", "%2C")
-    )
 
-def validate_file(filename):
+MINIMUM_VERSION = (3, 10, 0)
+
+
+def normalize_error(error):
+    return str(error).replace("\x00", "")
+
+
+def is_inside_root(filename, root):
     try:
-        if not os.path.isfile(filename):
-            raise FileNotFoundError(
-                "Python source file is missing."
+        return os.path.commonpath(
+            [os.path.realpath(filename), os.path.realpath(root)]
+        ) == os.path.realpath(root)
+    except (ValueError, OSError):
+        return False
+
+
+def validate_file(filename, root):
+    result = {
+        "file": filename,
+        "valid": False,
+        "message": None,
+        "line": None,
+        "column": None,
+        "error_type": None,
+    }
+
+    try:
+        absolute_path = os.path.abspath(
+            os.path.join(root, filename)
+        )
+
+        if not is_inside_root(absolute_path, root):
+            raise ValueError(
+                "File resolves outside the repository."
             )
 
-        if os.path.islink(filename):
+        information = os.lstat(absolute_path)
+
+        if stat.S_ISLNK(information.st_mode):
             raise ValueError(
                 "Symbolic links are not accepted."
             )
 
-        with tokenize.open(filename) as source_file:
+        if not stat.S_ISREG(information.st_mode):
+            raise ValueError(
+                "Python source is not a regular file."
+            )
+
+        # tokenize.open() honors Python source encoding declarations
+        # according to PEP 263 and the default UTF-8 encoding.
+        with tokenize.open(absolute_path) as source_file:
             source = source_file.read()
 
+        # Parse source only. Never execute application code.
         ast.parse(
             source,
             filename=filename,
             type_comments=True,
         )
 
-        return None
+        result["valid"] = True
+        return result
+
+    except SyntaxError as error:
+        result["error_type"] = "SyntaxError"
+        result["message"] = normalize_error(error.msg)
+        result["line"] = error.lineno
+        result["column"] = error.offset
+        return result
+
+    except UnicodeError as error:
+        result["error_type"] = type(error).__name__
+        result["message"] = normalize_error(error)
+        return result
+
+    except OSError as error:
+        result["error_type"] = type(error).__name__
+        result["message"] = normalize_error(error)
+        return result
 
     except Exception as error:
-        return str(error)
+        result["error_type"] = type(error).__name__
+        result["message"] = normalize_error(error)
+        return result
+
 
 def main():
-    filenames = sys.argv[1:]
+    try:
+        request = json.load(sys.stdin)
 
-    if not filenames:
-        print("No Python files were supplied.")
-        return 0
+        root = request["root"]
+        filenames = request["files"]
 
-    errors = []
-    validated = 0
+        if not isinstance(root, str):
+            raise ValueError("Repository root must be a string.")
+
+        if not isinstance(filenames, list):
+            raise ValueError("File collection must be a list.")
+
+        if not all(isinstance(item, str) for item in filenames):
+            raise ValueError("Every file path must be a string.")
+
+    except Exception as error:
+        print(json.dumps({
+            "fatal": "Invalid validation request: {}".format(error)
+        }))
+        return 2
+
+    version = sys.version_info[:3]
+
+    if version < MINIMUM_VERSION:
+        print(json.dumps({
+            "fatal": (
+                "Python >= 3.10 is required. Detected: {}".format(
+                    ".".join(map(str, version))
+                )
+            )
+        }))
+        return 2
+
+    results = []
 
     for filename in filenames:
-        error = validate_file(filename)
-
-        if error is None:
-            validated += 1
-            continue
-
-        errors.append((filename, error))
-
-    for filename, error in errors:
-        annotation = escape_property(error)
-        file_property = escape_property(filename)
-
-        print(
-            "::error file={0}::{1}".format(
-                file_property,
-                annotation,
-            )
+        results.append(
+            validate_file(filename, root)
         )
 
-    print("")
-    print("PYTHON SOURCE VALIDATION")
-    print("=" * 60)
-    print("Discovered files : {}".format(len(filenames)))
-    print("Validated files  : {}".format(validated))
-    print("Failed files     : {}".format(len(errors)))
-    print("=" * 60)
+    response = {
+        "python_version": ".".join(map(str, version)),
+        "discovered": len(filenames),
+        "validated": sum(
+            1 for item in results if item["valid"]
+        ),
+        "failed": sum(
+            1 for item in results if not item["valid"]
+        ),
+        "results": results,
+    }
 
-    return 1 if errors else 0
+    print(json.dumps(response, ensure_ascii=True))
+    return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
 `;
 
-function log(message) {
+// =============================================================================
+// 03. LOGGING UTILITIES
+// =============================================================================
+
+function log(message = '') {
   process.stdout.write(`${message}\n`);
 }
 
-function logError(message) {
+function logError(message = '') {
   process.stderr.write(`${message}\n`);
+}
+
+/**
+ * GitHub Actions workflow command escaping.
+ *
+ * Property values require escaping of:
+ *   %
+ *   CR
+ *   LF
+ *   :
+ *   ,
+ *
+ * Annotation messages require escaping of:
+ *   %
+ *   CR
+ *   LF
+ */
+
+function escapeWorkflowProperty(value) {
+  return String(value)
+    .replaceAll('%', '%25')
+    .replaceAll('\r', '%0D')
+    .replaceAll('\n', '%0A')
+    .replaceAll(':', '%3A')
+    .replaceAll(',', '%2C');
 }
 
 function escapeWorkflowMessage(value) {
   return String(value)
-    .replaceAll("%", "%25")
-    .replaceAll("\r", "%0D")
-    .replaceAll("\n", "%0A");
+    .replaceAll('%', '%25')
+    .replaceAll('\r', '%0D')
+    .replaceAll('\n', '%0A');
 }
+
+function reportError(message, filename, line, column) {
+  const location = filename
+    ? ` file=${escapeWorkflowProperty(filename)}` +
+      (line ? `,line=${line}` : '') +
+      (column ? `,col=${column}` : '')
+    : '';
+
+  logError(
+    `::error${location}::${escapeWorkflowMessage(message)}`
+  );
+}
+
+// =============================================================================
+// 04. SUBPROCESS EXECUTION
+// =============================================================================
+
+/**
+ * Execute external commands without a shell.
+ *
+ * Shell execution is intentionally disabled to prevent shell
+ * interpretation of file paths and environment values.
+ */
 
 function run(command, args, options = {}) {
   return spawnSync(command, args, {
-    cwd: ROOT,
-    encoding: null,
+    cwd: ROOT_DIRECTORY,
+    encoding: 'utf8',
     maxBuffer: MAX_BUFFER,
+    windowsHide: true,
+    shell: false,
     ...options,
   });
 }
 
-function discoverPythonFiles() {
-  const result = run("git", [
-    "ls-files",
-    "-z",
-    "--",
-    ...FILE_PATTERNS,
-  ]);
+/**
+ * Execute a command and convert startup failures into explicit errors.
+ */
+
+function execute(command, args, options = {}) {
+  const result = run(command, args, options);
 
   if (result.error) {
     throw new Error(
-      `Unable to execute Git: ${result.error.message}`,
+      `Unable to execute ${command}: ${result.error.message}`
     );
   }
+
+  if (result.signal) {
+    throw new Error(
+      `${command} terminated by signal ${result.signal}.`
+    );
+  }
+
+  return result;
+}
+
+// =============================================================================
+// 05. REPOSITORY ROOT DISCOVERY
+// =============================================================================
+
+function discoverRepositoryRoot() {
+  const result = execute('git', [
+    'rev-parse',
+    '--show-toplevel',
+  ]);
 
   if (result.status !== 0) {
     throw new Error(
-      result.stderr?.toString("utf8") ||
-      "Git file discovery failed.",
+      result.stderr?.trim() ||
+      'Unable to determine Git repository root.'
     );
   }
 
-  return result.stdout
-    .toString("utf8")
-    .split("\0")
-    .filter(Boolean);
+  const root = result.stdout.trim();
+
+  if (!root) {
+    throw new Error('Git returned an empty repository root.');
+  }
+
+  return path.resolve(root);
 }
 
-function inspectFiles(filenames) {
+// =============================================================================
+// 06. PYTHON FILE DISCOVERY
+// =============================================================================
+
+/**
+ * Discover tracked Python source files.
+ *
+ * Git output uses NUL separators so filenames containing spaces,
+ * tabs, quotes, or newlines are not split incorrectly.
+ *
+ * Untracked files are intentionally excluded.
+ */
+
+function discoverPythonFiles(root) {
+  const result = execute(
+    'git',
+    [
+      'ls-files',
+      '--cached',
+      '-z',
+      '--',
+      ...FILE_PATTERNS,
+    ],
+    {
+      cwd: root,
+    }
+  );
+
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr?.trim() ||
+      'Git Python source discovery failed.'
+    );
+  }
+
+  return [
+    ...new Set(
+      result.stdout
+        .split('\0')
+        .filter(Boolean)
+    ),
+  ].sort();
+}
+
+// =============================================================================
+// 07. FILESYSTEM PREFLIGHT
+// =============================================================================
+
+/**
+ * Perform Node.js filesystem checks before invoking Python.
+ *
+ * Python repeats the important checks to avoid relying solely on
+ * preflight results.
+ */
+
+function inspectFiles(filenames, root) {
   const valid = [];
   const errors = [];
 
   for (const filename of filenames) {
-    const absolutePath = path.resolve(ROOT, filename);
+    const absolutePath = path.resolve(root, filename);
+
+    const relativePath = path.relative(root, absolutePath);
 
     if (
-      absolutePath !== ROOT &&
-      !absolutePath.startsWith(ROOT + path.sep)
+      relativePath === '..' ||
+      relativePath.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relativePath)
     ) {
       errors.push({
         filename,
-        message: "File resolves outside the repository.",
+        message: 'File resolves outside the repository.',
       });
+
       continue;
     }
 
@@ -222,23 +495,23 @@ function inspectFiles(filenames) {
       if (information.isSymbolicLink()) {
         errors.push({
           filename,
-          message: "Tracked Python file is a symbolic link.",
+          message: 'Tracked Python file is a symbolic link.',
         });
+
         continue;
       }
 
       if (!information.isFile()) {
         errors.push({
           filename,
-          message: "Tracked Python file is not a regular file.",
+          message: 'Tracked Python file is not a regular file.',
         });
+
         continue;
       }
 
-      // Detect unreadable files before invoking Python.
-      readFileSync(absolutePath);
+      valid.push(filename);
 
-      valid.push(absolutePath);
     } catch (error) {
       errors.push({
         filename,
@@ -247,62 +520,155 @@ function inspectFiles(filenames) {
     }
   }
 
-  return { valid, errors };
-}
-
-function validateWithPython(files) {
-  if (files.length === 0) {
-    return {
-      status: 0,
-      stdout: "No readable Python files to validate.\n",
-      stderr: "",
-    };
-  }
-
-  const result = run(
-    PYTHON_EXECUTABLE,
-    [
-      "-c",
-      PYTHON_VALIDATOR,
-      ...files,
-    ],
-    {
-      encoding: "utf8",
-      maxBuffer: MAX_BUFFER,
-    },
-  );
-
-  if (result.error) {
-    throw new Error(
-      `Unable to execute Python: ${result.error.message}`,
-    );
-  }
-
   return {
-    status: result.status,
-    stdout: result.stdout || "",
-    stderr: result.stderr || "",
+    valid,
+    errors,
   };
 }
 
-function publishSummary({
+// =============================================================================
+// 08. PYTHON RUNTIME VALIDATION
+// =============================================================================
+
+/**
+ * Validate the supplied source files with the configured Python
+ * interpreter.
+ *
+ * The file list is transmitted through stdin as JSON rather than
+ * command-line arguments. This avoids operating-system argument
+ * length limits and filename argument interpretation.
+ */
+
+function validateWithPython(files, root) {
+  const request = JSON.stringify({
+    root,
+    files,
+  });
+
+  const result = execute(
+    PYTHON_EXECUTABLE,
+    [
+      '-c',
+      PYTHON_VALIDATOR,
+    ],
+    {
+      cwd: root,
+      input: request,
+      encoding: 'utf8',
+    }
+  );
+
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr?.trim() ||
+      `Python validation process exited with code ${result.status}.`
+    );
+  }
+
+  let response;
+
+  try {
+    response = JSON.parse(result.stdout);
+  } catch {
+    throw new Error(
+      'Python validator returned invalid JSON output.'
+    );
+  }
+
+  if (response.fatal) {
+    throw new Error(response.fatal);
+  }
+
+  if (!Array.isArray(response.results)) {
+    throw new Error(
+      'Python validator returned an invalid results collection.'
+    );
+  }
+
+  if (
+    response.discovered !== files.length ||
+    response.results.length !== files.length
+  ) {
+    throw new Error(
+      'Python validator returned inconsistent file counts.'
+    );
+  }
+
+  return response;
+}
+
+// =============================================================================
+// 09. VALIDATION ANNOTATIONS
+// =============================================================================
+
+function publishFileErrors(errors) {
+  for (const error of errors) {
+    reportError(
+      error.message,
+      error.filename
+    );
+  }
+}
+
+function publishPythonErrors(results) {
+  for (const result of results) {
+    if (result.valid) {
+      continue;
+    }
+
+    const message = result.error_type
+      ? `${result.error_type}: ${result.message}`
+      : result.message || 'Python source validation failed.';
+
+    reportError(
+      message,
+      result.file,
+      result.line,
+      result.column
+    );
+  }
+}
+
+// =============================================================================
+// 10. VALIDATION SUMMARY
+// =============================================================================
+
+function createSummary({
   discovered,
   validated,
   failed,
+  pythonVersion,
 }) {
-  const summary = [
-    "",
-    "## MedOrbits -- Python Validation",
-    "",
-    "| Metric | Result |",
-    "|---|---:|",
+  const status = failed === 0
+    ? 'PASSED'
+    : 'FAILED';
+
+  return [
+    '',
+    '## MedOrbits -- Python Source Validation',
+    '',
+    '| Metric | Result |',
+    '|---|---:|',
+    `| Policy | ${POLICY} |`,
     `| Validator version | ${VERSION} |`,
-    `| Python files discovered | ${discovered} |`,
+    `| Python version | ${pythonVersion || 'Unavailable'} |`,
+    `| Files discovered | ${discovered} |`,
     `| Files validated | ${validated} |`,
     `| Files failed | ${failed} |`,
-    `| Result | ${failed === 0 ? "PASSED" : "FAILED"} |`,
-    "",
-  ].join("\n");
+    `| Result | **${status}** |`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Publish the validation summary.
+ *
+ * GITHUB_STEP_SUMMARY is provided by GitHub Actions.
+ * Outside GitHub Actions, the summary is printed to stdout.
+ */
+
+function publishSummary(metrics) {
+  const summary = createSummary(metrics);
 
   const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 
@@ -311,109 +677,187 @@ function publishSummary({
     return;
   }
 
-  // Append the summary without invoking a shell.
-  const { appendFileSync } = requireFileSystem();
-
   appendFileSync(summaryFile, summary, {
-    encoding: "utf8",
+    encoding: 'utf8',
+    flag: 'a',
   });
 }
 
-function requireFileSystem() {
-  return {
-    appendFileSync: (
-      awaitlessAppendFileSync
-    ),
-  };
-}
-
-// Load the append function without external dependencies.
-import { appendFileSync } from "node:fs";
-
-const awaitlessAppendFileSync = appendFileSync;
+// =============================================================================
+// 11. MAIN EXECUTION
+// =============================================================================
 
 function main() {
-  log("=".repeat(68));
-  log("MEDORBITS PYTHON VALIDATION");
-  log("=".repeat(68));
-  log(`Validator version: ${VERSION}`);
-  log(`Repository root: ${ROOT}`);
-  log(`Python executable: ${PYTHON_EXECUTABLE}`);
-  log("");
+  log('='.repeat(72));
+  log('MEDORBITS GLOBAL | PYTHON SOURCE VALIDATION');
+  log('='.repeat(72));
 
+  log(`Version          : ${VERSION}`);
+  log(`Policy           : ${POLICY}`);
+  log(`Node.js          : ${process.version}`);
+  log(`Python executable: ${PYTHON_EXECUTABLE}`);
+  log('');
+
+  let root;
   let filenames;
 
+  // ---------------------------------------------------------------------------
+  // Repository discovery
+  // ---------------------------------------------------------------------------
+
   try {
-    filenames = discoverPythonFiles();
+    root = discoverRepositoryRoot();
+
+    log(`Repository root  : ${root}`);
+
   } catch (error) {
-    logError(
-      `::error::${escapeWorkflowMessage(error.message)}`,
-    );
+    reportError(error.message);
 
     return EXIT_CODES.CONFIGURATION_ERROR;
   }
 
-  log(`Discovered Python files: ${filenames.length}`);
+  // ---------------------------------------------------------------------------
+  // Tracked Python source discovery
+  // ---------------------------------------------------------------------------
 
-  const inspection = inspectFiles(filenames);
+  try {
+    filenames = discoverPythonFiles(root);
 
-  for (const error of inspection.errors) {
-    logError(
-      `::error file=${escapeWorkflowMessage(error.filename)}::` +
-      escapeWorkflowMessage(error.message),
-    );
+    log(`Discovered files : ${filenames.length}`);
+
+  } catch (error) {
+    reportError(error.message);
+
+    return EXIT_CODES.CONFIGURATION_ERROR;
   }
+
+  // ---------------------------------------------------------------------------
+  // Filesystem preflight
+  // ---------------------------------------------------------------------------
+
+  const inspection = inspectFiles(
+    filenames,
+    root
+  );
+
+  publishFileErrors(inspection.errors);
+
+  log(`Filesystem valid : ${inspection.valid.length}`);
+  log(`Filesystem errors: ${inspection.errors.length}`);
+  log('');
+
+  // ---------------------------------------------------------------------------
+  // Python syntax and encoding validation
+  // ---------------------------------------------------------------------------
 
   let pythonResult;
 
   try {
-    pythonResult = validateWithPython(inspection.valid);
-  } catch (error) {
-    logError(
-      `::error::${escapeWorkflowMessage(error.message)}`,
+    pythonResult = validateWithPython(
+      inspection.valid,
+      root
     );
+
+  } catch (error) {
+    reportError(error.message);
+
+    const failed = inspection.errors.length + 1;
+
+    try {
+      publishSummary({
+        discovered: filenames.length,
+        validated: 0,
+        failed,
+        pythonVersion: 'Unavailable',
+      });
+    } catch (summaryError) {
+      logError(
+        `::warning::Summary publication failed: ${summaryError.message}`
+      );
+    }
 
     return EXIT_CODES.CONFIGURATION_ERROR;
   }
 
-  if (pythonResult.stdout) {
-    log(pythonResult.stdout.trimEnd());
-  }
+  // ---------------------------------------------------------------------------
+  // Python validation results
+  // ---------------------------------------------------------------------------
 
-  if (pythonResult.stderr) {
-    logError(pythonResult.stderr.trimEnd());
-  }
+  publishPythonErrors(pythonResult.results);
 
-  const failed =
+  const pythonValidated = pythonResult.validated;
+  const pythonFailed = pythonResult.failed;
+
+  const totalValidated = pythonValidated;
+
+  const totalFailed =
     inspection.errors.length +
-    (pythonResult.status === 0 ? 0 : 1);
+    pythonFailed;
 
-  const validated =
-    pythonResult.status === 0
-      ? inspection.valid.length
-      : 0;
+  // ---------------------------------------------------------------------------
+  // Validation summary
+  // ---------------------------------------------------------------------------
+
+  log('');
+  log('PYTHON SOURCE VALIDATION');
+  log('-'.repeat(72));
+  log(`Python version   : ${pythonResult.python_version}`);
+  log(`Files discovered : ${filenames.length}`);
+  log(`Files validated  : ${totalValidated}`);
+  log(`Files failed     : ${totalFailed}`);
+  log('-'.repeat(72));
 
   try {
     publishSummary({
       discovered: filenames.length,
-      validated,
-      failed,
+      validated: totalValidated,
+      failed: totalFailed,
+      pythonVersion: pythonResult.python_version,
     });
+
   } catch (error) {
     logError(
-      `::warning::Unable to publish summary: ${escapeWorkflowMessage(error.message)}`,
+      `::warning::Unable to publish validation summary: ${error.message}`
     );
   }
 
-  if (failed > 0) {
-    logError("::error::Python validation failed.");
+  // ---------------------------------------------------------------------------
+  // Final status
+  // ---------------------------------------------------------------------------
+
+  if (totalFailed > 0) {
+    logError('');
+    logError('::error::Python source validation failed.');
+
     return EXIT_CODES.VALIDATION_FAILURE;
   }
 
-  log("");
-  log("SUCCESS: All tracked Python files passed validation.");
+  log('');
+  log('SUCCESS: All tracked Python files passed validation.');
+  log('No repository files were modified.');
 
   return EXIT_CODES.SUCCESS;
 }
 
-process.exitCode = main();
+// =============================================================================
+// 12. PROCESS ENTRY POINT
+// =============================================================================
+
+try {
+  process.exitCode = main();
+
+} catch (error) {
+  reportError(
+    error instanceof Error
+      ? error.message
+      : String(error)
+  );
+
+  process.exitCode = EXIT_CODES.CONFIGURATION_ERROR;
+}
+
+// =============================================================================
+// END OF MEDORBITS PYTHON SOURCE VALIDATION UTILITY
+// POLICY  : MO-PYTHON-SOURCE-VALIDATION-001
+// VERSION : 2.0.0
+// =============================================================================

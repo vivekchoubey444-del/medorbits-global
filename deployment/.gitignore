@@ -1,84 +1,165 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# DEPLOYMENT DIRECTORY GITIGNORE
+# =============================================================================
+#
+# File:        deployment/.gitignore
+# Version:     3.0.0
+# Owner:       MedOrbits Engineering
+# Purpose:     Protect deployment secrets, runtime artifacts and local state.
+#
+# IMPORTANT:
+# This file applies to deployment/ and its descendants.
+# Repository-wide exclusions must also be configured in the root .gitignore.
+#
+# =============================================================================
 
-# ============================================================
-# MEDORBITS - DEPLOYMENT GITIGNORE
-# File: deployment/.gitignore
-# Version: 2.0.0
-# ============================================================
 
+# =============================================================================
+# 01. ENVIRONMENT FILES AND SECRETS
+# =============================================================================
 
-# ------------------------------------------------------------
-# 1. ENVIRONMENT FILES AND SECRETS
-# ------------------------------------------------------------
-
+# Local environment files
 .env
 .env.*
 !.env.example
 !.env.*.example
+!.env.sample
+!.env.*.sample
 
+# Production and staging credentials
+.env.production
+.env.staging
+.env.development.local
+.env.production.local
+.env.staging.local
+
+# Secret directories
+secrets/
+private/
+credentials/
+secret-store/
+vault/
+key-store/
+
+# Credential exports
+*.credentials
+*.credential
+*.secret
+*.secrets
+*.token
+*.tokens
+
+# Private keys and certificates
 *.pem
 *.key
 *.p12
 *.pfx
 *.crt
 *.cer
+*.der
+*.p7b
+*.p7c
+*.p8
+*.jks
+*.keystore
 
-secrets/
-private/
-credentials/
+# Cloud provider credentials
+cloudflare-credentials.*
+render-credentials.*
+aws-credentials.*
+gcp-credentials.*
+azure-credentials.*
 
 
-# ------------------------------------------------------------
-# 2. EDITORS AND IDEs
-# ------------------------------------------------------------
+# =============================================================================
+# 02. EDITORS AND IDEs
+# =============================================================================
 
 .idea/
 .vscode/
 *.swp
 *.swo
-*~
+*.swn
 *.bak
+*.backup
+*~
+*.orig
+*.rej
+
+# Editor temporary directories
+.fleet/
+.history/
+.project/
+.settings/
 
 
-# ------------------------------------------------------------
-# 3. OPERATING SYSTEM FILES
-# ------------------------------------------------------------
+# =============================================================================
+# 03. OPERATING SYSTEM FILES
+# =============================================================================
 
 .DS_Store
 .DS_Store?
 ._*
 .Spotlight-V100
 .Trashes
+.fseventsd/
 Thumbs.db
 Desktop.ini
+ehthumbs.db
 
 
-# ------------------------------------------------------------
-# 4. LOGS AND RUNTIME FILES
-# ------------------------------------------------------------
+# =============================================================================
+# 04. LOGS AND RUNTIME FILES
+# =============================================================================
 
 *.log
+*.log.*
 logs/
+runtime-logs/
 *.pid
 *.pid.lock
 *.sock
 
+# Process and diagnostic output
+*.stackdump
+*.core
+core
+core.*
 
-# ------------------------------------------------------------
-# 5. NODE.JS TEMPORARY FILES
-# ------------------------------------------------------------
+# Application runtime state
+runtime/
+run/
+pids/
+sockets/
+
+
+# =============================================================================
+# 05. NODE.JS TEMPORARY FILES
+# =============================================================================
 
 node_modules/
+.npm/
+.npm-cache/
+npm-cache/
+
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+lerna-debug.log*
 
-.npm/
-.npm-cache/
+# Package-manager temporary files
+.npmrc.local
+.yarn-integrity
+.pnp.*
+
+# Keep committed lockfiles.
+# Do not ignore package-lock.json.
 
 
-# ------------------------------------------------------------
-# 6. PYTHON CACHE AND TEMPORARY FILES
-# ------------------------------------------------------------
+# =============================================================================
+# 06. PYTHON CACHE AND TEMPORARY FILES
+# =============================================================================
 
 __pycache__/
 *.py[cod]
@@ -86,18 +167,30 @@ __pycache__/
 *.pyd
 
 *.egg-info/
+.eggs/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.pyright/
+.hypothesis/
 
 .coverage
 .coverage.*
 htmlcov/
 
+.tox/
+.nox/
+venv/
+.venv/
+ENV/
+env/
 
-# ------------------------------------------------------------
-# 7. BUILD AND GENERATED FILES
-# ------------------------------------------------------------
+pip-wheel-metadata/
+
+
+# =============================================================================
+# 07. BUILD AND GENERATED FILES
+# =============================================================================
 
 dist/
 build/
@@ -105,72 +198,274 @@ out/
 .cache/
 .tmp/
 temp/
+tmp/
+
 *.tmp
+*.temp
+*.partial
+
+# Generated application artifacts
+*.generated
+*.generated.*
+*.min.generated.*
+
+# Generated bundles
+*.bundle.js
+*.bundle.css
+*.map
+
+# Keep intentionally version-controlled source maps if required.
+# Remove this exclusion if production debugging requires committed maps.
 
 
-# ------------------------------------------------------------
-# 8. DOCKER AND CONTAINER TEMPORARY FILES
-# ------------------------------------------------------------
+# =============================================================================
+# 08. DOCKER AND CONTAINER ARTIFACTS
+# =============================================================================
+
+.docker/
+.docker-cache/
+docker-cache/
 
 *.tar
 *.tar.gz
+*.tar.xz
+*.tar.bz2
 *.docker
-.docker/
+
+# Container inspection and export artifacts
+container-inspect.json
+container-export/
+image-export/
+image-cache/
+
+# Local Compose overrides
+docker-compose.override.yml
+docker-compose.override.yaml
 
 
-# ------------------------------------------------------------
-# 9. DEPLOYMENT REPORTS
-# ------------------------------------------------------------
+# =============================================================================
+# 09. DEPLOYMENT REPORTS
+# =============================================================================
 
+# Generated deployment reports
 deployment-report.json
 deployment-report-*.json
 
+deployment-report.generated.json
+deployment-report-*.generated.json
+
+# Generated health reports
 health-report.generated.json
 health-report-*.generated.json
 
+# Generated rollback reports
 rollback-report.generated.json
 rollback-report-*.generated.json
 
+# Generated release reports
+release-report.generated.json
+release-report-*.generated.json
+
+# Generated validation reports
+validation-report.generated.json
+validation-report-*.generated.json
+
+# Generated audit reports
+audit-report.generated.json
+audit-report-*.generated.json
+
+# Generated operational logs
 *.generated.log
 
 
-# ------------------------------------------------------------
+# =============================================================================
 # 10. BACKUPS AND DATABASE DUMPS
-# ------------------------------------------------------------
+# =============================================================================
 
+# Backup directories
+backups/
+backup/
+database-backups/
+db-backups/
+recovery-backups/
+
+# Database dumps
 *.backup
 *.backup.*
 *.bak
 *.old
 
 *.sql.gz
+*.sql.bz2
+*.sql.xz
 *.dump
 *.dump.gz
+*.dump.xz
+
 *.sqlite
 *.sqlite3
 *.db
 
+# PostgreSQL exports
+*.pgdump
+*.pgsql
 
-# ------------------------------------------------------------
+# Database snapshots
+*.snapshot
+*.snapshot.*
+
+# Keep migration source files and migration metadata.
+# Do not ignore the application's migrations directory.
+
+
+# =============================================================================
 # 11. LOCAL CERTIFICATES AND TLS MATERIAL
-# ------------------------------------------------------------
+# =============================================================================
 
 certificates/
 ssl/
 tls/
 letsencrypt/
+acme/
+acme-challenge/
+
+# Private TLS material
+privkey.pem
+fullchain.pem
+chain.pem
+cert.pem
+
+# Local certificate authority
+ca-private/
+ca-secrets/
 
 
-# ------------------------------------------------------------
+# =============================================================================
 # 12. TEMPORARY DEPLOYMENT STATE
-# ------------------------------------------------------------
+# =============================================================================
 
 deployment.lock
 deployment.pid
 deployment.tmp
+deployment.state.tmp
+
 *.retry
+*.lock.tmp
+*.state.tmp
+
+# Temporary release state
+release.tmp/
+release-staging/
+deployment-staging/
+deployment-temp/
 
 
-# ------------------------------------------------------------
-# END OF MEDORBITS DEPLOYMENT GITIGNORE
-# ============================================================
+# =============================================================================
+# 13. LOCAL INFRASTRUCTURE STATE
+# =============================================================================
+
+terraform.tfstate
+terraform.tfstate.*
+.terraform/
+.terraform.lock.hcl.backup
+
+pulumi.*.yaml.bak
+pulumi.*.json.bak
+
+# Local infrastructure plans
+*.tfplan
+*.plan
+
+
+# =============================================================================
+# 14. STATUS AND OPERATIONAL ARTIFACTS
+# =============================================================================
+
+# Temporary generated status files
+Status/*.tmp
+Status/*.temp
+Status/*.generated.*
+Status/*.local.*
+
+# Local operational state
+Status/local/
+Status/runtime/
+Status/cache/
+
+# Preserve intentionally maintained operational records:
+#
+# Status/README.md
+# Status/deployment-status.json
+# Status/release-history.json
+# Status/incident-log.json
+# Status/health-report.json
+# Status/rollback-history.json
+#
+# These records may contain operational information.
+# Review them for sensitive data before committing.
+
+
+# =============================================================================
+# 15. LOCAL TESTING AND DEBUG ARTIFACTS
+# =============================================================================
+
+test-output/
+test-results/
+debug-output/
+debug-dumps/
+
+*.trace
+*.prof
+*.profile
+*.har
+
+# Local HTTP capture files
+*.http
+*.response
+*.request
+
+
+# =============================================================================
+# 16. CLOUD DEPLOYMENT TEMPORARY FILES
+# =============================================================================
+
+.wrangler/
+.wrangler-state/
+.cloudflare/
+.render-cache/
+
+# Local cloud deployment metadata
+cloudflare-deploy.local.json
+render-deploy.local.json
+
+# Temporary deployment archives
+deployment-package-*.zip
+deployment-artifact-*.zip
+
+
+# =============================================================================
+# 17. MANUAL REVIEW EXCLUSIONS
+# =============================================================================
+
+# Local operator notes
+operator-notes.local.md
+deployment-notes.local.md
+incident-notes.local.md
+
+# Temporary checklists
+checklist.local.*
+approval.local.*
+
+# These files are local working copies and should not replace
+# the authoritative repository documentation.
+
+
+# =============================================================================
+# 18. END OF FILE
+# =============================================================================
+#
+# MEDORBITS GLOBAL
+# DEPLOYMENT DIRECTORY GITIGNORE
+# Version: 3.0.0
+#
+# =============================================================================

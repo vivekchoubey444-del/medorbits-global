@@ -1,0 +1,649 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: .gitignore.fragment
+# Version: 3.2.0
+# Policy: MO-REPOSITORY-HYGIENE-001
+#
+# PURPOSE
+#   Protect sensitive files, exclude generated artifacts, and keep the
+#   MedOrbits repository clean across development and deployment environments.
+#
+# IMPORTANT
+#   This is a fragment. Merge it into the root .gitignore file.
+#   Do not replace an existing .gitignore without reviewing its rules.
+# =============================================================================
+
+
+# =============================================================================
+# 01. OPERATING SYSTEM
+# =============================================================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+ehthumbs.db
+
+
+# =============================================================================
+# 02. EDITORS AND IDEs
+# =============================================================================
+
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+*.swp
+*.swo
+*.swn
+*~
+.project
+.classpath
+.settings/
+.history/
+.ionide/
+
+
+# =============================================================================
+# 03. NODE.JS AND NPM
+# =============================================================================
+
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+.npm/
+.npmrc.local
+.npmrc.backup
+.npmrc.tmp
+
+*.tsbuildinfo
+.nyc_output/
+coverage/
+.nyc_output/
+
+# npm package archives
+*.tgz
+*.tar.gz
+
+# Generated package inspection output
+npm-pack.json
+npm-pack-report.json
+
+
+# =============================================================================
+# 04. PACKAGE MANAGER TEMPORARY FILES
+# =============================================================================
+
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+.yarn/build-state.yml
+
+# Preserve Yarn configuration where intentionally committed
+!.yarnrc.yml
+
+
+# =============================================================================
+# 05. ENVIRONMENT FILES AND SECRETS
+# =============================================================================
+
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.development.example
+!.env.production.example
+
+*.env
+*.secret
+*.secrets
+*.credentials
+*.credential
+
+secrets/
+private/
+credentials/
+certificates/
+private-keys/
+
+# Cloud and provider credentials
+.aws/
+.azure/
+.gcloud/
+.firebase/
+.wrangler/
+.netrc
+.npmrc
+
+# Explicitly preserve safe example configuration
+!config/.env.example
+!deployment/.env.example
+
+
+# =============================================================================
+# 06. PRIVATE KEYS AND CERTIFICATES
+# =============================================================================
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.p7b
+*.p7c
+*.jks
+*.keystore
+*.ppk
+*.der
+
+id_rsa
+id_rsa.pub
+id_dsa
+id_dsa.pub
+id_ecdsa
+id_ecdsa.pub
+id_ed25519
+id_ed25519.pub
+
+server.key
+server.pem
+private.key
+private-key.pem
+certificate-private.pem
+
+
+# =============================================================================
+# 07. PYTHON
+# =============================================================================
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+
+.venv/
+venv/
+ENV/
+env/
+
+pip-wheel-metadata/
+*.egg
+*.egg-info/
+.eggs/
+wheels/
+dist-python/
+build-python/
+
+.python-version.local
+
+
+# =============================================================================
+# 08. DATABASES AND LOCAL DATA
+# =============================================================================
+
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.db
+*.db-journal
+
+database/local/
+database/backups/
+database/dumps/
+database/snapshots/
+
+backups/
+db-backups/
+database-backup/
+
+*.sql.gz
+*.dump
+*.bak
+*.backup
+
+# Preserve intentional database migrations and seed files
+!database/migrations/
+!database/seeds/
+
+
+# =============================================================================
+# 09. LOGS AND DIAGNOSTICS
+# =============================================================================
+
+logs/
+log/
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+*.stackdump
+*.trace
+*.dump.log
+
+debug/
+diagnostics/
+crash-reports/
+error-reports/
+
+
+# =============================================================================
+# 10. BUILD OUTPUTS
+# =============================================================================
+
+dist/
+build/
+out/
+.output/
+.next/
+.nuxt/
+.svelte-kit/
+.parcel-cache/
+.turbo/
+.cache/
+.temp/
+.tmp/
+
+# Preserve intentional static assets
+!public/
+!assets/
+
+
+# =============================================================================
+# 11. TESTING AND COVERAGE
+# =============================================================================
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/
+junit/
+test-output/
+test-artifacts/
+vitest-reports/
+
+# Preserve test source code
+!tests/
+!test/
+!src/tests/
+
+
+# =============================================================================
+# 12. PLAYWRIGHT AND BROWSER AUTOMATION
+# =============================================================================
+
+.playwright/
+.browser-data/
+browser-data/
+chromium-profile/
+firefox-profile/
+webkit-profile/
+
+*.har
+*.webm
+*.trace.zip
+
+# Preserve Playwright configuration
+!playwright.config.*
+!tests/e2e/
+
+
+# =============================================================================
+# 13. DOCUMENT GENERATION AND GENERATED INDEXES
+# =============================================================================
+
+generated/
+generated-documents/
+generated-reports/
+document-output/
+document-build/
+document-cache/
+
+*.generated.json
+*.generated.html
+*.generated.md
+
+# Preserve original document templates and source files
+!templates/
+!documents/templates/
+
+
+# =============================================================================
+# 14. REPOSITORY VALIDATION REPORTS
+# =============================================================================
+
+validation-reports/
+validation-output/
+validation-results/
+repository-reports/
+repository-audit-output/
+
+*.validation.json
+*.validation-report.json
+
+# Preserve committed schemas and configuration
+!schemas/
+!config/
+
+
+# =============================================================================
+# 15. NPM LOCKFILE AUTOMATION ARTIFACTS
+# =============================================================================
+
+lockfile-artifacts/
+lockfile-report/
+package-validation/
+final-report/
+
+medorbits-generated-lockfiles/
+medorbits-package-validation/
+medorbits-lockfile-report/
+
+# Do not ignore package manifests or lockfiles.
+# package.json and package-lock.json must remain version-controlled.
+
+
+# =============================================================================
+# 16. AUTOMATED REPAIR AND SUPERVISOR OUTPUT
+# =============================================================================
+
+repository-supervisor-backups/
+repository-supervisor-temp/
+repository-supervisor-reports/
+repository-supervisor-logs/
+
+autobot-output/
+autobot-reports/
+autobot-backups/
+repair-backups/
+repair-temp/
+
+*.repair-backup
+*.repair.tmp
+*.rollback
+*.rollback.tmp
+
+
+# =============================================================================
+# 17. SECURITY SCANNER OUTPUT
+# =============================================================================
+
+security-reports/
+security-output/
+security-scan-results/
+secret-scan-results/
+audit-output/
+sbom-output/
+
+*.sarif.tmp
+*.security-report.json
+*.secret-report.json
+
+# Preserve security policies, registries and schemas.
+# Never ignore the actual security policy files.
+
+
+# =============================================================================
+# 18. DOCKER
+# =============================================================================
+
+.docker/
+.docker-cache/
+docker-cache/
+docker-data/
+
+# Preserve Docker configuration
+!Dockerfile
+!Dockerfile.*
+!docker-compose.yml
+!compose.yaml
+!compose.yml
+
+
+# =============================================================================
+# 19. DEPLOYMENT TEMPORARY FILES
+# =============================================================================
+
+deployment/.env
+deployment/.env.*
+!deployment/.env.example
+
+deployment/tmp/
+deployment/temp/
+deployment/logs/
+deployment/backups/
+
+render-local/
+cloudflare-local/
+deployment-output/
+deployment-artifacts/
+
+# Preserve deployment manifests and templates
+!deployment/*.yaml
+!deployment/*.yml
+!deployment/*.json
+
+
+# =============================================================================
+# 20. CLOUD AND PLATFORM LOCAL STATE
+# =============================================================================
+
+.vercel/
+.netlify/
+.wrangler/
+.serverless/
+.terraform/
+.terraform.lock.hcl.local
+
+terraform.tfstate
+terraform.tfstate.*
+*.tfstate
+*.tfstate.backup
+
+# Preserve Terraform lockfile
+!.terraform.lock.hcl
+
+
+# =============================================================================
+# 21. GITHUB ACTIONS LOCAL ARTIFACTS
+# =============================================================================
+
+.github-local/
+github-actions-output/
+workflow-output/
+action-artifacts/
+workflow-artifacts/
+workflow-reports/
+workflow-temp/
+
+# Preserve workflow definitions, scripts and templates
+!.github/workflows/
+!.github/scripts/
+!.github/ISSUE_TEMPLATE/
+!.github/PULL_REQUEST_TEMPLATE/
+
+
+# =============================================================================
+# 22. GENERATED STATIC WEBSITE OUTPUT
+# =============================================================================
+
+site-build/
+site-output/
+website-build/
+website-output/
+static-build/
+static-output/
+
+# Preserve source website files
+!public/
+!assets/
+!views/
+
+
+# =============================================================================
+# 23. UPLOADS AND USER DATA
+# =============================================================================
+
+uploads/
+user-uploads/
+private-uploads/
+temporary-uploads/
+user-data/
+customer-data/
+student-data/
+application-data/
+
+# Do not commit real user records, documents or uploaded files.
+# Preserve only explicitly approved sample data.
+!uploads/.gitkeep
+!user-data/.gitkeep
+
+
+# =============================================================================
+# 24. EMAIL AND PAYMENT TEST DATA
+# =============================================================================
+
+mail-output/
+email-preview/
+email-test-output/
+payment-test-output/
+webhook-test-output/
+
+# Never commit real payment payloads or customer email exports.
+
+
+# =============================================================================
+# 25. GENERATED API DOCUMENTATION
+# =============================================================================
+
+api-docs-generated/
+openapi-generated/
+swagger-generated/
+typedoc/
+docs-generated/
+
+# Preserve authored API specifications.
+!openapi.yaml
+!openapi.yml
+!docs/
+
+
+# =============================================================================
+# 26. TEMPORARY FILES
+# =============================================================================
+
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+*.rej
+*.cache
+*.lock.tmp
+*.part
+*.partial
+
+temp/
+tmp/
+temporary/
+scratch/
+work/
+
+
+# =============================================================================
+# 27. ARCHIVES AND EXPORTS
+# =============================================================================
+
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.bz2
+*.xz
+
+exports/
+data-exports/
+reports-export/
+repository-export/
+
+
+# =============================================================================
+# 28. LOCAL DEVELOPMENT OVERRIDES
+# =============================================================================
+
+config.local.*
+config.development.local.*
+config.production.local.*
+
+settings.local.*
+secrets.local.*
+credentials.local.*
+
+local.settings.json
+local.config.json
+
+
+# =============================================================================
+# 29. PRESERVE IMPORTANT REPOSITORY FILES
+# =============================================================================
+
+# Explicitly retain project manifests and lockfiles.
+!package.json
+!package-lock.json
+
+# Preserve repository documentation.
+!README.md
+!LICENSE
+!CHANGELOG.md
+!CONTRIBUTING.md
+!SECURITY.md
+
+# Preserve workflow and configuration sources.
+!.github/
+!config/
+!schemas/
+!scripts/
+!tools/
+!tests/
+
+
+# =============================================================================
+# 30. MEDORBITS LOCAL OVERRIDES
+# =============================================================================
+
+# Keep machine-specific overrides ignored.
+.med-orbits.local/
+.med-orbits-cache/
+.med-orbits-state/
+.med-orbits-temp/
+
+# Preserve repository-level configuration templates.
+!.med-orbits.example/
+
+
+# =============================================================================
+# END OF MEDORBITS GLOBAL .GITIGNORE FRAGMENT
+# POLICY: MO-REPOSITORY-HYGIENE-001
+# VERSION: 3.2.0
+# =============================================================================

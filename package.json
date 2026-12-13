@@ -7,15 +7,46 @@
   "description": "Medical Education Platform - Connect students with colleges and career guidance",
   "main": "server.js",
   "packageManager": "npm@10.9.0",
+
   "engines": {
     "node": ">=22.13.0",
     "npm": ">=10.8.0"
   },
+
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+
+  "files": [
+    "server.js",
+    "app/",
+    "api/",
+    "src/",
+    "config/",
+    "controllers/",
+    "models/",
+    "routes/",
+    "services/",
+    "middleware/",
+    "scripts/",
+    "tools/",
+    "public/",
+    "assets/",
+    "views/",
+    "schemas/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "package.json"
+  ],
+
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
 
     "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
+    "build:production": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:lockfiles:strict && npm run build:documents",
     "build:documents": "node scripts/build-document-index.js",
 
     "build:site": "node scripts/build-site.mjs",
@@ -87,12 +118,26 @@
     "check:data": "node tools/validate-json.js",
     "check:data:strict": "node tools/validate-json.js --strict",
 
+    "validate:json": "node tools/validate-json.js",
+    "validate:json:all": "node tools/validate-json.js --all",
+    "validate:json:staged": "node tools/validate-json.js --staged",
+    "validate:json:changed": "node tools/validate-json.js --changed",
+    "validate:json:strict": "node tools/validate-json.js --strict",
+    "validate:json:report": "node tools/validate-json.js --all --json",
+
     "check:yaml": "node tools/validate-yaml.js",
     "check:html": "node tools/validate-html.js",
 
     "check:lockfiles": "node tools/validate-lockfiles.js",
     "check:lockfiles:strict": "node tools/validate-lockfiles.js --strict",
     "validate:lockfiles": "node tools/validate-lockfiles.js",
+
+    "locks:check": "node tools/validate-lockfiles.js",
+    "locks:strict": "node tools/validate-lockfiles.js --strict",
+    "locks:json": "node tools/validate-lockfiles.js --json",
+    "locks:dry-run": "node tools/validate-lockfiles.js --dry-run",
+    "locks:write": "node tools/validate-lockfiles.js --write",
+    "locks:write:strict": "node tools/validate-lockfiles.js --write --strict",
 
     "check:python": "ruff check . && ruff format --check . && python3 -m mypy --config-file mypy.ini",
     "check:python:strict": "ruff check . --output-format=concise && ruff format --check . && python3 -m mypy --strict --config-file mypy.ini",
@@ -101,10 +146,15 @@
     "check:security": "npm run check:security:repo && npm run security:audit:high",
 
     "validate:repository": "node tools/validate-repository.js",
-    "validate:strict": "node tools/validate-repository.js --strict",
+    "validate:repository:strict": "node tools/validate-repository.js --strict",
+    "validate:repository:json": "node tools/validate-repository.js --json",
+
+    "validate:strict": "npm run validate:repository:strict",
 
     "validate": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
-    "validate:strict:all": "npm run validate:strict && npm run check:syntax:strict && npm run check:data:strict && npm run check:lockfiles:strict && npm run check:python:strict",
+
+    "validate:strict:all": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:data:strict && npm run check:lockfiles:strict && npm run check:python:strict",
+
     "validate:all": "npm run validate",
 
     "security:audit": "npm audit",
@@ -113,8 +163,11 @@
     "security:audit:fix": "npm audit fix",
 
     "seed": "node scripts/seed.js",
-    "db:migrate": "node scripts/migrate.js"
+    "db:migrate": "node scripts/migrate.js",
+
+    "prepublishOnly": "npm run validate:repository:strict && npm run check:lockfiles:strict && npm test"
   },
+
   "keywords": [
     "medical",
     "education",
@@ -133,10 +186,17 @@
     "student-services",
     "career-support",
     "recruitment",
-    "education-consultancy"
+    "education-consultancy",
+    "medical-education-platform",
+    "college-admissions",
+    "student-guidance",
+    "education-technology",
+    "admission-management"
   ],
+
   "author": "MedOrbits Team",
   "license": "MIT",
+
   "dependencies": {
     "express": "^4.21.2",
     "mongoose": "^9.13.4",
@@ -150,6 +210,7 @@
     "compression": "^1.7.4",
     "nodemailer": "^10.6.6"
   },
+
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",

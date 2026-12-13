@@ -1,0 +1,656 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# CLOUDFLARE PAGES AUTOMATED DEPLOYMENT
+#
+# File: .github/workflows/cloudflare-pages-deployment.yml
+# Version: 2.0.0
+#
+# PLATFORM
+#   GitHub Actions
+#   Cloudflare Pages
+#   Wrangler CLI v4
+#   Node.js 22+
+#
+# DEPLOYMENT
+#   Production : main
+#   Preview    : Pull requests targeting main
+#   Manual     : workflow_dispatch on main
+#
+# REQUIRED GITHUB SECRETS
+#   CLOUDFLARE_API_TOKEN
+#   CLOUDFLARE_ACCOUNT_ID
+#
+# REQUIRED GITHUB VARIABLES
+#   CLOUDFLARE_PAGES_PROJECT
+#
+# OPTIONAL GITHUB VARIABLES
+#   CLOUDFLARE_BUILD_DIR
+#
+# =============================================================================
+
+name: MedOrbits - Cloudflare Pages Deployment
+
+
+# =============================================================================
+# 01. EVENTS
+# =============================================================================
+
+on:
+
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+
+# =============================================================================
+# 02. GLOBAL PERMISSIONS
+# =============================================================================
+
+permissions:
+  contents: read
+
+
+# =============================================================================
+# 03. GLOBAL ENVIRONMENT
+# =============================================================================
+
+env:
+  NODE_VERSION: "22"
+  WRANGLER_VERSION: "4"
+
+
+# =============================================================================
+# 04. CONCURRENCY
+# =============================================================================
+
+concurrency:
+  group: cloudflare-pages-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+
+# =============================================================================
+# 05. BUILD AND VALIDATION
+# =============================================================================
+
+jobs:
+
+  build:
+
+    name: Build and Validate MedOrbits Frontend
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    outputs:
+      output_dir: ${{ steps.build_info.outputs.output_dir }}
+      build_sha: ${{ steps.build_info.outputs.build_sha }}
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+
+      # -----------------------------------------------------------------------
+      # NODE.JS
+      # -----------------------------------------------------------------------
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+          node-version: "22"
+          cache: npm
+
+
+      # -----------------------------------------------------------------------
+      # DEPENDENCY VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate repository dependencies
+
+        shell: bash
+
+        run: |
+
+          set -euo pipefail
+
+          test -f package.json || {
+            echo "::error::package.json is missing."
+            exit 1
+          }
+
+          test -f package-lock.json || {
+            echo "::error::package-lock.json is missing."
+            exit 1
+          }
+
+          node --version
+
+          npm --version
+
+
+      # -----------------------------------------------------------------------
+      # INSTALL
+      # -----------------------------------------------------------------------
+
+      - name: Install dependencies
+
+        run: npm ci
+
+
+      # -----------------------------------------------------------------------
+      # PACKAGE VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate build configuration
+
+        shell: bash
+
+        run: |
+
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (!pkg.scripts?.build) {
+            console.error("Build script is missing.");
+            process.exit(1);
+          }
+
+          console.log("Package:", pkg.name);
+          console.log("Version:", pkg.version);
+          console.log("Build script:", pkg.scripts.build);
+
+          NODE
+
+
+      # -----------------------------------------------------------------------
+      # FRONTEND BUILD
+      # -----------------------------------------------------------------------
+
+      - name: Build MedOrbits frontend
+
+        run: npm run build
+
+        env:
+          NODE_ENV: production
+
+
+      # -----------------------------------------------------------------------
+      # BUILD OUTPUT DISCOVERY
+      # -----------------------------------------------------------------------
+
+      - name: Validate frontend build output
+
+        id: build_info
+
+        shell: bash
+
+        env:
+          CONFIGURED_BUILD_DIR: ${{ vars.CLOUDFLARE_BUILD_DIR }}
+          BUILD_SHA: ${{ github.sha }}
+
+        run: |
+
+          set -euo pipefail
+
+          if [ -n "$CONFIGURED_BUILD_DIR" ]; then
+
+            OUTPUT_DIR="$CONFIGURED_BUILD_DIR"
+
+          elif [ -d "dist" ]; then
+
+            OUTPUT_DIR="dist"
+
+          elif [ -d "build" ]; then
+
+            OUTPUT_DIR="build"
+
+          elif [ -d "public" ]; then
+
+            OUTPUT_DIR="public"
+
+          else
+
+            echo "::error::No supported build output directory found."
+            exit 1
+
+          fi
+
+          case "$OUTPUT_DIR" in
+            dist|build|public)
+              ;;
+            *)
+              echo "::error::Unsupported build output directory."
+              exit 1
+              ;;
+          esac
+
+          if [ ! -d "$OUTPUT_DIR" ]; then
+
+            echo "::error::Build directory does not exist."
+            exit 1
+
+          fi
+
+          if [ ! -f "$OUTPUT_DIR/index.html" ]; then
+
+            echo "::error::index.html missing from build output."
+            exit 1
+
+          fi
+
+          if [ -L "$OUTPUT_DIR" ]; then
+
+            echo "::error::Build output cannot be a symbolic link."
+            exit 1
+
+          fi
+
+          FILE_COUNT=$(find "$OUTPUT_DIR" -type f | wc -l)
+
+          if [ "$FILE_COUNT" -eq 0 ]; then
+
+            echo "::error::Build output is empty."
+            exit 1
+
+          fi
+
+          echo "output_dir=$OUTPUT_DIR" >> "$GITHUB_OUTPUT"
+
+          echo "build_sha=$BUILD_SHA" >> "$GITHUB_OUTPUT"
+
+          echo "Build directory: $OUTPUT_DIR"
+
+          echo "Generated files: $FILE_COUNT"
+
+
+      # -----------------------------------------------------------------------
+      # ARTIFACT UPLOAD
+      # -----------------------------------------------------------------------
+
+      - name: Upload Cloudflare deployment artifact
+
+        uses: actions/upload-artifact@v4
+
+        with:
+          name: medorbits-cloudflare-build
+          path: ${{ steps.build_info.outputs.output_dir }}/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 6
+
+
+# =============================================================================
+# 06. PRODUCTION DEPLOYMENT
+# =============================================================================
+
+  deploy-production:
+
+    name: Deploy MedOrbits Production
+
+    needs:
+      - build
+
+    if: >
+      (
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/main'
+      ) ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/main'
+      )
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    environment:
+
+      name: production
+
+      url: https://${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
+
+    steps:
+
+
+      # -----------------------------------------------------------------------
+      # DOWNLOAD BUILD
+      # -----------------------------------------------------------------------
+
+      - name: Download validated production artifact
+
+        uses: actions/download-artifact@v4
+
+        with:
+          name: medorbits-cloudflare-build
+          path: ./cloudflare-output
+
+
+      # -----------------------------------------------------------------------
+      # VERIFY ARTIFACT
+      # -----------------------------------------------------------------------
+
+      - name: Validate deployment artifact
+
+        shell: bash
+
+        run: |
+
+          set -euo pipefail
+
+          test -f ./cloudflare-output/index.html || {
+            echo "::error::Production artifact is invalid."
+            exit 1
+          }
+
+          echo "Production artifact verified."
+
+
+      # -----------------------------------------------------------------------
+      # DEPLOYMENT CREDENTIAL VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate Cloudflare credentials
+
+        shell: bash
+
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+
+        run: |
+
+          set -euo pipefail
+
+          for VARIABLE in \
+            CLOUDFLARE_API_TOKEN \
+            CLOUDFLARE_ACCOUNT_ID \
+            CLOUDFLARE_PAGES_PROJECT
+          do
+
+            if [ -z "${!VARIABLE:-}" ]; then
+
+              echo "::error::Missing required deployment configuration: $VARIABLE"
+
+              exit 1
+
+            fi
+
+          done
+
+          echo "Cloudflare deployment configuration validated."
+
+
+      # -----------------------------------------------------------------------
+      # NODE.JS
+      # -----------------------------------------------------------------------
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+          node-version: "22"
+
+
+      # -----------------------------------------------------------------------
+      # CLOUDFLARE PRODUCTION DEPLOYMENT
+      # -----------------------------------------------------------------------
+
+      - name: Deploy production to Cloudflare Pages
+
+        shell: bash
+
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          GITHUB_SHA: ${{ github.sha }}
+
+        run: |
+
+          set -euo pipefail
+
+          npx --yes --package="wrangler@${WRANGLER_VERSION}" -- \
+            wrangler pages deploy ./cloudflare-output \
+              --project-name="$CLOUDFLARE_PAGES_PROJECT" \
+              --branch=main \
+              --commit-hash="$GITHUB_SHA" \
+              --commit-message="MedOrbits production deployment"
+
+          echo "Production deployment command completed."
+
+
+# =============================================================================
+# 07. PULL REQUEST PREVIEW DEPLOYMENT
+# =============================================================================
+
+  deploy-preview:
+
+    name: Deploy MedOrbits Preview
+
+    needs:
+      - build
+
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+
+
+      # -----------------------------------------------------------------------
+      # DOWNLOAD ARTIFACT
+      # -----------------------------------------------------------------------
+
+      - name: Download validated preview artifact
+
+        uses: actions/download-artifact@v4
+
+        with:
+          name: medorbits-cloudflare-build
+          path: ./cloudflare-output
+
+
+      # -----------------------------------------------------------------------
+      # VERIFY PREVIEW ARTIFACT
+      # -----------------------------------------------------------------------
+
+      - name: Validate preview artifact
+
+        run: |
+
+          set -euo pipefail
+
+          test -f ./cloudflare-output/index.html || {
+            echo "::error::Preview artifact is invalid."
+            exit 1
+          }
+
+
+      # -----------------------------------------------------------------------
+      # NODE.JS
+      # -----------------------------------------------------------------------
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+          node-version: "22"
+
+
+      # -----------------------------------------------------------------------
+      # PREVIEW DEPLOYMENT
+      # -----------------------------------------------------------------------
+
+      - name: Deploy Cloudflare Pages preview
+
+        shell: bash
+
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_SHA: ${{ github.sha }}
+
+        run: |
+
+          set -euo pipefail
+
+          for VARIABLE in \
+            CLOUDFLARE_API_TOKEN \
+            CLOUDFLARE_ACCOUNT_ID \
+            CLOUDFLARE_PAGES_PROJECT \
+            PR_NUMBER
+          do
+
+            if [ -z "${!VARIABLE:-}" ]; then
+
+              echo "::error::Missing preview configuration: $VARIABLE"
+
+              exit 1
+
+            fi
+
+          done
+
+          PREVIEW_BRANCH="pr-${PR_NUMBER}"
+
+          npx --yes --package="wrangler@${WRANGLER_VERSION}" -- \
+            wrangler pages deploy ./cloudflare-output \
+              --project-name="$CLOUDFLARE_PAGES_PROJECT" \
+              --branch="$PREVIEW_BRANCH" \
+              --commit-hash="$GITHUB_SHA" \
+              --commit-message="MedOrbits PR #$PR_NUMBER preview"
+
+          echo "Preview deployment completed."
+
+
+# =============================================================================
+# 08. DEPLOYMENT SUMMARY
+# =============================================================================
+
+  deployment-summary:
+
+    name: MedOrbits Deployment Summary
+
+    needs:
+      - build
+      - deploy-production
+      - deploy-preview
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+
+
+      # -----------------------------------------------------------------------
+      # RESULT COLLECTION
+      # -----------------------------------------------------------------------
+
+      - name: Collect deployment results
+
+        id: results
+
+        shell: bash
+
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          PRODUCTION_RESULT: ${{ needs.deploy-production.result }}
+          PREVIEW_RESULT: ${{ needs.deploy-preview.result }}
+
+        run: |
+
+          set -euo pipefail
+
+          echo "============================================"
+          echo "MEDORBITS CLOUDFLARE DEPLOYMENT"
+          echo "============================================"
+
+          echo "Build:      $BUILD_RESULT"
+          echo "Production: $PRODUCTION_RESULT"
+          echo "Preview:    $PREVIEW_RESULT"
+
+          echo "============================================"
+
+          if [ "$BUILD_RESULT" != "success" ]; then
+
+            echo "::error::Frontend build failed."
+
+            exit 1
+
+          fi
+
+          if [ "$PRODUCTION_RESULT" = "failure" ] ||
+             [ "$PRODUCTION_RESULT" = "cancelled" ]; then
+
+            echo "::error::Production deployment did not complete."
+
+            exit 1
+
+          fi
+
+          if [ "$PREVIEW_RESULT" = "failure" ] ||
+             [ "$PREVIEW_RESULT" = "cancelled" ]; then
+
+            echo "::error::Preview deployment did not complete."
+
+            exit 1
+
+          fi
+
+          echo "Deployment pipeline completed successfully."
+
+
+# =============================================================================
+# END OF MEDORBITS CLOUDFLARE DEPLOYMENT WORKFLOW
+# =============================================================================

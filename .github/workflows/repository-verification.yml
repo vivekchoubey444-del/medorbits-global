@@ -1,0 +1,165 @@
+# ==============================================================================
+# MEDORBITS | AUTOMATED REPOSITORY VERIFICATION
+# File: .github/workflows/repository-verification.yml
+# Version: 1.0.0
+#
+# Triggers:
+#   - Every Git push
+#   - Pull requests
+#   - Manual workflow dispatch
+#
+# Execution:
+#   - Checkout repository
+#   - Set up Python and Node.js
+#   - Run independent repository verification
+#   - Publish verification report
+#   - Preserve report even when checks fail
+# ==============================================================================
+
+name: MedOrbits Repository Verification
+
+on:
+  push:
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Do not cancel an already-running verification because another push arrives.
+concurrency:
+  group: medorbits-repository-verification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Independent Repository Verification
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    steps:
+      # ------------------------------------------------------------------------
+      # 01. CHECKOUT
+      # ------------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # ------------------------------------------------------------------------
+      # 02. PYTHON
+      # ------------------------------------------------------------------------
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: false
+
+      # ------------------------------------------------------------------------
+      # 03. NODE.JS
+      # ------------------------------------------------------------------------
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: false
+
+      # ------------------------------------------------------------------------
+      # 04. VERIFY SCRIPT
+      # ------------------------------------------------------------------------
+
+      - name: Verify verification script syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          bash --version
+          python3 --version
+          node --version
+
+          bash -n tools/VERIFY.sh
+
+      # ------------------------------------------------------------------------
+      # 05. RUN FULL VERIFICATION
+      # ------------------------------------------------------------------------
+
+      - name: Run MedOrbits repository verification
+        id: verification
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          REPORT="$RUNNER_TEMP/medorbits-verification.json"
+
+          set +e
+          bash tools/VERIFY.sh --json > "$REPORT"
+          STATUS=$?
+          set -e
+
+          echo "verification_exit_code=$STATUS" >> "$GITHUB_OUTPUT"
+
+          if [[ -f "$REPORT" ]]; then
+            python3 - "$REPORT" "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report_path = Path(sys.argv[1])
+          summary_path = Path(sys.argv[2])
+
+          report = json.loads(
+              report_path.read_text(encoding="utf-8")
+          )
+
+          counts = report["summary"]
+
+          lines = [
+              "# MedOrbits Repository Verification",
+              "",
+              f"**Version:** {report['verification_version']}",
+              f"**Status:** {'PASSED' if report['success'] else 'FAILED'}",
+              "",
+              "| Check | Result |",
+              "|---|---:|",
+              f"| Passed | {counts['passed']} |",
+              f"| Failed | {counts['failed']} |",
+              f"| Warnings | {counts['warnings']} |",
+              f"| Skipped | {counts['skipped']} |",
+              f"| Effective failures | {counts['effective_failures']} |",
+              "",
+              "## Detailed results",
+              "",
+          ]
+
+          for item in report["results"]:
+              lines.append(
+                  f"- **{item['status']}** -- {item['message']}"
+              )
+
+          with summary_path.open("a", encoding="utf-8") as handle:
+              handle.write("\n".join(lines) + "\n")
+          PY
+          fi
+
+          exit "$STATUS"
+
+      # ------------------------------------------------------------------------
+      # 06. PRESERVE REPORT
+      # ------------------------------------------------------------------------
+
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-verification-${{ github.run_number }}
+          path: ${{ runner.temp }}/medorbits-verification.json
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,9 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
+
   "id": "/",
-  "name": "MedOrbits - Medical Education Platform",
+  "name": "MedOrbits | Medical Education & Career Platform",
   "short_name": "MedOrbits",
-  "description": "MedOrbits is a medical education platform connecting students with colleges, admissions guidance, medical counselling, student services, career guidance and recruitment support.",
+  "description": "Explore medical and healthcare education, discover colleges, understand admissions and counselling, access student services, and receive career guidance and recruitment support through MedOrbits.",
   "lang": "en-IN",
   "dir": "ltr",
 
@@ -108,7 +109,7 @@
     {
       "name": "Explore Courses",
       "short_name": "Courses",
-      "description": "Explore medical, healthcare and professional education courses.",
+      "description": "Explore medical, healthcare, and professional education courses.",
       "url": "/courses.html",
       "icons": [
         {
@@ -121,7 +122,7 @@
     {
       "name": "Find Colleges",
       "short_name": "Colleges",
-      "description": "Discover colleges and explore admission opportunities.",
+      "description": "Discover medical and healthcare colleges and explore admission opportunities.",
       "url": "/colleges.html",
       "icons": [
         {
@@ -134,7 +135,7 @@
     {
       "name": "Request Guidance",
       "short_name": "Guidance",
-      "description": "Request personalised admission and career guidance.",
+      "description": "Request admission, counselling, and career guidance.",
       "url": "/request-guidance.html",
       "icons": [
         {

@@ -1,0 +1,496 @@
+{
+  "$schema": "./repository-supervisor.config.schema.json",
+  "name": "MedOrbits Repository Autonomous Supervisor",
+  "version": "1.1.0",
+  "description": "Central configuration for continuous repository monitoring, validation, safe automatic repairs, backups and security auditing.",
+
+  "runtime": {
+    "minimumNodeVersion": "22.0.0",
+    "moduleSystem": "esm",
+    "platformSupport": [
+      "linux",
+      "windows",
+      "darwin"
+    ]
+  },
+
+  "monitoring": {
+    "enabled": true,
+    "mode": "continuous",
+    "pollIntervalMs": 3000,
+    "debounceMs": 1200,
+    "maxFiles": 100000,
+    "maxFileBytes": 5242880,
+    "detectCreatedFiles": true,
+    "detectModifiedFiles": true,
+    "detectDeletedFiles": true,
+    "detectRenamedFiles": true,
+    "continueAfterFailure": true,
+    "preventOverlappingCycles": true,
+    "processQueuedChanges": true
+  },
+
+  "filesystem": {
+    "followSymbolicLinks": false,
+    "processRegularFilesOnly": true,
+    "rejectPathsOutsideRepository": true,
+    "preserveFilePermissions": true,
+    "atomicWrites": true,
+    "ignoreUnreadableFiles": true,
+    "maximumScanDepth": 100,
+    "maximumFilesPerCycle": 100000
+  },
+
+  "directories": {
+    "ignored": [
+      ".git",
+      "node_modules",
+      ".next",
+      ".nuxt",
+      ".output",
+      "dist",
+      "build",
+      "coverage",
+      ".cache",
+      ".turbo",
+      ".venv",
+      "venv",
+      "__pycache__",
+      ".pytest_cache",
+      ".mypy_cache",
+      ".medorbits-supervisor",
+      "tmp",
+      "temp"
+    ],
+
+    "monitored": [
+      ".github",
+      ".husky",
+      ".vscode",
+      "app",
+      "api",
+      "assets",
+      "config",
+      "database",
+      "deployment",
+      "docs",
+      "public",
+      "scripts",
+      "src",
+      "tests",
+      "tools"
+    ]
+  },
+
+  "files": {
+    "ignored": [
+      ".env",
+      ".env.local",
+      ".env.production",
+      ".env.development",
+      ".env.test",
+      "deployment/.env",
+      ".DS_Store",
+      "Thumbs.db"
+    ],
+
+    "ignoredExtensions": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".gif",
+      ".webp",
+      ".ico",
+      ".pdf",
+      ".zip",
+      ".gz",
+      ".mp4",
+      ".mov",
+      ".woff",
+      ".woff2",
+      ".ttf",
+      ".otf",
+      ".eot",
+      ".sqlite",
+      ".db"
+    ],
+
+    "sensitivePatterns": [
+      ".env",
+      ".pem",
+      ".key",
+      "id_rsa",
+      "id_ed25519",
+      "credentials",
+      "secrets"
+    ],
+
+    "monitorUnknownExtensions": true,
+    "monitorExtensionlessFiles": true,
+    "monitorHiddenFiles": true
+  },
+
+  "formats": {
+    "json": {
+      "enabled": true,
+      "extensions": [
+        ".json",
+        ".schema"
+      ],
+      "validateSyntax": true,
+      "validateJsonSchema": true,
+      "automaticFormatting": true
+    },
+
+    "javascript": {
+      "enabled": true,
+      "extensions": [
+        ".js",
+        ".mjs",
+        ".cjs"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "typescript": {
+      "enabled": true,
+      "extensions": [
+        ".ts",
+        ".tsx"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "jsx": {
+      "enabled": true,
+      "extensions": [
+        ".jsx"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "stylesheets": {
+      "enabled": true,
+      "extensions": [
+        ".css",
+        ".scss",
+        ".sass",
+        ".less"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "html": {
+      "enabled": true,
+      "extensions": [
+        ".html",
+        ".htm"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "text": {
+      "enabled": true,
+      "extensions": [
+        ".txt",
+        ".md",
+        ".mdx"
+      ],
+      "validateEncoding": true,
+      "automaticFormatting": true
+    },
+
+    "yaml": {
+      "enabled": true,
+      "extensions": [
+        ".yaml",
+        ".yml"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "xml": {
+      "enabled": true,
+      "extensions": [
+        ".xml",
+        ".svg"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "toml": {
+      "enabled": true,
+      "extensions": [
+        ".toml"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "sql": {
+      "enabled": true,
+      "extensions": [
+        ".sql"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "python": {
+      "enabled": true,
+      "extensions": [
+        ".py"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "shell": {
+      "enabled": true,
+      "extensions": [
+        ".sh",
+        ".bash"
+      ],
+      "validateSyntax": true,
+      "automaticFormatting": false
+    },
+
+    "other": {
+      "enabled": true,
+      "monitorUnknownExtensions": true,
+      "automaticFormatting": false
+    }
+  },
+
+  "repairs": {
+    "enabled": true,
+    "mode": "allowlisted",
+    "requireBackup": true,
+    "requirePostRepairValidation": true,
+    "rollbackOnValidationFailure": true,
+    "maxRepairsPerCycle": 100,
+    "maxFileBytes": 5242880,
+
+    "allowedExtensions": [
+      ".json",
+      ".schema",
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".jsx",
+      ".ts",
+      ".tsx",
+      ".css",
+      ".scss",
+      ".sass",
+      ".less",
+      ".html",
+      ".htm",
+      ".txt",
+      ".md",
+      ".mdx",
+      ".xml",
+      ".svg",
+      ".yml",
+      ".yaml",
+      ".toml",
+      ".sql",
+      ".sh",
+      ".bash",
+      ".py"
+    ],
+
+    "operations": {
+      "jsonCanonicalization": true,
+      "ensureFinalNewline": true,
+      "removeInvalidCharacters": false,
+      "removeComments": false,
+      "rewriteApplicationLogic": false,
+      "rewriteSecurityPolicies": false,
+      "rewriteEnvironmentFiles": false,
+      "rewriteDependencyVersions": false,
+      "rewriteDatabaseMigrations": false,
+      "rewriteUserContent": false
+    },
+
+    "verification": {
+      "validateJsonAfterRepair": true,
+      "validateJavaScriptAfterRepair": true,
+      "preserveOriginalPermissions": true,
+      "verifyBackupHash": true
+    }
+  },
+
+  "backup": {
+    "enabled": true,
+    "directory": ".medorbits-supervisor/backups",
+    "format": "timestamp-random-filename",
+    "filePermissions": "0600",
+    "preserveOriginalBytes": true,
+    "recordSha256": true,
+    "neverOverwriteExistingBackup": true,
+    "automaticRollback": true,
+    "retentionDays": 90,
+    "maximumStorageMb": 2048
+  },
+
+  "validation": {
+    "enabled": true,
+    "continueAfterFailure": true,
+    "runSequentially": true,
+    "preventConcurrentExecutions": true,
+    "timeoutMs": 180000,
+    "maximumOutputBytes": 1048576,
+
+    "commands": [
+      {
+        "name": "repository-validation",
+        "command": "node",
+        "args": [
+          "tools/validate-repository.js",
+          "--strict"
+        ],
+        "enabled": true,
+        "required": true
+      },
+      {
+        "name": "lockfile-validation",
+        "command": "node",
+        "args": [
+          "tools/validate-lockfiles.js",
+          "--strict"
+        ],
+        "enabled": true,
+        "required": true
+      }
+    ],
+
+    "checks": {
+      "javascriptSyntax": true,
+      "jsonSyntax": true,
+      "jsonSchema": true,
+      "typescript": true,
+      "css": true,
+      "html": true,
+      "yaml": true,
+      "xml": true,
+      "toml": true,
+      "sql": true,
+      "python": true,
+      "shell": true,
+      "textEncoding": true
+    }
+  },
+
+  "security": {
+    "enabled": true,
+    "mode": "read-only-audit",
+    "exceptionsFile": "tools/security-exceptions.json",
+    "requireExpiry": true,
+    "maxExceptionDays": 90,
+    "requireReason": true,
+    "requireOwner": true,
+    "requireUniqueIds": true,
+    "rejectExpiredExceptions": true,
+    "rejectUnboundedExceptions": true,
+    "allowSecurityBypass": false,
+    "allowSecretModification": false,
+    "allowPermissionEscalation": false,
+    "allowAutomaticSecurityWaivers": false,
+    "recordExceptionReviews": true
+  },
+
+  "audit": {
+    "enabled": true,
+    "appendOnly": true,
+    "file": ".medorbits-supervisor/audit.jsonl",
+    "recordStartup": true,
+    "recordShutdown": true,
+    "recordFileChanges": true,
+    "recordRepairs": true,
+    "recordBackups": true,
+    "recordRollbacks": true,
+    "recordValidationResults": true,
+    "recordSecurityReviews": true,
+    "recordReleaseEvents": true,
+    "includeSha256": true,
+    "includeTimestamps": true
+  },
+
+  "logging": {
+    "enabled": true,
+    "directory": ".medorbits-supervisor/logs",
+    "file": "supervisor.log",
+    "level": "info",
+    "maximumFileSizeMb": 5,
+    "maximumRotatedFiles": 3,
+    "consoleOutput": true,
+    "includeTimestamps": true,
+    "includeProcessId": true
+  },
+
+  "release": {
+    "enabled": true,
+    "executionMode": "github-actions",
+    "localPublishing": false,
+    "requireSuccessfulQualityGates": true,
+    "requireVersionTag": true,
+    "requireMatchingPackageVersion": true,
+    "requireCleanReleaseBuild": true,
+    "publishOnOrdinaryPush": false,
+
+    "targets": {
+      "githubReleases": {
+        "enabled": true,
+        "workflow": ".github/workflows/automated-release.yml"
+      },
+
+      "dockerRegistry": {
+        "enabled": true,
+        "workflow": ".github/workflows/automated-release.yml"
+      },
+
+      "render": {
+        "enabled": true,
+        "workflow": ".github/workflows/automated-release.yml"
+      },
+
+      "cloudflarePages": {
+        "enabled": true,
+        "workflow": ".github/workflows/automated-release.yml"
+      },
+
+      "npmRegistry": {
+        "enabled": true,
+        "requiresExplicitPublishability": true,
+        "requiresPrivateFalse": true,
+        "requiresEnableNpmPublish": true,
+        "workflow": ".github/workflows/automated-release.yml"
+      }
+    }
+  },
+
+  "process": {
+    "restartOnFailure": false,
+    "gracefulShutdown": true,
+    "handleSigint": true,
+    "handleSigterm": true,
+    "singleInstance": true,
+    "runAsBackgroundService": false
+  },
+
+  "notifications": {
+    "enabled": false,
+    "onValidationFailure": false,
+    "onRepairFailure": false,
+    "onRollback": false,
+    "onReleaseFailure": false
+  }
+}

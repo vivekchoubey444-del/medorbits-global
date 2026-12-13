@@ -1,34 +1,42 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# MEDORBITS -- INDEPENDENT REPOSITORY VERIFICATION
+# MEDORBITS | INDEPENDENT REPOSITORY VERIFICATION
 # File: tools/VERIFY.sh
-# Version: 2.0.0
+# Version: 3.0.0
+# Bash: 4+
 #
-# Requirements:
+# PURPOSE
+#   Independently inspect repository structure, configuration, source syntax,
+#   environment-file safety, local references, package metadata and Git state.
+#
+# EXECUTION POLICY
+#   - Continue through all verification categories after individual failures.
+#   - Collect PASS / FAIL / WARN / SKIP results.
+#   - Return non-zero only after the complete report is produced.
+#
+# SAFETY
+#   - Read-only verification.
+#   - Does not execute application code.
+#   - Does not install dependencies.
+#   - Does not modify source files.
+#   - Does not repair, delete, commit, push or deploy.
+#
+# REQUIREMENTS
 #   Bash >= 4
 #   Python >= 3.10 recommended
 #   Node.js >= 22 recommended
 #
-# Optional:
-#   PyYAML for YAML validation
-#   tomli for TOML validation on Python 3.10
-#   ShellCheck for additional shell analysis
-#
-# Safety:
-#   - Read-only repository verification.
-#   - Does not execute application code.
-#   - Does not install dependencies.
-#   - Does not modify source files.
-#   - Does not repair or delete files.
-#   - Does not commit, push, or deploy.
+# OPTIONAL
+#   PyYAML, tomli, ShellCheck
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
 
-readonly VERSION="2.0.0"
+readonly VERSION="3.0.0"
 readonly DEFAULT_MAX_FILES=20000
+readonly MAX_ALLOWED_FILES=1000000
 
 STRICT=false
 JSON_OUTPUT=false
@@ -36,7 +44,18 @@ CHECK_GIT=true
 CHECK_REFERENCES=true
 MAX_FILES="$DEFAULT_MAX_FILES"
 
+PASSED=0
+FAILED=0
+WARNINGS=0
+SKIPPED=0
+
+declare -a RESULTS=()
+
 SCRIPT_SOURCE="${BASH_SOURCE[0]}"
+
+# ==============================================================================
+# 01. INITIALIZE REPOSITORY PATHS
+# ==============================================================================
 
 if [[ -L "$SCRIPT_SOURCE" ]]; then
     printf '[ERROR] VERIFY.sh must not be a symbolic link.\n' >&2
@@ -61,16 +80,9 @@ ROOT_DIR="$(
 
 readonly SCRIPT_DIR ROOT_DIR
 
-PASSED=0
-FAILED=0
-WARNINGS=0
-SKIPPED=0
-
-declare -a RESULTS=()
-
-# ------------------------------------------------------------------------------
-# OUTPUT
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 02. OUTPUT AND RESULT MANAGEMENT
+# ==============================================================================
 
 emit() {
     if [[ "$JSON_OUTPUT" == true ]]; then
@@ -84,20 +96,8 @@ info() {
     emit "[INFO] $*"
 }
 
-pass() {
-    emit "[PASS] $*"
-}
-
-fail() {
-    printf '[FAIL] %s\n' "$*" >&2
-}
-
-warn() {
-    printf '[WARN] %s\n' "$*" >&2
-}
-
-skip() {
-    emit "[SKIP] $*"
+has() {
+    command -v "$1" >/dev/null 2>&1
 }
 
 record() {
@@ -119,46 +119,42 @@ record() {
 }
 
 report_pass() {
-    pass "$1"
+    emit "[PASS] $1"
     record PASS "$1"
 }
 
 report_fail() {
-    fail "$1"
+    emit "[FAIL] $1"
     record FAIL "$1"
 }
 
 report_warn() {
-    warn "$1"
+    emit "[WARN] $1"
     record WARN "$1"
 }
 
 report_skip() {
-    skip "$1"
+    emit "[SKIP] $1"
     record SKIP "$1"
 }
 
-has() {
-    command -v "$1" >/dev/null 2>&1
-}
-
-# ------------------------------------------------------------------------------
-# HELP
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 03. HELP AND ARGUMENT PARSING
+# ==============================================================================
 
 usage() {
     cat <<'HELP'
-MedOrbits Independent Repository Verification v2.0.0
+MedOrbits Independent Repository Verification v3.0.0
 
 Usage:
   bash tools/VERIFY.sh [OPTIONS]
 
 Options:
   --strict             Treat warnings as verification failures.
-  --json               Print machine-readable JSON to stdout.
-  --no-git             Skip Git repository checks.
+  --json               Write a machine-readable JSON report to stdout.
+  --no-git             Skip Git checks.
   --no-references      Skip HTML local-reference checks.
-  --max-files NUMBER   Maximum static source files to inspect.
+  --max-files NUMBER   Maximum files inspected per source scan.
   --help, -h           Show this help.
 
 Examples:
@@ -166,19 +162,17 @@ Examples:
   bash tools/VERIFY.sh --strict
   bash tools/VERIFY.sh --json
   bash tools/VERIFY.sh --no-git
-  bash tools/VERIFY.sh --strict --no-references
+  bash tools/VERIFY.sh --no-references
   bash tools/VERIFY.sh --max-files 5000
 
-Safety:
-  This script is read-only.
-  It does not install packages or modify repository files.
-  It does not execute application code.
+Exit codes:
+  0  Verification passed.
+  1  Verification failed, or strict mode detected warnings.
+  2  Invalid arguments or an unrecoverable setup error.
+
+The script continues through all verification categories after failures.
 HELP
 }
-
-# ------------------------------------------------------------------------------
-# ARGUMENTS
-# ------------------------------------------------------------------------------
 
 parse_arguments() {
     while (($#)); do
@@ -197,14 +191,16 @@ parse_arguments() {
                 ;;
             --max-files)
                 if (($# < 2)); then
-                    printf '[ERROR] --max-files requires a number.\n' >&2
+                    printf '[ERROR] --max-files requires a value.\n' >&2
                     exit 2
                 fi
 
                 MAX_FILES="$2"
 
-                if [[ ! "$MAX_FILES" =~ ^[1-9][0-9]*$ ]]; then
-                    printf '[ERROR] --max-files must be a positive integer.\n' >&2
+                if [[ ! "$MAX_FILES" =~ ^[1-9][0-9]{0,6}$ ]] ||
+                   (( MAX_FILES > MAX_ALLOWED_FILES )); then
+                    printf '[ERROR] --max-files must be between 1 and %s.\n' \
+                        "$MAX_ALLOWED_FILES" >&2
                     exit 2
                 fi
 
@@ -225,9 +221,9 @@ parse_arguments() {
     done
 }
 
-# ------------------------------------------------------------------------------
-# ROOT VALIDATION
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 04. ROOT VALIDATION
+# ==============================================================================
 
 check_root() {
     if [[ ! -d "$ROOT_DIR" ]]; then
@@ -246,20 +242,20 @@ check_root() {
         exit 2
     fi
 
-    if ! cd -- "$ROOT_DIR"; then
-        printf '[ERROR] Cannot enter repository root.\n' >&2
-        exit 2
-    fi
-
     if [[ "$ROOT_DIR" == "/" ]]; then
         printf '[ERROR] Refusing to verify filesystem root.\n' >&2
         exit 2
     fi
+
+    if ! cd -- "$ROOT_DIR"; then
+        printf '[ERROR] Cannot enter repository root.\n' >&2
+        exit 2
+    fi
 }
 
-# ------------------------------------------------------------------------------
-# STRUCTURE VERIFICATION
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 05. REPOSITORY STRUCTURE
+# ==============================================================================
 
 check_structure() {
     info "Checking repository structure."
@@ -278,6 +274,7 @@ check_structure() {
         "tests"
         "scripts"
         "infrastructure"
+        "education"
     )
 
     local required_files=(
@@ -293,6 +290,7 @@ check_structure() {
         "tools/INSTALL.sh"
         "tools/RUN.sh"
         "tools/TEST.sh"
+        "tools/VERIFY.sh"
         "tools/validate_repository.py"
     )
 
@@ -335,9 +333,9 @@ check_structure() {
     done
 }
 
-# ------------------------------------------------------------------------------
-# ENVIRONMENT VERIFICATION
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 06. DEVELOPMENT ENVIRONMENT
+# ==============================================================================
 
 check_environment() {
     info "Checking development tools."
@@ -353,33 +351,30 @@ check_environment() {
         local python_major
         local python_minor
 
-        if ! python_version="$(
+        if python_version="$(
             python3 -c \
                 'import sys; print(".".join(map(str, sys.version_info[:3])))'
         )"; then
-            report_fail "Unable to determine Python version."
-            return 0
-        fi
+            IFS=. read -r python_major python_minor _ <<< "$python_version"
 
-        IFS=. read -r python_major python_minor _ <<< "$python_version"
-
-        if (( python_major > 3 ||
-              (python_major == 3 && python_minor >= 10) )); then
-            report_pass "Python version: $python_version"
+            if (( python_major > 3 ||
+                  (python_major == 3 && python_minor >= 10) )); then
+                report_pass "Python version: $python_version"
+            else
+                report_warn "Python $python_version; 3.10+ is recommended."
+            fi
         else
-            report_warn "Python $python_version; Python 3.10+ is recommended."
+            report_warn "Unable to determine Python version."
         fi
     else
-        report_warn "Python 3 is unavailable; Python-based checks will be skipped."
+        report_warn "Python 3 is unavailable."
     fi
 
     if has node; then
         local node_version
         local node_major
 
-        if ! node_version="$(node --version 2>/dev/null)"; then
-            report_warn "Unable to determine Node.js version."
-        else
+        if node_version="$(node --version 2>/dev/null)"; then
             node_version="${node_version#v}"
             node_major="${node_version%%.*}"
 
@@ -387,8 +382,10 @@ check_environment() {
                (( node_major >= 22 )); then
                 report_pass "Node.js version: $node_version"
             else
-                report_warn "Node.js $node_version; Node.js 22+ is recommended."
+                report_warn "Node.js $node_version; 22+ is recommended."
             fi
+        else
+            report_warn "Unable to determine Node.js version."
         fi
     else
         report_warn "Node.js is unavailable."
@@ -413,21 +410,125 @@ check_environment() {
     fi
 }
 
-# ------------------------------------------------------------------------------
-# STATIC SOURCE VALIDATION
-#
-# One bounded Python traversal validates:
-#   - JSON syntax and duplicate keys
-#   - Python syntax without importing files
-#   - YAML syntax when PyYAML is available
-#   - TOML syntax when a TOML parser is available
-#   - HTML local references, when enabled
-#
-# Directory symlinks and file symlinks are excluded.
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 07. PACKAGE MANIFEST VALIDATION
+# ==============================================================================
+
+check_package_manifest() {
+    info "Checking package manifests."
+
+    if [[ ! -f "$ROOT_DIR/package.json" ||
+          -L "$ROOT_DIR/package.json" ]]; then
+        report_fail "package.json is missing or unsafe."
+        return 0
+    fi
+
+    if ! has node; then
+        report_skip "Package manifest checks require Node.js."
+        return 0
+    fi
+
+    if node --input-type=module - "$ROOT_DIR" <<'NODE'
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.argv[2];
+
+const manifestPath = path.join(root, "package.json");
+const lockPath = path.join(root, "package-lock.json");
+
+function readJson(filePath) {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+try {
+    const pkg = readJson(manifestPath);
+
+    if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
+        throw new Error("package.json must contain a JSON object.");
+    }
+
+    if (typeof pkg.name !== "string" || !pkg.name.trim()) {
+        throw new Error("package.json must contain a valid name.");
+    }
+
+    for (const field of [
+        "scripts",
+        "dependencies",
+        "devDependencies",
+        "engines"
+    ]) {
+        if (
+            pkg[field] !== undefined &&
+            (
+                typeof pkg[field] !== "object" ||
+                pkg[field] === null ||
+                Array.isArray(pkg[field])
+            )
+        ) {
+            throw new Error(`package.${field} must be an object.`);
+        }
+    }
+
+    if (fs.existsSync(lockPath)) {
+        const lock = readJson(lockPath);
+
+        if (
+            !lock ||
+            typeof lock !== "object" ||
+            Array.isArray(lock)
+        ) {
+            throw new Error("package-lock.json must contain an object.");
+        }
+
+        if (lock.lockfileVersion === undefined) {
+            throw new Error("package-lock.json has no lockfileVersion.");
+        }
+
+        if (lock.name && lock.name !== pkg.name) {
+            throw new Error(
+                `Package name mismatch: ${pkg.name} vs ${lock.name}`
+            );
+        }
+
+        const lockRoot = lock.packages?.[""];
+
+        if (
+            lockRoot?.version &&
+            pkg.version &&
+            lockRoot.version !== pkg.version
+        ) {
+            throw new Error(
+                `Package version mismatch: ${pkg.version} vs ${lockRoot.version}`
+            );
+        }
+    }
+
+    console.log(`Package: ${pkg.name}`);
+    console.log(`Version: ${pkg.version || "unspecified"}`);
+    console.log(`Scripts: ${Object.keys(pkg.scripts || {}).length}`);
+    console.log(
+        `Lockfile: ${fs.existsSync(lockPath) ? "present" : "missing"}`
+    );
+
+} catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+}
+NODE
+    then
+        report_pass "Package manifest validation completed."
+    else
+        report_fail "Package manifest validation failed."
+    fi
+}
+
+# ==============================================================================
+# 08. STATIC SOURCE VALIDATION
+# ==============================================================================
 
 check_static_sources() {
-    info "Validating static source files."
+    info "Validating JSON, Python, YAML, TOML and HTML references."
 
     if ! has python3; then
         report_skip "Static source validation requires Python 3."
@@ -452,84 +553,45 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-
 root = Path(sys.argv[1]).resolve(strict=True)
 max_files = int(sys.argv[2])
 check_references = sys.argv[3] == "true"
 
 excluded = {
-    ".git",
-    ".hg",
-    ".svn",
-    "node_modules",
-    ".venv",
-    "venv",
-    "__pycache__",
-    "dist",
-    "build",
-    ".next",
-    "coverage",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".tox",
-    ".turbo",
-    ".cache",
-    "vendor",
+    ".git", ".hg", ".svn",
+    "node_modules", ".venv", "venv",
+    "__pycache__", "dist", "build",
+    ".next", "coverage", ".pytest_cache",
+    ".mypy_cache", ".ruff_cache", ".tox",
+    ".turbo", ".cache", "vendor",
     "repository-reports",
 }
 
 suffixes = {
-    ".json",
-    ".py",
-    ".yaml",
-    ".yml",
-    ".toml",
-    ".html",
+    ".json", ".py", ".yaml", ".yml",
+    ".toml", ".html",
 }
 
 errors = []
 warnings = []
-checked = 0
+files = []
 truncated = False
 
-files = []
 
-
-def emit_error(path: Path, message: str) -> None:
+def display(path: Path) -> str:
     try:
-        display = path.relative_to(root).as_posix()
+        return path.relative_to(root).as_posix()
     except ValueError:
-        display = str(path)
-
-    errors.append((display, message))
-    print(f"[FAIL] {display}: {message}", file=sys.stderr)
+        return str(path)
 
 
-def emit_pass(path: Path, label: str) -> None:
-    try:
-        display = path.relative_to(root).as_posix()
-    except ValueError:
-        display = str(path)
-
-    print(f"[PASS] {label}: {display}")
+def fail(path: Path, message: str) -> None:
+    errors.append((display(path), message))
+    print(f"[FAIL] {display(path)}: {message}", file=sys.stderr)
 
 
-def reject_duplicate_keys(
-    pairs: list[tuple[str, Any]],
-) -> dict[str, Any]:
-    result = {}
-
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON key: {key!r}")
-        result[key] = value
-
-    return result
-
-
-def reject_constant(value: str) -> None:
-    raise ValueError(f"Non-standard JSON constant: {value}")
+def passed(path: Path, label: str) -> None:
+    print(f"[PASS] {label}: {display(path)}")
 
 
 def has_symlink_component(path: Path) -> bool:
@@ -565,7 +627,6 @@ def discover() -> None:
         followlinks=False,
     ):
         current_path = Path(current)
-
         kept = []
 
         for directory in sorted(directories):
@@ -577,7 +638,7 @@ def discover() -> None:
             try:
                 mode = candidate.lstat().st_mode
             except OSError as exc:
-                emit_error(candidate, f"Cannot inspect directory: {exc}")
+                fail(candidate, f"Cannot inspect directory: {exc}")
                 continue
 
             if stat.S_ISDIR(mode):
@@ -594,7 +655,7 @@ def discover() -> None:
             try:
                 mode = path.lstat().st_mode
             except OSError as exc:
-                emit_error(path, f"Cannot inspect file: {exc}")
+                fail(path, f"Cannot inspect file: {exc}")
                 continue
 
             if not stat.S_ISREG(mode):
@@ -610,6 +671,23 @@ def discover() -> None:
             files.append(path)
 
 
+def reject_duplicate_keys(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    result = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key!r}")
+        result[key] = value
+
+    return result
+
+
+def reject_constant(value: str) -> None:
+    raise ValueError(f"Non-standard JSON constant: {value}")
+
+
 def validate_json(path: Path) -> None:
     try:
         raw = path.read_bytes()
@@ -620,18 +698,18 @@ def validate_json(path: Path) -> None:
         if raw.startswith(b"\xef\xbb\xbf"):
             raise ValueError("UTF-8 BOM is not permitted.")
 
-        source = raw.decode("utf-8")
-
         json.loads(
-            source,
+            raw.decode("utf-8"),
             object_pairs_hook=reject_duplicate_keys,
             parse_constant=reject_constant,
         )
 
-        emit_pass(path, "JSON")
+        passed(path, "JSON")
 
-    except (OSError, UnicodeError, ValueError, RecursionError) as exc:
-        emit_error(path, str(exc))
+    except (
+        OSError, UnicodeError, ValueError, RecursionError
+    ) as exc:
+        fail(path, str(exc))
 
 
 def validate_python(path: Path) -> None:
@@ -645,34 +723,25 @@ def validate_python(path: Path) -> None:
             io.BytesIO(raw).readline
         )
 
-        source = raw.decode(encoding)
-
         ast.parse(
-            source,
-            filename=path.relative_to(root).as_posix(),
+            raw.decode(encoding),
+            filename=display(path),
         )
 
-        emit_pass(path, "Python syntax")
+        passed(path, "Python syntax")
 
     except SyntaxError as exc:
-        location = f"line {exc.lineno or '?'}"
-
-        if exc.offset is not None:
-            location += f", column {exc.offset}"
-
-        emit_error(
+        fail(
             path,
-            f"{location}: {exc.msg or 'Invalid Python syntax'}",
+            f"Line {exc.lineno or '?'}: "
+            f"{exc.msg or 'Invalid Python syntax'}",
         )
 
     except (
-        OSError,
-        UnicodeError,
-        ValueError,
-        LookupError,
-        RecursionError,
+        OSError, UnicodeError, ValueError,
+        LookupError, RecursionError
     ) as exc:
-        emit_error(path, str(exc))
+        fail(path, str(exc))
 
 
 def validate_yaml(path: Path, yaml_module: Any) -> None:
@@ -682,25 +751,22 @@ def validate_yaml(path: Path, yaml_module: Any) -> None:
         if len(raw) > 10 * 1024 * 1024:
             raise ValueError("File exceeds 10 MB validation limit.")
 
-        source = raw.decode("utf-8")
-
-        list(yaml_module.safe_load_all(source))
-
-        emit_pass(path, "YAML")
+        list(yaml_module.safe_load_all(raw.decode("utf-8")))
+        passed(path, "YAML")
 
     except Exception as exc:
-        emit_error(path, str(exc))
+        fail(path, str(exc))
 
 
 def validate_toml(path: Path, toml_module: Any) -> None:
     try:
-        with path.open("rb") as stream:
-            toml_module.load(stream)
+        with path.open("rb") as handle:
+            toml_module.load(handle)
 
-        emit_pass(path, "TOML")
+        passed(path, "TOML")
 
     except Exception as exc:
-        emit_error(path, str(exc))
+        fail(path, str(exc))
 
 
 class ReferenceParser(html.parser.HTMLParser):
@@ -744,18 +810,14 @@ def validate_html(path: Path) -> None:
         parser.close()
 
     except (OSError, UnicodeError, ValueError) as exc:
-        emit_error(path, f"Cannot parse HTML: {exc}")
+        fail(path, f"Cannot parse HTML: {exc}")
         return
 
-    document_url = path.relative_to(root).as_posix()
-
-    base_url = document_url
+    document = display(path)
+    base = document
 
     if parser.base_href:
-        base_url = urllib.parse.urljoin(
-            document_url,
-            parser.base_href,
-        )
+        base = urllib.parse.urljoin(document, parser.base_href)
 
     for reference in parser.references:
         reference = reference.strip()
@@ -763,58 +825,49 @@ def validate_html(path: Path) -> None:
         if not reference:
             continue
 
-        resolved_url = urllib.parse.urljoin(
-            base_url,
-            reference,
-        )
-
+        resolved_url = urllib.parse.urljoin(base, reference)
         parsed = urllib.parse.urlsplit(resolved_url)
 
-        if parsed.scheme or parsed.netloc:
-            continue
-
-        if not parsed.path:
+        if parsed.scheme or parsed.netloc or not parsed.path:
             continue
 
         decoded = urllib.parse.unquote(parsed.path)
 
-        target = (root / decoded.lstrip("/")).resolve(strict=False)
+        if "\x00" in decoded:
+            fail(path, f"Null byte in local reference: {reference}")
+            continue
+
+        if decoded.startswith("/"):
+            candidate = root / decoded.lstrip("/")
+        else:
+            candidate = root / Path(base).parent / decoded
+
+        # Reject symlink components before resolving the path.
+        candidate = Path(os.path.normpath(candidate))
 
         try:
-            target.relative_to(root)
+            candidate.relative_to(root)
         except ValueError:
-            emit_error(
-                path,
-                f"Local reference escapes repository: {reference}",
-            )
+            fail(path, f"Local reference escapes repository: {reference}")
             continue
 
-        if has_symlink_component(target):
-            emit_error(
-                path,
-                f"Local reference contains a symbolic link: {reference}",
-            )
+        if has_symlink_component(candidate):
+            fail(path, f"Local reference contains a symlink: {reference}")
             continue
 
-        if not target.exists():
-            emit_error(
-                path,
-                f"Missing local reference: {reference}",
-            )
+        if not candidate.exists():
+            fail(path, f"Missing local reference: {reference}")
 
-    emit_pass(path, "HTML references")
+    passed(path, "HTML references")
 
 
 discover()
 
-yaml_module = None
-
 try:
     import yaml as yaml_module
 except ImportError:
-    pass
-
-toml_module = None
+    yaml_module = None
+    warnings.append("PyYAML unavailable; YAML files were not validated.")
 
 try:
     import tomllib as toml_module
@@ -822,10 +875,10 @@ except ImportError:
     try:
         import tomli as toml_module
     except ImportError:
-        pass
+        toml_module = None
+        warnings.append("TOML parser unavailable; TOML files were not validated.")
 
 for path in files:
-    checked += 1
     suffix = path.suffix.lower()
 
     if suffix == ".json":
@@ -835,40 +888,31 @@ for path in files:
         validate_python(path)
 
     elif suffix in {".yaml", ".yml"}:
-        if yaml_module is None:
-            warnings.append("PyYAML unavailable; YAML files were not validated.")
-        else:
+        if yaml_module is not None:
             validate_yaml(path, yaml_module)
 
     elif suffix == ".toml":
-        if toml_module is None:
-            warnings.append(
-                "TOML parser unavailable; TOML files were not validated."
-            )
-        else:
+        if toml_module is not None:
             validate_toml(path, toml_module)
 
     elif suffix == ".html" and check_references:
         validate_html(path)
 
-print(f"Static files discovered: {checked}")
-print(f"Static validation errors: {len(errors)}")
+for warning in sorted(set(warnings)):
+    print(f"[WARN] {warning}", file=sys.stderr)
 
-if warnings:
-    for message in sorted(set(warnings)):
-        print(f"[WARN] {message}", file=sys.stderr)
+print(f"Static files inspected: {len(files)}")
+print(f"Static validation errors: {len(errors)}")
 
 if truncated:
     print(
         f"[WARN] Maximum file limit reached ({max_files}); "
-        "the static scan is incomplete.",
+        "scan is incomplete.",
         file=sys.stderr,
     )
 
 if errors or truncated:
     sys.exit(1)
-
-sys.exit(0)
 PY
     then
         report_pass "Static source validation completed."
@@ -877,165 +921,29 @@ PY
     fi
 }
 
-# ------------------------------------------------------------------------------
-# PACKAGE MANIFEST VALIDATION
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 09. JAVASCRIPT SYNTAX
+# ==============================================================================
 
-check_package_manifest() {
-    info "Checking package.json and package-lock.json."
-
-    if [[ ! -f "$ROOT_DIR/package.json" ||
-          -L "$ROOT_DIR/package.json" ]]; then
-        report_fail "package.json is missing or unsafe."
-        return 0
-    fi
-
-    if ! has node; then
-        report_skip "Package manifest checks require Node.js."
-        return 0
-    fi
-
-    if node --input-type=module - "$ROOT_DIR" <<'NODE'
-import fs from "node:fs";
-import path from "node:path";
-
-const root = process.argv[2];
-
-const manifestPath = path.join(root, "package.json");
-const lockPath = path.join(root, "package-lock.json");
-
-function readJson(filePath) {
-    return JSON.parse(fs.readFileSync(filePath, "utf8"));
-}
-
-try {
-    const pkg = readJson(manifestPath);
-
-    if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
-        throw new Error("package.json must contain a JSON object.");
-    }
-
-    if (typeof pkg.name !== "string" || !pkg.name.trim()) {
-        throw new Error("package.json must contain a valid name.");
-    }
-
-    if (pkg.version !== undefined && typeof pkg.version !== "string") {
-        throw new Error("package.version must be a string.");
-    }
-
-    if (
-        pkg.scripts !== undefined &&
-        (
-            typeof pkg.scripts !== "object" ||
-            pkg.scripts === null ||
-            Array.isArray(pkg.scripts)
-        )
-    ) {
-        throw new Error("package.scripts must be an object.");
-    }
-
-    if (
-        pkg.dependencies !== undefined &&
-        (
-            typeof pkg.dependencies !== "object" ||
-            pkg.dependencies === null ||
-            Array.isArray(pkg.dependencies)
-        )
-    ) {
-        throw new Error("package.dependencies must be an object.");
-    }
-
-    if (
-        pkg.devDependencies !== undefined &&
-        (
-            typeof pkg.devDependencies !== "object" ||
-            pkg.devDependencies === null ||
-            Array.isArray(pkg.devDependencies)
-        )
-    ) {
-        throw new Error("package.devDependencies must be an object.");
-    }
-
-    if (fs.existsSync(lockPath)) {
-        const lock = readJson(lockPath);
-
-        if (
-            !lock ||
-            typeof lock !== "object" ||
-            Array.isArray(lock)
-        ) {
-            throw new Error("package-lock.json must contain an object.");
-        }
-
-        if (lock.lockfileVersion === undefined) {
-            throw new Error("package-lock.json has no lockfileVersion.");
-        }
-
-        if (
-            lock.name &&
-            pkg.name &&
-            lock.name !== pkg.name
-        ) {
-            throw new Error(
-                `Package name mismatch: ${pkg.name} vs ${lock.name}`
-            );
-        }
-
-        const lockRoot = lock.packages?.[""];
-
-        if (lockRoot?.version && pkg.version &&
-            lockRoot.version !== pkg.version) {
-            throw new Error(
-                `Package version mismatch: ${pkg.version} vs ${lockRoot.version}`
-            );
-        }
-    }
-
-    console.log("Package name:", pkg.name);
-    console.log("Package version:", pkg.version || "unspecified");
-    console.log("Node engine:", pkg.engines?.node || "unspecified");
-    console.log("npm engine:", pkg.engines?.npm || "unspecified");
-    console.log("Scripts:", Object.keys(pkg.scripts || {}).length);
-    console.log(
-        "Package lock:",
-        fs.existsSync(lockPath) ? "present" : "missing"
-    );
-
-} catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-}
-NODE
-    then
-        report_pass "Package manifest structure is valid."
-    else
-        report_fail "Package manifest validation failed."
-    fi
-}
-
-# ------------------------------------------------------------------------------
-# JAVASCRIPT SYNTAX
-# ------------------------------------------------------------------------------
-
-check_javascript_files() {
+check_javascript() {
     info "Checking JavaScript syntax."
 
     if ! has node; then
-        report_skip "JavaScript syntax validation requires Node.js."
+        report_skip "JavaScript syntax checks require Node.js."
         return 0
     fi
 
-    local found=0
-    local errors=0
-    local count=0
     local file
+    local count=0
+    local errors=0
+    local found=false
 
     while IFS= read -r -d '' file; do
-        found=1
+        found=true
         count=$((count + 1))
 
         if (( count > MAX_FILES )); then
-            report_warn "JavaScript file limit reached; scan incomplete."
+            report_fail "JavaScript scan reached its file limit."
             break
         fi
 
@@ -1043,10 +951,8 @@ check_javascript_files() {
             emit "[PASS] JavaScript syntax: ${file#"$ROOT_DIR"/}"
         else
             errors=$((errors + 1))
-            printf '[FAIL] JavaScript syntax: %s\n' \
-                "${file#"$ROOT_DIR"/}" >&2
+            emit "[FAIL] JavaScript syntax: ${file#"$ROOT_DIR"/}"
         fi
-
     done < <(
         find "$ROOT_DIR" \
             -type d \( \
@@ -1067,7 +973,7 @@ check_javascript_files() {
             \) -print0
     )
 
-    if (( found == 0 )); then
+    if [[ "$found" == false ]]; then
         report_skip "No JavaScript files found."
     elif (( errors == 0 )); then
         report_pass "JavaScript syntax validation completed."
@@ -1076,29 +982,24 @@ check_javascript_files() {
     fi
 }
 
-# ------------------------------------------------------------------------------
-# SHELL SYNTAX AND SHELLCHECK
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 10. SHELL SYNTAX AND SHELLCHECK
+# ==============================================================================
 
-check_shell_files() {
+check_shell() {
     info "Checking shell script syntax."
 
-    if ! has bash; then
-        report_skip "Bash is unavailable."
-        return 0
-    fi
-
-    local found=0
-    local errors=0
-    local count=0
     local file
+    local count=0
+    local errors=0
+    local found=false
 
     while IFS= read -r -d '' file; do
-        found=1
+        found=true
         count=$((count + 1))
 
         if (( count > MAX_FILES )); then
-            report_warn "Shell file limit reached; syntax scan incomplete."
+            report_fail "Shell syntax scan reached its file limit."
             break
         fi
 
@@ -1106,10 +1007,8 @@ check_shell_files() {
             emit "[PASS] Shell syntax: ${file#"$ROOT_DIR"/}"
         else
             errors=$((errors + 1))
-            printf '[FAIL] Shell syntax: %s\n' \
-                "${file#"$ROOT_DIR"/}" >&2
+            emit "[FAIL] Shell syntax: ${file#"$ROOT_DIR"/}"
         fi
-
     done < <(
         find "$ROOT_DIR" \
             -type d \( \
@@ -1120,6 +1019,7 @@ check_shell_files() {
                 -name __pycache__ -o \
                 -name dist -o \
                 -name build -o \
+                -name coverage -o \
                 -name repository-reports \
             \) -prune -o \
             -type f \( \
@@ -1128,7 +1028,7 @@ check_shell_files() {
             \) -print0
     )
 
-    if (( found == 0 )); then
+    if [[ "$found" == false ]]; then
         report_skip "No shell scripts found."
     elif (( errors == 0 )); then
         report_pass "Shell syntax validation completed."
@@ -1141,21 +1041,20 @@ check_shell_files() {
         return 0
     fi
 
-    local shellcheck_errors=0
     local shellcheck_count=0
+    local shellcheck_errors=0
 
     while IFS= read -r -d '' file; do
         shellcheck_count=$((shellcheck_count + 1))
 
         if (( shellcheck_count > MAX_FILES )); then
-            report_warn "ShellCheck file limit reached."
+            report_fail "ShellCheck scan reached its file limit."
             break
         fi
 
         if ! shellcheck "$file"; then
             shellcheck_errors=$((shellcheck_errors + 1))
         fi
-
     done < <(
         find "$ROOT_DIR" \
             -type d \( \
@@ -1166,6 +1065,7 @@ check_shell_files() {
                 -name __pycache__ -o \
                 -name dist -o \
                 -name build -o \
+                -name coverage -o \
                 -name repository-reports \
             \) -prune -o \
             -type f \( \
@@ -1177,42 +1077,43 @@ check_shell_files() {
     if (( shellcheck_errors == 0 )); then
         report_pass "ShellCheck completed without reported issues."
     else
-        report_warn "ShellCheck reported issues in $shellcheck_errors files."
+        report_fail "ShellCheck reported issues in $shellcheck_errors files."
     fi
 }
 
-# ------------------------------------------------------------------------------
-# ENVIRONMENT FILE SAFETY
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 11. ENVIRONMENT FILE SAFETY
+# ==============================================================================
 
 check_environment_files() {
     info "Checking environment-file safety."
 
     local env_file
-    local tracked
 
     for env_file in \
         ".env" \
         ".env.local" \
         ".env.development" \
         ".env.production" \
-        ".env.test"
+        ".env.test" \
+        "deployment/.env"
     do
         if [[ -L "$ROOT_DIR/$env_file" ]]; then
             report_fail "Environment file is a symbolic link: $env_file"
 
         elif [[ -f "$ROOT_DIR/$env_file" ]]; then
             report_warn \
-                "Environment file exists; contents not inspected: $env_file"
+                "Private environment file exists; contents not inspected: $env_file"
 
-            if has git &&
-               git -C "$ROOT_DIR" rev-parse --is-inside-work-tree \
-                   >/dev/null 2>&1; then
+            if [[ "$CHECK_GIT" == true ]] &&
+               has git &&
+               git -C "$ROOT_DIR" rev-parse \
+                   --is-inside-work-tree >/dev/null 2>&1; then
 
                 if git -C "$ROOT_DIR" ls-files --error-unmatch \
                     -- "$env_file" >/dev/null 2>&1; then
                     report_fail \
-                        "Environment file is tracked by Git: $env_file"
+                        "Private environment file is tracked by Git: $env_file"
                 fi
             fi
         fi
@@ -1240,9 +1141,9 @@ check_environment_files() {
     fi
 }
 
-# ------------------------------------------------------------------------------
-# GIT VERIFICATION
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 12. GIT VERIFICATION
+# ==============================================================================
 
 check_git() {
     if [[ "$CHECK_GIT" != true ]]; then
@@ -1308,8 +1209,7 @@ check_git() {
     fi
 
     if [[ -n "$(
-        git -C "$ROOT_DIR" ls-files \
-            --others --exclude-standard
+        git -C "$ROOT_DIR" ls-files --others --exclude-standard
     )" ]]; then
         report_warn "Untracked files are present."
     else
@@ -1317,9 +1217,9 @@ check_git() {
     fi
 }
 
-# ------------------------------------------------------------------------------
-# FINAL REPORT
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 13. FINAL REPORT
+# ==============================================================================
 
 show_report() {
     local effective_failures="$FAILED"
@@ -1329,7 +1229,6 @@ show_report() {
     fi
 
     if [[ "$JSON_OUTPUT" == true ]]; then
-
         if ! has python3; then
             printf '[ERROR] --json requires Python 3.\n' >&2
             return 2
@@ -1355,13 +1254,11 @@ results = []
 for item in sys.argv[7:]:
     status, separator, message = item.partition("|")
 
-    if not separator:
-        continue
-
-    results.append({
-        "status": status,
-        "message": message,
-    })
+    if separator:
+        results.append({
+            "status": status,
+            "message": message,
+        })
 
 effective_failures = failed + (warnings if strict else 0)
 
@@ -1383,7 +1280,6 @@ report = {
 
 print(json.dumps(report, indent=2, ensure_ascii=False))
 PY
-
     else
         printf '\n'
         printf '%s\n' "============================================================"
@@ -1421,9 +1317,9 @@ PY
     return 0
 }
 
-# ------------------------------------------------------------------------------
-# MAIN
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 14. MAIN EXECUTION
+# ==============================================================================
 
 main() {
     parse_arguments "$@"
@@ -1431,15 +1327,16 @@ main() {
 
     info "MedOrbits Independent Repository Verification v${VERSION}"
     info "Repository: ${ROOT_DIR}"
-    info "Mode: read-only"
-    info "Maximum static files: ${MAX_FILES}"
+    info "Execution mode: READ ONLY"
+    info "Maximum files per scan: ${MAX_FILES}"
 
+    # Do not use early exits for ordinary verification failures.
     check_environment
     check_structure
     check_package_manifest
     check_static_sources
-    check_javascript_files
-    check_shell_files
+    check_javascript
+    check_shell
     check_environment_files
     check_git
 

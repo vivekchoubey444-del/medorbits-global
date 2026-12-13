@@ -1,0 +1,903 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Workflow: Automated Release & Multi-Platform Deployment
+# File: .github/workflows/automated-release.yml
+# Version: 3.0.0
+# Runtime: GitHub Actions | Node.js 22+ | npm 10.8+
+#
+# RELEASE TARGETS
+#   1. GitHub Releases
+#   2. Docker Registry
+#   3. Render
+#   4. Cloudflare Pages
+#   5. npm Registry
+#
+# RELEASE POLICY
+#   - Only stable vMAJOR.MINOR.PATCH tags are accepted.
+#   - Manual deployments must reference an existing repository tag.
+#   - Package version must match the release tag.
+#   - Quality gates are mandatory.
+#   - Publishing destinations are independently controlled.
+#   - No publishing from pull requests.
+#   - No automatic security-check bypass.
+#   - Existing npm versions are never overwritten.
+#
+# REQUIRED SECRETS
+#   DOCKER_REGISTRY
+#   DOCKER_USERNAME
+#   DOCKER_PASSWORD
+#   DOCKER_IMAGE
+#   RENDER_DEPLOY_HOOK
+#   CLOUDFLARE_API_TOKEN
+#   CLOUDFLARE_ACCOUNT_ID
+#   NPM_TOKEN
+#
+# REQUIRED VARIABLES
+#   ENABLE_DOCKER_PUBLISH
+#   ENABLE_RENDER_DEPLOY
+#   ENABLE_CLOUDFLARE_DEPLOY
+#   ENABLE_NPM_PUBLISH
+#   CLOUDFLARE_PAGES_PROJECT
+#   CLOUDFLARE_PAGES_OUTPUT_DIR
+#
+# TAG FORMAT
+#   vMAJOR.MINOR.PATCH
+#   Example: v3.0.7
+# =============================================================================
+
+name: MedOrbits Automated Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing stable release tag"
+        required: true
+        type: string
+
+      publish_github:
+        description: "Create GitHub Release"
+        required: true
+        default: true
+        type: boolean
+
+      publish_docker:
+        description: "Publish Docker image"
+        required: true
+        default: false
+        type: boolean
+
+      deploy_render:
+        description: "Trigger Render deployment"
+        required: true
+        default: false
+        type: boolean
+
+      deploy_cloudflare:
+        description: "Deploy Cloudflare Pages"
+        required: true
+        default: false
+        type: boolean
+
+      publish_npm:
+        description: "Publish npm package"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-release-${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  NPM_VERSION: "10.8.2"
+  CI: "true"
+  FORCE_COLOR: "0"
+
+jobs:
+
+  # ===========================================================================
+  # 01. RELEASE CONTEXT
+  # ===========================================================================
+
+  release-context:
+    name: 01 · Release Context Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    outputs:
+      tag: ${{ steps.context.outputs.tag }}
+      version: ${{ steps.context.outputs.version }}
+      sha: ${{ steps.context.outputs.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve and validate release tag
+        id: context
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid stable release tag: $TAG"
+            exit 1
+          fi
+
+          git fetch --force origin \
+            "refs/tags/${TAG}:refs/tags/${TAG}"
+
+          git rev-parse --verify "refs/tags/${TAG}^{commit}" >/dev/null
+
+          SHA="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          VERSION="${TAG#v}"
+
+          if [[ -z "$SHA" || -z "$VERSION" ]]; then
+            echo "::error::Unable to resolve release context."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+          echo "Validated release: $TAG"
+          echo "Release commit: $SHA"
+
+      - name: Verify package version and publication eligibility
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ steps.context.outputs.version }}
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          const expected = process.env.RELEASE_VERSION;
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error('Package name or version is missing.');
+          }
+
+          if (pkg.version !== expected) {
+            throw new Error(
+              `Version mismatch: package.json=${pkg.version}, tag=${expected}`
+            );
+          }
+
+          if (pkg.private === true) {
+            throw new Error(
+              'Release rejected: package.json has private=true.'
+            );
+          }
+
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
+          console.log(`Private: ${pkg.private === true}`);
+          console.log('Release metadata validated.');
+          NODE
+
+  # ===========================================================================
+  # 02. REPOSITORY QUALITY GATES
+  # ===========================================================================
+
+  quality-gates:
+    name: 02 · Repository Quality & Security Gates
+    runs-on: ubuntu-latest
+    needs: release-context
+    timeout-minutes: 40
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout exact release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-context.outputs.sha }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify runtime
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --version
+          npm --version
+
+          node --input-type=module <<'NODE'
+          const major = Number(process.versions.node.split('.')[0]);
+
+          if (major < 22) {
+            throw new Error('Node.js 22 or newer is required.');
+          }
+
+          console.log(`Node.js runtime accepted: ${process.version}`);
+          NODE
+
+      - name: Verify package metadata
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          if (!pkg.name || !pkg.version || !pkg.scripts) {
+            throw new Error('Incomplete package manifest.');
+          }
+
+          if (pkg.private !== false) {
+            throw new Error(
+              'package.json must explicitly contain private: false.'
+            );
+          }
+
+          console.log(`${pkg.name}@${pkg.version}`);
+          NODE
+
+      - name: Validate repository
+        run: npm run validate:repository:strict
+
+      - name: Validate lockfiles
+        run: npm run locks:strict
+
+      - name: Run tests
+        run: npm test --if-present
+
+      - name: Build production application
+        run: npm run build --if-present
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Check tracked environment files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          while IFS= read -r -d '' FILE; do
+            NAME="$(basename "$FILE")"
+
+            case "$NAME" in
+              .env.example|.env.sample|.env.template)
+                continue
+                ;;
+              .env|.env.*)
+                echo "::error::Tracked environment file detected: $FILE"
+                exit 1
+                ;;
+            esac
+          done < <(git ls-files -z)
+
+      - name: Check for private key files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if git ls-files | grep -Ei \
+            '(^|/)(id_rsa|id_ed25519|private\.key|server\.key)$|\.pem$|\.p12$|\.pfx$'; then
+            echo "::error::Potential private key file is tracked."
+            exit 1
+          fi
+
+      - name: Upload production build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-production-build
+          path: |
+            dist/
+            build/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ===========================================================================
+  # 03. GITHUB RELEASE
+  # ===========================================================================
+
+  github-release:
+    name: 03 · GitHub Release
+    runs-on: ubuntu-latest
+
+    needs:
+      - release-context
+      - quality-gates
+
+    if: >-
+      github.event_name == 'push' ||
+      inputs.publish_github == true
+
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-context.outputs.sha }}
+          persist-credentials: false
+
+      - name: Check release does not already exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-context.outputs.tag }}
+        run: |
+          set -Eeuo pipefail
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::GitHub Release $RELEASE_TAG already exists."
+            echo "::error::Refusing to overwrite an existing release."
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-context.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.release-context.outputs.version }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -f CHANGELOG.md ]]; then
+            gh release create "$RELEASE_TAG" \
+              --title "MedOrbits v${RELEASE_VERSION}" \
+              --notes-file CHANGELOG.md
+          elif [[ -f RELEASE_NOTES.md ]]; then
+            gh release create "$RELEASE_TAG" \
+              --title "MedOrbits v${RELEASE_VERSION}" \
+              --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$RELEASE_TAG" \
+              --title "MedOrbits v${RELEASE_VERSION}" \
+              --generate-notes
+          fi
+
+  # ===========================================================================
+  # 04. DOCKER REGISTRY
+  # ===========================================================================
+
+  docker-publish:
+    name: 04 · Docker Registry Publication
+    runs-on: ubuntu-latest
+
+    needs:
+      - release-context
+      - quality-gates
+
+    if: >-
+      (github.event_name == 'push' &&
+       vars.ENABLE_DOCKER_PUBLISH == 'true') ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.publish_docker == true)
+
+    timeout-minutes: 35
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-context.outputs.sha }}
+          persist-credentials: false
+
+      - name: Validate Docker configuration
+        shell: bash
+        env:
+          REGISTRY: ${{ secrets.DOCKER_REGISTRY }}
+          IMAGE: ${{ secrets.DOCKER_IMAGE }}
+          USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          set -Eeuo pipefail
+
+          [[ -n "$REGISTRY" ]] || {
+            echo "::error::DOCKER_REGISTRY is missing."
+            exit 1
+          }
+
+          [[ -n "$IMAGE" ]] || {
+            echo "::error::DOCKER_IMAGE is missing."
+            exit 1
+          }
+
+          [[ -n "$USERNAME" && -n "$PASSWORD" ]] || {
+            echo "::error::Docker credentials are missing."
+            exit 1
+          }
+
+          [[ "$REGISTRY" != *"://"* ]] || {
+            echo "::error::Use a registry hostname, not a URL."
+            exit 1
+          }
+
+          [[ -f Dockerfile ]] || {
+            echo "::error::Root Dockerfile is missing."
+            exit 1
+          }
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.DOCKER_REGISTRY }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and publish Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_IMAGE }}:${{ needs.release-context.outputs.version }}
+            ${{ secrets.DOCKER_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.title=MedOrbits
+            org.opencontainers.image.version=${{ needs.release-context.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.release-context.outputs.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ===========================================================================
+  # 05. RENDER DEPLOYMENT
+  # ===========================================================================
+
+  render-deploy:
+    name: 05 · Render Production Deployment
+    runs-on: ubuntu-latest
+
+    needs:
+      - release-context
+      - quality-gates
+
+    if: >-
+      (github.event_name == 'push' &&
+       vars.ENABLE_RENDER_DEPLOY == 'true') ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.deploy_render == true)
+
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Validate Render deployment hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -Eeuo pipefail
+
+          [[ -n "$DEPLOY_HOOK" ]] || {
+            echo "::error::RENDER_DEPLOY_HOOK is missing."
+            exit 1
+          }
+
+          [[ "$DEPLOY_HOOK" == https://* ]] || {
+            echo "::error::Render deployment hook must use HTTPS."
+            exit 1
+          }
+
+      - name: Trigger Render deployment
+        shell: bash
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -Eeuo pipefail
+
+          HTTP_STATUS="$(curl \
+            --silent \
+            --show-error \
+            --output "$RUNNER_TEMP/render-response.json" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --max-time 30 \
+            "$DEPLOY_HOOK")"
+
+          if [[ ! "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Render rejected deployment. HTTP $HTTP_STATUS"
+            exit 1
+          fi
+
+          echo "Render accepted the deployment trigger."
+          echo "This confirms the trigger response, not deployment completion."
+
+  # ===========================================================================
+  # 06. CLOUDFLARE PAGES
+  # ===========================================================================
+
+  cloudflare-deploy:
+    name: 06 · Cloudflare Pages Deployment
+    runs-on: ubuntu-latest
+
+    needs:
+      - release-context
+      - quality-gates
+
+    if: >-
+      (github.event_name == 'push' &&
+       vars.ENABLE_CLOUDFLARE_DEPLOY == 'true') ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.deploy_cloudflare == true)
+
+    timeout-minutes: 25
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-context.outputs.sha }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build frontend
+        run: npm run build --if-present
+
+      - name: Validate Cloudflare configuration
+        shell: bash
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          OUTPUT_DIR: ${{ vars.CLOUDFLARE_PAGES_OUTPUT_DIR }}
+        run: |
+          set -Eeuo pipefail
+
+          [[ -n "$ACCOUNT_ID" ]] || {
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is missing."
+            exit 1
+          }
+
+          [[ -n "$PROJECT" ]] || {
+            echo "::error::CLOUDFLARE_PAGES_PROJECT is missing."
+            exit 1
+          }
+
+          [[ -n "$OUTPUT_DIR" ]] || {
+            echo "::error::CLOUDFLARE_PAGES_OUTPUT_DIR is missing."
+            exit 1
+          }
+
+          [[ "$OUTPUT_DIR" != /* ]] || {
+            echo "::error::Output directory must be repository-relative."
+            exit 1
+          }
+
+          case "/$OUTPUT_DIR/" in
+            *"/../"*)
+              echo "::error::Output directory traversal is not allowed."
+              exit 1
+              ;;
+          esac
+
+          [[ -d "$OUTPUT_DIR" ]] || {
+            echo "::error::Cloudflare output directory does not exist."
+            exit 1
+          }
+
+      - name: Deploy Cloudflare Pages
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          OUTPUT_DIR: ${{ vars.CLOUDFLARE_PAGES_OUTPUT_DIR }}
+          RELEASE_TAG: ${{ needs.release-context.outputs.tag }}
+          RELEASE_SHA: ${{ needs.release-context.outputs.sha }}
+        run: |
+          set -Eeuo pipefail
+
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || {
+            echo "::error::CLOUDFLARE_API_TOKEN is missing."
+            exit 1
+          }
+
+          npx --yes wrangler@4 pages deploy "$OUTPUT_DIR" \
+            --project-name "$PROJECT" \
+            --branch main \
+            --commit-hash "$RELEASE_SHA" \
+            --commit-message "MedOrbits release $RELEASE_TAG"
+
+  # ===========================================================================
+  # 07. NPM REGISTRY
+  # ===========================================================================
+
+  npm-publish:
+    name: 07 · npm Package Publication
+    runs-on: ubuntu-latest
+
+    needs:
+      - release-context
+      - quality-gates
+
+    if: >-
+      (github.event_name == 'push' &&
+       vars.ENABLE_NPM_PUBLISH == 'true') ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.publish_npm == true)
+
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-context.outputs.sha }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate npm publication metadata
+        shell: bash
+        env:
+          EXPECTED_VERSION: ${{ needs.release-context.outputs.version }}
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          if (pkg.private !== false) {
+            throw new Error(
+              'npm publication requires private: false.'
+            );
+          }
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error('Package name and version are required.');
+          }
+
+          if (pkg.version !== process.env.EXPECTED_VERSION) {
+            throw new Error('Package version does not match release tag.');
+          }
+
+          if (pkg.publishConfig?.registry &&
+              pkg.publishConfig.registry !==
+                'https://registry.npmjs.org/') {
+            throw new Error('Unexpected npm publication registry.');
+          }
+
+          console.log(`Validated ${pkg.name}@${pkg.version}`);
+          NODE
+
+      - name: Inspect npm package contents
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          npm pack --dry-run --json > "$RUNNER_TEMP/npm-pack.json"
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const file = process.env.RUNNER_TEMP + '/npm-pack.json';
+          const result = JSON.parse(fs.readFileSync(file, 'utf8'));
+
+          const files = result[0]?.files ?? [];
+
+          if (files.length === 0) {
+            throw new Error('npm package contains no files.');
+          }
+
+          const forbidden = files.filter(({ path }) =>
+            /(^|\/)\.env($|\.)|(^|\/)(id_rsa|id_ed25519|private\.key)$|\.pem$|\.p12$|\.pfx$/i
+              .test(path)
+          );
+
+          if (forbidden.length > 0) {
+            throw new Error(
+              'Sensitive files found in npm package: ' +
+              forbidden.map((item) => item.path).join(', ')
+            );
+          }
+
+          console.log(`Package contains ${files.length} files.`);
+          console.log('Sensitive-file inspection passed.');
+          NODE
+
+      - name: Verify npm credentials
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+
+          [[ -n "${NODE_AUTH_TOKEN:-}" ]] || {
+            echo "::error::NPM_TOKEN is missing."
+            exit 1
+          }
+
+      - name: Check whether version is already published
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PACKAGE_NAME: ${{ fromJSON('{"name":"placeholder"}').name }}
+        run: |
+          set -Eeuo pipefail
+
+          PACKAGE_NAME="$(node -p "require('./package.json').name")"
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+
+          if npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" version \
+            >/dev/null 2>&1; then
+            echo "::error::${PACKAGE_NAME}@${PACKAGE_VERSION} is already published."
+            echo "::error::npm versions are immutable; refusing duplicate publication."
+            exit 1
+          fi
+
+      - name: Publish npm package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+
+          npm publish --access public --provenance
+
+  # ===========================================================================
+  # 08. RELEASE SUMMARY
+  # ===========================================================================
+
+  release-summary:
+    name: 08 · Release Summary & Final Status
+    runs-on: ubuntu-latest
+
+    needs:
+      - release-context
+      - quality-gates
+      - github-release
+      - docker-publish
+      - render-deploy
+      - cloudflare-deploy
+      - npm-publish
+
+    if: always()
+
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Generate release summary
+        shell: bash
+        env:
+          TAG: ${{ needs.release-context.outputs.tag }}
+          VERSION: ${{ needs.release-context.outputs.version }}
+          CONTEXT: ${{ needs.release-context.result }}
+          QUALITY: ${{ needs.quality-gates.result }}
+          GITHUB_RELEASE: ${{ needs.github-release.result }}
+          DOCKER: ${{ needs.docker-publish.result }}
+          RENDER: ${{ needs.render-deploy.result }}
+          CLOUDFLARE: ${{ needs.cloudflare-deploy.result }}
+          NPM: ${{ needs.npm-publish.result }}
+        run: |
+          {
+            echo "# MedOrbits Release Report"
+            echo
+            echo "**Release:** ${TAG:-Unavailable}"
+            echo
+            echo "**Version:** ${VERSION:-Unavailable}"
+            echo
+            echo "| Pipeline | Result |"
+            echo "|---|---|"
+            echo "| Release context | ${CONTEXT} |"
+            echo "| Quality gates | ${QUALITY} |"
+            echo "| GitHub Release | ${GITHUB_RELEASE} |"
+            echo "| Docker Registry | ${DOCKER} |"
+            echo "| Render | ${RENDER} |"
+            echo "| Cloudflare Pages | ${CLOUDFLARE} |"
+            echo "| npm Registry | ${NPM} |"
+            echo
+            echo "Skipped means the publishing target was not selected or enabled."
+            echo
+            echo "Render success confirms trigger acceptance, not deployment completion."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce final pipeline status
+        shell: bash
+        env:
+          CONTEXT: ${{ needs.release-context.result }}
+          QUALITY: ${{ needs.quality-gates.result }}
+          GITHUB_RELEASE: ${{ needs.github-release.result }}
+          DOCKER: ${{ needs.docker-publish.result }}
+          RENDER: ${{ needs.render-deploy.result }}
+          CLOUDFLARE: ${{ needs.cloudflare-deploy.result }}
+          NPM: ${{ needs.npm-publish.result }}
+        run: |
+          set -Eeuo pipefail
+
+          for RESULT in \
+            "$CONTEXT" \
+            "$QUALITY" \
+            "$GITHUB_RELEASE" \
+            "$DOCKER" \
+            "$RENDER" \
+            "$CLOUDFLARE" \
+            "$NPM"
+          do
+            if [[ "$RESULT" == "failure" || "$RESULT" == "cancelled" ]]; then
+              echo "::error::One or more release jobs failed or were cancelled."
+              exit 1
+            fi
+          done
+
+          if [[ "$CONTEXT" != "success" || "$QUALITY" != "success" ]]; then
+            echo "::error::Mandatory release gates did not succeed."
+            exit 1
+          fi
+
+          echo "MedOrbits release pipeline completed successfully."

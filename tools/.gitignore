@@ -1,68 +1,141 @@
 # =============================================================================
-# MEDORBITS -- GIT IGNORE
+# MEDORBITS GLOBAL
+# ROOT GIT IGNORE POLICY
+# =============================================================================
+#
+# File: .gitignore
+# Version: 3.0.0
+# Scope: Entire repository
+# Platform: Cross-platform
+#
+# PURPOSE
+#   Exclude local dependencies, environment secrets, generated artifacts,
+#   temporary files, runtime data, and machine-specific configuration.
+#
+# REPOSITORY POLICY
+#   - Keep source code and configuration templates tracked.
+#   - Keep package-lock.json committed.
+#   - Never commit production credentials or private environment files.
+#   - Never commit private student documents or uploaded user data.
+#   - Keep deployment documentation and operational schemas tracked.
+#
+# IMPORTANT
+#   .gitignore does not remove files that are already tracked by Git.
+#
 # =============================================================================
 
-# IDE and editors
+
+# =============================================================================
+# 01. IDE AND EDITOR CONFIGURATION
+# =============================================================================
+
 .idea/
 .vscode/
-*.swp
-*.swo
-*~
-*.swn
+
 .project
 .classpath
 .settings/
 
-# Operating systems
+*.swp
+*.swo
+*.swn
+*~
+
+# Editor backups.
+*.code-workspace
+
+
+# =============================================================================
+# 02. OPERATING SYSTEM ARTIFACTS
+# =============================================================================
+
+# macOS
 .DS_Store
 .AppleDouble
 .LSOverride
+._*
+
+# Windows
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
-._*
 
-# Node.js dependencies
+# Linux desktop
+.directory
+.Trash-*
+
+# =============================================================================
+# 03. NODE.JS DEPENDENCIES AND PACKAGE MANAGER CACHE
+# =============================================================================
+
 node_modules/
+
+.npm/
+.pnpm-store/
+
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
 *.tgz
-.npm/
-.pnpm-store/
 
 # IMPORTANT:
-# Keep package-lock.json committed for reproducible installations.
+# Keep package.json and package-lock.json committed.
 # Do not ignore package-lock.json.
+#
+# Lockfiles are required for reproducible dependency installation.
 
-# Python
+
+# =============================================================================
+# 04. PYTHON CACHE AND VIRTUAL ENVIRONMENTS
+# =============================================================================
+
 __pycache__/
 *.py[cod]
 *$py.class
+
+*.egg
 *.egg-info/
 .eggs/
+
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .tox/
 .nox/
+
 .venv/
 venv/
 ENV/
 env/
+
 pip-wheel-metadata/
+
+# Python test and coverage output.
 htmlcov/
 .coverage
 .coverage.*
-.pytest_cache/
 
-# Environment variables and secrets
+# Python build artifacts.
+build/
+dist/
+
+
+# =============================================================================
+# 05. ENVIRONMENT FILES AND SECRET MATERIAL
+# =============================================================================
+
+# Private environment files.
 .env
 .env.*
+
+# Explicitly preserve safe templates.
 !.env.example
 !.env.template
 !.env.sample
+
+# Private keys and certificates.
 *.pem
 *.key
 *.p12
@@ -70,103 +143,284 @@ htmlcov/
 *.crt
 *.cer
 *.der
+
+# Secret and credential directories.
 secrets/
 private/
 credentials/
+
+# Cloud service-account credentials.
 service-account*.json
 
-# Build output
-dist/
-build/
+
+# =============================================================================
+# 06. FRONTEND AND FRAMEWORK BUILD OUTPUT
+# =============================================================================
+
+# General build output.
 out/
 .next/
 .nuxt/
 .svelte-kit/
+
+# Deployment platform output.
 .vercel/
 .netlify/
+
+# Bundler and framework caches.
 .turbo/
 .parcel-cache/
 .angular/
+
+# Generated site output.
+site/
+.sphinx-build/
+docs/_build/
+
+
+# =============================================================================
+# 07. TEST OUTPUT AND COVERAGE REPORTS
+# =============================================================================
+
 coverage/
 
-# Temporary files
+.nyc_output/
+
+test-results/
+playwright-report/
+blob-report/
+
+junit.xml
+
+
+# =============================================================================
+# 08. TEMPORARY FILES AND EDITOR BACKUPS
+# =============================================================================
+
 *.tmp
 *.temp
 *.bak
 *.old
 *.orig
-*.log
+
 .cache/
+
 temp/
 tmp/
 
-# Databases and local database files
+
+# =============================================================================
+# 09. LOGS AND RUNTIME PROCESS FILES
+# =============================================================================
+
+*.log
+
+logs/
+
+*.pid
+*.pid.lock
+*.pidfile
+
+pids/
+
+*.seed
+
+
+# =============================================================================
+# 10. LOCAL DATABASE FILES
+# =============================================================================
+
 *.sqlite
 *.sqlite3
+
 *.db
 *.db-journal
 *.db-wal
 *.db-shm
 
-# Local uploads and generated user data
+# IMPORTANT:
+# Do not ignore database migrations, SQL source files, or schema definitions.
+# PostgreSQL migrations and database source code must remain tracked.
+
+
+# =============================================================================
+# 11. USER UPLOADS AND PRIVATE APPLICATION DATA
+# =============================================================================
+
 uploads/
 storage/
+
 private-uploads/
 user-uploads/
 
-# Runtime and process files
-*.pid
-*.pid.lock
-pids/
-logs/
-*.seed
-*.pidfile
+# Do not commit real student documents, identity records,
+# admission documents, or other private user-generated data.
 
-# Test artifacts
-.nyc_output/
-test-results/
-playwright-report/
-blob-report/
-junit.xml
 
-# Documentation and generated artifacts
-site/
-.sphinx-build/
-docs/_build/
+# =============================================================================
+# 12. BACKUPS AND ARCHIVE FILES
+# =============================================================================
 
-# Deployment and infrastructure local state
+*.zip
+*.7z
+*.rar
+
+*.tar
+*.tar.gz
+*.tgz
+
+*.bak.*
+
+# Database backup files.
+*.dump
+*.backup
+*.sql.gz
+
+# Do not ignore SQL migration source files (*.sql).
+
+
+# =============================================================================
+# 13. TERRAFORM AND INFRASTRUCTURE LOCAL STATE
+# =============================================================================
+
 .terraform/
+
 *.tfstate
 *.tfstate.*
+
 crash.log
 crash.*.log
+
 override.tf
 override.tf.json
+
 *_override.tf
 *_override.tf.json
-.terraform.lock.hcl
 
-# Cloud and platform local configuration
+# Terraform dependency lockfile is intentionally preserved.
+# Keep .terraform.lock.hcl committed for reproducible infrastructure.
+
+
+# =============================================================================
+# 14. CLOUD AND DEPLOYMENT TOOL LOCAL STATE
+# =============================================================================
+
 .aws/
 .azure/
 .gcloud/
+
 .serverless/
 .firebase/
 .wrangler/
 
-# OS and shell history
+# Local deployment state should not be committed.
+.terraform.d/
+
+
+# =============================================================================
+# 15. SHELL HISTORY AND LOCAL MACHINE DATA
+# =============================================================================
+
 .zsh_history
 .bash_history
 .python_history
 
-# Backup and archive files
-*.zip
-*.7z
-*.rar
-*.tar
-*.tar.gz
-*.bak.*
+# Local environment history.
+.history
+
 
 # =============================================================================
-# END
+# 16. GENERATED DOCUMENTATION AND LOCAL REPORTS
+# =============================================================================
+
+# Generated documentation output.
+# Keep documentation source files tracked.
+
+docs/_build/
+.sphinx-build/
+
+# Generated reports should not be committed unless explicitly reviewed.
+
+
+# =============================================================================
+# 17. DOCKER AND CONTAINER ARTIFACTS
+# =============================================================================
+
+# Local container exports.
+*.docker.tar
+*.image.tar
+
+# Local container runtime state.
+.docker/
+
+# Do not ignore Dockerfile, compose.yaml, docker-compose.yml,
+# .dockerignore, or deployment configuration source files.
+
+
+# =============================================================================
+# 18. LOCAL CERTIFICATES AND TLS MATERIAL
+# =============================================================================
+
+certificates/
+ssl/
+tls/
+
+# Public CA and certificate configuration source files may be committed
+# only after security review. Never commit private certificate keys.
+
+
+# =============================================================================
+# 19. LOCAL APPLICATION STATE
+# =============================================================================
+
+.runtime/
+.local/
+.state/
+
+# Preserve tracked operational schemas, documentation,
+# deployment manifests, and reviewed status records.
+
+
+# =============================================================================
+# 20. OPTIONAL GENERATED ARTIFACTS
+# =============================================================================
+
+# Uncomment only if these files are generated locally and must not
+# be committed by this repository.
+
+# *.generated.json
+# *.generated.xml
+# *.generated.csv
+# *.generated.html
+
+
+# =============================================================================
+# 21. EXPLICITLY PRESERVED REPOSITORY FILES
+# =============================================================================
+
+# The following must remain tracked when present:
+#
+# package.json
+# package-lock.json
+# Dockerfile
+# docker-compose.yml
+# compose.yaml
+# .dockerignore
+# .github/
+# .husky/
+# .vscode/extensions.json (if intentionally maintained)
+# deployment/README.md
+# deployment/DEPLOYMENT.md
+# deployment/*.env.example
+# deployment/*.env.sample
+# database/migrations/
+# database/schema/
+# docs/
+#
+# No broad ignore rule should unintentionally exclude source,
+# migration scripts, deployment templates, or project documentation.
+
+
+# =============================================================================
+# END OF MEDORBITS ROOT GIT IGNORE POLICY
 # =============================================================================
