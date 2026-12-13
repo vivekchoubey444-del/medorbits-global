@@ -1,52 +1,5 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "report": {
-    "name": "MedOrbits Dependency Remediation Report",
-    "version": "1.0.0",
-    "report_type": "dependency-remediation",
-    "generated_at": "2026-12-13",
-    "status": "completed",
-    "summary": "Dependency remediation processing completed successfully. No failures or file modifications were reported."
-  },
-  "execution": {
-    "processed": 7,
-    "failed": [],
-    "changed_files": [],
-    "success_count": 7,
-    "failure_count": 0,
-    "files_changed_count": 0,
-    "execution_successful": true
-  },
-  "remediation": {
-    "status": "no_file_changes",
-    "changes_applied": false,
-    "dependency_versions_modified": false,
-    "package_json_modified": false,
-    "lockfiles_modified": false,
-    "automatic_repairs_applied": false,
-    "details": "Seven items were processed. No failed items or changed files were reported."
-  },
-  "verification": {
-    "processing_completed": true,
-    "failures_detected": false,
-    "repository_changes_detected": false,
-    "dependency_security_status": "not_established",
-    "build_status": "not_established",
-    "test_status": "not_established"
-  },
-  "limitations": [
-    "The supplied execution result does not identify the seven processed items.",
-    "No dependency names or versions were supplied.",
-    "No vulnerability identifiers or severity classifications were supplied.",
-    "No evidence was supplied establishing whether dependencies are vulnerability-free.",
-    "No build or test results were supplied."
-  ],
-  "recommendations": [
-    "Retain the current dependency lockfiles.",
-    "Run npm audit to inspect dependency vulnerabilities.",
-    "Run npm run check:lockfiles to validate lockfile consistency.",
-    "Run npm run check:typescript to validate TypeScript compatibility.",
-    "Run npm run validate to execute the repository validation pipeline.",
-    "Generate a new remediation report if dependency changes are subsequently applied."
-  ]
+  "processed": 7,
+  "failed": [],
+  "changed_files": []
 }
