@@ -1,339 +1,246 @@
-# =============================================================================
-# MEDORBITS | ENTERPRISE DEPENDENCY & SUPPLY-CHAIN AUTOMATION POLICY
-# =============================================================================
-#
-# File              : .github/dependabot.yml
-# Project           : MedOrbits
-# Policy ID         : MO-SEC-DEPENDABOT-001
-# Revision          : 5.0.0
-# Schema            : Dependabot v2
-# Runtime           : Node.js >= 22
-# Package Manager   : npm
-# Timezone          : Asia/Kolkata
-# Policy Owner      : @vivekchoubey444-del
-#
-# OBJECTIVES
-#   - Automated dependency discovery and updates.
-#   - Security vulnerability remediation.
-#   - Controlled GitHub Actions updates.
-#   - Docker and Compose dependency maintenance.
-#   - Grouped routine updates.
-#   - Individually reviewable major updates.
-#   - Auditable pull-request automation.
-#
-# SECURITY MODEL
-#   - No automatic merging.
-#   - No unrestricted repository write access.
-#   - No arbitrary file deletion.
-#   - No automatic production publishing.
-#   - Human review remains mandatory.
-#
-# =============================================================================
+/**
+ * MedOrbits -- Playwright Configuration
+ * File: /playwright.config.js
+ * Release: 1.2.0
+ *
+ * Purpose:
+ *   Configure browser-based end-to-end testing across Chromium,
+ *   Firefox, and WebKit.
+ *
+ * Requirements:
+ *   npm install --save-dev @playwright/test
+ *   npx playwright install --with-deps
+ *
+ * Environment:
+ *   CI=true
+ *   PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000
+ *   PLAYWRIGHT_SKIP_WEBSERVER=false
+ */
 
-version: 2
+import { defineConfig, devices } from "@playwright/test";
 
-updates:
+const CI = process.env.CI === "true";
 
-  # ---------------------------------------------------------------------------
-  # 01. ROOT NPM APPLICATION
-  # ---------------------------------------------------------------------------
+const BASE_URL =
+  process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
 
-  - package-ecosystem: "npm"
-    directory: "/"
+const SKIP_WEBSERVER =
+  process.env.PLAYWRIGHT_SKIP_WEBSERVER === "true";
 
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "04:00"
-      timezone: "Asia/Kolkata"
+const REPORT_DIR = "playwright-report";
+const RESULTS_DIR = "test-results";
 
-    open-pull-requests-limit: 10
+export default defineConfig({
+  // ---------------------------------------------------------------------------
+  // TEST DISCOVERY
+  // ---------------------------------------------------------------------------
 
-    versioning-strategy: "increase"
-    rebase-strategy: "auto"
+  testDir: "./tests",
 
-    labels:
-      - "dependencies"
-      - "npm"
-      - "javascript"
-      - "automated"
-      - "security-review"
-      - "medorbits"
+  // Playwright handles browser E2E specifications.
+  // Ordinary unit tests belong to the Node.js test runner or Jest/Vitest.
+  testMatch: [
+    "**/*.spec.js",
+    "**/*.spec.mjs",
+    "**/*.spec.ts",
+    "**/*.test.js",
+    "**/*.test.mjs",
+    "**/*.test.ts",
+  ],
 
-    commit-message:
-      prefix: "deps(root)"
-      include: "scope"
+  testIgnore: [
+    "**/unit/**",
+    "**/units/**",
+    "**/__unit__/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/fixtures/**",
+    "**/helpers/**",
+    "**/support/**",
+  ],
 
-    groups:
+  // ---------------------------------------------------------------------------
+  // EXECUTION
+  // ---------------------------------------------------------------------------
 
-      root-production:
-        applies-to: "version-updates"
-        dependency-type: "production"
-        update-types:
-          - "minor"
-          - "patch"
+  fullyParallel: true,
 
-      root-development:
-        applies-to: "version-updates"
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
+  forbidOnly: CI,
 
-      root-security:
-        applies-to: "security-updates"
-        patterns:
-          - "*"
+  retries: CI ? 2 : 0,
 
-  # ---------------------------------------------------------------------------
-  # 02. API NPM APPLICATION
-  # ---------------------------------------------------------------------------
+  workers: CI ? 2 : undefined,
 
-  - package-ecosystem: "npm"
-    directory: "/api"
+  timeout: 30_000,
 
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "04:30"
-      timezone: "Asia/Kolkata"
+  globalTimeout: CI ? 15 * 60 * 1000 : 0,
 
-    open-pull-requests-limit: 10
+  // ---------------------------------------------------------------------------
+  // EXPECTATIONS
+  // ---------------------------------------------------------------------------
 
-    versioning-strategy: "increase"
-    rebase-strategy: "auto"
+  expect: {
+    timeout: 5_000,
 
-    labels:
-      - "dependencies"
-      - "npm"
-      - "api"
-      - "backend"
-      - "automated"
-      - "security-review"
-      - "medorbits"
+    toHaveScreenshot: {
+      animations: "disabled",
+      caret: "hide",
+    },
 
-    commit-message:
-      prefix: "deps(api)"
-      include: "scope"
+    toMatchSnapshot: {
+      threshold: 0.2,
+    },
+  },
 
-    groups:
+  // ---------------------------------------------------------------------------
+  // REPORTING
+  // ---------------------------------------------------------------------------
 
-      api-production:
-        applies-to: "version-updates"
-        dependency-type: "production"
-        update-types:
-          - "minor"
-          - "patch"
+  reporter: CI
+    ? [
+        ["list"],
 
-      api-development:
-        applies-to: "version-updates"
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
+        [
+          "html",
+          {
+            outputFolder: REPORT_DIR,
+            open: "never",
+          },
+        ],
 
-      api-security:
-        applies-to: "security-updates"
-        patterns:
-          - "*"
+        [
+          "junit",
+          {
+            outputFile: `${RESULTS_DIR}/junit.xml`,
+            includeProjectInTestName: true,
+          },
+        ],
+      ]
+    : [
+        ["list"],
 
-  # ---------------------------------------------------------------------------
-  # 03. GITHUB ACTIONS
-  # ---------------------------------------------------------------------------
+        [
+          "html",
+          {
+            outputFolder: REPORT_DIR,
+            open: "never",
+          },
+        ],
+      ],
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  // ---------------------------------------------------------------------------
+  // SHARED BROWSER SETTINGS
+  // ---------------------------------------------------------------------------
 
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "05:00"
-      timezone: "Asia/Kolkata"
+  use: {
+    baseURL: BASE_URL,
 
-    open-pull-requests-limit: 8
+    headless: true,
 
-    rebase-strategy: "auto"
+    trace: CI
+      ? "retain-on-failure"
+      : "on-first-retry",
 
-    labels:
-      - "dependencies"
-      - "github-actions"
-      - "ci-cd"
-      - "automation"
-      - "supply-chain"
-      - "review-required"
-      - "medorbits"
+    screenshot: "only-on-failure",
 
-    commit-message:
-      prefix: "ci"
-      include: "scope"
+    video: "retain-on-failure",
 
-    groups:
+    actionTimeout: 15_000,
 
-      actions-routine:
-        applies-to: "version-updates"
-        update-types:
-          - "minor"
-          - "patch"
+    navigationTimeout: 30_000,
 
-      actions-security:
-        applies-to: "security-updates"
-        patterns:
-          - "*"
+    ignoreHTTPSErrors: false,
 
-  # ---------------------------------------------------------------------------
-  # 04. DOCKER COMPOSE
-  # ---------------------------------------------------------------------------
+    acceptDownloads: true,
 
-  - package-ecosystem: "docker-compose"
-    directory: "/"
+    viewport: {
+      width: 1440,
+      height: 900,
+    },
+  },
 
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "05:30"
-      timezone: "Asia/Kolkata"
+  // ---------------------------------------------------------------------------
+  // BROWSER PROJECTS
+  // ---------------------------------------------------------------------------
 
-    open-pull-requests-limit: 5
+  projects: [
+    {
+      name: "chromium",
 
-    rebase-strategy: "auto"
+      testMatch: [
+        "**/*.spec.js",
+        "**/*.spec.mjs",
+        "**/*.spec.ts",
+        "**/*.test.js",
+        "**/*.test.mjs",
+        "**/*.test.ts",
+      ],
 
-    labels:
-      - "dependencies"
-      - "docker"
-      - "docker-compose"
-      - "infrastructure"
-      - "automated"
-      - "review-required"
-      - "medorbits"
+      use: {
+        ...devices["Desktop Chrome"],
+        browserName: "chromium",
+      },
+    },
 
-    commit-message:
-      prefix: "docker-compose"
-      include: "scope"
+    {
+      name: "firefox",
 
-    groups:
+      use: {
+        ...devices["Desktop Firefox"],
+        browserName: "firefox",
+      },
+    },
 
-      compose-routine:
-        applies-to: "version-updates"
-        update-types:
-          - "minor"
-          - "patch"
+    {
+      name: "webkit",
 
-      compose-security:
-        applies-to: "security-updates"
-        patterns:
-          - "*"
+      use: {
+        ...devices["Desktop Safari"],
+        browserName: "webkit",
+      },
+    },
+  ],
 
-# =============================================================================
-# 05. OPTIONAL DOCKERFILE MONITORING
-# =============================================================================
-#
-# Enable only after verifying a Dockerfile exists in /deployment.
-#
-# - package-ecosystem: "docker"
-#   directory: "/deployment"
-#
-#   schedule:
-#     interval: "weekly"
-#     day: "monday"
-#     time: "06:00"
-#     timezone: "Asia/Kolkata"
-#
-#   open-pull-requests-limit: 5
-#
-#   labels:
-#     - "dependencies"
-#     - "docker"
-#     - "infrastructure"
-#     - "automated"
-#     - "medorbits"
-#
-#   commit-message:
-#     prefix: "docker"
-#     include: "scope"
-#
-#   groups:
-#     docker-routine:
-#       applies-to: "version-updates"
-#       update-types:
-#         - "minor"
-#         - "patch"
-#
-#     docker-security:
-#       applies-to: "security-updates"
-#       patterns:
-#         - "*"
+  // ---------------------------------------------------------------------------
+  // LOCAL DEVELOPMENT SERVER
+  // ---------------------------------------------------------------------------
 
-# =============================================================================
-# 06. AUTOMATION GOVERNANCE
-# =============================================================================
-#
-# DEPENDABOT RESPONSIBILITIES
-#
-#   [x] Dependency discovery
-#   [x] Version update pull requests
-#   [x] Security update pull requests
-#   [x] GitHub Actions dependency updates
-#   [x] Docker Compose dependency updates
-#   [x] Routine dependency grouping
-#   [x] Major update separation
-#
-# SEPARATE GITHUB ACTIONS RESPONSIBILITIES
-#
-#   [ ] Approved file creation
-#   [ ] Approved file modifications
-#   [ ] Approved file removal
-#   [ ] Automated documentation generation
-#   [ ] Configuration synchronization
-#   [ ] Code formatting and linting
-#   [ ] Automated testing
-#   [ ] Pull-request creation
-#   [ ] Release and package publishing
-#
-# SECURITY REQUIREMENTS
-#
-#   - Use least-privilege GITHUB_TOKEN permissions.
-#   - Restrict automated file changes to approved directories.
-#   - Use pull requests for destructive changes.
-#   - Require mandatory CI checks.
-#   - Protect production branches.
-#   - Never expose deployment secrets to untrusted pull requests.
-#   - Keep release publishing in a separate protected workflow.
-#
-# =============================================================================
-# 07. REQUIRED REPOSITORY SETTINGS
-# =============================================================================
-#
-#   [ ] Dependency graph enabled.
-#   [ ] Dependabot alerts enabled.
-#   [ ] Dependabot security updates enabled.
-#   [ ] Grouped security updates configured.
-#   [ ] GitHub Actions PR creation permitted where required.
-#   [ ] Required labels created.
-#   [ ] Branch protection configured.
-#   [ ] CODEOWNERS review enforced.
-#   [ ] Node.js >= 22 enforced in CI.
-#   [ ] Root npm manifest verified.
-#   [ ] API npm manifest verified.
-#   [ ] Root Compose manifest verified.
-#
-# =============================================================================
-# 08. RENOVATE OVERLAP CONTROL
-# =============================================================================
-#
-# Dependabot is the primary dependency update manager.
-#
-# Renovate must not duplicate the same ecosystem and directory updates
-# unless an explicitly documented exception exists.
-#
-# =============================================================================
-# 09. POLICY VERSION
-# =============================================================================
-#
-# Policy ID : MO-SEC-DEPENDABOT-001
-# Revision  : 5.0.0
-# Schema    : 2
-# Status    : ACTIVE AFTER REPOSITORY VALIDATION
-#
-# =============================================================================
-# END OF CONFIGURATION
-# =============================================================================
+  webServer: SKIP_WEBSERVER
+    ? undefined
+    : {
+        command: "npm run start",
+
+        url: BASE_URL,
+
+        reuseExistingServer: !CI,
+
+        timeout: 120_000,
+
+        stdout: "ignore",
+
+        stderr: "pipe",
+
+        env: {
+          ...process.env,
+          NODE_ENV: "test",
+        },
+      },
+
+  // ---------------------------------------------------------------------------
+  // OUTPUT
+  // ---------------------------------------------------------------------------
+
+  outputDir: `${RESULTS_DIR}/`,
+
+  preserveOutput: CI ? "failures-only" : "always",
+
+  // ---------------------------------------------------------------------------
+  // CI SETTINGS
+  // ---------------------------------------------------------------------------
+
+  forbidOnly: CI,
+
+  updateSnapshots: "missing",
+});

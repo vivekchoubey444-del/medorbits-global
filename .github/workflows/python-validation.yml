@@ -1,0 +1,244 @@
+# =============================================================================
+# MedOrbits -- Python Validation Workflow
+# File: .github/workflows/python-validation.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   Automated Python source-code validation.
+#
+# Checks:
+#   - Python 3 syntax validation
+#   - Python source encoding
+#   - .py and .pyi files
+#   - Missing tracked source files
+#   - Detailed GitHub Actions error annotations
+#   - Validation summary
+#
+# Security:
+#   - Read-only repository permissions
+#   - Does not execute application source files
+#   - Does not install project dependencies
+#   - Does not modify repository files
+# =============================================================================
+
+name: Python Validation
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+    paths:
+      - "**/*.py"
+      - "**/*.pyi"
+      - ".github/workflows/python-validation.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+    paths:
+      - "**/*.py"
+      - "**/*.pyi"
+      - ".github/workflows/python-validation.yml"
+
+  workflow_dispatch:
+
+  schedule:
+    - cron: "45 2 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-python:
+    name: Validate Python Source
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout repository
+      # -----------------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      # -----------------------------------------------------------------------
+      # 2. Configure Python
+      # -----------------------------------------------------------------------
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          allow-prereleases: false
+          check-latest: false
+
+      # -----------------------------------------------------------------------
+      # 3. Display runtime information
+      # -----------------------------------------------------------------------
+      - name: Display Python environment
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Python: $(python --version)"
+          echo "Commit: $GITHUB_SHA"
+
+      # -----------------------------------------------------------------------
+      # 4. Validate tracked Python source files
+      # -----------------------------------------------------------------------
+      - name: Validate Python Syntax and Encoding
+        id: python-validation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import ast
+          import subprocess
+          import sys
+          import tokenize
+
+          from pathlib import Path
+
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-z",
+                  "--",
+                  "*.py",
+                  "*.pyi",
+              ],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          errors = []
+          validated = 0
+          missing = 0
+
+          print("=" * 72)
+          print("MEDORBITS PYTHON VALIDATION")
+          print("=" * 72)
+
+          for path in files:
+              try:
+                  if path.is_symlink():
+                      raise ValueError(
+                          "Tracked Python source is a symbolic link."
+                      )
+
+                  if not path.is_file():
+                      missing += 1
+                      raise FileNotFoundError(
+                          "Tracked Python file is missing."
+                      )
+
+                  with tokenize.open(path) as source_file:
+                      source = source_file.read()
+
+                  ast.parse(
+                      source,
+                      filename=str(path),
+                      type_comments=True,
+                  )
+
+                  validated += 1
+
+              except Exception as exc:
+                  errors.append((path, str(exc)))
+
+          for path, error in errors:
+              safe_error = (
+                  error.replace("%", "%25")
+                  .replace("\r", "%0D")
+                  .replace("\n", "%0A")
+              )
+
+              print(
+                  f"::error file={path}::{safe_error}"
+              )
+
+          print()
+          print(f"Files discovered : {len(files)}")
+          print(f"Files validated  : {validated}")
+          print(f"Files missing    : {missing}")
+          print(f"Files failed     : {len(errors)}")
+          print("=" * 72)
+
+          if errors:
+              print("Python validation FAILED.")
+              sys.exit(1)
+
+          print("Python validation PASSED.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 5. Publish validation summary
+      # -----------------------------------------------------------------------
+      - name: Publish Python validation summary
+        if: always()
+        shell: bash
+        env:
+          VALIDATION_OUTCOME: ${{ steps.python-validation.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          {
+            echo "# MedOrbits -- Python Validation"
+            echo ""
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Repository | \`$GITHUB_REPOSITORY\` |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Python | \`$(python --version)\` |"
+            echo "| Validation | \`$VALIDATION_OUTCOME\` |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$VALIDATION_OUTCOME" == "success" ]]; then
+            echo "All tracked Python files passed syntax validation." \
+              >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Python validation requires attention." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # -----------------------------------------------------------------------
+      # 6. Enforce final status
+      # -----------------------------------------------------------------------
+      - name: Final Python validation status
+        if: always()
+        shell: bash
+        env:
+          VALIDATION_OUTCOME: ${{ steps.python-validation.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$VALIDATION_OUTCOME" != "success" ]]; then
+            echo "::error::Python source validation failed."
+            exit 1
+          fi
+
+          echo "MedOrbits Python validation completed successfully."

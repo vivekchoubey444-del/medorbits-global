@@ -1,87 +1,340 @@
 #!/usr/bin/env python3
 “””
-MedOrbits Lockfile Generator
-Version: 1.0.0
+MedOrbits - Advanced Repository Lockfile Generator
+File: .github/scripts/generate-lockfiles.py
+Version: 3.0.0
 
-Features:
-- Detects root and independent API npm projects.
-- Checks Node.js and npm versions.
-- Generates package-lock.json files.
-- Disables lifecycle scripts during generation.
-- Validates lockfile metadata.
-- Preserves existing lockfiles if generation fails.
-- Does not modify package.json.
-- Does not commit, push, or create pull requests.
+Purpose:
+    - Recursively discover npm projects throughout the repository.
+    - Detect independent npm projects and npm workspace members.
+    - Generate package-lock.json for every independent npm project.
+    - Avoid generating unnecessary individual lockfiles for workspace members.
+    - Validate Node.js and npm versions.
+    - Validate package.json syntax, structure and common metadata.
+    - Safely repair unambiguous package.json formatting errors.
+    - Repair UTF-8 BOM and trailing commas in JSON manifests.
+    - Preserve original manifests and lockfiles for recovery.
+    - Validate generated package-lock.json metadata.
+    - Verify package.json remains unchanged during npm generation.
+    - Validate lockfile dependency metadata and package structure.
+    - Detect stale, malformed and incompatible lockfiles.
+    - Detect symbolic links and unsafe project paths.
+    - Disable npm lifecycle scripts during lockfile generation.
+    - Disable npm audit, funding and update-notifier network activity.
+    - Use atomic file replacement and unique backups.
+    - Support dry-run, strict, repair-only and project filtering modes.
+    - Generate JSON and Markdown reports.
+    - Support GitHub Actions annotations and step summaries.
+    - Return CI-friendly exit codes.
+    - Never commit, push or create pull requests.
+
+Requirements:
+    Python 3.10+
+    Node.js >= 22.13.0
+    npm >= 10.8.0
+
+Usage:
+    python .github/scripts/generate-lockfiles.py
+    python .github/scripts/generate-lockfiles.py —dry-run
+    python .github/scripts/generate-lockfiles.py —strict
+    python .github/scripts/generate-lockfiles.py —repair-only
+    python .github/scripts/generate-lockfiles.py —no-repair
+    python .github/scripts/generate-lockfiles.py —project api
+    python .github/scripts/generate-lockfiles.py —verbose
+    python .github/scripts/generate-lockfiles.py —json
+    python .github/scripts/generate-lockfiles.py —no-report
+
+Important:
+    - package.json repairs are deliberately conservative.
+    - Missing dependency versions are never invented.
+    - Ambiguous invalid JSON is never automatically rewritten.
+    - Workspace members use their workspace root lockfile.
+    - Existing lockfiles are restored if generation or validation fails.
+    - This script does not execute package lifecycle scripts.
+    - This script does not commit, push or create pull requests.
+
+Exit codes:
+    0 = Successful
+    1 = Validation or generation failure
+    2 = Configuration or environment failure
+    130 = Interrupted
 “””
 
 from __future__ import annotations
 
+import argparse
+import fnmatch
+import hashlib
 import json
+import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+import tempfile
+
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
+
+VERSION = “3.0.0”
+
+LOGGER = logging.getLogger(“medorbits.generate_lockfiles”)
+
+ROOT = Path(__file__).resolve().parents[2]
+
 NODE_MINIMUM = (22, 13, 0)
 NPM_MINIMUM = (10, 8, 0)
 
-PROJECTS = [
-    ROOT,
-    ROOT / “api”,
-]
+COMMAND_TIMEOUT = 900
+MAX_MANIFEST_SIZE = 5 * 1024 * 1024
+MAX_LOCKFILE_SIZE = 100 * 1024 * 1024
+MAX_REPORT_SIZE = 10 * 1024 * 1024
 
+LOCKFILE_VERSIONS = {2, 3}
+
+IGNORED_DIRECTORIES = {
+    “.git”,
+    “.hg”,
+    “.svn”,
+    “.venv”,
+    “venv”,
+    “node_modules”,
+    “__pycache__”,
+    “.next”,
+    “.nuxt”,
+    “.output”,
+    “.turbo”,
+    “.cache”,
+    “.parcel-cache”,
+    “.pytest_cache”,
+    “.mypy_cache”,
+    “coverage”,
+    “dist”,
+    “build”,
+    “out”,
+    “vendor”,
+    “bower_components”,
+    “.vercel”,
+    “.netlify”,
+    “.github-backups”,
+}
+
+DEFAULT_REPORT_DIRECTORY = Path(
+    “.github/reports/lockfile-generation”
+)
+
+DEFAULT_BACKUP_DIRECTORY = Path(
+    “.github/backups/lockfile-generation”
+)
+
+REPAIRABLE_JSON_PATTERNS = (
+    “UTF-8 BOM”,
+    “trailing comma”,
+)
+
+SEMVER_PATTERN = re.compile(
+    r”^\s*[v=]?\d+\.\d+\.\d+”
+)
+
+PACKAGE_NAME_PATTERN = re.compile(
+    r”^(?:@[a-z0-9._-]+/)?[a-z0-9._-]+$”,
+    re.IGNORECASE,
+)
+
+
+# -———————————————————————
+# Data structures
+# -———————————————————————
+
+class LockfileError(Exception):
+    “””Raised when lockfile processing fails.”””
+
+
+@dataclass
+class Finding:
+    severity: str
+    code: str
+    project: str
+    message: str
+    path: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class ProjectResult:
+    path: str
+    name: str = “”
+    version: str | None = None
+    status: str = “pending”
+    workspace_member: bool = False
+    manifest_repaired: bool = False
+    lockfile_generated: bool = False
+    lockfile_validated: bool = False
+    lockfile_existed: bool = False
+    error: str | None = None
+
+
+@dataclass
+class Statistics:
+    projects_discovered: int = 0
+    independent_projects: int = 0
+    workspace_members: int = 0
+    projects_processed: int = 0
+    projects_skipped: int = 0
+    manifests_validated: int = 0
+    manifests_repaired: int = 0
+    lockfiles_generated: int = 0
+    lockfiles_validated: int = 0
+    backups_created: int = 0
+    npm_commands_executed: int = 0
+
+
+# -———————————————————————
+# Utility functions
+# -———————————————————————
 
 def log(message: str) -> None:
     print(f”[MedOrbits] {message}”, flush=True)
 
 
-def fail(message: str) -> None:
-    log(f”ERROR: {message}”)
-    sys.exit(1)
+def sha256_bytes(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
 
 
-def version_tuple(value: str) -> tuple[int, ...]:
-    parts = value.strip().lstrip(“v”).split(“.”)
+def relative(path: Path) -> str:
     try:
-        return tuple(int(part) for part in parts[:3])
-    except ValueError:
-        fail(f”Cannot parse version: {value}”)
-        return (0, 0, 0)
+        return path.resolve(strict=False).relative_to(ROOT).as_posix()
+    except (ValueError, OSError, RuntimeError):
+        return str(path)
 
 
-def run(
+def version_tuple(value: str) -> tuple[int, int, int]:
+    match = re.search(
+        r”(?<!\d)v?(\d+)\.(\d+)\.(\d+)”,
+        value.strip(),
+    )
+
+    if not match:
+        raise LockfileError(
+            f”Cannot parse version from command output: {value!r}”
+        )
+
+    return tuple(int(part) for part in match.groups())
+
+
+def is_inside_root(path: Path) -> bool:
+    try:
+        path.resolve(strict=False).relative_to(ROOT)
+        return True
+    except (ValueError, OSError, RuntimeError):
+        return False
+
+
+def reject_symlink(path: Path, description: str) -> None:
+    if path.is_symlink():
+        raise LockfileError(
+            f”Refusing symbolic link for {description}: {path}”
+        )
+
+    if path.exists() and not path.is_file():
+        raise LockfileError(
+            f”{description} is not a regular file: {path}”
+        )
+
+
+def validate_project_path(project: Path) -> None:
+    if not is_inside_root(project):
+        raise LockfileError(
+            f”Project resolves outside repository: {project}”
+        )
+
+    if project.is_symlink():
+        raise LockfileError(
+            f”Project directory is a symbolic link: {project}”
+        )
+
+    if not project.is_dir():
+        raise LockfileError(
+            f”Project directory does not exist: {project}”
+        )
+
+
+def run_command(
     command: list[str],
     cwd: Path,
     env: dict[str, str] | None = None,
+    timeout: int = COMMAND_TIMEOUT,
 ) -> subprocess.CompletedProcess[str]:
-    log(f”Running: {‘ ‘.join(command)}”)
-
-    return subprocess.run(
-        command,
-        cwd=cwd,
-        env=env,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        check=False,
+    LOGGER.info(
+        “Running in %s: %s”,
+        relative(cwd),
+        “ “.join(command),
     )
 
+    try:
+        return subprocess.run(
+            command,
+            cwd=cwd,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            check=False,
+            timeout=timeout,
+        )
 
-def check_tool_versions() -> None:
+    except subprocess.TimeoutExpired as error:
+        raise LockfileError(
+            f”Command timed out after {timeout} seconds: “
+            f”{‘ ‘.join(command)}”
+        ) from error
+
+    except OSError as error:
+        raise LockfileError(
+            f”Unable to execute {‘ ‘.join(command)}: {error}”
+        ) from error
+
+
+# -———————————————————————
+# Toolchain validation
+# -———————————————————————
+
+def check_tool_versions() -> tuple[str, str]:
     if shutil.which(“node”) is None:
-        fail(“Node.js is not installed or not in PATH.”)
+        raise LockfileError(
+            “Node.js is not installed or not available in PATH.”
+        )
 
     if shutil.which(“npm”) is None:
-        fail(“npm is not installed or not in PATH.”)
+        raise LockfileError(
+            “npm is not installed or not available in PATH.”
+        )
 
-    node = run([“node”, “—version”], ROOT)
-    npm = run([“npm”, “—version”], ROOT)
+    node = run_command(
+        [“node”, “—version”],
+        ROOT,
+    )
 
-    if node.returncode != 0 or npm.returncode != 0:
-        fail(“Unable to determine Node.js/npm versions.”)
+    npm = run_command(
+        [“npm”, “—version”],
+        ROOT,
+    )
+
+    if node.returncode != 0:
+        raise LockfileError(
+            f”Unable to determine Node.js version: {node.stdout.strip()}”
+        )
+
+    if npm.returncode != 0:
+        raise LockfileError(
+            f”Unable to determine npm version: {npm.stdout.strip()}”
+        )
 
     node_version = version_tuple(node.stdout)
     npm_version = version_tuple(npm.stdout)
@@ -90,86 +343,706 @@ def check_tool_versions() -> None:
     log(f”npm: {npm.stdout.strip()}”)
 
     if node_version < NODE_MINIMUM:
-        fail(“Node.js 22.13.0 or newer is required.”)
+        raise LockfileError(
+            “Node.js 22.13.0 or newer is required.”
+        )
 
     if npm_version < NPM_MINIMUM:
-        fail(“npm 10.8.0 or newer is required.”)
+        raise LockfileError(
+            “npm 10.8.0 or newer is required.”
+        )
+
+    return node.stdout.strip(), npm.stdout.strip()
 
 
-def load_manifest(project: Path) -> dict[str, Any] | None:
-    manifest = project / “package.json”
+# -———————————————————————
+# Safe JSON repair
+# -———————————————————————
 
-    if not manifest.is_file():
-        return None
+def remove_json_trailing_commas(content: str) -> str:
+    “””
+    Remove trailing commas outside JSON strings.
+
+    This is a lexical transformation. String contents are preserved.
+    “””
+
+    output: list[str] = []
+    in_string = False
+    escaped = False
+    index = 0
+
+    while index < len(content):
+        char = content[index]
+
+        if in_string:
+            output.append(char)
+
+            if escaped:
+                escaped = False
+            elif char == “\\”:
+                escaped = True
+            elif char == ‘”’:
+                in_string = False
+
+            index += 1
+            continue
+
+        if char == ‘”’:
+            in_string = True
+            output.append(char)
+            index += 1
+            continue
+
+        if char == “,”:
+            lookahead = index + 1
+
+            while (
+                lookahead < len(content)
+                and content[lookahead].isspace()
+            ):
+                lookahead += 1
+
+            if (
+                lookahead < len(content)
+                and content[lookahead] in “}]”
+            ):
+                index += 1
+                continue
+
+        output.append(char)
+        index += 1
+
+    return “”.join(output)
+
+
+def parse_json_bytes(
+    raw: bytes,
+    path: Path,
+) -> tuple[dict[str, Any], bool, list[str]]:
+    “””
+    Parse JSON and apply only safe, deterministic repairs.
+
+    Returns:
+        parsed object, whether content changed, repair descriptions
+    “””
+
+    repairs: list[str] = []
+    content = raw.decode(“utf-8”)
+
+    if content.startswith(“\ufeff”):
+        content = content.lstrip(“\ufeff”)
+        repairs.append(“Removed UTF-8 BOM”)
 
     try:
-        data = json.loads(manifest.read_text(encoding=“utf-8”))
-    except (OSError, json.JSONDecodeError) as exc:
-        fail(f”Invalid manifest {manifest}: {exc}”)
+        data = json.loads(content)
+
+    except json.JSONDecodeError as original_error:
+        repaired = remove_json_trailing_commas(content)
+
+        if repaired == content:
+            raise LockfileError(
+                f”Invalid JSON in {path}: {original_error}”
+            ) from original_error
+
+        try:
+            data = json.loads(repaired)
+            content = repaired
+            repairs.append(“Removed trailing commas”)
+
+        except json.JSONDecodeError as repaired_error:
+            raise LockfileError(
+                f”Invalid JSON in {path}: {repaired_error}. “
+                “Automatic repair was not safe; manual correction is required.”
+            ) from repaired_error
 
     if not isinstance(data, dict):
-        fail(f”Manifest must contain a JSON object: {manifest}”)
+        raise LockfileError(
+            f”JSON document must contain an object: {path}”
+        )
 
-    if not isinstance(data.get(“name”), str):
-        fail(f”Missing valid package name in {manifest}”)
+    return data, bool(repairs), repairs
+
+
+def atomic_write_bytes(path: Path, content: bytes) -> None:
+    if path.is_symlink():
+        raise LockfileError(
+            f”Refusing to write through symbolic link: {path}”
+        )
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f”.{path.name}.”,
+        suffix=“.tmp”,
+        dir=path.parent,
+    )
+
+    temporary = Path(temporary_name)
+
+    try:
+        with os.fdopen(descriptor, “wb”) as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        if path.exists():
+            shutil.copystat(path, temporary, follow_symlinks=False)
+
+        os.replace(temporary, path)
+
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def validate_manifest_structure(
+    manifest: dict[str, Any],
+    path: Path,
+) -> None:
+    name = manifest.get(“name”)
+
+    if not isinstance(name, str) or not name.strip():
+        raise LockfileError(
+            f”Missing or invalid package name in {path}”
+        )
+
+    if not PACKAGE_NAME_PATTERN.fullmatch(name):
+        raise LockfileError(
+            f”Invalid npm package name {name!r} in {path}”
+        )
+
+    version = manifest.get(“version”)
+
+    if version is not None:
+        if not isinstance(version, str) or not version.strip():
+            raise LockfileError(
+                f”Invalid package version in {path}”
+            )
+
+        if not SEMVER_PATTERN.match(version):
+            raise LockfileError(
+                f”Package version does not appear to be valid semver: “
+                f”{version!r} in {path}”
+            )
+
+    for field_name in (
+        “dependencies”,
+        “devDependencies”,
+        “optionalDependencies”,
+        “peerDependencies”,
+        “overrides”,
+        “scripts”,
+        “engines”,
+        “workspaces”,
+    ):
+        value = manifest.get(field_name)
+
+        if value is not None and not isinstance(value, (dict, list)):
+            raise LockfileError(
+                f”package.json field {field_name!r} has an invalid type: {path}”
+            )
+
+    for dependency_field in (
+        “dependencies”,
+        “devDependencies”,
+        “optionalDependencies”,
+        “peerDependencies”,
+    ):
+        dependencies = manifest.get(dependency_field, {})
+
+        if not isinstance(dependencies, dict):
+            continue
+
+        for dependency_name, dependency_version in dependencies.items():
+            if not isinstance(dependency_name, str) or not dependency_name.strip():
+                raise LockfileError(
+                    f”Invalid dependency name in {path}: {dependency_name!r}”
+                )
+
+            if (
+                not isinstance(dependency_version, str)
+                or not dependency_version.strip()
+            ):
+                raise LockfileError(
+                    f”Invalid dependency version for {dependency_name!r} “
+                    f”in {path}”
+                )
+
+    scripts = manifest.get(“scripts”, {})
+
+    if isinstance(scripts, dict):
+        for script_name, script_command in scripts.items():
+            if not isinstance(script_name, str):
+                raise LockfileError(
+                    f”Invalid script name in {path}: {script_name!r}”
+                )
+
+            if not isinstance(script_command, str):
+                raise LockfileError(
+                    f”Script {script_name!r} must have a string command in {path}”
+                )
+
+
+def load_and_repair_manifest(
+    project: Path,
+    *,
+    repair: bool,
+    dry_run: bool,
+    backup_manager: “BackupManager”,
+    validator: “RepositoryLockfileGenerator”,
+) -> dict[str, Any] | None:
+    manifest_path = project / “package.json”
+
+    if not manifest_path.exists():
+        return None
+
+    reject_symlink(manifest_path, “package.json”)
+
+    if not is_inside_root(manifest_path):
+        raise LockfileError(
+            f”Manifest resolves outside repository: {manifest_path}”
+        )
+
+    if manifest_path.stat().st_size > MAX_MANIFEST_SIZE:
+        raise LockfileError(
+            f”package.json exceeds the size limit: {manifest_path}”
+        )
+
+    original = manifest_path.read_bytes()
+
+    try:
+        data, changed, repairs = parse_json_bytes(
+            original,
+            manifest_path,
+        )
+
+    except (UnicodeDecodeError, LockfileError) as error:
+        raise LockfileError(str(error)) from error
+
+    if changed:
+        if not repair:
+            raise LockfileError(
+                f”Repairable package.json formatting issue found in “
+                f”{manifest_path}; run without —no-repair.”
+            )
+
+        validator.add_finding(
+            “warning”,
+            “PACKAGE_JSON_REPAIR_REQUIRED”,
+            project,
+            “; “.join(repairs),
+            manifest_path,
+        )
+
+        if dry_run:
+            log(
+                f”DRY RUN: Would repair {relative(manifest_path)}: “
+                + “; “.join(repairs)
+            )
+        else:
+            backup_manager.backup(manifest_path)
+
+            repaired_content = (
+                json.dumps(
+                    data,
+                    indent=2,
+                    ensure_ascii=False,
+                )
+                + “\n”
+            ).encode(“utf-8”)
+
+            atomic_write_bytes(
+                manifest_path,
+                repaired_content,
+            )
+
+            validator.stats.manifests_repaired += 1
+
+            log(
+                f”Repaired {relative(manifest_path)}: “
+                + “; “.join(repairs)
+            )
+
+    validate_manifest_structure(data, manifest_path)
+
+    validator.stats.manifests_validated += 1
 
     return data
 
 
+# -———————————————————————
+# Backup and recovery
+# -———————————————————————
+
+class BackupManager:
+    “””Create unique recovery backups without overwriting existing files.”””
+
+    def __init__(self, root: Path, backup_directory: Path) -> None:
+        self.root = root
+        self.backup_directory = root / backup_directory
+        self.backups: dict[Path, Path] = {}
+
+    def backup(self, path: Path) -> Path:
+        reject_symlink(path, “backup source”)
+
+        if not path.is_file():
+            raise LockfileError(
+                f”Cannot back up missing file: {path}”
+            )
+
+        if path in self.backups:
+            return self.backups[path]
+
+        self.backup_directory.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        if not is_inside_root(self.backup_directory):
+            raise LockfileError(
+                “Backup directory resolves outside repository.”
+            )
+
+        relative_path = path.resolve().relative_to(self.root)
+        safe_name = “__”.join(relative_path.parts)
+
+        descriptor, backup_name = tempfile.mkstemp(
+            prefix=f”{safe_name}.”,
+            suffix=“.backup”,
+            dir=self.backup_directory,
+        )
+
+        backup_path = Path(backup_name)
+
+        try:
+            with os.fdopen(descriptor, “wb”) as target:
+                with path.open(“rb”) as source:
+                    shutil.copyfileobj(source, target)
+
+                target.flush()
+                os.fsync(target.fileno())
+
+            shutil.copystat(
+                path,
+                backup_path,
+                follow_symlinks=False,
+            )
+
+        except Exception:
+            backup_path.unlink(missing_ok=True)
+            raise
+
+        self.backups[path] = backup_path
+
+        log(
+            f”Backup created: {relative(backup_path)}”
+        )
+
+        return backup_path
+
+    def restore(self, original: Path) -> None:
+        backup = self.backups.get(original)
+
+        if backup is None or not backup.is_file():
+            raise LockfileError(
+                f”Recovery backup is unavailable for {original}”
+            )
+
+        if original.is_symlink():
+            raise LockfileError(
+                f”Refusing to restore through symbolic link: {original}”
+            )
+
+        atomic_write_bytes(
+            original,
+            backup.read_bytes(),
+        )
+
+        log(f”Restored: {relative(original)}”)
+
+    def discard(self, original: Path) -> None:
+        backup = self.backups.pop(original, None)
+
+        if backup is not None:
+            backup.unlink(missing_ok=True)
+
+    def cleanup_successful(self) -> None:
+        for backup in list(self.backups.values()):
+            backup.unlink(missing_ok=True)
+
+        self.backups.clear()
+
+
+# -———————————————————————
+# Project discovery
+# -———————————————————————
+
+def discover_package_manifests(root: Path) -> list[Path]:
+    manifests: list[Path] = []
+
+    for current, directories, filenames in os.walk(
+        root,
+        followlinks=False,
+    ):
+        current_path = Path(current)
+
+        directories[:] = sorted(
+            name
+            for name in directories
+            if name not in IGNORED_DIRECTORIES
+            and not (current_path / name).is_symlink()
+        )
+
+        if “package.json” not in filenames:
+            continue
+
+        manifest = current_path / “package.json”
+
+        if manifest.is_symlink():
+            raise LockfileError(
+                f”Symbolic-link package.json discovered: {manifest}”
+            )
+
+        if not is_inside_root(manifest):
+            raise LockfileError(
+                f”package.json resolves outside repository: {manifest}”
+            )
+
+        manifests.append(manifest)
+
+    return sorted(
+        manifests,
+        key=lambda item: relative(item),
+    )
+
+
+def workspace_patterns(manifest: dict[str, Any]) -> list[str]:
+    workspaces = manifest.get(“workspaces”, [])
+
+    if isinstance(workspaces, dict):
+        workspaces = workspaces.get(“packages”, [])
+
+    if not isinstance(workspaces, list):
+        return []
+
+    return [
+        item.strip().replace(“\\”, “/“)
+        for item in workspaces
+        if isinstance(item, str) and item.strip()
+    ]
+
+
+def is_workspace_member(
+    project: Path,
+    workspace_roots: list[tuple[Path, list[str]]],
+) -> bool:
+    resolved_project = project.resolve()
+
+    for workspace_root, patterns in workspace_roots:
+        if resolved_project == workspace_root.resolve():
+            continue
+
+        try:
+            relative_path = (
+                resolved_project
+                .relative_to(workspace_root.resolve())
+                .as_posix()
+            )
+        except ValueError:
+            continue
+
+        for pattern in patterns:
+            normalized = pattern.rstrip(“/“)
+
+            if fnmatch.fnmatchcase(relative_path, normalized):
+                return True
+
+            if fnmatch.fnmatchcase(
+                relative_path,
+                normalized + “/**”,
+            ):
+                return True
+
+    return False
+
+
+# -———————————————————————
+# Lockfile validation
+# -———————————————————————
+
 def validate_lockfile(
     project: Path,
     manifest: dict[str, Any],
-) -> None:
+) -> dict[str, Any]:
     lockfile = project / “package-lock.json”
+
+    reject_symlink(lockfile, “package-lock.json”)
 
     if not lockfile.is_file():
-        fail(f”Generated lockfile is missing: {lockfile}”)
+        raise LockfileError(
+            f”Generated lockfile is missing: {lockfile}”
+        )
+
+    if not is_inside_root(lockfile):
+        raise LockfileError(
+            f”Lockfile resolves outside repository: {lockfile}”
+        )
+
+    if lockfile.stat().st_size > MAX_LOCKFILE_SIZE:
+        raise LockfileError(
+            f”Lockfile exceeds the size limit: {lockfile}”
+        )
 
     try:
-        lock = json.loads(lockfile.read_text(encoding=“utf-8”))
-    except (OSError, json.JSONDecodeError) as exc:
-        fail(f”Invalid generated lockfile {lockfile}: {exc}”)
+        raw = lockfile.read_bytes()
+
+        if raw.startswith(b”\xef\xbb\xbf”):
+            raise LockfileError(
+                f”Generated lockfile contains a UTF-8 BOM: {lockfile}”
+            )
+
+        lock = json.loads(raw.decode(“utf-8”))
+
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise LockfileError(
+            f”Invalid generated lockfile {lockfile}: {error}”
+        ) from error
 
     if not isinstance(lock, dict):
-        fail(f”Lockfile must contain a JSON object: {lockfile}”)
+        raise LockfileError(
+            f”Lockfile must contain a JSON object: {lockfile}”
+        )
 
-    if lock.get(“lockfileVersion”) not in (2, 3):
-        fail(f”Unsupported lockfileVersion in {lockfile}”)
+    lock_version = lock.get(“lockfileVersion”)
 
-    root_package = lock.get(“packages”, {}).get(“”)
+    if (
+        isinstance(lock_version, bool)
+        or not isinstance(lock_version, int)
+        or lock_version not in LOCKFILE_VERSIONS
+    ):
+        raise LockfileError(
+            f”Unsupported lockfileVersion in {lockfile}: “
+            f”{lock_version!r}”
+        )
+
+    if lock_version != 3:
+        LOGGER.warning(
+            “%s uses lockfileVersion %s; npm 10 normally generates v3.”,
+            relative(lockfile),
+            lock_version,
+        )
+
+    packages = lock.get(“packages”)
+
+    if not isinstance(packages, dict):
+        raise LockfileError(
+            f”Missing or invalid packages object in {lockfile}”
+        )
+
+    root_package = packages.get(“”)
 
     if not isinstance(root_package, dict):
-        fail(f”Missing root package metadata in {lockfile}”)
+        raise LockfileError(
+            f”Missing root package metadata in {lockfile}”
+        )
 
-    if root_package.get(“name”) != manifest.get(“name”):
-        fail(f”Package name mismatch in {lockfile}”)
+    expected_name = manifest.get(“name”)
+    actual_name = root_package.get(“name”)
 
-    if root_package.get(“version”) != manifest.get(“version”):
-        fail(f”Package version mismatch in {lockfile}”)
+    if actual_name != expected_name:
+        raise LockfileError(
+            f”Package name mismatch in {lockfile}: “
+            f”expected {expected_name!r}, got {actual_name!r}”
+        )
 
-    log(f”Validated: {lockfile.relative_to(ROOT)}”)
+    expected_version = manifest.get(“version”)
+    actual_version = root_package.get(“version”)
+
+    if actual_version != expected_version:
+        raise LockfileError(
+            f”Package version mismatch in {lockfile}: “
+            f”expected {expected_version!r}, got {actual_version!r}”
+        )
+
+    for package_path, package_data in packages.items():
+        if not isinstance(package_path, str):
+            raise LockfileError(
+                f”Invalid package path in lockfile: {lockfile}”
+            )
+
+        if not isinstance(package_data, dict):
+            raise LockfileError(
+                f”Invalid package metadata for {package_path!r} “
+                f”in {lockfile}”
+            )
+
+        if package_path.startswith(“/“) or “..” in PurePosixPath(package_path).parts:
+            raise LockfileError(
+                f”Unsafe package path in lockfile: {package_path!r}”
+            )
+
+    dependencies = lock.get(“dependencies”)
+
+    if dependencies is not None and not isinstance(dependencies, dict):
+        raise LockfileError(
+            f”Invalid legacy dependencies section in {lockfile}”
+        )
+
+    log(f”Validated: {relative(lockfile)}”)
+
+    return lock
 
 
-def generate_lockfile(
-    project: Path,
-    manifest: dict[str, Any],
-) -> None:
-    lockfile = project / “package-lock.json”
-    backup = project / “package-lock.json.backup”
+# -———————————————————————
+# npm generation
+# -———————————————————————
 
-    existed = lockfile.exists()
-
-    if existed:
-        shutil.copy2(lockfile, backup)
-        log(f”Backup created: {backup.relative_to(ROOT)}”)
-
+def npm_environment() -> dict[str, str]:
     env = os.environ.copy()
+
     env.update({
         “CI”: “true”,
         “NPM_CONFIG_IGNORE_SCRIPTS”: “true”,
         “NPM_CONFIG_AUDIT”: “false”,
         “NPM_CONFIG_FUND”: “false”,
+        “NPM_CONFIG_UPDATE_NOTIFIER”: “false”,
+        “NPM_CONFIG_PROGRESS”: “false”,
+        “NPM_CONFIG_COLOR”: “false”,
+        “NPM_CONFIG_PACKAGE_LOCK”: “true”,
     })
+
+    return env
+
+
+def generate_one_lockfile(
+    project: Path,
+    manifest: dict[str, Any],
+    *,
+    dry_run: bool,
+    backup_manager: BackupManager,
+    validator: “RepositoryLockfileGenerator”,
+) -> None:
+    manifest_path = project / “package.json”
+    lockfile = project / “package-lock.json”
+
+    reject_symlink(manifest_path, “package.json”)
+    reject_symlink(lockfile, “package-lock.json”)
+
+    if not manifest_path.is_file():
+        raise LockfileError(
+            f”package.json is missing: {manifest_path}”
+        )
+
+    original_manifest = manifest_path.read_bytes()
+    original_manifest_hash = sha256_bytes(original_manifest)
+
+    original_lockfile_exists = lockfile.exists()
+
+    if original_lockfile_exists:
+        backup_manager.backup(lockfile)
+
+    if dry_run:
+        log(
+            f”DRY RUN: Would generate lockfile in {relative(project)}”
+        )
+        return
 
     command = [
         “npm”,
@@ -178,67 +1051,1026 @@ def generate_lockfile(
         “—ignore-scripts”,
         “—no-audit”,
         “—no-fund”,
+        “—no-progress”,
     ]
 
-    result = run(command, project, env)
-
-    if result.stdout:
-        print(result.stdout)
-
-    if result.returncode != 0:
-        if existed and backup.exists():
-            shutil.copy2(backup, lockfile)
-            log(“Restored previous lockfile after generation failure.”)
-        elif lockfile.exists():
-            lockfile.unlink()
-
-        fail(f”Lockfile generation failed in {project}”)
-
     try:
+        result = run_command(
+            command,
+            project,
+            env=npm_environment(),
+        )
+
+        validator.stats.npm_commands_executed += 1
+
+        if result.stdout:
+            print(result.stdout, end=“”, flush=True)
+
+        if result.returncode != 0:
+            raise LockfileError(
+                f”npm lockfile generation failed in {relative(project)} “
+                f”(exit code {result.returncode}).”
+            )
+
+        reject_symlink(manifest_path, “package.json”)
+        reject_symlink(lockfile, “package-lock.json”)
+
+        if not manifest_path.is_file():
+            raise LockfileError(
+                f”package.json disappeared during generation: {manifest_path}”
+            )
+
+        current_manifest = manifest_path.read_bytes()
+
+        if sha256_bytes(current_manifest) != original_manifest_hash:
+            raise LockfileError(
+                f”npm modified package.json unexpectedly: {manifest_path}”
+            )
+
         validate_lockfile(project, manifest)
-    except SystemExit:
-        if existed and backup.exists():
-            shutil.copy2(backup, lockfile)
-            log(“Restored previous lockfile after validation failure.”)
-        elif lockfile.exists():
-            lockfile.unlink()
+
+        validator.stats.lockfiles_generated += 1
+        validator.stats.lockfiles_validated += 1
+
+        log(f”SUCCESS: {relative(lockfile)}”)
+
+    except Exception as generation_error:
+        restoration_errors: list[str] = []
+
+        try:
+            if original_lockfile_exists:
+                backup_manager.restore(lockfile)
+
+            elif lockfile.is_symlink():
+                restoration_errors.append(
+                    “Generated lockfile became a symbolic link; “
+                    “automatic removal was refused.”
+                )
+
+            elif lockfile.exists():
+                lockfile.unlink()
+
+        except Exception as restore_error:
+            restoration_errors.append(
+                f”Lockfile restoration failed: {restore_error}”
+            )
+
+        try:
+            if manifest_path.is_symlink():
+                restoration_errors.append(
+                    “package.json became a symbolic link; “
+                    “automatic restoration was refused.”
+                )
+
+            elif (
+                not manifest_path.exists()
+                or manifest_path.read_bytes() != original_manifest
+            ):
+                # A manifest backup is created before attempting restoration.
+                backup_manager.backup(manifest_path) if manifest_path.exists() else None
+
+                atomic_write_bytes(
+                    manifest_path,
+                    original_manifest,
+                )
+
+                log(“Restored package.json to its pre-generation state.”)
+
+        except Exception as restore_error:
+            restoration_errors.append(
+                f”Manifest restoration failed: {restore_error}”
+            )
+
+        if restoration_errors:
+            raise LockfileError(
+                f”{generation_error}. Recovery problems: “
+                + “; “.join(restoration_errors)
+                + “. Inspect this project immediately.”
+            ) from generation_error
+
         raise
 
-    if backup.exists():
-        backup.unlink()
 
-    log(f”SUCCESS: {lockfile.relative_to(ROOT)}”)
+# -———————————————————————
+# Main repository generator
+# -———————————————————————
+
+class RepositoryLockfileGenerator:
+    “””Discover, repair, generate and validate repository npm lockfiles.”””
+
+    def __init__(
+        self,
+        *,
+        root: Path,
+        strict: bool = False,
+        repair: bool = True,
+        dry_run: bool = False,
+        repair_only: bool = False,
+        verbose: bool = False,
+        project_filter: str | None = None,
+        report: bool = True,
+        report_directory: Path = DEFAULT_REPORT_DIRECTORY,
+        backup_directory: Path = DEFAULT_BACKUP_DIRECTORY,
+        github_annotations: bool = True,
+    ) -> None:
+        self.root = root.expanduser().resolve()
+
+        self.strict = strict
+        self.repair = repair
+        self.dry_run = dry_run
+        self.repair_only = repair_only
+        self.verbose = verbose
+        self.project_filter = project_filter
+        self.generate_reports = report
+        self.report_directory = report_directory
+        self.github_annotations = github_annotations
+
+        self.findings: list[Finding] = []
+        self.projects: list[ProjectResult] = []
+        self.stats = Statistics()
+
+        self.backup_manager = BackupManager(
+            self.root,
+            backup_directory,
+        )
+
+        self.node_version: str | None = None
+        self.npm_version: str | None = None
+
+        self.started_at = datetime.now(timezone.utc)
+
+    def add_finding(
+        self,
+        severity: str,
+        code: str,
+        project: Path,
+        message: str,
+        path: Path | None = None,
+    ) -> None:
+        finding = Finding(
+            severity=severity,
+            code=code,
+            project=relative(project),
+            message=message,
+            path=relative(path) if path else None,
+        )
+
+        self.findings.append(finding)
+
+        if self.verbose:
+            LOGGER.debug(
+                “%s %s %s: %s”,
+                severity.upper(),
+                code,
+                finding.project,
+                message,
+            )
+
+    def discover(self) -> list[Path]:
+        manifests = discover_package_manifests(self.root)
+
+        self.stats.projects_discovered = len(manifests)
+
+        return [path.parent for path in manifests]
+
+    def filter_projects(self, projects: list[Path]) -> list[Path]:
+        if not self.project_filter:
+            return projects
+
+        selected = []
+
+        for project in projects:
+            project_relative = relative(project)
+
+            if (
+                project_relative == self.project_filter
+                or project_relative.startswith(
+                    self.project_filter.rstrip(“/“) + “/“
+                )
+                or project.name == self.project_filter
+            ):
+                selected.append(project)
+
+        if not selected:
+            raise LockfileError(
+                f”No npm project matched —project {self.project_filter!r}.”
+            )
+
+        return selected
+
+    def process_projects(self, projects: list[Path]) -> None:
+        manifests: dict[Path, dict[str, Any]] = {}
+
+        # First pass: parse and repair manifests before determining workspaces.
+        for project in projects:
+            validate_project_path(project)
+
+            result = ProjectResult(
+                path=relative(project),
+                lockfile_existed=(project / “package-lock.json”).exists(),
+            )
+
+            self.projects.append(result)
+
+            try:
+                manifest = load_and_repair_manifest(
+                    project,
+                    repair=self.repair,
+                    dry_run=self.dry_run,
+                    backup_manager=self.backup_manager,
+                    validator=self,
+                )
+
+                if manifest is None:
+                    continue
+
+                manifests[project] = manifest
+
+                result.name = str(manifest.get(“name”, “”))
+                result.version = manifest.get(“version”)
+
+            except Exception as error:
+                result.status = “failed”
+                result.error = str(error)
+
+                self.add_finding(
+                    “error”,
+                    “PACKAGE_JSON_INVALID”,
+                    project,
+                    str(error),
+                    project / “package.json”,
+                )
+
+        workspace_roots: list[tuple[Path, list[str]]] = []
+
+        for project, manifest in manifests.items():
+            patterns = workspace_patterns(manifest)
+
+            if patterns:
+                workspace_roots.append((project, patterns))
+
+        # Second pass: identify independent npm projects and workspace members.
+        independent: list[Path] = []
+
+        for project, manifest in manifests.items():
+            result = next(
+                item for item in self.projects
+                if item.path == relative(project)
+            )
+
+            if is_workspace_member(project, workspace_roots):
+                result.workspace_member = True
+                result.status = “workspace-member”
+                self.stats.workspace_members += 1
+
+                self.add_finding(
+                    “info”,
+                    “WORKSPACE_MEMBER”,
+                    project,
+                    “This package is managed by an npm workspace root. “
+                    “Its lockfile is generated at the workspace root.”,
+                )
+                continue
+
+            independent.append(project)
+
+        self.stats.independent_projects = len(independent)
+
+        for project in independent:
+            result = next(
+                item for item in self.projects
+                if item.path == relative(project)
+            )
+
+            manifest = manifests[project]
+
+            try:
+                if self.repair_only:
+                    result.status = “manifest-validated”
+                    self.stats.projects_processed += 1
+                    continue
+
+                generate_one_lockfile(
+                    project,
+                    manifest,
+                    dry_run=self.dry_run,
+                    backup_manager=self.backup_manager,
+                    validator=self,
+                )
+
+                result.status = (
+                    “dry-run”
+                    if self.dry_run
+                    else “generated”
+                )
+
+                result.lockfile_generated = not self.dry_run
+                result.lockfile_validated = not self.dry_run
+
+                self.stats.projects_processed += 1
+
+                if not self.dry_run:
+                    self.add_finding(
+                        “info”,
+                        “LOCKFILE_GENERATED”,
+                        project,
+                        “package-lock.json generated and validated successfully.”,
+                        project / “package-lock.json”,
+                    )
+
+            except Exception as error:
+                result.status = “failed”
+                result.error = str(error)
+
+                self.add_finding(
+                    “error”,
+                    “LOCKFILE_GENERATION_FAILED”,
+                    project,
+                    str(error),
+                    project / “package-lock.json”,
+                )
+
+        self.stats.projects_skipped = (
+            self.stats.workspace_members
+        )
+
+    # ——————————————————————
+    # GitHub Actions integration
+    # ——————————————————————
+
+    def emit_github_annotations(self) -> None:
+        if not self.github_annotations:
+            return
+
+        if not os.environ.get(“GITHUB_ACTIONS”):
+            return
+
+        for finding in self.findings:
+            if finding.severity not in {“error”, “warning”}:
+                continue
+
+            level = finding.severity
+
+            file_property = (
+                f”file={finding.path}”
+                if finding.path
+                else “”
+            )
+
+            properties = [
+                item for item in (file_property, f”title={finding.code}”)
+                if item
+            ]
+
+            message = (
+                finding.message
+                .replace(“%”, “%25”)
+                .replace(“\r”, “%0D”)
+                .replace(“\n”, “%0A”)
+                .replace(“:”, “%3A”)
+                .replace(“,”, “%2C”)
+            )
+
+            print(
+                f”::{level} {‘,’.join(properties)}::{message}”,
+                flush=True,
+            )
+
+    def write_github_summary(self) -> None:
+        summary_path = os.environ.get(“GITHUB_STEP_SUMMARY”)
+
+        if not summary_path:
+            return
+
+        lines = [
+            “# MedOrbits Lockfile Generation”,
+            “”,
+            f”**Status:** {‘FAILED’ if self.error_count() else ‘PASSED’}”,
+            “”,
+            “| Metric | Result |”,
+            “|—|—:|”,
+            f”| Projects discovered | {self.stats.projects_discovered} |”,
+            f”| Independent projects | {self.stats.independent_projects} |”,
+            f”| Workspace members | {self.stats.workspace_members} |”,
+            f”| Projects processed | {self.stats.projects_processed} |”,
+            f”| Manifests repaired | {self.stats.manifests_repaired} |”,
+            f”| Lockfiles generated | {self.stats.lockfiles_generated} |”,
+            f”| Errors | {self.error_count()} |”,
+            f”| Warnings | {self.warning_count()} |”,
+            “”,
+        ]
+
+        if self.findings:
+            lines.extend([
+                “## Findings”,
+                “”,
+                “| Severity | Code | Project | Message |”,
+                “|—|—|—|—|”,
+            ])
+
+            for finding in self.findings[:200]:
+                message = (
+                    finding.message
+                    .replace(“|”, “\\|”)
+                    .replace(“\n”, “ “)
+                )
+
+                lines.append(
+                    f”| {finding.severity} | `{finding.code}` “
+                    f”| `{finding.project}` | {message} |”
+                )
+
+        try:
+            with Path(summary_path).open(
+                “a”,
+                encoding=“utf-8”,
+            ) as handle:
+                handle.write(“\n”.join(lines) + “\n”)
+
+        except OSError as error:
+            LOGGER.warning(
+                “Unable to write GitHub step summary: %s”,
+                error,
+            )
+
+    # ——————————————————————
+    # Report data
+    # ——————————————————————
+
+    def error_count(self) -> int:
+        return sum(
+            item.severity == “error”
+            for item in self.findings
+        )
+
+    def warning_count(self) -> int:
+        return sum(
+            item.severity == “warning”
+            for item in self.findings
+        )
+
+    def info_count(self) -> int:
+        return sum(
+            item.severity == “info”
+            for item in self.findings
+        )
+
+    def report_data(self) -> dict[str, Any]:
+        return {
+            “tool”: “MedOrbits Advanced Repository Lockfile Generator”,
+            “version”: VERSION,
+            “timestamp”: datetime.now(timezone.utc).isoformat(),
+            “repository”: str(self.root),
+            “status”: “FAILED” if self.error_count() else “PASSED”,
+            “configuration”: {
+                “strict”: self.strict,
+                “repair_enabled”: self.repair,
+                “dry_run”: self.dry_run,
+                “repair_only”: self.repair_only,
+                “project_filter”: self.project_filter,
+            },
+            “toolchain”: {
+                “node”: self.node_version,
+                “npm”: self.npm_version,
+            },
+            “statistics”: asdict(self.stats),
+            “summary”: {
+                “errors”: self.error_count(),
+                “warnings”: self.warning_count(),
+                “info”: self.info_count(),
+                “passed”: self.error_count() == 0,
+            },
+            “projects”: [
+                asdict(item)
+                for item in self.projects
+            ],
+            “findings”: [
+                item.to_dict()
+                for item in self.findings
+            ],
+        }
+
+    def write_reports(self) -> None:
+        if not self.generate_reports:
+            return
+
+        directory = self.root / self.report_directory
+
+        if not is_inside_root(directory):
+            LOGGER.error(“Report directory resolves outside repository.”)
+            return
+
+        try:
+            directory.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            if directory.is_symlink():
+                raise LockfileError(
+                    “Report directory must not be a symbolic link.”
+                )
+
+            timestamp = datetime.now(timezone.utc).strftime(
+                “%Y%m%dT%H%M%SZ”
+            )
+
+            json_path = directory / f”lockfile-report-{timestamp}.json”
+            markdown_path = directory / f”lockfile-report-{timestamp}.md”
+
+            data = self.report_data()
+
+            json_content = (
+                json.dumps(
+                    data,
+                    indent=2,
+                    ensure_ascii=False,
+                )
+                + “\n”
+            )
+
+            if len(json_content.encode(“utf-8”)) > MAX_REPORT_SIZE:
+                raise LockfileError(
+                    “Generated JSON report exceeds the size limit.”
+                )
+
+            markdown_content = self.render_markdown_report(data)
+
+            self.write_unique_report(json_path, json_content)
+            self.write_unique_report(markdown_path, markdown_content)
+
+            LOGGER.info(
+                “Reports written to %s”,
+                relative(directory),
+            )
+
+        except (OSError, LockfileError) as error:
+            LOGGER.error(
+                “Unable to write reports: %s”,
+                error,
+            )
+
+    def write_unique_report(
+        self,
+        path: Path,
+        content: str,
+    ) -> None:
+        if path.exists():
+            raise LockfileError(
+                f”Refusing to overwrite existing report: {path}”
+            )
+
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f”.{path.name}.”,
+            suffix=“.tmp”,
+            dir=path.parent,
+        )
+
+        temporary = Path(temporary_name)
+
+        try:
+            with os.fdopen(
+                descriptor,
+                “w”,
+                encoding=“utf-8”,
+                newline=“\n”,
+            ) as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+
+            os.link(temporary, path)
+
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def render_markdown_report(
+        self,
+        data: dict[str, Any],
+    ) -> str:
+        statistics = data[“statistics”]
+        summary = data[“summary”]
+
+        lines = [
+            “# MedOrbits Lockfile Generation Report”,
+            “”,
+            f”- Version: `{VERSION}`”,
+            f”- Timestamp: `{data[‘timestamp’]}`”,
+            f”- Repository: `{self.root}`”,
+            f”- Status: **{data[‘status’]}**”,
+            f”- Node.js: `{self.node_version}`”,
+            f”- npm: `{self.npm_version}`”,
+            f”- Dry run: `{self.dry_run}`”,
+            f”- Repair enabled: `{self.repair}`”,
+            “”,
+            “## Statistics”,
+            “”,
+            “| Metric | Result |”,
+            “|—|—:|”,
+            f”| Projects discovered | {statistics[‘projects_discovered’]} |”,
+            f”| Independent projects | {statistics[‘independent_projects’]} |”,
+            f”| Workspace members | {statistics[‘workspace_members’]} |”,
+            f”| Projects processed | {statistics[‘projects_processed’]} |”,
+            f”| Projects skipped | {statistics[‘projects_skipped’]} |”,
+            f”| Manifests validated | {statistics[‘manifests_validated’]} |”,
+            f”| Manifests repaired | {statistics[‘manifests_repaired’]} |”,
+            f”| Lockfiles generated | {statistics[‘lockfiles_generated’]} |”,
+            f”| Lockfiles validated | {statistics[‘lockfiles_validated’]} |”,
+            f”| Errors | {summary[‘errors’]} |”,
+            f”| Warnings | {summary[‘warnings’]} |”,
+            f”| Informational | {summary[‘info’]} |”,
+            “”,
+            “## Projects”,
+            “”,
+            “| Project | Package | Status | Lockfile |”,
+            “|—|—|—|—|”,
+        ]
+
+        for project in self.projects:
+            lines.append(
+                f”| `{project.path}` “
+                f”| `{project.name or ‘unknown’}` “
+                f”| {project.status} “
+                f”| {‘validated’ if project.lockfile_validated else ‘not generated’} |”
+            )
+
+        lines.extend([
+            “”,
+            “## Findings”,
+            “”,
+        ])
+
+        if not self.findings:
+            lines.append(“No findings.”)
+        else:
+            lines.extend([
+                “| Severity | Code | Project | Message |”,
+                “|—|—|—|—|”,
+            ])
+
+            for finding in self.findings:
+                message = (
+                    finding.message
+                    .replace(“|”, “\\|”)
+                    .replace(“\n”, “ “)
+                )
+
+                lines.append(
+                    f”| {finding.severity} | `{finding.code}` “
+                    f”| `{finding.project}` | {message} |”
+                )
+
+        lines.extend([
+            “”,
+            “## Safety controls”,
+            “”,
+            “- npm lifecycle scripts disabled.”,
+            “- npm audit disabled during generation.”,
+            “- npm funding notices disabled.”,
+            “- package.json changes verified.”,
+            “- Existing lockfiles backed up before generation.”,
+            “- Lockfile restored if generation or validation fails.”,
+            “- Symbolic-link manifests and lockfiles rejected.”,
+            “- Workspace members use their workspace root lockfile.”,
+            “- No Git commit, push or pull request is created.”,
+            “”,
+            “## Automatic repair limitations”,
+            “”,
+            “- UTF-8 BOM removal is supported.”,
+            “- JSON trailing comma removal is supported.”,
+            “- Missing dependency versions are not invented.”,
+            “- Missing package names or versions are not invented.”,
+            “- Ambiguous JSON syntax errors require manual correction.”,
+            “”,
+        ])
+
+        return “\n”.join(lines)
+
+    # ——————————————————————
+    # Console report
+    # ——————————————————————
+
+    def report_console(
+        self,
+        *,
+        json_output: bool = False,
+        quiet: bool = False,
+    ) -> None:
+        data = self.report_data()
+
+        if json_output:
+            print(
+                json.dumps(
+                    data,
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+            return
+
+        if quiet:
+            print(
+                f”{data[‘status’]}: “
+                f”{self.stats.projects_processed} project(s) processed, “
+                f”{self.stats.lockfiles_generated} lockfile(s) generated, “
+                f”{self.error_count()} error(s), “
+                f”{self.warning_count()} warning(s)”
+            )
+            return
+
+        print(“\nMedOrbits - Repository Lockfile Generator”)
+        print(“=“ * 68)
+        print(f”Version              : {VERSION}”)
+        print(f”Repository           : {self.root}”)
+        print(f”Node.js              : {self.node_version}”)
+        print(f”npm                  : {self.npm_version}”)
+        print(f”Projects discovered  : {self.stats.projects_discovered}”)
+        print(f”Independent projects : {self.stats.independent_projects}”)
+        print(f”Workspace members    : {self.stats.workspace_members}”)
+        print(f”Projects processed   : {self.stats.projects_processed}”)
+        print(f”Manifests validated  : {self.stats.manifests_validated}”)
+        print(f”Manifests repaired   : {self.stats.manifests_repaired}”)
+        print(f”Lockfiles generated  : {self.stats.lockfiles_generated}”)
+        print(f”Lockfiles validated  : {self.stats.lockfiles_validated}”)
+        print(f”Errors               : {self.error_count()}”)
+        print(f”Warnings             : {self.warning_count()}”)
+
+        for finding in self.findings:
+            print(
+                f”\n[{finding.severity.upper()}] {finding.code}”
+            )
+            print(f”  Project: {finding.project}”)
+
+            if finding.path:
+                print(f”  Path: {finding.path}”)
+
+            print(f”  {finding.message}”)
+
+        print(“\n” + “-“ * 68)
+        print(
+            “RESULT: FAILED”
+            if self.error_count()
+            else “RESULT: PASSED”
+        )
+        print(“=“ * 68)
+
+    # ——————————————————————
+    # Execution
+    # ——————————————————————
+
+    def run(self) -> bool:
+        if not self.root.is_dir():
+            raise LockfileError(
+                f”Repository root does not exist: {self.root}”
+            )
+
+        if not is_inside_root(self.root):
+            raise LockfileError(
+                “Repository root could not be resolved safely.”
+            )
+
+        self.node_version, self.npm_version = check_tool_versions()
+
+        projects = self.discover()
+        projects = self.filter_projects(projects)
+
+        if not projects:
+            raise LockfileError(
+                “No package.json files were discovered.”
+            )
+
+        self.process_projects(projects)
+
+        if self.strict:
+            self.findings = [
+                Finding(
+                    severity=(
+                        “error”
+                        if finding.severity == “warning”
+                        else finding.severity
+                    ),
+                    code=finding.code,
+                    project=finding.project,
+                    message=finding.message,
+                    path=finding.path,
+                )
+                for finding in self.findings
+            ]
+
+        self.findings.sort(
+            key=lambda item: (
+                item.project,
+                item.path or “”,
+                item.severity,
+                item.code,
+            )
+        )
+
+        self.emit_github_annotations()
+        self.write_github_summary()
+
+        return self.error_count() == 0
 
 
-def main() -> None:
-    log(“MedOrbits lockfile generation started.”)
-    log(f”Repository: {ROOT}”)
+# -———————————————————————
+# CLI
+# -———————————————————————
 
-    check_tool_versions()
+def parse_arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=(
+            “Discover npm projects, repair safe package.json formatting “
+            “issues and generate validated repository lockfiles.”
+        ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
 
-    generated = 0
+    parser.add_argument(
+        “—root”,
+        type=Path,
+        default=ROOT,
+        help=“Repository root directory.”,
+    )
 
-    for project in PROJECTS:
-        manifest = load_manifest(project)
+    parser.add_argument(
+        “—project”,
+        type=str,
+        help=“Process only a matching project path or directory name.”,
+    )
 
-        if manifest is None:
-            if project == ROOT:
-                fail(“Root package.json is missing.”)
-            log(“Independent API package.json not found; skipping API.”)
-            continue
+    parser.add_argument(
+        “—dry-run”,
+        action=“store_true”,
+        help=“Discover and validate projects without modifying files.”,
+    )
 
-        log(f”Processing package: {manifest[‘name’]}”)
-        generate_lockfile(project, manifest)
-        generated += 1
+    parser.add_argument(
+        “—strict”,
+        action=“store_true”,
+        help=“Treat warnings as errors.”,
+    )
 
-    if generated == 0:
-        fail(“No npm projects were processed.”)
+    parser.add_argument(
+        “—no-repair”,
+        action=“store_true”,
+        help=“Do not automatically repair safe package.json formatting issues.”,
+    )
 
-    log(“=“ * 55)
-    log(f”SUCCESS: Generated {generated} npm lockfile(s).”)
-    log(“No Git commit, push, or pull request was created.”)
-    log(“=“ * 55)
+    parser.add_argument(
+        “—repair-only”,
+        action=“store_true”,
+        help=“Validate and repair package.json files without generating lockfiles.”,
+    )
+
+    parser.add_argument(
+        “—json”,
+        action=“store_true”,
+        help=“Print a machine-readable JSON report.”,
+    )
+
+    parser.add_argument(
+        “—verbose”,
+        action=“store_true”,
+        help=“Enable diagnostic logging.”,
+    )
+
+    parser.add_argument(
+        “—quiet”,
+        action=“store_true”,
+        help=“Print only the final summary.”,
+    )
+
+    parser.add_argument(
+        “—no-report”,
+        action=“store_true”,
+        help=“Do not write JSON or Markdown reports.”,
+    )
+
+    parser.add_argument(
+        “—report-dir”,
+        type=Path,
+        default=DEFAULT_REPORT_DIRECTORY,
+        help=“Repository-relative report directory.”,
+    )
+
+    parser.add_argument(
+        “—backup-dir”,
+        type=Path,
+        default=DEFAULT_BACKUP_DIRECTORY,
+        help=“Repository-relative backup directory.”,
+    )
+
+    parser.add_argument(
+        “—no-github-annotations”,
+        action=“store_true”,
+        help=“Disable GitHub Actions annotations.”,
+    )
+
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”MedOrbits Lockfile Generator {VERSION}”,
+    )
+
+    args = parser.parse_args()
+
+    if args.quiet and args.verbose:
+        parser.error(“—quiet and —verbose cannot be used together.”)
+
+    if args.dry_run and args.repair_only:
+        parser.error(“—dry-run and —repair-only cannot be combined.”)
+
+    for label, path in (
+        (“—report-dir”, args.report_dir),
+        (“—backup-dir”, args.backup_dir),
+    ):
+        if path.is_absolute() or “..” in path.parts:
+            parser.error(
+                f”{label} must be a safe repository-relative path.”
+            )
+
+    if args.project is not None and not args.project.strip():
+        parser.error(“—project cannot be empty.”)
+
+    return args
+
+
+# -———————————————————————
+# Main
+# -———————————————————————
+
+def main() -> int:
+    args = parse_arguments()
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format=“%(levelname)s: %(message)s”,
+    )
+
+    root = args.root.expanduser().resolve()
+
+    log(“MedOrbits repository lockfile generation started.”)
+    log(f”Repository: {root}”)
+
+    if not root.is_dir():
+        log(f”ERROR: Repository root is not a directory: {root}”)
+        return 2
+
+    generator = RepositoryLockfileGenerator(
+        root=root,
+        strict=args.strict,
+        repair=not args.no_repair,
+        dry_run=args.dry_run,
+        repair_only=args.repair_only,
+        verbose=args.verbose,
+        project_filter=args.project,
+        report=not args.no_report and not args.json,
+        report_directory=args.report_dir,
+        backup_directory=args.backup_dir,
+        github_annotations=not args.no_github_annotations,
+    )
+
+    try:
+        passed = generator.run()
+
+        generator.report_console(
+            json_output=args.json,
+            quiet=args.quiet,
+        )
+
+        if not args.no_report and not args.json:
+            generator.write_reports()
+
+        if passed and not args.dry_run:
+            generator.backup_manager.cleanup_successful()
+
+        if passed:
+            log(“package.json files were validated.”)
+            log(“Generated lockfiles were validated.”)
+            log(“No Git commit, push or pull request was created.”)
+
+        else:
+            log(
+                “One or more projects failed. “
+                “Review the findings and recovery backups.”
+            )
+
+        return 0 if passed else 1
+
+    except KeyboardInterrupt:
+        log(“Interrupted by user.”)
+        return 130
+
+    except LockfileError as error:
+        log(f”ERROR: {error}”)
+        return 2
+
+    except Exception:
+        LOGGER.exception(
+            “Unexpected MedOrbits lockfile generation failure.”
+        )
+        return 2
 
 
 if __name__ == “__main__”:
-    main()
+    raise SystemExit(main())
