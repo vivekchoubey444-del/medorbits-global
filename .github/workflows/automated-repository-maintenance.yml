@@ -1,35 +1,43 @@
 # =============================================================================
 # MEDORBITS | AUTOMATED REPOSITORY MAINTENANCE AND REPAIR
 # File: .github/workflows/automated-repository-maintenance.yml
-# Version: 2.0.0
+# Version: 2.1.0
 #
 # READ:
 #   Inspect repository files, dependencies and configurations.
 #
 # REPAIR:
-#   Apply supported automatic Python corrections.
-#   Repair npm dependency lockfiles without force upgrades.
+#   Apply supported automatic Python corrections using Ruff.
+#   Safely remediate npm dependency lockfiles.
 #   Preserve existing application functionality.
 #
 # VALIDATE:
-#   Python, Ruff, JSON, YAML, JavaScript and npm.
+#   Python syntax and correctness.
+#   JSON syntax and duplicate keys.
+#   YAML syntax and duplicate keys.
+#   GitHub Actions workflows using actionlint.
+#   JavaScript syntax.
+#   npm dependencies and security audit.
 #
 # WRITE:
+#   Detect actual source changes.
+#   Stage only eligible changed files.
 #   Create an isolated automation branch.
-#   Commit successful corrections.
 #   Open or update a Pull Request.
 #
 # SECURITY:
 #   Never print secret values.
 #   Never automatically merge.
 #   Never deploy.
-#   Never push directly to protected branches.
+#   Never push directly to the source branch.
 #   Never force dependency upgrades.
-#   Never blindly rewrite invalid application logic.
+#   Never publish failed validation results.
+#   Never blindly rewrite application logic.
 #
 # RUNTIME:
 #   Node.js 22
 #   Python 3.12
+#   Ubuntu GitHub-hosted runner
 # =============================================================================
 
 name: MedOrbits Automated Repository Maintenance
@@ -72,6 +80,7 @@ on:
       - "**/*.json"
       - "**/*.yml"
       - "**/*.yaml"
+      - "**/*.toml"
       - "package.json"
       - "package-lock.json"
       - "requirements.txt"
@@ -111,6 +120,7 @@ jobs:
       changes_made: ${{ steps.changes.outputs.changes_made }}
       validation_status: ${{ steps.final_report.outputs.validation_status }}
       remaining_errors: ${{ steps.final_report.outputs.remaining_errors }}
+      repair_branch: ${{ steps.branch.outputs.branch }}
 
     steps:
 
@@ -142,24 +152,38 @@ jobs:
           cache: false
 
       - name: Validate runtimes
+        id: runtimes
+        shell: bash
         run: |
           set -Eeuo pipefail
 
           node --version
           npm --version
           python --version
+          git --version
+          curl --version
 
-          node -e "
-            if (Number(process.versions.node.split('.')[0]) < 22) {
-              throw new Error('Node.js 22 or newer is required.');
+          node -e '
+            const major = Number(process.versions.node.split(".")[0]);
+
+            if (major < 22) {
+              throw new Error("Node.js 22 or newer is required.");
             }
-          "
+          '
+
+          python -c '
+          import sys
+          if sys.version_info < (3, 12):
+              raise SystemExit("Python 3.12 or newer is required.")
+          '
 
       # -----------------------------------------------------------------------
       # 3. INSTALL VALIDATION TOOLS
       # -----------------------------------------------------------------------
 
       - name: Install maintenance tools
+        id: maintenance_tools
+        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -168,22 +192,30 @@ jobs:
             ruff \
             PyYAML
 
+          ruff --version
+
+          python -c '
+          import yaml
+          print("PyYAML:", yaml.__version__)
+          '
+
       # -----------------------------------------------------------------------
-      # 4. CREATE REPORT DIRECTORY
+      # 4. INITIALIZE REPORT DIRECTORY
       # -----------------------------------------------------------------------
 
       - name: Initialize maintenance reports
+        shell: bash
         run: |
           set -Eeuo pipefail
-
           mkdir -p .maintenance-reports
 
       # -----------------------------------------------------------------------
-      # 5. INVENTORY
+      # 5. REPOSITORY INVENTORY
       # -----------------------------------------------------------------------
 
       - name: Inspect repository
         id: inventory
+        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -231,6 +263,10 @@ jobs:
               "html": [
                   path for path in files
                   if path.endswith((".html", ".htm"))
+              ],
+              "toml": [
+                  path for path in files
+                  if path.endswith(".toml")
               ]
           }
 
@@ -246,7 +282,9 @@ jobs:
               "python": len(inventory["python"]),
               "javascript": len(inventory["javascript"]),
               "json": len(inventory["json"]),
-              "yaml": len(inventory["yaml"])
+              "yaml": len(inventory["yaml"]),
+              "html": len(inventory["html"]),
+              "toml": len(inventory["toml"])
           }, indent=2))
           PY
 
@@ -258,20 +296,35 @@ jobs:
         id: python_repair
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.auto_repair }}
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
-          echo "Applying safe Ruff corrections."
+          echo "Discovering Python source files."
 
-          # Restrict automatic changes to selected correctness rules.
-          # No formatting or quote-style rewriting.
-          #
-          # Syntax errors that cannot be parsed are left unchanged.
+          mapfile -d '' PYTHON_FILES < <(
+            git ls-files \
+              -co \
+              --exclude-standard \
+              -z \
+              -- '*.py' '*.pyi'
+          )
 
-          ruff check . \
+          if [[ "${#PYTHON_FILES[@]}" -eq 0 ]]; then
+            echo "No Python source files found."
+            exit 0
+          fi
+
+          echo "Python files discovered: ${#PYTHON_FILES[@]}"
+
+          # Only Ruff's safe automatic fixes are enabled.
+          # No formatting or quote-style rewriting is performed.
+          # No blanket source rewriting is performed.
+
+          ruff check \
             --fix \
             --select F \
-            --exclude .git,.venv,venv,node_modules,dist,build,coverage \
+            "${PYTHON_FILES[@]}" \
             || echo "::warning::Some Python issues require manual repair."
 
       # -----------------------------------------------------------------------
@@ -281,6 +334,7 @@ jobs:
       - name: Validate Python syntax
         id: python_validation
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -343,6 +397,7 @@ jobs:
               except SyntaxError as exc:
                   line = exc.lineno or 1
                   column = exc.offset or 1
+
                   message = (
                       exc.msg or "Invalid Python syntax"
                   ).replace("\n", " ")
@@ -394,7 +449,7 @@ jobs:
           print(f"Validated: {validated}")
           print(f"Errors: {len(errors)}")
 
-          print("Supported:")
+          print("Supported Python syntax:")
           print("- Triple-single-quoted docstrings")
           print("- Triple-double-quoted docstrings")
           print("- Standard hash comments")
@@ -408,28 +463,43 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # 8. PYTHON CORRECTNESS
+      # 8. PYTHON CORRECTNESS VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate Python correctness
         id: ruff_validation
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
-          ruff check . \
+          mapfile -d '' PYTHON_FILES < <(
+            git ls-files \
+              -co \
+              --exclude-standard \
+              -z \
+              -- '*.py' '*.pyi'
+          )
+
+          if [[ "${#PYTHON_FILES[@]}" -eq 0 ]]; then
+            echo "No Python source files found."
+            exit 0
+          fi
+
+          ruff check \
             --select E4,E7,E9,F \
-            --exclude .git,.venv,venv,node_modules,dist,build,coverage \
-            --output-format github
+            --output-format github \
+            "${PYTHON_FILES[@]}"
 
       # -----------------------------------------------------------------------
-      # 9. NPM DEPENDENCY REMEDIATION
+      # 9. SAFE NPM DEPENDENCY REMEDIATION
       # -----------------------------------------------------------------------
 
       - name: Safely remediate npm dependencies
         id: npm_repair
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.repair_dependencies }}
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -443,6 +513,11 @@ jobs:
             directories+=("api")
           fi
 
+          if [[ "${#directories[@]}" -eq 0 ]]; then
+            echo "No eligible npm projects with lockfiles found."
+            exit 0
+          fi
+
           for directory in "${directories[@]}"; do
             echo "Checking dependencies in: $directory"
 
@@ -454,7 +529,9 @@ jobs:
                 --ignore-scripts \
                 --no-fund \
                 --no-progress
-            ) || echo "::warning::Automatic dependency repair incomplete in $directory."
+            ) || {
+              echo "::warning::Automatic dependency remediation was incomplete in $directory."
+            }
           done
 
       # -----------------------------------------------------------------------
@@ -464,6 +541,7 @@ jobs:
       - name: Validate npm dependencies
         id: npm_validation
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -498,6 +576,7 @@ jobs:
 
               npm audit --audit-level=high
             ); then
+              echo "::error::npm validation failed in $directory."
               failures=$((failures + 1))
             fi
           done
@@ -506,6 +585,8 @@ jobs:
             exit 1
           fi
 
+          echo "npm validation completed."
+
       # -----------------------------------------------------------------------
       # 11. JSON VALIDATION
       # -----------------------------------------------------------------------
@@ -513,11 +594,13 @@ jobs:
       - name: Validate JSON files
         id: json_validation
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
           python - <<'PY'
           import json
+          import os
           import subprocess
           import sys
           from pathlib import Path
@@ -535,7 +618,7 @@ jobs:
           )
 
           files = [
-              Path(item.decode("utf-8", errors="surrogateescape"))
+              Path(os.fsdecode(item))
               for item in result.stdout.split(b"\0")
               if item.endswith(b".json")
           ]
@@ -554,9 +637,15 @@ jobs:
               return output
 
           errors = []
+          validated = 0
 
           for path in files:
               try:
+                  if path.is_symlink():
+                      raise ValueError(
+                          "JSON symlinks are not permitted."
+                      )
+
                   with path.open(
                       "r",
                       encoding="utf-8-sig"
@@ -566,6 +655,8 @@ jobs:
                           object_pairs_hook=reject_duplicates
                       )
 
+                  validated += 1
+
               except Exception as exc:
                   message = str(exc).replace("\n", " ")
                   errors.append(f"{path}: {message}")
@@ -574,21 +665,24 @@ jobs:
                       f"::error file={path}::{message}"
                   )
 
+          report = {
+              "files_discovered": len(files),
+              "files_validated": validated,
+              "errors": errors,
+              "status": "failed" if errors else "passed"
+          }
+
           Path(
               ".maintenance-reports/json-validation.json"
           ).write_text(
-              json.dumps({
-                  "files_discovered": len(files),
-                  "errors": errors,
-                  "status": "failed" if errors else "passed"
-              }, indent=2),
+              json.dumps(report, indent=2),
               encoding="utf-8"
           )
 
           if errors:
               sys.exit(1)
 
-          print(f"Validated {len(files)} JSON files.")
+          print(f"Validated {validated} JSON files.")
           PY
 
       # -----------------------------------------------------------------------
@@ -598,14 +692,17 @@ jobs:
       - name: Validate YAML files
         id: yaml_validation
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
           python - <<'PY'
           import json
+          import os
+          import subprocess
+          import sys
           import yaml
           from pathlib import Path
-          import sys
 
           class UniqueLoader(yaml.BaseLoader):
               pass
@@ -619,7 +716,17 @@ jobs:
                       deep=deep
                   )
 
-                  if key in mapping:
+                  try:
+                      duplicate = key in mapping
+                  except TypeError as exc:
+                      raise yaml.constructor.ConstructorError(
+                          "while constructing a mapping",
+                          node.start_mark,
+                          "unhashable mapping key",
+                          key_node.start_mark
+                      ) from exc
+
+                  if duplicate:
                       raise yaml.constructor.ConstructorError(
                           "while constructing a mapping",
                           node.start_mark,
@@ -639,25 +746,34 @@ jobs:
               construct_mapping
           )
 
-          excluded = {
-              ".git",
-              ".venv",
-              "venv",
-              "node_modules"
-          }
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-co",
+                  "--exclude-standard",
+                  "-z"
+              ],
+              check=True,
+              capture_output=True
+          )
 
           files = [
-              path
-              for path in Path(".").rglob("*")
-              if path.is_file()
-              and path.suffix.lower() in {".yaml", ".yml"}
-              and not any(part in excluded for part in path.parts)
+              Path(os.fsdecode(item))
+              for item in result.stdout.split(b"\0")
+              if item.endswith((b".yaml", b".yml"))
           ]
 
           errors = []
+          validated = 0
 
-          for path in sorted(files):
+          for path in files:
               try:
+                  if path.is_symlink():
+                      raise ValueError(
+                          "YAML symlinks are not permitted."
+                      )
+
                   with path.open(
                       "r",
                       encoding="utf-8-sig"
@@ -667,6 +783,8 @@ jobs:
                           Loader=UniqueLoader
                       )
 
+                  validated += 1
+
               except Exception as exc:
                   message = str(exc).replace("\n", " ")
                   errors.append(f"{path}: {message}")
@@ -675,78 +793,126 @@ jobs:
                       f"::error file={path}::{message}"
                   )
 
+          report = {
+              "files_discovered": len(files),
+              "files_validated": validated,
+              "errors": errors,
+              "status": "failed" if errors else "passed"
+          }
+
           Path(
               ".maintenance-reports/yaml-validation.json"
           ).write_text(
-              json.dumps({
-                  "files_discovered": len(files),
-                  "errors": errors,
-                  "status": "failed" if errors else "passed"
-              }, indent=2),
+              json.dumps(report, indent=2),
               encoding="utf-8"
           )
 
           if errors:
               sys.exit(1)
 
-          print(f"Validated {len(files)} YAML files.")
+          print(f"Validated {validated} YAML files.")
           PY
 
       # -----------------------------------------------------------------------
-      # 13. GITHUB ACTIONS WORKFLOW VALIDATION
+      # 13. INSTALL ACTIONLINT
       # -----------------------------------------------------------------------
 
-- name: Install actionlint
-  shell: bash
-  run: |
-    set -euo pipefail
+      - name: Install actionlint
+        id: actionlint_install
+        shell: bash
+        run: |
+          set -Eeuo pipefail
 
-    VERSION="1.7.11"
-    ARCH="$(uname -m)"
+          VERSION="1.7.11"
+          ARCH="$(uname -m)"
 
-    case "$ARCH" in
-      x86_64) ARCH="amd64" ;;
-      aarch64|arm64) ARCH="arm64" ;;
-      *) echo "::error::Unsupported architecture: $ARCH"; exit 1 ;;
-    esac
+          case "$ARCH" in
+            x86_64)
+              ARCH="amd64"
+              ;;
+            aarch64|arm64)
+              ARCH="arm64"
+              ;;
+            *)
+              echo "::error::Unsupported architecture: $ARCH"
+              exit 1
+              ;;
+          esac
 
-    FILE="actionlint_${VERSION}_linux_${ARCH}.tar.gz"
+          FILE="actionlint_${VERSION}_linux_${ARCH}.tar.gz"
 
-    curl -fsSL --retry 3 \
-      "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/${FILE}" \
-      -o /tmp/actionlint.tar.gz
+          URL="https://github.com/rhysd/actionlint/releases/download/v${VERSION}/${FILE}"
 
-    tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
-    sudo install -m 0755 /tmp/actionlint /usr/local/bin/actionlint
+          curl \
+            --fail \
+            --silent \
+            --show-error \
+            --location \
+            --retry 3 \
+            "$URL" \
+            -o /tmp/actionlint.tar.gz
 
-- name: Validate GitHub Actions workflows
-  id: actionlint
-  shell: bash
-  continue-on-error: true
-  run: |
-    set -euo pipefail
+          tar -xzf /tmp/actionlint.tar.gz \
+            -C /tmp \
+            actionlint
 
-    if [ -d ".github/workflows" ]; then
-      actionlint -color .github/workflows/*.yml .github/workflows/*.yaml
-    else
-      echo "No workflow directory found."
-    fi
+          sudo install \
+            -m 0755 \
+            /tmp/actionlint \
+            /usr/local/bin/actionlint
 
+          actionlint -version
 
       # -----------------------------------------------------------------------
-      # 14. JAVASCRIPT VALIDATION
+      # 14. GITHUB ACTIONS WORKFLOW VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate GitHub Actions workflows
+        id: actionlint
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -d ".github/workflows" ]]; then
+            echo "No GitHub Actions workflow directory found."
+            exit 0
+          fi
+
+          mapfile -d '' WORKFLOWS < <(
+            find .github/workflows \
+              -maxdepth 1 \
+              -type f \
+              \( -name '*.yml' -o -name '*.yaml' \) \
+              -print0
+          )
+
+          if [[ "${#WORKFLOWS[@]}" -eq 0 ]]; then
+            echo "No GitHub Actions workflow files found."
+            exit 0
+          fi
+
+          echo "Workflow files discovered: ${#WORKFLOWS[@]}"
+
+          actionlint -color "${WORKFLOWS[@]}"
+
+      # -----------------------------------------------------------------------
+      # 15. JAVASCRIPT SYNTAX VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate JavaScript syntax
         id: javascript_validation
         continue-on-error: true
+        shell: bash
         run: |
           set -Eeuo pipefail
 
           python - <<'PY'
+          import json
           import os
           import subprocess
           import sys
+          from pathlib import Path
 
           result = subprocess.run(
               [
@@ -767,75 +933,159 @@ jobs:
           ]
 
           errors = []
+          validated = 0
 
           for path in files:
-              result = subprocess.run(
-                  ["node", "--check", path],
-                  text=True,
-                  capture_output=True
-              )
-
-              if result.returncode:
-                  message = (
-                      result.stderr.strip()
-                      or "JavaScript syntax error"
+              try:
+                  check = subprocess.run(
+                      ["node", "--check", path],
+                      text=True,
+                      capture_output=True
                   )
 
-                  errors.append(f"{path}: {message}")
+                  if check.returncode:
+                      message = (
+                          check.stderr.strip()
+                          or "JavaScript syntax error"
+                      )
+
+                      errors.append({
+                          "file": path,
+                          "message": message
+                      })
+
+                      print(
+                          f"::error file={path}::{message}"
+                      )
+
+                  else:
+                      validated += 1
+
+              except OSError as exc:
+                  message = str(exc).replace("\n", " ")
+
+                  errors.append({
+                      "file": path,
+                      "message": message
+                  })
 
                   print(
                       f"::error file={path}::{message}"
                   )
 
+          report = {
+              "files_discovered": len(files),
+              "files_validated": validated,
+              "errors": errors,
+              "status": "failed" if errors else "passed"
+          }
+
           Path(
               ".maintenance-reports/javascript-validation.json"
           ).write_text(
-              __import__("json").dumps({
-                  "files_discovered": len(files),
-                  "errors": errors,
-                  "status": "failed" if errors else "passed"
-              }, indent=2),
+              json.dumps(report, indent=2),
               encoding="utf-8"
           )
 
           if errors:
               sys.exit(1)
 
-          print(f"Validated {len(files)} JavaScript files.")
+          print(f"Validated {validated} JavaScript files.")
           PY
 
       # -----------------------------------------------------------------------
-      # 15. COLLECT CHANGES
+      # 16. DETECT SOURCE CHANGES
       # -----------------------------------------------------------------------
 
       - name: Detect repair changes
         id: changes
         if: always()
+        shell: bash
         run: |
           set -Eeuo pipefail
 
-          if [[ -n "$(git status --porcelain)" ]]; then
-            echo "changes_made=true" >> "$GITHUB_OUTPUT"
-            echo "Repository changes detected."
-            git status --short
-          else
-            echo "changes_made=false" >> "$GITHUB_OUTPUT"
-            echo "No repository changes were necessary."
-          fi
+          python - <<'PY'
+          import subprocess
+          import os
+
+          tracked = subprocess.run(
+              ["git", "diff", "--name-only", "-z"],
+              check=True,
+              capture_output=True
+          )
+
+          staged = subprocess.run(
+              ["git", "diff", "--cached", "--name-only", "-z"],
+              check=True,
+              capture_output=True
+          )
+
+          untracked = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "--others",
+                  "--exclude-standard",
+                  "-z"
+              ],
+              check=True,
+              capture_output=True
+          )
+
+          paths = set()
+
+          for result in (tracked, staged, untracked):
+              for item in result.stdout.split(b"\0"):
+                  if not item:
+                      continue
+
+                  path = os.fsdecode(item)
+
+                  if path.startswith(".maintenance-reports/"):
+                      continue
+
+                  paths.add(path)
+
+          changed = bool(paths)
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+              output.write(
+                  f"changes_made={'true' if changed else 'false'}\n"
+              )
+
+          if changed:
+              print("Source changes detected:")
+
+              for path in sorted(paths):
+                  print(path)
+          else:
+              print("No source changes detected.")
+          PY
 
       # -----------------------------------------------------------------------
-      # 16. FINAL VALIDATION REPORT
+      # 17. FINAL VALIDATION REPORT
       # -----------------------------------------------------------------------
 
       - name: Generate final repair report
         id: final_report
         if: always()
+        shell: bash
         env:
+          RUNTIMES: ${{ steps.runtimes.outcome }}
+          TOOLS: ${{ steps.maintenance_tools.outcome }}
+          INVENTORY: ${{ steps.inventory.outcome }}
+          PYTHON_REPAIR: ${{ steps.python_repair.outcome }}
           PYTHON: ${{ steps.python_validation.outcome }}
           RUFF: ${{ steps.ruff_validation.outcome }}
+          NPM_REPAIR: ${{ steps.npm_repair.outcome }}
           NPM: ${{ steps.npm_validation.outcome }}
           JSON: ${{ steps.json_validation.outcome }}
           YAML: ${{ steps.yaml_validation.outcome }}
+          ACTIONLINT_INSTALL: ${{ steps.actionlint_install.outcome }}
           ACTIONLINT: ${{ steps.actionlint.outcome }}
           JAVASCRIPT: ${{ steps.javascript_validation.outcome }}
         run: |
@@ -847,30 +1097,57 @@ jobs:
           from pathlib import Path
 
           checks = {
+              "Runtime setup": os.getenv("RUNTIMES", "unknown"),
+              "Maintenance tools": os.getenv("TOOLS", "unknown"),
+              "Repository inventory": os.getenv("INVENTORY", "unknown"),
               "Python syntax": os.getenv("PYTHON", "unknown"),
               "Python correctness": os.getenv("RUFF", "unknown"),
               "npm dependencies": os.getenv("NPM", "unknown"),
               "JSON": os.getenv("JSON", "unknown"),
               "YAML": os.getenv("YAML", "unknown"),
+              "actionlint installation": os.getenv(
+                  "ACTIONLINT_INSTALL", "unknown"
+              ),
               "GitHub Actions": os.getenv("ACTIONLINT", "unknown"),
               "JavaScript": os.getenv("JAVASCRIPT", "unknown")
+          }
+
+          repairs = {
+              "Python automatic repair": os.getenv(
+                  "PYTHON_REPAIR", "unknown"
+              ),
+              "npm dependency repair": os.getenv(
+                  "NPM_REPAIR", "unknown"
+              )
           }
 
           failed = [
               name
               for name, result in checks.items()
-              if result in {"failure", "cancelled"}
+              if result != "success"
           ]
+
+          failed_repairs = [
+              name
+              for name, result in repairs.items()
+              if result == "failure"
+          ]
+
+          remaining = failed + failed_repairs
 
           report = {
               "project": "MedOrbits",
-              "status": "failed" if failed else "passed",
+              "version": "2.1.0",
+              "status": "failed" if remaining else "passed",
               "checks": checks,
-              "remaining_errors": failed,
+              "repairs": repairs,
+              "remaining_errors": remaining,
+              "remaining_error_count": len(remaining),
               "repository": os.getenv("GITHUB_REPOSITORY"),
               "branch": os.getenv("GITHUB_REF_NAME"),
               "commit": os.getenv("GITHUB_SHA"),
-              "run_id": os.getenv("GITHUB_RUN_ID")
+              "run_id": os.getenv("GITHUB_RUN_ID"),
+              "run_attempt": os.getenv("GITHUB_RUN_ATTEMPT")
           }
 
           reports = Path(".maintenance-reports")
@@ -886,6 +1163,8 @@ jobs:
               "",
               f"**Status:** {report['status'].upper()}",
               "",
+              "## Validation results",
+              "",
               "| Validation | Result |",
               "|---|---|"
           ]
@@ -895,12 +1174,23 @@ jobs:
 
           lines.extend([
               "",
+              "## Automatic repair results",
+              "",
+              "| Repair | Result |",
+              "|---|---|"
+          ])
+
+          for name, result in repairs.items():
+              lines.append(f"| {name} | {result} |")
+
+          lines.extend([
+              "",
               "## Remaining errors",
               ""
           ])
 
-          if failed:
-              lines.extend(f"- {name}" for name in failed)
+          if remaining:
+              lines.extend(f"- {name}" for name in remaining)
           else:
               lines.append("No remaining validation errors.")
 
@@ -926,15 +1216,16 @@ jobs:
               output.write(
                   f"validation_status={report['status']}\n"
               )
+
               output.write(
-                  f"remaining_errors={len(failed)}\n"
+                  f"remaining_errors={len(remaining)}\n"
               )
 
           print(json.dumps(report, indent=2))
           PY
 
       # -----------------------------------------------------------------------
-      # 17. UPLOAD REPORTS
+      # 18. UPLOAD REPORTS
       # -----------------------------------------------------------------------
 
       - name: Upload maintenance reports
@@ -947,46 +1238,49 @@ jobs:
           retention-days: 30
 
       # -----------------------------------------------------------------------
-      # 18. FINAL STRICT CHECK
+      # 19. STRICT VALIDATION GATE
       # -----------------------------------------------------------------------
 
       - name: Enforce strict mode
         if: always()
+        shell: bash
         env:
-          STRICT_MODE: ${{ inputs.strict_mode }}
+          STRICT_MODE: ${{ github.event_name != 'workflow_dispatch' || inputs.strict_mode }}
           REMAINING_ERRORS: ${{ steps.final_report.outputs.remaining_errors }}
         run: |
           set -Eeuo pipefail
 
-          if [[ "$REMAINING_ERRORS" -gt 0 && "$STRICT_MODE" != "false" ]]; then
-            echo "::error::Some errors remain after automatic repair."
+          remaining="${REMAINING_ERRORS:-1}"
+
+          if [[ "$remaining" -gt 0 && "$STRICT_MODE" == "true" ]]; then
+            echo "::error::Validation failed. Automatic publication is blocked."
             exit 1
           fi
 
-          if [[ "$REMAINING_ERRORS" -gt 0 ]]; then
-            echo "::warning::Some errors require manual review."
+          if [[ "$remaining" -gt 0 ]]; then
+            echo "::warning::Validation errors remain. No repair PR will be published."
           else
-            echo "All supported validations passed."
+            echo "All required validation checks passed."
           fi
 
       # -----------------------------------------------------------------------
-      # 19. COMMIT REPAIRS TO ISOLATED BRANCH
+      # 20. CREATE ISOLATED REPAIR BRANCH
       # -----------------------------------------------------------------------
 
       - name: Create automation repair branch
         id: branch
         if: >-
-          always() &&
+          steps.final_report.outputs.validation_status == 'passed' &&
           steps.changes.outputs.changes_made == 'true'
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SOURCE_BRANCH: ${{ github.ref_name }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -Eeuo pipefail
 
-          # Never publish directly to a protected branch.
-          REPAIR_BRANCH="automation/maintenance-${RUN_ID}"
+          REPAIR_BRANCH="automation/maintenance-${RUN_ID}-${RUN_ATTEMPT}"
 
           git config user.name "github-actions[bot]"
           git config user.email \
@@ -994,62 +1288,178 @@ jobs:
 
           git switch -c "$REPAIR_BRANCH"
 
-          # Exclude reports from source changes; they are uploaded separately.
-          git add -u
+          # Stage only eligible files that actually changed.
+          # Reports, node_modules and unrelated files are excluded.
 
-          if [[ -d . ]]; then
-            git add --all -- \
-              '*.py' '*.pyi' \
-              '*.js' '*.mjs' '*.cjs' \
-              '*.json' '*.yml' '*.yaml' \
-              'package.json' 'package-lock.json' \
-              'api/package.json' 'api/package-lock.json'
-          fi
+          python - <<'PY'
+          import subprocess
+          import os
 
-          # Remove generated reports from the Git index.
-          git reset -- .maintenance-reports/ || true
+          allowed_suffixes = {
+              ".py",
+              ".pyi",
+              ".js",
+              ".mjs",
+              ".cjs",
+              ".json",
+              ".yml",
+              ".yaml",
+              ".toml",
+              ".txt"
+          }
 
-          if git diff --cached --quiet; then
-            echo "branch_created=false" >> "$GITHUB_OUTPUT"
-            echo "No eligible source changes to publish."
-            exit 0
-          fi
+          exact_names = {
+              "package.json",
+              "package-lock.json",
+              "pyproject.toml",
+              "requirements.txt"
+          }
 
-          git diff --cached --check
+          tracked = subprocess.run(
+              ["git", "diff", "--name-only", "-z"],
+              check=True,
+              capture_output=True
+          )
 
-          git commit \
-            -m "chore(maintenance): apply verified automatic repairs"
+          staged = subprocess.run(
+              ["git", "diff", "--cached", "--name-only", "-z"],
+              check=True,
+              capture_output=True
+          )
+
+          untracked = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "--others",
+                  "--exclude-standard",
+                  "-z"
+              ],
+              check=True,
+              capture_output=True
+          )
+
+          paths = set()
+
+          for result in (tracked, staged, untracked):
+              for item in result.stdout.split(b"\0"):
+                  if not item:
+                      continue
+
+                  path = os.fsdecode(item)
+
+                  if path.startswith(".maintenance-reports/"):
+                      continue
+
+                  name = os.path.basename(path)
+                  suffix = os.path.splitext(name)[1].lower()
+
+                  if name in exact_names or suffix in allowed_suffixes:
+                      paths.add(path)
+
+          if not paths:
+              print("No eligible source changes to stage.")
+              with open(
+                  os.environ["GITHUB_OUTPUT"],
+                  "a",
+                  encoding="utf-8"
+              ) as output:
+                  output.write("branch_created=false\n")
+              raise SystemExit(0)
+
+          for path in sorted(paths):
+              subprocess.run(
+                  ["git", "add", "--", path],
+                  check=True
+              )
+
+          subprocess.run(
+              ["git", "reset", "--", ".maintenance-reports/"],
+              check=False
+          )
+
+          cached = subprocess.run(
+              ["git", "diff", "--cached", "--quiet"]
+          )
+
+          if cached.returncode == 0:
+              print("No eligible staged changes.")
+              with open(
+                  os.environ["GITHUB_OUTPUT"],
+                  "a",
+                  encoding="utf-8"
+              ) as output:
+                  output.write("branch_created=false\n")
+              raise SystemExit(0)
+
+          if cached.returncode != 1:
+              raise SystemExit(
+                  "Unable to inspect staged changes."
+              )
+
+          subprocess.run(
+              ["git", "diff", "--cached", "--check"],
+              check=True
+          )
+
+          subprocess.run(
+              [
+                  "git",
+                  "commit",
+                  "-m",
+                  "chore(maintenance): apply verified automatic repairs"
+              ],
+              check=True
+          )
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+              output.write(
+                  f"branch={os.environ.get('REPAIR_BRANCH', '')}\n"
+              )
+              output.write("branch_created=true\n")
+          PY
 
           echo "branch=$REPAIR_BRANCH" >> "$GITHUB_OUTPUT"
-          echo "branch_created=true" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # 20. PUSH AUTOMATION BRANCH
+      # 21. PUSH AUTOMATION BRANCH
       # -----------------------------------------------------------------------
 
       - name: Push repair branch
         id: push
         if: steps.branch.outputs.branch_created == 'true'
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPAIR_BRANCH: ${{ steps.branch.outputs.branch }}
         run: |
           set -Eeuo pipefail
 
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::GitHub token is unavailable."
+            exit 1
+          fi
 
-          git -c http.extraheader="AUTHORIZATION: basic $auth" \
-            push origin \
-            "HEAD:refs/heads/${REPAIR_BRANCH}"
+          gh auth setup-git
+
+          git push \
+            --set-upstream \
+            origin \
+            "$REPAIR_BRANCH"
 
           echo "Repair branch pushed."
 
       # -----------------------------------------------------------------------
-      # 21. OPEN OR UPDATE PULL REQUEST
+      # 22. CREATE OR UPDATE PULL REQUEST
       # -----------------------------------------------------------------------
 
-      - name: Create repair Pull Request
+      - name: Create or update repair Pull Request
         if: steps.push.outcome == 'success'
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPAIR_BRANCH: ${{ steps.branch.outputs.branch }}
@@ -1059,9 +1469,9 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          title="chore(maintenance): automated repository repairs"
+          TITLE="chore(maintenance): automated repository repairs"
 
-          body="$(cat <<EOF
+          BODY="$(cat <<EOF
           ## MedOrbits Automated Repository Repairs
 
           This Pull Request contains supported automatic repository corrections.
@@ -1075,7 +1485,7 @@ jobs:
 
           - Safe Python correctness fixes using Ruff.
           - npm lockfile remediation without force upgrades.
-          - Validated source and dependency changes.
+          - Eligible source and dependency changes.
 
           ### Preserved
 
@@ -1083,36 +1493,59 @@ jobs:
           - Triple-single-quoted docstrings.
           - Triple-double-quoted docstrings.
           - Standard hash comments.
-          - Existing application files not covered by supported fixes.
+          - Application logic not covered by supported fixes.
 
           ### Review required
 
-          Some syntax, YAML, JavaScript and application-logic errors cannot
-          safely be repaired automatically.
+          Syntax errors, YAML errors, JavaScript errors and application-level
+          logic problems are not blindly rewritten.
 
-          Review the remaining errors and run the maintenance workflow again.
+          Review the generated changes before merging.
 
           No automatic merge or deployment is performed.
           EOF
           )"
 
-          gh pr create \
-            --base "$SOURCE_BRANCH" \
-            --head "$REPAIR_BRANCH" \
-            --title "$title" \
-            --body "$body"
+          gh auth status
+
+          if gh pr view "$REPAIR_BRANCH" \
+            --repo "$GITHUB_REPOSITORY" \
+            >/dev/null 2>&1; then
+
+            echo "Updating existing repair Pull Request."
+
+            gh pr edit "$REPAIR_BRANCH" \
+              --repo "$GITHUB_REPOSITORY" \
+              --base "$SOURCE_BRANCH" \
+              --title "$TITLE" \
+              --body "$BODY"
+
+          else
+
+            echo "Creating new repair Pull Request."
+
+            gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base "$SOURCE_BRANCH" \
+              --head "$REPAIR_BRANCH" \
+              --title "$TITLE" \
+              --body "$BODY"
+
+          fi
 
       # -----------------------------------------------------------------------
-      # 22. COMPLETION SUMMARY
+      # 23. COMPLETION SUMMARY
       # -----------------------------------------------------------------------
 
       - name: Publish repair completion summary
         if: always()
+        shell: bash
         env:
           VALIDATION: ${{ steps.final_report.outputs.validation_status }}
           REMAINING: ${{ steps.final_report.outputs.remaining_errors }}
           CHANGES: ${{ steps.changes.outputs.changes_made }}
           BRANCH: ${{ steps.branch.outputs.branch }}
+          PUSH_RESULT: ${{ steps.push.outcome }}
         run: |
           {
             echo "# MedOrbits Automated Maintenance"
@@ -1123,9 +1556,10 @@ jobs:
             echo "| Remaining errors | ${REMAINING:-unknown} |"
             echo "| Changes detected | ${CHANGES:-unknown} |"
             echo "| Repair branch | ${BRANCH:-not-created} |"
+            echo "| Branch push | ${PUSH_RESULT:-not-attempted} |"
             echo ""
             echo "Automatic corrections are submitted for Pull Request review."
-            echo "No direct protected-branch push or automatic merge is performed."
+            echo "No direct source-branch push, automatic merge or deployment is performed."
           } >> "$GITHUB_STEP_SUMMARY"
 
 # =============================================================================
