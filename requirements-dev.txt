@@ -64,6 +64,10 @@ pytest-mock>=3.14.0,<4.0.0
 # Property-based testing.
 hypothesis>=6.100.0,<7.0.0
 
+# Code quality and static analysis
+ruff>=0.17.3,<1.0.0
+mypy>=1.11.0,<2.0.0
+bandit>=1.7.10,<2.0.0
 
 # -----------------------------------------------------------------------------
 # 06. HTTP MOCKING AND INTEGRATION TESTING
