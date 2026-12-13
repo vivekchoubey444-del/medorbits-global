@@ -2,51 +2,41 @@
 # MEDORBITS -- PERFORMANCE ISSUE REPORT
 # =============================================================================
 # File: /.github/ISSUE_TEMPLATE/performance_issue.yml
+# Version: 2.0.0
 # Platform: GitHub Issue Forms
 # Project: MedOrbits
 #
 # PURPOSE
 #   Standardize performance degradation reports, bottleneck identification,
-#   scalability concerns and optimization proposals.
+#   scalability concerns, resource utilization and optimization proposals.
 #
 # COVERAGE
-#   - Frontend rendering performance
-#   - Core Web Vitals
-#   - JavaScript execution
-#   - API response latency
-#   - Backend processing
-#   - Database query optimization
-#   - Memory and CPU utilization
-#   - Network performance
-#   - Caching and CDN
-#   - Image and asset optimization
-#   - Build and deployment performance
-#   - Infrastructure scalability
-#   - Background jobs and queues
-#   - Third-party integration latency
-#
-# PERFORMANCE OBJECTIVES
-#   - Fast initial page rendering
-#   - Responsive user interactions
-#   - Efficient API processing
-#   - Optimized database access
-#   - Predictable resource utilization
-#   - Reliable operation under concurrent load
+#   - Frontend rendering and Core Web Vitals
+#   - JavaScript execution and browser responsiveness
+#   - API response latency and backend processing
+#   - Database query performance and connection saturation
+#   - CPU, memory and infrastructure utilization
+#   - Network, CDN, caching and asset delivery
+#   - Build, CI and deployment performance
+#   - Background jobs, queues and third-party integrations
+#   - Concurrent traffic, capacity and scalability
 #
 # GOVERNANCE
-#   - Reproducible measurements
-#   - Baseline and observed metrics
-#   - Environment identification
+#   - Reproducible performance measurements
+#   - Baseline versus observed metrics
+#   - Environment and version identification
 #   - Evidence-based optimization
-#   - Regression prevention
+#   - Authorized load testing
+#   - Performance regression prevention
 #
 # =============================================================================
 
 name: "⚡ Performance Issue"
 
 description: >
-  Report slow page loading, API latency, database bottlenecks,
-  high resource consumption, rendering problems or scalability issues.
+  Report measurable performance degradation, slow page rendering,
+  API latency, database bottlenecks, excessive resource consumption,
+  infrastructure limitations or scalability concerns.
 
 title: "[PERFORMANCE]: "
 
@@ -65,25 +55,32 @@ body:
   - type: markdown
     attributes:
       value: |
-        # MedOrbits -- Performance Issue Report
+        # MedOrbits -- Performance Engineering Report
 
-        Help us improve the speed, responsiveness and scalability
+        Help improve the speed, responsiveness, stability and scalability
         of the MedOrbits platform.
 
         Use this form to report measurable performance problems,
-        unexpected resource consumption or system bottlenecks.
+        unexpected resource consumption, capacity limitations
+        or potential optimization opportunities.
 
         Before submitting:
 
         - Search existing performance issues.
-        - Identify the affected page, API or service.
-        - Provide reproducible testing steps.
-        - Include baseline and observed measurements where possible.
-        - Specify the testing environment.
-        - Remove credentials and confidential information.
+        - Identify the affected page, API, component or service.
+        - Provide repeatable reproduction steps.
+        - Include baseline and observed measurements where available.
+        - Identify the testing environment and application version.
+        - Include relevant sanitized diagnostic evidence.
+        - Remove credentials, tokens, cookies and confidential information.
 
-        Performance reports should include measurable evidence
-        whenever possible.
+        **Reporting guidance**
+
+        Performance measurements should include units, test conditions
+        and measurement sources wherever possible.
+
+        Do not perform unauthorized load tests against production
+        or third-party infrastructure.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- PERFORMANCE CLASSIFICATION
@@ -114,11 +111,14 @@ body:
         - Admission Data Loading
         - Large Dataset Processing
         - Background Job Performance
+        - Queue Processing Delay
         - Third-Party API Latency
         - Build / Compilation Performance
+        - CI / GitHub Actions Performance
         - Deployment Performance
         - High Concurrent Traffic
-        - Scalability / Capacity
+        - Infrastructure Capacity
+        - Scalability
         - Other
     validations:
       required: true
@@ -129,7 +129,7 @@ body:
       label: "2. Performance Severity"
       description: "Select the observed operational impact."
       options:
-        - Critical -- Platform or essential services effectively unavailable
+        - Critical -- Essential platform functionality effectively unavailable
         - High -- Major functionality severely degraded
         - Medium -- Noticeable performance degradation
         - Low -- Minor performance inconvenience
@@ -148,7 +148,25 @@ body:
         - CI / GitHub Actions
         - Build Environment
         - Deployment Environment
+        - Infrastructure / Hosting
         - Multiple Environments
+        - Unknown
+    validations:
+      required: true
+
+  - type: dropdown
+    id: issue_frequency
+    attributes:
+      label: "4. Frequency of Performance Problem"
+      description: "How frequently does the degradation occur?"
+      options:
+        - Every Time
+        - Frequently
+        - Occasionally
+        - Rarely
+        - Only Under Heavy Load
+        - Only During Peak Hours
+        - Only With Large Datasets
         - Unknown
     validations:
       required: true
@@ -160,7 +178,8 @@ body:
   - type: dropdown
     id: affected_module
     attributes:
-      label: "4. Affected MedOrbits Module"
+      label: "5. Affected MedOrbits Module"
+      description: "Select all affected modules."
       multiple: true
       options:
         - Homepage
@@ -187,6 +206,8 @@ body:
         - Notification Services
         - Analytics and Reporting
         - Career / Recruitment
+        - Background Jobs / Queues
+        - Caching / CDN
         - Infrastructure
         - Other
     validations:
@@ -195,8 +216,8 @@ body:
   - type: input
     id: affected_url
     attributes:
-      label: "5. Affected Page / API Endpoint"
-      description: "Provide the public page URL or sanitized endpoint."
+      label: "6. Affected Page / API Endpoint"
+      description: "Provide a public page URL or sanitized API endpoint."
       placeholder: "Example: /admissions/mbbs or /api/colleges"
     validations:
       required: true
@@ -204,7 +225,8 @@ body:
   - type: input
     id: affected_component
     attributes:
-      label: "6. Affected Component / Service"
+      label: "7. Affected Component / Service"
+      description: "Identify the specific component, process or service."
       placeholder: "Example: College Search API, Dashboard Renderer"
     validations:
       required: false
@@ -212,7 +234,8 @@ body:
   - type: input
     id: affected_file
     attributes:
-      label: "7. Relevant Repository File"
+      label: "8. Relevant Repository File"
+      description: "Provide the repository-relative path, if known."
       placeholder: "Example: app/api/colleges/route.js"
     validations:
       required: false
@@ -224,27 +247,34 @@ body:
   - type: textarea
     id: issue_summary
     attributes:
-      label: "8. Performance Problem Summary"
-      description: "Explain the observed performance problem."
+      label: "9. Performance Problem Summary"
+      description: "Explain what is slow and how it affects platform operation."
       placeholder: |
         What is slow or consuming excessive resources?
 
         When does the problem occur?
 
-        Which functionality is affected?
+        Which functionality or user journey is affected?
+
+        Is this a new problem or a recurring issue?
+
+        What is the suspected bottleneck, if known?
     validations:
       required: true
 
   - type: textarea
     id: reproduction_steps
     attributes:
-      label: "9. Steps to Reproduce"
+      label: "10. Steps to Reproduce"
       description: "Provide clear and repeatable testing instructions."
       placeholder: |
-        1. Open the affected MedOrbits page.
+        1. Open the affected MedOrbits page or endpoint.
         2. Perform the relevant operation.
-        3. Observe loading or processing behaviour.
-        4. Record the performance measurements.
+        3. Record the loading or processing behaviour.
+        4. Capture the relevant measurements.
+        5. Repeat under the same test conditions.
+
+        Include test data size and relevant conditions where possible.
       render: text
     validations:
       required: true
@@ -252,26 +282,31 @@ body:
   - type: textarea
     id: expected_performance
     attributes:
-      label: "10. Expected Performance"
+      label: "11. Expected Performance"
       description: "Describe the expected response or performance level."
       placeholder: |
         Expected page load:
         Expected API response:
         Expected interaction delay:
+        Expected database execution time:
         Expected resource utilization:
+        Expected concurrent workload:
     validations:
       required: true
 
   - type: textarea
     id: actual_performance
     attributes:
-      label: "11. Actual Performance"
+      label: "12. Actual Performance"
       description: "Describe the measured or observed behaviour."
       placeholder: |
         Actual page load:
         Actual API response:
         Actual interaction delay:
-        Observed resource utilization:
+        Actual database execution time:
+        Observed CPU utilization:
+        Observed memory consumption:
+        Observed errors or timeouts:
     validations:
       required: true
 
@@ -279,10 +314,26 @@ body:
   # SECTION 05 -- PERFORMANCE METRICS
   # ---------------------------------------------------------------------------
 
+  - type: markdown
+    attributes:
+      value: |
+        ### Measurement Guidance
+
+        Include the measurement value, unit and testing conditions.
+
+        Where possible, distinguish between:
+        - Average response time
+        - Median response time (P50)
+        - P95 and P99 latency
+        - Cold-cache and warm-cache results
+        - Baseline and degraded measurements
+
+        Do not report estimates as measured results.
+
   - type: input
     id: page_load_time
     attributes:
-      label: "12. Page Load Time"
+      label: "13. Page Load Time"
       description: "Provide the measured value and unit."
       placeholder: "Example: 4.8 seconds"
     validations:
@@ -291,7 +342,8 @@ body:
   - type: input
     id: api_response_time
     attributes:
-      label: "13. API Response Time"
+      label: "14. API Response Time"
+      description: "Include the HTTP endpoint and measurement unit where possible."
       placeholder: "Example: 1800 ms"
     validations:
       required: false
@@ -299,7 +351,7 @@ body:
   - type: input
     id: database_query_time
     attributes:
-      label: "14. Database Query Time"
+      label: "15. Database Query Time"
       placeholder: "Example: 950 ms"
     validations:
       required: false
@@ -307,7 +359,7 @@ body:
   - type: input
     id: cpu_usage
     attributes:
-      label: "15. CPU Utilization"
+      label: "16. CPU Utilization"
       placeholder: "Example: 85%"
     validations:
       required: false
@@ -315,7 +367,7 @@ body:
   - type: input
     id: memory_usage
     attributes:
-      label: "16. Memory Consumption"
+      label: "17. Memory Consumption"
       placeholder: "Example: 780 MB"
     validations:
       required: false
@@ -323,7 +375,7 @@ body:
   - type: input
     id: network_latency
     attributes:
-      label: "17. Network Latency"
+      label: "18. Network Latency"
       placeholder: "Example: 120 ms"
     validations:
       required: false
@@ -331,8 +383,25 @@ body:
   - type: input
     id: concurrent_users
     attributes:
-      label: "18. Concurrent Users / Requests"
+      label: "19. Concurrent Users / Requests"
       placeholder: "Example: 250 concurrent users"
+    validations:
+      required: false
+
+  - type: input
+    id: request_rate
+    attributes:
+      label: "20. Request Throughput"
+      description: "Provide requests per second or another applicable unit."
+      placeholder: "Example: 120 requests/second"
+    validations:
+      required: false
+
+  - type: input
+    id: error_rate
+    attributes:
+      label: "21. Error / Timeout Rate"
+      placeholder: "Example: 3.5% HTTP 5xx responses"
     validations:
       required: false
 
@@ -345,20 +414,29 @@ body:
       value: |
         ### Core Web Vitals Reference
 
-        When reporting frontend performance, include the following
-        metrics where available:
+        For frontend performance reports, provide these metrics
+        wherever available:
 
-        - LCP: Largest Contentful Paint
-        - INP: Interaction to Next Paint
-        - CLS: Cumulative Layout Shift
+        - **LCP:** Largest Contentful Paint
+        - **INP:** Interaction to Next Paint
+        - **CLS:** Cumulative Layout Shift
 
         Reference:
         https://web.dev/articles/vitals
 
+        Suggested assessment thresholds:
+
+        - LCP: Good at 2.5 seconds or less.
+        - INP: Good at 200 ms or less.
+        - CLS: Good at 0.1 or less.
+
+        Record the actual measurement and whether it came from
+        field data or a controlled laboratory test.
+
   - type: input
     id: lcp
     attributes:
-      label: "19. Largest Contentful Paint (LCP)"
+      label: "22. Largest Contentful Paint (LCP)"
       placeholder: "Example: 3.2 seconds"
     validations:
       required: false
@@ -366,7 +444,7 @@ body:
   - type: input
     id: inp
     attributes:
-      label: "20. Interaction to Next Paint (INP)"
+      label: "23. Interaction to Next Paint (INP)"
       placeholder: "Example: 280 ms"
     validations:
       required: false
@@ -374,7 +452,7 @@ body:
   - type: input
     id: cls
     attributes:
-      label: "21. Cumulative Layout Shift (CLS)"
+      label: "24. Cumulative Layout Shift (CLS)"
       placeholder: "Example: 0.18"
     validations:
       required: false
@@ -382,7 +460,8 @@ body:
   - type: dropdown
     id: measurement_source
     attributes:
-      label: "22. Measurement Source"
+      label: "25. Measurement Source"
+      description: "Select all tools or sources used for measurement."
       multiple: true
       options:
         - Chrome DevTools
@@ -393,10 +472,27 @@ body:
         - Browser Performance API
         - Server Monitoring
         - Database Monitoring
+        - Application Performance Monitoring
         - Load Testing Tool
         - Application Logs
+        - Custom Benchmark
         - Other
         - Not Tested
+    validations:
+      required: false
+
+  - type: dropdown
+    id: measurement_type
+    attributes:
+      label: "26. Measurement Type"
+      options:
+        - Laboratory Test
+        - Real User Monitoring / Field Data
+        - Server-Side Monitoring
+        - Load / Stress Test
+        - Manual Observation
+        - Mixed Measurement Sources
+        - Not Known
     validations:
       required: false
 
@@ -407,7 +503,7 @@ body:
   - type: input
     id: operating_system
     attributes:
-      label: "23. Operating System / Device"
+      label: "27. Operating System / Device"
       placeholder: "Example: Windows 11, Android, iOS"
     validations:
       required: false
@@ -415,7 +511,7 @@ body:
   - type: input
     id: browser
     attributes:
-      label: "24. Browser and Version"
+      label: "28. Browser and Version"
       placeholder: "Example: Chrome 131, Safari 18"
     validations:
       required: false
@@ -423,7 +519,7 @@ body:
   - type: input
     id: runtime
     attributes:
-      label: "25. Runtime / Framework Versions"
+      label: "29. Runtime / Framework Versions"
       placeholder: "Example: Node.js 22, Next.js 15"
     validations:
       required: false
@@ -431,7 +527,7 @@ body:
   - type: input
     id: database
     attributes:
-      label: "26. Database and Version"
+      label: "30. Database and Version"
       placeholder: "Example: PostgreSQL 16, MySQL 8"
     validations:
       required: false
@@ -439,7 +535,7 @@ body:
   - type: input
     id: deployment_platform
     attributes:
-      label: "27. Hosting / Infrastructure"
+      label: "31. Hosting / Infrastructure"
       placeholder: "Example: Render, Docker, Cloudflare"
     validations:
       required: false
@@ -447,8 +543,17 @@ body:
   - type: input
     id: application_version
     attributes:
-      label: "28. Application Version / Commit"
-      placeholder: "Example: v1.0.0 or commit SHA"
+      label: "32. Application Version / Commit"
+      placeholder: "Example: v3.0.6 or commit SHA"
+    validations:
+      required: false
+
+  - type: input
+    id: infrastructure_resources
+    attributes:
+      label: "33. Available Infrastructure Resources"
+      description: "Mention relevant CPU, RAM, storage or instance limits."
+      placeholder: "Example: 2 vCPU, 4 GB RAM, 20 GB storage"
     validations:
       required: false
 
@@ -459,7 +564,7 @@ body:
   - type: textarea
     id: database_diagnostics
     attributes:
-      label: "29. Database Performance Diagnostics"
+      label: "34. Database Performance Diagnostics"
       description: "Provide sanitized query plans or diagnostic information."
       placeholder: |
         Query type:
@@ -467,7 +572,10 @@ body:
         Rows scanned:
         Rows returned:
         Index usage:
+        Full table scan:
         Connection pool status:
+        Locking / wait information:
+        Explain plan reference:
       render: text
     validations:
       required: false
@@ -475,7 +583,7 @@ body:
   - type: textarea
     id: backend_diagnostics
     attributes:
-      label: "30. Backend / API Diagnostics"
+      label: "35. Backend / API Diagnostics"
       description: "Include sanitized response and processing information."
       placeholder: |
         HTTP method:
@@ -483,7 +591,10 @@ body:
         HTTP status:
         Response time:
         Processing time:
+        Database time:
+        External service time:
         Timeout details:
+        Request / trace ID (non-sensitive):
       render: text
     validations:
       required: false
@@ -491,10 +602,17 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: "31. Relevant Logs"
+      label: "36. Relevant Logs"
       description: >
-        Include sanitized application, server or infrastructure logs.
-        Remove credentials, tokens, cookies and personal information.
+        Include sanitized application, server, CI or infrastructure logs.
+        Remove credentials, tokens, cookies, personal information and
+        confidential applicant or student data.
+      placeholder: |
+        Timestamp:
+        Service:
+        Severity:
+        Relevant error or warning:
+        Sanitized diagnostic output:
       render: text
     validations:
       required: false
@@ -506,28 +624,37 @@ body:
   - type: textarea
     id: network_diagnostics
     attributes:
-      label: "32. Network Diagnostics"
+      label: "37. Network Diagnostics"
       description: "Describe network or resource-loading bottlenecks."
       placeholder: |
-        Resource:
+        Resource / URL:
         Transfer size:
         Request duration:
         HTTP status:
+        DNS lookup time:
+        Connection time:
+        Time to first byte:
         CDN cache status:
+        Compression status:
+      render: text
     validations:
       required: false
 
   - type: textarea
     id: asset_diagnostics
     attributes:
-      label: "33. Asset / Bundle Diagnostics"
+      label: "38. Asset / Bundle Diagnostics"
       description: "Mention large assets or JavaScript bundles if identified."
       placeholder: |
         Large asset:
-        Bundle size:
-        Image size:
+        JavaScript bundle size:
+        CSS bundle size:
+        Image dimensions / size:
         Unused JavaScript:
+        Render-blocking resources:
         Compression status:
+        Lazy-loading status:
+      render: text
     validations:
       required: false
 
@@ -538,7 +665,7 @@ body:
   - type: dropdown
     id: load_pattern
     attributes:
-      label: "34. Performance Degradation Pattern"
+      label: "39. Performance Degradation Pattern"
       options:
         - Constantly Slow
         - Slow During Peak Traffic
@@ -548,6 +675,7 @@ body:
         - Intermittent
         - Gradually Degrades
         - Only During Specific Operations
+        - Only After Deployment
         - Unknown
     validations:
       required: true
@@ -555,17 +683,23 @@ body:
   - type: textarea
     id: load_testing
     attributes:
-      label: "35. Load Testing Results"
-      description: "Include safe, authorized testing results if available."
+      label: "40. Load Testing Results"
+      description: >
+        Include results from authorized testing environments only.
+        Do not include sensitive production data or credentials.
       placeholder: |
         Testing tool:
+        Test environment:
         Virtual users:
         Requests per second:
         Test duration:
         Average latency:
+        P50 latency:
         P95 latency:
         P99 latency:
         Error rate:
+        CPU / memory peak:
+        Test authorization / scope:
       render: text
     validations:
       required: false
@@ -573,13 +707,18 @@ body:
   - type: textarea
     id: scalability_concerns
     attributes:
-      label: "36. Scalability Concerns"
+      label: "41. Scalability Concerns"
       description: "Explain expected behaviour under increased workload."
       placeholder: |
         Expected traffic:
+        Current traffic:
         Current bottleneck:
         Resource limitations:
+        Database capacity:
+        Queue / worker capacity:
         Potential scaling requirements:
+        Expected growth:
+      render: text
     validations:
       required: false
 
@@ -590,27 +729,52 @@ body:
   - type: textarea
     id: workaround
     attributes:
-      label: "37. Temporary Workaround"
-      description: "Mention any available workaround."
+      label: "42. Temporary Workaround"
+      description: "Mention any available workaround or mitigation."
+      placeholder: |
+        Current workaround:
+        Operational impact:
+        Limitations:
+        Is the workaround verified?
     validations:
       required: false
 
   - type: textarea
     id: optimization_suggestions
     attributes:
-      label: "38. Proposed Optimization"
+      label: "43. Proposed Optimization"
       description: "Suggest potential performance improvements."
       placeholder: |
         Possible improvements:
-        - Database indexing
-        - Query optimization
-        - Caching
-        - Lazy loading
-        - Code splitting
-        - Image optimization
-        - API batching
+
+        - Database indexing and query optimization
+        - Caching and cache invalidation
+        - Lazy loading and code splitting
+        - Image and asset optimization
+        - API batching and pagination
         - Background processing
+        - Connection pool tuning
+        - CDN and compression configuration
+        - Memory and CPU optimization
         - Infrastructure scaling
+
+        Explain why the proposed change may help.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: regression_information
+    attributes:
+      label: "44. Performance Regression Information"
+      description: "Identify when the performance problem first appeared."
+      placeholder: |
+        Last known good version:
+        First affected version:
+        Recent deployment or code change:
+        Related commit / pull request:
+        Regression reproduction:
+      render: text
     validations:
       required: false
 
@@ -621,7 +785,8 @@ body:
   - type: dropdown
     id: priority
     attributes:
-      label: "39. Suggested Priority"
+      label: "45. Suggested Priority"
+      description: "Select the suggested engineering priority."
       options:
         - P0 -- Critical
         - P1 -- High
@@ -634,13 +799,14 @@ body:
   - type: dropdown
     id: contribution
     attributes:
-      label: "40. Contribution Availability"
+      label: "46. Contribution Availability"
       options:
         - I can investigate the bottleneck.
         - I can implement the optimization.
         - I can perform performance testing.
         - I can provide profiling evidence.
         - I can help with database optimization.
+        - I can review infrastructure configuration.
         - I can provide feedback only.
         - I am not available to contribute.
     validations:
@@ -653,8 +819,14 @@ body:
   - type: textarea
     id: additional_context
     attributes:
-      label: "41. Additional Information"
-      description: "Provide any additional relevant information."
+      label: "47. Additional Information"
+      description: "Provide any additional relevant technical information."
+      placeholder: |
+        Related issue or pull request:
+        Relevant documentation:
+        Additional observations:
+        Other diagnostic references:
+      render: text
     validations:
       required: false
 
@@ -665,7 +837,7 @@ body:
   - type: checkboxes
     id: confirmation
     attributes:
-      label: "42. Performance Report Verification"
+      label: "48. Performance Report Verification"
       description: "Confirm the following before submitting."
       options:
         - label: I have searched existing performance issues.
@@ -683,10 +855,16 @@ body:
         - label: I have identified the testing environment.
           required: true
 
+        - label: I have distinguished measured values from estimates.
+          required: true
+
         - label: I have removed credentials and confidential information.
           required: true
 
         - label: Any load testing described was authorized.
+          required: true
+
+        - label: I have not included private student or applicant information.
           required: true
 
   # ---------------------------------------------------------------------------
@@ -700,24 +878,33 @@ body:
 
         ## MedOrbits Performance Engineering Standards
 
-        Performance issues should be evaluated using measurable evidence.
+        Performance reports should be evaluated using reproducible
+        measurements, technical evidence and operational impact.
 
         Recommended engineering practices:
 
-        1. Establish performance baselines.
+        1. Establish measurable performance baselines.
         2. Profile before optimizing.
-        3. Monitor Core Web Vitals.
-        4. Optimize database queries and indexing.
-        5. Implement appropriate caching.
-        6. Monitor memory and CPU consumption.
-        7. Test under realistic workloads.
-        8. Prevent performance regressions.
-        9. Verify improvements after deployment.
+        3. Monitor Core Web Vitals and real-user performance.
+        4. Optimize database queries, indexing and connection usage.
+        5. Implement appropriate caching and cache invalidation.
+        6. Monitor CPU, memory and infrastructure utilization.
+        7. Measure API latency and backend processing time.
+        8. Test under realistic and authorized workloads.
+        9. Identify regressions introduced by code or deployment changes.
+        10. Verify improvements after deployment.
+        11. Maintain performance regression tests where practical.
 
-        Performance reports are subject to technical investigation
-        and prioritization.
+        **Submission notice**
 
-        Thank you for helping make MedOrbits faster and more reliable.
+        - Submission does not guarantee implementation.
+        - Performance severity and engineering priority may differ.
+        - Optimization proposals require technical review.
+        - Load testing must remain within authorized environments.
+        - Sensitive information must never be published in this issue.
+
+        Thank you for helping make MedOrbits faster, more responsive
+        and more reliable.
 
 # =============================================================================
 # END OF MEDORBITS PERFORMANCE ISSUE FORM

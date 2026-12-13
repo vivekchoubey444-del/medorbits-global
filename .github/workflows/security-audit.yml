@@ -1,11 +1,12 @@
 # ==============================================================================
-# MEDORBITS GLOBAL -- SECURITY AUDIT PIPELINE
+# MEDORBITS GLOBAL -- ADVANCED SECURITY AUDIT PIPELINE
 # File: .github/workflows/security-audit.yml
-# Version: 4.2.0
+# Version: 5.0.0
 # Policy: MO-SECURITY-AUDIT-001
 #
-# PLATFORM:
-#   GitHub Actions
+# PROJECT:
+#   MedOrbits
+#   https://medorbits.in
 #
 # RUNTIME:
 #   Node.js >= 22
@@ -13,32 +14,42 @@
 #   Python >= 3.12
 #
 # SECURITY COVERAGE:
-#   01. Root and optional API dependency integrity
+#   01. Root and API dependency integrity
 #   02. npm vulnerability auditing
-#   03. Secret and credential scanning
-#   04. Python static security analysis
-#   05. Python 3.12 syntax validation
-#   06. GitHub Actions YAML validation
-#   07. Duplicate YAML-key detection
-#   08. Workflow permission inspection
-#   09. Third-party action reference inspection
-#   10. Reusable workflow reference inspection
-#   11. Centralized security reporting
+#   03. Outdated dependency reporting
+#   04. Secret and credential scanning
+#   05. Historical Git secret scanning
+#   06. Sensitive-file inspection
+#   07. Python 3.12 syntax validation
+#   08. Python Bandit security analysis
+#   09. Python dependency auditing
+#   10. GitHub Actions YAML validation
+#   11. Duplicate YAML-key detection
+#   12. Workflow permission inspection
+#   13. Third-party action reference inspection
+#   14. Reusable workflow reference inspection
+#   15. Docker action reference inspection
+#   16. Repository security configuration
+#   17. Git ignore policy
+#   18. Dependency manifest inventory
+#   19. Security report generation
+#   20. SARIF report collection
+#   21. Failure issue automation
+#   22. Centralized final security gate
 #
-# SECURITY POLICY:
-#   - Least-privilege permissions
-#   - No deployment
-#   - No publishing
-#   - No automatic dependency updates
-#   - No automatic source modifications
-#   - No production credentials
-#   - No persistent checkout credentials
-#   - Dependency lifecycle scripts disabled during audit installation
-#   - Fail-closed security validation
+# AUTOMATION:
+#   - Scheduled security audits
+#   - Push and pull request audits
+#   - Manual execution
+#   - Independent security jobs
+#   - Centralized reports
+#   - Artifact retention
+#   - Failure issue creation and updates
+#   - Security finding summaries
 #
 # ==============================================================================
 
-name: "MedOrbits -- Security Audit"
+name: "MedOrbits -- Advanced Security Audit"
 
 # ==============================================================================
 # 01. WORKFLOW TRIGGERS
@@ -51,18 +62,10 @@ on:
       - master
       - develop
       - staging
+      - "release/**"
     paths:
-      - "package.json"
-      - "package-lock.json"
-      - "api/package.json"
-      - "api/package-lock.json"
-      - "requirements*.txt"
-      - "pyproject.toml"
-      - "**/*.py"
-      - "**/*.pyi"
-      - ".github/workflows/**"
-      - ".github/scripts/**"
-      - ".gitleaks.toml"
+      - "**"
+      - "!**/*.md"
 
   pull_request:
     branches:
@@ -70,11 +73,34 @@ on:
       - master
       - develop
       - staging
+      - "release/**"
+
+  merge_group:
+    types:
+      - checks_requested
 
   schedule:
     - cron: "30 2 * * 1"
 
   workflow_dispatch:
+    inputs:
+      full_history_scan:
+        description: "Scan complete Git history for exposed secrets"
+        type: boolean
+        default: true
+        required: false
+
+      strict_audit:
+        description: "Fail on high and critical dependency vulnerabilities"
+        type: boolean
+        default: true
+        required: false
+
+      create_failure_issue:
+        description: "Create or update a security failure issue"
+        type: boolean
+        default: true
+        required: false
 
 # ==============================================================================
 # 02. GLOBAL PERMISSIONS
@@ -95,6 +121,10 @@ concurrency:
 # 04. GLOBAL ENVIRONMENT
 # ==============================================================================
 
+defaults:
+  run:
+    shell: bash
+
 env:
   CI: "true"
 
@@ -108,10 +138,7 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONUTF8: "1"
   PYTHONUNBUFFERED: "1"
-
-defaults:
-  run:
-    shell: bash
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 # ==============================================================================
 # 05. SECURITY JOBS
@@ -128,8 +155,7 @@ jobs:
     name: "01 - Node.js Dependency Audit"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 25
+    timeout-minutes: 40
 
     permissions:
       contents: read
@@ -149,19 +175,11 @@ jobs:
 
     steps:
 
-      # ------------------------------------------------------------------------
-      # CHECKOUT
-      # ------------------------------------------------------------------------
-
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 1
-
-      # ------------------------------------------------------------------------
-      # NODE.JS RUNTIME
-      # ------------------------------------------------------------------------
 
       - name: Configure Node.js
         uses: actions/setup-node@v4
@@ -169,55 +187,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: false
 
-      # ------------------------------------------------------------------------
-      # PACKAGE AND LOCKFILE DISCOVERY
-      # ------------------------------------------------------------------------
-
-      - name: Validate package files
-        id: package
-        env:
-          PACKAGE_DIRECTORY: ${{ matrix.directory }}
-          PACKAGE_REQUIRED: ${{ matrix.required }}
-        run: |
-          set -Eeuo pipefail
-
-          directory="$PACKAGE_DIRECTORY"
-
-          if [[ ! -d "$directory" ]]; then
-            if [[ "$PACKAGE_REQUIRED" == "true" ]]; then
-              echo "::error::Required package directory is missing: $directory"
-              exit 1
-            fi
-
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "Optional package directory is absent: $directory"
-            exit 0
-          fi
-
-          if [[ -L "$directory" ]]; then
-            echo "::error::Package directory cannot be a symbolic link."
-            exit 1
-          fi
-
-          for file in package.json package-lock.json; do
-            candidate="$directory/$file"
-
-            if [[ ! -f "$candidate" || -L "$candidate" ]]; then
-              echo "::error file=$candidate::Required regular file is missing."
-              exit 1
-            fi
-          done
-
-          echo "exists=true" >> "$GITHUB_OUTPUT"
-          echo "Package files validated: $directory"
-
-      # ------------------------------------------------------------------------
-      # NODE.JS AND NPM COMPATIBILITY
-      # ------------------------------------------------------------------------
-
-      - name: Validate Node.js and npm versions
-        id: node-runtime
-        if: steps.package.outputs.exists == 'true'
+      - name: Validate Node.js and npm runtime
         run: |
           set -Eeuo pipefail
 
@@ -242,7 +212,7 @@ jobs:
             .map(Number);
 
           if (!Number.isInteger(nodeMajor) || nodeMajor < 22) {
-            throw new Error("Node.js >= 22 is required.");
+            throw new Error("Node.js >=22 is required.");
           }
 
           if (
@@ -251,18 +221,62 @@ jobs:
             npmMajor < 10 ||
             (npmMajor === 10 && npmMinor < 8)
           ) {
-            throw new Error("npm >= 10.8.0 is required.");
+            throw new Error("npm >=10.8.0 is required.");
           }
 
           console.log("Runtime compatibility passed.");
           NODE
 
       # ------------------------------------------------------------------------
-      # PACKAGE METADATA VALIDATION
+      # PACKAGE DISCOVERY
       # ------------------------------------------------------------------------
 
-      - name: Validate package metadata
-        id: package-metadata
+      - name: Discover package and lockfile
+        id: package
+        env:
+          PACKAGE_DIRECTORY: ${{ matrix.directory }}
+          PACKAGE_REQUIRED: ${{ matrix.required }}
+        run: |
+          set -Eeuo pipefail
+
+          directory="$PACKAGE_DIRECTORY"
+
+          if [[ ! -d "$directory" ]]; then
+            if [[ "$PACKAGE_REQUIRED" == "true" ]]; then
+              echo "::error::Required package directory is missing: $directory"
+              exit 1
+            fi
+
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ -L "$directory" ]]; then
+            echo "::error::Package directory cannot be a symbolic link."
+            exit 1
+          fi
+
+          for file in package.json package-lock.json; do
+            candidate="$directory/$file"
+
+            if [[ ! -f "$candidate" || -L "$candidate" ]]; then
+              if [[ "$PACKAGE_REQUIRED" == "true" ]]; then
+                echo "::error file=$candidate::Required package file is missing."
+                exit 1
+              fi
+
+              echo "exists=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+
+      # ------------------------------------------------------------------------
+      # PACKAGE METADATA AND LOCKFILE VALIDATION
+      # ------------------------------------------------------------------------
+
+      - name: Validate package metadata and lockfile
         if: steps.package.outputs.exists == 'true'
         env:
           PACKAGE_DIRECTORY: ${{ matrix.directory }}
@@ -281,7 +295,7 @@ jobs:
               );
             } catch (error) {
               throw new Error(
-                `${filename} is invalid: ${error.message}`
+                `${filename}: ${error.message}`
               );
             }
           }
@@ -294,9 +308,7 @@ jobs:
             typeof pkg !== "object" ||
             Array.isArray(pkg)
           ) {
-            throw new Error(
-              "package.json must contain a JSON object."
-            );
+            throw new Error("Invalid package.json root.");
           }
 
           if (
@@ -304,53 +316,71 @@ jobs:
             typeof lock !== "object" ||
             Array.isArray(lock)
           ) {
-            throw new Error(
-              "package-lock.json must contain a JSON object."
-            );
-          }
-
-          const version = Number(lock.lockfileVersion);
-
-          if (![1, 2, 3].includes(version)) {
-            throw new Error(
-              `Unsupported lockfileVersion: ${lock.lockfileVersion}`
-            );
+            throw new Error("Invalid package-lock.json root.");
           }
 
           if (
-            lock.name &&
-            pkg.name &&
-            lock.name !== pkg.name
+            typeof pkg.name !== "string" ||
+            !pkg.name.trim()
           ) {
+            throw new Error("Package name is missing.");
+          }
+
+          if (
+            typeof pkg.version !== "string" ||
+            !pkg.version.trim()
+          ) {
+            throw new Error("Package version is missing.");
+          }
+
+          if (![1, 2, 3].includes(lock.lockfileVersion)) {
             throw new Error(
-              "package.json name does not match package-lock.json."
+              `Unsupported lockfile version: ${lock.lockfileVersion}`
             );
           }
+
+          const root = lock.packages?.[""];
 
           if (
             lock.packages &&
-            lock.packages[""] &&
-            lock.packages[""].name &&
-            pkg.name &&
-            lock.packages[""].name !== pkg.name
+            (
+              !root ||
+              root.name !== pkg.name ||
+              root.version !== pkg.version
+            )
           ) {
             throw new Error(
-              "Lockfile root package name does not match package.json."
+              "Lockfile root identity does not match package.json."
             );
           }
 
+          for (const section of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies"
+          ]) {
+            const expected = pkg[section] ?? {};
+            const actual = root?.[section] ?? {};
+
+            for (const [name, range] of Object.entries(expected)) {
+              if (actual[name] !== range) {
+                throw new Error(
+                  `${section}.${name} differs from lockfile.`
+                );
+              }
+            }
+          }
+
+          console.log(`Package: ${pkg.name}`);
+          console.log(`Version: ${pkg.version}`);
           console.log("Package metadata validation passed.");
           NODE
 
       # ------------------------------------------------------------------------
-      # LOCKFILE INSTALLATION
-      #
-      # Lifecycle scripts are disabled to reduce execution risk.
-      # No production credentials are provided to this job.
+      # LOCKED DEPENDENCY INSTALLATION
       # ------------------------------------------------------------------------
 
-      - name: Install lockfile dependencies
-        id: npm-install
+      - name: Install locked dependencies
         if: steps.package.outputs.exists == 'true'
         env:
           PACKAGE_DIRECTORY: ${{ matrix.directory }}
@@ -364,32 +394,42 @@ jobs:
             --no-audit \
             --no-fund
 
-          echo "Dependency installation completed."
+          echo "Locked dependencies installed."
 
       # ------------------------------------------------------------------------
-      # NPM SECURITY AUDIT
+      # NPM AUDIT
       # ------------------------------------------------------------------------
 
-      - name: Run npm security audit
-        id: npm-audit
+      - name: Run npm vulnerability audit
+        id: audit
         if: steps.package.outputs.exists == 'true'
         env:
           PACKAGE_DIRECTORY: ${{ matrix.directory }}
+          STRICT_AUDIT: ${{ inputs.strict_audit }}
         run: |
           set -Eeuo pipefail
 
           cd "$PACKAGE_DIRECTORY"
 
-          npm audit --audit-level=high
+          mkdir -p ../security-reports
+
+          report_name="npm-audit-${{ matrix.name }}.json"
+
+          threshold="high"
+
+          if [[ "$STRICT_AUDIT" == "false" ]]; then
+            threshold="critical"
+          fi
+
+          npm audit \
+            --audit-level="$threshold" \
+            --json > "../security-reports/$report_name"
 
       # ------------------------------------------------------------------------
-      # OUTDATED DEPENDENCY REPORT
-      #
-      # Informational only. No dependency is modified.
+      # OUTDATED DEPENDENCIES
       # ------------------------------------------------------------------------
 
-      - name: Report outdated direct dependencies
-        id: npm-outdated
+      - name: Generate outdated dependency report
         if: steps.package.outputs.exists == 'true'
         continue-on-error: true
         env:
@@ -399,24 +439,53 @@ jobs:
 
           cd "$PACKAGE_DIRECTORY"
 
-          npm outdated --depth=0 || true
+          npm outdated \
+            --depth=0 \
+            --json > "../security-reports/npm-outdated-${{ matrix.name }}.json" || {
+              status=$?
+              if [[ "$status" -ne 1 ]]; then
+                exit "$status"
+              fi
+            }
 
       # ------------------------------------------------------------------------
-      # OPTIONAL API PACKAGE STATUS
+      # DEPENDENCY TREE
       # ------------------------------------------------------------------------
+
+      - name: Generate dependency inventory
+        if: steps.package.outputs.exists == 'true'
+        env:
+          PACKAGE_DIRECTORY: ${{ matrix.directory }}
+        run: |
+          set -Eeuo pipefail
+
+          cd "$PACKAGE_DIRECTORY"
+
+          npm ls --all --json \
+            > "../security-reports/npm-dependency-tree-${{ matrix.name }}.json"
+
+      # ------------------------------------------------------------------------
+      # UPLOAD AUDIT ARTIFACTS
+      # ------------------------------------------------------------------------
+
+      - name: Upload dependency audit reports
+        if: always() && hashFiles('security-reports/*.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-dependency-audit-${{ matrix.name }}-${{ github.run_id }}
+          path: security-reports/*.json
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Report optional API package status
         if: matrix.name == 'api'
         env:
           PACKAGE_EXISTS: ${{ steps.package.outputs.exists }}
         run: |
-          set -Eeuo pipefail
-
           if [[ "$PACKAGE_EXISTS" == "true" ]]; then
-            echo "Optional API package detected and audited."
+            echo "API package detected and audited."
           else
-            echo "Optional API package is not present."
-            echo "API dependency audit is not applicable."
+            echo "API package not present. Audit not applicable."
           fi
 
   # ============================================================================
@@ -428,36 +497,171 @@ jobs:
     name: "02 - Secret and Credential Scanning"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     permissions:
       contents: read
 
     steps:
 
-      - name: Checkout full Git history
+      - name: Checkout repository history
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Run Gitleaks
+      # ------------------------------------------------------------------------
+      # GITLEAKS
+      # ------------------------------------------------------------------------
+
+      - name: Run Gitleaks secret detection
+        id: gitleaks
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # ------------------------------------------------------------------------
+      # SENSITIVE FILE INVENTORY
+      # ------------------------------------------------------------------------
+
+      - name: Inspect tracked sensitive files
+        id: sensitive-files
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import subprocess
+          import sys
+          from pathlib import PurePosixPath
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              item.decode("utf-8", errors="strict")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          approved = {
+              ".env.example",
+              ".env.sample",
+              ".env.template",
+              ".env.development.example",
+              ".env.production.example",
+              ".env.test.example",
+          }
+
+          private_key_names = {
+              "id_rsa",
+              "id_ed25519",
+              "id_ecdsa",
+              "id_dsa",
+          }
+
+          failures = []
+
+          for filename in files:
+              path = PurePosixPath(filename)
+              name = path.name.lower()
+
+              if name in approved:
+                  continue
+
+              if name == ".env" or name.startswith(".env."):
+                  failures.append(
+                      f"Environment file: {filename}"
+                  )
+                  continue
+
+              if name in private_key_names:
+                  failures.append(
+                      f"Private key: {filename}"
+                  )
+
+              if path.suffix.lower() in {
+                  ".p12",
+                  ".pfx",
+                  ".p8",
+                  ".jks",
+                  ".keystore",
+              }:
+                  failures.append(
+                      f"Potential credential file: {filename}"
+                  )
+
+          if failures:
+              print("SENSITIVE FILE FINDINGS")
+
+              for failure in failures:
+                  print(f" - {failure}")
+
+              sys.exit(1)
+
+          print(
+              f"Sensitive-file inspection passed: {len(files)} tracked files."
+          )
+          PY
+
+      # ------------------------------------------------------------------------
+      # GIT IGNORE
+      # ------------------------------------------------------------------------
+
+      - name: Validate secret and build ignore rules
+        run: |
+          set -Eeuo pipefail
+
+          test -s .gitignore || {
+            echo "::error::.gitignore is missing or empty."
+            exit 1
+          }
+
+          for target in \
+            ".env" \
+            "node_modules/medorbits-audit-check" \
+            ".venv/medorbits-audit-check" \
+            "coverage/medorbits-audit-check"
+          do
+            if ! git check-ignore --no-index -q "$target"; then
+              echo "::error::Expected ignore rule missing for $target"
+              exit 1
+            fi
+          done
+
+          echo "Git ignore validation passed."
+
+      # ------------------------------------------------------------------------
+      # SECRET AUDIT SUMMARY
+      # ------------------------------------------------------------------------
+
+      - name: Write secret scanning summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# Secret and Credential Audit"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Secret scanning | $JOB_STATUS |"
+            echo "| Sensitive files | Inspected |"
+            echo "| Git ignore rules | Checked |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # ============================================================================
-  # JOB 03 -- PYTHON STATIC SECURITY ANALYSIS
+  # JOB 03 -- PYTHON STATIC SECURITY AND DEPENDENCY AUDIT
   # ============================================================================
 
   python-audit:
 
-    name: "03 - Python Static Security"
+    name: "03 - Python Security Audit"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 25
+    timeout-minutes: 40
 
     permissions:
       contents: read
@@ -469,10 +673,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # ------------------------------------------------------------------------
-      # PYTHON RUNTIME
-      # ------------------------------------------------------------------------
-
       - name: Configure Python
         uses: actions/setup-python@v5
         with:
@@ -480,7 +680,6 @@ jobs:
           check-latest: false
 
       - name: Validate Python runtime
-        id: python-runtime
         run: |
           set -Eeuo pipefail
 
@@ -490,19 +689,17 @@ jobs:
           import sys
 
           if sys.version_info[:2] != (3, 12):
-              raise SystemExit(
-                  "Python 3.12 is required."
-              )
+              raise SystemExit("Python 3.12 is required.")
 
           print("Python runtime validation passed.")
           PY
 
       # ------------------------------------------------------------------------
-      # PYTHON SOURCE DISCOVERY
+      # PYTHON FILE DISCOVERY
       # ------------------------------------------------------------------------
 
       - name: Discover Python files
-        id: python-discovery
+        id: discovery
         run: |
           set -Eeuo pipefail
 
@@ -548,6 +745,7 @@ jobs:
           )
 
           files = []
+          tests = []
 
           for item in result.stdout.split(b"\0"):
               if not item:
@@ -564,13 +762,22 @@ jobs:
 
               if os.path.islink(filename):
                   raise SystemExit(
-                      f"Symbolic-link Python file rejected: {filename}"
+                      f"Python symbolic link rejected: {filename}"
                   )
 
-              if os.path.isfile(filename):
-                  files.append(filename)
+              if not os.path.isfile(filename):
+                  continue
+
+              files.append(filename)
+
+              if (
+                  path.name.startswith("test_")
+                  or path.name.endswith("_test.py")
+              ):
+                  tests.append(filename)
 
           files = sorted(set(files))
+          tests = sorted(set(tests))
 
           with open(
               ".security-python-files.json",
@@ -578,6 +785,13 @@ jobs:
               encoding="utf-8",
           ) as output:
               json.dump(files, output, indent=2)
+
+          with open(
+              ".security-python-tests.json",
+              "w",
+              encoding="utf-8",
+          ) as output:
+              json.dump(tests, output, indent=2)
 
           with open(
               os.environ["GITHUB_OUTPUT"],
@@ -588,22 +802,55 @@ jobs:
                   f"has_files={'true' if files else 'false'}\n"
               )
               output.write(
-                  f"file_count={len(files)}\n"
+                  f"has_tests={'true' if tests else 'false'}\n"
               )
 
-          print(f"Discovered {len(files)} Python files.")
-
-          for filename in files:
-              print(f"[PYTHON] {filename}")
+          print(f"Python source files: {len(files)}")
+          print(f"Python test files: {len(tests)}")
           PY
 
       # ------------------------------------------------------------------------
-      # PYTHON SYNTAX VALIDATION
+      # PYTHON SECURITY TOOLS
+      # ------------------------------------------------------------------------
+
+      - name: Install Python security tools
+        if: steps.discovery.outputs.has_files == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install \
+            --disable-pip-version-check \
+            bandit \
+            pip-audit \
+            pytest \
+            pytest-cov \
+            ruff
+
+      # ------------------------------------------------------------------------
+      # PYTHON DEPENDENCIES
+      # ------------------------------------------------------------------------
+
+      - name: Install declared Python dependencies
+        if: steps.discovery.outputs.has_files == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -f requirements-dev.txt ]]; then
+            python -m pip install -r requirements-dev.txt
+
+          elif [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+
+          elif [[ -f pyproject.toml ]]; then
+            python -m pip install --no-deps -e .
+          fi
+
+      # ------------------------------------------------------------------------
+      # PYTHON SYNTAX
       # ------------------------------------------------------------------------
 
       - name: Validate Python 3.12 syntax
-        id: python-syntax
-        if: steps.python-discovery.outputs.has_files == 'true'
+        if: steps.discovery.outputs.has_files == 'true'
         run: |
           set -Eeuo pipefail
 
@@ -641,101 +888,112 @@ jobs:
                   OSError,
                   ValueError,
               ) as exc:
-                  failures.append(
-                      f"{filename}: {exc}"
-                  )
+                  failures.append(f"{filename}: {exc}")
 
           if failures:
-              print("Python syntax validation failed:")
-
               for failure in failures:
-                  print(f" - {failure}")
+                  print(failure)
 
               sys.exit(1)
 
-          print(
-              f"Python syntax validation passed: {len(files)} files."
-          )
+          print(f"Python syntax passed: {len(files)} files.")
           PY
 
       # ------------------------------------------------------------------------
-      # INSTALL BANDIT
+      # RUFF SECURITY AND CODE QUALITY
       # ------------------------------------------------------------------------
 
-      - name: Install Bandit
-        id: bandit-install
-        if: steps.python-discovery.outputs.has_files == 'true'
+      - name: Run Ruff analysis
+        if: steps.discovery.outputs.has_files == 'true'
         run: |
           set -Eeuo pipefail
 
-          python -m pip install \
-            --disable-pip-version-check \
-            --no-input \
-            "bandit>=1.8.0,<2.0.0"
+          ruff check .
+
+      - name: Validate Python formatting
+        if: steps.discovery.outputs.has_files == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          ruff format --check .
 
       # ------------------------------------------------------------------------
-      # BANDIT SECURITY ANALYSIS
-      #
-      # -lll: HIGH severity findings.
+      # BANDIT
       # ------------------------------------------------------------------------
 
       - name: Run Bandit security analysis
-        id: bandit
-        if: steps.python-discovery.outputs.has_files == 'true'
+        if: steps.discovery.outputs.has_files == 'true'
         run: |
           set -Eeuo pipefail
 
-          python <<'PY'
-          import json
-          import subprocess
-          import sys
-
-          with open(
-              ".security-python-files.json",
-              encoding="utf-8",
-          ) as source:
-              files = json.load(source)
-
-          if not files:
-              print("No Python files to analyze.")
-              sys.exit(0)
-
-          command = [
-              sys.executable,
-              "-m",
-              "bandit",
-              "-lll",
-              *files,
-          ]
-
-          print(
-              "Running Bandit high-severity security analysis."
-          )
-
-          result = subprocess.run(
-              command,
-              check=False,
-          )
-
-          if result.returncode != 0:
-              print(
-                  "Bandit detected high-severity findings "
-                  "or encountered an execution error."
-              )
-              sys.exit(result.returncode)
-
-          print("Bandit security analysis passed.")
-          PY
+          python -m bandit \
+            -r . \
+            -ll \
+            --exclude ./.git,./.venv,./venv,./node_modules,./dist,./build,./coverage,./.tox
 
       # ------------------------------------------------------------------------
-      # NO PYTHON FILES
+      # PYTHON DEPENDENCY AUDIT
       # ------------------------------------------------------------------------
+
+      - name: Audit Python dependencies
+        if: steps.discovery.outputs.has_files == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -f requirements.txt ]]; then
+            pip-audit -r requirements.txt
+
+          elif [[ -f requirements-dev.txt ]]; then
+            pip-audit -r requirements-dev.txt
+
+          elif [[ -f pyproject.toml ]]; then
+            pip-audit
+
+          else
+            echo "::notice::No supported Python dependency manifest found."
+          fi
+
+      # ------------------------------------------------------------------------
+      # PYTHON AUTOMATED TESTS
+      # ------------------------------------------------------------------------
+
+      - name: Run Python automated tests
+        if: |
+          steps.discovery.outputs.has_files == 'true' &&
+          steps.discovery.outputs.has_tests == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          pytest -q \
+            --cov \
+            --cov-report=term-missing \
+            --junitxml=python-test-results.xml
+
+      - name: Report Python test scope
+        if: |
+          steps.discovery.outputs.has_files == 'true' &&
+          steps.discovery.outputs.has_tests != 'true'
+        run: |
+          echo "::notice::No conventionally named Python test files found."
+
+      - name: Upload Python security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-python-security-${{ github.run_id }}
+          path: |
+            .security-python-files.json
+            .security-python-tests.json
+            .coverage
+            python-test-results.xml
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Report Python audit scope
-        if: steps.python-discovery.outputs.has_files != 'true'
+        if: steps.discovery.outputs.has_files != 'true'
         run: |
           echo "No Python files discovered."
-          echo "Python syntax and Bandit analysis are not applicable."
+          echo "Python-specific checks are not applicable."
 
   # ============================================================================
   # JOB 04 -- GITHUB ACTIONS WORKFLOW SECURITY
@@ -746,8 +1004,7 @@ jobs:
     name: "04 - GitHub Actions Security"
 
     runs-on: ubuntu-latest
-
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     permissions:
       contents: read
@@ -765,21 +1022,19 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           check-latest: false
 
-      - name: Install YAML validation dependency
+      - name: Install YAML validation dependencies
         run: |
           set -Eeuo pipefail
 
           python -m pip install \
-            --disable-pip-version-check \
-            --no-input \
             "PyYAML>=6.0.2,<7.0.0"
 
       # ------------------------------------------------------------------------
-      # YAML SYNTAX, DUPLICATE KEYS, PERMISSIONS AND REFERENCES
+      # WORKFLOW YAML AND SECURITY VALIDATION
       # ------------------------------------------------------------------------
 
-      - name: Validate workflow YAML and security policy
-        id: workflow-validation
+      - name: Validate GitHub Actions workflows
+        id: validation
         run: |
           set -Eeuo pipefail
 
@@ -793,7 +1048,7 @@ jobs:
 
           if not ROOT.is_dir():
               raise SystemExit(
-                  "GitHub Actions workflow directory is missing."
+                  "Workflow directory is missing."
               )
 
           workflows = sorted(
@@ -803,13 +1058,14 @@ jobs:
 
           if not workflows:
               raise SystemExit(
-                  "No GitHub Actions workflow files found."
+                  "No workflow files found."
               )
 
           failures = []
+          warnings = []
 
           # ==================================================================
-          # DUPLICATE YAML KEY VALIDATION
+          # DUPLICATE YAML KEY DETECTION
           # ==================================================================
 
           class UniqueKeyLoader(yaml.BaseLoader):
@@ -836,16 +1092,13 @@ jobs:
 
                       raise ValueError(
                           f"Duplicate YAML key {key!r} "
-                          f"at line {mark.line + 1}, "
-                          f"column {mark.column + 1}"
+                          f"at line {mark.line + 1}."
                       )
 
-                  value = loader.construct_object(
+                  mapping[key] = loader.construct_object(
                       value_node,
                       deep=deep,
                   )
-
-                  mapping[key] = value
 
               return mapping
 
@@ -858,30 +1111,22 @@ jobs:
           # PERMISSION VALIDATION
           # ==================================================================
 
-          VALID_PERMISSION_VALUES = {
+          VALID_PERMISSIONS = {
               "read",
               "write",
               "none",
           }
 
-          def inspect_permissions(
-              value,
-              location,
-              filename,
-          ):
-
+          def inspect_permissions(value, location, filename):
               if isinstance(value, str):
-
                   if value.lower() == "write-all":
                       failures.append(
-                          f"{filename}: {location} "
-                          "uses prohibited write-all permissions."
+                          f"{filename}: {location} uses write-all."
                       )
 
                   elif value.lower() != "read-all":
                       failures.append(
-                          f"{filename}: {location} "
-                          f"has invalid permissions value {value!r}."
+                          f"{filename}: invalid permission scalar."
                       )
 
                   return
@@ -891,88 +1136,58 @@ jobs:
 
               if not isinstance(value, dict):
                   failures.append(
-                      f"{filename}: {location} "
-                      "must be a mapping or permission scalar."
+                      f"{filename}: {location} must be a mapping."
                   )
                   return
 
               for key, permission in value.items():
-
-                  if not isinstance(key, str):
-                      failures.append(
-                          f"{filename}: {location} "
-                          "contains a non-string permission name."
-                      )
-                      continue
-
                   if not isinstance(permission, str):
                       failures.append(
-                          f"{filename}: {location}.{key} "
-                          "must have a string permission value."
+                          f"{filename}: invalid permission type for {key}."
                       )
                       continue
 
-                  normalized = permission.lower()
-
-                  if normalized not in VALID_PERMISSION_VALUES:
+                  if permission.lower() not in VALID_PERMISSIONS:
                       failures.append(
-                          f"{filename}: {location}.{key} "
-                          f"has invalid permission value {permission!r}."
+                          f"{filename}: invalid permission "
+                          f"{key}: {permission}."
                       )
 
           # ==================================================================
-          # ACTION AND REUSABLE WORKFLOW REFERENCE VALIDATION
+          # ACTION AND WORKFLOW REFERENCE VALIDATION
           # ==================================================================
-
-          VERSION_PATTERN = re.compile(
-              r"v?\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?"
-          )
 
           SHA_PATTERN = re.compile(
               r"[0-9a-fA-F]{40}"
           )
 
-          def inspect_reference(
-              reference,
-              location,
-              filename,
-          ):
+          VERSION_PATTERN = re.compile(
+              r"v?\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?"
+          )
 
-              if not isinstance(reference, str):
+          def inspect_reference(reference, location, filename):
+              if not isinstance(reference, str) or not reference.strip():
                   failures.append(
-                      f"{filename}: {location} "
-                      "must be a string reference."
+                      f"{filename}: {location} has an invalid reference."
                   )
                   return
 
               reference = reference.strip()
 
-              if not reference:
-                  failures.append(
-                      f"{filename}: {location} is empty."
-                  )
-                  return
-
-              # Local actions and local reusable workflows.
               if reference.startswith("./"):
                   return
 
-              # Docker actions must use immutable image digests.
               if reference.startswith("docker://"):
-
                   if "@sha256:" not in reference:
                       failures.append(
-                          f"{filename}: {location} "
-                          "uses an unpinned Docker image. "
-                          "Use an immutable SHA-256 digest."
+                          f"{filename}: {location} Docker image "
+                          "must use a SHA-256 digest."
                       )
-
                   return
 
               if "@" not in reference:
                   failures.append(
-                      f"{filename}: {location} "
-                      "does not specify a version or commit reference."
+                      f"{filename}: {location} is not version-pinned."
                   )
                   return
 
@@ -980,8 +1195,7 @@ jobs:
 
               if not repository or not version:
                   failures.append(
-                      f"{filename}: {location} "
-                      "has an incomplete reference."
+                      f"{filename}: {location} has an incomplete reference."
                   )
                   return
 
@@ -991,8 +1205,7 @@ jobs:
                   "latest",
               }:
                   failures.append(
-                      f"{filename}: {location} "
-                      f"uses prohibited mutable reference {reference!r}."
+                      f"{filename}: mutable reference {reference}."
                   )
                   return
 
@@ -1000,45 +1213,34 @@ jobs:
                   return
 
               if VERSION_PATTERN.fullmatch(version):
-                  print(
-                      f"WARNING: {filename}: {location} "
-                      f"uses mutable version tag {reference!r}. "
-                      "Immutable commit SHA pinning is recommended."
+                  warnings.append(
+                      f"{filename}: {location} uses version tag "
+                      f"{reference}; full SHA pinning is stronger."
                   )
                   return
 
               failures.append(
-                  f"{filename}: {location} "
-                  f"uses an unverified reference format: {reference!r}."
+                  f"{filename}: invalid reference format {reference}."
               )
 
           # ==================================================================
-          # WORKFLOW DOCUMENT VALIDATION
+          # WORKFLOW INSPECTION
           # ==================================================================
 
           for path in workflows:
-
-              if path.is_symlink():
-                  failures.append(
-                      f"{path}: symbolic link rejected."
-                  )
-                  continue
-
               try:
+                  if path.is_symlink():
+                      raise ValueError(
+                          "Symbolic workflow files are rejected."
+                      )
 
-                  content = path.read_text(
-                      encoding="utf-8"
-                  )
+                  content = path.read_text(encoding="utf-8")
 
                   if content.startswith("\ufeff"):
-                      raise ValueError(
-                          "UTF-8 BOM is not permitted."
-                      )
+                      raise ValueError("UTF-8 BOM is not permitted.")
 
                   if not content.strip():
-                      raise ValueError(
-                          "Workflow file is empty."
-                      )
+                      raise ValueError("Workflow file is empty.")
 
                   document = yaml.load(
                       content,
@@ -1059,17 +1261,12 @@ jobs:
 
                   if not isinstance(jobs, dict) or not jobs:
                       raise ValueError(
-                          "Workflow jobs mapping is missing or empty."
+                          "Workflow jobs mapping is missing."
                       )
-
-                  # --------------------------------------------------------
-                  # GLOBAL PERMISSIONS
-                  # --------------------------------------------------------
 
                   if "permissions" not in document:
                       failures.append(
-                          f"{path}: Explicit global permissions "
-                          "must be defined."
+                          f"{path}: explicit global permissions missing."
                       )
                   else:
                       inspect_permissions(
@@ -1078,102 +1275,74 @@ jobs:
                           path,
                       )
 
-                  # --------------------------------------------------------
-                  # JOB VALIDATION
-                  # --------------------------------------------------------
-
                   for job_name, job in jobs.items():
-
-                      if not isinstance(job_name, str):
-                          failures.append(
-                              f"{path}: Job name must be a string."
-                          )
-                          continue
-
                       if not isinstance(job, dict):
                           failures.append(
-                              f"{path}: Job {job_name!r} "
-                              "must be a mapping."
+                              f"{path}: invalid job {job_name}."
                           )
                           continue
 
-                      # Job-level permissions.
                       if "permissions" in job:
                           inspect_permissions(
                               job["permissions"],
-                              f"job {job_name!r} permissions",
+                              f"job {job_name} permissions",
                               path,
                           )
-
-                      # ----------------------------------------------------
-                      # REUSABLE WORKFLOW REFERENCES
-                      # ----------------------------------------------------
 
                       if "uses" in job:
                           inspect_reference(
                               job["uses"],
-                              f"job {job_name!r} reusable workflow",
+                              f"reusable workflow {job_name}",
                               path,
                           )
 
                       if "uses" in job and "steps" in job:
                           failures.append(
-                              f"{path}: Job {job_name!r} "
-                              "cannot define both uses and steps."
+                              f"{path}: job {job_name} defines both "
+                              "uses and steps."
                           )
 
                       steps = job.get("steps", [])
 
                       if not isinstance(steps, list):
                           failures.append(
-                              f"{path}: Job {job_name!r} "
-                              "steps must be a list."
+                              f"{path}: job {job_name} steps must be a list."
                           )
                           continue
 
-                      # ----------------------------------------------------
-                      # ACTION REFERENCE VALIDATION
-                      # ----------------------------------------------------
-
-                      for index, step in enumerate(
-                          steps,
-                          start=1,
-                      ):
-
+                      for index, step in enumerate(steps, start=1):
                           if not isinstance(step, dict):
                               failures.append(
-                                  f"{path}: Job {job_name!r}, "
-                                  f"step {index} must be a mapping."
+                                  f"{path}: job {job_name} "
+                                  f"step {index} is invalid."
                               )
                               continue
 
                           if "uses" in step:
                               inspect_reference(
                                   step["uses"],
-                                  f"job {job_name!r}, step {index}",
+                                  f"job {job_name}, step {index}",
                                   path,
                               )
 
                   print(f"PASS: {path}")
 
               except Exception as exc:
-
                   failures.append(
-                      f"{path}: YAML/security validation error: {exc}"
+                      f"{path}: {exc}"
                   )
 
           # ==================================================================
-          # FINAL RESULT
+          # RESULTS
           # ==================================================================
 
           print()
-          print(
-              f"Workflow files inspected: {len(workflows)}"
-          )
+          print(f"Workflows inspected: {len(workflows)}")
+
+          for warning in warnings:
+              print(f"::warning::{warning}")
 
           if failures:
-
-              print()
               print("WORKFLOW SECURITY VALIDATION FAILED")
 
               for failure in failures:
@@ -1181,22 +1350,543 @@ jobs:
 
               sys.exit(1)
 
-          print()
-          print(
-              "Workflow YAML and security policy validation passed."
-          )
+          print("Workflow security validation passed.")
           PY
 
+      # ------------------------------------------------------------------------
+      # YAML FILE INVENTORY
+      # ------------------------------------------------------------------------
+
+      - name: Generate workflow inventory
+        if: always()
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p security-reports
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path(".github/workflows")
+
+          files = sorted(
+              str(path)
+              for path in root.glob("*")
+              if path.is_file() and not path.is_symlink()
+          )
+
+          with open(
+              "security-reports/workflow-inventory.json",
+              "w",
+              encoding="utf-8",
+          ) as output:
+              json.dump(
+                  {
+                      "workflow_count": len(files),
+                      "workflows": files,
+                  },
+                  output,
+                  indent=2,
+              )
+
+          print(f"Workflow inventory generated: {len(files)}")
+          PY
+
+      - name: Upload workflow security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-workflow-security-${{ github.run_id }}
+          path: security-reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
   # ============================================================================
-  # JOB 05 -- CENTRAL SECURITY SUMMARY
+  # JOB 05 -- REPOSITORY SECURITY CONFIGURATION
   # ============================================================================
 
-  security-summary:
+  repository-security:
 
-    name: "05 - Security Audit Summary"
+    name: "05 - Repository Security Configuration"
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
+    permissions:
+      contents: read
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # ------------------------------------------------------------------------
+      # REPOSITORY FILE INSPECTION
+      # ------------------------------------------------------------------------
+
+      - name: Inspect security configuration
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          from pathlib import Path
+          import sys
+
+          required = {
+              "package.json": "file",
+              "package-lock.json": "file",
+              ".gitignore": "file",
+              ".github/workflows": "directory",
+          }
+
+          optional = [
+              ".github/dependabot.yml",
+              ".github/dependabot.yaml",
+              ".gitleaks.toml",
+              "SECURITY.md",
+              "CODEOWNERS",
+          ]
+
+          failures = []
+
+          for name, expected in required.items():
+              path = Path(name)
+
+              if expected == "file":
+                  if not path.is_file() or path.is_symlink():
+                      failures.append(
+                          f"Required file missing or invalid: {name}"
+                      )
+
+              elif expected == "directory":
+                  if not path.is_dir() or path.is_symlink():
+                      failures.append(
+                          f"Required directory missing or invalid: {name}"
+                      )
+
+          for name in optional:
+              path = Path(name)
+
+              if path.exists() and path.is_symlink():
+                  failures.append(
+                      f"Security configuration is a symbolic link: {name}"
+                  )
+
+          if failures:
+              for failure in failures:
+                  print(failure)
+
+              sys.exit(1)
+
+          print("Repository security configuration inspected.")
+          PY
+
+      # ------------------------------------------------------------------------
+      # DEPENDENCY MANIFEST INVENTORY
+      # ------------------------------------------------------------------------
+
+      - name: Generate dependency manifest inventory
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p security-reports
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "dist",
+              "build",
+              "coverage",
+          }
+
+          recognized = {
+              "package.json",
+              "package-lock.json",
+              "requirements.txt",
+              "requirements-dev.txt",
+              "pyproject.toml",
+              "Pipfile",
+              "Pipfile.lock",
+              "poetry.lock",
+              "uv.lock",
+              "Cargo.toml",
+              "Cargo.lock",
+              "go.mod",
+              "go.sum",
+              "composer.json",
+              "composer.lock",
+              "Gemfile",
+              "Gemfile.lock",
+          }
+
+          results = []
+
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              if excluded.intersection(path.parts):
+                  continue
+
+              if path.name in recognized:
+                  results.append(str(path))
+
+          results.sort()
+
+          with open(
+              "security-reports/dependency-manifests.json",
+              "w",
+              encoding="utf-8",
+          ) as output:
+              json.dump(
+                  {
+                      "manifest_count": len(results),
+                      "manifests": results,
+                  },
+                  output,
+                  indent=2,
+              )
+
+          print(f"Dependency manifests discovered: {len(results)}")
+          PY
+
+      - name: Upload repository security inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-repository-security-${{ github.run_id }}
+          path: security-reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ============================================================================
+  # JOB 06 -- CENTRAL SECURITY EXECUTION REPORT
+  # ============================================================================
+
+  security-report:
+
+    name: "06 - Central Security Report"
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    if: always()
+
+    needs:
+      - dependency-audit
+      - secret-audit
+      - python-audit
+      - workflow-audit
+      - repository-security
+
+    permissions: {}
+
+    steps:
+
+      - name: Generate centralized security report
+        env:
+          DEPENDENCY_RESULT: ${{ needs.dependency-audit.result }}
+          SECRET_RESULT: ${{ needs.secret-audit.result }}
+          PYTHON_RESULT: ${{ needs.python-audit.result }}
+          WORKFLOW_RESULT: ${{ needs.workflow-audit.result }}
+          REPOSITORY_RESULT: ${{ needs.repository-security.result }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p security-reports
+
+          python <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+
+          results = {
+              "Node.js dependency audit": os.environ["DEPENDENCY_RESULT"],
+              "Secret scanning": os.environ["SECRET_RESULT"],
+              "Python security": os.environ["PYTHON_RESULT"],
+              "GitHub Actions security": os.environ["WORKFLOW_RESULT"],
+              "Repository security": os.environ["REPOSITORY_RESULT"],
+          }
+
+          successful = all(
+              value == "success"
+              for value in results.values()
+          )
+
+          report = {
+              "project": "MedOrbits",
+              "workflow": "Advanced Security Audit",
+              "version": "5.0.0",
+              "policy": "MO-SECURITY-AUDIT-001",
+              "generated_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "repository": os.environ["REPOSITORY"],
+              "branch": os.environ["REF_NAME"],
+              "commit": os.environ["COMMIT_SHA"],
+              "event": os.environ["EVENT_NAME"],
+              "actor": os.environ["ACTOR"],
+              "run_id": os.environ["RUN_ID"],
+              "results": results,
+              "overall": "PASSED" if successful else "FAILED",
+          }
+
+          with open(
+              "security-reports/security-audit-report.json",
+              "w",
+              encoding="utf-8",
+          ) as output:
+              json.dump(report, output, indent=2)
+
+          with open(
+              "security-reports/security-audit-report.md",
+              "w",
+              encoding="utf-8",
+          ) as output:
+              output.write(
+                  "# MedOrbits Security Audit Report\n\n"
+              )
+
+              output.write(
+                  "**Version:** 5.0.0\n\n"
+              )
+
+              output.write(
+                  f"**Generated:** {report['generated_at']}\n\n"
+              )
+
+              output.write(
+                  f"**Repository:** {report['repository']}\n\n"
+              )
+
+              output.write(
+                  f"**Commit:** `{report['commit']}`\n\n"
+              )
+
+              output.write(
+                  "## Security Results\n\n"
+              )
+
+              output.write(
+                  "| Audit | Result |\n"
+                  "|---|---|\n"
+              )
+
+              for name, result in results.items():
+                  output.write(
+                      f"| {name} | {result} |\n"
+                  )
+
+              output.write(
+                  f"\n## Overall Result\n\n"
+                  f"**{report['overall']}**\n\n"
+              )
+
+              output.write(
+                  "## Workflow Execution\n\n"
+              )
+
+              output.write(
+                  f"[Open workflow run]"
+                  f"(https://github.com/{report['repository']}"
+                  f"/actions/runs/{report['run_id']})\n"
+              )
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Publish security report in job summary
+        run: |
+          cat security-reports/security-audit-report.md \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload centralized security report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-security-audit-report-${{ github.run_id }}
+          path: security-reports/
+          if-no-files-found: error
+          retention-days: 90
+
+  # ============================================================================
+  # JOB 07 -- SECURITY FAILURE ISSUE AUTOMATION
+  # ============================================================================
+
+  security-failure-issue:
+
+    name: "07 - Security Failure Issue Automation"
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - dependency-audit
+      - secret-audit
+      - python-audit
+      - workflow-audit
+      - repository-security
+
+    if: >-
+      always() &&
+      github.event_name != 'pull_request' &&
+      github.event_name != 'merge_group' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.create_failure_issue == true
+      ) &&
+      (
+        needs.dependency-audit.result == 'failure' ||
+        needs.secret-audit.result == 'failure' ||
+        needs.python-audit.result == 'failure' ||
+        needs.workflow-audit.result == 'failure' ||
+        needs.repository-security.result == 'failure'
+      )
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+
+      - name: Create or update security failure issue
+        uses: actions/github-script@v7
+        env:
+          DEPENDENCY_RESULT: ${{ needs.dependency-audit.result }}
+          SECRET_RESULT: ${{ needs.secret-audit.result }}
+          PYTHON_RESULT: ${{ needs.python-audit.result }}
+          WORKFLOW_RESULT: ${{ needs.workflow-audit.result }}
+          REPOSITORY_RESULT: ${{ needs.repository-security.result }}
+        with:
+          script: |
+            const title =
+              "[SECURITY] MedOrbits security audit findings";
+
+            const results = {
+              "Node.js dependency audit":
+                process.env.DEPENDENCY_RESULT,
+
+              "Secret and credential scanning":
+                process.env.SECRET_RESULT,
+
+              "Python security audit":
+                process.env.PYTHON_RESULT,
+
+              "GitHub Actions workflow security":
+                process.env.WORKFLOW_RESULT,
+
+              "Repository security configuration":
+                process.env.REPOSITORY_RESULT
+            };
+
+            const failures = Object.entries(results)
+              .filter(([, result]) => result !== "success");
+
+            const runUrl =
+              `${context.serverUrl}/${context.repo.owner}/` +
+              `${context.repo.repo}/actions/runs/${context.runId}`;
+
+            const body = [
+              "## MedOrbits Security Audit Findings",
+              "",
+              "The centralized security audit detected one or more unsuccessful checks.",
+              "",
+              "| Audit | Result |",
+              "|---|---|",
+              ...Object.entries(results).map(
+                ([name, result]) =>
+                  `| ${name} | ${result} |`
+              ),
+              "",
+              "## Failed checks",
+              "",
+              ...failures.map(
+                ([name, result]) =>
+                  `- **${name}:** ${result}`
+              ),
+              "",
+              `**Commit:** \`${context.sha}\``,
+              "",
+              `[Open security audit run](${runUrl})`,
+              "",
+              "## Remediation",
+              "",
+              "1. Inspect the failed security job.",
+              "2. Review the original finding and evidence.",
+              "3. Determine whether the finding is exploitable.",
+              "4. Apply a reviewed correction.",
+              "5. Rerun the security audit.",
+              "",
+              "_Automatically generated by MedOrbits Security Audit._"
+            ].join("\n");
+
+            const { owner, repo } = context.repo;
+
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              per_page: 100
+            });
+
+            const issue = existing.data.find(item =>
+              item.title === title && !item.pull_request
+            );
+
+            if (issue) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body
+              });
+
+              core.info(
+                `Updated security issue #${issue.number}.`
+              );
+            } else {
+              const created = await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body,
+                labels: ["security"]
+              });
+
+              core.info(
+                `Created security issue #${created.data.number}.`
+              );
+            }
+
+  # ============================================================================
+  # JOB 08 -- CENTRALIZED FINAL SECURITY GATE
+  # ============================================================================
+
+  security-gate:
+
+    name: "08 - MedOrbits Final Security Gate"
+
+    runs-on: ubuntu-latest
     timeout-minutes: 5
 
     if: always()
@@ -1208,69 +1898,98 @@ jobs:
       - secret-audit
       - python-audit
       - workflow-audit
+      - repository-security
+      - security-report
+      - security-failure-issue
 
     steps:
 
-      - name: Generate security audit report
-        id: security-report
-        shell: bash
+      - name: Evaluate centralized security results
         env:
-          DEPENDENCIES: ${{ needs.dependency-audit.result }}
-          SECRETS: ${{ needs.secret-audit.result }}
-          PYTHON: ${{ needs.python-audit.result }}
-          WORKFLOWS: ${{ needs.workflow-audit.result }}
+          DEPENDENCY_RESULT: ${{ needs.dependency-audit.result }}
+          SECRET_RESULT: ${{ needs.secret-audit.result }}
+          PYTHON_RESULT: ${{ needs.python-audit.result }}
+          WORKFLOW_RESULT: ${{ needs.workflow-audit.result }}
+          REPOSITORY_RESULT: ${{ needs.repository-security.result }}
+          REPORT_RESULT: ${{ needs.security-report.result }}
+          ISSUE_RESULT: ${{ needs.security-failure-issue.result }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -Eeuo pipefail
 
+          echo "=================================================="
+          echo "MEDORBITS CENTRALIZED SECURITY GATE"
+          echo "=================================================="
+
+          echo "Event: $EVENT_NAME"
+
+          FAILED=0
+
           {
-            echo "# MedOrbits Security Audit"
-            echo ""
-            echo "**Workflow:** $GITHUB_WORKFLOW"
-            echo ""
-            echo "**Commit:** $GITHUB_SHA"
-            echo ""
-            echo "**Event:** $GITHUB_EVENT_NAME"
-            echo ""
-            echo "| Security check | Result |"
+            echo "# MedOrbits Final Security Gate"
+            echo
+            echo "| Security job | Result |"
             echo "|---|---|"
-            echo "| Node.js dependencies | $DEPENDENCIES |"
-            echo "| Secret scanning | $SECRETS |"
-            echo "| Python security | $PYTHON |"
-            echo "| GitHub Actions workflows | $WORKFLOWS |"
-            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "============================================"
-          echo "MEDORBITS SECURITY AUDIT"
-          echo "============================================"
-
-          echo "Dependencies: $DEPENDENCIES"
-          echo "Secrets:      $SECRETS"
-          echo "Python:       $PYTHON"
-          echo "Workflows:    $WORKFLOWS"
-
-          failed=0
-
-          for result in \
-            "$DEPENDENCIES" \
-            "$SECRETS" \
-            "$PYTHON" \
-            "$WORKFLOWS"
+          for name in \
+            DEPENDENCY_RESULT \
+            SECRET_RESULT \
+            PYTHON_RESULT \
+            WORKFLOW_RESULT \
+            REPOSITORY_RESULT \
+            REPORT_RESULT
           do
+            result="${!name}"
+
+            printf '%-25s %s\n' "$name" "$result"
+
+            echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"
+
             if [[ "$result" != "success" ]]; then
-              failed=1
+              FAILED=1
+
+              echo "::error title=Security gate failed::$name returned $result."
             fi
           done
 
-          if [[ "$failed" -ne 0 ]]; then
-            echo "::error::One or more security audit jobs did not succeed."
+          if [[ "$ISSUE_RESULT" == "failure" ]]; then
+            echo "::warning::Security issue automation failed."
+          fi
+
+          echo "| Failure issue automation | $ISSUE_RESULT |" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "=================================================="
+
+          if [[ "$FAILED" -ne 0 ]]; then
+            echo "::error::MEDORBITS SECURITY AUDIT FAILED."
+
+            {
+              echo
+              echo "## Final Security Result"
+              echo
+              echo "**FAILED**"
+              echo
+              echo "One or more required security jobs failed, were cancelled, or were skipped."
+              echo
+              echo "Review the original job logs and security report."
+            } >> "$GITHUB_STEP_SUMMARY"
+
             exit 1
           fi
 
-          echo "============================================"
-          echo "ALL SECURITY AUDITS PASSED"
-          echo "============================================"
+          echo "ALL MEDORBITS SECURITY AUDITS PASSED."
+
+          {
+            echo
+            echo "## Final Security Result"
+            echo
+            echo "**PASSED**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "=================================================="
 
 # ==============================================================================
-# END OF MEDORBITS SECURITY AUDIT PIPELINE
+# END OF MEDORBITS ADVANCED SECURITY AUDIT PIPELINE
 # ==============================================================================

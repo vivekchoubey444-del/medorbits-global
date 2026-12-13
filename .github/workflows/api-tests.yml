@@ -1,49 +1,51 @@
 # =============================================================================
 # MEDORBITS -- ENTERPRISE API TEST AUTOMATION
 # File: .github/workflows/api-tests.yml
-# Version: 4.0.0
+# Version: 5.0.0
 # Policy: MO-API-TEST-001
 #
-# PURPOSE:
-#   Validate API configuration, install dependencies, execute API tests,
-#   generate reports and enforce a fail-closed CI security gate.
-#
-# COVERAGE:
+# AUTOMATION:
+#   - Push, pull request and merge queue testing
+#   - Scheduled API test execution
+#   - Manual execution
 #   - Package and lockfile validation
-#   - Node.js / npm compatibility
-#   - API test script selection
+#   - Node.js and npm compatibility validation
+#   - API test script discovery
 #   - API test inventory
-#   - Reproducible dependency installation
-#   - Unit and integration test execution
-#   - Test report generation
-#   - Artifact retention
-#   - Failure issue reporting
-#   - Final CI validation
-#
-# SCRIPT SELECTION:
-#   1. test:api
-#   2. test
-#
-# SECURITY:
-#   - Least-privilege permissions
-#   - No production credentials
-#   - No deployment operations
-#   - No automatic source-code changes
-#   - Separate issue automation permissions
-#   - Checkout credentials disabled
+#   - Reproducible npm ci installation
+#   - API unit and integration tests
+#   - Test report generation and retention
+#   - Automated failure issue reporting
+#   - Optional trusted repository repair
+#   - Repair pull request creation
+#   - Final fail-closed CI gate
 #
 # RUNTIME:
 #   Node.js >= 22.13.0
 #   npm 10.9.x
+#
+# REPAIR:
+#   .github/scripts/repository-repair.py
+#   scripts/repository-repair.py
+#   repository-repair.py
+#
+# SECURITY:
+#   Full workflow token permissions requested.
+#   Fork pull requests cannot trigger repository repair.
+#   Repair is limited to trusted default-branch executions.
+#   No direct push to protected branches.
 # =============================================================================
 
-name: "MedOrbits -- API Tests"
+name: "MedOrbits -- Enterprise API Tests"
+
+run-name: "API Tests | ${{ github.event_name }} | ${{ github.ref_name }}"
 
 # =============================================================================
 # 01. WORKFLOW TRIGGERS
 # =============================================================================
 
 on:
+
   push:
     branches:
       - main
@@ -65,7 +67,7 @@ on:
       - "tests/**"
       - "src/tests/**"
       - "__tests__/**"
-      - "scripts/run-ci-tests.js"
+      - "scripts/**"
       - "package.json"
       - "package-lock.json"
       - "jest.config.*"
@@ -79,6 +81,11 @@ on:
       - master
       - develop
       - "release/**"
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
     paths:
       - ".github/workflows/api-tests.yml"
       - ".github/workflows/ci.yml"
@@ -94,7 +101,7 @@ on:
       - "tests/**"
       - "src/tests/**"
       - "__tests__/**"
-      - "scripts/run-ci-tests.js"
+      - "scripts/**"
       - "package.json"
       - "package-lock.json"
       - "jest.config.*"
@@ -110,13 +117,24 @@ on:
     - cron: "0 3 * * 1"
 
   workflow_dispatch:
+    inputs:
+      run_repair:
+        description: "Allow safe repository repair on the default branch"
+        required: false
+        default: true
+        type: boolean
+
+      create_issue:
+        description: "Create or update a CI failure issue"
+        required: false
+        default: true
+        type: boolean
 
 # =============================================================================
-# 02. GLOBAL SECURITY PERMISSIONS
+# 02. GLOBAL PERMISSIONS
 # =============================================================================
 
-permissions:
-  contents: read
+permissions: write-all
 
 # =============================================================================
 # 03. CONCURRENCY
@@ -127,7 +145,7 @@ concurrency:
   cancel-in-progress: true
 
 # =============================================================================
-# 04. DEFAULTS AND ENVIRONMENT
+# 04. GLOBAL ENVIRONMENT
 # =============================================================================
 
 defaults:
@@ -137,65 +155,51 @@ defaults:
 env:
   CI: "true"
   NODE_ENV: test
-
   NODE_VERSION: "22.13.0"
   NPM_VERSION: "10.9.0"
-
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  NPM_CONFIG_IGNORE_SCRIPTS: "false"
 
 # =============================================================================
-# 05. JOBS
+# JOB 01 -- CONFIGURATION VALIDATION
 # =============================================================================
 
 jobs:
 
-  # ===========================================================================
-  # JOB 01 -- CONFIGURATION VALIDATION
-  # ===========================================================================
-
   validate:
+
     name: "API Configuration Validation"
 
     runs-on: ubuntu-latest
-    timeout-minutes: 10
 
-    permissions:
-      contents: read
+    timeout-minutes: 15
+
+    permissions: write-all
 
     outputs:
       test_script: ${{ steps.select-script.outputs.test_script }}
       test_file_count: ${{ steps.inventory.outputs.test_file_count }}
       has_api_tests: ${{ steps.inventory.outputs.has_api_tests }}
+      package_name: ${{ steps.package.outputs.package_name }}
+      package_version: ${{ steps.package.outputs.package_version }}
 
     steps:
 
-      # -----------------------------------------------------------------------
-      # CHECKOUT
-      # -----------------------------------------------------------------------
-
-      - name: Checkout repository
+      - name: "Checkout Repository"
         uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 1
 
-      # -----------------------------------------------------------------------
-      # NODE.JS SETUP
-      # -----------------------------------------------------------------------
-
-      - name: Set up Node.js
+      - name: "Set Up Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: "22.13.0"
           check-latest: false
 
-      # -----------------------------------------------------------------------
-      # NPM VERSION
-      # -----------------------------------------------------------------------
-
-      - name: Configure npm
+      - name: "Configure npm"
         run: |
           set -Eeuo pipefail
 
@@ -204,11 +208,7 @@ jobs:
           echo "Node.js: $(node --version)"
           echo "npm: $(npm --version)"
 
-      # -----------------------------------------------------------------------
-      # RUNTIME VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate runtime compatibility
+      - name: "Validate Runtime Compatibility"
         run: |
           set -Eeuo pipefail
 
@@ -233,96 +233,64 @@ jobs:
             (nodeMajor === 22 && nodeMinor < 13)
           ) {
             throw new Error(
-              `Node.js >=22.13.0 required; found ${nodeVersion}.`
+              `Node.js >=22.13.0 required; found ${nodeVersion}`
             );
           }
 
           if (npmMajor !== 10 || npmMinor !== 9) {
             throw new Error(
-              `npm 10.9.x required; found ${npmVersion}.`
+              `npm 10.9.x required; found ${npmVersion}`
             );
           }
 
-          console.log(`Node.js: ${nodeVersion}`);
-          console.log(`npm: ${npmVersion}`);
-          console.log("Runtime validation passed.");
+          console.log(`Node.js ${nodeVersion}: PASS`);
+          console.log(`npm ${npmVersion}: PASS`);
           NODE
 
-      # -----------------------------------------------------------------------
-      # REQUIRED FILE VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate required repository files
+      - name: "Validate Package Files"
+        id: package
         run: |
           set -Eeuo pipefail
 
           for file in package.json package-lock.json; do
-            if [[ ! -f "$file" || -L "$file" ]]; then
-              echo "::error file=$file::Required regular file is missing."
+            if [[ ! -f "$file" || -L "$file" || ! -s "$file" ]]; then
+              echo "::error file=$file::Required regular file is missing or empty."
               exit 1
             fi
-
-            if [[ ! -s "$file" ]]; then
-              echo "::error file=$file::Required file is empty."
-              exit 1
-            fi
-
-            echo "[PASS] $file"
           done
-
-      # -----------------------------------------------------------------------
-      # PACKAGE AND LOCKFILE VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate package metadata and lockfile
-        run: |
-          set -Eeuo pipefail
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          function fail(message) {
-            console.error(`::error::${message}`);
-            process.exit(1);
-          }
-
-          function readJson(filename) {
+          function readJSON(filename) {
             try {
-              return JSON.parse(
-                fs.readFileSync(filename, "utf8")
-              );
+              return JSON.parse(fs.readFileSync(filename, "utf8"));
             } catch (error) {
-              fail(`${filename} is invalid: ${error.message}`);
+              throw new Error(`${filename}: ${error.message}`);
             }
           }
 
-          const pkg = readJson("package.json");
-          const lock = readJson("package-lock.json");
+          const pkg = readJSON("package.json");
+          const lock = readJSON("package-lock.json");
 
           if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
-            fail("package.json must contain a JSON object.");
+            throw new Error("package.json must contain an object.");
           }
 
           if (!lock || typeof lock !== "object" || Array.isArray(lock)) {
-            fail("package-lock.json must contain a JSON object.");
+            throw new Error("package-lock.json must contain an object.");
           }
 
-          if (
-            typeof pkg.name !== "string" ||
-            !pkg.name.trim()
-          ) {
-            fail("Package name is missing or invalid.");
+          if (!pkg.name || typeof pkg.name !== "string") {
+            throw new Error("Package name is missing.");
           }
 
-          if (
-            typeof pkg.version !== "string" ||
-            !pkg.version.trim()
-          ) {
-            fail("Package version is missing or invalid.");
+          if (!pkg.version || typeof pkg.version !== "string") {
+            throw new Error("Package version is missing.");
           }
 
           if (pkg.type !== "module") {
-            fail('Expected "type": "module" in package.json.');
+            throw new Error('Expected "type": "module".');
           }
 
           if (
@@ -330,11 +298,11 @@ jobs:
             typeof pkg.scripts !== "object" ||
             Array.isArray(pkg.scripts)
           ) {
-            fail("package.json must define a scripts object.");
+            throw new Error("Package scripts object is missing.");
           }
 
           if (![2, 3].includes(lock.lockfileVersion)) {
-            fail(
+            throw new Error(
               `Unsupported lockfile version: ${lock.lockfileVersion}`
             );
           }
@@ -342,14 +310,14 @@ jobs:
           const root = lock.packages?.[""];
 
           if (!root) {
-            fail('Lockfile is missing packages[""].');
+            throw new Error('Lockfile is missing packages[""].');
           }
 
           if (
             root.name !== pkg.name ||
             root.version !== pkg.version
           ) {
-            fail("Package name/version does not match the lockfile.");
+            throw new Error("Package metadata does not match lockfile.");
           }
 
           for (const section of [
@@ -360,33 +328,35 @@ jobs:
             const expected = pkg[section] ?? {};
             const actual = root[section] ?? {};
 
-            for (const [name, range] of Object.entries(expected)) {
-              if (actual[name] !== range) {
-                fail(`${section}.${name} does not match the lockfile.`);
+            for (const [name, version] of Object.entries(expected)) {
+              if (actual[name] !== version) {
+                throw new Error(
+                  `${section}.${name} differs from package-lock.json.`
+                );
               }
             }
 
             for (const name of Object.keys(actual)) {
               if (!(name in expected)) {
-                fail(
-                  `${section}.${name} exists in lockfile ` +
-                  "but not in package.json."
+                throw new Error(
+                  `${section}.${name} exists only in package-lock.json.`
                 );
               }
             }
           }
 
+          console.log("Package and lockfile validation passed.");
           console.log(`Package: ${pkg.name}`);
           console.log(`Version: ${pkg.version}`);
-          console.log(`Lockfile: v${lock.lockfileVersion}`);
-          console.log("Package metadata validation passed.");
+          console.log(`Lockfile: ${lock.lockfileVersion}`);
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `package_name=${pkg.name}\npackage_version=${pkg.version}\n`
+          );
           NODE
 
-      # -----------------------------------------------------------------------
-      # API TEST SCRIPT SELECTION
-      # -----------------------------------------------------------------------
-
-      - name: Select API test script
+      - name: "Select API Test Script"
         id: select-script
         run: |
           set -Eeuo pipefail
@@ -400,32 +370,21 @@ jobs:
 
           const scripts = pkg.scripts ?? {};
 
-          let selected;
+          const selected = [
+            "test:api",
+            "test"
+          ].find(name =>
+            typeof scripts[name] === "string" &&
+            scripts[name].trim()
+          );
 
-          if (
-            typeof scripts["test:api"] === "string" &&
-            scripts["test:api"].trim()
-          ) {
-            selected = "test:api";
-          } else if (
-            typeof scripts.test === "string" &&
-            scripts.test.trim()
-          ) {
-            selected = "test";
-          } else {
-            console.error(
-              "::error::Define a non-empty test:api or test script."
-            );
-            process.exit(1);
-          }
-
-          console.log(`Selected script: ${selected}`);
-
-          if (selected === "test") {
-            console.log(
-              "::notice::Using the general test script as fallback."
+          if (!selected) {
+            throw new Error(
+              "Neither test:api nor test is defined in package.json."
             );
           }
+
+          console.log(`Selected test script: ${selected}`);
 
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
@@ -433,11 +392,7 @@ jobs:
           );
           NODE
 
-      # -----------------------------------------------------------------------
-      # API TEST FILE INVENTORY
-      # -----------------------------------------------------------------------
-
-      - name: Inventory API test files
+      - name: "Inventory API Test Files"
         id: inventory
         run: |
           set -Eeuo pipefail
@@ -471,32 +426,20 @@ jobs:
             "node_modules",
             ".next",
             ".nuxt",
-            ".output",
             "dist",
             "build",
             "coverage",
             "vendor"
           ]);
 
-          const found = new Set();
+          const files = new Set();
 
           function walk(directory) {
             if (!fs.existsSync(directory)) return;
 
-            let stat;
+            const stat = fs.lstatSync(directory);
 
-            try {
-              stat = fs.lstatSync(directory);
-            } catch {
-              return;
-            }
-
-            if (
-              stat.isSymbolicLink() ||
-              !stat.isDirectory()
-            ) {
-              return;
-            }
+            if (!stat.isDirectory() || stat.isSymbolicLink()) return;
 
             for (const entry of fs.readdirSync(directory, {
               withFileTypes: true
@@ -508,9 +451,7 @@ jobs:
               if (
                 entry.isDirectory() &&
                 excluded.has(entry.name)
-              ) {
-                continue;
-              }
+              ) continue;
 
               if (entry.isDirectory()) {
                 walk(filename);
@@ -518,31 +459,29 @@ jobs:
                 entry.isFile() &&
                 patterns.some(pattern => pattern.test(entry.name))
               ) {
-                found.add(filename);
+                files.add(filename);
               }
             }
           }
 
-          for (const root of roots) {
-            walk(root);
+          for (const root of roots) walk(root);
+
+          const inventory = [...files].sort();
+
+          for (const file of inventory) {
+            console.log(`[TEST] ${file}`);
           }
 
-          const files = [...found].sort();
-
-          console.log(`Test files discovered: ${files.length}`);
-
-          for (const filename of files) {
-            console.log(`[TEST] ${filename}`);
-          }
-
-          const hasApiTests = files.some(filename =>
-            /(^|[/\\])(api|server)([/\\]|$)/i.test(filename) ||
-            /api.*\.(test|spec)\./i.test(filename)
+          const hasApiTests = inventory.some(file =>
+            /(^|[/\\])(api|server)([/\\]|$)/i.test(file) ||
+            /api.*\.(test|spec)\./i.test(file)
           );
+
+          console.log(`Total test files: ${inventory.length}`);
 
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
-            `test_file_count=${files.length}\n`
+            `test_file_count=${inventory.length}\n`
           );
 
           fs.appendFileSync(
@@ -550,37 +489,44 @@ jobs:
             `has_api_tests=${hasApiTests}\n`
           );
 
-          if (files.length === 0) {
-            console.log(
-              "::notice::No conventionally named test files found. " +
-              "The configured test script remains authoritative."
-            );
-          }
+          fs.mkdirSync("api-reports", { recursive: true });
+
+          fs.writeFileSync(
+            "api-reports/test-inventory.json",
+            JSON.stringify({
+              files: inventory,
+              total: inventory.length,
+              has_api_tests: hasApiTests
+            }, null, 2) + "\n"
+          );
           NODE
 
-      # -----------------------------------------------------------------------
-      # VALIDATION SUMMARY
-      # -----------------------------------------------------------------------
+      - name: "Upload API Test Inventory"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-inventory-${{ github.run_id }}
+          path: api-reports/test-inventory.json
+          if-no-files-found: warn
+          retention-days: 30
 
-      - name: Write configuration summary
+      - name: "Configuration Validation Summary"
         if: always()
         env:
-          JOB_STATUS: ${{ job.status }}
+          VALIDATION_RESULT: ${{ job.status }}
           SELECTED_SCRIPT: ${{ steps.select-script.outputs.test_script }}
-          TEST_FILE_COUNT: ${{ steps.inventory.outputs.test_file_count }}
-          HAS_API_TESTS: ${{ steps.inventory.outputs.has_api_tests }}
+          TEST_COUNT: ${{ steps.inventory.outputs.test_file_count }}
         run: |
           {
             echo "# MedOrbits API Configuration"
             echo
             echo "| Check | Result |"
             echo "|---|---|"
-            echo "| Validation | ${JOB_STATUS} |"
-            echo "| Node.js | ${NODE_VERSION} |"
-            echo "| npm | ${NPM_VERSION} |"
-            echo "| Selected script | ${SELECTED_SCRIPT:-Not selected} |"
-            echo "| Test files | ${TEST_FILE_COUNT:-Not inspected} |"
-            echo "| API test files detected | ${HAS_API_TESTS:-Unknown} |"
+            echo "| Validation | $VALIDATION_RESULT |"
+            echo "| Node.js | $NODE_VERSION |"
+            echo "| npm | $NPM_VERSION |"
+            echo "| Test script | ${SELECTED_SCRIPT:-Not selected} |"
+            echo "| Test files | ${TEST_COUNT:-Unknown} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
@@ -588,34 +534,35 @@ jobs:
   # ===========================================================================
 
   api-tests:
+
     name: "API Test Execution"
 
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+
+    timeout-minutes: 45
 
     needs:
       - validate
 
-    permissions:
-      contents: read
+    permissions: write-all
 
     steps:
 
-      - name: Checkout repository
+      - name: "Checkout Repository"
         uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Set up Node.js
+      - name: "Set Up Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: "22.13.0"
           check-latest: false
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Configure npm
+      - name: "Configure npm"
         run: |
           set -Eeuo pipefail
 
@@ -624,27 +571,19 @@ jobs:
           echo "Node.js: $(node --version)"
           echo "npm: $(npm --version)"
 
-      # -----------------------------------------------------------------------
-      # DEPENDENCY INSTALLATION
-      # -----------------------------------------------------------------------
-
-      - name: Install locked dependencies
+      - name: "Install Locked Dependencies"
         run: |
           set -Eeuo pipefail
 
           npm ci --include=dev --no-audit --no-fund
 
-      - name: Verify installed dependencies
+      - name: "Verify Dependency Installation"
         run: |
           set -Eeuo pipefail
 
           npm ls --depth=0
 
-      # -----------------------------------------------------------------------
-      # TEST SCRIPT EXECUTION
-      # -----------------------------------------------------------------------
-
-      - name: Execute selected API test suite
+      - name: "Execute API Test Suite"
         id: execute
         env:
           NODE_ENV: test
@@ -652,104 +591,82 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          TEST_SCRIPT="$(
-            node --input-type=module <<'NODE'
-          import fs from "node:fs";
+          TEST_SCRIPT="${{ needs.validate.outputs.test_script }}"
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const scripts = pkg.scripts ?? {};
-
-          if (
-            typeof scripts["test:api"] === "string" &&
-            scripts["test:api"].trim()
-          ) {
-            process.stdout.write("test:api");
-          } else if (
-            typeof scripts.test === "string" &&
-            scripts.test.trim()
-          ) {
-            process.stdout.write("test");
-          } else {
-            console.error("No valid test script found.");
-            process.exit(1);
-          }
-          NODE
-          )"
-
-          if [[ -z "$TEST_SCRIPT" ]]; then
-            echo "::error::Test script selection failed."
+          if [[ "$TEST_SCRIPT" != "test:api" && "$TEST_SCRIPT" != "test" ]]; then
+            echo "::error::Unexpected test script."
             exit 1
           fi
 
-          echo "========================================"
-          echo "MEDORBITS API TEST EXECUTION"
-          echo "========================================"
-          echo "Script: $TEST_SCRIPT"
-          echo "Node.js: $(node --version)"
-          echo "npm: $(npm --version)"
-          echo "Environment: $NODE_ENV"
-          echo "========================================"
+          echo "Running: npm run $TEST_SCRIPT"
 
           echo "test_script=$TEST_SCRIPT" >> "$GITHUB_OUTPUT"
 
-          npm run "$TEST_SCRIPT"
+          mkdir -p api-reports
 
-      # -----------------------------------------------------------------------
-      # TEST RESULT ARTIFACTS
-      # -----------------------------------------------------------------------
+          set +e
+          npm run "$TEST_SCRIPT" 2>&1 | tee api-reports/test-execution.log
+          TEST_EXIT=${PIPESTATUS[0]}
+          set -e
 
-      - name: Upload API test result files
+          echo "exit_code=$TEST_EXIT" >> "$GITHUB_OUTPUT"
+
+          if [[ "$TEST_EXIT" -ne 0 ]]; then
+            echo "::error::API test suite failed with exit code $TEST_EXIT."
+            exit "$TEST_EXIT"
+          fi
+
+          echo "API test suite passed."
+
+      - name: "Upload API Test Results"
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: medorbits-api-test-results-${{ github.run_id }}
           path: |
+            api-reports/
             coverage/
             test-results/
             reports/api-tests/
             junit.xml
             test-results.xml
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 30
           compression-level: 6
 
-      # -----------------------------------------------------------------------
-      # EXECUTION SUMMARY
-      # -----------------------------------------------------------------------
-
-      - name: Write API execution summary
+      - name: "API Execution Summary"
         if: always()
         env:
-          JOB_STATUS: ${{ job.status }}
+          EXECUTION_RESULT: ${{ job.status }}
           TEST_SCRIPT: ${{ steps.execute.outputs.test_script }}
+          EXIT_CODE: ${{ steps.execute.outputs.exit_code }}
         run: |
           {
             echo "# MedOrbits API Test Execution"
             echo
             echo "| Property | Result |"
             echo "|---|---|"
-            echo "| Execution | ${JOB_STATUS} |"
+            echo "| Execution | $EXECUTION_RESULT |"
             echo "| Script | ${TEST_SCRIPT:-Not selected} |"
-            echo "| Node.js | ${NODE_VERSION} |"
-            echo "| npm | ${NPM_VERSION} |"
+            echo "| Exit code | ${EXIT_CODE:-Not available} |"
+            echo "| Node.js | $NODE_VERSION |"
+            echo "| npm | $NPM_VERSION |"
             echo "| Environment | Test |"
             echo "| Dependency installation | npm ci |"
-            echo "| Production credentials | Not provided |"
             echo "| Deployment | Disabled |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 03 -- API TEST REPORT
+  # JOB 03 -- REPORT GENERATION
   # ===========================================================================
 
   api-report:
-    name: "API Test Execution Report"
+
+    name: "API Test Reporting"
 
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+
+    timeout-minutes: 10
 
     needs:
       - validate
@@ -757,14 +674,14 @@ jobs:
 
     if: always()
 
-    permissions: {}
+    permissions: write-all
 
     steps:
 
-      - name: Generate API test report
+      - name: "Generate API Test Report"
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
-          API_TEST_RESULT: ${{ needs.api-tests.result }}
+          TEST_RESULT: ${{ needs.api-tests.result }}
           EVENT_NAME: ${{ github.event_name }}
           BRANCH_NAME: ${{ github.ref_name }}
           COMMIT_SHA: ${{ github.sha }}
@@ -778,77 +695,115 @@ jobs:
 
           mkdir -p api-reports
 
-          REPORT="api-reports/api-test-report.md"
+          python3 <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
 
-          {
-            echo "# MedOrbits API Test Report"
-            echo
-            echo "**Workflow version:** 4.0.0"
-            echo
-            echo "## Execution Details"
-            echo
-            echo "| Property | Value |"
-            echo "|---|---|"
-            echo "| Repository | $REPOSITORY |"
-            echo "| Branch / Ref | $BRANCH_NAME |"
-            echo "| Commit | \`$COMMIT_SHA\` |"
-            echo "| Trigger | $EVENT_NAME |"
-            echo "| Actor | $ACTOR |"
-            echo "| Run ID | $RUN_ID |"
-            echo
-            echo "## Test Configuration"
-            echo
-            echo "| Property | Result |"
-            echo "|---|---|"
-            echo "| Selected test script | ${TEST_SCRIPT:-Not selected} |"
-            echo "| Discovered test files | ${TEST_FILE_COUNT:-Unknown} |"
-            echo "| Node.js | ${NODE_VERSION} |"
-            echo "| npm | ${NPM_VERSION} |"
-            echo
-            echo "## Execution Results"
-            echo
-            echo "| Stage | Result |"
-            echo "|---|---|"
-            echo "| Configuration validation | $VALIDATION_RESULT |"
-            echo "| API test execution | $API_TEST_RESULT |"
-            echo
-            echo "## Security"
-            echo
-            echo "- No production credentials were provided."
-            echo "- No deployment operations were executed."
-            echo "- No source files were modified."
-            echo "- Dependencies were installed using npm ci."
-            echo
-            echo "## Workflow"
-            echo
-            echo "[Open workflow run](https://github.com/$REPOSITORY/actions/runs/$RUN_ID)"
-            echo
-            if [[ "$VALIDATION_RESULT" == "success" && "$API_TEST_RESULT" == "success" ]]; then
-              echo "**Overall result: PASSED**"
-            else
-              echo "**Overall result: FAILED**"
-            fi
-          } > "$REPORT"
+          report = {
+              "project": "MedOrbits",
+              "policy": "MO-API-TEST-001",
+              "version": "5.0.0",
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "repository": os.environ["REPOSITORY"],
+              "run_id": os.environ["RUN_ID"],
+              "actor": os.environ["ACTOR"],
+              "event": os.environ["EVENT_NAME"],
+              "branch": os.environ["BRANCH_NAME"],
+              "commit": os.environ["COMMIT_SHA"],
+              "runtime": {
+                  "node": "22.13.0",
+                  "npm": "10.9.0"
+              },
+              "test": {
+                  "script": os.environ.get("TEST_SCRIPT"),
+                  "test_file_count": os.environ.get("TEST_FILE_COUNT")
+              },
+              "results": {
+                  "validation": os.environ["VALIDATION_RESULT"],
+                  "api_tests": os.environ["TEST_RESULT"]
+              },
+              "safety": {
+                  "production_credentials_provided": False,
+                  "source_files_modified": False,
+                  "dependencies_upgraded": False,
+                  "packages_published": False,
+                  "deployment_performed": False
+              }
+          }
 
-          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          Path("api-reports/api-test-report.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8"
+          )
 
-      - name: Upload API test report
+          passed = (
+              report["results"]["validation"] == "success"
+              and report["results"]["api_tests"] == "success"
+          )
+
+          lines = [
+              "# MedOrbits API Test Report",
+              "",
+              f"**Overall result:** {'PASSED' if passed else 'FAILED'}",
+              "",
+              "| Property | Result |",
+              "|---|---|",
+              f"| Repository | {report['repository']} |",
+              f"| Branch | {report['branch']} |",
+              f"| Commit | `{report['commit']}` |",
+              f"| Trigger | {report['event']} |",
+              f"| Actor | {report['actor']} |",
+              f"| Run ID | {report['run_id']} |",
+              f"| Test script | {report['test']['script']} |",
+              f"| Test files | {report['test']['test_file_count']} |",
+              f"| Validation | {report['results']['validation']} |",
+              f"| API tests | {report['results']['api_tests']} |",
+              "",
+              "## Safety",
+              "",
+              "- No production credentials provided.",
+              "- No dependency upgrades performed.",
+              "- No package publishing performed.",
+              "- No deployment performed.",
+              "",
+              f"[Open workflow run](https://github.com/{report['repository']}/actions/runs/{report['run_id']})"
+          ]
+
+          Path("api-reports/api-test-report.md").write_text(
+              "\n".join(lines) + "\n",
+              encoding="utf-8"
+          )
+          PY
+
+      - name: "Publish API Test Report"
+        if: always()
+        run: |
+          if [[ -f api-reports/api-test-report.md ]]; then
+            cat api-reports/api-test-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: "Upload API Reports"
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: medorbits-api-report-${{ github.run_id }}
-          path: api-reports/api-test-report.md
-          if-no-files-found: error
+          path: api-reports/
+          if-no-files-found: warn
           retention-days: 90
 
   # ===========================================================================
-  # JOB 04 -- FAILURE ISSUE AUTOMATION
+  # JOB 04 -- AUTOMATED REPOSITORY REPAIR
   # ===========================================================================
 
-  failure-issue:
-    name: "API Failure Issue Automation"
+  repository-repair:
+
+    name: "Safe Automated API Repair"
 
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+
+    timeout-minutes: 20
 
     needs:
       - validate
@@ -856,10 +811,243 @@ jobs:
 
     if: >-
       always() &&
+      (needs.validate.result == 'failure' || needs.api-tests.result == 'failure') &&
       github.event_name != 'pull_request' &&
       github.event_name != 'merge_group' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-      (needs.validate.result == 'failure' || needs.api-tests.result == 'failure')
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.run_repair == true
+      )
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    outputs:
+      repair_status: ${{ steps.repair.outputs.repair_status }}
+      repair_branch: ${{ steps.repair.outputs.repair_branch }}
+
+    steps:
+
+      - name: "Checkout Trusted Default Branch"
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: "Set Up Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: "Locate Repository Repair Script"
+        id: locate
+        run: |
+          set -Eeuo pipefail
+
+          for candidate in \
+            ".github/scripts/repository-repair.py" \
+            "scripts/repository-repair.py" \
+            "repository-repair.py"
+          do
+            if [[ -f "$candidate" && ! -L "$candidate" ]]; then
+              echo "script=$candidate" >> "$GITHUB_OUTPUT"
+              echo "Repair script found: $candidate"
+              exit 0
+            fi
+          done
+
+          echo "script=" >> "$GITHUB_OUTPUT"
+          echo "::notice::No repository-repair.py found."
+
+      - name: "Prepare Repair Workspace"
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p \
+            repair-workspace/reports \
+            repair-workspace/output
+
+          cat > repair-workspace/reports/api-failure-context.json <<'JSON'
+          {
+            "project": "MedOrbits",
+            "policy": "MO-API-TEST-001",
+            "scope": "api",
+            "mode": "minor",
+            "purpose": "Diagnose and safely repair minor API test configuration issues.",
+            "restrictions": {
+              "no_secret_changes": true,
+              "no_environment_secret_access": true,
+              "no_production_deployment": true,
+              "no_dependency_upgrade": true,
+              "no_package_publication": true,
+              "no_force_push": true,
+              "no_direct_default_branch_commit": true,
+              "no_destructive_changes": true
+            }
+          }
+          JSON
+
+      - name: "Run Optional Repository Repair"
+        id: repair
+        if: steps.locate.outputs.script != ''
+        env:
+          REPAIR_SCRIPT: ${{ steps.locate.outputs.script }}
+          REPOSITORY_REPAIR_MODE: minor
+          REPOSITORY_REPAIR_SCOPE: api
+          REPOSITORY_REPAIR_REPORT: repair-workspace/reports/api-failure-context.json
+          REPOSITORY_REPAIR_OUTPUT_DIR: repair-workspace/output
+          REPOSITORY_REPAIR_DISABLE_DESTRUCTIVE: "true"
+          REPOSITORY_REPAIR_DISABLE_DEPLOYMENT: "true"
+          REPOSITORY_REPAIR_DISABLE_SECRETS: "true"
+          REPOSITORY_REPAIR_DISABLE_FORCE_PUSH: "true"
+          REPOSITORY_REPAIR_DISABLE_DEPENDENCY_UPGRADES: "true"
+        run: |
+          set -Eeuo pipefail
+
+          python "$REPAIR_SCRIPT"
+
+          echo "repair_status=executed" >> "$GITHUB_OUTPUT"
+
+      - name: "Record Missing Repair Script"
+        if: steps.locate.outputs.script == ''
+        run: |
+          echo "::notice::Repository repair skipped because the script is unavailable."
+
+      - name: "Validate Repair Output"
+        id: changes
+        if: steps.locate.outputs.script != ''
+        run: |
+          set -Eeuo pipefail
+
+          OUTPUT="repair-workspace/output"
+
+          if [[ ! -d "$OUTPUT" ]]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Only allow changes to API tests, API configuration and
+          # narrowly scoped support scripts.
+          ALLOWED=0
+
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              tests/*|src/tests/*|__tests__/*|api/*|server/*|src/server/*|app/api/*|src/app/api/*|pages/api/*|src/pages/api/*|lib/*|src/lib/*|scripts/*|.github/scripts/*|package.json|package-lock.json|jest.config.*|vitest.config.*|tsconfig.json)
+                ALLOWED=1
+                ;;
+              *)
+                echo "::error::Repair output contains an out-of-scope file: $file"
+                exit 1
+                ;;
+            esac
+          done < <(find "$OUTPUT" -type f -print0)
+
+          if [[ "$ALLOWED" -eq 0 ]]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
+      - name: "Create Repair Pull Request"
+        id: pull-request
+        if: steps.changes.outputs.has_changes == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          commit-message: "fix(api): apply safe automated API repair"
+          title: "fix(api): automated API test repair"
+          body: |
+            ## Automated API Repair
+
+            This pull request contains changes produced by the MedOrbits
+            repository repair script after an API validation or test failure.
+
+            ### Repair policy
+            - Scope: API and API test support files
+            - Mode: Minor repair
+            - No direct default-branch push
+            - No deployment
+            - No package publishing
+            - No secret changes
+
+            Review all changes and run the complete CI suite before merging.
+
+            Generated by the MedOrbits API Test Automation workflow.
+          branch: automation/api-repair-${{ github.run_id }}
+          delete-branch: true
+          add-paths: |
+            tests/**
+            src/tests/**
+            __tests__/**
+            api/**
+            server/**
+            src/server/**
+            app/api/**
+            src/app/api/**
+            pages/api/**
+            src/pages/api/**
+            lib/**
+            src/lib/**
+            scripts/**
+            .github/scripts/**
+            package.json
+            package-lock.json
+            jest.config.*
+            vitest.config.*
+            tsconfig.json
+          draft: true
+
+      - name: "Upload Repair Diagnostics"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-repair-${{ github.run_id }}
+          path: repair-workspace/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: "Repair Summary"
+        if: always()
+        run: |
+          {
+            echo "# MedOrbits API Repair"
+            echo
+            echo "Repair script: ${{ steps.locate.outputs.script || 'Not found' }}"
+            echo "Repair execution: ${{ steps.repair.outcome || 'Skipped' }}"
+            echo "Repair changes: ${{ steps.changes.outputs.has_changes || 'Not available' }}"
+            echo "Repair pull request: ${{ steps.pull-request.outputs.pull-request-url || 'Not created' }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 05 -- FAILURE ISSUE REPORTING
+  # ===========================================================================
+
+  failure-issue:
+
+    name: "Automated API Failure Reporting"
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    needs:
+      - validate
+      - api-tests
+
+    if: >-
+      always() &&
+      (needs.validate.result == 'failure' || needs.api-tests.result == 'failure') &&
+      github.event_name != 'pull_request' &&
+      github.event_name != 'merge_group' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.create_issue == true
+      )
 
     permissions:
       contents: read
@@ -867,7 +1055,7 @@ jobs:
 
     steps:
 
-      - name: Create or update API failure issue
+      - name: "Create or Update API Failure Issue"
         uses: actions/github-script@v7
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
@@ -876,6 +1064,7 @@ jobs:
         with:
           script: |
             const title = "[CI] MedOrbits API tests failed";
+            const marker = "<!-- medorbits-api-test-failure -->";
 
             const validation = process.env.VALIDATION_RESULT;
             const apiTests = process.env.API_TEST_RESULT;
@@ -886,6 +1075,7 @@ jobs:
               `${context.repo.repo}/actions/runs/${context.runId}`;
 
             const body = [
+              marker,
               "## MedOrbits API Test Failure",
               "",
               "The automated API test workflow detected a failure.",
@@ -898,16 +1088,16 @@ jobs:
               `| Branch | ${context.ref} |`,
               `| Commit | ${context.sha} |`,
               "",
-              `[Open failed workflow run](${runUrl})`,
+              `[Open workflow run](${runUrl})`,
               "",
               "### Required action",
               "",
               "- Inspect the failed workflow step.",
-              "- Identify the underlying configuration or test failure.",
-              "- Correct the underlying issue.",
-              "- Rerun the API test workflow.",
+              "- Review the API execution report.",
+              "- Inspect any automated repair pull request.",
+              "- Correct remaining issues and rerun CI.",
               "",
-              "_Automatically generated by MedOrbits CI._"
+              "_Automatically generated by MedOrbits API Test Automation._"
             ].join("\n");
 
             const { owner, repo } = context.repo;
@@ -920,11 +1110,20 @@ jobs:
             });
 
             const issue = existing.data.find(item =>
-              item.title === title && !item.pull_request
+              !item.pull_request &&
+              item.title === title &&
+              item.body?.includes(marker)
             );
 
             if (issue) {
               await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body
+              });
+
+              await github.rest.issues.update({
                 owner,
                 repo,
                 issue_number: issue.number,
@@ -937,64 +1136,78 @@ jobs:
                 owner,
                 repo,
                 title,
-                body,
-                labels: ["ci-failure", "api"]
+                body
               });
 
               core.info(`Created issue #${created.data.number}.`);
             }
 
+      - name: "Failure Reporting Summary"
+        if: always()
+        run: |
+          {
+            echo "# MedOrbits API Failure Reporting"
+            echo
+            echo "Validation: ${{ needs.validate.result }}"
+            echo "API tests: ${{ needs.api-tests.result }}"
+            echo "Issue reporting: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # ===========================================================================
-  # JOB 05 -- FINAL API TEST GATE
+  # JOB 06 -- FINAL API TEST GATE
   # ===========================================================================
 
   api-test-gate:
+
     name: "API Test Final Gate"
 
     runs-on: ubuntu-latest
+
     timeout-minutes: 5
 
     needs:
       - validate
       - api-tests
       - api-report
+      - repository-repair
       - failure-issue
 
     if: always()
 
-    permissions: {}
+    permissions: write-all
 
     steps:
 
-      - name: Evaluate API test results
+      - name: "Evaluate API Test Results"
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
           API_TEST_RESULT: ${{ needs.api-tests.result }}
           REPORT_RESULT: ${{ needs.api-report.result }}
+          REPAIR_RESULT: ${{ needs.repository-repair.result }}
           ISSUE_RESULT: ${{ needs.failure-issue.result }}
-          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -Eeuo pipefail
 
-          echo "============================================"
+          echo "=========================================="
           echo "MEDORBITS API TEST FINAL GATE"
-          echo "============================================"
+          echo "=========================================="
 
-          echo "Event:      $EVENT_NAME"
           echo "Validation: $VALIDATION_RESULT"
           echo "API tests:  $API_TEST_RESULT"
           echo "Report:     $REPORT_RESULT"
+          echo "Repair:     $REPAIR_RESULT"
           echo "Issue bot:  $ISSUE_RESULT"
 
           {
             echo "# MedOrbits API Test Final Gate"
             echo
-            echo "| Check | Result |"
+            echo "| Job | Result |"
             echo "|---|---|"
             echo "| Configuration validation | $VALIDATION_RESULT |"
-            echo "| API test execution | $API_TEST_RESULT |"
-            echo "| Execution report | $REPORT_RESULT |"
-            echo "| Failure issue automation | $ISSUE_RESULT |"
+            echo "| API tests | $API_TEST_RESULT |"
+            echo "| API report | $REPORT_RESULT |"
+            echo "| Repository repair | $REPAIR_RESULT |"
+            echo "| Failure issue reporting | $ISSUE_RESULT |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           FAILED=0
@@ -1005,19 +1218,21 @@ jobs:
           fi
 
           if [[ "$API_TEST_RESULT" != "success" ]]; then
-            echo "::error::API test execution failed or was skipped."
+            echo "::error::API test execution failed."
             FAILED=1
           fi
 
           if [[ "$REPORT_RESULT" != "success" ]]; then
-            echo "::error::API execution report generation failed."
+            echo "::error::API report generation failed."
             FAILED=1
           fi
 
-          # Issue automation is auxiliary. Its failure must not conceal
-          # or replace the actual API test result.
+          if [[ "$REPAIR_RESULT" == "failure" ]]; then
+            echo "::warning::Automated repair encountered an error."
+          fi
+
           if [[ "$ISSUE_RESULT" == "failure" ]]; then
-            echo "::warning::Failure issue automation did not complete."
+            echo "::warning::Failure issue reporting encountered an error."
           fi
 
           if [[ "$FAILED" -ne 0 ]]; then
@@ -1026,11 +1241,11 @@ jobs:
             exit 1
           fi
 
-          echo "All required API test checks passed."
           echo "FINAL RESULT: PASSED"
-
           echo "PASSED" >> "$GITHUB_STEP_SUMMARY"
 
 # =============================================================================
-# END OF MEDORBITS API TEST AUTOMATION
+# END OF MEDORBITS ENTERPRISE API TEST AUTOMATION
+# POLICY: MO-API-TEST-001
+# VERSION: 5.0.0
 # =============================================================================

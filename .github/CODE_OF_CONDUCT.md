@@ -19,7 +19,7 @@ Copyright © 2026 MedOrbits. All rights reserved.
 
 # DOCUMENT CONTROL
 
-| Attribute | Details |
+| Attribute | Details 
 |—|—|
 | Document title | Code of Conduct & Community Governance Policy |
 | Policy ID | MO-GOV-COC-001 |

@@ -2,12 +2,13 @@
 # MEDORBITS -- FEATURE REQUEST ISSUE FORM
 # =============================================================================
 # File: /.github/ISSUE_TEMPLATE/feature_request.yml
+# Version: 2.1.0
 # Platform: GitHub Issue Forms
 # Project: MedOrbits
 #
 # PURPOSE
-#   Standardize feature proposals, product enhancements and platform
-#   improvement requests across the MedOrbits ecosystem.
+#   Standardize feature proposals, product enhancements, workflow improvements
+#   and platform capability requests across the MedOrbits ecosystem.
 #
 # COVERAGE
 #   - Student and applicant experience
@@ -22,18 +23,20 @@
 #
 # GOVERNANCE
 #   - Structured product requirements
-#   - Business value assessment
+#   - User stories and business value assessment
 #   - Technical feasibility considerations
-#   - Acceptance criteria
+#   - Security and privacy impact assessment
+#   - Dependencies and acceptance criteria
 #   - Duplicate request prevention
+#   - Implementation and regression planning
 #
 # =============================================================================
 
 name: "✨ Feature Request"
 
 description: >
-  Propose a new feature, product capability, technical enhancement
-  or user experience improvement for MedOrbits.
+  Propose a new feature, product capability, technical enhancement,
+  workflow automation or user experience improvement for MedOrbits.
 
 title: "[FEATURE]: "
 
@@ -52,22 +55,30 @@ body:
   - type: markdown
     attributes:
       value: |
-        ## MedOrbits -- Feature Proposal
+        # MedOrbits -- Feature Proposal
 
-        Thank you for contributing to the evolution of MedOrbits.
+        Help improve the capabilities, usability, reliability and long-term
+        development of the MedOrbits platform.
 
-        Use this form to propose new functionality, improvements,
-        integrations or architectural enhancements.
+        Use this form to propose new functionality, product improvements,
+        integrations, workflow automation or architectural enhancements.
 
         Before submitting:
+
         - Search existing feature requests.
-        - Clearly explain the problem being addressed.
-        - Describe the expected outcome.
-        - Consider usability, accessibility and security.
+        - Clearly identify the problem being addressed.
+        - Describe the proposed solution and expected outcome.
+        - Identify the intended users and affected modules.
+        - Consider usability, accessibility, security and privacy.
+        - Include measurable acceptance criteria where possible.
         - Avoid including personal or confidential information.
 
-        All proposals are subject to product review, technical
-        feasibility assessment and project prioritization.
+        **Review notice**
+
+        Feature proposals are subject to product review, technical feasibility
+        assessment, security evaluation and project prioritization.
+
+        Submission does not guarantee implementation or a specific release date.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- FEATURE CLASSIFICATION
@@ -130,6 +141,8 @@ body:
         - Developer Experience
         - User Experience Improvement
         - Technical Modernization
+        - Data Management Improvement
+        - Accessibility Enhancement
         - Other
     validations:
       required: true
@@ -154,6 +167,22 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: feature_maturity
+    attributes:
+      label: "4. Proposed Feature Scope"
+      description: "Select the expected scope of the proposal."
+      options:
+        - Small Enhancement
+        - Single Module Feature
+        - Cross-Module Feature
+        - Platform-Wide Capability
+        - Major Architectural Change
+        - Experimental / Proof of Concept
+        - Not Yet Determined
+    validations:
+      required: true
+
   # ---------------------------------------------------------------------------
   # SECTION 03 -- FEATURE OVERVIEW
   # ---------------------------------------------------------------------------
@@ -161,7 +190,7 @@ body:
   - type: input
     id: feature_name
     attributes:
-      label: "4. Proposed Feature Name"
+      label: "5. Proposed Feature Name"
       description: "Provide a short and descriptive feature name."
       placeholder: "Example: AI-Powered College Recommendation Engine"
     validations:
@@ -170,26 +199,54 @@ body:
   - type: textarea
     id: feature_summary
     attributes:
-      label: "5. Feature Summary"
+      label: "6. Feature Summary"
       description: "Explain the proposed feature in a few sentences."
       placeholder: |
         What is the feature?
+
         What will it do?
+
         How will users interact with it?
+
+        What capability will it introduce?
     validations:
       required: true
 
   - type: textarea
     id: problem_statement
     attributes:
-      label: "6. Problem Statement"
+      label: "7. Problem Statement"
       description: "Describe the existing problem or unmet requirement."
       placeholder: |
         What problem currently exists?
+
         Who experiences this problem?
+
+        How frequently does it occur?
+
         Why should MedOrbits address it?
+
+        What happens if the problem remains unresolved?
     validations:
       required: true
+
+  - type: textarea
+    id: current_workflow
+    attributes:
+      label: "8. Current Workflow / Existing Behaviour"
+      description: "Explain how users currently complete this task."
+      placeholder: |
+        Current process:
+
+        Existing platform functionality:
+
+        Limitations:
+
+        Manual steps or workarounds:
+
+        Related modules:
+    validations:
+      required: false
 
   # ---------------------------------------------------------------------------
   # SECTION 04 -- PROPOSED SOLUTION
@@ -198,44 +255,70 @@ body:
   - type: textarea
     id: proposed_solution
     attributes:
-      label: "7. Proposed Solution"
+      label: "9. Proposed Solution"
       description: "Explain how the proposed feature should work."
       placeholder: |
         Describe the intended solution.
 
         Include:
+
         - Main functionality
         - User interactions
         - Expected system behaviour
         - Important business rules
+        - Required inputs and outputs
+        - Expected error handling
+      render: markdown
     validations:
       required: true
 
   - type: textarea
     id: user_workflow
     attributes:
-      label: "8. Expected User Workflow"
+      label: "10. Expected User Workflow"
       description: "Describe the expected workflow from beginning to end."
       placeholder: |
         1. User opens...
         2. User selects...
-        3. System processes...
-        4. User receives...
+        3. User enters or uploads...
+        4. System validates...
+        5. System processes...
+        6. User receives...
+        7. User completes...
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: user_story
+    attributes:
+      label: "11. User Story"
+      description: "Describe the feature from the intended user's perspective."
+      placeholder: |
+        As a [type of user],
+
+        I want [capability or action],
+
+        So that [expected benefit or outcome].
     validations:
       required: false
 
   - type: textarea
     id: acceptance_criteria
     attributes:
-      label: "9. Acceptance Criteria"
+      label: "12. Acceptance Criteria"
       description: "Define measurable conditions for considering the feature complete."
       placeholder: |
-        - [ ] Feature works as expected.
+        - [ ] Required functionality works as specified.
         - [ ] Input validation is implemented.
         - [ ] Appropriate error handling is provided.
+        - [ ] Permissions are enforced.
         - [ ] Responsive layout is supported.
         - [ ] Accessibility requirements are satisfied.
-        - [ ] Relevant tests are passing.
+        - [ ] Relevant automated tests are passing.
+        - [ ] Documentation is updated.
+        - [ ] Existing functionality remains unaffected.
+      render: markdown
     validations:
       required: true
 
@@ -246,7 +329,7 @@ body:
   - type: dropdown
     id: business_value
     attributes:
-      label: "10. Expected Business Value"
+      label: "13. Expected Business Value"
       description: "What is the expected value of this feature?"
       options:
         - Critical Business Requirement
@@ -256,6 +339,7 @@ body:
         - Increased Platform Engagement
         - Revenue / Business Opportunity
         - Technical Stability
+        - Reduced Operational Cost
         - Long-Term Strategic Improvement
         - Other
     validations:
@@ -264,7 +348,7 @@ body:
   - type: dropdown
     id: priority
     attributes:
-      label: "11. Suggested Priority"
+      label: "14. Suggested Priority"
       description: "Indicate the requested implementation priority."
       options:
         - P0 -- Critical
@@ -278,7 +362,7 @@ body:
   - type: dropdown
     id: expected_impact
     attributes:
-      label: "12. Expected Impact"
+      label: "15. Expected Impact"
       options:
         - Platform-Wide
         - Multiple Modules
@@ -292,7 +376,7 @@ body:
   - type: dropdown
     id: user_benefit
     attributes:
-      label: "13. Expected User Benefit"
+      label: "16. Expected User Benefit"
       options:
         - Saves Time
         - Simplifies Admissions
@@ -301,8 +385,28 @@ body:
         - Improves Accessibility
         - Improves Security
         - Reduces Operational Work
+        - Reduces Manual Data Entry
         - Introduces New Capabilities
         - Other
+    validations:
+      required: false
+
+  - type: textarea
+    id: success_metrics
+    attributes:
+      label: "17. Success Metrics"
+      description: "Describe how the feature's effectiveness could be measured."
+      placeholder: |
+        Potential success indicators:
+
+        - User adoption:
+        - Task completion rate:
+        - Time saved:
+        - Error reduction:
+        - Performance improvement:
+        - Operational efficiency:
+        - Other measurable outcomes:
+      render: text
     validations:
       required: false
 
@@ -313,8 +417,8 @@ body:
   - type: dropdown
     id: technical_scope
     attributes:
-      label: "14. Technical Scope"
-      description: "Select the components potentially affected."
+      label: "18. Technical Scope"
+      description: "Select all components potentially affected."
       multiple: true
       options:
         - Frontend
@@ -341,35 +445,56 @@ body:
   - type: textarea
     id: technical_requirements
     attributes:
-      label: "15. Technical Requirements"
+      label: "19. Technical Requirements"
       description: "Mention any known implementation requirements."
       placeholder: |
         Framework:
+
+        Runtime:
+
         API:
+
         Database:
+
         Dependencies:
+
         External Services:
+
         Infrastructure:
+
+        Other requirements:
+      render: text
     validations:
       required: false
 
   - type: textarea
     id: integration_requirements
     attributes:
-      label: "16. Integration Requirements"
-      description: "Mention any third-party integrations or dependencies."
+      label: "20. Integration Requirements"
+      description: "Mention third-party integrations or dependencies."
       placeholder: |
         Integration:
+
         Purpose:
+
         Required Data:
+
+        API / Protocol:
+
         Authentication Requirements:
+
+        Expected Integration Behaviour:
+
+        Failure Handling:
+      render: text
     validations:
       required: false
 
   - type: dropdown
     id: compatibility
     attributes:
-      label: "17. Compatibility Requirements"
+      label: "21. Compatibility Requirements"
+      description: "Select applicable compatibility requirements."
       multiple: true
       options:
         - Desktop Browsers
@@ -381,7 +506,26 @@ body:
         - Existing Database Schema
         - Backward Compatibility
         - Accessibility Standards
+        - Existing User Accounts
+        - Existing Data Structures
         - Not Applicable
+    validations:
+      required: false
+
+  - type: dropdown
+    id: deployment_scope
+    attributes:
+      label: "22. Deployment Scope"
+      description: "Select the expected deployment impact."
+      options:
+        - Frontend Only
+        - Backend Only
+        - Database Migration Required
+        - API Changes Required
+        - Infrastructure Changes Required
+        - Full-Stack Deployment
+        - Configuration Only
+        - Not Yet Determined
     validations:
       required: false
 
@@ -392,7 +536,7 @@ body:
   - type: checkboxes
     id: compliance_considerations
     attributes:
-      label: "18. Potential Compliance Considerations"
+      label: "23. Potential Compliance Considerations"
       description: "Select any relevant considerations."
       options:
         - label: Student / Applicant Data Privacy
@@ -403,21 +547,29 @@ body:
         - label: Accessibility Compliance
         - label: Data Retention Requirements
         - label: Audit Logging
+        - label: Third-Party Data Sharing
         - label: No Special Considerations Identified
 
   - type: textarea
     id: security_considerations
     attributes:
-      label: "19. Security and Privacy Considerations"
+      label: "24. Security and Privacy Considerations"
       description: "Describe relevant safeguards and access restrictions."
       placeholder: |
         Consider:
+
         - Role-based permissions
         - Data minimization
         - Input validation
         - Secure API communication
+        - Encryption where appropriate
         - Audit trails
         - Data retention and deletion
+        - Secure file handling
+        - Third-party access restrictions
+
+        Do not include credentials, secrets or actual personal data.
+      render: markdown
     validations:
       required: false
 
@@ -428,24 +580,41 @@ body:
   - type: textarea
     id: design_references
     attributes:
-      label: "20. Design References / UI Suggestions"
+      label: "25. Design References / UI Suggestions"
       description: "Provide wireframes, screenshots or design references."
       placeholder: |
-        Describe the desired interface or attach relevant references.
-        Do not include confidential information.
+        Describe the desired interface or user experience.
+
+        Relevant page or module:
+
+        Layout suggestions:
+
+        Responsive behaviour:
+
+        Accessibility considerations:
+
+        Attach screenshots or design references after creating the issue.
     validations:
       required: false
 
   - type: textarea
     id: reference_links
     attributes:
-      label: "21. Related Links and References"
+      label: "26. Related Links and References"
       description: "Provide relevant documentation, official references or examples."
       placeholder: |
         Documentation:
+
         Official Reference:
-        Related Repository:
+
+        Related Repository File:
+
         Similar Implementation:
+
+        Related Issue:
+
+        Related Pull Request:
+      render: text
     validations:
       required: false
 
@@ -456,21 +625,60 @@ body:
   - type: textarea
     id: alternatives
     attributes:
-      label: "22. Alternatives Considered"
+      label: "27. Alternatives Considered"
       description: "Describe alternative approaches and why they may be insufficient."
+      placeholder: |
+        Alternative approach 1:
+
+        Alternative approach 2:
+
+        Advantages:
+
+        Disadvantages:
+
+        Why the proposed solution is preferred:
+      render: text
     validations:
       required: false
 
   - type: textarea
     id: dependencies
     attributes:
-      label: "23. Dependencies and Blockers"
+      label: "28. Dependencies and Blockers"
       description: "Mention prerequisites, external dependencies or potential blockers."
       placeholder: |
         Required modules:
+
         External dependencies:
+
         Required approvals:
+
+        Data dependencies:
+
+        Migration requirements:
+
         Known blockers:
+      render: text
+    validations:
+      required: false
+
+  - type: dropdown
+    id: rollout_requirements
+    attributes:
+      label: "29. Rollout / Release Considerations"
+      description: "Select any expected release requirements."
+      multiple: true
+      options:
+        - Feature Flag
+        - Phased Rollout
+        - Database Migration
+        - Backward Compatibility
+        - User Communication
+        - Documentation Update
+        - Monitoring and Logging
+        - Rollback Plan
+        - No Special Rollout Requirements
+        - Not Yet Determined
     validations:
       required: false
 
@@ -481,13 +689,15 @@ body:
   - type: dropdown
     id: contribution_interest
     attributes:
-      label: "24. Contribution Availability"
+      label: "30. Contribution Availability"
       description: "Are you interested in contributing to implementation?"
       options:
         - I can implement the feature.
         - I can help with development.
         - I can help with testing.
         - I can help with documentation.
+        - I can help with design.
+        - I can review the architecture.
         - I can provide feedback only.
         - I am not available to contribute.
     validations:
@@ -496,8 +706,46 @@ body:
   - type: textarea
     id: implementation_notes
     attributes:
-      label: "25. Implementation Suggestions"
+      label: "31. Implementation Suggestions"
       description: "Optional architecture, algorithm or implementation recommendations."
+      placeholder: |
+        Suggested implementation:
+
+        Relevant repository paths:
+
+        Proposed components:
+
+        API or data changes:
+
+        Testing approach:
+
+        Additional engineering notes:
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: testing_requirements
+    attributes:
+      label: "32. Testing Requirements"
+      description: "Describe how the feature should be tested."
+      placeholder: |
+        Unit tests:
+
+        Integration tests:
+
+        API tests:
+
+        UI / E2E tests:
+
+        Accessibility tests:
+
+        Performance tests:
+
+        Security tests:
+
+        Regression tests:
+      render: text
     validations:
       required: false
 
@@ -508,8 +756,17 @@ body:
   - type: textarea
     id: additional_context
     attributes:
-      label: "26. Additional Information"
+      label: "33. Additional Information"
       description: "Provide any other relevant information."
+      placeholder: |
+        Additional business context:
+
+        Related discussions:
+
+        Supporting references:
+
+        Other observations:
+      render: text
     validations:
       required: false
 
@@ -520,7 +777,7 @@ body:
   - type: checkboxes
     id: confirmation
     attributes:
-      label: "27. Submission Checklist"
+      label: "34. Submission Checklist"
       description: "Confirm the following before submitting your proposal."
       options:
         - label: I have searched existing issues for duplicate proposals.
@@ -529,7 +786,13 @@ body:
         - label: I have clearly described the problem and proposed solution.
           required: true
 
+        - label: I have identified the intended target audience.
+          required: true
+
         - label: I have provided appropriate acceptance criteria.
+          required: true
+
+        - label: I have considered technical feasibility and dependencies.
           required: true
 
         - label: I have considered security and privacy implications.
@@ -542,5 +805,40 @@ body:
           required: true
 
   # ---------------------------------------------------------------------------
-  # END OF MEDORBITS FEATURE REQUEST FORM
+  # SECTION 13 -- CLOSING INFORMATION
   # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## MedOrbits Product Engineering Standards
+
+        Feature proposals should be evaluated against:
+
+        1. User needs and business value.
+        2. Product alignment and platform scope.
+        3. Technical feasibility and maintainability.
+        4. Security, privacy and compliance requirements.
+        5. Accessibility and responsive behaviour.
+        6. Performance and scalability.
+        7. API and database compatibility.
+        8. Testing and regression prevention.
+        9. Documentation and operational readiness.
+        10. Deployment, monitoring and rollback considerations.
+
+        **Review and implementation**
+
+        - Submission does not constitute implementation approval.
+        - Priority may be adjusted after technical review.
+        - Proposed solutions may be modified during engineering.
+        - Dependencies and risks may affect implementation timelines.
+        - Approved changes must satisfy applicable testing and review
+          requirements before merging.
+
+        Thank you for helping shape the future of MedOrbits.
+
+# =============================================================================
+# END OF MEDORBITS FEATURE REQUEST ISSUE FORM
+# =============================================================================

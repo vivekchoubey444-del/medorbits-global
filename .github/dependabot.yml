@@ -1,0 +1,164 @@
+# =============================================================================
+# MEDORBITS GLOBAL | DEPENDENCY MANAGEMENT AUTOMATION
+# File: .github/dependabot.yml
+# Policy: MO-DEPENDENCY-AUTOMATION-001
+# Version: 3.0.0
+#
+# PURPOSE
+#   Automated dependency updates across application, infrastructure,
+#   Python tooling and GitHub Actions.
+#
+# ECOSYSTEMS
+#   - npm
+#   - pip
+#   - Docker
+#   - GitHub Actions
+#
+# AUTOMATION
+#   - Weekly dependency updates
+#   - Grouped dependency pull requests
+#   - Production and development dependency separation
+#   - GitHub Actions version monitoring
+#   - Docker base image monitoring
+#   - Python dependency monitoring
+#   - Security update compatibility
+#   - Controlled pull request volume
+#   - Consistent commit message conventions
+#
+# NOTE
+#   Dependabot creates pull requests. It does not automatically merge
+#   dependency updates or modify production deployment credentials.
+# =============================================================================
+
+version: 2
+
+updates:
+
+  # ===========================================================================
+  # 01. NPM DEPENDENCIES
+  # ===========================================================================
+
+  - package-ecosystem: "npm"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+
+    open-pull-requests-limit: 15
+
+    versioning-strategy: "increase"
+
+    rebase-strategy: "auto"
+
+    commit-message:
+      prefix: "deps"
+      prefix-development: "deps-dev"
+      include: "scope"
+
+    groups:
+
+      npm-production:
+        dependency-type: "production"
+        patterns:
+          - "*"
+
+      npm-development:
+        dependency-type: "development"
+        patterns:
+          - "*"
+
+      npm-optional:
+        dependency-type: "optional"
+        patterns:
+          - "*"
+
+  # ===========================================================================
+  # 02. PYTHON DEPENDENCIES
+  # ===========================================================================
+
+  - package-ecosystem: "pip"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+
+    open-pull-requests-limit: 10
+
+    rebase-strategy: "auto"
+
+    commit-message:
+      prefix: "deps"
+      prefix-development: "deps-dev"
+      include: "scope"
+
+    groups:
+
+      python-dependencies:
+        patterns:
+          - "*"
+
+  # ===========================================================================
+  # 03. DOCKER DEPENDENCIES
+  # ===========================================================================
+
+  - package-ecosystem: "docker"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+
+    open-pull-requests-limit: 5
+
+    rebase-strategy: "auto"
+
+    commit-message:
+      prefix: "build"
+      include: "scope"
+
+    groups:
+
+      docker-images:
+        patterns:
+          - "*"
+
+  # ===========================================================================
+  # 04. GITHUB ACTIONS
+  # ===========================================================================
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+
+    open-pull-requests-limit: 15
+
+    rebase-strategy: "auto"
+
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+
+    groups:
+
+      github-actions:
+        patterns:
+          - "*"
+
+# =============================================================================
+# END OF MEDORBITS DEPENDENCY AUTOMATION
+# POLICY: MO-DEPENDENCY-AUTOMATION-001
+# VERSION: 3.0.0
+# =============================================================================

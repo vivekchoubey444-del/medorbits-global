@@ -1,13 +1,21 @@
 # ============================================================
-# MEDORBITS -- REPOSITORY REPAIR & UPGRADE AUTOMATION
+# MEDORBITS -- REPOSITORY REPAIR, AI PAGE BUILDER & UPGRADE
 # File: .github/workflows/repository-repair.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
-# READ:
-#   Inspect repository structure, metadata, source and configs.
+# INSPECT:
+#   Repository structure, metadata, source, pages and configs.
 #
 # CREATE:
-#   Create missing standard repository support files and folders.
+#   Missing standard repository support files and directories.
+#   Missing HTML pages using related repository pages as references.
+#   Related CSS, JS, JSON, Python, TXT, MD, TXS, MJS, CJS and
+#   other relevant text-based files.
+#
+# DESIGN:
+#   Preserve the reference page's structure and layout.
+#   Permit controlled colour, image, illustration, icon and
+#   page-specific content changes.
 #
 # REPAIR:
 #   Synchronize package-lock.json with package.json.
@@ -21,26 +29,38 @@
 #
 # PUBLISH:
 #   Commit and push successful changes to an automation branch.
-#   Open a Pull Request for review.
+#   Open or update a Pull Request for review.
 #
 # SAFETY:
-#   - Never directly push to main/master.
-#   - Never automatically merge.
-#   - Never rewrite application source code.
-#   - Never invent API keys, credentials or business logic.
-#   - Never print secret values.
-#   - Only explicitly approved generated/support files are staged.
-#   - No deployment.
+#   Never overwrite existing application files.
+#   Never generate or commit secrets or credentials.
+#   Never print secret values.
+#   Never directly push to main/master.
+#   Never automatically merge.
+#   Never deploy.
+#   Never bypass repository branch protection.
 #
 # RUNTIME:
 #   Node.js 22
 #   Python 3.12
 # ============================================================
 
-name: Repository Repair & Upgrade
+name: Repository Repair, AI Page Builder & Upgrade
 
 on:
   workflow_dispatch:
+    inputs:
+      enable_ai:
+        description: "Enable AI-assisted repository generation"
+        type: boolean
+        required: false
+        default: true
+
+      max_new_files:
+        description: "Maximum number of new files to generate (1-100)"
+        type: string
+        required: false
+        default: "30"
 
   schedule:
     - cron: "30 3 * * 1"
@@ -55,6 +75,15 @@ on:
       - ".gitignore"
       - ".editorconfig"
       - ".gitattributes"
+      - "*.html"
+      - "pages/**"
+      - "app/**"
+      - "src/**"
+      - "assets/**"
+      - "components/**"
+      - "public/**"
+      - "data/**"
+      - "config/**"
       - ".github/workflows/**"
       - ".github/scripts/**"
 
@@ -67,16 +96,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-
   repair-and-upgrade:
-    name: Inspect, Repair, Test and Publish
+    name: Inspect, Generate, Repair, Test and Publish
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
 
-    # Do not run repair automation on untrusted PR branches.
     if: >-
       github.event_name != 'pull_request' &&
       (github.ref_name == 'main' || github.ref_name == 'master')
+
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: gpt-4.1-mini
+      ENABLE_AI: ${{ inputs.enable_ai || 'true' }}
+      MAX_NEW_FILES: ${{ inputs.max_new_files || '30' }}
+      PYTHONUNBUFFERED: "1"
 
     steps:
 
@@ -99,6 +133,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -176,7 +211,7 @@ jobs:
           fi
 
       # ========================================================
-      # 4. CREATE MISSING STANDARD SUPPORT FILES
+      # 4. CREATE STANDARD SUPPORT FILES
       # ========================================================
 
       - name: Create missing repository support files
@@ -201,6 +236,7 @@ jobs:
 
             mkdir -p "$(dirname "$file")"
             cat > "$file"
+
             echo "Created: $file"
             created=$((created + 1))
           }
@@ -329,7 +365,734 @@ jobs:
           echo "ADDED_COUNT=$added" >> "$GITHUB_OUTPUT"
 
       # ========================================================
-      # 6. PACKAGE LOCKFILE REPAIR
+      # 6. AI PAGE BUILDER AND REPOSITORY FILE GENERATOR
+      # ========================================================
+
+      - name: Install AI generator dependencies
+        shell: bash
+        run: |
+          python -m pip install \
+            --disable-pip-version-check \
+            "beautifulsoup4>=4.12,<5"
+
+      - name: Generate missing pages and related files
+        id: generator
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          cat > /tmp/medorbits_repository_builder.py <<'PY'
+          import os
+          import re
+          import json
+          import html
+          import hashlib
+          import urllib.request
+          from pathlib import Path
+          from difflib import SequenceMatcher
+          from bs4 import BeautifulSoup
+
+          ROOT = Path.cwd()
+
+          API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+          MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+          ENABLE_AI = os.getenv("ENABLE_AI", "true").lower() == "true"
+
+          try:
+              MAX_FILES = int(os.getenv("MAX_NEW_FILES", "30"))
+          except ValueError:
+              MAX_FILES = 30
+
+          MAX_FILES = max(1, min(MAX_FILES, 100))
+          MAX_FILE_SIZE = 100_000
+          MAX_CONTEXT_SIZE = 90_000
+
+          ALLOWED_EXTENSIONS = {
+              ".html", ".htm", ".css", ".js", ".mjs", ".cjs",
+              ".json", ".py", ".txt", ".md", ".txs", ".tex",
+              ".yaml", ".yml", ".xml", ".svg", ".ts", ".tsx",
+              ".jsx", ".sql", ".sh", ".toml", ".ini", ".scss",
+              ".sass", ".less", ".vue", ".svelte", ".php",
+              ".java", ".go", ".rs", ".rb", ".graphql", ".gql"
+          }
+
+          SENSITIVE_NAMES = {
+              ".env", ".env.local", ".env.production",
+              ".env.development", ".npmrc", ".pypirc",
+              "id_rsa", "id_ed25519", "credentials",
+              "secrets.json", "service-account.json",
+              "private.key", "server.key"
+          }
+
+          SENSITIVE_DIRS = {
+              ".git", "node_modules", "vendor", ".venv",
+              "venv", "__pycache__", "dist", "build",
+              "coverage", ".next", ".vercel", ".terraform",
+              "certificates", "private", "secrets"
+          }
+
+          BINARY_SUFFIXES = {
+              ".png", ".jpg", ".jpeg", ".webp", ".gif",
+              ".ico", ".pdf", ".woff", ".woff2", ".ttf",
+              ".mp4", ".mp3", ".zip", ".gz", ".sqlite",
+              ".db", ".pem", ".key", ".p12", ".pfx",
+              ".crt", ".cer", ".der", ".keystore", ".jks"
+          }
+
+          report = {
+              "status": "started",
+              "ai_enabled": bool(ENABLE_AI and API_KEY),
+              "model": MODEL if ENABLE_AI and API_KEY else None,
+              "references": [],
+              "created": [],
+              "skipped": [],
+              "errors": []
+          }
+
+          def safe_path(value):
+              try:
+                  path = Path(value)
+
+                  if path.is_absolute() or ".." in path.parts:
+                      return False
+
+                  parts = [part.lower() for part in path.parts]
+                  normalized = path.as_posix().lower()
+
+                  if not path.suffix:
+                      return False
+
+                  if path.suffix.lower() not in ALLOWED_EXTENSIONS:
+                      return False
+
+                  if path.suffix.lower() in BINARY_SUFFIXES:
+                      return False
+
+                  if any(part in SENSITIVE_DIRS for part in parts):
+                      return False
+
+                  if any(part in SENSITIVE_NAMES for part in parts):
+                      return False
+
+                  if any(part.startswith(".env") for part in parts):
+                      return False
+
+                  if normalized.startswith(".git/"):
+                      return False
+
+                  return True
+
+              except Exception:
+                  return False
+
+          def read_text(path, limit=16000):
+              try:
+                  if not safe_path(path):
+                      return ""
+
+                  return Path(path).read_text(
+                      encoding="utf-8",
+                      errors="replace"
+                  )[:limit]
+
+              except Exception:
+                  return ""
+
+          def inventory():
+              result = []
+
+              for path in ROOT.rglob("*"):
+                  if not path.is_file():
+                      continue
+
+                  relative = path.relative_to(ROOT)
+
+                  if not safe_path(relative):
+                      continue
+
+                  try:
+                      if path.stat().st_size > 500_000:
+                          continue
+                  except OSError:
+                      continue
+
+                  result.append(relative.as_posix())
+
+              return sorted(result)
+
+          def html_files(files):
+              return [
+                  item for item in files
+                  if item.lower().endswith((".html", ".htm"))
+              ]
+
+          def parse_links(path):
+              content = read_text(path, 500_000)
+
+              if not content:
+                  return [], []
+
+              try:
+                  soup = BeautifulSoup(content, "html.parser")
+              except Exception:
+                  return [], []
+
+              links = [
+                  tag.get("href")
+                  for tag in soup.find_all("a")
+                  if tag.get("href")
+              ]
+
+              images = [
+                  tag.get("src")
+                  for tag in soup.find_all("img")
+                  if tag.get("src")
+              ]
+
+              return links, images
+
+          def external_link(value):
+              return value.startswith((
+                  "http://", "https://", "mailto:",
+                  "tel:", "javascript:", "#", "data:"
+              ))
+
+          def resolve_html_link(source, href):
+              href = href.split("#", 1)[0].split("?", 1)[0].strip()
+
+              if not href or external_link(href):
+                  return None
+
+              href = href.replace("\\", "/")
+
+              if href.startswith("/"):
+                  candidate = ROOT / href.lstrip("/")
+              else:
+                  candidate = (ROOT / source).parent / href
+
+              try:
+                  candidate = candidate.resolve()
+                  candidate.relative_to(ROOT.resolve())
+              except Exception:
+                  return None
+
+              if candidate.suffix.lower() not in (".html", ".htm"):
+                  return None
+
+              return candidate.relative_to(ROOT).as_posix()
+
+          def find_reference(target, pages):
+              target_parent = Path(target).parent
+              target_parts = set(target_parent.parts)
+
+              scored = []
+
+              for page in pages:
+                  candidate = Path(page)
+
+                  score = SequenceMatcher(
+                      None,
+                      target.lower(),
+                      page.lower()
+                  ).ratio()
+
+                  if candidate.parent == target_parent:
+                      score += 1.0
+
+                  common = len(
+                      target_parts.intersection(set(candidate.parent.parts))
+                  )
+
+                  score += common * 0.15
+
+                  if candidate.name.lower() == "index.html":
+                      score += 0.25
+
+                  if candidate.name.lower() in ("404.html", "offline.html"):
+                      score -= 0.5
+
+                  scored.append((score, page))
+
+              return max(scored, default=(0, None))[1]
+
+          def title_from_path(path):
+              name = Path(path).stem
+
+              if name.lower() == "index":
+                  name = Path(path).parent.name or "Home"
+
+              name = re.sub(r"[-_]+", " ", name)
+
+              return " ".join(
+                  word.capitalize() for word in name.split()
+              )
+
+          def fallback_clone(target, reference):
+              source = read_text(reference, MAX_FILE_SIZE)
+
+              if not source:
+                  return None
+
+              title = html.escape(title_from_path(target))
+
+              # Preserve the reference structure and components.
+              # Only update page-identifying metadata and heading.
+              soup = BeautifulSoup(source, "html.parser")
+
+              if soup.title:
+                  soup.title.string = title
+              elif soup.head:
+                  new_title = soup.new_tag("title")
+                  new_title.string = title
+                  soup.head.append(new_title)
+
+              h1 = soup.find("h1")
+
+              if h1:
+                  h1.clear()
+                  h1.append(title)
+
+              return str(soup)
+
+          def collect_context(files, target, reference):
+              selected = []
+              preferred = [
+                  reference,
+                  "README.md",
+                  "package.json",
+                  "pyproject.toml",
+                  "tsconfig.json",
+                  "index.html"
+              ]
+
+              for item in preferred:
+                  if item in files and item not in selected:
+                      selected.append(item)
+
+              parent = Path(target).parent
+
+              for item in files:
+                  if len(selected) >= 14:
+                      break
+
+                  if Path(item).parent == parent and item not in selected:
+                      selected.append(item)
+
+              chunks = []
+              total = 0
+
+              for item in selected:
+                  content = read_text(item, 10000)
+
+                  if not content:
+                      continue
+
+                  chunk = (
+                      "\n\n--- FILE: " + item + " ---\n" + content
+                  )
+
+                  if total + len(chunk) > MAX_CONTEXT_SIZE:
+                      break
+
+                  chunks.append(chunk)
+                  total += len(chunk)
+
+              return "\n".join(chunks)
+
+          def call_ai(prompt):
+              if not (ENABLE_AI and API_KEY):
+                  return None
+
+              payload = {
+                  "model": MODEL,
+                  "messages": [
+                      {
+                          "role": "system",
+                          "content": (
+                              "You are a repository-aware software engineer "
+                              "working on MedOrbits. Preserve existing "
+                              "architecture, naming conventions, design "
+                              "system, accessibility and responsive behaviour. "
+                              "Never reveal, request, reproduce or invent "
+                              "credentials, secrets or private data. "
+                              "Return valid JSON only."
+                          )
+                      },
+                      {
+                          "role": "user",
+                          "content": prompt
+                      }
+                  ],
+                  "response_format": {
+                      "type": "json_object"
+                  },
+                  "temperature": 0.2
+              }
+
+              request = urllib.request.Request(
+                  "https://api.openai.com/v1/chat/completions",
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={
+                      "Authorization": "Bearer " + API_KEY,
+                      "Content-Type": "application/json"
+                  },
+                  method="POST"
+              )
+
+              try:
+                  with urllib.request.urlopen(request, timeout=120) as response:
+                      result = json.loads(
+                          response.read().decode("utf-8")
+                      )
+
+                  content = result["choices"][0]["message"]["content"]
+
+                  return json.loads(content)
+
+              except Exception as exc:
+                  report["errors"].append(
+                      "AI request failed: " + str(exc)[:300]
+                  )
+                  return None
+
+          def generate_file(target, reference, files):
+              context = collect_context(files, target, reference)
+              reference_content = read_text(reference, 30000)
+              title = title_from_path(target)
+
+              prompt = f"""
+          Generate one complete missing file for the MedOrbits repository.
+
+          TARGET FILE:
+          {target}
+
+          PAGE TITLE:
+          {title}
+
+          REFERENCE FILE:
+          {reference}
+
+          REFERENCE CONTENT:
+          {reference_content}
+
+          RELATED REPOSITORY FILES:
+          {context}
+
+          STRICT REQUIREMENTS:
+
+          1. Use the related HTML reference as the design and structural
+             authority for new pages.
+
+          2. If a folder has an index.html, use it as the primary reference.
+
+          3. If the target folder has no index.html, use the closest
+             related existing HTML page in the repository.
+
+          4. Preserve the reference page's layout, section order, component
+             structure, navigation, header, footer, responsive behaviour,
+             spacing conventions and overall design identity.
+
+          5. Do not introduce an unrelated template or redesign the page.
+
+          6. Controlled changes are allowed to colours, backgrounds,
+             pictures, illustrations, emojis, icons and page-specific text.
+
+          7. Reuse existing local assets, stylesheets, scripts, fonts,
+             components and data files wherever appropriate.
+
+          8. Do not invent image paths, API endpoints, database schemas,
+             credentials, official admission rules or business claims.
+
+          9. Generate complete, working content, not TODO placeholders.
+
+          10. Follow existing repository naming conventions and architecture.
+
+          11. Never generate .env files, credentials, tokens, private keys,
+              certificates or other sensitive files.
+
+          12. Never modify existing files. Only create the requested file.
+
+          13. For CSS, JS, JSON, Python, TXT, MD, TXS, TEX, MJS, CJS,
+              YAML, TS, TSX and other text-based files, use the actual
+              repository context to determine their purpose.
+
+          14. Do not create arbitrary filler files or duplicate existing
+              functionality.
+
+          15. For HTML pages, use the existing reference's structure and
+              component hierarchy. Keep the same visual identity.
+
+          Return exactly this JSON structure:
+          {{
+            "files": [
+              {{
+                "path": "{target}",
+                "content": "complete file content",
+                "reason": "why this file is required"
+              }}
+            ]
+          }}
+          """
+
+              result = call_ai(prompt)
+
+              if not result:
+                  return None
+
+              entries = result.get("files", [])
+
+              if not isinstance(entries, list):
+                  return None
+
+              for entry in entries:
+                  if entry.get("path") != target:
+                      continue
+
+                  content = entry.get("content")
+
+                  if isinstance(content, str) and content.strip():
+                      return content
+
+              return None
+
+          files = inventory()
+          pages = html_files(files)
+
+          report["references"] = pages
+
+          # Discover missing local HTML pages linked by existing pages.
+          candidates = {}
+
+          for page in pages:
+              links, _ = parse_links(page)
+
+              for link in links:
+                  target = resolve_html_link(page, link)
+
+                  if not target:
+                      continue
+
+                  if target in files or (ROOT / target).exists():
+                      continue
+
+                  if not safe_path(target):
+                      continue
+
+                  candidates.setdefault(target, page)
+
+          # AI identifies other genuinely required missing files.
+          if ENABLE_AI and API_KEY and pages:
+              inventory_text = "\n".join(
+                  "- " + item for item in files[:300]
+              )
+
+              representative_pages = pages[:8]
+
+              page_context = "\n\n".join(
+                  "FILE: " + page + "\n" + read_text(page, 7000)
+                  for page in representative_pages
+              )
+
+              discovery_prompt = f"""
+          Analyze the MedOrbits repository and identify missing files
+          that are genuinely required by its existing architecture.
+
+          INVENTORY:
+          {inventory_text}
+
+          REPRESENTATIVE HTML PAGES:
+          {page_context}
+
+          Find missing files such as:
+          - HTML pages
+          - CSS stylesheets
+          - JavaScript, MJS and CJS modules
+          - JSON data files
+          - Python scripts
+          - TXT and Markdown documentation
+          - TXS and TEX files where the project requires them
+          - YAML, TypeScript, SQL and other relevant text-based files
+
+          Rules:
+          - Do not propose files that already exist.
+          - Do not propose arbitrary filler files.
+          - Do not duplicate existing functionality.
+          - Follow existing folder structure and naming conventions.
+          - Prefer missing pages referenced by existing navigation.
+          - Use a related existing HTML page as the reference.
+          - Prefer index.html in the target folder when available.
+          - Otherwise select the closest related existing HTML page.
+          - Never propose secrets, credentials, certificates or binary files.
+          - Never propose .env files or private keys.
+          - Limit proposals to {MAX_FILES} files.
+
+          Return JSON only:
+          {{
+            "files": [
+              {{
+                "path": "relative/path/to/file",
+                "reference": "existing/related/page.html",
+                "reason": "specific repository requirement"
+              }}
+            ]
+          }}
+          """
+
+              discovery = call_ai(discovery_prompt)
+
+              if discovery and isinstance(discovery.get("files"), list):
+                  for item in discovery["files"]:
+                      target = item.get("path", "")
+                      reference = item.get("reference", "")
+
+                      if not isinstance(target, str):
+                          continue
+
+                      if not safe_path(target):
+                          continue
+
+                      if target in files or (ROOT / target).exists():
+                          continue
+
+                      if reference not in files or not reference.lower().endswith(
+                          (".html", ".htm")
+                      ):
+                          reference = find_reference(target, pages)
+
+                      if not reference:
+                          continue
+
+                      candidates.setdefault(target, reference)
+
+          # Create only new files.
+          created = 0
+          seen = set()
+          manifest = []
+
+          for target, source_page in candidates.items():
+              if target in seen:
+                  continue
+
+              seen.add(target)
+
+              if created >= MAX_FILES:
+                  report["skipped"].append({
+                      "path": target,
+                      "reason": "Configured generation limit reached"
+                  })
+                  continue
+
+              if not safe_path(target):
+                  report["skipped"].append({
+                      "path": target,
+                      "reason": "Protected or unsupported path"
+                  })
+                  continue
+
+              if source_page not in files:
+                  report["skipped"].append({
+                      "path": target,
+                      "reason": "Reference file not found"
+                  })
+                  continue
+
+              destination = ROOT / target
+
+              if destination.exists():
+                  report["skipped"].append({
+                      "path": target,
+                      "reason": "Existing file preserved"
+                  })
+                  continue
+
+              try:
+                  content = generate_file(
+                      target,
+                      source_page,
+                      files
+                  )
+
+                  method = "AI"
+
+                  if content is None and target.lower().endswith(
+                      (".html", ".htm")
+                  ):
+                      content = fallback_clone(target, source_page)
+                      method = "HTML reference fallback"
+
+                  if not isinstance(content, str) or not content.strip():
+                      report["skipped"].append({
+                          "path": target,
+                          "reason": "No valid generated content"
+                      })
+                      continue
+
+                  if len(content.encode("utf-8")) > MAX_FILE_SIZE:
+                      report["skipped"].append({
+                          "path": target,
+                          "reason": "Generated file exceeds size limit"
+                      })
+                      continue
+
+                  destination.parent.mkdir(
+                      parents=True,
+                      exist_ok=True
+                  )
+
+                  destination.write_text(
+                      content,
+                      encoding="utf-8"
+                  )
+
+                  digest = hashlib.sha256(
+                      content.encode("utf-8")
+                  ).hexdigest()
+
+                  manifest.append(target)
+
+                  report["created"].append({
+                      "path": target,
+                      "reference": source_page,
+                      "method": method,
+                      "sha256": digest
+                  })
+
+                  created += 1
+                  files.append(target)
+
+              except Exception as exc:
+                  report["errors"].append({
+                      "path": target,
+                      "error": str(exc)[:300]
+                  })
+
+          Path(".github/reports/generated-files.txt").write_text(
+              "\n".join(manifest) + ("\n" if manifest else ""),
+              encoding="utf-8"
+          )
+
+          report["status"] = "completed"
+          report["total_created"] = created
+          report["total_candidates"] = len(candidates)
+
+          Path(".github/reports/ai-page-builder-report.json").write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
+
+          print(json.dumps({
+              "status": report["status"],
+              "created": created,
+              "candidates": len(candidates),
+              "ai_enabled": report["ai_enabled"],
+              "errors": len(report["errors"])
+          }, indent=2))
+          PY
+
+          python /tmp/medorbits_repository_builder.py
+
+      # ========================================================
+      # 7. PACKAGE LOCKFILE REPAIR
       # ========================================================
 
       - name: Synchronize npm lockfile
@@ -352,7 +1115,7 @@ jobs:
           echo "Package lockfile synchronization completed."
 
       # ========================================================
-      # 7. JSON VALIDATION
+      # 8. JSON VALIDATION
       # ========================================================
 
       - name: Validate JSON files
@@ -378,8 +1141,12 @@ jobs:
               if item
           ]
 
+          files = [
+              path for path in paths
+              if path.suffix.lower() == ".json"
+          ]
+
           errors = []
-          files = [p for p in paths if p.suffix.lower() == ".json"]
 
           def reject_duplicates(pairs):
               result = {}
@@ -387,6 +1154,7 @@ jobs:
               for key, value in pairs:
                   if key in result:
                       raise ValueError(f"Duplicate JSON key: {key}")
+
                   result[key] = value
 
               return result
@@ -396,7 +1164,7 @@ jobs:
                   with path.open("r", encoding="utf-8-sig") as file:
                       json.load(
                           file,
-                          object_pairs_hook=reject_duplicates,
+                          object_pairs_hook=reject_duplicates
                       )
               except Exception as exc:
                   errors.append(f"{path}: {exc}")
@@ -404,13 +1172,14 @@ jobs:
           if errors:
               for error in errors:
                   print(f"::error::{error}")
+
               sys.exit(1)
 
           print(f"Validated {len(files)} JSON files.")
           PY
 
       # ========================================================
-      # 8. YAML VALIDATION
+      # 9. YAML VALIDATION
       # ========================================================
 
       - name: Install YAML validator
@@ -444,8 +1213,8 @@ jobs:
           ]
 
           files = [
-              p for p in paths
-              if p.suffix.lower() in {".yml", ".yaml"}
+              path for path in paths
+              if path.suffix.lower() in {".yml", ".yaml"}
           ]
 
           class UniqueKeyLoader(yaml.BaseLoader):
@@ -462,19 +1231,19 @@ jobs:
                           "while constructing a mapping",
                           node.start_mark,
                           f"duplicate key {key!r}",
-                          key_node.start_mark,
+                          key_node.start_mark
                       )
 
                   mapping[key] = loader.construct_object(
                       value_node,
-                      deep=deep,
+                      deep=deep
                   )
 
               return mapping
 
           UniqueKeyLoader.add_constructor(
               yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
-              construct_mapping,
+              construct_mapping
           )
 
           errors = []
@@ -489,13 +1258,14 @@ jobs:
           if errors:
               for error in errors:
                   print(f"::error::{error}")
+
               sys.exit(1)
 
           print(f"Validated {len(files)} YAML files.")
           PY
 
       # ========================================================
-      # 9. JAVASCRIPT SYNTAX VALIDATION
+      # 10. JAVASCRIPT SYNTAX VALIDATION
       # ========================================================
 
       - name: Validate JavaScript
@@ -521,13 +1291,11 @@ jobs:
 
           errors = []
 
-          for raw_path in files:
-              path = raw_path.decode("utf-8", errors="surrogateescape")
-
+          for path in files:
               check = subprocess.run(
                   ["node", "--check", path],
                   text=True,
-                  capture_output=True,
+                  capture_output=True
               )
 
               if check.returncode:
@@ -536,13 +1304,14 @@ jobs:
           if errors:
               for path, error in errors:
                   print(f"::error file={path}::{error}")
+
               sys.exit(1)
 
           print(f"Validated {len(files)} JavaScript files.")
           PY
 
       # ========================================================
-      # 10. PYTHON SYNTAX VALIDATION
+      # 11. PYTHON SYNTAX VALIDATION
       # ========================================================
 
       - name: Validate Python
@@ -580,13 +1349,74 @@ jobs:
           if errors:
               for error in errors:
                   print(f"::error::{error}")
+
               sys.exit(1)
 
           print(f"Validated {len(files)} Python files.")
           PY
 
       # ========================================================
-      # 11. NPM INSTALLATION TEST
+      # 12. HTML VALIDATION
+      # ========================================================
+
+      - name: Validate generated HTML pages
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+
+          manifest = Path(
+              ".github/reports/generated-files.txt"
+          )
+
+          if not manifest.exists():
+              print("No generated-file manifest.")
+              raise SystemExit(0)
+
+          errors = []
+
+          for raw in manifest.read_text().splitlines():
+              path = Path(raw)
+
+              if path.suffix.lower() not in {".html", ".htm"}:
+                  continue
+
+              if not path.is_file():
+                  errors.append(f"Missing generated HTML: {path}")
+                  continue
+
+              try:
+                  soup = BeautifulSoup(
+                      path.read_text(encoding="utf-8"),
+                      "html.parser"
+                  )
+
+                  if soup.html is None:
+                      errors.append(f"Missing html element: {path}")
+
+                  if soup.head is None:
+                      errors.append(f"Missing head element: {path}")
+
+                  if soup.body is None:
+                      errors.append(f"Missing body element: {path}")
+
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+
+              raise SystemExit(1)
+
+          print("Generated HTML validation passed.")
+          PY
+
+      # ========================================================
+      # 13. NPM INSTALLATION TEST
       # ========================================================
 
       - name: Install dependencies
@@ -600,7 +1430,7 @@ jobs:
             --no-fund
 
       # ========================================================
-      # 12. RUN AVAILABLE PROJECT TESTS
+      # 14. RUN AVAILABLE PROJECT TESTS
       # ========================================================
 
       - name: Run project checks
@@ -612,27 +1442,31 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-          const scripts = pkg.scripts ?? {};
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
 
+          const scripts = pkg.scripts ?? {};
           const names = ["lint", "typecheck", "test", "build"];
           const available = names.filter((name) => scripts[name]);
 
-          fs.writeFileSync(
+          fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
-            `available=${available.join(",")}\n`,
-            { flag: "a" }
+            `available=${available.join(",")}\n`
           );
 
           console.log(
             available.length
-              ? `Available project checks: ${available.join(", ")}`
-              : "No standard lint/typecheck/test/build scripts were found."
+              ? `Available checks: ${available.join(", ")}`
+              : "No standard project scripts found."
           );
           NODE
 
           for script in lint typecheck test build; do
-            if npm run | grep -Eq "^[[:space:]]+$script([[:space:]]|$)"; then
+            if node -e "
+              const p = require('./package.json');
+              process.exit(p.scripts && p.scripts['$script'] ? 0 : 1);
+            "; then
               echo ""
               echo "Running npm run $script"
               npm run "$script"
@@ -642,10 +1476,10 @@ jobs:
           done
 
       # ========================================================
-      # 13. GIT DIFF VALIDATION
+      # 15. GIT DIFF VALIDATION
       # ========================================================
 
-      - name: Validate generated changes
+      - name: Validate repository changes
         id: diff
         shell: bash
         run: |
@@ -653,13 +1487,13 @@ jobs:
 
           git diff --check
 
-          echo "Generated change summary:"
+          echo "Repository change summary:"
           git status --short
 
           echo "Change validation passed."
 
       # ========================================================
-      # 14. GENERATE REPAIR REPORT
+      # 16. GENERATE FINAL REPAIR REPORT
       # ========================================================
 
       - name: Generate repair report
@@ -667,7 +1501,6 @@ jobs:
         shell: bash
         env:
           TEST_OUTCOME: ${{ steps.project_tests.outcome }}
-          JOB_STATUS: ${{ job.status }}
           SOURCE_BRANCH: ${{ github.ref_name }}
           SOURCE_COMMIT: ${{ github.sha }}
           WORKFLOW_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -677,8 +1510,23 @@ jobs:
           mkdir -p .github/reports
 
           python - <<'PY'
+          import json
           import os
           from pathlib import Path
+
+          generated_report = Path(
+              ".github/reports/ai-page-builder-report.json"
+          )
+
+          generated = {}
+
+          if generated_report.exists():
+              try:
+                  generated = json.loads(
+                      generated_report.read_text(encoding="utf-8")
+                  )
+              except Exception:
+                  generated = {}
 
           report = f"""# MedOrbits Repository Repair Report
 
@@ -686,47 +1534,70 @@ jobs:
 
           - Source branch: `{os.environ["SOURCE_BRANCH"]}`
           - Source commit: `{os.environ["SOURCE_COMMIT"]}`
-          - Workflow status: **{os.environ["JOB_STATUS"]}**
-          - Project test step: **{os.environ.get("TEST_OUTCOME", "not-run")}**
-          - [Workflow execution]({os.environ["WORKFLOW_RUN"]})
+          - Project tests: **{os.environ.get("TEST_OUTCOME", "not-run")}**
+          - Workflow: [View execution]({os.environ["WORKFLOW_RUN"]})
 
-          ## Automated maintenance
+          ## Repository maintenance
 
-          - Missing standard support files: created when absent.
-          - Standard support directories: ensured.
-          - `.gitignore`: missing safe entries added.
-          - `package-lock.json`: synchronized from `package.json`.
-          - JSON files: syntax and duplicate-key validation.
-          - YAML files: syntax and duplicate-key validation.
-          - JavaScript files: syntax validation.
-          - Python files: syntax validation.
-          - npm dependencies: clean installation attempted.
-          - Project checks: available scripts executed.
+          - Standard support files created when missing.
+          - Repository support directories ensured.
+          - Safe `.gitignore` entries added when missing.
+          - `package-lock.json` synchronized.
+          - JSON syntax and duplicate-key validation.
+          - YAML syntax and duplicate-key validation.
+          - JavaScript syntax validation.
+          - Python syntax validation.
+          - Generated HTML validation.
+          - npm dependency installation.
+          - Available lint, typecheck, test and build scripts executed.
 
-          ## Safety boundaries
+          ## AI page and file generation
 
-          - Existing support files were preserved.
-          - Application source code was not automatically rewritten.
-          - Existing application configuration was not guessed or replaced.
-          - No secrets or credentials were written into this report.
-          - No direct push to the protected source branch.
-          - No automatic merge or deployment.
+          - AI enabled: `{generated.get("ai_enabled", False)}`
+          - Generated files: `{generated.get("total_created", 0)}`
+          - Candidates: `{generated.get("total_candidates", 0)}`
+          - Skipped files: `{len(generated.get("skipped", []))}`
+          - Generation errors: `{len(generated.get("errors", []))}`
 
-          Review the Pull Request and workflow logs before merging.
+          ## Generation policy
+
+          - Related HTML pages are used as design references.
+          - Existing `index.html` is preferred in its own folder.
+          - If unavailable, a related existing HTML page is selected.
+          - Existing application files are not overwritten.
+          - New files follow existing repository conventions.
+          - Layout and component structure are preserved.
+          - Controlled visual changes are allowed.
+
+          ## Publishing
+
+          - Changes are staged only from the approved maintenance list
+            and generated-file manifest.
+          - Successful changes are published on an automation branch.
+          - A Pull Request is created or updated for review.
+          - No direct push to main/master.
+          - No automatic merge.
+          - No deployment.
+
+          ## Security
+
+          - No secrets or credential values are written into reports.
+          - Sensitive file paths are excluded from generation.
+          - Existing application source files are preserved.
           """
 
           Path(
               ".github/reports/repository-repair.md"
           ).write_text(report, encoding="utf-8")
 
-          print("Repair report generated.")
+          print("Final repository report generated.")
           PY
 
       # ========================================================
-      # 15. STAGE ONLY APPROVED GENERATED FILES
+      # 17. STAGE APPROVED MAINTENANCE AND GENERATED FILES
       # ========================================================
 
-      - name: Stage approved maintenance files
+      - name: Stage approved changes
         id: stage
         if: >-
           steps.project_tests.outcome == 'success' &&
@@ -743,7 +1614,36 @@ jobs:
             .github/README.md \
             .github/scripts/README.md \
             .github/reports/README.md \
-            .github/reports/repository-repair.md
+            .github/reports/repository-repair.md \
+            .github/reports/ai-page-builder-report.json
+
+          manifest=".github/reports/generated-files.txt"
+
+          if [[ -f "$manifest" ]]; then
+            while IFS= read -r file || [[ -n "$file" ]]; do
+              [[ -z "$file" ]] && continue
+
+              if [[ "$file" == /* || "$file" == *".."* ]]; then
+                echo "::warning::Rejected unsafe generated path."
+                continue
+              fi
+
+              if [[ ! -f "$file" ]]; then
+                echo "::warning::Generated file no longer exists: $file"
+                continue
+              fi
+
+              case "$file" in
+                .env*|*/.env*|*/secrets/*|*/private/*|*/certificates/*)
+                  echo "::warning::Sensitive path excluded."
+                  continue
+                  ;;
+              esac
+
+              git add -- "$file"
+
+            done < "$manifest"
+          fi
 
           if git diff --cached --quiet; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
@@ -755,10 +1655,10 @@ jobs:
           fi
 
       # ========================================================
-      # 16. COMMIT
+      # 18. COMMIT SUCCESSFUL CHANGES
       # ========================================================
 
-      - name: Commit successful maintenance changes
+      - name: Commit repository improvements
         id: commit
         if: steps.stage.outputs.has_changes == 'true'
         shell: bash
@@ -775,14 +1675,14 @@ jobs:
           git checkout -B "$REPAIR_BRANCH"
 
           git commit \
-            -m "chore(automation): repair and upgrade repository support files"
+            -m "chore(automation): repair repository and generate missing files"
 
           echo "branch=$REPAIR_BRANCH" >> "$GITHUB_OUTPUT"
 
           echo "Commit created successfully."
 
       # ========================================================
-      # 17. PUSH ONLY AFTER ALL TESTS PASS
+      # 19. PUSH AUTOMATION BRANCH
       # ========================================================
 
       - name: Push successful repair branch
@@ -799,13 +1699,14 @@ jobs:
             exit 1
           fi
 
-          git push origin "HEAD:refs/heads/${REPAIR_BRANCH}"
+          git push origin \
+            "HEAD:refs/heads/${REPAIR_BRANCH}"
 
           echo "Pushed branch: $REPAIR_BRANCH"
           echo "branch=$REPAIR_BRANCH" >> "$GITHUB_OUTPUT"
 
       # ========================================================
-      # 18. OPEN OR UPDATE PULL REQUEST
+      # 20. CREATE OR UPDATE PULL REQUEST
       # ========================================================
 
       - name: Create or update repair Pull Request
@@ -832,7 +1733,8 @@ jobs:
           )"
 
           if [[ -n "$existing_pr" ]]; then
-            echo "An existing repair Pull Request was found: #$existing_pr"
+            echo "Existing repair Pull Request: #$existing_pr"
+
             gh pr view "$existing_pr" \
               --json url \
               --jq '.url'
@@ -840,42 +1742,60 @@ jobs:
             gh pr create \
               --base "$SOURCE_BRANCH" \
               --head "$REPAIR_BRANCH" \
-              --title "chore(automation): repository repair and upgrade" \
+              --title "chore(automation): repository repair and AI page generation" \
               --body "$(cat <<'EOF'
-          ## Automated Repository Maintenance
+          ## MedOrbits Repository Repair & Upgrade
 
-          This Pull Request contains changes generated by the
-          MedOrbits Repository Repair & Upgrade workflow.
+          This Pull Request contains automated repository maintenance
+          and missing-file generation.
 
-          ### Maintenance scope
-
+          ### Repository maintenance
           - Create missing standard support files.
-          - Ensure repository maintenance directories exist.
-          - Add safe missing `.gitignore` entries.
+          - Ensure maintenance directories exist.
+          - Add missing safe `.gitignore` entries.
           - Synchronize the npm lockfile.
-          - Generate a repository repair report.
+          - Generate repository reports.
+
+          ### AI page builder
+          - Discover missing HTML pages from local navigation.
+          - Use the folder's `index.html` as the preferred reference.
+          - Use a related existing HTML page when no local index exists.
+          - Preserve layout, section order and component structure.
+          - Allow controlled visual and page-content changes.
+          - Generate relevant supporting text-based files.
+          - Preserve existing files.
 
           ### Validation
+          - JSON and YAML validation.
+          - JavaScript and Python syntax validation.
+          - Generated HTML validation.
+          - npm installation.
+          - Available lint, typecheck, test and build scripts.
 
-          The workflow runs repository syntax checks, npm installation,
-          and available lint, typecheck, test and build scripts before
-          committing and pushing these changes.
+          ### Review
+          Review generated pages, supporting files and package-lock changes
+          before merging.
 
-          ### Review requirements
-
-          - Inspect the package-lock changes.
-          - Review generated support files.
-          - Confirm repository checks pass.
-          - Merge only after human review.
-
-          No application source code is automatically rewritten.
-          No deployment or automatic merge is performed.
+          No automatic merge or deployment is performed.
           EOF
           )"
           fi
 
       # ========================================================
-      # 19. FINAL SUMMARY
+      # 21. UPLOAD REPORT ARTIFACT
+      # ========================================================
+
+      - name: Upload repository repair reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-repository-repair-reports
+          path: .github/reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # ========================================================
+      # 22. FINAL SUMMARY
       # ========================================================
 
       - name: Final automation summary
@@ -886,6 +1806,7 @@ jobs:
           TEST_OUTCOME: ${{ steps.project_tests.outcome }}
           PUSH_OUTCOME: ${{ steps.push.outcome }}
           BRANCH: ${{ steps.push.outputs.branch }}
+          GENERATED: ${{ steps.generator.outcome }}
         run: |
           {
             echo "## MedOrbits Repository Repair & Upgrade"
@@ -893,10 +1814,12 @@ jobs:
             echo "| Operation | Result |"
             echo "|---|---|"
             echo "| Overall job | ${JOB_STATUS} |"
+            echo "| AI page builder | ${GENERATED:-not-run} |"
             echo "| Project tests | ${TEST_OUTCOME:-not-run} |"
             echo "| Commit and push | ${PUSH_OUTCOME:-not-run} |"
             echo "| Automation branch | ${BRANCH:-not-created} |"
             echo ""
-            echo "Application source code was not automatically rewritten."
-            echo "No automatic merge or deployment was performed."
+            echo "Existing application files are not automatically overwritten."
+            echo "Changes are submitted through a Pull Request."
+            echo "No automatic merge or deployment is performed."
           } >> "$GITHUB_STEP_SUMMARY"

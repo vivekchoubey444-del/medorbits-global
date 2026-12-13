@@ -1,64 +1,200 @@
 # =============================================================================
-# MEDORBITS -- SECURE PRODUCTION DEPLOYMENT
+# MEDORBITS -- UNIVERSAL PRODUCTION DEPLOYMENT & REPOSITORY RELEASE
 # File: .github/workflows/deploy-production.yml
-# Version: 5.0.0
-# Policy: MO-PRODUCTION-DEPLOYMENT-001
+# Version: 7.0.0
+# Policy: MO-UNIVERSAL-PRODUCTION-DEPLOYMENT-002
 #
-# Provider:
-#   Render
+# SUPPORTED DEPLOYMENT PROVIDERS
+#   - Render
+#   - Vercel
+#   - Netlify
+#   - Cloudflare Pages
+#   - Firebase Hosting
+#   - AWS S3 / CloudFront
+#   - GitHub Pages
+#   - Custom HTTPS deployment hook
 #
-# Trigger:
-#   Manual workflow_dispatch only.
+# PRIMARY OBJECTIVES
+#   - Select production hosting provider at deployment time.
+#   - Collect successful generated artifacts from GitHub Actions.
+#   - Preserve artifact directory structures.
+#   - Create missing deployment directories.
+#   - Detect collisions and unsafe paths.
+#   - Exclude credentials, secrets and runtime noise.
+#   - Generate SHA-256 file manifests.
+#   - Optionally synchronize eligible generated files to main.
+#   - Never force-push or bypass branch protection.
+#   - Deploy the selected production branch.
+#   - Verify deployment health with bounded retries.
+#   - Generate release and deployment reports.
 #
-# Deployment controls:
-#   - Main branch restriction
-#   - Explicit production confirmation
-#   - Mandatory deployment reason
-#   - Protected GitHub production Environment
-#   - Required reviewer approval through GitHub settings
-#   - Least-privilege permissions
-#   - Protected deployment secrets
-#   - Global deployment concurrency lock
-#   - Render endpoint hostname validation
-#   - Bounded HTTPS deployment request
-#   - Optional production health verification
-#   - Bounded health-check retries
-#   - Final fail-closed deployment gate
-#   - Sanitized deployment summary
+# REQUIRED
+#   GitHub Environment: production
 #
-# Required GitHub Environment secret:
-#   MEDORBITS_RENDER_DEPLOY_HOOK_URL
+# PROVIDER SECRETS
+#   Render:
+#     MEDORBITS_RENDER_DEPLOY_HOOK_URL
 #
-# Optional GitHub Environment secret:
+#   Vercel:
+#     VERCEL_TOKEN
+#     VERCEL_ORG_ID
+#     VERCEL_PROJECT_ID
+#
+#   Netlify:
+#     NETLIFY_AUTH_TOKEN
+#     NETLIFY_SITE_ID
+#
+#   Cloudflare Pages:
+#     CLOUDFLARE_API_TOKEN
+#     CLOUDFLARE_ACCOUNT_ID
+#     CLOUDFLARE_PAGES_PROJECT
+#
+#   Firebase:
+#     FIREBASE_TOKEN
+#     FIREBASE_PROJECT_ID
+#
+#   AWS:
+#     AWS_ACCESS_KEY_ID
+#     AWS_SECRET_ACCESS_KEY
+#     AWS_REGION
+#     AWS_S3_BUCKET
+#     AWS_CLOUDFRONT_DISTRIBUTION_ID (optional)
+#
+#   GitHub Pages:
+#     Uses GITHUB_TOKEN and repository Pages configuration.
+#
+#   Custom HTTPS:
+#     MEDORBITS_CUSTOM_DEPLOY_HOOK_URL
+#
+# OPTIONAL COMMON ENVIRONMENT SECRETS
 #   MEDORBITS_PRODUCTION_HEALTH_URL
 #
-# IMPORTANT:
-#   Configure required reviewers and deployment branch restrictions
-#   in Settings > Environments > production.
+# IMPORTANT
+#   Configure provider-specific secrets in GitHub Environment:
+#   Settings -> Environments -> production.
 #
+#   Configure branch protection and production reviewers separately.
+#   Provider deployment credentials must have only required permissions.
+#   The workflow does not bypass branch protection or force-push.
 # =============================================================================
 
-name: "MedOrbits -- Secure Production Deployment"
+name: "MedOrbits -- Universal Production Deployment"
 
 on:
   workflow_dispatch:
     inputs:
       confirm_production:
-        description: "Confirm that this is an authorized production deployment."
+        description: "Confirm authorized production deployment."
         required: true
         type: boolean
         default: false
 
       deployment_reason:
-        description: "Reason for this production deployment (maximum 500 characters)."
+        description: "Mandatory deployment reason."
         required: true
         type: string
 
+      deployment_provider:
+        description: "Select production deployment provider."
+        required: true
+        type: choice
+        options:
+          - render
+          - vercel
+          - netlify
+          - cloudflare-pages
+          - firebase
+          - aws-s3
+          - github-pages
+          - custom-hook
+        default: render
+
+      collect_generated_artifacts:
+        description: "Collect generated artifacts from successful main workflow runs."
+        required: true
+        type: boolean
+        default: true
+
+      synchronize_repository:
+        description: "Synchronize eligible generated files to main."
+        required: true
+        type: boolean
+        default: true
+
+      deploy_after_sync:
+        description: "Deploy only after repository synchronization succeeds."
+        required: true
+        type: boolean
+        default: true
+
+      artifact_run_limit:
+        description: "Maximum recent successful main workflow runs to inspect."
+        required: true
+        type: choice
+        options:
+          - "5"
+          - "10"
+          - "15"
+          - "20"
+        default: "10"
+
+      maximum_file_size_mb:
+        description: "Maximum size of an individual collected file."
+        required: true
+        type: choice
+        options:
+          - "10"
+          - "25"
+          - "50"
+          - "100"
+        default: "50"
+
+      maximum_total_size_mb:
+        description: "Maximum total size of collected files."
+        required: true
+        type: choice
+        options:
+          - "100"
+          - "250"
+          - "500"
+          - "1000"
+        default: "500"
+
+      strict_collision_detection:
+        description: "Fail when different artifacts contain the same destination file."
+        required: true
+        type: boolean
+        default: true
+
+      publish_directory:
+        description: "Static deployment directory, for example dist, build or public."
+        required: true
+        type: string
+        default: "dist"
+
+      health_check_required:
+        description: "Require successful production health verification when a health URL is configured."
+        required: true
+        type: boolean
+        default: true
+
+      health_check_attempts:
+        description: "Maximum health-check attempts."
+        required: true
+        type: choice
+        options:
+          - "10"
+          - "20"
+          - "30"
+          - "40"
+        default: "30"
+
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: medorbits-production-deployment
+  group: medorbits-production-release
   cancel-in-progress: false
 
 defaults:
@@ -66,9 +202,12 @@ defaults:
     shell: bash
 
 env:
-  DEPLOYMENT_PROVIDER: Render
+  CI: "true"
   PRODUCTION_BRANCH: main
   PRODUCTION_ENVIRONMENT: production
+  GENERATED_ARTIFACT_PREFIX: medorbits-generated-
+  PYTHONUNBUFFERED: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
 
@@ -77,7 +216,7 @@ jobs:
   # ===========================================================================
 
   authorize:
-    name: "Production Deployment Authorization"
+    name: "Production Release Authorization"
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -85,6 +224,8 @@ jobs:
 
     outputs:
       authorized: ${{ steps.authorization.outputs.authorized }}
+      provider: ${{ steps.authorization.outputs.provider }}
+      reason_validated: ${{ steps.authorization.outputs.reason_validated }}
 
     steps:
 
@@ -94,15 +235,18 @@ jobs:
           TARGET_REF: ${{ github.ref }}
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
           DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
+          SELECTED_PROVIDER: ${{ inputs.deployment_provider }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -Eeuo pipefail
 
-          echo "=========================================="
-          echo "MEDORBITS PRODUCTION AUTHORIZATION"
-          echo "=========================================="
-
           if [[ "$TARGET_REF" != "refs/heads/main" ]]; then
-            echo "::error::Production deployment is permitted only from main."
+            echo "::error::Production deployment must be initiated from main."
+            exit 1
+          fi
+
+          if [[ "$DEFAULT_BRANCH" != "main" ]]; then
+            echo "::error::Repository default branch must be main."
             exit 1
           fi
 
@@ -111,222 +255,1041 @@ jobs:
             exit 1
           fi
 
+          case "$SELECTED_PROVIDER" in
+            render|vercel|netlify|cloudflare-pages|firebase|aws-s3|github-pages|custom-hook)
+              ;;
+            *)
+              echo "::error::Unsupported deployment provider."
+              exit 1
+              ;;
+          esac
+
           python3 <<'PY'
           import os
-          import sys
 
           reason = os.environ.get("DEPLOYMENT_REASON", "").strip()
 
           if not reason:
-              print(
-                  "::error::A deployment reason is mandatory.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
+              raise SystemExit("Deployment reason is mandatory.")
 
           if len(reason) > 500:
-              print(
-                  "::error::Deployment reason exceeds 500 characters.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
+              raise SystemExit("Deployment reason exceeds 500 characters.")
 
-          if any(ord(char) < 32 and char not in "\t\n\r" for char in reason):
-              print(
-                  "::error::Deployment reason contains invalid control characters.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
+          if any(ord(c) < 32 and c not in "\t\n\r" for c in reason):
+              raise SystemExit("Invalid control characters in deployment reason.")
 
           print("Deployment reason validated.")
           PY
 
           echo "authorized=true" >> "$GITHUB_OUTPUT"
+          echo "reason_validated=true" >> "$GITHUB_OUTPUT"
+          echo "provider=$SELECTED_PROVIDER" >> "$GITHUB_OUTPUT"
 
           {
-            echo "## Production Authorization"
+            echo "## Production Release Authorization"
             echo ""
-            echo "- Provider: Render"
-            echo "- Target branch: main"
-            echo "- Confirmation: approved"
-            echo "- Deployment reason: supplied and validated"
+            echo "- Provider: $SELECTED_PROVIDER"
+            echo "- Branch: main"
+            echo "- Confirmation: accepted"
             echo "- Initiated by: $GITHUB_ACTOR"
-            echo "- Commit: $GITHUB_SHA"
-            echo "- Environment approval: required before deployment job"
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- Environment: production"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "Production authorization checks passed."
-
   # ===========================================================================
-  # JOB 02 -- PRODUCTION DEPLOYMENT
+  # JOB 02 -- ARTIFACT COLLECTION AND REPOSITORY SYNCHRONIZATION
   # ===========================================================================
 
-  deploy-production:
-    name: "Deploy MedOrbits to Render"
+  repository-release:
+    name: "Collect and Synchronize Repository Artifacts"
 
     needs:
       - authorize
 
-    if: needs.authorize.outputs.authorized == 'true'
+    if: >-
+      needs.authorize.outputs.authorized == 'true' &&
+      inputs.collect_generated_artifacts == true &&
+      inputs.synchronize_repository == true
 
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+
+    environment:
+      name: production
+
+    permissions:
+      contents: write
+      actions: read
+
+    outputs:
+      sync_result: ${{ steps.sync.outputs.sync_result }}
+      synchronized_commit: ${{ steps.sync.outputs.commit_sha }}
+      collected_files: ${{ steps.sanitize.outputs.collected_files }}
+      collected_bytes: ${{ steps.sanitize.outputs.collected_bytes }}
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # 01. CHECKOUT MAIN
+      # -----------------------------------------------------------------------
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+          submodules: false
+          lfs: false
+
+      # -----------------------------------------------------------------------
+      # 02. VERIFY TOOLCHAIN
+      # -----------------------------------------------------------------------
+
+      - name: Verify repository release toolchain
+        run: |
+          set -Eeuo pipefail
+
+          git --version
+          python3 --version
+          gh --version
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # -----------------------------------------------------------------------
+      # 03. INITIALIZE RELEASE DIRECTORIES
+      # -----------------------------------------------------------------------
+
+      - name: Initialize release directories
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p \
+            "$RUNNER_TEMP/medorbits-artifacts" \
+            "$RUNNER_TEMP/medorbits-collection" \
+            "$RUNNER_TEMP/medorbits-release" \
+            .github/deployment-artifacts \
+            .github/deployment-reports
+
+      # -----------------------------------------------------------------------
+      # 04. DISCOVER SUCCESSFUL MAIN WORKFLOW RUNS
+      # -----------------------------------------------------------------------
+
+      - name: Discover successful main workflow runs
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_LIMIT: ${{ inputs.artifact_run_limit }}
+        run: |
+          set -Eeuo pipefail
+
+          gh run list \
+            --branch main \
+            --status completed \
+            --limit "$RUN_LIMIT" \
+            --json databaseId,workflowName,conclusion,headBranch,headSha \
+            > "$RUNNER_TEMP/medorbits-runs.json"
+
+          python3 <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          source = Path(
+              os.environ["RUNNER_TEMP"]
+          ) / "medorbits-runs.json"
+
+          runs = json.loads(source.read_text(encoding="utf-8"))
+
+          eligible = [
+              run for run in runs
+              if run.get("conclusion") == "success"
+              and run.get("headBranch") == "main"
+              and run.get("databaseId")
+          ]
+
+          Path(
+              os.environ["RUNNER_TEMP"],
+              "medorbits-eligible-runs.json"
+          ).write_text(
+              json.dumps(eligible, indent=2),
+              encoding="utf-8"
+          )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+              handle.write(f"run_count={len(eligible)}\n")
+
+          print(f"Eligible workflow runs: {len(eligible)}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 05. DOWNLOAD GENERATED ARTIFACTS
+      # -----------------------------------------------------------------------
+
+      - name: Download generated repository artifacts
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+
+          python3 <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          runs = json.loads(
+              (root / "medorbits-eligible-runs.json").read_text()
+          )
+
+          staging = root / "medorbits-artifacts"
+          prefix = os.environ["GENERATED_ARTIFACT_PREFIX"]
+          repository = os.environ["GITHUB_REPOSITORY"]
+
+          downloaded = 0
+          failures = []
+
+          for run in runs:
+              run_id = str(run["databaseId"])
+              destination = staging / run_id
+              destination.mkdir(parents=True, exist_ok=True)
+
+              listing = subprocess.run(
+                  [
+                      "gh", "api",
+                      f"repos/{repository}/actions/runs/{run_id}/artifacts"
+                  ],
+                  check=True,
+                  capture_output=True,
+                  text=True
+              )
+
+              artifacts = json.loads(listing.stdout).get("artifacts", [])
+
+              selected = [
+                  artifact for artifact in artifacts
+                  if artifact.get("name", "").startswith(prefix)
+                  and not artifact.get("expired", False)
+              ]
+
+              for artifact in selected:
+                  name = artifact["name"]
+                  output_dir = destination / name
+
+                  result = subprocess.run(
+                      [
+                          "gh", "run", "download",
+                          run_id,
+                          "--name", name,
+                          "--dir", str(output_dir)
+                      ],
+                      capture_output=True,
+                      text=True
+                  )
+
+                  if result.returncode:
+                      failures.append({
+                          "run_id": run_id,
+                          "artifact": name,
+                          "error": result.stderr[-1000:]
+                      })
+                      continue
+
+                  downloaded += 1
+                  print(f"Downloaded {name} from run {run_id}")
+
+          (root / "medorbits-download-report.json").write_text(
+              json.dumps({
+                  "downloaded_artifacts": downloaded,
+                  "failures": failures
+              }, indent=2)
+          )
+
+          if failures:
+              raise SystemExit(
+                  f"{len(failures)} artifact download(s) failed."
+              )
+
+          print(f"Artifacts downloaded: {downloaded}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 06. SANITIZE, CHECK COLLISIONS AND MERGE FILES
+      # -----------------------------------------------------------------------
+
+      - name: Sanitize and merge generated files
+        id: sanitize
+        env:
+          FILE_LIMIT_MB: ${{ inputs.maximum_file_size_mb }}
+          TOTAL_LIMIT_MB: ${{ inputs.maximum_total_size_mb }}
+          STRICT_COLLISIONS: ${{ inputs.strict_collision_detection }}
+        run: |
+          set -Eeuo pipefail
+
+          python3 <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib
+          import json
+          import os
+          import shutil
+
+          staging = Path(os.environ["RUNNER_TEMP"]) / "medorbits-artifacts"
+          output = Path(os.environ["RUNNER_TEMP"]) / "medorbits-collection"
+
+          max_file = int(os.environ["FILE_LIMIT_MB"]) * 1024 * 1024
+          max_total = int(os.environ["TOTAL_LIMIT_MB"]) * 1024 * 1024
+          strict = os.environ["STRICT_COLLISIONS"].lower() == "true"
+
+          excluded_dirs = {
+              ".git", ".github", "node_modules", ".next",
+              ".nuxt", ".cache", ".turbo", ".vercel",
+              ".netlify", "__pycache__", ".pytest_cache",
+              ".mypy_cache", ".venv", "venv", "vendor",
+              "coverage", ".idea", ".vscode", "tmp", "temp"
+          }
+
+          excluded_names = {
+              ".env", ".npmrc", ".pypirc", ".netrc",
+              "id_rsa", "id_ed25519", "credentials",
+              "secrets.json", "service-account.json"
+          }
+
+          excluded_suffixes = {
+              ".pem", ".key", ".p12", ".pfx", ".keystore",
+              ".jks", ".mobileprovision", ".cer", ".crt",
+              ".der", ".sqlite", ".db", ".log", ".dump",
+              ".bak", ".swp"
+          }
+
+          def is_excluded(path):
+              parts = [part.lower() for part in path.parts]
+              name = parts[-1]
+
+              if any(part in excluded_dirs for part in parts):
+                  return True
+
+              if name in excluded_names:
+                  return True
+
+              if name.startswith(".env.") and name not in {
+                  ".env.example", ".env.sample", ".env.template"
+              }:
+                  return True
+
+              if any(name.endswith(suffix) for suffix in excluded_suffixes):
+                  return True
+
+              if name.endswith((".secret", ".token")):
+                  return True
+
+              return False
+
+          output.mkdir(parents=True, exist_ok=True)
+
+          records = {}
+          collisions = []
+          rejected = []
+          total_bytes = 0
+
+          for source in sorted(staging.rglob("*")):
+              if not source.is_file():
+                  continue
+
+              if source.is_symlink():
+                  rejected.append({
+                      "source": str(source),
+                      "reason": "symbolic link"
+                  })
+                  continue
+
+              relative = source.relative_to(staging)
+
+              # Staging structure: run-id / artifact-name / artifact files.
+              if len(relative.parts) < 3:
+                  rejected.append({
+                      "source": str(source),
+                      "reason": "invalid artifact structure"
+                  })
+                  continue
+
+              target_relative = PurePosixPath(*relative.parts[2:])
+
+              if (
+                  target_relative.is_absolute()
+                  or ".." in target_relative.parts
+                  or is_excluded(target_relative)
+              ):
+                  rejected.append({
+                      "source": str(source),
+                      "reason": "unsafe or excluded path"
+                  })
+                  continue
+
+              size = source.stat().st_size
+
+              if size > max_file:
+                  rejected.append({
+                      "source": str(source),
+                      "reason": "individual file size limit",
+                      "bytes": size
+                  })
+                  continue
+
+              key = target_relative.as_posix()
+              digest = hashlib.sha256(source.read_bytes()).hexdigest()
+
+              if key in records:
+                  previous = records[key]
+
+                  if previous["sha256"] == digest:
+                      continue
+
+                  collisions.append({
+                      "path": key,
+                      "first_sha256": previous["sha256"],
+                      "second_sha256": digest
+                  })
+                  continue
+
+              destination = output.joinpath(*target_relative.parts)
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+              records[key] = {
+                  "path": key,
+                  "sha256": digest,
+                  "size": size,
+                  "source": str(relative)
+              }
+
+              total_bytes += size
+
+              if total_bytes > max_total:
+                  raise SystemExit(
+                      "Total artifact size exceeds configured limit."
+                  )
+
+          if collisions and strict:
+              raise SystemExit(
+                  f"{len(collisions)} conflicting artifact paths detected."
+              )
+
+          manifest = {
+              "version": "2.0.0",
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "branch": "main",
+              "files": list(records.values()),
+              "rejected": rejected,
+              "collisions": collisions,
+              "summary": {
+                  "collected_files": len(records),
+                  "collected_bytes": total_bytes,
+                  "rejected_files": len(rejected),
+                  "collisions": len(collisions)
+              }
+          }
+
+          Path(
+              os.environ["RUNNER_TEMP"],
+              "medorbits-collection-manifest.json"
+          ).write_text(
+              json.dumps(manifest, indent=2),
+              encoding="utf-8"
+          )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+              handle.write(f"collected_files={len(records)}\n")
+              handle.write(f"collected_bytes={total_bytes}\n")
+
+          print(f"Collected files: {len(records)}")
+          print(f"Collected bytes: {total_bytes}")
+          print(f"Rejected files: {len(rejected)}")
+          print(f"Collisions: {len(collisions)}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 07. INSTALL ELIGIBLE FILES
+      # -----------------------------------------------------------------------
+
+      - name: Install collected repository files
+        id: install-files
+        run: |
+          set -Eeuo pipefail
+
+          python3 <<'PY'
+          from pathlib import Path
+          import os
+          import shutil
+
+          root = Path.cwd().resolve()
+          source = (
+              Path(os.environ["RUNNER_TEMP"])
+              / "medorbits-collection"
+          )
+
+          copied = 0
+
+          for item in sorted(source.rglob("*")):
+              if item.is_symlink():
+                  raise SystemExit(f"Unexpected symbolic link: {item}")
+
+              if not item.is_file():
+                  continue
+
+              relative = item.relative_to(source)
+              target = root.joinpath(*relative.parts)
+
+              target.parent.mkdir(parents=True, exist_ok=True)
+
+              if target.is_symlink():
+                  raise SystemExit(
+                      f"Destination is a symbolic link: {relative}"
+                  )
+
+              try:
+                  target.parent.resolve().relative_to(root)
+              except ValueError:
+                  raise SystemExit(
+                      f"Destination escapes repository: {relative}"
+                  )
+
+              shutil.copy2(item, target)
+              copied += 1
+
+          print(f"Repository files installed: {copied}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 08. GENERATE SHA-256 RELEASE MANIFEST
+      # -----------------------------------------------------------------------
+
+      - name: Generate release manifest
+        id: manifest
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p .github/deployment-artifacts
+
+          cp \
+            "$RUNNER_TEMP/medorbits-collection-manifest.json" \
+            .github/deployment-artifacts/collection-manifest.json
+
+          python3 <<'PY'
+          from pathlib import Path
+          import hashlib
+          import json
+
+          root = Path.cwd()
+          manifest_path = Path(
+              ".github/deployment-artifacts/collection-manifest.json"
+          )
+
+          manifest = json.loads(
+              manifest_path.read_text(encoding="utf-8")
+          )
+
+          for item in manifest.get("files", []):
+              path = root / item["path"]
+
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit(
+                      f"Manifest file missing or unsafe: {item['path']}"
+                  )
+
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+
+              if digest != item["sha256"]:
+                  raise SystemExit(
+                      f"Checksum mismatch: {item['path']}"
+                  )
+
+          manifest["integrity"] = "verified"
+          manifest["verified_files"] = len(manifest.get("files", []))
+
+          manifest_path.write_text(
+              json.dumps(manifest, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print("SHA-256 manifest verified.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 09. STAGE REPOSITORY CHANGES
+      # -----------------------------------------------------------------------
+
+      - name: Stage eligible repository changes
+        id: changes
+        run: |
+          set -Eeuo pipefail
+
+          git add -A
+
+          git reset -q -- \
+            '.env' \
+            '.env.*' \
+            '*.pem' \
+            '*.key' \
+            '*.p12' \
+            '*.pfx' \
+            '*.jks' \
+            '*.sqlite' \
+            '*.db' \
+            '*.log' \
+            '*.dump' \
+            '*.bak' \
+            'node_modules' \
+            '.git' \
+            2>/dev/null || true
+
+          git diff --cached --check
+
+          git status --short
+
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # -----------------------------------------------------------------------
+      # 10. COMMIT AND PUSH MAIN
+      # -----------------------------------------------------------------------
+
+      - name: Synchronize repository files to main
+        id: sync
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          set -Eeuo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git commit \
+            -m "chore(release): synchronize generated repository artifacts"
+
+          PUSHED=false
+
+          for attempt in 1 2 3; do
+            git fetch origin main
+
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                PUSHED=true
+                break
+              fi
+            fi
+
+            git rebase --abort 2>/dev/null || true
+
+            if [[ "$attempt" -lt 3 ]]; then
+              echo "::warning::Retrying synchronization after remote update."
+              git fetch origin main
+              git reset --hard origin/main
+            fi
+          done
+
+          if [[ "$PUSHED" != "true" ]]; then
+            echo "::error::Unable to synchronize files to main."
+            echo "::error::Check GitHub permissions and branch protection."
+            exit 1
+          fi
+
+          git fetch origin main
+
+          REMOTE_SHA="$(git rev-parse origin/main)"
+          LOCAL_SHA="$(git rev-parse HEAD)"
+
+          if [[ "$REMOTE_SHA" != "$LOCAL_SHA" ]]; then
+            echo "::error::Remote main does not match synchronized commit."
+            exit 1
+          fi
+
+          echo "sync_result=success" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$REMOTE_SHA" >> "$GITHUB_OUTPUT"
+
+      # -----------------------------------------------------------------------
+      # 11. NO-CHANGE RESULT
+      # -----------------------------------------------------------------------
+
+      - name: Record no-change synchronization
+        id: no-changes
+        if: steps.changes.outputs.changed != 'true'
+        run: |
+          set -Eeuo pipefail
+
+          CURRENT_SHA="$(git rev-parse HEAD)"
+
+          echo "sync_result=success" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$CURRENT_SHA" >> "$GITHUB_OUTPUT"
+
+          echo "No eligible repository changes were found."
+
+      # -----------------------------------------------------------------------
+      # 12. UPLOAD COLLECTION REPORTS
+      # -----------------------------------------------------------------------
+
+      - name: Upload collection reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-repository-release-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/medorbits-collection-manifest.json
+            ${{ runner.temp }}/medorbits-download-report.json
+            .github/deployment-artifacts/collection-manifest.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 03 -- UNIVERSAL PRODUCTION DEPLOYMENT
+  # ===========================================================================
+
+  deploy-production:
+    name: "Deploy MedOrbits to Selected Provider"
+
+    needs:
+      - authorize
+      - repository-release
+
+    if: >-
+      always() &&
+      needs.authorize.outputs.authorized == 'true' &&
+      (
+        (
+          inputs.collect_generated_artifacts == true &&
+          inputs.synchronize_repository == true &&
+          needs.repository-release.result == 'success'
+        )
+        ||
+        (
+          inputs.synchronize_repository == false &&
+          inputs.deploy_after_sync == false
+        )
+        ||
+        (
+          inputs.collect_generated_artifacts == false &&
+          inputs.synchronize_repository == false
+        )
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     environment:
       name: production
 
     permissions:
       contents: read
+      pages: write
+      id-token: write
 
     outputs:
-      health_configured: ${{ steps.configuration.outputs.health_configured }}
-      deploy_http_status: ${{ steps.render-deploy.outputs.http_status }}
+      deployment_started: ${{ steps.deploy.outputs.deployment_started }}
+      provider: ${{ steps.deploy.outputs.provider }}
       health_result: ${{ steps.health.outputs.health_status }}
+      health_configured: ${{ steps.configuration.outputs.health_configured }}
 
     env:
+      SELECTED_PROVIDER: ${{ needs.authorize.outputs.provider }}
+      PUBLISH_DIRECTORY: ${{ inputs.publish_directory }}
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_RENDER_DEPLOY_HOOK_URL }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+      FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+      AWS_CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
+      CUSTOM_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_CUSTOM_DEPLOY_HOOK_URL }}
       PRODUCTION_HEALTH_URL: ${{ secrets.MEDORBITS_PRODUCTION_HEALTH_URL }}
 
     steps:
 
       # -----------------------------------------------------------------------
-      # 01. VALIDATE RENDER CONFIGURATION
+      # 01. CHECKOUT PRODUCTION BRANCH
       # -----------------------------------------------------------------------
 
-      - name: Validate Render deployment configuration
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+
+      # -----------------------------------------------------------------------
+      # 02. VERIFY DEPLOYMENT SOURCE
+      # -----------------------------------------------------------------------
+
+      - name: Verify production source
+        id: source
+        run: |
+          set -Eeuo pipefail
+
+          git fetch origin main
+
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          REMOTE_SHA="$(git rev-parse origin/main)"
+
+          if [[ "$SOURCE_SHA" != "$REMOTE_SHA" ]]; then
+            echo "::error::Deployment checkout is not the latest main commit."
+            exit 1
+          fi
+
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+          echo "Production source verified: $SOURCE_SHA"
+
+      # -----------------------------------------------------------------------
+      # 03. VALIDATE PROVIDER CONFIGURATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate provider configuration
         id: configuration
         run: |
           set -Eeuo pipefail
 
-          if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
-            echo "::error::MEDORBITS_RENDER_DEPLOY_HOOK_URL is not configured."
-            exit 1
-          fi
+          case "$SELECTED_PROVIDER" in
 
-          python3 <<'PY'
+            render)
+              [[ -n "$RENDER_DEPLOY_HOOK_URL" ]] || {
+                echo "::error::Render deploy hook is missing."
+                exit 1
+              }
+
+              python3 - <<'PY'
           import os
-          import sys
           from urllib.parse import urlsplit
 
-          value = os.environ["RENDER_DEPLOY_HOOK_URL"]
+          p = urlsplit(os.environ["RENDER_DEPLOY_HOOK_URL"])
 
-          try:
-              parsed = urlsplit(value)
-              hostname = (parsed.hostname or "").lower()
-              port = parsed.port
-          except ValueError:
-              print("::error::Invalid Render deployment URL.")
-              sys.exit(1)
+          if p.scheme != "https" or p.hostname != "api.render.com":
+              raise SystemExit("Invalid Render deploy hook URL.")
 
-          if parsed.scheme != "https":
-              raise SystemExit("Deployment endpoint must use HTTPS.")
+          if not p.path.startswith("/deploy/"):
+              raise SystemExit("Invalid Render deployment path.")
 
-          if hostname != "api.render.com":
-              raise SystemExit(
-                  "Deployment endpoint must use the official api.render.com host."
-              )
-
-          if port not in (None, 443):
-              raise SystemExit("Unexpected Render deployment endpoint port.")
-
-          if parsed.username or parsed.password:
-              raise SystemExit(
-                  "Deployment endpoint must not contain URL credentials."
-              )
-
-          if parsed.fragment:
-              raise SystemExit(
-                  "Deployment endpoint must not contain a URL fragment."
-              )
-
-          if not parsed.path.startswith("/deploy/"):
-              raise SystemExit(
-                  "Deployment endpoint does not have the expected Render deploy path."
-              )
-
-          if not parsed.path.removeprefix("/deploy/"):
-              raise SystemExit("Render deployment identifier is missing.")
-
-          print("Render deployment endpoint validated.")
+          if p.username or p.password or p.fragment:
+              raise SystemExit("Invalid Render URL components.")
           PY
+              ;;
+
+            vercel)
+              [[ -n "$VERCEL_TOKEN" ]] || {
+                echo "::error::VERCEL_TOKEN is missing."
+                exit 1
+              }
+
+              [[ -n "$VERCEL_ORG_ID" ]] || {
+                echo "::error::VERCEL_ORG_ID is missing."
+                exit 1
+              }
+
+              [[ -n "$VERCEL_PROJECT_ID" ]] || {
+                echo "::error::VERCEL_PROJECT_ID is missing."
+                exit 1
+              }
+              ;;
+
+            netlify)
+              [[ -n "$NETLIFY_AUTH_TOKEN" ]] || {
+                echo "::error::NETLIFY_AUTH_TOKEN is missing."
+                exit 1
+              }
+
+              [[ -n "$NETLIFY_SITE_ID" ]] || {
+                echo "::error::NETLIFY_SITE_ID is missing."
+                exit 1
+              }
+              ;;
+
+            cloudflare-pages)
+              [[ -n "$CLOUDFLARE_API_TOKEN" ]] || {
+                echo "::error::CLOUDFLARE_API_TOKEN is missing."
+                exit 1
+              }
+
+              [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || {
+                echo "::error::CLOUDFLARE_ACCOUNT_ID is missing."
+                exit 1
+              }
+
+              [[ -n "$CLOUDFLARE_PAGES_PROJECT" ]] || {
+                echo "::error::CLOUDFLARE_PAGES_PROJECT is missing."
+                exit 1
+              }
+              ;;
+
+            firebase)
+              [[ -n "$FIREBASE_TOKEN" ]] || {
+                echo "::error::FIREBASE_TOKEN is missing."
+                exit 1
+              }
+
+              [[ -n "$FIREBASE_PROJECT_ID" ]] || {
+                echo "::error::FIREBASE_PROJECT_ID is missing."
+                exit 1
+              }
+
+              [[ -f firebase.json ]] || {
+                echo "::error::firebase.json is required."
+                exit 1
+              }
+              ;;
+
+            aws-s3)
+              [[ -n "$AWS_ACCESS_KEY_ID" ]] || {
+                echo "::error::AWS_ACCESS_KEY_ID is missing."
+                exit 1
+              }
+
+              [[ -n "$AWS_SECRET_ACCESS_KEY" ]] || {
+                echo "::error::AWS_SECRET_ACCESS_KEY is missing."
+                exit 1
+              }
+
+              [[ -n "$AWS_REGION" ]] || {
+                echo "::error::AWS_REGION is missing."
+                exit 1
+              }
+
+              [[ -n "$AWS_S3_BUCKET" ]] || {
+                echo "::error::AWS_S3_BUCKET is missing."
+                exit 1
+              }
+              ;;
+
+            github-pages)
+              [[ -d "$PUBLISH_DIRECTORY" ]] || {
+                echo "::error::Publish directory does not exist."
+                exit 1
+              }
+              ;;
+
+            custom-hook)
+              [[ -n "$CUSTOM_DEPLOY_HOOK_URL" ]] || {
+                echo "::error::Custom deploy hook is missing."
+                exit 1
+              }
+
+              python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          p = urlsplit(os.environ["CUSTOM_DEPLOY_HOOK_URL"])
+
+          if p.scheme != "https" or not p.hostname:
+              raise SystemExit("Custom deployment hook must use HTTPS.")
+
+          if p.username or p.password or p.fragment:
+              raise SystemExit("Invalid custom deployment URL.")
+          PY
+              ;;
+
+            *)
+              echo "::error::Unknown deployment provider."
+              exit 1
+              ;;
+          esac
 
           if [[ -n "$PRODUCTION_HEALTH_URL" ]]; then
-            echo "health_configured=true" >> "$GITHUB_OUTPUT"
-
-            python3 <<'PY'
+            python3 - <<'PY'
           import os
-          import sys
           from urllib.parse import urlsplit
 
-          value = os.environ["PRODUCTION_HEALTH_URL"]
+          p = urlsplit(os.environ["PRODUCTION_HEALTH_URL"])
 
-          try:
-              parsed = urlsplit(value)
-              hostname = parsed.hostname
-              port = parsed.port
-          except ValueError:
-              print("::error::Invalid production health URL.")
-              sys.exit(1)
+          if p.scheme != "https" or not p.hostname:
+              raise SystemExit("Health URL must be a valid HTTPS URL.")
 
-          if parsed.scheme != "https":
-              raise SystemExit("Production health endpoint must use HTTPS.")
-
-          if not hostname:
-              raise SystemExit("Production health endpoint requires a hostname.")
-
-          if port not in (None, 443):
-              raise SystemExit("Unexpected production health endpoint port.")
-
-          if parsed.username or parsed.password:
-              raise SystemExit(
-                  "Health endpoint must not contain URL credentials."
-              )
-
-          if parsed.fragment:
-              raise SystemExit(
-                  "Health endpoint must not contain a URL fragment."
-              )
-
-          print("Production health endpoint validated.")
+          if p.username or p.password or p.fragment:
+              raise SystemExit("Invalid health URL components.")
           PY
+
+            echo "health_configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "health_configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Production health URL is not configured."
           fi
 
-          {
-            echo "## Deployment Configuration"
-            echo ""
-            echo "- Render deployment hook: configured and validated"
-            if [[ -n "$PRODUCTION_HEALTH_URL" ]]; then
-              echo "- Production health endpoint: configured and validated"
-            else
-              echo "- Production health endpoint: not configured"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Provider configuration validated."
 
       # -----------------------------------------------------------------------
-      # 02. TRIGGER RENDER DEPLOYMENT
+      # 04. VALIDATE PUBLISH DIRECTORY
       # -----------------------------------------------------------------------
 
-      - name: Trigger Render production deployment
-        id: render-deploy
+      - name: Validate deployment directory
+        id: publish
         run: |
           set -Eeuo pipefail
 
-          RESPONSE_FILE="$RUNNER_TEMP/render-deployment-response.txt"
+          python3 <<'PY'
+          from pathlib import Path
+          import os
 
-          trap 'rm -f "$RESPONSE_FILE"' EXIT
+          value = os.environ["PUBLISH_DIRECTORY"].strip()
+          path = Path(value)
 
-          echo "Submitting production deployment request to Render."
+          if not value:
+              raise SystemExit("Publish directory is required.")
 
-          HTTP_STATUS="$(
+          if path.is_absolute() or ".." in path.parts:
+              raise SystemExit("Publish directory must be repository-relative.")
+
+          if value.startswith(".git"):
+              raise SystemExit("Git internals cannot be deployed.")
+
+          if not path.exists() or not path.is_dir():
+              raise SystemExit(
+                  f"Publish directory does not exist: {value}"
+              )
+
+          if path.is_symlink():
+              raise SystemExit("Publish directory cannot be a symlink.")
+
+          files = [item for item in path.rglob("*") if item.is_file()]
+
+          if not files:
+              raise SystemExit("Publish directory contains no files.")
+
+          print(f"Publish directory: {value}")
+          print(f"Publish files: {len(files)}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 05. DEPLOY TO RENDER
+      # -----------------------------------------------------------------------
+
+      - name: Deploy to Render
+        id: render
+        if: env.SELECTED_PROVIDER == 'render'
+        run: |
+          set -Eeuo pipefail
+
+          RESPONSE="$RUNNER_TEMP/render-response.json"
+          trap 'rm -f "$RESPONSE"' EXIT
+
+          STATUS="$(
             curl \
               --silent \
               --show-error \
               --proto '=https' \
               --request POST \
-              --output "$RESPONSE_FILE" \
+              --output "$RESPONSE" \
               --write-out '%{http_code}' \
               --connect-timeout 15 \
               --max-time 60 \
@@ -334,30 +1297,214 @@ jobs:
               "$RENDER_DEPLOY_HOOK_URL"
           )"
 
-          if [[ ! "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
-            echo "::error::Render did not accept the deployment request."
-            echo "HTTP status: $HTTP_STATUS"
+          if [[ "$STATUS" != "200" && "$STATUS" != "202" ]]; then
+            echo "::error::Render rejected deployment request."
+            echo "HTTP status: $STATUS"
             exit 1
           fi
 
-          echo "http_status=$HTTP_STATUS" >> "$GITHUB_OUTPUT"
-
-          echo "Render accepted the deployment request."
-          echo "HTTP status: $HTTP_STATUS"
-
-          {
-            echo "## Render Deployment Request"
-            echo ""
-            echo "- Provider: Render"
-            echo "- Request result: accepted"
-            echo "- HTTP status: $HTTP_STATUS"
-            echo "- Deployment completion: pending verification"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          # Do not print the response body. It may contain sensitive data.
+          echo "Render accepted deployment request."
 
       # -----------------------------------------------------------------------
-      # 03. WAIT FOR PRODUCTION HEALTH
+      # 06. DEPLOY TO VERCEL
+      # -----------------------------------------------------------------------
+
+      - name: Deploy to Vercel
+        id: vercel
+        if: env.SELECTED_PROVIDER == 'vercel'
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -Eeuo pipefail
+
+          npx --yes vercel@latest deploy \
+            --prod \
+            --yes \
+            --token "$VERCEL_TOKEN" \
+            --scope "$VERCEL_ORG_ID"
+
+          echo "Vercel deployment command completed."
+
+      # -----------------------------------------------------------------------
+      # 07. DEPLOY TO NETLIFY
+      # -----------------------------------------------------------------------
+
+      - name: Deploy to Netlify
+        id: netlify
+        if: env.SELECTED_PROVIDER == 'netlify'
+        run: |
+          set -Eeuo pipefail
+
+          npx --yes netlify-cli@latest deploy \
+            --prod \
+            --dir "$PUBLISH_DIRECTORY" \
+            --site "$NETLIFY_SITE_ID" \
+            --auth "$NETLIFY_AUTH_TOKEN"
+
+          echo "Netlify deployment command completed."
+
+      # -----------------------------------------------------------------------
+      # 08. DEPLOY TO CLOUDFLARE PAGES
+      # -----------------------------------------------------------------------
+
+      - name: Deploy to Cloudflare Pages
+        id: cloudflare
+        if: env.SELECTED_PROVIDER == 'cloudflare-pages'
+        run: |
+          set -Eeuo pipefail
+
+          export CLOUDFLARE_API_TOKEN
+
+          npx --yes wrangler@latest pages deploy \
+            "$PUBLISH_DIRECTORY" \
+            --project-name "$CLOUDFLARE_PAGES_PROJECT" \
+            --branch main
+
+          echo "Cloudflare Pages deployment command completed."
+
+      # -----------------------------------------------------------------------
+      # 09. DEPLOY TO FIREBASE HOSTING
+      # -----------------------------------------------------------------------
+
+      - name: Deploy to Firebase Hosting
+        id: firebase
+        if: env.SELECTED_PROVIDER == 'firebase'
+        run: |
+          set -Eeuo pipefail
+
+          npx --yes firebase-tools@latest deploy \
+            --only hosting \
+            --project "$FIREBASE_PROJECT_ID" \
+            --token "$FIREBASE_TOKEN" \
+            --non-interactive
+
+          echo "Firebase Hosting deployment command completed."
+
+      # -----------------------------------------------------------------------
+      # 10. DEPLOY TO AWS S3 / CLOUDFRONT
+      # -----------------------------------------------------------------------
+
+      - name: Deploy to AWS S3 and CloudFront
+        id: aws
+        if: env.SELECTED_PROVIDER == 'aws-s3'
+        run: |
+          set -Eeuo pipefail
+
+          python3 -m pip install --disable-pip-version-check awscli
+
+          export AWS_ACCESS_KEY_ID
+          export AWS_SECRET_ACCESS_KEY
+          export AWS_DEFAULT_REGION="$AWS_REGION"
+
+          # Upload without deleting existing bucket objects.
+          aws s3 sync \
+            "$PUBLISH_DIRECTORY/" \
+            "s3://${AWS_S3_BUCKET}/" \
+            --only-show-errors
+
+          if [[ -n "$AWS_CLOUDFRONT_DISTRIBUTION_ID" ]]; then
+            aws cloudfront create-invalidation \
+              --distribution-id "$AWS_CLOUDFRONT_DISTRIBUTION_ID" \
+              --paths "/*" \
+              --output json \
+              > "$RUNNER_TEMP/cloudfront-invalidation.json"
+
+            echo "CloudFront invalidation requested."
+          fi
+
+          echo "AWS S3 deployment completed."
+
+      # -----------------------------------------------------------------------
+      # 11. DEPLOY TO GITHUB PAGES
+      # -----------------------------------------------------------------------
+
+      - name: Deploy to GitHub Pages
+        id: github-pages
+        if: env.SELECTED_PROVIDER == 'github-pages'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ github.token }}
+          publish_dir: ${{ inputs.publish_directory }}
+          publish_branch: gh-pages
+          force_orphan: false
+          enable_jekyll: false
+          commit_message: "deploy: publish MedOrbits production site"
+
+      # -----------------------------------------------------------------------
+      # 12. DEPLOY THROUGH CUSTOM HTTPS HOOK
+      # -----------------------------------------------------------------------
+
+      - name: Deploy through custom HTTPS hook
+        id: custom-hook
+        if: env.SELECTED_PROVIDER == 'custom-hook'
+        run: |
+          set -Eeuo pipefail
+
+          RESPONSE="$RUNNER_TEMP/custom-deploy-response.json"
+          trap 'rm -f "$RESPONSE"' EXIT
+
+          STATUS="$(
+            curl \
+              --silent \
+              --show-error \
+              --proto '=https' \
+              --request POST \
+              --header "Content-Type: application/json" \
+              --data "$(
+                python3 - <<'PY'
+          import json
+          import os
+
+          print(json.dumps({
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "branch": "main",
+              "commit": os.environ["GITHUB_SHA"],
+              "provider": "custom-hook",
+              "run_id": os.environ["GITHUB_RUN_ID"]
+          }))
+          PY
+              )" \
+              --output "$RESPONSE" \
+              --write-out '%{http_code}' \
+              --connect-timeout 15 \
+              --max-time 60 \
+              --max-redirs 0 \
+              "$CUSTOM_DEPLOY_HOOK_URL"
+          )"
+
+          if [[ "$STATUS" != "200" && "$STATUS" != "201" && "$STATUS" != "202" ]]; then
+            echo "::error::Custom deployment hook rejected the request."
+            echo "HTTP status: $STATUS"
+            exit 1
+          fi
+
+          echo "Custom deployment hook accepted the request."
+
+      # -----------------------------------------------------------------------
+      # 13. RECORD DEPLOYMENT RESULT
+      # -----------------------------------------------------------------------
+
+      - name: Record deployment result
+        id: deploy
+        if: success()
+        run: |
+          set -Eeuo pipefail
+
+          echo "deployment_started=true" >> "$GITHUB_OUTPUT"
+          echo "provider=$SELECTED_PROVIDER" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Production Deployment"
+            echo ""
+            echo "- Provider: $SELECTED_PROVIDER"
+            echo "- Branch: main"
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- Deployment command: successful"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # 14. VERIFY PRODUCTION HEALTH
       # -----------------------------------------------------------------------
 
       - name: Verify production health
@@ -366,23 +1513,20 @@ jobs:
           success() &&
           steps.configuration.outputs.health_configured == 'true'
         env:
-          HEALTH_URL: ${{ env.PRODUCTION_HEALTH_URL }}
+          HEALTH_URL: ${{ secrets.MEDORBITS_PRODUCTION_HEALTH_URL }}
+          HEALTH_REQUIRED: ${{ inputs.health_check_required }}
+          HEALTH_ATTEMPTS: ${{ inputs.health_check_attempts }}
         run: |
           set -Eeuo pipefail
 
-          MAX_ATTEMPTS=30
           WAIT_SECONDS=20
           REQUEST_TIMEOUT=15
 
-          echo "Waiting for the production health endpoint."
-          echo "Maximum attempts: $MAX_ATTEMPTS"
-          echo "Interval: $WAIT_SECONDS seconds"
-
-          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-
+          for attempt in $(seq 1 "$HEALTH_ATTEMPTS"); do
             HTTP_STATUS="$(
               curl \
                 --silent \
+                --show-error \
                 --proto '=https' \
                 --output /dev/null \
                 --write-out '%{http_code}' \
@@ -396,68 +1540,63 @@ jobs:
             if [[ "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
               echo "health_status=success" >> "$GITHUB_OUTPUT"
 
-              echo "Production health endpoint returned HTTP $HTTP_STATUS."
-
               {
-                echo "## Production Health Verification"
+                echo "## Production Health"
                 echo ""
                 echo "- Result: passed"
                 echo "- HTTP status: $HTTP_STATUS"
-                echo "- Attempt: $attempt/$MAX_ATTEMPTS"
+                echo "- Attempt: $attempt/$HEALTH_ATTEMPTS"
               } >> "$GITHUB_STEP_SUMMARY"
 
               exit 0
             fi
 
-            echo "Attempt $attempt/$MAX_ATTEMPTS did not return HTTP 2xx."
+            echo "Health attempt $attempt/$HEALTH_ATTEMPTS: HTTP ${HTTP_STATUS:-no response}"
 
-            if [[ "$attempt" -lt "$MAX_ATTEMPTS" ]]; then
+            if [[ "$attempt" -lt "$HEALTH_ATTEMPTS" ]]; then
               sleep "$WAIT_SECONDS"
             fi
           done
 
           echo "health_status=failure" >> "$GITHUB_OUTPUT"
 
-          {
-            echo "## Production Health Verification"
-            echo ""
-            echo "- Result: failed"
-            echo "- Attempts: $MAX_ATTEMPTS"
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$HEALTH_REQUIRED" == "true" ]]; then
+            echo "::error::Production health verification failed."
+            exit 1
+          fi
 
-          echo "::error::Production health verification failed."
-          exit 1
+          echo "::warning::Health verification failed but is optional."
 
       # -----------------------------------------------------------------------
-      # 04. RECORD OPTIONAL HEALTH CHECK STATUS
+      # 15. HEALTH NOT CONFIGURED
       # -----------------------------------------------------------------------
 
-      - name: Record health verification not configured
+      - name: Record health verification unavailable
         if: >-
           success() &&
           steps.configuration.outputs.health_configured != 'true'
         run: |
           set -Eeuo pipefail
 
-          echo "::notice::Production health verification was not configured."
+          echo "::warning::Deployment completed but application health is unverified."
 
           {
-            echo "## Production Health Verification"
+            echo "## Production Health"
             echo ""
             echo "- Result: not configured"
-            echo "- Render accepted the deployment request."
-            echo "- Application health has not been independently verified."
+            echo "- Application health: unverified"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 03 -- FINAL DEPLOYMENT GATE
+  # JOB 04 -- FINAL RELEASE REPORT AND GATE
   # ===========================================================================
 
   deployment-summary:
-    name: "Production Deployment Final Gate"
+    name: "Production Release Final Gate"
 
     needs:
       - authorize
+      - repository-release
       - deploy-production
 
     if: always()
@@ -469,115 +1608,147 @@ jobs:
 
     steps:
 
-      - name: Generate final deployment report
+      - name: Evaluate production release
         env:
           AUTHORIZATION_RESULT: ${{ needs.authorize.result }}
+          AUTHORIZED: ${{ needs.authorize.outputs.authorized }}
+          SELECTED_PROVIDER: ${{ needs.authorize.outputs.provider }}
+          REPOSITORY_RESULT: ${{ needs.repository-release.result }}
+          SYNC_RESULT: ${{ needs.repository-release.outputs.sync_result }}
           DEPLOYMENT_RESULT: ${{ needs.deploy-production.result }}
+          DEPLOYMENT_STARTED: ${{ needs.deploy-production.outputs.deployment_started }}
+          DEPLOYED_PROVIDER: ${{ needs.deploy-production.outputs.provider }}
           HEALTH_CONFIGURED: ${{ needs.deploy-production.outputs.health_configured }}
-          DEPLOY_HTTP_STATUS: ${{ needs.deploy-production.outputs.deploy_http_status }}
           HEALTH_RESULT: ${{ needs.deploy-production.outputs.health_result }}
           DEPLOYMENT_REASON: ${{ inputs.deployment_reason }}
-          TARGET_REF: ${{ github.ref }}
-          COMMIT_SHA: ${{ github.sha }}
+          SOURCE_SHA: ${{ github.sha }}
           INITIATED_BY: ${{ github.actor }}
         run: |
           set -Eeuo pipefail
-
-          echo "=========================================="
-          echo "MEDORBITS PRODUCTION DEPLOYMENT REPORT"
-          echo "=========================================="
-
-          echo "Authorization: $AUTHORIZATION_RESULT"
-          echo "Deployment: $DEPLOYMENT_RESULT"
-          echo "Render HTTP status: ${DEPLOY_HTTP_STATUS:-not available}"
-          echo "Health configured: ${HEALTH_CONFIGURED:-unknown}"
-          echo "Health result: ${HEALTH_RESULT:-not performed}"
 
           python3 <<'PY'
           import os
           import re
 
-          reason = os.environ.get("DEPLOYMENT_REASON", "").strip()
+          def clean(value):
+              value = re.sub(r"[\r\n\t]+", " ", value or "")
+              value = re.sub(
+                  r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]",
+                  "",
+                  value
+              )
+              return value.replace("|", "\\|")[:500]
 
-          reason = re.sub(r"[\r\n\t]+", " ", reason)
-          reason = reason.replace("|", "\\|")
-          reason = re.sub(
-              r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]",
-              "",
-              reason,
-          )
-          reason = reason[:500] or "Not provided"
+          authorization = os.environ.get("AUTHORIZATION_RESULT")
+          repository = os.environ.get("REPOSITORY_RESULT")
+          sync = os.environ.get("SYNC_RESULT")
+          deployment = os.environ.get("DEPLOYMENT_RESULT")
+          started = os.environ.get("DEPLOYMENT_STARTED")
+          health_configured = os.environ.get("HEALTH_CONFIGURED")
+          health = os.environ.get("HEALTH_RESULT")
 
-          authorization = os.environ["AUTHORIZATION_RESULT"]
-          deployment = os.environ["DEPLOYMENT_RESULT"]
-          health_configured = os.environ.get("HEALTH_CONFIGURED") or "unknown"
-          deploy_http = os.environ.get("DEPLOY_HTTP_STATUS") or "not available"
-          health_result = os.environ.get("HEALTH_RESULT") or "not performed"
-
-          if deployment != "success":
-              final_result = "FAILED"
-          elif health_configured == "true" and health_result != "success":
-              final_result = "FAILED"
+          if authorization != "success":
+              result = "FAILED - AUTHORIZATION"
+          elif repository == "failure":
+              result = "FAILED - REPOSITORY SYNCHRONIZATION"
+          elif sync == "failure":
+              result = "FAILED - SYNCHRONIZATION"
+          elif deployment != "success":
+              result = "FAILED - DEPLOYMENT"
+          elif started != "true":
+              result = "FAILED - DEPLOYMENT NOT STARTED"
+          elif health_configured == "true" and health != "success":
+              result = "FAILED - HEALTH VERIFICATION"
           elif health_configured != "true":
-              final_result = "REQUEST ACCEPTED - HEALTH UNVERIFIED"
+              result = "DEPLOYMENT ACCEPTED - HEALTH UNVERIFIED"
           else:
-              final_result = "DEPLOYMENT VERIFIED"
+              result = "DEPLOYMENT VERIFIED"
 
-          rows = [
-              "# MedOrbits Production Deployment",
+          lines = [
+              "# MedOrbits Universal Production Release Report",
               "",
-              f"**Final result:** {final_result}",
+              f"**Final result:** {result}",
               "",
-              "| Property | Result |",
+              "| Property | Value |",
               "|---|---|",
-              "| Provider | Render |",
-              "| Environment | Production |",
-              f"| Branch | {os.environ['TARGET_REF']} |",
-              f"| Commit | `{os.environ['COMMIT_SHA']}` |",
-              f"| Initiated by | {os.environ['INITIATED_BY']} |",
+              f"| Provider selected | {clean(os.environ.get('SELECTED_PROVIDER'))} |",
+              f"| Provider deployed | {clean(os.environ.get('DEPLOYED_PROVIDER'))} |",
+              "| Environment | production |",
               f"| Authorization | {authorization} |",
+              f"| Repository collection | {repository} |",
+              f"| Repository synchronization | {sync or 'not applicable'} |",
               f"| Deployment job | {deployment} |",
-              f"| Render HTTP status | {deploy_http} |",
-              f"| Health endpoint configured | {health_configured} |",
-              f"| Health verification | {health_result} |",
-              f"| Deployment reason | {reason} |",
+              f"| Deployment started | {started} |",
+              f"| Health configured | {health_configured} |",
+              f"| Health result | {health or 'not performed'} |",
+              f"| Source commit | `{os.environ.get('SOURCE_SHA')}` |",
+              f"| Initiated by | {clean(os.environ.get('INITIATED_BY'))} |",
+              f"| Deployment reason | {clean(os.environ.get('DEPLOYMENT_REASON'))} |",
               "",
-              "## Interpretation",
+              "## Release interpretation",
               "",
-              "- A successful Render hook response confirms request acceptance.",
-              "- A successful health check confirms that the configured endpoint returned HTTP 2xx.",
-              "- A health check does not independently prove that the newly deployed commit is serving traffic.",
-              "- If no health URL is configured, production health remains unverified.",
+              "- Provider command success means the deployment command completed.",
+              "- A deployment request being accepted does not independently prove that production is serving the new commit.",
+              "- A successful health URL confirms an HTTP 2xx response.",
+              "- A generic health endpoint does not independently verify the deployed commit.",
+              "- Repository synchronization does not force-push.",
+              "- Branch protection and provider access policies remain enforced.",
+              "",
+              "## Supported deployment providers",
+              "",
+              "- Render",
+              "- Vercel",
+              "- Netlify",
+              "- Cloudflare Pages",
+              "- Firebase Hosting",
+              "- AWS S3 / CloudFront",
+              "- GitHub Pages",
+              "- Custom HTTPS deployment hook",
               "",
           ]
 
           with open(
               os.environ["GITHUB_STEP_SUMMARY"],
               "a",
-              encoding="utf-8",
+              encoding="utf-8"
           ) as handle:
-              handle.write("\n".join(rows))
+              handle.write("\n".join(lines))
 
-          print(f"Final deployment result: {final_result}")
+          print(f"Final result: {result}")
           PY
 
           if [[ "$AUTHORIZATION_RESULT" != "success" ]]; then
-            echo "::error::Production authorization did not succeed."
+            echo "::error::Production authorization failed."
+            exit 1
+          fi
+
+          if [[ "$REPOSITORY_RESULT" == "failure" ]]; then
+            echo "::error::Repository artifact collection or synchronization failed."
+            exit 1
+          fi
+
+          if [[ "$SYNC_RESULT" == "failure" ]]; then
+            echo "::error::Repository synchronization failed."
             exit 1
           fi
 
           if [[ "$DEPLOYMENT_RESULT" != "success" ]]; then
-            echo "::error::Production deployment or health verification failed."
+            echo "::error::Production deployment failed."
+            exit 1
+          fi
+
+          if [[ "$DEPLOYMENT_STARTED" != "true" ]]; then
+            echo "::error::Production deployment was not confirmed."
             exit 1
           fi
 
           if [[ "$HEALTH_CONFIGURED" == "true" && "$HEALTH_RESULT" != "success" ]]; then
-            echo "::error::Configured production health verification did not pass."
+            echo "::error::Production health verification failed."
             exit 1
           fi
 
-          echo "Production deployment gate completed."
+          echo "Production release final gate completed."
 
 # =============================================================================
-# END OF MEDORBITS SECURE PRODUCTION DEPLOYMENT
+# END OF MEDORBITS UNIVERSAL PRODUCTION DEPLOYMENT
 # =============================================================================

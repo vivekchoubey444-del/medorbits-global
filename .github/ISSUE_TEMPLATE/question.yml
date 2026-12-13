@@ -1,43 +1,16 @@
 # =============================================================================
-# MEDORBITS -- GENERAL QUESTION ISSUE FORM
+# MEDORBITS -- GENERAL QUESTION / READ / WRITE / CORRECTION MAKER
 # =============================================================================
-# File: /.github/ISSUE_TEMPLATE/question.yml
-# Platform: GitHub Issue Forms
+# File: .github/ISSUE_TEMPLATE/question.yml
+# Version: 2.0.0
 # Project: MedOrbits
-#
-# PURPOSE
-#   Provide a structured channel for non-bug-related questions,
-#   technical clarification and project guidance.
-#
-# COVERAGE
-#   - Project architecture and organization
-#   - Development and contribution
-#   - Frontend and backend implementation
-#   - APIs and integrations
-#   - Database and data management
-#   - Admission information and datasets
-#   - Deployment and infrastructure
-#   - Testing and CI/CD
-#   - Documentation and configuration
-#   - General project enquiries
-#
-# GOVERNANCE
-#   - Clear and searchable questions
-#   - Relevant technical context
-#   - Duplicate question prevention
-#   - Appropriate issue categorization
-#
-# SECURITY
-#   Never disclose credentials, API keys, access tokens,
-#   student records or confidential information.
-#
 # =============================================================================
 
-name: "❓ General Question"
+name: "❓ Question / Read / Write / Correction Maker"
 
 description: >
-  Ask a question about MedOrbits architecture, development,
-  configuration, APIs, documentation, admission datasets or contributions.
+  Ask questions, request repository file analysis, propose new content,
+  or request corrections to code, configuration, documentation and data.
 
 title: "[QUESTION]: "
 
@@ -56,36 +29,64 @@ body:
   - type: markdown
     attributes:
       value: |
-        # MedOrbits -- General Questions
+        # MedOrbits -- Repository Assistance
 
-        Welcome to MedOrbits community support.
+        This form supports:
 
-        Use this form for questions that do not represent a software defect,
-        feature proposal, security vulnerability or admission data correction.
+        **READ**
+        - Examine existing repository files.
+        - Explain code and configurations.
+        - Review architecture and dependencies.
+        - Identify problems and inconsistencies.
 
-        Before submitting:
+        **WRITE**
+        - Request new files or content.
+        - Request implementation examples.
+        - Propose configuration and documentation changes.
+        - Specify expected output and destination paths.
 
-        - Search existing issues and discussions.
-        - Review the repository README.
-        - Check relevant project documentation.
-        - Provide enough context to understand your question.
-        - Remove credentials and confidential information.
+        **CORRECT**
+        - Identify defective or outdated code.
+        - Request complete file replacements.
+        - Propose fixes for workflows and configurations.
+        - Request corrections to admission datasets.
 
-        **Please note:** This repository is intended for project-related
-        technical and documentation questions.
-
-        For admission consultancy enquiries, use the official website:
-        https://medorbits.in
+        Automated repository changes are proposed through pull
+        requests, subject to the configured workflow and permissions.
 
   # ---------------------------------------------------------------------------
-  # SECTION 02 -- QUESTION CLASSIFICATION
+  # SECTION 02 -- REQUEST CLASSIFICATION
   # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: operation
+    attributes:
+      label: "01. Requested Operation"
+      description: "Select the primary operation."
+      options:
+        - READ - Analyze Existing Files
+        - READ - Explain Implementation
+        - READ - Review Repository Structure
+        - WRITE - Create New File
+        - WRITE - Update Existing File
+        - WRITE - Generate Documentation
+        - CORRECT - Fix Existing Code
+        - CORRECT - Fix Configuration
+        - CORRECT - Fix GitHub Workflow
+        - CORRECT - Fix Admission Data
+        - CORRECT - Fix Documentation
+        - CORRECT - Replace Complete File
+        - READ + WRITE
+        - READ + CORRECT
+        - READ + WRITE + CORRECT
+        - General Question
+    validations:
+      required: true
 
   - type: dropdown
     id: question_category
     attributes:
-      label: "1. Question Category"
-      description: "Select the primary subject of your question."
+      label: "02. Question Category"
       options:
         - General Project Information
         - Project Architecture
@@ -122,7 +123,7 @@ body:
   - type: dropdown
     id: question_type
     attributes:
-      label: "2. Question Type"
+      label: "03. Question Type"
       options:
         - Technical Clarification
         - How-To Question
@@ -131,6 +132,10 @@ body:
         - Implementation Guidance
         - Troubleshooting Guidance
         - Documentation Clarification
+        - Code Review
+        - File Generation
+        - Automated Correction Request
+        - Complete Replacement Request
         - Best Practice Recommendation
         - Compatibility Question
         - General Enquiry
@@ -138,57 +143,65 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "04. Request Priority"
+      options:
+        - Critical
+        - High
+        - Normal
+        - Low
+    validations:
+      required: true
+
   # ---------------------------------------------------------------------------
-  # SECTION 03 -- QUESTION DETAILS
+  # SECTION 03 -- REQUEST DETAILS
   # ---------------------------------------------------------------------------
 
   - type: input
     id: question_title
     attributes:
-      label: "3. Question Title"
-      description: "Provide a concise and searchable question."
-      placeholder: "Example: How should API authentication be configured?"
+      label: "05. Question / Task Title"
+      placeholder: "Example: Correct API route configuration"
     validations:
       required: true
 
   - type: textarea
     id: question_description
     attributes:
-      label: "4. Your Question"
-      description: "Clearly explain what you want to understand."
+      label: "06. Complete Request"
+      description: "Describe the question or requested change."
       placeholder: |
-        Describe your question in detail.
-
-        What are you trying to achieve?
-        What information do you need?
-        Which part of MedOrbits is involved?
+        Objective:
+        Current behavior:
+        Required behavior:
+        Affected components:
+        Expected output:
     validations:
       required: true
 
   - type: textarea
     id: background_context
     attributes:
-      label: "5. Background / Context"
-      description: "Provide relevant background information."
+      label: "07. Background / Context"
       placeholder: |
-        Explain the situation that led to this question.
-
         Current implementation:
+        Relevant architecture:
+        Dependencies:
         Intended outcome:
-        Relevant project module:
     validations:
       required: false
 
   - type: textarea
     id: attempted_solutions
     attributes:
-      label: "6. What Have You Already Tried?"
-      description: "Mention your research, implementation or troubleshooting."
+      label: "08. Previous Attempts"
       placeholder: |
-        Attempt 1:
-        Attempt 2:
+        Attempted fixes:
+        Commands executed:
         Documentation reviewed:
-        Current result:
+        Results:
     validations:
       required: false
 
@@ -199,7 +212,7 @@ body:
   - type: dropdown
     id: affected_module
     attributes:
-      label: "7. Relevant MedOrbits Module"
+      label: "09. Relevant MedOrbits Module"
       multiple: true
       options:
         - Root Configuration
@@ -231,81 +244,230 @@ body:
         - Documentation
         - Other
     validations:
-      required: false
+      required: true
 
   - type: input
     id: related_file
     attributes:
-      label: "8. Related File / Directory"
-      description: "Provide the repository path if known."
+      label: "10. Primary Repository File"
+      description: "Use a repository-relative file path."
       placeholder: "Example: app/api/auth/route.js"
+    validations:
+      required: false
+
+  - type: textarea
+    id: related_files
+    attributes:
+      label: "11. Additional Files / Directories"
+      description: "Enter one repository-relative path per line."
+      placeholder: |
+        server.js
+        package.json
+        app/api/auth/route.js
     validations:
       required: false
 
   - type: input
     id: related_issue
     attributes:
-      label: "9. Related Issue / Pull Request"
-      description: "Link any related GitHub issue or pull request."
-      placeholder: "Example: #123"
+      label: "12. Related Issue / Pull Request"
+      placeholder: "#123"
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 05 -- TECHNICAL ENVIRONMENT
+  # SECTION 05 -- READ CONFIGURATION
   # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: read_scope
+    attributes:
+      label: "13. Read Scope"
+      options:
+        - Selected File
+        - Selected Directory
+        - Related Files
+        - Project Configuration
+        - Repository Architecture
+        - Dependency Information
+        - Documentation
+        - Not Applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: read_instructions
+    attributes:
+      label: "14. Read / Analysis Instructions"
+      placeholder: |
+        Files to inspect:
+        Questions to answer:
+        Required checks:
+        Expected analysis:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- WRITE CONFIGURATION
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: write_mode
+    attributes:
+      label: "15. Write Mode"
+      options:
+        - Create New File
+        - Update Existing File
+        - Replace Complete File
+        - Append Content
+        - Generate Documentation
+        - Generate Configuration
+        - Generate Tests
+        - Generate Data Records
+        - Not Applicable
+    validations:
+      required: true
+
+  - type: input
+    id: output_file
+    attributes:
+      label: "16. Target Output File"
+      placeholder: "Example: src/modules/example/index.js"
+    validations:
+      required: false
+
+  - type: textarea
+    id: write_instructions
+    attributes:
+      label: "17. Write Instructions"
+      placeholder: |
+        Required implementation:
+        File format:
+        Dependencies:
+        Existing interfaces to preserve:
+        Expected content:
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- CORRECTION MAKER
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: correction_mode
+    attributes:
+      label: "18. Correction Mode"
+      options:
+        - Identify Problems Only
+        - Suggest Corrections
+        - Generate Replacement Code
+        - Generate Corrected File
+        - Correct Syntax Errors
+        - Correct Runtime Errors
+        - Correct Configuration Errors
+        - Correct Workflow Errors
+        - Correct Data Inconsistencies
+        - Correct Documentation
+        - Add Missing Tests
+        - Not Applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: correction_details
+    attributes:
+      label: "19. Correction Requirements"
+      placeholder: |
+        Existing problem:
+        Root cause, if known:
+        Required correction:
+        Files affected:
+        Expected behavior after correction:
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "20. Acceptance Criteria"
+      placeholder: |
+        - Existing functionality remains operational.
+        - Required behavior is implemented.
+        - Relevant tests pass.
+        - Configuration remains valid.
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- TECHNICAL ENVIRONMENT
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: "21. Affected Environment"
+      options:
+        - Production
+        - Staging
+        - Development
+        - Testing
+        - Preview Deployment
+        - Local Environment
+        - GitHub Actions
+        - Multiple Environments
+        - Not Applicable
+    validations:
+      required: true
 
   - type: input
     id: operating_system
     attributes:
-      label: "10. Operating System"
-      placeholder: "Example: Windows 11, Ubuntu, macOS"
+      label: "22. Operating System"
+      placeholder: "Windows 11 / Ubuntu / macOS"
     validations:
       required: false
 
   - type: input
     id: runtime
     attributes:
-      label: "11. Runtime / Framework"
-      placeholder: "Example: Node.js 22, Next.js 15"
+      label: "23. Runtime / Framework"
+      placeholder: "Node.js 22 / Express / React"
     validations:
       required: false
 
   - type: input
     id: database
     attributes:
-      label: "12. Database"
-      placeholder: "Example: PostgreSQL 16, MySQL 8"
+      label: "24. Database"
+      placeholder: "PostgreSQL / MySQL / SQLite"
     validations:
       required: false
 
   - type: input
     id: deployment
     attributes:
-      label: "13. Development / Deployment Environment"
-      placeholder: "Example: Local, Render, Docker"
+      label: "25. Deployment Provider"
+      placeholder: "Render / Docker / Other"
     validations:
       required: false
 
   - type: input
     id: application_version
     attributes:
-      label: "14. Application Version / Branch"
-      placeholder: "Example: main, develop, v1.0.0"
+      label: "26. Application Version / Branch"
+      placeholder: "main / develop / v3.0.6"
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 06 -- TECHNICAL EXAMPLES
+  # SECTION 09 -- TECHNICAL EVIDENCE
   # ---------------------------------------------------------------------------
 
   - type: textarea
     id: code_example
     attributes:
-      label: "15. Relevant Code / Configuration"
-      description: >
-        Include a minimal sanitized code example if it helps explain
-        your question. Never include secrets or private data.
+      label: "27. Relevant Code / Configuration"
+      description: "Include sanitized examples."
       render: text
     validations:
       required: false
@@ -313,8 +475,7 @@ body:
   - type: textarea
     id: error_details
     attributes:
-      label: "16. Error Message / Logs"
-      description: "Include relevant sanitized diagnostic information."
+      label: "28. Error Messages / Logs"
       render: text
     validations:
       required: false
@@ -322,96 +483,139 @@ body:
   - type: textarea
     id: documentation_references
     attributes:
-      label: "17. Documentation / References Reviewed"
-      description: "Provide relevant documentation URLs."
+      label: "29. Documentation / References"
       placeholder: |
         Official documentation:
         Repository documentation:
-        External technical reference:
+        Related issues:
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 07 -- EXPECTED GUIDANCE
+  # SECTION 10 -- EXPECTED RESPONSE
   # ---------------------------------------------------------------------------
 
   - type: dropdown
     id: expected_response
     attributes:
-      label: "18. What Kind of Guidance Do You Need?"
+      label: "30. Expected Output"
       multiple: true
       options:
-        - Conceptual Explanation
-        - Step-by-Step Instructions
-        - Code Example
+        - Technical Explanation
+        - File Analysis
+        - Code Review
+        - Complete Source Code
+        - Complete Replacement File
         - Configuration Example
         - Architecture Recommendation
         - Database Guidance
-        - API Integration Guidance
+        - API Guidance
         - Debugging Guidance
-        - Documentation Reference
-        - Best Practice Recommendation
+        - Documentation
+        - Test Cases
+        - Pull Request
         - Other
     validations:
-      required: false
+      required: true
 
   - type: textarea
     id: expected_outcome
     attributes:
-      label: "19. Expected Outcome"
-      description: "Explain what a useful answer should help you accomplish."
+      label: "31. Expected Outcome"
       placeholder: |
-        After receiving guidance, I want to:
-
-        - Understand...
-        - Configure...
-        - Implement...
-        - Resolve...
+        Describe the completed result.
+        Specify how success should be verified.
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 08 -- ADDITIONAL INFORMATION
+  # SECTION 11 -- AUTOMATION PREFERENCES
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
+    id: automation_mode
+    attributes:
+      label: "32. Requested Automation"
+      description: "Actual execution depends on installed GitHub workflows."
+      options:
+        - Analysis Only
+        - Generate Correction Proposal
+        - Generate Pull Request
+        - Run Relevant Tests
+        - Analyze and Generate Pull Request
+        - No Automation
+    validations:
+      required: true
+
+  - type: dropdown
+    id: change_scope
+    attributes:
+      label: "33. Allowed Change Scope"
+      options:
+        - Primary File Only
+        - Listed Files Only
+        - Selected Directory
+        - Related Tests and Documentation
+        - Repository-Wide Analysis Only
+    validations:
+      required: true
+
+  - type: dropdown
+    id: validation_level
+    attributes:
+      label: "34. Requested Validation"
+      options:
+        - Syntax Validation
+        - Unit Tests
+        - Integration Tests
+        - Lint and Format
+        - Configuration Validation
+        - All Relevant Available Tests
+        - No Specific Validation Requested
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- ADDITIONAL INFORMATION
   # ---------------------------------------------------------------------------
 
   - type: textarea
     id: additional_context
     attributes:
-      label: "20. Additional Context"
-      description: "Include any other information relevant to your question."
+      label: "35. Additional Context"
+      placeholder: |
+        Additional requirements:
+        Related files:
+        Implementation notes:
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 09 -- SUBMISSION VERIFICATION
+  # SECTION 13 -- SUBMISSION CHECKLIST
   # ---------------------------------------------------------------------------
 
   - type: checkboxes
     id: confirmation
     attributes:
-      label: "21. Submission Checklist"
-      description: "Confirm the following before submitting."
+      label: "36. Submission Confirmation"
       options:
-        - label: I have searched existing issues and documentation.
+        - label: The request describes the intended operation.
           required: true
 
-        - label: My question is related to the MedOrbits project.
+        - label: Relevant repository paths are provided where available.
           required: true
 
-        - label: I have provided sufficient context.
+        - label: Expected behavior or output is described.
           required: true
 
-        - label: I have removed passwords, API keys and access tokens.
+        - label: Code and logs do not contain credentials or confidential data.
           required: true
 
-        - label: I have removed personal and confidential information.
-          required: true
-
-        - label: I understand that questions may require further clarification.
+        - label: I understand that automated changes require a configured workflow.
           required: true
 
   # ---------------------------------------------------------------------------
-  # SECTION 10 -- CLOSING INFORMATION
+  # SECTION 14 -- CLOSING
   # ---------------------------------------------------------------------------
 
   - type: markdown
@@ -419,29 +623,21 @@ body:
       value: |
         ---
 
-        ## MedOrbits Community Support Guidelines
+        ## MedOrbits Request Processing
 
-        To receive effective guidance:
+        **READ** → Inspect files and report findings.
 
-        1. Ask one clearly defined question.
-        2. Provide relevant technical context.
-        3. Include minimal reproducible examples where appropriate.
-        4. Reference the affected project module.
-        5. Follow repository contribution guidelines.
-        6. Keep discussions professional and constructive.
+        **WRITE** → Prepare new or updated content.
 
-        **Issue routing:**
+        **CORRECT** → Analyze existing content and propose a fix.
 
-        - Bugs → Bug Report
-        - New functionality → Feature Request
-        - Security vulnerabilities → Private Security Reporting
-        - Admission data corrections → Admission Data Correction
-        - Documentation changes → Documentation Improvement
-        - Integrations → Integration Request
-        - Performance problems → Performance Issue
+        **VALIDATE** → Execute applicable automated checks.
 
-        Thank you for contributing to MedOrbits.
+        **PULL REQUEST** → Submit proposed changes for review.
+
+        The automation workflow determines which operations can
+        execute automatically.
 
 # =============================================================================
-# END OF MEDORBITS GENERAL QUESTION FORM
+# END -- MEDORBITS GENERAL QUESTION / CORRECTION MAKER
 # =============================================================================

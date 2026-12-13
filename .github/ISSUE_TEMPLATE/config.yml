@@ -1,34 +1,42 @@
 # =============================================================================
-# MEDORBITS -- GITHUB ISSUE TEMPLATE CONFIGURATION
+# MEDORBITS -- ENTERPRISE GITHUB ISSUE TEMPLATE CONFIGURATION
 # =============================================================================
-# File: /.github/ISSUE_TEMPLATE/config.yml
-# Project: MedOrbits
-# Platform: GitHub
+# File        : .github/ISSUE_TEMPLATE/config.yml
+# Project     : MedOrbits
+# Platform    : GitHub Issue Forms
+# Policy      : MO-GITHUB-ISSUE-CONFIG-001
+# Version     : 2.0.0
+# Status      : ACTIVE
 #
 # PURPOSE
-#   Centralized configuration for GitHub Issue Forms.
+#   Centralized configuration for MedOrbits GitHub Issue Forms.
 #
 # GOVERNANCE
 #   - Structured issue submission
-#   - Duplicate issue prevention guidance
+#   - Duplicate issue prevention
 #   - Private security vulnerability reporting
 #   - Official support and documentation references
-#   - Responsible disclosure guidance
+#   - Responsible vulnerability disclosure
+#   - Contribution and community guidance
+#   - Professional issue classification
+#   - Repository communication standards
 #
 # SECURITY
-#   Security vulnerabilities must never be disclosed through
-#   public GitHub issues.
+#   - Security vulnerabilities must never be disclosed publicly.
+#   - Sensitive credentials and personal information must not be submitted.
+#   - Security reports must use the private reporting channel.
+#   - Public issue submissions must follow repository policies.
 #
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# ISSUE SUBMISSION POLICY
+# 01 -- ISSUE SUBMISSION POLICY
 # -----------------------------------------------------------------------------
 
 blank_issues_enabled: false
 
 # -----------------------------------------------------------------------------
-# CONTACT LINKS
+# 02 -- CONTACT LINKS
 # -----------------------------------------------------------------------------
 
 contact_links:
@@ -40,9 +48,12 @@ contact_links:
   - name: "🔐 Private Security Vulnerability Reporting"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new"
     about: >
-      Report security vulnerabilities privately through GitHub
-      Private Vulnerability Reporting. Do not publish sensitive
-      security information in public issues.
+      Report suspected security vulnerabilities privately through
+      GitHub Private Vulnerability Reporting. Do not disclose
+      exploitable weaknesses, credentials, access tokens, private
+      endpoints, confidential data or security-sensitive evidence
+      through public GitHub issues. Follow the responsible disclosure
+      process described in the repository security policy.
 
   # ---------------------------------------------------------------------------
   # 02 -- OFFICIAL WEBSITE
@@ -51,8 +62,9 @@ contact_links:
   - name: "🌐 MedOrbits Official Website"
     url: "https://medorbits.in"
     about: >
-      Visit the official MedOrbits website for educational
-      information, admission guidance and platform services.
+      Visit the official MedOrbits platform for educational
+      information, admission guidance, course information,
+      consultancy services, career assistance and platform updates.
 
   # ---------------------------------------------------------------------------
   # 03 -- ADMISSION GUIDANCE
@@ -61,8 +73,12 @@ contact_links:
   - name: "🎓 Admission Guidance and Consultancy"
     url: "https://medorbits.in"
     about: >
-      For MBBS, BDS, BAMS, BHMS, BUMS, paramedical and
-      other educational admission enquiries, visit the official website.
+      For MBBS, BDS, BAMS, BHMS, BUMS, paramedical and other
+      educational admission enquiries, eligibility information,
+      counselling guidance and course-related assistance,
+      visit the official MedOrbits website. Do not use public
+      GitHub issues to submit admission applications or personal
+      educational documents.
 
   # ---------------------------------------------------------------------------
   # 04 -- REPOSITORY DOCUMENTATION
@@ -71,8 +87,10 @@ contact_links:
   - name: "📚 Repository Documentation"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits"
     about: >
-      Review project documentation, architecture, development
-      guidelines and repository instructions before contributing.
+      Explore the MedOrbits source repository, project structure,
+      architecture, technical documentation, development resources,
+      configuration files and repository guidelines before
+      submitting a technical issue.
 
   # ---------------------------------------------------------------------------
   # 05 -- CONTRIBUTION GUIDELINES
@@ -81,18 +99,22 @@ contact_links:
   - name: "🤝 Contribution Guidelines"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/CONTRIBUTING.md"
     about: >
-      Review contribution standards, coding conventions,
-      pull request requirements and development procedures.
+      Review contribution standards, coding conventions, branch
+      management, commit requirements, pull request procedures,
+      code review expectations, testing requirements and
+      development practices before contributing.
 
   # ---------------------------------------------------------------------------
   # 06 -- SECURITY POLICY
   # ---------------------------------------------------------------------------
 
-  - name: "🛡️ Security Policy"
+  - name: "🛡️ Repository Security Policy"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md"
     about: >
-      Review supported versions, responsible disclosure procedures
-      and security reporting requirements.
+      Review supported versions, vulnerability reporting procedures,
+      responsible disclosure requirements, security response
+      expectations and repository security practices. Use the
+      private security reporting channel for vulnerability reports.
 
   # ---------------------------------------------------------------------------
   # 07 -- CODE OF CONDUCT
@@ -101,9 +123,90 @@ contact_links:
   - name: "⚖️ Community Code of Conduct"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/CODE_OF_CONDUCT.md"
     about: >
-      Read the community participation standards and expected
-      professional conduct for all contributors.
+      Review the community participation standards, professional
+      conduct requirements, respectful communication practices,
+      inclusive collaboration expectations and reporting procedures
+      applicable to contributors and community participants.
+
+  # ---------------------------------------------------------------------------
+  # 08 -- ISSUE SUBMISSION GUIDANCE
+  # ---------------------------------------------------------------------------
+
+  - name: "📝 Issue Submission and Reporting Guidance"
+    url: "https://github.com/vivekchoubey366-dot/MedOrbits/issues"
+    about: >
+      Review existing repository issues before submitting a new
+      report. Search for duplicate bug reports, feature requests,
+      accessibility barriers, documentation problems and integration
+      requests. Provide reproducible steps, relevant technical
+      information and the affected component when submitting an issue.
+
+  # ---------------------------------------------------------------------------
+  # 09 -- PULL REQUESTS AND CODE CONTRIBUTIONS
+  # ---------------------------------------------------------------------------
+
+  - name: "🔧 Repository Pull Requests"
+    url: "https://github.com/vivekchoubey366-dot/MedOrbits/pulls"
+    about: >
+      Review existing pull requests and proposed repository changes.
+      Check for related fixes, ongoing development, duplicate
+      contributions and pending code reviews before creating
+      a new contribution.
 
 # =============================================================================
-# END OF MEDORBITS ISSUE TEMPLATE CONFIGURATION
+# 03 -- ISSUE SUBMISSION GOVERNANCE
+# =============================================================================
+#
+# ISSUE SUBMISSION
+#
+# - Blank issue creation is disabled.
+# - Contributors should select the appropriate structured issue form.
+# - Existing issues should be searched before creating new reports.
+# - Issue titles should describe the actual problem or requested change.
+# - Reproduction steps should be clear and verifiable.
+#
+# SECURITY DISCLOSURE
+#
+# - Never publish credentials, tokens or passwords.
+# - Never publish private applicant or student information.
+# - Never publish confidential documents or personal records.
+# - Never disclose exploitable security vulnerabilities publicly.
+# - Use GitHub Private Vulnerability Reporting when available.
+#
+# CONTRIBUTION GOVERNANCE
+#
+# - Follow CONTRIBUTING.md.
+# - Follow SECURITY.md.
+# - Follow CODE_OF_CONDUCT.md.
+# - Provide relevant technical evidence.
+# - Avoid duplicate reports and unrelated discussions.
+#
+# SUPPORT ROUTING
+#
+# Website enquiries:
+#   https://medorbits.in
+#
+# Repository documentation:
+#   https://github.com/vivekchoubey366-dot/MedOrbits
+#
+# Security reporting:
+#   https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
+#
+# =============================================================================
+# 04 -- CONFIGURATION MAINTENANCE
+# =============================================================================
+#
+# File format: GitHub Issue Template Configuration
+# Configuration scope: Repository
+# Issue forms: Enabled
+# Blank issues: Disabled
+# Contact links: 9
+#
+# Changes to this file should be reviewed before merging into
+# the repository's default branch.
+#
+# =============================================================================
+# END OF MEDORBITS GITHUB ISSUE TEMPLATE CONFIGURATION
+# POLICY: MO-GITHUB-ISSUE-CONFIG-001
+# VERSION: 2.0.0
 # =============================================================================

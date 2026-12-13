@@ -15,6 +15,13 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
 
+     "lint": "eslint .",
+     "lint:fix": "eslint . --fix",
+     "format:write": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+
+    "build": "next build"
     "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
     "build:documents": "node scripts/build-document-index.js",
    

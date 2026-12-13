@@ -1,258 +1,130 @@
 #!/usr/bin/env python3
 “””
-MedOrbits Repository Secret Scanner
+MedOrbits - Repository Secret Scanner and Safe Remediator
 File: .github/scripts/check-secrets.py
-Version: 1.1.0
+Version: 3.1.0
 
 Purpose:
-    Detect potentially exposed credentials and private keys in
-    Git-tracked and non-ignored untracked repository files.
+  - Scan eligible repository source/configuration files for likely credentials.
+  - Never content-scan environment files or designated secret-store files.
+  - Detect tracked environment files by Git path only.
+  - Optionally remove tracked environment files from the Git index while
+    preserving local copies, update .gitignore, and generate a value-free
+    .env.example template from variable names.
+  - Write JSON and Markdown reports without including secret values.
+  - Optionally commit and push only explicitly permitted remediation changes.
+
+Security boundaries:
+  - Embedded source-code credentials are reported, not automatically rewritten.
+    Replacing credentials safely requires application-specific changes and
+    credential rotation.
+  - Environment-file values are never included in logs, findings, or reports.
+    When creating .env.example, only assignment names are retained.
+  - Commit/push is opt-in and requires a clean working tree before the run.
+  - No force-push, history rewrite, amend, or automatic merge is performed.
+  - Removing a file from the current index does not remove it from Git history.
+    Revoke and rotate any credential that has been committed or exposed.
 
 Requirements:
-    Python 3.10+
-    Git
+  - Python 3.10+
+  - Git for repository-aware scanning and index remediation
 
 Exit codes:
-    0 = No findings
-    1 = Potential secrets detected
-    2 = Scanner execution/configuration failure
-
-Security notes:
-    - Secret values are never printed.
-    - Symlinks are not followed.
-    - Ignored files are excluded by Git.
-    - Large files are skipped with a warning.
-    - Unreadable files cause scanner failure.
-    - This is a pattern-based scanner, not a guarantee that
-      every possible secret will be detected.
+  0 = scan completed with no unresolved findings
+  1 = scan completed with findings or remediation errors
+  2 = execution/configuration error
+  3 = requested commit/push was safely blocked or failed
+  130 = interrupted
 “””
 
 from __future__ import annotations
 
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
 import re
+import shutil
 import subprocess
 import sys
-
-from dataclasses import dataclass
+import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Sequence
 
 
-ROOT = Path(__file__).resolve().parents[2]
+VERSION = “3.1.0”
+MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_TOTAL_BYTES = 100 * 1024 * 1024
+COMMAND_TIMEOUT = 60
 
-MAX_FILE_SIZE = 2 * 1024 * 1024
-GIT_TIMEOUT = 60
+REPORT_DIR = Path(“.github”) / “security-reports”
+
+# These paths are excluded from content scanning. Tracked environment files
+# are discovered from Git’s index without opening their contents.
+EXCLUDED_EXACT_NAMES = {
+    “.env”,
+    “.env.local”,
+    “.env.development”,
+    “.env.production”,
+    “.env.test”,
+    “.env.staging”,
+    “.env.example.local”,
+    “.npmrc”,
+    “.pypirc”,
+    “.netrc”,
+    “.git-credentials”,
+    “credentials”,
+    “credentials.json”,
+    “secrets.json”,
+    “service-account.json”,
+    “service-account-key.json”,
+    “id_rsa”,
+    “id_dsa”,
+    “id_ecdsa”,
+    “id_ed25519”,
+}
+EXCLUDED_NAME_PREFIXES = (“.env.”,)
 
 EXCLUDED_DIRS = {
     “.git”,
+    “.hg”,
+    “.svn”,
     “node_modules”,
-    “.next”,
-    “.expo”,
+    “vendor”,
     “dist”,
     “build”,
     “coverage”,
-    “__pycache__”,
+    “.next”,
+    “.nuxt”,
+    “.output”,
     “.venv”,
     “venv”,
-    “vendor”,
+    “__pycache__”,
+    “.pytest_cache”,
+    “.mypy_cache”,
+    “.ruff_cache”,
+    “.tox”,
+    “.idea”,
+    “.vscode”,
+    “security-backups”,
 }
 
-EXCLUDED_FILES = {
-    “package-lock.json”,
-    “yarn.lock”,
-    “pnpm-lock.yaml”,
-    “bun.lockb”,
-}
-
-TEXT_EXTENSIONS = {
-    “.py”,
-    “.pyi”,
-    “.js”,
-    “.jsx”,
-    “.mjs”,
-    “.cjs”,
-    “.ts”,
-    “.tsx”,
-    “.json”,
-    “.jsonc”,
-    “.yaml”,
-    “.yml”,
-    “.toml”,
-    “.ini”,
-    “.env”,
-    “.sh”,
-    “.bash”,
-    “.zsh”,
-    “.md”,
-    “.html”,
-    “.htm”,
-    “.css”,
-    “.scss”,
-    “.sass”,
-    “.xml”,
-    “.sql”,
-    “.conf”,
-    “.config”,
-    “.properties”,
-    “.txt”,
-    “.gradle”,
-    “.tf”,
-    “.hcl”,
-    “.dockerfile”,
-    “.ps1”,
-    “.bat”,
-    “.cmd”,
-}
-
-SPECIAL_TEXT_FILES = {
-    “.env”,
-    “.env.local”,
-    “.env.production”,
-    “.env.development”,
-    “.env.test”,
-    “.env.example”,
-    “Dockerfile”,
-    “Containerfile”,
-    “Makefile”,
-    “Procfile”,
-    “Jenkinsfile”,
-}
-
-
-@dataclass(frozen=True)
-class Finding:
-    file: str
-    line: int
-    rule: str
-    severity: str
-
-
-@dataclass(frozen=True)
-class ScanResult:
-    findings: tuple[Finding, ...]
-    skipped_large: int = 0
-
-
-# Patterns identify common credential formats and unsafe assignments.
-# They intentionally do not capture or print the credential value.
-SECRET_PATTERNS: tuple[
-    tuple[str, re.Pattern[str], str],
-    ...
-] = (
-    (
-        “PRIVATE KEY”,
-        re.compile(
-            r”——BEGIN “
-            r”(?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY——“
-        ),
-        “CRITICAL”,
-    ),
-    (
-        “AWS ACCESS KEY”,
-        re.compile(r”\bAKIA[0-9A-Z]{16}\b”),
-        “CRITICAL”,
-    ),
-    (
-        “AWS SECRET ACCESS KEY ASSIGNMENT”,
-        re.compile(
-            r”””(?ix)
-            \baws_secret_access_key\b
-            \s*[:=]\s*
-            [“’]?
-            [A-Za-z0-9/+=]{35,}
-            “””
-        ),
-        “CRITICAL”,
-    ),
-    (
-        “GITHUB PERSONAL ACCESS TOKEN”,
-        re.compile(r”\bgh[pousr]_[A-Za-z0-9]{30,}\b”),
-        “CRITICAL”,
-    ),
-    (
-        “GITHUB FINE-GRAINED TOKEN”,
-        re.compile(r”\bgithub_pat_[A-Za-z0-9_]{30,}\b”),
-        “CRITICAL”,
-    ),
-    (
-        “SLACK TOKEN”,
-        re.compile(r”\bxox[baprs]-[A-Za-z0-9-]{20,}\b”),
-        “HIGH”,
-    ),
-    (
-        “GOOGLE API KEY”,
-        re.compile(r”\bAIza[0-9A-Za-z_-]{35}\b”),
-        “HIGH”,
-    ),
-    (
-        “STRIPE SECRET KEY”,
-        re.compile(r”\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b”),
-        “CRITICAL”,
-    ),
-    (
-        “STRIPE RESTRICTED KEY”,
-        re.compile(r”\brk_(?:live|test)_[A-Za-z0-9]{16,}\b”),
-        “CRITICAL”,
-    ),
-    (
-        “DATABASE CONNECTION WITH PASSWORD”,
-        re.compile(
-            r”\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://“
-            r”[^/\s:@]+:[^/\s@]{4,}@“,
-            re.IGNORECASE,
-        ),
-        “CRITICAL”,
-    ),
-    (
-        “HARDCODED CREDENTIAL ASSIGNMENT”,
-        re.compile(
-            r”””(?ix)
-            \b(
-                password|
-                passwd|
-                client_secret|
-                api_secret|
-                private_key|
-                access_token|
-                refresh_token|
-                auth_token|
-                secret_key|
-                signing_key
-            )\b
-            \s*[:=]\s*
-            [“’]
-            (?!\s*
-                (?:
-                    $|
-                    your[_ -]|
-                    replace[_ -]|
-                    change[_ -]|
-                    example|
-                    placeholder|
-                    dummy|
-                    test[_ -]|
-                    process\.env|
-                    os\.environ|
-                    env\.
-                )
-            )
-            [^”’\r\n]{8,}
-            [“’]
-            “””
-        ),
-        “HIGH”,
-    ),
-    (
-        “GENERIC BEARER TOKEN”,
-        re.compile(
-            r”\bBearer\s+[A-Za-z0-9._~+/=-]{24,}”,
-            re.IGNORECASE,
-        ),
-        “HIGH”,
-    ),
-)
-
-
-BINARY_EXTENSIONS = {
+EXCLUDED_SUFFIXES = {
+    “.pem”,
+    “.key”,
+    “.p12”,
+    “.pfx”,
+    “.jks”,
+    “.keystore”,
+    “.sqlite”,
+    “.db”,
+    “.dump”,
+    “.bak”,
+    “.zip”,
+    “.gz”,
+    “.7z”,
     “.png”,
     “.jpg”,
     “.jpeg”,
@@ -260,343 +132,1171 @@ BINARY_EXTENSIONS = {
     “.webp”,
     “.ico”,
     “.pdf”,
-    “.zip”,
-    “.gz”,
-    “.tar”,
-    “.7z”,
-    “.rar”,
     “.woff”,
     “.woff2”,
     “.ttf”,
     “.otf”,
-    “.mp3”,
     “.mp4”,
     “.mov”,
-    “.avi”,
-    “.sqlite”,
-    “.db”,
-    “.exe”,
-    “.dll”,
-    “.so”,
-    “.dylib”,
-    “.bin”,
-    “.class”,
-    “.jar”,
-    “.pyc”,
-    “.pyo”,
+    “.mp3”,
 }
 
+SCANNABLE_SUFFIXES = {
+    “.py”, “.js”, “.jsx”, “.mjs”, “.cjs”, “.ts”, “.tsx”,
+    “.json”, “.jsonc”, “.yaml”, “.yml”, “.toml”, “.ini”, “.cfg”,
+    “.conf”, “.xml”, “.html”, “.htm”, “.css”, “.scss”, “.less”,
+    “.sh”, “.bash”, “.zsh”, “.ps1”, “.bat”, “.cmd”, “.go”,
+    “.java”, “.kt”, “.rs”, “.php”, “.rb”, “.swift”, “.c”, “.h”,
+    “.cpp”, “.hpp”, “.cs”, “.sql”, “.md”, “.mdx”, “.txt”,
+    “.properties”, “.gradle”, “.tf”, “.hcl”,
+}
 
-class ScannerError(Exception):
-    “””Raised when the security scanner cannot operate safely.”””
+SCANNABLE_NAMES = {
+    “Dockerfile”,
+    “Makefile”,
+    “Jenkinsfile”,
+    “Procfile”,
+    “.gitignore”,
+    “.dockerignore”,
+    “.gitattributes”,
+    “package.json”,
+    “composer.json”,
+    “Gemfile”,
+    “Cargo.toml”,
+}
 
-
-def log(message: str) -> None:
-    print(f”[MedOrbits] {message}”, flush=True)
-
-
-def run_git(arguments: list[str]) -> list[str]:
-    “””Execute Git and return NUL-delimited path entries.”””
-
-    try:
-        result = subprocess.run(
-            [“git”, *arguments],
-            cwd=ROOT,
-            capture_output=True,
-            text=False,
-            check=False,
-            timeout=GIT_TIMEOUT,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise ScannerError(
-            f”Git command timed out: git {‘ ‘.join(arguments)}”
-        ) from error
-    except OSError as error:
-        raise ScannerError(
-            f”Unable to execute Git: {error}”
-        ) from error
-
-    if result.returncode != 0:
-        message = result.stderr.decode(
-            “utf-8”,
-            errors=“replace”,
-        ).strip()
-
-        raise ScannerError(
-            message or f”Git command failed: {‘ ‘.join(arguments)}”
-        )
-
-    try:
-        output = result.stdout.decode(“utf-8”, errors=“strict”)
-    except UnicodeDecodeError as error:
-        raise ScannerError(
-            “Git returned a filename that is not valid UTF-8.”
-        ) from error
-
-    return [
-        item
-        for item in output.split(“\0”)
-        if item
-    ]
-
-
-def get_repository_files() -> list[str]:
-    “””
-    Return tracked and non-ignored untracked files.
-
-    Git’s NUL-delimited output safely handles filenames containing
-    spaces, tabs, and newline characters.
-    “””
-
-    return run_git([
-        “ls-files”,
-        “-z”,
-        “—cached”,
-        “—others”,
-        “—exclude-standard”,
-    ])
-
-
-def is_scannable(relative_path: str) -> bool:
-    “””Determine whether a repository file should be inspected.”””
-
-    file_path = Path(relative_path)
-
-    if file_path.is_absolute():
-        return False
-
-    if “..” in file_path.parts:
-        return False
-
-    if any(part in EXCLUDED_DIRS for part in file_path.parts):
-        return False
-
-    if file_path.name in EXCLUDED_FILES:
-        return False
-
-    suffix = file_path.suffix.lower()
-
-    if suffix in BINARY_EXTENSIONS:
-        return False
-
-    if suffix in TEXT_EXTENSIONS:
-        return True
-
-    if file_path.name in SPECIAL_TEXT_FILES:
-        return True
-
-    if file_path.name.startswith(“.env”):
-        return True
-
-    # Include extensionless configuration and source files when
-    # their names commonly indicate text-based configuration.
-    if file_path.name in {
-        “.gitignore”,
-        “.dockerignore”,
-        “.npmrc”,
-        “.nvmrc”,
-        “.python-version”,
-        “.editorconfig”,
-        “.gitattributes”,
-        “.prettierrc”,
-        “.eslintrc”,
-        “LICENSE”,
-        “README”,
-    }:
-        return True
-
-    return False
-
-
-def resolve_safe_file(relative_path: str) -> Path:
-    “””Resolve a repository file without allowing path escape.”””
-
-    candidate = ROOT / relative_path
-
-    try:
-        resolved = candidate.resolve(strict=True)
-        resolved.relative_to(ROOT)
-    except (OSError, ValueError) as error:
-        raise ScannerError(
-            f”Unsafe or unresolved repository path: {relative_path}”
-        ) from error
-
-    if candidate.is_symlink():
-        raise ScannerError(
-            f”Refusing to scan symbolic link: {relative_path}”
-        )
-
-    if not resolved.is_file():
-        raise ScannerError(
-            f”Expected a regular file: {relative_path}”
-        )
-
-    return resolved
-
-
-def scan_file(relative_path: str) -> ScanResult:
-    “””Scan one repository file and return findings.”””
-
-    path = resolve_safe_file(relative_path)
-
-    try:
-        file_size = path.stat().st_size
-
-        if file_size > MAX_FILE_SIZE:
-            log(
-                f”WARNING: Skipped large file: {relative_path} “
-                f”({file_size} bytes)”
+# High-confidence patterns. No matched value is written to output.
+PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    (
+        “private-key”,
+        re.compile(
+            r”——BEGIN (?:RSA |DSA |EC |OPENSSH )?PRIVATE KEY——“
+        ),
+    ),
+    (“aws-access-key”, re.compile(r”\bAKIA[0-9A-Z]{16}\b”)),
+    (“github-token”, re.compile(r”\bgh[pousr]_[A-Za-z0-9]{20,}\b”)),
+    (
+        “github-fine-grained-token”,
+        re.compile(r”\bgithub_pat_[A-Za-z0-9_]{30,}\b”),
+    ),
+    (“slack-token”, re.compile(r”\bxox[baprs]-[A-Za-z0-9-]{10,}\b”)),
+    (“google-api-key”, re.compile(r”\bAIza[0-9A-Za-z_-]{30,}\b”)),
+    (
+        “stripe-secret-key”,
+        re.compile(r”\bsk_(?:live|test)_[0-9A-Za-z]{16,}\b”),
+    ),
+    (
+        “stripe-restricted-key”,
+        re.compile(r”\brk_(?:live|test)_[0-9A-Za-z]{16,}\b”),
+    ),
+    (
+        “stripe-webhook-secret”,
+        re.compile(r”\bwhsec_[0-9A-Za-z]{16,}\b”),
+    ),
+    (
+        “sendgrid-api-key”,
+        re.compile(r”\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b”),
+    ),
+    (“twilio-api-key”, re.compile(r”\bSK[0-9a-fA-F]{32}\b”)),
+    (
+        “credential-assignment”,
+        re.compile(
+            r”””(?ix)
+            \b(?:api[_-]?key|client[_-]?secret|access[_-]?token|
+            refresh[_-]?token|password|passwd|secret|auth[_-]?token|
+            webhook[_-]?secret)\b
+            \s*[:=]\s*
+            (?:
+                [“’]([^”’\\\r\n]{8,})[“’]
+                |
+                ([A-Za-z0-9_./+=:@-]{12,})
             )
-            return ScanResult((), skipped_large=1)
+            “””
+        ),
+    ),
+    (
+        “database-url”,
+        re.compile(
+            r”(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://“
+            r”[^/\s:@]+:[^@\s/]{6,}@“
+        ),
+    ),
+    (
+        “bearer-token”,
+        re.compile(r”(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{20,}\b”),
+    ),
+    (
+        “jwt-like-token”,
+        re.compile(
+            r”\beyJ[A-Za-z0-9_-]{10,}\.”
+            r”[A-Za-z0-9_-]{10,}\.”
+            r”[A-Za-z0-9_-]{8,}\b”
+        ),
+    ),
+]
 
-        content = path.read_bytes()
+PLACEHOLDER_VALUES = {
+    “changeme”,
+    “change-me”,
+    “your-secret”,
+    “your_secret”,
+    “your-api-key”,
+    “your_api_key”,
+    “example”,
+    “placeholder”,
+    “replace-me”,
+    “replace_me”,
+    “dummy”,
+    “null”,
+    “none”,
+    “undefined”,
+    “redacted”,
+    “sample”,
+}
 
-    except OSError as error:
-        raise ScannerError(
-            f”Could not read {relative_path}: {error}”
-        ) from error
+SAFE_REFERENCE = re.compile(
+    r”^(?:”
+    r”\$\{[^}]+\}”
+    r”|\$[A-Za-z_][A-Za-z0-9_]*”
+    r”|process\.env\.[A-Za-z_][A-Za-z0-9_]*”
+    r”|os\.environ(?:\.get)?\s*\(.*\)”
+    r”|getenv\s*\(.*\)”
+    r”|<[^>]+>”
+    r”|YOUR_[A-Z0-9_]+”
+    r”|CHANGEME”
+    r”)$”,
+    re.IGNORECASE,
+)
 
-    # Reject binary-looking content instead of silently decoding it.
-    if b”\0” in content:
-        log(f”WARNING: Skipped binary content: {relative_path}”)
-        return ScanResult(())
+IGNORE_BLOCK_START = “# >>> check-secrets managed rules >>>”
+IGNORE_BLOCK_END = “# <<< check-secrets managed rules <<<“
 
-    try:
-        text = content.decode(“utf-8-sig”, errors=“strict”)
-    except UnicodeDecodeError as error:
-        raise ScannerError(
-            f”File is not valid UTF-8: {relative_path}: {error}”
-        ) from error
-
-    findings: list[Finding] = []
-
-    for line_number, line in enumerate(text.splitlines(), start=1):
-        for rule_name, pattern, severity in SECRET_PATTERNS:
-            if pattern.search(line):
-                findings.append(
-                    Finding(
-                        file=relative_path,
-                        line=line_number,
-                        rule=rule_name,
-                        severity=severity,
-                    )
-                )
-
-    return ScanResult(tuple(findings))
+MANAGED_IGNORE_RULES = [
+    “.env”,
+    “.env.*”,
+    “!.env.example”,
+    “!.env.template”,
+    “*.pem”,
+    “*.key”,
+    “*.p12”,
+    “*.pfx”,
+    “.npmrc”,
+    “.pypirc”,
+    “.netrc”,
+]
 
 
-def print_findings(findings: list[Finding]) -> None:
-    “””Print finding metadata without exposing secret values.”””
+@dataclass
+class Finding:
+    path: str
+    line: int
+    rule: str
+    severity: str = “high”
+    fingerprint: str = “”
 
-    print(“\nSECURITY FINDINGS DETECTED\n”)
+    def public_dict(self) -> dict[str, Any]:
+        return {
+            “path”: self.path,
+            “line”: self.line,
+            “rule”: self.rule,
+            “severity”: self.severity,
+            “fingerprint”: self.fingerprint,
+        }
 
-    for finding in findings:
-        print(
-            f”[{finding.severity}] “
-            f”{finding.file}:{finding.line} “
-            f”-> {finding.rule}”
+
+@dataclass
+class ScanResult:
+    root: str
+    started_at: str
+    finished_at: str = “”
+    scanned_files: int = 0
+    skipped_files: int = 0
+    skipped_bytes: int = 0
+    scanned_bytes: int = 0
+    findings: list[Finding] = field(default_factory=list)
+    excluded_tracked_env_files: list[str] = field(default_factory=list)
+    remediated_files: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    report_json: str = “”
+    report_markdown: str = “”
+
+    @property
+    def clean(self) -> bool:
+        return not self.findings and not self.errors
+
+
+class SecretScanner:
+    def __init__(self, root: Path, args: argparse.Namespace) -> None:
+        self.root = root.resolve()
+        self.args = args
+        self.result = ScanResult(
+            root=str(self.root),
+            started_at=dt.datetime.now(dt.timezone.utc).isoformat(),
         )
+        self.git = shutil.which(“git”)
+        self.initial_status = “”
+        self._seen_findings: set[tuple[str, int, str, str]] = set()
+        self._total_read = 0
 
-    critical_count = sum(
-        finding.severity == “CRITICAL”
-        for finding in findings
-    )
+    def log(self, message: str) -> None:
+        print(f”[check-secrets] {message}”, flush=True)
 
-    high_count = sum(
-        finding.severity == “HIGH”
-        for finding in findings
-    )
-
-    print(“\n” + “-“ * 68)
-    print(f”Total findings: {len(findings)}”)
-    print(f”Critical: {critical_count}”)
-    print(f”High: {high_count}”)
-    print(“\nRepository security check FAILED.”)
-    print(“Remove exposed credentials and rotate compromised secrets.”)
-    print(“-“ * 68)
-
-
-def main() -> int:
-    print(“=“ * 68)
-    print(“MEDORBITS | REPOSITORY SECURITY SCAN”)
-    print(“=“ * 68)
-
-    if not ROOT.is_dir():
-        log(f”ERROR: Repository root does not exist: {ROOT}”)
-        return 2
-
-    try:
-        git_root = subprocess.run(
-            [“git”, “rev-parse”, “—show-toplevel”],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=GIT_TIMEOUT,
-        )
-
-        if git_root.returncode != 0:
-            message = git_root.stderr.strip() or “Not a Git repository.”
-            raise ScannerError(message)
-
-        actual_root = Path(git_root.stdout.strip()).resolve()
-
-        if actual_root != ROOT:
-            raise ScannerError(
-                f”Resolved repository root mismatch: {actual_root}”
+    def run_command(
+        self,
+        command: Sequence[str],
+        *,
+        cwd: Path | None = None,
+        timeout: int = COMMAND_TIMEOUT,
+    ) -> subprocess.CompletedProcess[str]:
+        try:
+            return subprocess.run(
+                list(command),
+                cwd=str(cwd or self.root),
+                text=True,
+                encoding=“utf-8”,
+                errors=“replace”,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=timeout,
+                check=False,
             )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(
+                f”Command timed out: {Path(command[0]).name}”
+            ) from exc
+        except OSError as exc:
+            raise RuntimeError(
+                f”Could not execute {Path(command[0]).name}: {exc}”
+            ) from exc
 
-        repository_files = get_repository_files()
+    def git_available(self) -> bool:
+        git_dir = self.root / “.git”
+        return bool(self.git and git_dir.exists())
 
-        files_to_scan = [
-            filename
-            for filename in repository_files
-            if is_scannable(filename)
+    def git_paths(self, *args: str) -> list[str]:
+        if not self.git_available():
+            return []
+        proc = self.run_command(
+            [self.git or “git”, “ls-files”, “-z”, *args]
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f”git ls-files failed: {proc.stderr.strip()[:500]}”
+            )
+        return [item for item in proc.stdout.split(“\0”) if item]
+
+    def git_status(self) -> str:
+        if not self.git_available():
+            return “”
+        proc = self.run_command(
+            [
+                self.git or “git”,
+                “status”,
+                “—porcelain=v1”,
+                “-z”,
+                “—untracked-files=all”,
+            ]
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(“Unable to read Git working-tree status.”)
+        return proc.stdout
+
+    @staticmethod
+    def is_env_file(path: Path) -> bool:
+        name = path.name.lower()
+        return (
+            name in EXCLUDED_EXACT_NAMES
+            or name.startswith(EXCLUDED_NAME_PREFIXES)
+        )
+
+    @staticmethod
+    def is_excluded_path(relative: Path) -> bool:
+        if any(part in EXCLUDED_DIRS for part in relative.parts):
+            return True
+        if SecretScanner.is_env_file(relative):
+            return True
+        if relative.suffix.lower() in EXCLUDED_SUFFIXES:
+            return True
+        return False
+
+    @staticmethod
+    def is_scannable(path: Path) -> bool:
+        return (
+            path.name in SCANNABLE_NAMES
+            or path.suffix.lower() in SCANNABLE_SUFFIXES
+        )
+
+    def safe_repo_path(self, relative: str) -> Path | None:
+        candidate = self.root / relative
+        try:
+            parent = candidate.parent.resolve(strict=True)
+            parent.relative_to(self.root)
+            if candidate.is_symlink() or not candidate.is_file():
+                return None
+            resolved = parent / candidate.name
+            resolved.relative_to(self.root)
+            return resolved
+        except (OSError, ValueError):
+            return None
+
+    def discover(self) -> tuple[list[str], list[str]]:
+        if not self.git_available():
+            self.result.warnings.append(
+                “Git metadata not found; filesystem-only scanning is unavailable “
+                “in this version. Run from a Git working tree.”
+            )
+            raise RuntimeError(“A Git repository is required.”)
+
+        tracked = self.git_paths(“—cached”)
+        untracked_proc = self.run_command(
+            [
+                self.git or “git”,
+                “ls-files”,
+                “—others”,
+                “—exclude-standard”,
+                “-z”,
+            ]
+        )
+        if untracked_proc.returncode != 0:
+            raise RuntimeError(
+                “Unable to discover untracked repository files.”
+            )
+        untracked = [
+            item for item in untracked_proc.stdout.split(“\0”) if item
         ]
 
-        log(f”Repository: {ROOT}”)
-        log(f”Files discovered by Git: {len(repository_files)}”)
-        log(f”Files selected: {len(files_to_scan)}”)
-        log(“Scanning for exposed credentials and private keys...”)
-        print(“-“ * 68)
+        tracked_env = sorted(
+            {item for item in tracked if self.is_env_file(Path(item))}
+        )
+        self.result.excluded_tracked_env_files = tracked_env
 
-        findings: list[Finding] = []
-        skipped_large = 0
+        candidates = sorted(set(tracked + untracked))
+        scan_paths: list[str] = []
 
-        for filename in files_to_scan:
-            result = scan_file(filename)
-            findings.extend(result.findings)
-            skipped_large += result.skipped_large
+        for item in candidates:
+            relative = Path(item)
 
-        if findings:
-            print_findings(findings)
-            log(f”Files scanned: {len(files_to_scan)}”)
-            log(f”Large files skipped: {skipped_large}”)
-            return 1
+            if self.is_excluded_path(relative):
+                self.result.skipped_files += 1
+                continue
 
-        print(“No matching secret patterns detected.”)
-        print(f”Scanned files: {len(files_to_scan)}”)
-        print(f”Large files skipped: {skipped_large}”)
-        print(“\nRepository security check PASSED.”)
-        print(“=“ * 68)
+            if not self.is_scannable(relative):
+                self.result.skipped_files += 1
+                continue
+
+            if self.safe_repo_path(item) is None:
+                self.result.skipped_files += 1
+                self.result.warnings.append(
+                    f”Skipped unsafe, missing, or symlinked path: {item}”
+                )
+                continue
+
+            scan_paths.append(item)
+
+        return scan_paths, tracked_env
+
+    @staticmethod
+    def looks_binary(data: bytes) -> bool:
+        return b”\0” in data[:8192]
+
+    @staticmethod
+    def is_placeholder(value: str) -> bool:
+        normalized = value.strip().strip(“’\”`;,”).lower()
+        if not normalized:
+            return True
+        if normalized in PLACEHOLDER_VALUES:
+            return True
+        if SAFE_REFERENCE.fullmatch(normalized):
+            return True
+        if re.fullmatch(r”[0-9a-f]{7,40}”, normalized, re.IGNORECASE):
+            return True
+        if re.fullmatch(r”[0-9]{1,6}”, normalized):
+            return True
+        return False
+
+    def fingerprint(self, rule: str, value: str) -> str:
+        digest = hashlib.sha256(
+            (rule + “\0” + value).encode(“utf-8”)
+        ).hexdigest()
+        return digest[:16]
+
+    def add_finding(
+        self,
+        relative: str,
+        line_number: int,
+        rule: str,
+        matched_value: str,
+    ) -> None:
+        if self.is_placeholder(matched_value):
+            return
+
+        fingerprint = self.fingerprint(rule, matched_value)
+        identity = (relative, line_number, rule, fingerprint)
+        if identity in self._seen_findings:
+            return
+
+        self._seen_findings.add(identity)
+        self.result.findings.append(
+            Finding(
+                path=relative,
+                line=line_number,
+                rule=rule,
+                fingerprint=fingerprint,
+            )
+        )
+
+    def scan_file(self, relative: str) -> None:
+        path = self.safe_repo_path(relative)
+        if path is None:
+            self.result.skipped_files += 1
+            return
+
+        try:
+            stat = path.stat()
+            if stat.st_size > MAX_FILE_BYTES:
+                self.result.skipped_files += 1
+                self.result.skipped_bytes += stat.st_size
+                self.result.warnings.append(
+                    f”Skipped oversized file: {relative}”
+                )
+                return
+
+            if self._total_read + stat.st_size > MAX_TOTAL_BYTES:
+                self.result.skipped_files += 1
+                self.result.skipped_bytes += stat.st_size
+                self.result.warnings.append(
+                    “Repository scan byte limit reached.”
+                )
+                return
+
+            flags = os.O_RDONLY
+            if hasattr(os, “O_NOFOLLOW”):
+                flags |= os.O_NOFOLLOW
+
+            descriptor = os.open(path, flags)
+            with os.fdopen(descriptor, “rb”) as handle:
+                data = handle.read(MAX_FILE_BYTES + 1)
+
+        except OSError as exc:
+            self.result.skipped_files += 1
+            self.result.warnings.append(
+                f”Could not read {relative}: {exc.__class__.__name__}”
+            )
+            return
+
+        if len(data) > MAX_FILE_BYTES or self.looks_binary(data):
+            self.result.skipped_files += 1
+            return
+
+        self._total_read += len(data)
+        self.result.scanned_bytes += len(data)
+        self.result.scanned_files += 1
+        source = data.decode(“utf-8”, errors=“replace”)
+
+        for line_number, line in enumerate(source.splitlines(), start=1):
+            for rule, pattern in PATTERNS:
+                match = pattern.search(line)
+                if not match:
+                    continue
+
+                if match.lastindex:
+                    matched_value = next(
+                        (
+                            group
+                            for group in match.groups()
+                            if group is not None
+                        ),
+                        match.group(0),
+                    )
+                else:
+                    matched_value = match.group(0)
+
+                self.add_finding(
+                    relative,
+                    line_number,
+                    rule,
+                    matched_value,
+                )
+
+    def atomic_write(self, path: Path, data: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f”.{path.name}.”,
+            suffix=“.tmp”,
+            dir=path.parent,
+        )
+        temporary_path = Path(temporary_name)
+
+        try:
+            with os.fdopen(descriptor, “wb”) as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary_path, path)
+        finally:
+            temporary_path.unlink(missing_ok=True)
+
+    def ensure_managed_gitignore(self) -> bool:
+        gitignore = self.root / “.gitignore”
+
+        if gitignore.is_symlink():
+            self.result.errors.append(
+                “Refusing to edit symlinked .gitignore.”
+            )
+            return False
+
+        try:
+            existing = (
+                gitignore.read_text(encoding=“utf-8”)
+                if gitignore.exists()
+                else “”
+            )
+        except (OSError, UnicodeError):
+            self.result.errors.append(“Unable to read .gitignore.”)
+            return False
+
+        if IGNORE_BLOCK_START in existing:
+            if IGNORE_BLOCK_END not in existing:
+                self.result.errors.append(
+                    “Managed .gitignore block is incomplete; manual repair required.”
+                )
+                return False
+
+            before, remainder = existing.split(IGNORE_BLOCK_START, 1)
+            _, after = remainder.split(IGNORE_BLOCK_END, 1)
+            updated = before.rstrip() + “\n\n”
+            updated += IGNORE_BLOCK_START + “\n”
+            updated += “\n”.join(MANAGED_IGNORE_RULES)
+            updated += “\n” + IGNORE_BLOCK_END + after
+        else:
+            updated = existing
+            if updated and not updated.endswith(“\n”):
+                updated += “\n”
+            if updated and not updated.endswith(“\n\n”):
+                updated += “\n”
+            updated += IGNORE_BLOCK_START + “\n”
+            updated += “\n”.join(MANAGED_IGNORE_RULES)
+            updated += “\n” + IGNORE_BLOCK_END + “\n”
+
+        if updated == existing:
+            return False
+
+        self.atomic_write(gitignore, updated.encode(“utf-8”))
+        self.result.remediated_files.append(“.gitignore”)
+        self.log(“Updated .gitignore with managed secret-file exclusions.”)
+        return True
+
+    def parse_env_keys_without_values(self, relative: str) -> list[str]:
+        “””
+        Extract assignment names only.
+
+        The file is opened solely for template generation. Values are not
+        stored, logged, returned, or included in reports.
+        “””
+        path = self.root / relative
+        keys: list[str] = []
+
+        try:
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or path.stat().st_size > MAX_FILE_BYTES
+            ):
+                return keys
+
+            with path.open(
+                “r”,
+                encoding=“utf-8”,
+                errors=“replace”,
+            ) as handle:
+                for line in handle:
+                    match = re.match(
+                        r”^\s*(?:export\s+)?”
+                        r”([A-Za-z_][A-Za-z0-9_]*)\s*=“,
+                        line,
+                    )
+                    if match:
+                        key = match.group(1)
+                        if key not in keys:
+                            keys.append(key)
+
+        except OSError:
+            self.result.warnings.append(
+                f”Could not extract variable names from {relative}.”
+            )
+
+        return keys
+
+    def create_env_example(self, env_paths: list[str]) -> None:
+        keys: set[str] = set()
+
+        for relative in env_paths:
+            keys.update(self.parse_env_keys_without_values(relative))
+
+        target = self.root / “.env.example”
+
+        if target.is_symlink():
+            self.result.errors.append(
+                “Refusing to overwrite symlinked .env.example.”
+            )
+            return
+
+        if target.exists():
+            try:
+                existing = target.read_text(encoding=“utf-8”)
+            except (OSError, UnicodeError):
+                self.result.warnings.append(
+                    “Existing .env.example could not be read; it was not overwritten.”
+                )
+                return
+
+            existing_keys = {
+                match.group(1)
+                for match in re.finditer(
+                    r”^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=“,
+                    existing,
+                    re.MULTILINE,
+                )
+            }
+            keys.update(existing_keys)
+
+        if not keys:
+            self.result.warnings.append(
+                “No environment variable names were recoverable; “
+                “.env.example was not generated.”
+            )
+            return
+
+        lines = [
+            “# Safe template generated by check-secrets.py.”,
+            “# Add values locally; never commit real credentials.”,
+            “”,
+        ]
+        lines.extend(f”{key}=“ for key in sorted(keys))
+
+        self.atomic_write(
+            target,
+            (“\n”.join(lines) + “\n”).encode(“utf-8”),
+        )
+        self.result.remediated_files.append(“.env.example”)
+        self.log(
+            “Generated a value-free .env.example from variable names only.”
+        )
+
+    def remove_env_files_from_index(self, env_paths: list[str]) -> None:
+        if not env_paths or self.args.no_remediate:
+            return
+
+        for relative in env_paths:
+            proc = self.run_command(
+                [
+                    self.git or “git”,
+                    “rm”,
+                    “—cached”,
+                    “—ignore-unmatch”,
+                    “—“,
+                    relative,
+                ]
+            )
+            if proc.returncode != 0:
+                self.result.errors.append(
+                    f”Could not remove tracked environment file from index: {relative}”
+                )
+                continue
+
+            self.result.remediated_files.append(
+                f”{relative} (removed from Git index; local copy preserved)”
+            )
+            self.log(
+                “Removed tracked environment file from the Git index; “
+                f”local copy preserved: {relative}”
+            )
+
+    def remediate_excluded_env_files(
+        self,
+        env_paths: list[str],
+    ) -> None:
+        if not env_paths or self.args.no_remediate:
+            return
+
+        self.log(
+            f”Found {len(env_paths)} tracked environment file(s). “
+            “Their contents will not be scanned.”
+        )
+        self.ensure_managed_gitignore()
+        self.create_env_example(env_paths)
+        self.remove_env_files_from_index(env_paths)
+
+    def write_reports(self) -> None:
+        self.result.finished_at = dt.datetime.now(
+            dt.timezone.utc
+        ).isoformat()
+
+        report_directory = self.root / REPORT_DIR
+        report_directory.mkdir(parents=True, exist_ok=True)
+
+        json_path = report_directory / “check-secrets.json”
+        markdown_path = report_directory / “check-secrets.md”
+
+        payload = {
+            “version”: VERSION,
+            “status”: “clean” if self.result.clean else “findings”,
+            “generated_at”: self.result.finished_at,
+            “root”: str(self.root),
+            “summary”: {
+                “scanned_files”: self.result.scanned_files,
+                “skipped_files”: self.result.skipped_files,
+                “scanned_bytes”: self.result.scanned_bytes,
+                “skipped_bytes”: self.result.skipped_bytes,
+                “findings”: len(self.result.findings),
+                “tracked_env_files_excluded”: len(
+                    self.result.excluded_tracked_env_files
+                ),
+                “remediated_items”: len(self.result.remediated_files),
+            },
+            “findings”: [
+                finding.public_dict()
+                for finding in self.result.findings
+            ],
+            “excluded_tracked_env_files”: (
+                self.result.excluded_tracked_env_files
+            ),
+            “remediated_files”: self.result.remediated_files,
+            “warnings”: self.result.warnings,
+            “errors”: self.result.errors,
+            “security_note”: (
+                “Secret values are never included. Revoke and rotate credentials “
+                “that were committed or exposed. Removing a file from the current “
+                “Git index does not erase it from Git history.”
+            ),
+        }
+
+        self.atomic_write(
+            json_path,
+            (json.dumps(payload, indent=2) + “\n”).encode(“utf-8”),
+        )
+
+        lines = [
+            “# Repository Secret Scan”,
+            “”,
+            f”- **Status:** {‘CLEAN’ if self.result.clean else ‘FINDINGS / ACTION REQUIRED’}”,
+            f”- **Generated:** {self.result.finished_at}”,
+            f”- **Files scanned:** {self.result.scanned_files}”,
+            f”- **Files skipped:** {self.result.skipped_files}”,
+            f”- **Findings:** {len(self.result.findings)}”,
+            (
+                “- **Tracked environment files excluded from content scanning:** “
+                f”{len(self.result.excluded_tracked_env_files)}”
+            ),
+            “”,
+            “## Findings”,
+            “”,
+        ]
+
+        if self.result.findings:
+            lines.extend(
+                [
+                    “| File | Line | Rule | Severity |”,
+                    “|—|—:|—|—|”,
+                ]
+            )
+            for finding in self.result.findings:
+                safe_path = finding.path.replace(“|”, “\\|”)
+                lines.append(
+                    f”| `{safe_path}` | {finding.line} | “
+                    f”`{finding.rule}` | {finding.severity} |”
+                )
+        else:
+            lines.append(
+                “No secret patterns were detected in scanned files.”
+            )
+
+        lines.extend([“”, “## Excluded tracked environment files”, “”])
+        lines.extend(
+            [
+                f”- `{path}` (not pattern-scanned)”
+                for path in self.result.excluded_tracked_env_files
+            ]
+            or [“None.”]
+        )
+
+        lines.extend([“”, “## Remediation actions”, “”])
+        lines.extend(
+            [f”- {path}” for path in self.result.remediated_files]
+            or [“None.”]
+        )
+
+        lines.extend([“”, “## Warnings”, “”])
+        lines.extend(
+            [f”- {warning}” for warning in self.result.warnings]
+            or [“None.”]
+        )
+
+        lines.extend([“”, “## Errors”, “”])
+        lines.extend(
+            [f”- {error}” for error in self.result.errors]
+            or [“None.”]
+        )
+
+        lines.extend(
+            [
+                “”,
+                “> **Important:** This scanner does not print secret values or “
+                “rewrite embedded credentials. Rotate any credential that was “
+                “committed or exposed. Index removal does not purge Git history.”,
+                “”,
+            ]
+        )
+
+        self.atomic_write(
+            markdown_path,
+            “\n”.join(lines).encode(“utf-8”),
+        )
+
+        self.result.report_json = str(json_path.relative_to(self.root))
+        self.result.report_markdown = str(
+            markdown_path.relative_to(self.root)
+        )
+
+        self.log(f”JSON report: {self.result.report_json}”)
+        self.log(f”Markdown report: {self.result.report_markdown}”)
+
+    def staged_paths(self) -> list[str]:
+        proc = self.run_command(
+            [
+                self.git or “git”,
+                “diff”,
+                “—cached”,
+                “—name-only”,
+                “-z”,
+            ]
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(“Unable to inspect staged Git paths.”)
+        return [path for path in proc.stdout.split(“\0”) if path]
+
+    def commit_and_push(self) -> int:
+        if not self.args.commit:
+            return 0
+
+        if not self.git_available():
+            self.result.errors.append(
+                “Commit requested but this is not a Git repository.”
+            )
+            return 3
+
+        if self.result.findings:
+            self.result.errors.append(
+                “Commit blocked: unresolved secret findings remain. “
+                “Rotate credentials and remediate source files first.”
+            )
+            return 3
+
+        if self.result.errors:
+            self.result.errors.append(
+                “Commit blocked because remediation errors remain.”
+            )
+            return 3
+
+        branch_proc = self.run_command(
+            [self.git or “git”, “branch”, “—show-current”]
+        )
+        branch = branch_proc.stdout.strip()
+
+        if branch != “main”:
+            self.result.errors.append(
+                “Commit blocked: current branch is not main.”
+            )
+            return 3
+
+        if self.initial_status:
+            self.result.errors.append(
+                “Commit blocked: the working tree was not clean before this “
+                “script ran. Review and commit existing changes separately.”
+            )
+            return 3
+
+        # Only stage generated protection files. Tracked .env removals are
+        # staged by git rm —cached and are explicitly allowed below.
+        safe_stage = [
+            relative
+            for relative in (“.gitignore”, “.env.example”)
+            if (self.root / relative).is_file()
+            and not (self.root / relative).is_symlink()
+        ]
+
+        if safe_stage:
+            add = self.run_command(
+                [
+                    self.git or “git”,
+                    “add”,
+                    “—“,
+                    *safe_stage,
+                ]
+            )
+            if add.returncode != 0:
+                self.result.errors.append(
+                    “Git staging failed for generated remediation files.”
+                )
+                return 3
+
+        staged_paths = self.staged_paths()
+        allowed_paths = {
+            “.gitignore”,
+            “.env.example”,
+            *self.result.excluded_tracked_env_files,
+        }
+
+        unexpected = sorted(set(staged_paths) - allowed_paths)
+        if unexpected:
+            self.result.errors.append(
+                “Commit blocked: unexpected staged paths exist: “
+                + “, “.join(unexpected[:20])
+            )
+            return 3
+
+        diff_check = self.run_command(
+            [self.git or “git”, “diff”, “—cached”, “—check”]
+        )
+        if diff_check.returncode != 0:
+            self.result.errors.append(
+                “Staged Git whitespace check failed.”
+            )
+            return 3
+
+        # Verify that the generated template contains no non-empty assignments.
+        diff = self.run_command(
+            [
+                self.git or “git”,
+                “diff”,
+                “—cached”,
+                “—“,
+                “.env.example”,
+            ]
+        )
+        if diff.returncode != 0:
+            self.result.errors.append(
+                “Unable to inspect staged environment template.”
+            )
+            return 3
+
+        for line in diff.stdout.splitlines():
+            if line.startswith(“+”) and not line.startswith(“+++”):
+                added = line[1:].strip()
+                if re.match(
+                    r”^[A-Za-z_][A-Za-z0-9_]*\s*=\s*.+$”,
+                    added,
+                ):
+                    self.result.errors.append(
+                        “Commit blocked: .env.example contains a non-empty “
+                        “assignment.”
+                    )
+                    return 3
+
+        if not staged_paths:
+            self.log(“No remediation changes need committing.”)
+            return 0
+
+        commit_message = (
+            self.args.commit_message.strip()
+            or “chore(security): protect repository secrets”
+        )
+        commit = self.run_command(
+            [
+                self.git or “git”,
+                “commit”,
+                “-m”,
+                commit_message,
+            ]
+        )
+        if commit.returncode != 0:
+            self.result.errors.append(
+                f”Git commit failed: {commit.stderr.strip()[:500]}”
+            )
+            return 3
+
+        self.log(“Safe secret-protection remediation committed.”)
+
+        if self.args.push:
+            push = self.run_command(
+                [
+                    self.git or “git”,
+                    “push”,
+                    “origin”,
+                    “main”,
+                ],
+                timeout=120,
+            )
+            if push.returncode != 0:
+                self.result.errors.append(
+                    f”Git push failed: {push.stderr.strip()[:500]}”
+                )
+                return 3
+
+            self.log(“Remediation commit pushed to origin/main.”)
 
         return 0
 
-    except ScannerError as error:
-        log(f”SCANNER ERROR: {error}”)
-        return 2
+    def run(self) -> int:
+        self.log(f”Starting repository secret scan v{VERSION}”)
 
-    except KeyboardInterrupt:
-        log(“Scanner interrupted.”)
-        return 2
+        try:
+            if not self.git_available():
+                raise RuntimeError(
+                    “Run this script from inside a Git working tree.”
+                )
 
-    except Exception as error:
-        log(
-            f”UNEXPECTED SCANNER FAILURE: “
-            f”{type(error).__name__}: {error}”
+            self.initial_status = self.git_status()
+            scan_paths, tracked_env = self.discover()
+
+            self.remediate_excluded_env_files(tracked_env)
+
+            for relative in scan_paths:
+                self.scan_file(relative)
+
+            if self.result.findings:
+                self.log(
+                    f”Detected {len(self.result.findings)} potential “
+                    “secret finding(s).”
+                )
+                for finding in self.result.findings:
+                    self.log(
+                        f”FINDING {finding.severity.upper()}: “
+                        f”{finding.path}:{finding.line} “
+                        f”[{finding.rule}] “
+                        f”fingerprint={finding.fingerprint}”
+                    )
+            else:
+                self.log(“No secret patterns detected in scanned files.”)
+
+            if tracked_env:
+                self.log(
+                    “Tracked environment files were excluded from pattern “
+                    “scanning. Their local copies were preserved.”
+                )
+
+            self.write_reports()
+
+            action_status = self.commit_and_push()
+            if action_status:
+                self.write_reports()
+                return action_status
+
+            if self.result.findings or self.result.errors:
+                return 1
+
+            return 0
+
+        except KeyboardInterrupt:
+            self.result.errors.append(“Interrupted by user.”)
+            self.write_reports()
+            return 130
+
+        except Exception as exc:
+            self.result.errors.append(
+                f”{exc.__class__.__name__}: {exc}”
+            )
+            self.log(
+                f”ERROR: {exc.__class__.__name__}: {exc}”
+            )
+            try:
+                self.write_reports()
+            except Exception:
+                pass
+            return 2
+
+
+def parse_args(
+    argv: Sequence[str] | None = None,
+) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=(
+            “Scan repository files for likely secrets, protect tracked “
+            “environment files, and optionally commit/push safe remediation.”
+        )
+    )
+
+    parser.add_argument(
+        “—root”,
+        type=Path,
+        default=None,
+        help=“Repository root (default: inferred from this script or current directory).”,
+    )
+    parser.add_argument(
+        “—no-remediate”,
+        action=“store_true”,
+        help=(
+            “Report tracked environment files but do not change .gitignore, “
+            “generate .env.example, or modify the Git index.”
+        ),
+    )
+    parser.add_argument(
+        “—commit”,
+        action=“store_true”,
+        help=(
+            “Commit only generated .gitignore/.env.example changes and “
+            “tracked environment-file index removals.”
+        ),
+    )
+    parser.add_argument(
+        “—push”,
+        action=“store_true”,
+        help=“Push the remediation commit to origin/main; requires —commit.”,
+    )
+    parser.add_argument(
+        “—commit-message”,
+        default=“chore(security): protect repository secrets”,
+        help=“Commit message for safe remediation.”,
+    )
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”check-secrets.py {VERSION}”,
+    )
+
+    args = parser.parse_args(argv)
+
+    if args.push and not args.commit:
+        parser.error(“—push requires —commit.”)
+
+    return args
+
+
+def discover_root(explicit_root: Path | None) -> Path:
+    if explicit_root is not None:
+        return explicit_root.resolve()
+
+    script_path = Path(__file__).resolve()
+
+    # .github/scripts/check-secrets.py -> repository root
+    if len(script_path.parents) >= 3:
+        inferred_root = script_path.parents[2]
+        if (inferred_root / “.git”).exists():
+            return inferred_root
+
+    current = Path.cwd().resolve()
+    for candidate in (current, *current.parents):
+        if (candidate / “.git”).exists():
+            return candidate
+
+    return current
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    root = discover_root(args.root)
+
+    if not root.exists() or not root.is_dir():
+        print(
+            f”[check-secrets] ERROR: repository root does not exist: {root}”,
+            file=sys.stderr,
         )
         return 2
 
+    scanner = SecretScanner(root, args)
+    return scanner.run()
+
 
 if __name__ == “__main__”:
-    sys.exit(main())
+    raise SystemExit(main())

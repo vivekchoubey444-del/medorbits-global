@@ -1,956 +1,1056 @@
-# =============================================================================
-# MEDORBITS -- ENTERPRISE STAGING DEPLOYMENT
-# File: .github/workflows/deploy-staging.yml
-# Version: 4.0.0
-# Policy: MO-STAGING-DEPLOY-001
+# ==============================================================================
+# MEDORBITS GLOBAL | AUTOMATED WEBSITE PERFORMANCE INTELLIGENCE
+# ==============================================================================
 #
-# PROJECT:
-#   MedOrbits
-#   https://medorbits.in
+# File        : .github/workflows/performance.yml
+# Policy ID   : MO-PERF-AUTOMATION-001
+# Version     : 4.0.0
+# Runtime     : Node.js 22
+# Lighthouse  : 12.8.2
 #
-# PROVIDER:
-#   Render
+# AUTOMATION
+#   - Automatic audit after website-related pushes
+#   - Weekly scheduled performance monitoring
+#   - Manual audits with configurable URLs and thresholds
+#   - Multiple page and device audits
+#   - Lighthouse performance, accessibility, SEO and best-practices scores
+#   - Core Web Vitals and lab metric evaluation
+#   - Configurable score enforcement
+#   - Structured JSON, Markdown and CSV reports
+#   - Detailed per-page and per-device results
+#   - Failure diagnostics and GitHub job summaries
+#   - Retained audit artifacts
 #
-# TRIGGERS:
-#   - Push to develop
-#   - Manual workflow dispatch
-#
-# DEPLOYMENT:
-#   - Render staging deploy hook
-#   - Protected staging environment
-#   - Deployment concurrency control
-#   - HTTPS endpoint validation
-#   - Bounded deployment request
-#   - Post-deployment health verification
-#   - Optional deployed commit verification
-#
-# REPORTING:
-#   - Deployment execution report
-#   - Health verification report
-#   - Downloadable workflow artifact
-#   - Failure issue automation
-#   - Final deployment gate
-#
-# SECURITY:
-#   - Least-privilege permissions
-#   - Staging-only deployment credentials
+# RESTRICTIONS
+#   - No application deployment
 #   - No production credentials
-#   - No production deployment
-#   - No source-code modification
-#   - No checkout credentials
-#   - No deployment secret in logs
+#   - No repository modifications
+#   - No automatic source-code rewriting
+#   - HTTPS targets restricted to MedOrbits domains
 #
-# REQUIRED GITHUB ENVIRONMENT:
-#   staging
-#
-# REQUIRED ENVIRONMENT SECRET:
-#   MEDORBITS_STAGING_RENDER_DEPLOY_HOOK_URL
-#
-# REQUIRED ENVIRONMENT VARIABLE:
-#   MEDORBITS_STAGING_HEALTH_URL
-#
-# OPTIONAL HEALTH RESPONSE FIELD:
-#   commit or sha
-#
-# IMPORTANT:
-#   A successful deploy-hook request confirms that the request was accepted.
-#   Health verification confirms application availability.
-#   Exact deployment identity is verified only when the health response
-#   exposes a commit or SHA matching GITHUB_SHA.
-# =============================================================================
+# ==============================================================================
 
-name: "MedOrbits -- Staging Deployment"
+name: "MedOrbits | Automated Website Performance Intelligence"
 
-# =============================================================================
-# 01. WORKFLOW TRIGGERS
-# =============================================================================
+run-name: "Performance Intelligence | ${{ github.event_name }} | ${{ github.ref_name }}"
+
+# ------------------------------------------------------------------------------
+# 01. AUTOMATED TRIGGERS
+# ------------------------------------------------------------------------------
 
 on:
+
   push:
     branches:
+      - main
+      - master
       - develop
+    paths:
+      - "index.html"
+      - "public/**"
+      - "assets/**"
+      - "pages/**"
+      - "components/**"
+      - "views/**"
+      - "layouts/**"
+      - "frontend/**"
+      - "web/**"
+      - "ui/**"
+      - "app/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.*"
+      - "next.config.*"
+      - "webpack.config.*"
+      - ".github/workflows/performance.yml"
+
+  schedule:
+    - cron: "0 4 * * 1"
 
   workflow_dispatch:
     inputs:
-      deployment_reason:
-        description: "Reason for staging deployment."
+
+      target_url:
+        description: "Primary MedOrbits HTTPS page"
         required: true
+        default: "https://medorbits.in/"
         type: string
 
-# =============================================================================
+      additional_urls:
+        description: "Additional HTTPS URLs, one per line"
+        required: false
+        default: ""
+        type: string
+
+      device_strategy:
+        description: "Lighthouse device strategy"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - mobile
+          - desktop
+          - both
+
+      minimum_performance:
+        description: "Minimum performance score (0-100)"
+        required: true
+        default: "50"
+        type: string
+
+      minimum_accessibility:
+        description: "Minimum accessibility score (0-100)"
+        required: true
+        default: "80"
+        type: string
+
+      minimum_seo:
+        description: "Minimum SEO score (0-100)"
+        required: true
+        default: "80"
+        type: string
+
+      minimum_best_practices:
+        description: "Minimum best-practices score (0-100)"
+        required: true
+        default: "80"
+        type: string
+
+      enforce_core_web_vitals:
+        description: "Fail when configured Core Web Vitals budgets are exceeded"
+        required: true
+        default: false
+        type: boolean
+
+      fail_on_threshold:
+        description: "Fail the workflow when a configured threshold is missed"
+        required: true
+        default: true
+        type: boolean
+
+
+# ------------------------------------------------------------------------------
 # 02. GLOBAL PERMISSIONS
-# =============================================================================
+# ------------------------------------------------------------------------------
 
 permissions:
   contents: read
 
-# =============================================================================
-# 03. DEPLOYMENT CONCURRENCY
-# =============================================================================
+
+# ------------------------------------------------------------------------------
+# 03. CONCURRENCY
+# ------------------------------------------------------------------------------
 
 concurrency:
-  group: medorbits-staging-deployment
-  cancel-in-progress: false
+  group: medorbits-performance-${{ github.ref }}
+  cancel-in-progress: true
 
-# =============================================================================
-# 04. GLOBAL ENVIRONMENT
-# =============================================================================
+
+# ------------------------------------------------------------------------------
+# 04. DEFAULT EXECUTION
+# ------------------------------------------------------------------------------
 
 defaults:
   run:
     shell: bash
 
 env:
+  NODE_VERSION: "22"
+  LIGHTHOUSE_VERSION: "12.8.2"
   CI: "true"
-  DEPLOYMENT_ENVIRONMENT: staging
-  DEPLOYMENT_PROVIDER: Render
+  CHROME_PATH: ""
 
-# =============================================================================
-# 05. JOBS
-# =============================================================================
+
+# ==============================================================================
+# 05. JOB: WEBSITE PERFORMANCE AUDIT
+# ==============================================================================
 
 jobs:
 
-  # ===========================================================================
-  # JOB 01 -- DEPLOYMENT REQUEST VALIDATION
-  # ===========================================================================
+  lighthouse:
 
-  validate:
-    name: "01 - Validate Staging Deployment"
+    name: "Lighthouse Performance Intelligence"
 
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+
+    timeout-minutes: 60
 
     permissions:
       contents: read
 
-    outputs:
-      deployment_reason: ${{ steps.request.outputs.deployment_reason }}
+    env:
+      TARGET_URL: ${{ inputs.target_url || 'https://medorbits.in/' }}
+      ADDITIONAL_URLS: ${{ inputs.additional_urls || '' }}
+      DEVICE_STRATEGY: ${{ inputs.device_strategy || 'both' }}
+
+      MINIMUM_PERFORMANCE: ${{ inputs.minimum_performance || '50' }}
+      MINIMUM_ACCESSIBILITY: ${{ inputs.minimum_accessibility || '80' }}
+      MINIMUM_SEO: ${{ inputs.minimum_seo || '80' }}
+      MINIMUM_BEST_PRACTICES: ${{ inputs.minimum_best_practices || '80' }}
+
+      ENFORCE_CORE_WEB_VITALS: ${{ inputs.enforce_core_web_vitals || 'false' }}
+      FAIL_ON_THRESHOLD: ${{ inputs.fail_on_threshold || 'true' }}
 
     steps:
 
-      # -----------------------------------------------------------------------
-      # Validate source branch
-      # -----------------------------------------------------------------------
-
-      - name: Verify deployment source branch
-        env:
-          TARGET_BRANCH: ${{ github.ref }}
-        run: |
-          set -Eeuo pipefail
-
-          if [[ "$TARGET_BRANCH" != "refs/heads/develop" ]]; then
-            echo "::error::Staging deployment is restricted to develop."
-            exit 1
-          fi
-
-          echo "Staging source branch verified."
-
-      # -----------------------------------------------------------------------
-      # Validate deployment request
-      # -----------------------------------------------------------------------
-
-      - name: Validate deployment reason
-        id: request
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          INPUT_REASON: ${{ inputs.deployment_reason }}
-        run: |
-          set -Eeuo pipefail
-
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            REASON="$INPUT_REASON"
-          else
-            REASON="Automatic staging deployment after push to develop."
-          fi
-
-          if [[ -z "${REASON//[[:space:]]/}" ]]; then
-            echo "::error::Deployment reason is required."
-            exit 1
-          fi
-
-          if [[ "${#REASON}" -gt 500 ]]; then
-            echo "::error::Deployment reason exceeds 500 characters."
-            exit 1
-          fi
-
-          {
-            echo "deployment_reason<<MEDORBITS_REASON"
-            printf '%s\n' "$REASON"
-            echo "MEDORBITS_REASON"
-          } >> "$GITHUB_OUTPUT"
-
-          echo "Deployment request validated."
-
-      # -----------------------------------------------------------------------
-      # Validate commit metadata
-      # -----------------------------------------------------------------------
-
-      - name: Validate deployment commit
-        env:
-          COMMIT_SHA: ${{ github.sha }}
-        run: |
-          set -Eeuo pipefail
-
-          if [[ ! "$COMMIT_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
-            echo "::error::Invalid Git commit SHA."
-            exit 1
-          fi
-
-          echo "Deployment commit metadata validated."
-
-      # -----------------------------------------------------------------------
-      # Validation summary
-      # -----------------------------------------------------------------------
-
-      - name: Write validation summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          BRANCH: ${{ github.ref_name }}
-          COMMIT_SHA: ${{ github.sha }}
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          {
-            echo "# MedOrbits Staging Deployment Validation"
-            echo
-            echo "| Property | Result |"
-            echo "|---|---|"
-            echo "| Validation | $JOB_STATUS |"
-            echo "| Branch | $BRANCH |"
-            echo "| Commit | \`$COMMIT_SHA\` |"
-            echo "| Trigger | $EVENT_NAME |"
-            echo "| Environment | Staging |"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  # ===========================================================================
-  # JOB 02 -- RENDER STAGING DEPLOYMENT
-  # ===========================================================================
-
-  deploy:
-    name: "02 - Deploy to Render Staging"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    needs:
-      - validate
-
-    environment:
-      name: staging
-
-    permissions:
-      contents: read
-
-    outputs:
-      deploy_http_status: ${{ steps.deploy.outputs.http_status }}
-      deployment_requested: ${{ steps.deploy.outputs.deployment_requested }}
-
-    steps:
-
-      # -----------------------------------------------------------------------
-      # Validate deployment configuration
-      # -----------------------------------------------------------------------
-
-      - name: Validate Render staging deployment configuration
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_STAGING_RENDER_DEPLOY_HOOK_URL }}
-        run: |
-          set -Eeuo pipefail
-
-          if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
-            echo "::error::Staging Render deployment hook is missing."
-            exit 1
-          fi
-
-          python <<'PY'
-          import os
-          import sys
-          from urllib.parse import urlsplit
-
-          value = os.environ["RENDER_DEPLOY_HOOK_URL"]
-
-          try:
-              parsed = urlsplit(value)
-
-              valid = (
-                  parsed.scheme == "https"
-                  and parsed.hostname == "api.render.com"
-                  and parsed.path.startswith("/deploy/")
-                  and parsed.username is None
-                  and parsed.password is None
-                  and parsed.fragment == ""
-                  and parsed.query != ""
-              )
-
-          except ValueError:
-              valid = False
-
-          if not valid:
-              raise SystemExit(
-                  "Invalid Render deploy hook URL. "
-                  "Expected an HTTPS api.render.com deployment hook."
-              )
-
-          print("Render deployment endpoint validated.")
-          PY
-
-      # -----------------------------------------------------------------------
-      # Trigger Render deployment
-      # -----------------------------------------------------------------------
-
-      - name: Trigger Render staging deployment
-        id: deploy
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.MEDORBITS_STAGING_RENDER_DEPLOY_HOOK_URL }}
-        run: |
-          set -Eeuo pipefail
-
-          RESPONSE_FILE="$RUNNER_TEMP/render-staging-response.txt"
-
-          HTTP_STATUS="$(
-            curl \
-              --silent \
-              --show-error \
-              --request POST \
-              --output "$RESPONSE_FILE" \
-              --write-out "%{http_code}" \
-              --connect-timeout 15 \
-              --max-time 60 \
-              "$RENDER_DEPLOY_HOOK_URL"
-          )"
-
-          if [[ ! "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
-            echo "::error::Render deployment hook returned HTTP $HTTP_STATUS."
-            exit 1
-          fi
-
-          echo "http_status=$HTTP_STATUS" >> "$GITHUB_OUTPUT"
-          echo "deployment_requested=true" >> "$GITHUB_OUTPUT"
-
-          echo "Render staging deployment request accepted."
-          echo "HTTP status: $HTTP_STATUS"
-
-          # Do not print the response body; deployment services may return
-          # operational details that should not be exposed in workflow logs.
-
-      # -----------------------------------------------------------------------
-      # Deployment summary
-      # -----------------------------------------------------------------------
-
-      - name: Write deployment summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          HTTP_STATUS: ${{ steps.deploy.outputs.http_status }}
-          REQUESTED: ${{ steps.deploy.outputs.deployment_requested }}
-          COMMIT_SHA: ${{ github.sha }}
-        run: |
-          {
-            echo "# Render Staging Deployment"
-            echo
-            echo "| Property | Result |"
-            echo "|---|---|"
-            echo "| Deployment request | $JOB_STATUS |"
-            echo "| Provider | Render |"
-            echo "| Environment | Staging |"
-            echo "| HTTP response | ${HTTP_STATUS:-Unavailable} |"
-            echo "| Request accepted | ${REQUESTED:-false} |"
-            echo "| Commit | \`$COMMIT_SHA\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  # ===========================================================================
-  # JOB 03 -- STAGING HEALTH AND SMOKE TESTS
-  # ===========================================================================
-
-  smoke-test:
-    name: "03 - Staging Health and Smoke Tests"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    needs:
-      - deploy
-
-    environment:
-      name: staging
-
-    permissions:
-      contents: read
-
-    outputs:
-      health_status: ${{ steps.health.outputs.health_status }}
-      commit_verified: ${{ steps.health.outputs.commit_verified }}
-
-    steps:
-
-      # -----------------------------------------------------------------------
-      # Validate health endpoint configuration
-      # -----------------------------------------------------------------------
-
-      - name: Validate staging health URL
-        env:
-          HEALTH_URL: ${{ vars.MEDORBITS_STAGING_HEALTH_URL }}
-        run: |
-          set -Eeuo pipefail
-
-          if [[ -z "$HEALTH_URL" ]]; then
-            echo "::error::Staging health URL is not configured."
-            exit 1
-          fi
-
-          python <<'PY'
-          import os
-          from urllib.parse import urlsplit
-
-          value = os.environ["HEALTH_URL"]
-
-          try:
-              parsed = urlsplit(value)
-
-              valid = (
-                  parsed.scheme == "https"
-                  and bool(parsed.hostname)
-                  and parsed.username is None
-                  and parsed.password is None
-                  and parsed.fragment == ""
-              )
-
-          except ValueError:
-              valid = False
-
-          if not valid:
-              raise SystemExit(
-                  "Health URL must be a valid HTTPS URL "
-                  "without embedded credentials or fragments."
-              )
-
-          print("Staging health endpoint validated.")
-          PY
-
-      # -----------------------------------------------------------------------
-      # Wait for Render deployment and verify health
-      # -----------------------------------------------------------------------
-
-      - name: Wait for staging application health
-        id: health
-        env:
-          HEALTH_URL: ${{ vars.MEDORBITS_STAGING_HEALTH_URL }}
-          EXPECTED_COMMIT: ${{ github.sha }}
-        run: |
-          set -Eeuo pipefail
-
-          RESPONSE_FILE="$RUNNER_TEMP/staging-health.json"
-
-          MAX_ATTEMPTS=30
-          WAIT_SECONDS=20
-
-          echo "Waiting for staging application readiness."
-
-          HEALTH_STATUS="failed"
-          COMMIT_VERIFIED="false"
-
-          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-
-            HTTP_STATUS="$(
-              curl \
-                --silent \
-                --show-error \
-                --output "$RESPONSE_FILE" \
-                --write-out "%{http_code}" \
-                --connect-timeout 10 \
-                --max-time 20 \
-                "$HEALTH_URL" \
-                || true
-            )"
-
-            if [[ "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
-
-              if python - "$RESPONSE_FILE" "$EXPECTED_COMMIT" <<'PY'
-          import json
-          import sys
-
-          response_file, expected_commit = sys.argv[1:3]
-
-          try:
-              with open(
-                  response_file,
-                  "r",
-                  encoding="utf-8",
-              ) as source:
-                  data = json.load(source)
-
-          except (OSError, json.JSONDecodeError):
-              sys.exit(1)
-
-          if not isinstance(data, dict):
-              sys.exit(1)
-
-          if data.get("status") != "ok":
-              sys.exit(1)
-
-          # When the health endpoint exposes deployment identity,
-          # require it to match the commit being deployed.
-          actual_commit = data.get("commit", data.get("sha"))
-
-          if actual_commit is not None:
-              if not isinstance(actual_commit, str):
-                  sys.exit(1)
-
-              if not (
-                  actual_commit == expected_commit
-                  or expected_commit.startswith(actual_commit)
-                  or actual_commit.startswith(expected_commit)
-              ):
-                  print(
-                      "Health endpoint reports a different commit.",
-                      file=sys.stderr,
-                  )
-                  sys.exit(2)
-
-          sys.exit(0)
-          PY
-              then
-
-                HEALTH_STATUS="ok"
-
-                if python - "$RESPONSE_FILE" <<'PY'
-          import json
-          import sys
-
-          with open(sys.argv[1], encoding="utf-8") as source:
-              data = json.load(source)
-
-          identity = data.get("commit", data.get("sha"))
-
-          if identity is not None:
-              print("verified")
-          else:
-              print("unverified")
-          PY
-                then
-                  IDENTITY="$(
-                    python - "$RESPONSE_FILE" <<'PY'
-          import json
-          import sys
-
-          with open(sys.argv[1], encoding="utf-8") as source:
-              data = json.load(source)
-
-          identity = data.get("commit", data.get("sha"))
-
-          print("verified" if identity is not None else "unverified")
-          PY
-                  )"
-
-                  if [[ "$IDENTITY" == "verified" ]]; then
-                    COMMIT_VERIFIED="true"
-                  fi
-                fi
-
-                break
-
-              else
-                VALIDATION_STATUS=$?
-
-                if [[ "$VALIDATION_STATUS" -eq 2 ]]; then
-                  echo "::error::Staging health endpoint reports an unexpected commit."
-                  exit 1
-                fi
-              fi
-            fi
-
-            echo "Staging is not ready: attempt $attempt/$MAX_ATTEMPTS."
-
-            if [[ "$attempt" -lt "$MAX_ATTEMPTS" ]]; then
-              sleep "$WAIT_SECONDS"
-            fi
-
-          done
-
-          if [[ "$HEALTH_STATUS" != "ok" ]]; then
-            echo "::error::Staging health verification failed."
-            exit 1
-          fi
-
-          echo "health_status=ok" >> "$GITHUB_OUTPUT"
-          echo "commit_verified=$COMMIT_VERIFIED" >> "$GITHUB_OUTPUT"
-
-          echo "Staging health endpoint reports status ok."
-
-          if [[ "$COMMIT_VERIFIED" == "true" ]]; then
-            echo "Staging deployment commit verified."
-          else
-            echo "::notice::Health endpoint does not expose a commit or SHA. Exact deployment identity is unverified."
-          fi
-
-      # -----------------------------------------------------------------------
-      # Health verification summary
-      # -----------------------------------------------------------------------
-
-      - name: Write staging smoke test summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          HEALTH_STATUS: ${{ steps.health.outputs.health_status }}
-          COMMIT_VERIFIED: ${{ steps.health.outputs.commit_verified }}
-          COMMIT_SHA: ${{ github.sha }}
-        run: |
-          {
-            echo "# MedOrbits Staging Smoke Tests"
-            echo
-            echo "| Property | Result |"
-            echo "|---|---|"
-            echo "| Smoke test | $JOB_STATUS |"
-            echo "| Health status | ${HEALTH_STATUS:-Unavailable} |"
-            echo "| Deployment commit verified | ${COMMIT_VERIFIED:-false} |"
-            echo "| Expected commit | \`$COMMIT_SHA\` |"
-            echo "| Environment | Staging |"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  # ===========================================================================
-  # JOB 04 -- DEPLOYMENT EXECUTION REPORT
-  # ===========================================================================
-
-  deployment-report:
-    name: "04 - Staging Deployment Report"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    needs:
-      - validate
-      - deploy
-      - smoke-test
-
-    if: always()
-
-    permissions: {}
-
-    steps:
-
-      - name: Generate staging deployment report
-        env:
-          VALIDATION_RESULT: ${{ needs.validate.result }}
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
-          SMOKE_RESULT: ${{ needs.smoke-test.result }}
-          DEPLOY_HTTP_STATUS: ${{ needs.deploy.outputs.deploy_http_status }}
-          HEALTH_STATUS: ${{ needs.smoke-test.outputs.health_status }}
-          COMMIT_VERIFIED: ${{ needs.smoke-test.outputs.commit_verified }}
-          COMMIT_SHA: ${{ github.sha }}
-          BRANCH: ${{ github.ref_name }}
-          EVENT_NAME: ${{ github.event_name }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          ACTOR: ${{ github.actor }}
-        run: |
-          set -Eeuo pipefail
-
-          mkdir -p staging-reports
-
-          REPORT="staging-reports/staging-deployment-report.md"
-
-          FAILED=0
-
-          for result in \
-            "$VALIDATION_RESULT" \
-            "$DEPLOY_RESULT" \
-            "$SMOKE_RESULT"
-          do
-            if [[ "$result" != "success" ]]; then
-              FAILED=1
-            fi
-          done
-
-          if [[ "$FAILED" -eq 0 ]]; then
-            OVERALL="PASSED"
-          else
-            OVERALL="FAILED"
-          fi
-
-          {
-            echo "# MedOrbits Staging Deployment Report"
-            echo
-            echo "**Workflow version:** 4.0.0"
-            echo
-            echo "## Deployment Details"
-            echo
-            echo "| Property | Value |"
-            echo "|---|---|"
-            echo "| Repository | $REPOSITORY |"
-            echo "| Provider | Render |"
-            echo "| Environment | Staging |"
-            echo "| Branch | $BRANCH |"
-            echo "| Commit | \`$COMMIT_SHA\` |"
-            echo "| Trigger | $EVENT_NAME |"
-            echo "| Actor | $ACTOR |"
-            echo "| Run ID | $RUN_ID |"
-            echo
-            echo "## Deployment Results"
-            echo
-            echo "| Stage | Result |"
-            echo "|---|---|"
-            echo "| Request validation | $VALIDATION_RESULT |"
-            echo "| Render deployment request | $DEPLOY_RESULT |"
-            echo "| Deployment HTTP status | ${DEPLOY_HTTP_STATUS:-Unavailable} |"
-            echo "| Staging smoke tests | $SMOKE_RESULT |"
-            echo "| Application health | ${HEALTH_STATUS:-Unavailable} |"
-            echo "| Commit identity verified | ${COMMIT_VERIFIED:-false} |"
-            echo
-            echo "## Overall Result"
-            echo
-            echo "**$OVERALL**"
-            echo
-            echo "## Security"
-            echo
-            echo "- Staging-only deployment credential."
-            echo "- No production secrets."
-            echo "- HTTPS endpoints required."
-            echo "- No source-code modifications."
-            echo "- No production deployment."
-            echo
-            echo "## Verification Limitations"
-            echo
-            echo "A successful Render deploy-hook request confirms acceptance, not completion."
-            echo "A healthy response confirms application availability."
-            echo "Exact deployment identity is confirmed only when the health endpoint exposes a matching commit or SHA."
-            echo
-            echo "## Workflow"
-            echo
-            echo "[Open workflow run](https://github.com/$REPOSITORY/actions/runs/$RUN_ID)"
-          } > "$REPORT"
-
-          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload staging deployment report
-        uses: actions/upload-artifact@v4
+      # ------------------------------------------------------------------------
+      # 05.1 CHECKOUT
+      # ------------------------------------------------------------------------
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
         with:
-          name: medorbits-staging-deployment-report-${{ github.run_id }}
-          path: staging-reports/staging-deployment-report.md
-          if-no-files-found: error
-          retention-days: 90
+          persist-credentials: false
+          fetch-depth: 1
 
-  # ===========================================================================
-  # JOB 05 -- STAGING FAILURE ISSUE AUTOMATION
-  # ===========================================================================
+      # ------------------------------------------------------------------------
+      # 05.2 NODE.JS
+      # ------------------------------------------------------------------------
 
-  staging-failure-issue:
-    name: "05 - Staging Failure Issue Automation"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    needs:
-      - validate
-      - deploy
-      - smoke-test
-
-    if: >-
-      always() &&
-      github.ref == 'refs/heads/develop' &&
-      (
-        needs.validate.result == 'failure' ||
-        needs.deploy.result == 'failure' ||
-        needs.smoke-test.result == 'failure'
-      )
-
-    permissions:
-      contents: read
-      issues: write
-
-    steps:
-
-      - name: Create or update staging failure issue
-        uses: actions/github-script@v7
-        env:
-          VALIDATION_RESULT: ${{ needs.validate.result }}
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
-          SMOKE_RESULT: ${{ needs.smoke-test.result }}
+      - name: "Configure Node.js"
+        uses: actions/setup-node@v4
         with:
-          script: |
-            const title = "[STAGING] MedOrbits deployment failed";
+          node-version: "22"
+          check-latest: false
 
-            const results = {
-              "Deployment validation": process.env.VALIDATION_RESULT,
-              "Render deployment": process.env.DEPLOY_RESULT,
-              "Staging smoke tests": process.env.SMOKE_RESULT
-            };
+      - name: "Verify Runtime"
+        run: |
+          set -Eeuo pipefail
 
-            const failed = Object.entries(results)
-              .filter(([, result]) => result !== "success");
+          node --version
+          npm --version
 
-            const runUrl =
-              `${context.serverUrl}/${context.repo.owner}/` +
-              `${context.repo.repo}/actions/runs/${context.runId}`;
+          node -e "
+            const major = Number(process.versions.node.split('.')[0]);
 
-            const body = [
-              "## MedOrbits Staging Deployment Failure",
-              "",
-              "The staging deployment workflow did not complete successfully.",
-              "",
-              "| Stage | Result |",
-              "|---|---|",
-              ...Object.entries(results).map(
-                ([name, result]) => `| ${name} | ${result} |`
-              ),
-              "",
-              "### Failed stages",
-              "",
-              ...failed.map(([name, result]) => `- ${name}: ${result}`),
-              "",
-              `- Commit: \`${context.sha}\``,
-              `- Branch: \`${context.ref}\``,
-              "",
-              `[Open workflow run](${runUrl})`,
-              "",
-              "### Required action",
-              "",
-              "1. Inspect the failed deployment step.",
-              "2. Verify Render deployment status.",
-              "3. Check staging application logs and health endpoint.",
-              "4. Correct the underlying issue.",
-              "5. Rerun the staging workflow.",
-              "",
-              "_Automatically generated by MedOrbits CI._"
-            ].join("\n");
+            if (major !== 22) {
+              throw new Error('Node.js 22 is required.');
+            }
+          "
 
-            const { owner, repo } = context.repo;
+      # ------------------------------------------------------------------------
+      # 05.3 VALIDATE AUDIT CONFIGURATION
+      # ------------------------------------------------------------------------
 
-            const existing = await github.rest.issues.listForRepo({
-              owner,
-              repo,
-              state: "open",
-              per_page: 100
-            });
+      - name: "Validate Audit Configuration"
+        id: validate
+        run: |
+          set -Eeuo pipefail
 
-            const issue = existing.data.find(item =>
-              item.title === title && !item.pull_request
-            );
+          mkdir -p reports/performance/raw
+          mkdir -p reports/performance/diagnostics
 
-            if (issue) {
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: issue.number,
-                body
-              });
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { URL } from 'node:url';
 
-              core.info(`Updated existing issue #${issue.number}.`);
-            } else {
-              const created = await github.rest.issues.create({
-                owner,
-                repo,
-                title,
-                body
-              });
+          const allowedHosts = new Set([
+            'medorbits.in',
+            'www.medorbits.in'
+          ]);
 
-              core.info(`Created issue #${created.data.number}.`);
+          const primary = process.env.TARGET_URL?.trim();
+
+          const additional = (process.env.ADDITIONAL_URLS || '')
+            .split(/\r?\n/)
+            .map(value => value.trim())
+            .filter(Boolean);
+
+          const targets = [primary, ...additional];
+
+          if (!primary) {
+            throw new Error('A primary target URL is required.');
+          }
+
+          if (targets.length > 20) {
+            throw new Error('A maximum of 20 pages can be audited per run.');
+          }
+
+          const uniqueTargets = [...new Set(targets)];
+          const validated = [];
+
+          for (const target of uniqueTargets) {
+            let parsed;
+
+            try {
+              parsed = new URL(target);
+            } catch {
+              throw new Error(`Invalid URL: ${target}`);
             }
 
-  # ===========================================================================
-  # JOB 06 -- FINAL STAGING DEPLOYMENT GATE
-  # ===========================================================================
+            if (parsed.protocol !== 'https:') {
+              throw new Error(`HTTPS is required: ${target}`);
+            }
 
-  staging-gate:
-    name: "06 - Staging Deployment Final Gate"
+            if (!allowedHosts.has(parsed.hostname.toLowerCase())) {
+              throw new Error(`URL is outside the allowed MedOrbits domains: ${target}`);
+            }
+
+            if (parsed.username || parsed.password) {
+              throw new Error('URL credentials are not permitted.');
+            }
+
+            if (parsed.port && parsed.port !== '443') {
+              throw new Error('Only HTTPS port 443 is permitted.');
+            }
+
+            if (parsed.search || parsed.hash) {
+              throw new Error('Query strings and fragments are not permitted.');
+            }
+
+            validated.push(parsed.toString());
+          }
+
+          const scoreVariables = [
+            'MINIMUM_PERFORMANCE',
+            'MINIMUM_ACCESSIBILITY',
+            'MINIMUM_SEO',
+            'MINIMUM_BEST_PRACTICES'
+          ];
+
+          const thresholds = {};
+
+          for (const variable of scoreVariables) {
+            const value = Number(process.env[variable]);
+
+            if (
+              !Number.isInteger(value) ||
+              value < 0 ||
+              value > 100
+            ) {
+              throw new Error(`${variable} must be an integer from 0 to 100.`);
+            }
+
+            thresholds[variable] = value;
+          }
+
+          const strategy = process.env.DEVICE_STRATEGY;
+
+          if (!['mobile', 'desktop', 'both'].includes(strategy)) {
+            throw new Error('Invalid device strategy.');
+          }
+
+          const devices = strategy === 'both'
+            ? ['mobile', 'desktop']
+            : [strategy];
+
+          const configuration = {
+            targets: validated,
+            devices,
+            thresholds,
+            enforceCoreWebVitals:
+              process.env.ENFORCE_CORE_WEB_VITALS === 'true',
+            failOnThreshold:
+              process.env.FAIL_ON_THRESHOLD !== 'false',
+            generatedAt: new Date().toISOString()
+          };
+
+          fs.writeFileSync(
+            'reports/performance/configuration.json',
+            JSON.stringify(configuration, null, 2) + '\n'
+          );
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `target_count=${validated.length}\n` +
+            `device_count=${devices.length}\n`
+          );
+
+          console.log(JSON.stringify(configuration, null, 2));
+          NODE
+
+      # ------------------------------------------------------------------------
+      # 05.4 INSTALL CHROME
+      # ------------------------------------------------------------------------
+
+      - name: "Install Chrome"
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: "Verify Chrome"
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -x "$CHROME_PATH" ]]; then
+            echo "::error::Chrome executable was not found."
+            exit 1
+          fi
+
+          "$CHROME_PATH" --version
+
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+
+      # ------------------------------------------------------------------------
+      # 05.5 INSTALL LIGHTHOUSE
+      # ------------------------------------------------------------------------
+
+      - name: "Install Lighthouse"
+        run: |
+          set -Eeuo pipefail
+
+          npm install --global "lighthouse@${LIGHTHOUSE_VERSION}"
+
+      - name: "Verify Lighthouse"
+        run: |
+          set -Eeuo pipefail
+
+          lighthouse --version
+
+      # ------------------------------------------------------------------------
+      # 05.6 EXECUTE MULTI-PAGE AND MULTI-DEVICE AUDITS
+      # ------------------------------------------------------------------------
+
+      - name: "Execute Lighthouse Intelligence Audits"
+        id: audit
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { spawnSync } from 'node:child_process';
+
+          const config = JSON.parse(
+            fs.readFileSync(
+              'reports/performance/configuration.json',
+              'utf8'
+            )
+          );
+
+          const outputDirectory = 'reports/performance/raw';
+
+          const results = [];
+
+          function slug(value) {
+            return value
+              .replace(/^https:\/\/(www\.)?medorbits\.in/i, '')
+              .replace(/[^a-zA-Z0-9]+/g, '-')
+              .replace(/^-|-$/g, '')
+              .slice(0, 70) || 'homepage';
+          }
+
+          for (let pageIndex = 0; pageIndex < config.targets.length; pageIndex++) {
+            const target = config.targets[pageIndex];
+
+            for (const device of config.devices) {
+              const name = `page-${String(pageIndex + 1).padStart(2, '0')}-${slug(target)}-${device}`;
+
+              const outputPath = `${outputDirectory}/${name}.json`;
+
+              console.log(`Auditing ${target} (${device})`);
+
+              const args = [
+                target,
+                '--chrome-path=' + process.env.CHROME_PATH,
+                '--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage',
+                '--only-categories=performance,accessibility,best-practices,seo',
+                `--preset=${device}`,
+                '--output=json',
+                `--output-path=${outputPath}`,
+                '--quiet'
+              ];
+
+              const result = spawnSync(
+                'lighthouse',
+                args,
+                {
+                  encoding: 'utf8',
+                  timeout: 240000,
+                  maxBuffer: 20 * 1024 * 1024
+                }
+              );
+
+              const exists = fs.existsSync(outputPath);
+
+              results.push({
+                target,
+                device,
+                output: outputPath,
+                exitCode: result.status,
+                signal: result.signal,
+                generated: exists,
+                stderr: result.stderr || '',
+                stdout: result.stdout || ''
+              });
+
+              if (result.error) {
+                console.error(result.error.message);
+              }
+
+              if (result.status !== 0 || !exists) {
+                console.error(`Audit failed for ${target} (${device}).`);
+              }
+            }
+          }
+
+          fs.writeFileSync(
+            'reports/performance/audit-execution.json',
+            JSON.stringify(results, null, 2) + '\n'
+          );
+
+          const failures = results.filter(
+            result => result.exitCode !== 0 || !result.generated
+          );
+
+          if (failures.length > 0) {
+            console.error(`${failures.length} Lighthouse execution(s) failed.`);
+            process.exitCode = 1;
+          }
+
+          console.log(`Completed ${results.length} audit attempt(s).`);
+          NODE
+
+      # ------------------------------------------------------------------------
+      # 05.7 EVALUATE SCORES AND CORE WEB VITALS
+      # ------------------------------------------------------------------------
+
+      - name: "Evaluate Performance Intelligence"
+        id: evaluate
+        if: always()
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const root = 'reports/performance';
+          const rawDirectory = `${root}/raw`;
+
+          fs.mkdirSync(root, { recursive: true });
+
+          const config = fs.existsSync(`${root}/configuration.json`)
+            ? JSON.parse(fs.readFileSync(`${root}/configuration.json`, 'utf8'))
+            : {
+                targets: [],
+                devices: [],
+                thresholds: {},
+                enforceCoreWebVitals: false,
+                failOnThreshold: true
+              };
+
+          const execution = fs.existsSync(`${root}/audit-execution.json`)
+            ? JSON.parse(fs.readFileSync(`${root}/audit-execution.json`, 'utf8'))
+            : [];
+
+          const scoreThresholds = {
+            performance: config.thresholds?.MINIMUM_PERFORMANCE ?? 50,
+            accessibility: config.thresholds?.MINIMUM_ACCESSIBILITY ?? 80,
+            seo: config.thresholds?.MINIMUM_SEO ?? 80,
+            'best-practices': config.thresholds?.MINIMUM_BEST_PRACTICES ?? 80
+          };
+
+          const budgets = {
+            lcp: 2500,
+            cls: 0.1,
+            tbt: 200,
+            fcp: 1800,
+            speedIndex: 3400
+          };
+
+          const files = fs.existsSync(rawDirectory)
+            ? fs.readdirSync(rawDirectory)
+                .filter(file => file.endsWith('.json'))
+            : [];
+
+          const results = [];
+
+          const round = value =>
+            typeof value === 'number'
+              ? Math.round(value * 100) / 100
+              : null;
+
+          function auditMetric(audits, id) {
+            const value = audits?.[id]?.numericValue;
+
+            return typeof value === 'number' && Number.isFinite(value)
+              ? value
+              : null;
+          }
+
+          for (const file of files) {
+            const fullPath = path.join(rawDirectory, file);
+
+            try {
+              const report = JSON.parse(
+                fs.readFileSync(fullPath, 'utf8')
+              );
+
+              const categories = report.categories || {};
+              const audits = report.audits || {};
+
+              const scores = {};
+
+              for (const category of Object.keys(scoreThresholds)) {
+                const value = categories[category]?.score;
+
+                scores[category] =
+                  typeof value === 'number'
+                    ? Math.round(value * 100)
+                    : null;
+              }
+
+              const metrics = {
+                fcp: auditMetric(audits, 'first-contentful-paint'),
+                lcp: auditMetric(audits, 'largest-contentful-paint'),
+                cls: auditMetric(audits, 'cumulative-layout-shift'),
+                tbt: auditMetric(audits, 'total-blocking-time'),
+                speedIndex: auditMetric(audits, 'speed-index'),
+                inp: auditMetric(audits, 'interaction-to-next-paint'),
+                ttfb: auditMetric(audits, 'server-response-time')
+              };
+
+              const thresholdFailures = [];
+
+              for (const [category, minimum] of Object.entries(scoreThresholds)) {
+                const score = scores[category];
+
+                if (score === null) {
+                  thresholdFailures.push(`${category}: score unavailable`);
+                } else if (score < minimum) {
+                  thresholdFailures.push(
+                    `${category}: ${score} below ${minimum}`
+                  );
+                }
+              }
+
+              const vitalChecks = [
+                ['lcp', budgets.lcp],
+                ['cls', budgets.cls],
+                ['tbt', budgets.tbt]
+              ];
+
+              const vitalFailures = [];
+
+              for (const [metric, maximum] of vitalChecks) {
+                const value = metrics[metric];
+
+                if (value !== null && value > maximum) {
+                  vitalFailures.push(
+                    `${metric.toUpperCase()}: ${value} exceeds ${maximum}`
+                  );
+                }
+              }
+
+              const finalUrl = report.finalUrl || report.requestedUrl || null;
+
+              let redirectedOutsideDomain = false;
+
+              if (finalUrl) {
+                try {
+                  const host = new URL(finalUrl).hostname.toLowerCase();
+
+                  redirectedOutsideDomain = ![
+                    'medorbits.in',
+                    'www.medorbits.in'
+                  ].includes(host);
+                } catch {
+                  redirectedOutsideDomain = true;
+                }
+              }
+
+              if (redirectedOutsideDomain) {
+                thresholdFailures.push('Final URL redirected outside MedOrbits.');
+              }
+
+              const failed = thresholdFailures.length > 0 ||
+                (config.enforceCoreWebVitals && vitalFailures.length > 0);
+
+              const executionItem = execution.find(
+                item => item.output === fullPath
+              );
+
+              results.push({
+                file,
+                target: executionItem?.target || report.requestedUrl || null,
+                final_url: finalUrl,
+                device: executionItem?.device || 'unknown',
+                status: failed ? 'FAILED' : 'PASSED',
+                scores,
+                metrics,
+                budgets,
+                threshold_failures: thresholdFailures,
+                core_web_vital_failures: vitalFailures,
+                generated_at: new Date().toISOString()
+              });
+
+            } catch (error) {
+              results.push({
+                file,
+                status: 'FAILED',
+                error: error.message,
+                scores: {},
+                metrics: {},
+                threshold_failures: ['Invalid or unreadable Lighthouse report.'],
+                core_web_vital_failures: []
+              });
+            }
+          }
+
+          const executionFailures = execution.filter(
+            item => item.exitCode !== 0 || !item.generated
+          );
+
+          const expectedCount = config.targets.length * config.devices.length;
+
+          const completedCount = results.length;
+
+          const allAuditsCompleted =
+            expectedCount > 0 &&
+            completedCount === expectedCount &&
+            executionFailures.length === 0;
+
+          const failedAudits = results.filter(
+            item => item.status === 'FAILED'
+          );
+
+          const thresholdPassed = failedAudits.length === 0;
+
+          const overallPassed = allAuditsCompleted && thresholdPassed;
+
+          const summary = {
+            policy_id: 'MO-PERF-AUTOMATION-001',
+            version: '4.0.0',
+            status: overallPassed ? 'PASSED' : 'FAILED',
+            generated_at: new Date().toISOString(),
+            target_count: config.targets.length,
+            device_count: config.devices.length,
+            expected_audits: expectedCount,
+            completed_audits: completedCount,
+            failed_audits: failedAudits.length,
+            execution_failures: executionFailures.length,
+            score_thresholds: scoreThresholds,
+            core_web_vitals_enforced: config.enforceCoreWebVitals,
+            core_web_vitals_budgets: budgets,
+            results
+          };
+
+          fs.writeFileSync(
+            `${root}/summary.json`,
+            JSON.stringify(summary, null, 2) + '\n'
+          );
+
+          const csvEscape = value => {
+            const text = value === null || value === undefined
+              ? ''
+              : String(value);
+
+            return `"${text.replaceAll('"', '""')}"`;
+          };
+
+          const csvRows = [
+            [
+              'Target',
+              'Device',
+              'Status',
+              'Performance',
+              'Accessibility',
+              'SEO',
+              'Best Practices',
+              'FCP_ms',
+              'LCP_ms',
+              'CLS',
+              'TBT_ms',
+              'Speed_Index_ms',
+              'INP_ms',
+              'TTFB_ms'
+            ],
+            ...results.map(item => [
+              item.target,
+              item.device,
+              item.status,
+              item.scores?.performance,
+              item.scores?.accessibility,
+              item.scores?.seo,
+              item.scores?.['best-practices'],
+              item.metrics?.fcp,
+              item.metrics?.lcp,
+              item.metrics?.cls,
+              item.metrics?.tbt,
+              item.metrics?.speedIndex,
+              item.metrics?.inp,
+              item.metrics?.ttfb
+            ])
+          ];
+
+          fs.writeFileSync(
+            `${root}/summary.csv`,
+            csvRows.map(row => row.map(csvEscape).join(',')).join('\n') + '\n'
+          );
+
+          const lines = [
+            '# MedOrbits Website Performance Intelligence',
+            '',
+            `**Overall status:** ${summary.status}`,
+            '',
+            `**Generated:** ${summary.generated_at}`,
+            '',
+            `**Pages configured:** ${summary.target_count}`,
+            '',
+            `**Device strategies:** ${config.devices.join(', ') || 'Unavailable'}`,
+            '',
+            `**Expected audits:** ${expectedCount}`,
+            '',
+            `**Completed audits:** ${completedCount}`,
+            '',
+            `**Failed audits:** ${failedAudits.length}`,
+            '',
+            '## Score thresholds',
+            '',
+            '| Category | Minimum score |',
+            '|---|---:|',
+            ...Object.entries(scoreThresholds).map(
+              ([key, value]) => `| ${key} | ${value}/100 |`
+            ),
+            '',
+            '## Audit results',
+            '',
+            '| Page | Device | Performance | Accessibility | SEO | Best Practices | Status |',
+            '|---|---|---:|---:|---:|---:|---|',
+            ...results.map(item =>
+              `| ${item.target || item.file} | ${item.device} | ` +
+              `${item.scores?.performance ?? 'N/A'} | ` +
+              `${item.scores?.accessibility ?? 'N/A'} | ` +
+              `${item.scores?.seo ?? 'N/A'} | ` +
+              `${item.scores?.['best-practices'] ?? 'N/A'} | ${item.status} |`
+            ),
+            '',
+            '## Core Web Vitals and lab metrics',
+            '',
+            '| Page | Device | LCP | CLS | TBT | FCP | Speed Index |',
+            '|---|---|---:|---:|---:|---:|---:|',
+            ...results.map(item =>
+              `| ${item.target || item.file} | ${item.device} | ` +
+              `${item.metrics?.lcp ?? 'N/A'} ms | ` +
+              `${item.metrics?.cls ?? 'N/A'} | ` +
+              `${item.metrics?.tbt ?? 'N/A'} ms | ` +
+              `${item.metrics?.fcp ?? 'N/A'} ms | ` +
+              `${item.metrics?.speedIndex ?? 'N/A'} ms |`
+            ),
+            '',
+            '## Threshold failures',
+            '',
+            ...results.flatMap(item => {
+              const failures = [
+                ...(item.threshold_failures || []),
+                ...(config.enforceCoreWebVitals
+                  ? item.core_web_vital_failures || []
+                  : [])
+              ];
+
+              return failures.length
+                ? [`### ${item.target || item.file} (${item.device})`, ...failures.map(value => `- ${value}`), '']
+                : [];
+            }),
+            '',
+            '## Execution failures',
+            '',
+            ...executionFailures.map(
+              item => `- ${item.target} (${item.device}): exit ${item.exitCode ?? 'unknown'}`
+            ),
+            '',
+            '## Core Web Vitals budgets',
+            '',
+            '| Metric | Budget |',
+            '|---|---:|',
+            `| Largest Contentful Paint | ${budgets.lcp} ms |`,
+            `| Cumulative Layout Shift | ${budgets.cls} |`,
+            `| Total Blocking Time | ${budgets.tbt} ms |`,
+            `| First Contentful Paint | ${budgets.fcp} ms |`,
+            `| Speed Index | ${budgets.speedIndex} ms |`,
+            '',
+            '> Total Blocking Time is a laboratory diagnostic, not a substitute for field INP. Lighthouse lab results do not establish real-user Core Web Vitals status.',
+            '',
+            '---',
+            '',
+            'No deployment or repository source modifications were performed.',
+            ''
+          ];
+
+          const markdown = lines.join('\n');
+
+          fs.writeFileSync(`${root}/summary.md`, markdown);
+
+          fs.appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            markdown
+          );
+
+          console.log(markdown);
+
+          if (!allAuditsCompleted) {
+            console.error('One or more expected audits did not complete.');
+          }
+
+          if (!thresholdPassed) {
+            console.error('One or more configured score thresholds failed.');
+          }
+
+          if (config.failOnThreshold && !overallPassed) {
+            process.exitCode = 1;
+          }
+
+          if (!config.failOnThreshold && !allAuditsCompleted) {
+            process.exitCode = 1;
+          }
+          NODE
+
+      # ------------------------------------------------------------------------
+      # 05.8 DIAGNOSTICS
+      # ------------------------------------------------------------------------
+
+      - name: "Generate Audit Diagnostics"
+        if: always()
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const root = 'reports/performance';
+
+          const summaryPath = `${root}/summary.json`;
+          const executionPath = `${root}/audit-execution.json`;
+
+          const diagnostics = {
+            generated_at: new Date().toISOString(),
+            workflow: process.env.GITHUB_WORKFLOW,
+            run_id: process.env.GITHUB_RUN_ID,
+            run_number: process.env.GITHUB_RUN_NUMBER,
+            event: process.env.GITHUB_EVENT_NAME,
+            ref: process.env.GITHUB_REF,
+            sha: process.env.GITHUB_SHA,
+            node_version: process.version,
+            summary_available: fs.existsSync(summaryPath),
+            execution_available: fs.existsSync(executionPath)
+          };
+
+          if (diagnostics.summary_available) {
+            const summary = JSON.parse(
+              fs.readFileSync(summaryPath, 'utf8')
+            );
+
+            diagnostics.audit_status = summary.status;
+            diagnostics.expected_audits = summary.expected_audits;
+            diagnostics.completed_audits = summary.completed_audits;
+            diagnostics.failed_audits = summary.failed_audits;
+          }
+
+          fs.mkdirSync(`${root}/diagnostics`, { recursive: true });
+
+          fs.writeFileSync(
+            `${root}/diagnostics/execution-environment.json`,
+            JSON.stringify(diagnostics, null, 2) + '\n'
+          );
+
+          console.log(JSON.stringify(diagnostics, null, 2));
+          NODE
+
+      # ------------------------------------------------------------------------
+      # 05.9 UPLOAD PERFORMANCE REPORTS
+      # ------------------------------------------------------------------------
+
+      - name: "Upload Performance Intelligence Reports"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-performance-${{ github.run_id }}
+          path: reports/performance/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
+
+      # ------------------------------------------------------------------------
+      # 05.10 FINAL PERFORMANCE ENFORCEMENT
+      # ------------------------------------------------------------------------
+
+      - name: "Enforce Performance Audit Result"
+        if: always()
+        env:
+          AUDIT_RESULT: ${{ steps.audit.outcome }}
+          EVALUATION_RESULT: ${{ steps.evaluate.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "Lighthouse execution: ${AUDIT_RESULT:-not-run}"
+          echo "Performance evaluation: ${EVALUATION_RESULT:-not-run}"
+
+          if [[ "$AUDIT_RESULT" != "success" ]]; then
+            echo "::error::One or more Lighthouse audits failed."
+            exit 1
+          fi
+
+          if [[ "$EVALUATION_RESULT" != "success" ]]; then
+            echo "::error::Performance evaluation failed."
+            exit 1
+          fi
+
+          echo "MedOrbits performance intelligence passed."
+
+
+# ==============================================================================
+# 06. FINAL PERFORMANCE STATUS
+# ==============================================================================
+
+  performance-status:
+
+    name: "Global Performance Status"
 
     runs-on: ubuntu-latest
+
     timeout-minutes: 5
 
     if: always()
 
-    permissions: {}
-
     needs:
-      - validate
-      - deploy
-      - smoke-test
-      - deployment-report
-      - staging-failure-issue
+      - lighthouse
+
+    permissions:
+      contents: read
 
     steps:
 
-      - name: Evaluate staging deployment results
+      - name: "Evaluate Final Performance Status"
         env:
-          VALIDATION_RESULT: ${{ needs.validate.result }}
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
-          SMOKE_RESULT: ${{ needs.smoke-test.result }}
-          REPORT_RESULT: ${{ needs.deployment-report.result }}
-          ISSUE_RESULT: ${{ needs.staging-failure-issue.result }}
-          COMMIT_SHA: ${{ github.sha }}
+          AUDIT_RESULT: ${{ needs.lighthouse.result }}
         run: |
           set -Eeuo pipefail
 
-          echo "================================================"
-          echo "MEDORBITS STAGING DEPLOYMENT FINAL GATE"
-          echo "================================================"
+          echo "MedOrbits performance audit: $AUDIT_RESULT"
 
-          echo "Validation: $VALIDATION_RESULT"
-          echo "Deployment: $DEPLOY_RESULT"
-          echo "Smoke tests: $SMOKE_RESULT"
-          echo "Report: $REPORT_RESULT"
-          echo "Failure issue: $ISSUE_RESULT"
-
-          FAILED=0
-
-          {
-            echo "# MedOrbits Staging Deployment Final Gate"
-            echo
-            echo "| Stage | Result |"
-            echo "|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          for name in \
-            VALIDATION_RESULT \
-            DEPLOY_RESULT \
-            SMOKE_RESULT \
-            REPORT_RESULT
-          do
-            result="${!name}"
-
-            echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"
-
-            if [[ "$result" != "success" ]]; then
-              echo "::error title=Staging gate failed::$name returned $result."
-              FAILED=1
-            fi
-          done
-
-          if [[ "$ISSUE_RESULT" == "failure" ]]; then
-            echo "::warning::Staging failure issue automation failed."
-          fi
-
-          echo "| Failure issue automation | $ISSUE_RESULT |" >> "$GITHUB_STEP_SUMMARY"
-
-          if [[ "$FAILED" -ne 0 ]]; then
-            echo "STAGING DEPLOYMENT FAILED."
-
-            {
-              echo
-              echo "## Final Result"
-              echo
-              echo "**FAILED**"
-              echo
-              echo "One or more required deployment stages did not succeed."
-              echo "Inspect the original job logs and Render deployment status."
-            } >> "$GITHUB_STEP_SUMMARY"
-
+          if [[ "$AUDIT_RESULT" != "success" ]]; then
+            echo "::error::Website performance audit failed."
             exit 1
           fi
 
-          echo "STAGING DEPLOYMENT AND HEALTH VERIFICATION PASSED."
+          echo "All configured performance checks passed."
 
+      - name: "Write Final Performance Summary"
+        if: always()
+        env:
+          AUDIT_RESULT: ${{ needs.lighthouse.result }}
+        run: |
           {
+            echo "## MedOrbits Global Performance Status"
             echo
-            echo "## Final Result"
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Performance audit | ${AUDIT_RESULT} |"
+            echo "| Lighthouse | ${LIGHTHOUSE_VERSION} |"
+            echo "| Node.js | ${NODE_VERSION} |"
+            echo "| Deployment | Not performed |"
+            echo "| Source modifications | Not performed |"
             echo
-            echo "**PASSED**"
-            echo
-            echo "Commit: \`$COMMIT_SHA\`"
+            echo "Performance intelligence workflow completed."
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "================================================"
 
-# =============================================================================
-# END OF MEDORBITS STAGING DEPLOYMENT
-# =============================================================================
+# ==============================================================================
+# END OF MEDORBITS PERFORMANCE INTELLIGENCE
+# POLICY ID: MO-PERF-AUTOMATION-001
+# VERSION: 4.0.0
+# ==============================================================================

@@ -2,43 +2,42 @@
 # MEDORBITS -- DOCUMENTATION IMPROVEMENT ISSUE FORM
 # =============================================================================
 # File: /.github/ISSUE_TEMPLATE/documentation.yml
+# Version: 2.1.0
 # Platform: GitHub Issue Forms
 # Project: MedOrbits
 #
 # PURPOSE
-#   Standardize documentation corrections, additions, reviews
-#   and improvements across the MedOrbits ecosystem.
+#   Standardize documentation corrections, additions, reviews,
+#   restructuring and technical documentation improvements.
 #
 # COVERAGE
-#   - Project documentation
-#   - Technical architecture
-#   - API documentation
-#   - Frontend and backend documentation
+#   - Project documentation and developer onboarding
+#   - Technical architecture and system design
+#   - Frontend, backend and API documentation
 #   - Database schemas and data dictionaries
 #   - Admission and counselling information
-#   - College and university documentation
-#   - Developer onboarding
-#   - Installation and configuration
-#   - Deployment and DevOps
-#   - Security and compliance documentation
-#   - User guides and FAQs
-#   - Accessibility documentation
+#   - College, university and course documentation
+#   - Installation, configuration and deployment
+#   - Security, privacy and compliance documentation
+#   - CI/CD, DevOps and infrastructure
+#   - User guides, FAQs and troubleshooting
+#   - Accessibility and contribution documentation
 #
 # DOCUMENTATION STANDARDS
-#   - Accuracy and verifiability
-#   - Consistent Markdown formatting
-#   - Version-aware documentation
-#   - Clear technical explanations
+#   - Accuracy, completeness and verifiability
+#   - Consistent Markdown and repository conventions
+#   - Version-aware technical instructions
 #   - Official-source references
-#   - Maintainable documentation structure
+#   - Tested code examples
+#   - Accessible and maintainable content
 #
 # =============================================================================
 
 name: "📚 Documentation Improvement"
 
 description: >
-  Report incorrect, missing, outdated, incomplete or unclear
-  documentation, or propose new documentation for MedOrbits.
+  Report incorrect, missing, outdated, incomplete or unclear documentation,
+  or propose new documentation and structural improvements for MedOrbits.
 
 title: "[DOCS]: "
 
@@ -59,19 +58,24 @@ body:
       value: |
         # MedOrbits -- Documentation Improvement
 
-        Help us maintain accurate, comprehensive and developer-friendly
-        documentation across MedOrbits.
+        Help maintain accurate, comprehensive, accessible and developer-friendly
+        documentation across the MedOrbits ecosystem.
 
         Use this form to report documentation defects, request missing
-        documentation or propose improvements.
+        documentation, correct technical instructions or propose improvements.
 
         Before submitting:
 
         - Search existing documentation issues.
-        - Verify the relevant file or documentation URL.
-        - Include exact section names or file paths.
-        - Provide reliable references where applicable.
+        - Verify the relevant file path or documentation URL.
+        - Identify exact section names, headings or line references.
+        - Provide reliable technical or official references where applicable.
+        - Include corrected wording or examples when possible.
         - Remove credentials and confidential information.
+
+        **Important:** Admission-related information must be supported by
+        applicable official sources. Do not submit unverified eligibility,
+        counselling, cutoff, seat or fee information as confirmed fact.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- DOCUMENTATION CLASSIFICATION
@@ -94,13 +98,15 @@ body:
         - Data Models and Schemas
         - Authentication and Authorization
         - Security Documentation
+        - Privacy and Data Protection
         - Configuration and Environment Variables
         - Deployment and Infrastructure
         - Docker and Containerization
         - CI / CD and GitHub Actions
         - Testing and Quality Assurance
         - Admission and Counselling Guides
-        - MBBS / BDS Documentation
+        - MBBS Documentation
+        - BDS Documentation
         - BAMS / BHMS / BUMS Documentation
         - NEET UG / PG Documentation
         - College and University Information
@@ -113,6 +119,7 @@ body:
         - Troubleshooting Guides
         - FAQ and Help Centre
         - Contribution Guidelines
+        - Changelog and Release Notes
         - Other
     validations:
       required: true
@@ -121,6 +128,7 @@ body:
     id: request_type
     attributes:
       label: "2. Documentation Request Type"
+      description: "Identify the type of change required."
       options:
         - Incorrect Information
         - Missing Documentation
@@ -131,10 +139,30 @@ body:
         - Incorrect Code Example
         - Incorrect API Reference
         - Incorrect Architecture Diagram
+        - Incorrect Configuration Instructions
         - New Documentation Proposal
         - Documentation Restructuring
         - Formatting Improvement
+        - Accessibility Improvement
+        - Translation / Localization
+        - Duplicate Documentation
         - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: documentation_status
+    attributes:
+      label: "3. Current Documentation Status"
+      description: "Select the condition of the affected documentation."
+      options:
+        - Exists but Contains Errors
+        - Exists but Is Outdated
+        - Exists but Is Incomplete
+        - Exists but Is Difficult to Understand
+        - Missing Entirely
+        - Exists in Multiple Conflicting Locations
+        - Not Sure
     validations:
       required: true
 
@@ -145,8 +173,8 @@ body:
   - type: input
     id: documentation_location
     attributes:
-      label: "3. Documentation Location"
-      description: "Provide the file path or public documentation URL."
+      label: "4. Documentation Location"
+      description: "Provide the repository-relative file path or public URL."
       placeholder: "Example: docs/architecture/README.md"
     validations:
       required: true
@@ -154,25 +182,35 @@ body:
   - type: input
     id: documentation_section
     attributes:
-      label: "4. Affected Section / Heading"
-      description: "Identify the specific heading, paragraph or section."
+      label: "5. Affected Section / Heading"
+      description: "Identify the specific heading, paragraph, table or section."
       placeholder: "Example: Database Configuration"
+    validations:
+      required: false
+
+  - type: input
+    id: line_reference
+    attributes:
+      label: "6. Line Number / Anchor Reference"
+      description: "Provide line numbers or a section anchor where applicable."
+      placeholder: "Example: Lines 45-68 or #database-configuration"
     validations:
       required: false
 
   - type: input
     id: affected_version
     attributes:
-      label: "5. Applicable Version"
-      description: "Provide the application or documentation version."
-      placeholder: "Example: v1.0.0, main branch"
+      label: "7. Applicable Version / Branch"
+      description: "Provide the application version, documentation version or branch."
+      placeholder: "Example: v3.0.6, main branch"
     validations:
       required: false
 
   - type: dropdown
     id: audience
     attributes:
-      label: "6. Intended Documentation Audience"
+      label: "8. Intended Documentation Audience"
+      description: "Select all audiences affected by this documentation."
       multiple: true
       options:
         - New Contributors
@@ -198,49 +236,68 @@ body:
   - type: textarea
     id: issue_summary
     attributes:
-      label: "7. Documentation Issue Summary"
-      description: "Clearly describe the documentation problem."
+      label: "9. Documentation Issue Summary"
+      description: "Clearly explain what is incorrect, missing or unclear."
       placeholder: |
         What is incorrect, missing or unclear?
 
-        Which readers or workflows are affected?
+        Where does the problem appear?
+
+        Which readers, modules or workflows are affected?
+
+        Why does the documentation need to be changed?
     validations:
       required: true
 
   - type: textarea
     id: existing_content
     attributes:
-      label: "8. Existing Documentation"
+      label: "10. Existing Documentation"
       description: "Quote the relevant text or describe the current content."
       placeholder: |
         Existing heading:
+
         Existing explanation:
-        Relevant code example:
+
+        Relevant instruction or code example:
+
+        What needs correction?
+      render: markdown
     validations:
       required: false
 
   - type: textarea
     id: proposed_content
     attributes:
-      label: "9. Proposed Correction / New Content"
+      label: "11. Proposed Correction / New Content"
       description: "Provide suggested wording, instructions or technical details."
       placeholder: |
         Suggested heading:
+
         Corrected explanation:
+
+        Required instructions:
+
         Expected code example:
+
+        Additional references:
+      render: markdown
     validations:
       required: false
 
   - type: textarea
     id: expected_result
     attributes:
-      label: "10. Expected Documentation Outcome"
+      label: "12. Expected Documentation Outcome"
       description: "Explain what the improved documentation should achieve."
       placeholder: |
         The updated documentation should:
+
         - Explain...
         - Clarify...
         - Include...
+        - Correct...
+        - Help readers complete...
     validations:
       required: true
 
@@ -251,7 +308,7 @@ body:
   - type: dropdown
     id: technical_area
     attributes:
-      label: "11. Technical Area"
+      label: "13. Technical Area"
       description: "Select the relevant technical domain."
       options:
         - HTML / CSS
@@ -264,6 +321,7 @@ body:
         - MySQL
         - JSON Data
         - Authentication
+        - Authorization
         - AI Integration
         - Docker
         - GitHub Actions
@@ -271,6 +329,7 @@ body:
         - Cloudflare / DNS
         - Testing Framework
         - Security
+        - Infrastructure
         - Not Applicable
         - Other
     validations:
@@ -279,14 +338,45 @@ body:
   - type: textarea
     id: technical_details
     attributes:
-      label: "12. Technical Details"
+      label: "14. Technical Details"
       description: "Provide relevant implementation details or technical references."
       placeholder: |
         Framework:
+
         Runtime:
+
         Relevant module:
+
         Configuration:
+
+        Dependencies:
+
         Expected implementation:
+
+        Related repository files:
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: environment_details
+    attributes:
+      label: "15. Environment / Compatibility Information"
+      description: "Identify version-specific or environment-specific requirements."
+      placeholder: |
+        Operating system:
+
+        Runtime version:
+
+        Framework version:
+
+        Database version:
+
+        Deployment environment:
+
+        Browser compatibility:
+
+        Other requirements:
       render: text
     validations:
       required: false
@@ -298,7 +388,7 @@ body:
   - type: dropdown
     id: admission_documentation
     attributes:
-      label: "13. Admission Documentation Category"
+      label: "16. Admission Documentation Category"
       options:
         - NEET UG
         - NEET PG
@@ -314,6 +404,7 @@ body:
         - Cutoff Information
         - Fee Structure
         - Domicile Requirements
+        - Reservation / Quota Information
         - Scholarship Information
         - Admission Documents
         - College Information
@@ -326,25 +417,59 @@ body:
   - type: input
     id: academic_session
     attributes:
-      label: "14. Applicable Academic Session"
-      description: "Required when reporting time-sensitive admission content."
+      label: "17. Applicable Academic Session"
+      description: "Provide the session for time-sensitive admission information."
       placeholder: "Example: 2026-27"
+    validations:
+      required: false
+
+  - type: input
+    id: admission_authority
+    attributes:
+      label: "18. Relevant Admission / Counselling Authority"
+      description: "Identify the issuing or responsible authority."
+      placeholder: "Example: NTA, MCC, WBMCC, NMC"
     validations:
       required: false
 
   - type: textarea
     id: official_references
     attributes:
-      label: "15. Official Sources and References"
+      label: "19. Official Sources and References"
       description: >
         Provide official government, university, examination authority
         or counselling authority references for admission-related content.
       placeholder: |
         Official URL:
+
         Issuing Authority:
-        Notification Title:
+
+        Notification / Document Title:
+
         Publication Date:
-        Relevant Section:
+
+        Applicable Academic Session:
+
+        Relevant Section / Page:
+
+        Verification Notes:
+      render: text
+    validations:
+      required: false
+
+  - type: dropdown
+    id: admission_information_status
+    attributes:
+      label: "20. Admission Information Verification Status"
+      description: "Select the current verification status."
+      options:
+        - Verified Against Official Notification
+        - Verified Against Official Website
+        - Official Source Available but Not Fully Checked
+        - Conflicting Official Sources
+        - Information Appears Outdated
+        - No Official Source Identified
+        - Not Applicable
     validations:
       required: false
 
@@ -355,14 +480,16 @@ body:
   - type: textarea
     id: code_examples
     attributes:
-      label: "16. Code / API Documentation Examples"
+      label: "21. Code / API Documentation Examples"
       description: "Include sanitized examples if relevant."
       placeholder: |
         Existing example:
 
         Expected example:
 
-        Expected response:
+        Expected output:
+
+        Explanation of the required change:
       render: text
     validations:
       required: false
@@ -370,14 +497,48 @@ body:
   - type: textarea
     id: api_reference
     attributes:
-      label: "17. API Documentation Details"
+      label: "22. API Documentation Details"
       description: "Provide relevant endpoint or schema information."
       placeholder: |
         HTTP Method:
+
         Endpoint:
+
         Request Parameters:
-        Expected Response:
+
+        Request Body:
+
         Authentication Requirements:
+
+        Expected HTTP Status:
+
+        Expected Response:
+
+        Error Responses:
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: schema_reference
+    attributes:
+      label: "23. Database / Data Schema Documentation"
+      description: "Include relevant schema or data dictionary information."
+      placeholder: |
+        Database:
+
+        Table / Collection:
+
+        Field / Property:
+
+        Data Type:
+
+        Required / Optional:
+
+        Relationships:
+
+        Expected Description:
+      render: text
     validations:
       required: false
 
@@ -388,21 +549,52 @@ body:
   - type: textarea
     id: supporting_references
     attributes:
-      label: "18. Supporting References"
+      label: "24. Supporting References"
       description: "Provide authoritative links or technical references."
       placeholder: |
         Reference 1:
+
         Reference 2:
+
         Official Documentation:
+
+        Related Repository File:
+
+        Related Issue / Pull Request:
+      render: text
     validations:
       required: false
 
   - type: textarea
     id: screenshots
     attributes:
-      label: "19. Screenshots / Visual References"
+      label: "25. Screenshots / Visual References"
       description: "Describe or attach relevant documentation screenshots."
-      placeholder: "Attach screenshots after creating the issue."
+      placeholder: |
+        Screenshot description:
+
+        Affected page / section:
+
+        Expected visual correction:
+
+        Attach screenshots after creating the issue.
+    validations:
+      required: false
+
+  - type: textarea
+    id: broken_links
+    attributes:
+      label: "26. Broken / Incorrect Links"
+      description: "List any broken, outdated or incorrect links."
+      placeholder: |
+        Existing URL:
+
+        Expected destination:
+
+        Error / redirect behaviour:
+
+        Replacement URL, if known:
+      render: text
     validations:
       required: false
 
@@ -413,7 +605,8 @@ body:
   - type: dropdown
     id: documentation_priority
     attributes:
-      label: "20. Suggested Priority"
+      label: "27. Suggested Priority"
+      description: "Select the suggested documentation priority."
       options:
         - Critical -- Incorrect information may cause serious consequences
         - High -- Important documentation is unavailable or incorrect
@@ -426,17 +619,33 @@ body:
   - type: dropdown
     id: impact
     attributes:
-      label: "21. Documentation Impact"
+      label: "28. Documentation Impact"
       options:
         - Platform-Wide
         - Multiple Modules
         - Single Module
         - Developer Experience
         - Student / Applicant Experience
+        - Administrative Operations
+        - Security / Compliance
         - Internal Documentation Only
         - Not Yet Determined
     validations:
       required: true
+
+  - type: dropdown
+    id: risk_level
+    attributes:
+      label: "29. Risk of Leaving Documentation Unchanged"
+      description: "Select the likely consequence of not correcting the issue."
+      options:
+        - Critical -- May lead to serious operational or compliance consequences
+        - High -- May cause incorrect implementation or user decisions
+        - Medium -- May cause confusion or repeated errors
+        - Low -- Minor inconvenience
+        - Unknown
+    validations:
+      required: false
 
   # ---------------------------------------------------------------------------
   # SECTION 10 -- CONTRIBUTION
@@ -445,13 +654,15 @@ body:
   - type: dropdown
     id: contribution_availability
     attributes:
-      label: "22. Contribution Availability"
+      label: "30. Contribution Availability"
       options:
         - I can submit the documentation correction.
         - I can write new documentation.
         - I can review technical accuracy.
         - I can provide official references.
         - I can help with diagrams and examples.
+        - I can test documentation instructions.
+        - I can review accessibility and readability.
         - I can provide feedback only.
         - I am not available to contribute.
     validations:
@@ -460,8 +671,17 @@ body:
   - type: textarea
     id: additional_context
     attributes:
-      label: "23. Additional Information"
+      label: "31. Additional Information"
       description: "Provide any additional context relevant to the proposal."
+      placeholder: |
+        Related issue or pull request:
+
+        Relevant documentation:
+
+        Additional observations:
+
+        Other diagnostic references:
+      render: text
     validations:
       required: false
 
@@ -472,16 +692,20 @@ body:
   - type: textarea
     id: acceptance_criteria
     attributes:
-      label: "24. Documentation Acceptance Criteria"
+      label: "32. Documentation Acceptance Criteria"
       description: "Describe how the documentation improvement should be verified."
       placeholder: |
         - [ ] Information is factually accurate.
-        - [ ] Instructions are complete.
+        - [ ] Instructions are complete and reproducible.
         - [ ] Internal links are valid.
-        - [ ] Code examples are tested.
+        - [ ] External references are authoritative.
+        - [ ] Code examples are tested where applicable.
         - [ ] Markdown formatting is correct.
-        - [ ] Relevant official sources are referenced.
+        - [ ] Version requirements are clearly identified.
+        - [ ] Admission information uses applicable official sources.
         - [ ] Documentation follows repository conventions.
+        - [ ] Accessibility and readability are considered.
+      render: text
     validations:
       required: false
 
@@ -492,7 +716,7 @@ body:
   - type: checkboxes
     id: confirmation
     attributes:
-      label: "25. Submission Verification"
+      label: "33. Submission Verification"
       description: "Confirm the following before submitting."
       options:
         - label: I have searched existing documentation issues.
@@ -505,6 +729,9 @@ body:
           required: true
 
         - label: I have checked relevant official references where applicable.
+          required: true
+
+        - label: I have identified the applicable version or academic session where relevant.
           required: true
 
         - label: I have removed credentials and confidential information.
@@ -529,15 +756,24 @@ body:
         1. Technical and factual accuracy.
         2. Clear and consistent terminology.
         3. Accessible language and formatting.
-        4. Tested code examples.
+        4. Tested and reproducible code examples.
         5. Valid internal and external references.
         6. Version-aware instructions.
         7. Official sources for admission-related information.
-        8. Reviewable and maintainable Markdown.
+        8. Appropriate privacy and security considerations.
+        9. Reviewable and maintainable Markdown.
+        10. Consistency with the repository architecture.
 
-        Documentation proposals are reviewed before merging.
+        **Review and publication**
 
-        Thank you for improving MedOrbits documentation.
+        - Documentation proposals are subject to review.
+        - Technical examples may require validation.
+        - Admission information must be checked against applicable
+          official notifications and authorities.
+        - Documentation changes are not considered published until merged.
+
+        Thank you for helping improve the quality, reliability
+        and maintainability of MedOrbits documentation.
 
 # =============================================================================
 # END OF MEDORBITS DOCUMENTATION IMPROVEMENT FORM

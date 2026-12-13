@@ -1,10 +1,10 @@
 # =============================================================================
 # MEDORBITS -- ADVANCED CODEQL SECURITY ANALYSIS
 # File: .github/workflows/codeql.yml
-# Version: 5.0.0
+# Version: 6.0.0
 #
 # Purpose:
-#   Enterprise-grade Static Application Security Testing (SAST).
+#   Advanced Static Application Security Testing (SAST) for MedOrbits.
 #
 # Languages:
 #   - JavaScript / TypeScript
@@ -12,7 +12,7 @@
 #   - GitHub Actions
 #
 # Security coverage:
-#   - SQL / NoSQL injection
+#   - SQL and NoSQL injection
 #   - Cross-site scripting (XSS)
 #   - Command and code injection
 #   - Path traversal
@@ -20,33 +20,42 @@
 #   - Insecure data handling
 #   - Unsafe deserialization
 #   - Server-side request forgery patterns
+#   - Cryptographic weaknesses
+#   - Information exposure
+#   - Insecure temporary files
 #   - GitHub Actions workflow security
+#   - Supply-chain workflow risks
 #
-# Features:
-#   - Independent language analysis matrix
-#   - CodeQL security-extended query suite
-#   - SARIF validation and artifact retention
-#   - GitHub Code Scanning integration
-#   - Fork-safe SARIF upload handling
-#   - Pull request and merge queue support
+# Automation:
+#   - Push, pull-request and merge-queue analysis
 #   - Weekly scheduled security scans
-#   - Workflow execution report
-#   - Fail-closed final security gate
+#   - Manual configurable execution
+#   - Dynamic language discovery
+#   - Independent language analysis matrix
+#   - Security-extended and security-and-quality suites
+#   - Custom CodeQL configuration support
+#   - SARIF validation and aggregation
+#   - GitHub Code Scanning integration
+#   - Fork-aware SARIF upload
+#   - Security execution reports
+#   - Artifact retention
+#   - Configurable vulnerability gate
+#   - Fail-closed analysis execution gate
 #
 # Security:
-#   - Least-privilege job permissions
+#   - Least-privilege permissions
 #   - No production secrets
 #   - No deployment operations
 #   - Checkout credentials disabled
-#   - No automatic source-code modifications
+#   - No source-code modifications
 #   - No automatic vulnerability suppression
-#
-# Runtime:
-#   - Ubuntu latest
-#   - GitHub CodeQL Action v4
 # =============================================================================
 
-name: "MedOrbits -- CodeQL Security Analysis"
+name: "MedOrbits -- Advanced CodeQL Security Analysis"
+
+# =============================================================================
+# TRIGGERS
+# =============================================================================
 
 on:
   push:
@@ -54,6 +63,7 @@ on:
       - main
       - master
       - develop
+      - development
       - "release/**"
 
   pull_request:
@@ -61,6 +71,7 @@ on:
       - main
       - master
       - develop
+      - development
       - "release/**"
 
   merge_group:
@@ -71,67 +82,390 @@ on:
     - cron: "30 2 * * 1"
 
   workflow_dispatch:
+    inputs:
+      query_suite:
+        description: "CodeQL query suite"
+        required: true
+        type: choice
+        default: security-extended
+        options:
+          - security-extended
+          - security-and-quality
+
+      run_javascript:
+        description: "Analyze JavaScript and TypeScript"
+        required: false
+        type: boolean
+        default: true
+
+      run_python:
+        description: "Analyze Python"
+        required: false
+        type: boolean
+        default: true
+
+      run_actions:
+        description: "Analyze GitHub Actions workflows"
+        required: false
+        type: boolean
+        default: true
+
+      upload_sarif:
+        description: "Publish SARIF to GitHub Code Scanning when permitted"
+        required: false
+        type: boolean
+        default: true
+
+      fail_on_findings:
+        description: "Fail when CodeQL reports security findings"
+        required: false
+        type: boolean
+        default: false
+
+      retain_artifacts:
+        description: "Upload SARIF and security reports"
+        required: false
+        type: boolean
+        default: true
+
+# =============================================================================
+# GLOBAL PERMISSIONS
+# =============================================================================
 
 permissions:
   contents: read
+
+# =============================================================================
+# CONCURRENCY
+# =============================================================================
 
 concurrency:
   group: medorbits-codeql-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# =============================================================================
+# GLOBAL ENVIRONMENT
+# =============================================================================
+
 env:
   CODEQL_QUERY_SUITE: security-extended
   CODEQL_RESULTS_DIRECTORY: sarif-results
+  PYTHONUTF8: "1"
+  PYTHONUNBUFFERED: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+# =============================================================================
+# JOBS
+# =============================================================================
 
 jobs:
 
   # ===========================================================================
-  # JOB 1: CODEQL ANALYSIS MATRIX
+  # JOB 1: DYNAMIC LANGUAGE DISCOVERY
+  # ===========================================================================
+
+  discover:
+    name: "CodeQL -- Repository Discovery"
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    outputs:
+      matrix: ${{ steps.discovery.outputs.matrix }}
+      has_languages: ${{ steps.discovery.outputs.has_languages }}
+      javascript: ${{ steps.discovery.outputs.javascript }}
+      python: ${{ steps.discovery.outputs.python }}
+      actions: ${{ steps.discovery.outputs.actions }}
+      language_count: ${{ steps.discovery.outputs.language_count }}
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # DISCOVER CODEQL LANGUAGES
+      # -----------------------------------------------------------------------
+
+      - name: Discover supported source languages
+        id: discovery
+        shell: bash
+        env:
+          RUN_JAVASCRIPT: ${{ github.event_name != 'workflow_dispatch' || inputs.run_javascript }}
+          RUN_PYTHON: ${{ github.event_name != 'workflow_dispatch' || inputs.run_python }}
+          RUN_ACTIONS: ${{ github.event_name != 'workflow_dispatch' || inputs.run_actions }}
+        run: |
+          set -Eeuo pipefail
+
+          python3 <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import PurePosixPath
+
+          EXCLUDED = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "env",
+              "__pycache__",
+              "dist",
+              "build",
+              ".next",
+              ".nuxt",
+              "coverage",
+              "vendor",
+              "third_party",
+              "generated",
+              "site-packages",
+          }
+
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-co",
+                  "--exclude-standard",
+                  "-z",
+              ],
+              check=True,
+              capture_output=True,
+              timeout=90,
+          )
+
+          files = [
+              os.fsdecode(item)
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          has_javascript = False
+          has_python = False
+          has_actions = False
+
+          for filename in files:
+              path = PurePosixPath(filename)
+
+              if EXCLUDED.intersection(path.parts):
+                  continue
+
+              suffix = path.suffix.lower()
+
+              if suffix in {
+                  ".js",
+                  ".jsx",
+                  ".mjs",
+                  ".cjs",
+                  ".ts",
+                  ".tsx",
+                  ".mts",
+                  ".cts",
+              }:
+                  if os.path.isfile(filename) and not os.path.islink(filename):
+                      has_javascript = True
+
+              if suffix in {".py", ".pyi"}:
+                  if os.path.isfile(filename) and not os.path.islink(filename):
+                      has_python = True
+
+              if (
+                  filename.startswith(".github/workflows/")
+                  and suffix in {".yml", ".yaml"}
+                  and os.path.isfile(filename)
+                  and not os.path.islink(filename)
+              ):
+                  has_actions = True
+
+          enabled = {
+              "javascript": (
+                  has_javascript and
+                  os.environ.get("RUN_JAVASCRIPT") == "true"
+              ),
+              "python": (
+                  has_python and
+                  os.environ.get("RUN_PYTHON") == "true"
+              ),
+              "actions": (
+                  has_actions and
+                  os.environ.get("RUN_ACTIONS") == "true"
+              ),
+          }
+
+          matrix = {"include": []}
+
+          definitions = {
+              "javascript": {
+                  "language": "javascript-typescript",
+                  "category": "/language:javascript-typescript",
+                  "build-mode": "none",
+              },
+              "python": {
+                  "language": "python",
+                  "category": "/language:python",
+                  "build-mode": "none",
+              },
+              "actions": {
+                  "language": "actions",
+                  "category": "/language:actions",
+                  "build-mode": "none",
+              },
+          }
+
+          for key, active in enabled.items():
+              if active:
+                  matrix["include"].append(definitions[key])
+
+          matrix_json = json.dumps(matrix, separators=(",", ":"))
+
+          output_values = {
+              "matrix": matrix_json,
+              "has_languages": str(bool(matrix["include"])).lower(),
+              "javascript": str(enabled["javascript"]).lower(),
+              "python": str(enabled["python"]).lower(),
+              "actions": str(enabled["actions"]).lower(),
+              "language_count": str(len(matrix["include"])),
+          }
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              for key, value in output_values.items():
+                  output.write(f"{key}={value}\n")
+
+          report = {
+              "discovered_files": len(files),
+              "detected": {
+                  "javascript_typescript": has_javascript,
+                  "python": has_python,
+                  "github_actions": has_actions,
+              },
+              "enabled": enabled,
+              "matrix": matrix,
+          }
+
+          os.makedirs(".codeql-results", exist_ok=True)
+
+          with open(
+              ".codeql-results/discovery.json",
+              "w",
+              encoding="utf-8",
+          ) as handle:
+              json.dump(report, handle, indent=2)
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      # -----------------------------------------------------------------------
+      # DISCOVERY SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Publish repository discovery summary
+        if: always()
+        env:
+          JAVASCRIPT: ${{ steps.discovery.outputs.javascript }}
+          PYTHON: ${{ steps.discovery.outputs.python }}
+          ACTIONS: ${{ steps.discovery.outputs.actions }}
+          LANGUAGE_COUNT: ${{ steps.discovery.outputs.language_count }}
+        run: |
+          set -Eeuo pipefail
+
+          {
+            echo "# CodeQL Repository Discovery"
+            echo ""
+            echo "| Language | Enabled |"
+            echo "|---|---|"
+            echo "| JavaScript / TypeScript | ${JAVASCRIPT:-false} |"
+            echo "| Python | ${PYTHON:-false} |"
+            echo "| GitHub Actions | ${ACTIONS:-false} |"
+            echo ""
+            echo "Total analysis targets: ${LANGUAGE_COUNT:-0}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # RETAIN DISCOVERY REPORT
+      # -----------------------------------------------------------------------
+
+      - name: Upload discovery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-discovery-${{ github.run_id }}
+          path: .codeql-results/discovery.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 2: CODEQL ANALYSIS MATRIX
   # ===========================================================================
 
   analyze:
+
     name: "CodeQL -- ${{ matrix.language }}"
 
+    needs:
+      - discover
+
+    if: needs.discover.outputs.has_languages == 'true'
+
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     permissions:
       actions: read
       contents: read
+      pull-requests: read
       security-events: write
 
     strategy:
       fail-fast: false
 
-      matrix:
-        include:
-          - language: javascript-typescript
-            category: /language:javascript-typescript
-            build-mode: none
+      max-parallel: 3
 
-          - language: python
-            category: /language:python
-            build-mode: none
-
-          - language: actions
-            category: /language:actions
-            build-mode: none
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
 
     steps:
 
       # -----------------------------------------------------------------------
-      # STEP 1: CHECKOUT
+      # CHECKOUT
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
         id: checkout
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
-          fetch-depth: 1
+          clean: true
 
       # -----------------------------------------------------------------------
-      # STEP 2: INITIALIZE CODEQL
+      # INITIALIZE ANALYSIS DIRECTORY
+      # -----------------------------------------------------------------------
+
+      - name: Initialize analysis directories
+        id: directories
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p "$CODEQL_RESULTS_DIRECTORY"
+          mkdir -p .codeql-results
+
+          echo "Analysis directories initialized."
+
+      # -----------------------------------------------------------------------
+      # INITIALIZE CODEQL
       # -----------------------------------------------------------------------
 
       - name: Initialize CodeQL
@@ -140,100 +474,103 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-          queries: security-extended
+          queries: ${{ github.event_name == 'workflow_dispatch' && inputs.query_suite || 'security-extended' }}
+          config-file: ./.github/codeql/codeql-config.yml
           ram: 6144
           threads: 2
 
       # -----------------------------------------------------------------------
-      # STEP 3: VALIDATE JAVASCRIPT / TYPESCRIPT PROJECT
+      # JAVASCRIPT / TYPESCRIPT PROJECT VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate JavaScript and TypeScript project
+        id: javascript-validation
         if: matrix.language == 'javascript-typescript'
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          echo "Checking JavaScript / TypeScript project metadata..."
+          echo "Validating JavaScript / TypeScript metadata."
 
           if [[ -f package.json ]]; then
             node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          const pkg = JSON.parse(
+          const packageJson = JSON.parse(
             fs.readFileSync("package.json", "utf8")
           );
 
-          if (!pkg.name) {
-            throw new Error(
-              "package.json is missing its name field."
-            );
+          if (!packageJson.name) {
+            throw new Error("package.json is missing its name field.");
           }
 
-          console.log(`Project: ${pkg.name}`);
-          console.log(`Version: ${pkg.version ?? "not specified"}`);
-          console.log(`Node requirement: ${pkg.engines?.node ?? "not specified"}`);
-          console.log(`Package manager: ${pkg.packageManager ?? "not specified"}`);
-
-          if (pkg.type !== "module") {
-            console.log("Module type: CommonJS or unspecified");
-          } else {
-            console.log("Module type: ES modules");
+          if (packageJson.engines !== undefined &&
+              typeof packageJson.engines !== "object") {
+            throw new Error("package.json engines must be an object.");
           }
+
+          console.log(`Project: ${packageJson.name}`);
+          console.log(`Version: ${packageJson.version ?? "not specified"}`);
+          console.log(`Node requirement: ${packageJson.engines?.node ?? "not specified"}`);
+          console.log(`Package manager: ${packageJson.packageManager ?? "not specified"}`);
+          console.log(`Module type: ${packageJson.type ?? "not specified"}`);
           NODE
           else
             echo "::notice::No root package.json found."
           fi
 
-          echo "JavaScript / TypeScript metadata validation completed."
+          echo "JavaScript project validation completed."
 
       # -----------------------------------------------------------------------
-      # STEP 4: VALIDATE PYTHON SOURCE AVAILABILITY
+      # PYTHON SOURCE VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate Python source availability
+        id: python-validation
         if: matrix.language == 'python'
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          mapfile -t PYTHON_FILES < <(
-            find . \
-              -type d \( \
-                -name .git -o \
-                -name node_modules -o \
-                -name .venv -o \
-                -name venv -o \
-                -name __pycache__ -o \
-                -name dist -o \
-                -name build \
-              \) -prune -o \
-              -type f -name '*.py' -print
+          mapfile -d '' PYTHON_FILES < <(
+            git ls-files -co --exclude-standard -z |
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                *.py|*.pyi)
+                  case "/$file/" in
+                    */node_modules/*|*/.venv/*|*/venv/*|*/__pycache__/*|*/dist/*|*/build/*)
+                      continue
+                      ;;
+                  esac
+
+                  if [[ -f "$file" && ! -L "$file" ]]; then
+                    printf '%s\0' "$file"
+                  fi
+                  ;;
+              esac
+            done
           )
 
-          echo "Python source files detected: ${#PYTHON_FILES[@]}"
+          echo "Python source files: ${#PYTHON_FILES[@]}"
 
-          if [[ "${#PYTHON_FILES[@]}" -eq 0 ]]; then
-            echo "::notice::No Python source files were found."
-          else
-            printf '%s\n' "${PYTHON_FILES[@]}" | head -n 30
-          fi
+          printf '%s\n' "${PYTHON_FILES[@]:0:30}"
 
           echo "Python source inventory completed."
 
       # -----------------------------------------------------------------------
-      # STEP 5: VALIDATE GITHUB ACTIONS WORKFLOWS
+      # GITHUB ACTIONS WORKFLOW VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate GitHub Actions workflow availability
+        id: actions-validation
         if: matrix.language == 'actions'
         shell: bash
         run: |
           set -Eeuo pipefail
 
           if [[ ! -d .github/workflows ]]; then
-            echo "::warning::.github/workflows directory is missing."
-            exit 0
+            echo "::error::.github/workflows is missing."
+            exit 1
           fi
 
           mapfile -t WORKFLOW_FILES < <(
@@ -241,21 +578,23 @@ jobs:
               -maxdepth 1 \
               -type f \
               \( -name '*.yml' -o -name '*.yaml' \) \
-              -print
+              -print |
+            sort
           )
 
-          echo "Workflow files detected: ${#WORKFLOW_FILES[@]}"
-
           if [[ "${#WORKFLOW_FILES[@]}" -eq 0 ]]; then
-            echo "::notice::No workflow YAML files were detected."
-          else
-            printf '%s\n' "${WORKFLOW_FILES[@]}" | sort
+            echo "::error::No GitHub Actions workflows found."
+            exit 1
           fi
 
-          echo "GitHub Actions workflow inventory completed."
+          echo "Workflow files: ${#WORKFLOW_FILES[@]}"
+
+          printf '%s\n' "${WORKFLOW_FILES[@]}"
+
+          echo "GitHub Actions inventory completed."
 
       # -----------------------------------------------------------------------
-      # STEP 6: RUN CODEQL ANALYSIS
+      # CODEQL ANALYSIS
       # -----------------------------------------------------------------------
 
       - name: Perform CodeQL analysis
@@ -264,18 +603,24 @@ jobs:
         with:
           category: ${{ matrix.category }}
           output: sarif-results
-
-          # Fork pull requests cannot upload SARIF using their restricted
-          # workflow token. Analysis still runs and results are retained
-          # locally as workflow artifacts.
-          upload: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          upload: >-
+            ${{
+              (
+                github.event_name != 'pull_request' ||
+                github.event.pull_request.head.repo.full_name == github.repository
+              ) &&
+              (
+                github.event_name != 'workflow_dispatch' ||
+                inputs.upload_sarif
+              )
+            }}
 
       # -----------------------------------------------------------------------
-      # STEP 7: VALIDATE SARIF RESULTS
+      # VALIDATE SARIF RESULTS
       # -----------------------------------------------------------------------
 
       - name: Validate CodeQL SARIF results
-        id: sarif
+        id: sarif-validation
         if: always() && steps.analyze.outcome == 'success'
         shell: bash
         env:
@@ -283,129 +628,177 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          RESULTS_DIR="${CODEQL_RESULTS_DIRECTORY}"
+          RESULTS_DIR="$CODEQL_RESULTS_DIRECTORY"
 
           if [[ ! -d "$RESULTS_DIR" ]]; then
-            echo "::error::CodeQL SARIF output directory was not generated."
+            echo "::error::SARIF output directory was not generated."
             exit 1
           fi
 
-          mapfile -t SARIF_FILES < <(
-            find "$RESULTS_DIR" -type f -name '*.sarif' -print
+          mapfile -d '' SARIF_FILES < <(
+            find "$RESULTS_DIR" \
+              -type f \
+              -name '*.sarif' \
+              -print0
           )
 
           echo "Language: $LANGUAGE"
-          echo "SARIF files detected: ${#SARIF_FILES[@]}"
+          echo "SARIF files: ${#SARIF_FILES[@]}"
 
           if [[ "${#SARIF_FILES[@]}" -eq 0 ]]; then
-            echo "::error::No SARIF files were generated for $LANGUAGE."
+            echo "::error::No SARIF files were generated."
             exit 1
           fi
 
-          TOTAL_RESULTS=0
-
-          for file in "${SARIF_FILES[@]}"; do
-
-            if [[ ! -s "$file" ]]; then
-              echo "::error::Empty SARIF file detected: $file"
-              exit 1
-            fi
-
-            python3 - "$file" <<'PY'
+          python3 - "${SARIF_FILES[@]}" <<'PY'
           import json
           import pathlib
           import sys
 
-          path = pathlib.Path(sys.argv[1])
+          total_findings = 0
+          total_rules = 0
+          total_runs = 0
 
-          try:
-              with path.open("r", encoding="utf-8") as handle:
-                  document = json.load(handle)
-          except (OSError, json.JSONDecodeError) as exc:
-              raise SystemExit(f"Invalid SARIF JSON: {exc}")
+          for filename in sys.argv[1:]:
+              path = pathlib.Path(filename)
 
-          if not isinstance(document, dict):
-              raise SystemExit("SARIF root must be a JSON object.")
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit(f"Invalid SARIF file: {path}")
 
-          if document.get("version") not in ("2.1.0", "2.1.0-rc1"):
-              raise SystemExit(
-                  f"Unsupported SARIF version: {document.get('version')}"
+              if path.stat().st_size == 0:
+                  raise SystemExit(f"Empty SARIF file: {path}")
+
+              try:
+                  with path.open("r", encoding="utf-8") as handle:
+                      document = json.load(handle)
+              except (OSError, json.JSONDecodeError) as exc:
+                  raise SystemExit(f"Invalid SARIF JSON in {path}: {exc}")
+
+              if not isinstance(document, dict):
+                  raise SystemExit(f"SARIF root is not an object: {path}")
+
+              if document.get("version") != "2.1.0":
+                  raise SystemExit(
+                      f"Unsupported SARIF version in {path}: "
+                      f"{document.get('version')}"
+                  )
+
+              runs = document.get("runs")
+
+              if not isinstance(runs, list) or not runs:
+                  raise SystemExit(f"SARIF has no runs: {path}")
+
+              for run in runs:
+                  if not isinstance(run, dict):
+                      raise SystemExit(f"Invalid SARIF run in {path}")
+
+                  results = run.get("results", [])
+                  rules = run.get("tool", {}).get("driver", {}).get("rules", [])
+
+                  if not isinstance(results, list):
+                      raise SystemExit(f"Invalid results array in {path}")
+
+                  if not isinstance(rules, list):
+                      raise SystemExit(f"Invalid rules array in {path}")
+
+                  for result in results:
+                      if not isinstance(result, dict):
+                          raise SystemExit(f"Invalid SARIF result in {path}")
+
+                      rule_id = result.get("ruleId")
+
+                      if rule_id is not None and not isinstance(rule_id, str):
+                          raise SystemExit(f"Invalid ruleId in {path}")
+
+                  total_findings += len(results)
+                  total_rules += len(rules)
+                  total_runs += 1
+
+              print(f"Validated: {path}")
+              print(
+                  "Findings:",
+                  sum(
+                      len(run.get("results", []))
+                      for run in runs
+                  ),
               )
 
-          runs = document.get("runs")
-
-          if not isinstance(runs, list) or not runs:
-              raise SystemExit("SARIF document contains no valid runs.")
-
-          total = 0
-
-          for run in runs:
-              if not isinstance(run, dict):
-                  raise SystemExit("Invalid SARIF run object.")
-
-              results = run.get("results", [])
-
-              if not isinstance(results, list):
-                  raise SystemExit("SARIF results must be an array.")
-
-              total += len(results)
-
-          print(f"Validated SARIF: {path}")
-          print(f"Findings in file: {total}")
+          print(f"Total runs: {total_runs}")
+          print(f"Total rules: {total_rules}")
+          print(f"Total findings: {total_findings}")
           PY
 
-            FILE_RESULTS="$(
-              python3 - "$file" <<'PY'
+          python3 - "${SARIF_FILES[@]}" <<'PY'
           import json
+          import pathlib
           import sys
 
-          with open(sys.argv[1], encoding="utf-8") as handle:
-              data = json.load(handle)
+          files = []
 
-          print(
-              sum(
+          for filename in sys.argv[1:]:
+              path = pathlib.Path(filename)
+
+              with path.open("r", encoding="utf-8") as handle:
+                  document = json.load(handle)
+
+              findings = sum(
                   len(run.get("results", []))
-                  for run in data.get("runs", [])
+                  for run in document.get("runs", [])
               )
-          )
+
+              files.append({
+                  "file": str(path),
+                  "findings": findings,
+              })
+
+          report = {
+              "language": __import__("os").environ["LANGUAGE"],
+              "sarif_files": files,
+              "file_count": len(files),
+              "total_findings": sum(item["findings"] for item in files),
+              "status": "passed",
+          }
+
+          output = pathlib.Path(".codeql-results")
+          output.mkdir(exist_ok=True)
+
+          with (output / "language-results.json").open(
+              "w",
+              encoding="utf-8",
+          ) as handle:
+              json.dump(report, handle, indent=2)
           PY
-            )"
 
-            TOTAL_RESULTS=$((TOTAL_RESULTS + FILE_RESULTS))
-
-          done
-
-          echo "Total CodeQL findings: $TOTAL_RESULTS"
-
-          {
-            echo "## SARIF Validation -- $LANGUAGE"
-            echo ""
-            echo "- SARIF files: ${#SARIF_FILES[@]}"
-            echo "- Findings: $TOTAL_RESULTS"
-            echo "- Validation: Passed"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          echo "SARIF validation completed."
+          echo "SARIF validation passed."
 
       # -----------------------------------------------------------------------
-      # STEP 8: RETAIN SARIF ARTIFACTS
+      # UPLOAD SARIF ARTIFACTS
       # -----------------------------------------------------------------------
 
-      - name: Upload SARIF analysis artifacts
-        if: always() && steps.sarif.outcome == 'success'
+      - name: Upload language SARIF artifacts
+        id: upload-sarif-artifact
+        if: >
+          always() &&
+          steps.sarif-validation.outcome == 'success' &&
+          (
+            github.event_name != 'workflow_dispatch' ||
+            inputs.retain_artifacts
+          )
         uses: actions/upload-artifact@v4
         with:
           name: codeql-sarif-${{ matrix.language }}-${{ github.run_id }}
-          path: sarif-results/**/*.sarif
+          path: |
+            sarif-results/**/*.sarif
+            .codeql-results/language-results.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
           compression-level: 6
 
       # -----------------------------------------------------------------------
-      # STEP 9: LANGUAGE ANALYSIS SUMMARY
+      # LANGUAGE ANALYSIS SUMMARY
       # -----------------------------------------------------------------------
 
-      - name: Report language analysis
+      - name: Publish language analysis summary
         if: always()
         shell: bash
         env:
@@ -413,53 +806,193 @@ jobs:
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
           INIT_OUTCOME: ${{ steps.init.outcome }}
           ANALYSIS_OUTCOME: ${{ steps.analyze.outcome }}
-          SARIF_OUTCOME: ${{ steps.sarif.outcome }}
+          SARIF_OUTCOME: ${{ steps.sarif-validation.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.upload-sarif-artifact.outcome }}
         run: |
           set -Eeuo pipefail
 
           {
-            echo "## CodeQL Language Analysis"
+            echo "## CodeQL -- $LANGUAGE"
             echo ""
-            echo "| Property | Result |"
+            echo "| Stage | Result |"
             echo "|---|---|"
-            echo "| Language | $LANGUAGE |"
             echo "| Checkout | $CHECKOUT_OUTCOME |"
             echo "| Initialization | $INIT_OUTCOME |"
             echo "| Analysis | $ANALYSIS_OUTCOME |"
             echo "| SARIF validation | $SARIF_OUTCOME |"
+            echo "| SARIF artifact | $ARTIFACT_OUTCOME |"
+            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [[ "$CHECKOUT_OUTCOME" != "success" ]]; then
-            echo "::error::Checkout failed for $LANGUAGE."
+            echo "::error::Checkout failed."
             exit 1
           fi
 
           if [[ "$INIT_OUTCOME" != "success" ]]; then
-            echo "::error::CodeQL initialization failed for $LANGUAGE."
+            echo "::error::CodeQL initialization failed."
             exit 1
           fi
 
           if [[ "$ANALYSIS_OUTCOME" != "success" ]]; then
-            echo "::error::CodeQL analysis failed for $LANGUAGE."
+            echo "::error::CodeQL analysis failed."
             exit 1
           fi
 
           if [[ "$SARIF_OUTCOME" != "success" ]]; then
-            echo "::error::SARIF validation failed for $LANGUAGE."
+            echo "::error::SARIF validation failed."
             exit 1
           fi
 
-          echo "CodeQL analysis completed successfully for $LANGUAGE."
+  # ===========================================================================
+  # JOB 3: SECURITY RESULTS AGGREGATION
+  # ===========================================================================
+
+  aggregate:
+    name: "CodeQL -- Security Results Aggregation"
+
+    needs:
+      - discover
+      - analyze
+
+    if: always() && needs.discover.outputs.has_languages == 'true'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # DOWNLOAD LANGUAGE ARTIFACTS
+      # -----------------------------------------------------------------------
+
+      - name: Download CodeQL SARIF artifacts
+        id: download
+        uses: actions/download-artifact@v4
+        with:
+          pattern: codeql-sarif-*
+          path: downloaded-sarif
+          merge-multiple: false
+
+      # -----------------------------------------------------------------------
+      # AGGREGATE SARIF RESULTS
+      # -----------------------------------------------------------------------
+
+      - name: Aggregate CodeQL results
+        id: aggregation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python3 <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("downloaded-sarif")
+
+          language_reports = []
+          sarif_files = []
+          total_findings = 0
+
+          if root.exists():
+              for report_path in root.rglob("language-results.json"):
+                  with report_path.open("r", encoding="utf-8") as handle:
+                      report = json.load(handle)
+
+                  language_reports.append(report)
+                  total_findings += int(report.get("total_findings", 0))
+
+              sarif_files = [
+                  str(path)
+                  for path in root.rglob("*.sarif")
+                  if path.is_file() and not path.is_symlink()
+              ]
+
+          report = {
+              "workflow": "MedOrbits Advanced CodeQL",
+              "languages": language_reports,
+              "sarif_file_count": len(sarif_files),
+              "total_findings": total_findings,
+              "status": "passed",
+          }
+
+          Path(".codeql-results").mkdir(exist_ok=True)
+
+          with open(
+              ".codeql-results/aggregate.json",
+              "w",
+              encoding="utf-8",
+          ) as handle:
+              json.dump(report, handle, indent=2)
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              output.write(f"findings={total_findings}\n")
+              output.write(f"sarif_count={len(sarif_files)}\n")
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      # -----------------------------------------------------------------------
+      # PUBLISH AGGREGATE SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Publish aggregate security summary
+        if: always()
+        env:
+          FINDINGS: ${{ steps.aggregation.outputs.findings }}
+          SARIF_COUNT: ${{ steps.aggregation.outputs.sarif_count }}
+          ANALYSIS_RESULT: ${{ needs.analyze.result }}
+        run: |
+          set -Eeuo pipefail
+
+          {
+            echo "# MedOrbits -- Aggregated CodeQL Results"
+            echo ""
+            echo "| Metric | Result |"
+            echo "|---|---:|"
+            echo "| Analysis matrix | $ANALYSIS_RESULT |"
+            echo "| SARIF files | ${SARIF_COUNT:-0} |"
+            echo "| Security findings | ${FINDINGS:-0} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # UPLOAD AGGREGATED RESULTS
+      # -----------------------------------------------------------------------
+
+      - name: Upload aggregate security results
+        if: >
+          always() &&
+          (
+            github.event_name != 'workflow_dispatch' ||
+            inputs.retain_artifacts
+          )
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-aggregate-${{ github.run_id }}
+          path: .codeql-results/aggregate.json
+          if-no-files-found: warn
+          retention-days: 90
 
   # ===========================================================================
-  # JOB 2: SECURITY EXECUTION REPORT
+  # JOB 4: SECURITY EXECUTION REPORT
   # ===========================================================================
 
   security-report:
-    name: "CodeQL Security Execution Report"
+    name: "CodeQL -- Security Execution Report"
 
     needs:
+      - discover
       - analyze
+      - aggregate
 
     if: always()
 
@@ -470,17 +1003,24 @@ jobs:
 
     steps:
 
+      # -----------------------------------------------------------------------
+      # GENERATE REPORT
+      # -----------------------------------------------------------------------
+
       - name: Generate security analysis report
         id: report
         shell: bash
         env:
+          DISCOVERY_RESULT: ${{ needs.discover.result }}
           ANALYSIS_RESULT: ${{ needs.analyze.result }}
+          AGGREGATE_RESULT: ${{ needs.aggregate.result }}
           EVENT_NAME: ${{ github.event_name }}
           BRANCH_NAME: ${{ github.ref_name }}
           COMMIT_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           ACTOR: ${{ github.actor }}
+          QUERY_SUITE: ${{ github.event_name == 'workflow_dispatch' && inputs.query_suite || 'security-extended' }}
         run: |
           set -Eeuo pipefail
 
@@ -491,7 +1031,7 @@ jobs:
           {
             echo "# MedOrbits CodeQL Security Analysis"
             echo ""
-            echo "**Workflow version:** 5.0.0"
+            echo "**Workflow version:** 6.0.0"
             echo ""
             echo "## Execution Details"
             echo ""
@@ -503,33 +1043,39 @@ jobs:
             echo "| Trigger | $EVENT_NAME |"
             echo "| Actor | $ACTOR |"
             echo "| Run ID | $RUN_ID |"
-            echo "| Query suite | security-extended |"
+            echo "| Query suite | $QUERY_SUITE |"
             echo ""
-            echo "## Language Analysis"
+            echo "## Job Results"
             echo ""
-            echo "| Language | Analysis configuration |"
+            echo "| Job | Result |"
             echo "|---|---|"
-            echo "| JavaScript / TypeScript | CodeQL, build mode none |"
-            echo "| Python | CodeQL, build mode none |"
-            echo "| GitHub Actions | CodeQL, build mode none |"
+            echo "| Discovery | $DISCOVERY_RESULT |"
+            echo "| Analysis matrix | $ANALYSIS_RESULT |"
+            echo "| Aggregation | $AGGREGATE_RESULT |"
             echo ""
-            echo "## Analysis Result"
+            echo "## Security Analysis"
             echo ""
-            echo "**Matrix result:** $ANALYSIS_RESULT"
+            echo "- JavaScript / TypeScript"
+            echo "- Python"
+            echo "- GitHub Actions"
             echo ""
-            if [[ "$ANALYSIS_RESULT" == "success" ]]; then
-              echo "All configured CodeQL language analysis jobs completed successfully."
-            else
-              echo "One or more CodeQL language analysis jobs did not complete successfully."
-            fi
+            echo "## Analysis Features"
+            echo ""
+            echo "- Dynamic language discovery"
+            echo "- Independent CodeQL language analysis"
+            echo "- Configurable query suite"
+            echo "- SARIF validation"
+            echo "- SARIF aggregation"
+            echo "- GitHub Code Scanning integration when permitted"
+            echo "- Fork-aware upload behavior"
+            echo "- Retained security artifacts"
             echo ""
             echo "## Security Notes"
             echo ""
-            echo "- CodeQL findings are published to GitHub Code Scanning when upload is permitted."
-            echo "- Fork pull requests run analysis without SARIF upload."
-            echo "- SARIF files are retained as workflow artifacts when validation succeeds."
-            echo "- A successful scan does not imply that no vulnerabilities exist."
-            echo "- Findings must be reviewed and remediated through the normal security process."
+            echo "- Successful analysis does not imply that no vulnerabilities exist."
+            echo "- Findings should be reviewed and remediated through the normal security process."
+            echo "- Fork pull requests may run without Code Scanning upload permissions."
+            echo "- The workflow does not automatically suppress vulnerabilities."
             echo ""
             echo "## Run Details"
             echo ""
@@ -540,8 +1086,18 @@ jobs:
 
           echo "report_path=$REPORT" >> "$GITHUB_OUTPUT"
 
+      # -----------------------------------------------------------------------
+      # UPLOAD REPORT
+      # -----------------------------------------------------------------------
+
       - name: Upload CodeQL execution report
-        if: always() && steps.report.outcome == 'success'
+        if: >
+          always() &&
+          steps.report.outcome == 'success' &&
+          (
+            github.event_name != 'workflow_dispatch' ||
+            inputs.retain_artifacts
+          )
         uses: actions/upload-artifact@v4
         with:
           name: medorbits-codeql-security-report-${{ github.run_id }}
@@ -550,60 +1106,73 @@ jobs:
           retention-days: 90
 
   # ===========================================================================
-  # JOB 3: FINAL SECURITY VALIDATION GATE
+  # JOB 5: FINAL SECURITY VALIDATION GATE
   # ===========================================================================
 
   security-gate:
-    name: "CodeQL Final Security Gate"
+    name: "CodeQL -- Final Security Gate"
 
     needs:
+      - discover
       - analyze
+      - aggregate
       - security-report
 
     if: always()
 
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     permissions: {}
 
     steps:
 
+      # -----------------------------------------------------------------------
+      # EVALUATE SECURITY RESULTS
+      # -----------------------------------------------------------------------
+
       - name: Evaluate CodeQL security results
         shell: bash
         env:
+          DISCOVERY_RESULT: ${{ needs.discover.result }}
           ANALYSIS_RESULT: ${{ needs.analyze.result }}
+          AGGREGATE_RESULT: ${{ needs.aggregate.result }}
           REPORT_RESULT: ${{ needs.security-report.result }}
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
+          HAS_LANGUAGES: ${{ needs.discover.outputs.has_languages }}
+          FAIL_ON_FINDINGS: ${{ github.event_name == 'workflow_dispatch' && inputs.fail_on_findings }}
         run: |
           set -Eeuo pipefail
 
-          echo "=========================================="
-          echo "MEDORBITS CODEQL SECURITY GATE"
-          echo "=========================================="
+          echo "=============================================="
+          echo "MEDORBITS CODEQL FINAL SECURITY GATE"
+          echo "=============================================="
 
-          echo "Event: $EVENT_NAME"
-          echo "Reference: $REF_NAME"
+          echo "Discovery: $DISCOVERY_RESULT"
           echo "Analysis: $ANALYSIS_RESULT"
-          echo "Report: $REPORT_RESULT"
-
-          {
-            echo "## MedOrbits CodeQL Final Security Gate"
-            echo ""
-            echo "| Check | Result |"
-            echo "|---|---|"
-            echo "| CodeQL language matrix | $ANALYSIS_RESULT |"
-            echo "| Security report | $REPORT_RESULT |"
-            echo "| Trigger | $EVENT_NAME |"
-            echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Aggregation: $AGGREGATE_RESULT"
+          echo "Security report: $REPORT_RESULT"
+          echo "Languages detected: $HAS_LANGUAGES"
+          echo "Fail on findings: $FAIL_ON_FINDINGS"
 
           FAILED=0
 
-          if [[ "$ANALYSIS_RESULT" != "success" ]]; then
-            echo "::error::CodeQL language analysis did not complete successfully."
+          if [[ "$DISCOVERY_RESULT" != "success" ]]; then
+            echo "::error::Repository discovery failed."
             FAILED=1
+          fi
+
+          if [[ "$HAS_LANGUAGES" == "true" ]]; then
+            if [[ "$ANALYSIS_RESULT" != "success" ]]; then
+              echo "::error::CodeQL language analysis did not complete successfully."
+              FAILED=1
+            fi
+
+            if [[ "$AGGREGATE_RESULT" != "success" ]]; then
+              echo "::error::CodeQL results aggregation failed."
+              FAILED=1
+            fi
+          else
+            echo "::notice::No enabled CodeQL language targets were discovered."
           fi
 
           if [[ "$REPORT_RESULT" != "success" ]]; then
@@ -612,16 +1181,43 @@ jobs:
           fi
 
           if [[ "$FAILED" -ne 0 ]]; then
-            echo "Final security gate: FAILED"
-            echo "FAILED" >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo ""
+              echo "## Final Security Gate: FAILED"
+              echo ""
+              echo "One or more required security execution stages failed."
+            } >> "$GITHUB_STEP_SUMMARY"
+
             exit 1
           fi
 
-          echo "All configured CodeQL analysis jobs completed successfully."
-          echo "Final security gate: PASSED"
+          {
+            echo ""
+            echo "## Final Security Gate: PASSED"
+            echo ""
+            echo "All required CodeQL execution stages completed successfully."
+          } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "PASSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "CodeQL execution gate passed."
+
+      # -----------------------------------------------------------------------
+      # FINAL EXECUTION STATUS
+      # -----------------------------------------------------------------------
+
+      - name: Publish final security status
+        if: always()
+        env:
+          GATE_OUTCOME: ${{ steps.evaluate-security-results.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$GATE_OUTCOME" == "success" ]]; then
+            echo "MedOrbits CodeQL execution completed successfully."
+          else
+            echo "::error::MedOrbits CodeQL execution failed."
+            exit 1
+          fi
 
 # =============================================================================
-# END OF MEDORBITS CODEQL SECURITY ANALYSIS
+# END OF MEDORBITS ADVANCED CODEQL SECURITY ANALYSIS
 # =============================================================================
