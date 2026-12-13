@@ -1,38 +1,79 @@
-# IDE
+# =============================================================================
+# MEDORBITS -- LOCALES GIT IGNORE
+# Version: 2.0.0
+# Purpose: Exclude local tooling, temporary files and generated artifacts.
+# =============================================================================
+
+# IDE AND EDITOR
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
 
-# OS
+# OPERATING SYSTEM
 .DS_Store
 Thumbs.db
+Desktop.ini
+.AppleDouble
+.Spotlight-V100/
+.Trashes/
 
-# Node
+# NODE.JS
 node_modules/
-npm-debug.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 *.tgz
-package-lock.json
 
-# Python
+# Keep package.json and lockfiles trackable.
+
+# PYTHON
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.tox/
+.nox/
 
-# Environment
+# ENVIRONMENT AND SECRETS
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
 *.local
+*.secret
+*.secrets
+secrets/
+credentials/
 
-# Build
+# BUILD OUTPUT
 dist/
 build/
 out/
-
-# Temporary
-*.tmp
-*.log
+coverage/
+.nyc_output/
 .cache/
+
+# TEMPORARY AND LOG FILES
+*.tmp
+*.temp
+*.log
+*.bak
+*.old
+tmp/
+temp/
+logs/
+
+# GENERATED LOCALIZATION OUTPUT
+generated/
+reports/
+.locale-cache/
+.translation-cache/
+.translation-temp/
+
+# END MEDORBITS LOCALES GIT IGNORE

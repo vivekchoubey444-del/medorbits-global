@@ -2,11 +2,11 @@
   "name": "@medorbits/config",
   "version": "3.2.0",
   "private": true,
-  "description": "MedOrbits centralized runtime configuration, environment profiles, validation schemas, security policies, database settings, constants, and shared configuration utilities.",
+  "description": "MedOrbits centralized runtime configuration, environment profiles, validation schemas, security policies, database settings, logging configuration, constants, and shared configuration utilities.",
   "type": "module",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=22.13.0",
     "npm": ">=10.8.0"
   },
   "sideEffects": false,
@@ -16,10 +16,17 @@
     "environment.js",
     "environment.d.ts",
     "constants.js",
+    "constants.d.ts",
     "database.js",
+    "database.d.ts",
     "env.schema.js",
+    "env.schema.d.ts",
     "env.schema.json",
+    "runtime.json",
+    "security.json",
     "testing.json",
+    "logger.js",
+    "logger.d.ts",
     "environments/",
     "schemas/",
     "policies/",
@@ -51,16 +58,28 @@
       "import": "./env.schema.js",
       "default": "./env.schema.js"
     },
+    "./logger": {
+      "types": "./logger.d.ts",
+      "import": "./logger.js",
+      "default": "./logger.js"
+    },
+    "./runtime": "./runtime.json",
+    "./security": "./security.json",
+    "./testing": "./testing.json",
+    "./environments/*": "./environments/*.json",
+    "./schemas/*": "./schemas/*.json",
+    "./policies/*": "./policies/*.json",
     "./env.schema.json": "./env.schema.json",
+    "./runtime.json": "./runtime.json",
+    "./security.json": "./security.json",
     "./testing.json": "./testing.json",
     "./package.json": "./package.json"
   },
   "imports": {
     "#config": "./index.js",
     "#environment": "./environment.js",
-    "#constants": "./constants.js"
-  },
-  "publishConfig": {
-    "access": "restricted"
+    "#constants": "./constants.js",
+    "#database": "./database.js",
+    "#env-schema": "./env.schema.js"
   }
 }

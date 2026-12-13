@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "MedOrbits Runtime Configuration",
+  "version": "1.0.0",
+  "description": "Central runtime configuration and execution policy for the MedOrbits platform.",
+  "metadata": {
+    "project": "MedOrbits",
+    "policyId": "MO-RUNTIME-CONFIG-001",
+    "status": "proposed",
+    "maintainer": "MedOrbits Engineering",
+    "lastUpdated": "2026-12-13"
+  },
+  "runtime": {
+    "platform": "node",
+    "minimumVersion": "22.13.0",
+    "versionPolicy": {
+      "operator": ">=",
+      "allowPrerelease": false,
+      "requireStableRelease": true,
+      "validateOnStartup": true,
+      "validationScript": "scripts/check-node-version.js"
+    },
+    "packageManager": {
+      "name": "npm",
+      "minimumVersion": "10.8.0",
+      "requireLockfile": true,
+      "preferCiInstall": true,
+      "allowGlobalDependencyFallback": false
+    },
+    "modules": {
+      "root": {
+        "format": "esm",
+        "packageType": "module"
+      },
+      "api": {
+        "format": "commonjs",
+        "packageType": "commonjs"
+      }
+    }
+  },
+  "environment": {
+    "default": "development",
+    "allowed": [
+      "development",
+      "test",
+      "staging",
+      "production"
+    ],
+    "production": {
+      "debug": false,
+      "stackTraces": false,
+      "sourceMaps": false,
+      "exposeInternalErrors": false,
+      "requireHttps": true,
+      "requireValidatedEnvironment": true
+    },
+    "development": {
+      "debug": true,
+      "stackTraces": true,
+      "sourceMaps": true
+    },
+    "test": {
+      "debug": false,
+      "stackTraces": true,
+      "externalServices": "mock-or-isolated"
+    },
+    "staging": {
+      "debug": false,
+      "stackTraces": false,
+      "sourceMaps": false
+    }
+  },
+  "process": {
+    "entrypoints": {
+      "web": "server.js",
+      "api": "api/app.js",
+      "worker": "api/worker.js"
+    },
+    "workingDirectory": ".",
+    "shutdown": {
+      "enabled": true,
+      "signals": [
+        "SIGINT",
+        "SIGTERM"
+      ],
+      "gracePeriodMs": 30000,
+      "forceExitAfterMs": 35000,
+      "closeHttpServer": true,
+      "closeDatabaseConnections": true,
+      "stopAcceptingNewJobs": true,
+      "finishInFlightJobs": true
+    },
+    "uncaughtException": {
+      "log": true,
+      "attemptGracefulShutdown": true,
+      "continueOperation": false
+    },
+    "unhandledRejection": {
+      "log": true,
+      "treatAsFatal": true
+    },
+    "restart": {
+      "managedByExternalProcessManager": true,
+      "automaticRestart": true,
+      "restartPolicy": "on-failure"
+    }
+  },
+  "http": {
+    "defaultPort": 4000,
+    "host": "0.0.0.0",
+    "trustProxy": false,
+    "requestTimeoutMs": 30000,
+    "headersTimeoutMs": 35000,
+    "keepAliveTimeoutMs": 5000,
+    "maxRequestsPerSocket": 1000,
+    "bodyLimits": {
+      "json": "1mb",
+      "urlEncoded": "1mb"
+    },
+    "compression": {
+      "enabled": true
+    },
+    "cors": {
+      "credentials": true,
+      "allowWildcardOrigin": false,
+      "requireExplicitOrigins": true
+    }
+  },
+  "health": {
+    "enabled": true,
+    "liveness": {
+      "path": "/api/health",
+      "method": "GET",
+      "timeoutMs": 5000
+    },
+    "readiness": {
+      "path": "/api/ready",
+      "method": "GET",
+      "timeoutMs": 5000,
+      "checkDatabase": true,
+      "checkRequiredServices": true
+    },
+    "response": {
+      "exposeInternalDetails": false,
+      "includeVersion": true,
+      "includeEnvironment": false
+    }
+  },
+  "database": {
+    "engine": "postgresql",
+    "configurationSource": "environment",
+    "connectionStringVariable": "DATABASE_URL",
+    "pool": {
+      "min": 1,
+      "max": 10,
+      "idleTimeoutMs": 30000,
+      "connectionTimeoutMs": 10000,
+      "maxLifetimeSeconds": 1800
+    },
+    "ssl": {
+      "requiredInProduction": true,
+      "rejectUnauthorized": true
+    },
+    "migrations": {
+      "directory": "database/postgresql/migrations",
+      "validateBeforeRelease": true,
+      "executeAutomaticallyAtApplicationStartup": false,
+      "requireVersionedMigrations": true,
+      "allowMigrationRollbackAutomatically": false
+    }
+  },
+  "security": {
+    "secrets": {
+      "source": "environment",
+      "allowHardcodedSecrets": false,
+      "allowSecretsInLogs": false,
+      "allowSecretsInClientBundles": false,
+      "requireProductionSecretValidation": true
+    },
+    "https": {
+      "enabledInProduction": true,
+      "redirectHttpToHttps": true
+    },
+    "headers": {
+      "helmet": true,
+      "contentSecurityPolicy": true,
+      "strictTransportSecurity": true,
+      "noSniff": true,
+      "frameProtection": true
+    },
+    "authentication": {
+      "requireSecurePasswordHashing": true,
+      "requireTokenExpiration": true,
+      "requireSecureCookiesInProduction": true
+    },
+    "rateLimiting": {
+      "enabled": true,
+      "trustClientIpOnlyBehindTrustedProxy": true
+    },
+    "uploads": {
+      "restrictFileTypes": true,
+      "validateFileSignatures": true,
+      "enforceSizeLimits": true,
+      "storeOutsidePublicWebRoot": true
+    },
+    "network": {
+      "restrictOutboundRequests": true,
+      "preventServerSideRequestForgery": true
+    }
+  },
+  "logging": {
+    "enabled": true,
+    "format": "json",
+    "levels": {
+      "development": "debug",
+      "test": "warn",
+      "staging": "info",
+      "production": "info"
+    },
+    "includeTimestamp": true,
+    "includeRequestId": true,
+    "includeStackTrace": false,
+    "redact": [
+      "password",
+      "token",
+      "access_token",
+      "refresh_token",
+      "authorization",
+      "cookie",
+      "set-cookie",
+      "api_key",
+      "secret",
+      "database_url",
+      "private_key"
+    ],
+    "neverLogSensitivePersonalData": true
+  },
+  "resources": {
+    "maxOldSpaceSizeMb": null,
+    "maxBufferBytes": 10485760,
+    "maxPayloadBytes": 1048576,
+    "maxConcurrentRequests": 100,
+    "maxConcurrentJobs": 5,
+    "monitorMemory": true,
+    "monitorEventLoop": true
+  },
+  "workers": {
+    "enabled": true,
+    "entrypoint": "api/worker.js",
+    "maxAttempts": 5,
+    "pollIntervalMs": 5000,
+    "leaseDurationSeconds": 120,
+    "heartbeatIntervalSeconds": 30,
+    "retry": {
+      "enabled": true,
+      "strategy": "exponential",
+      "initialDelayMs": 1000,
+      "maximumDelayMs": 300000,
+      "jitter": true
+    },
+    "shutdown": {
+      "finishInFlightJobs": true,
+      "releaseUnfinishedLeases": true
+    }
+  },
+  "externalServices": {
+    "payments": {
+      "provider": "razorpay",
+      "credentialsSource": "environment",
+      "webhookSignatureVerification": true,
+      "idempotencyRequired": true
+    },
+    "email": {
+      "credentialsSource": "environment",
+      "requireTls": true
+    }
+  },
+  "validation": {
+    "enabled": true,
+    "failOnInvalidConfiguration": true,
+    "validateEnvironment": true,
+    "validateNodeVersion": true,
+    "validateRequiredDirectories": true,
+    "validateEntrypoints": true,
+    "validateDatabaseConfiguration": true,
+    "validateSecurityConfiguration": true,
+    "validateMigrationDirectory": true,
+    "allowUnknownEnvironmentVariables": true,
+    "exposeValidationDetailsInProduction": false
+  },
+  "deployment": {
+    "mode": "external-platform-managed",
+    "runBuildBeforeDeployment": true,
+    "requirePassingTests": true,
+    "requireDependencyAudit": true,
+    "requireMigrationValidation": true,
+    "requireLockfileValidation": true,
+    "runMigrationsAutomatically": false,
+    "allowDeploymentOnValidationFailure": false
+  },
+  "compatibility": {
+    "rootPackageType": "module",
+    "apiPackageType": "commonjs",
+    "requireExplicitModuleExtensions": true,
+    "allowExperimentalNodeFeatures": false,
+    "allowDeprecatedRuntimeApis": false
+  }
+}

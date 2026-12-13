@@ -1,25 +1,36 @@
+#!/usr/bin/env node
+"use strict";
+
 /**
  * MedOrbits -- Centralized Application Logger
+ *
  * File: /config/logger.js
- * Version: 3.2.0
+ * Version: 4.0.0
+ * Policy: MO-LOGGING-001
  *
  * Requirements:
- *   Node.js >= 22
- *   ESM enabled in package.json
+ *   Node.js >= 22.13.0
+ *   Root package configured for ESM.
  *
  * Features:
- *   - Structured JSON, pretty, and text logging
- *   - Configurable severity levels
- *   - Child loggers with contextual metadata
- *   - Error serialization with nested causes
- *   - Recursive sensitive-data redaction
- *   - Personal-data redaction
- *   - URL and credential sanitization
- *   - Circular-reference protection
- *   - Safe handling of getters and unreadable objects
- *   - Configurable output streams
- *   - Production-safe stack trace handling
- *   - No third-party dependencies
+ *   - Structured JSON, pretty, and text logging.
+ *   - Configurable severity levels.
+ *   - Child loggers with contextual metadata.
+ *   - Error serialization with nested causes.
+ *   - Recursive sensitive-data redaction.
+ *   - Personal-data redaction.
+ *   - URL and credential sanitization.
+ *   - Circular-reference protection.
+ *   - Safe handling of getters and unreadable objects.
+ *   - Configurable output streams.
+ *   - Production-safe stack trace handling.
+ *   - Bounded object, array, string, and recursion sizes.
+ *   - No third-party dependencies.
+ *
+ * IMPORTANT:
+ *   Redaction is a defensive logging control, not a guarantee
+ *   that every possible secret or personal-data format can
+ *   be identified. Avoid logging sensitive payloads.
  */
 
 import { inspect } from "node:util";
@@ -44,11 +55,23 @@ export const LOG_FORMATS = Object.freeze([
   "text"
 ]);
 
+export const LOGGER_VERSION = "4.0.0";
+
 const REDACTED = "[REDACTED]";
-const MAX_DEPTH_DEFAULT = 12;
-const MAX_ARRAY_ITEMS_DEFAULT = 100;
-const MAX_OBJECT_KEYS_DEFAULT = 100;
-const MAX_STRING_LENGTH_DEFAULT = 20000;
+const UNREADABLE = "[UNREADABLE]";
+
+const DEFAULTS = Object.freeze({
+  level: "info",
+  format: "json",
+  enabled: true,
+  redactSecrets: true,
+  redactPersonalData: true,
+  includeStackTraces: false,
+  maxDepth: 12,
+  maxArrayItems: 100,
+  maxObjectKeys: 100,
+  maxStringLength: 20000
+});
 
 const SECRET_KEY_PATTERN =
   /password|passwd|secret|token|authorization|cookie|credential|api[_-]?key|private[_-]?key|access[_-]?key|refresh[_-]?token|session[_-]?id|database[_-]?url|connection[_-]?string|client[_-]?secret|signing[_-]?key|webhook[_-]?secret/i;
@@ -72,7 +95,7 @@ const SECRET_STRING_PATTERNS = [
   },
   {
     pattern:
-      /\b(authorization|cookie|set-cookie)\s*[:=]\s*["']?[^"'&\r\n]+/gi,
+      /\b(authorization|cookie|set-cookie)\s*[:=]\s*["']?[^"'\r\n]+/gi,
     replacement: "$1=[REDACTED]"
   }
 ];
@@ -84,40 +107,36 @@ const URL_PATTERN =
    2. NORMALIZATION
 ============================================================ */
 
-function normalizeLevel(level) {
-  const normalized = String(level ?? "info")
-    .toLowerCase()
-    .trim();
-
-  return Object.hasOwn(LOG_LEVELS, normalized)
-    ? normalized
-    : "info";
-}
-
-function normalizeFormat(format) {
-  const normalized = String(format ?? "json")
-    .toLowerCase()
-    .trim();
-
-  return LOG_FORMATS.includes(normalized)
-    ? normalized
-    : "json";
-}
-
 function safeString(value) {
   try {
     return String(value);
   } catch {
-    return "[UNREADABLE]";
+    return UNREADABLE;
   }
 }
 
-function getEnvironmentVariable(name, fallback) {
-  const value = process.env[name];
+function normalizeLevel(level) {
+  const normalized = safeString(level ?? DEFAULTS.level)
+    .toLowerCase()
+    .trim();
 
-  return value === undefined || value === ""
-    ? fallback
-    : value;
+  if (!Object.hasOwn(LOG_LEVELS, normalized)) {
+    throw new TypeError(`Unsupported log level: ${normalized}`);
+  }
+
+  return normalized;
+}
+
+function normalizeFormat(format) {
+  const normalized = safeString(format ?? DEFAULTS.format)
+    .toLowerCase()
+    .trim();
+
+  if (!LOG_FORMATS.includes(normalized)) {
+    throw new TypeError(`Unsupported log format: ${normalized}`);
+  }
+
+  return normalized;
 }
 
 function readBoolean(value, fallback) {
@@ -129,7 +148,7 @@ function readBoolean(value, fallback) {
     return value;
   }
 
-  const normalized = String(value).toLowerCase().trim();
+  const normalized = safeString(value).toLowerCase().trim();
 
   if (["true", "1", "yes", "on"].includes(normalized)) {
     return true;
@@ -143,6 +162,10 @@ function readBoolean(value, fallback) {
 }
 
 function readPositiveInteger(value, fallback, maximum = 1000000) {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+
   const parsed = Number(value);
 
   if (
@@ -156,8 +179,26 @@ function readPositiveInteger(value, fallback, maximum = 1000000) {
   return parsed;
 }
 
+function getEnvironmentVariable(name, fallback) {
+  const value = process.env[name];
+
+  return value === undefined || value === ""
+    ? fallback
+    : value;
+}
+
+function validateStream(stream, name) {
+  if (!stream || typeof stream.write !== "function") {
+    throw new TypeError(
+      `Logger ${name} must expose a write() method.`
+    );
+  }
+
+  return stream;
+}
+
 /* ============================================================
-   3. REDACTION
+   3. SENSITIVE-DATA DETECTION
 ============================================================ */
 
 function isSensitiveKey(key) {
@@ -168,63 +209,113 @@ function isPersonalDataKey(key) {
   return PERSONAL_DATA_KEY_PATTERN.test(safeString(key));
 }
 
-function sanitizeUrl(value) {
-  try {
-    const url = new URL(value);
-
-    if (url.username) {
-      url.username = REDACTED;
-    }
-
-    if (url.password) {
-      url.password = REDACTED;
-    }
-
-    for (const key of new Set(url.searchParams.keys())) {
-      if (isSensitiveKey(key)) {
-        url.searchParams.set(key, REDACTED);
-      }
-    }
-
-    return url.toString();
-  } catch {
-    return sanitizeString(value);
+function shouldRedactKey(key, options) {
+  if (options.redactSecrets && isSensitiveKey(key)) {
+    return true;
   }
+
+  if (
+    options.redactPersonalData &&
+    isPersonalDataKey(key)
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
-function sanitizeString(value, options = {}) {
+/* ============================================================
+   4. STRING SANITIZATION
+============================================================ */
+
+function sanitizePlainString(value, options = {}) {
   let result = safeString(value);
 
-  const maxLength = options.maxStringLength ??
-    MAX_STRING_LENGTH_DEFAULT;
+  const maxLength =
+    options.maxStringLength ?? DEFAULTS.maxStringLength;
 
   if (result.length > maxLength) {
     result = `${result.slice(0, maxLength)}...[TRUNCATED]`;
   }
 
-  for (const rule of SECRET_STRING_PATTERNS) {
-    result = result.replace(
-      rule.pattern,
-      rule.replacement
-    );
+  if (options.redactSecrets !== false) {
+    for (const rule of SECRET_STRING_PATTERNS) {
+      result = result.replace(
+        rule.pattern,
+        rule.replacement
+      );
+    }
   }
-
-  result = result.replace(URL_PATTERN, (matchedUrl) => {
-    return sanitizeUrl(matchedUrl);
-  });
 
   return result;
 }
 
+/**
+ * Sanitize URLs without recursively calling sanitizeString().
+ *
+ * This prevents infinite recursion when URL parsing fails.
+ */
+function sanitizeUrl(value, options = {}) {
+  const input = safeString(value);
+
+  try {
+    const url = new URL(input);
+
+    if (options.redactSecrets !== false) {
+      if (url.username) {
+        url.username = REDACTED;
+      }
+
+      if (url.password) {
+        url.password = REDACTED;
+      }
+    }
+
+    if (
+      options.redactSecrets !== false ||
+      options.redactPersonalData !== false
+    ) {
+      for (const key of new Set(url.searchParams.keys())) {
+        if (shouldRedactKey(key, options)) {
+          url.searchParams.set(key, REDACTED);
+        }
+      }
+    }
+
+    return url.toString();
+  } catch {
+    // Conservative fallback for malformed URLs.
+    // This path deliberately does not invoke URL_PATTERN again.
+    let fallback = sanitizePlainString(input, options);
+
+    if (options.redactSecrets !== false) {
+      fallback = fallback.replace(
+        /\/\/[^/@\s]+@/g,
+        `//${REDACTED}@`
+      );
+    }
+
+    return fallback;
+  }
+}
+
+function sanitizeString(value, options = {}) {
+  let result = sanitizePlainString(value, options);
+
+  return result.replace(URL_PATTERN, (matchedUrl) =>
+    sanitizeUrl(matchedUrl, options)
+  );
+}
+
 /* ============================================================
-   4. SAFE PROPERTY ACCESS
+   5. SAFE PROPERTY ACCESS
 ============================================================ */
 
 function safeGet(object, key) {
   try {
     return object?.[key];
   } catch {
-    return "[UNREADABLE]";
+    return UNREADABLE;
   }
 }
 
@@ -236,8 +327,33 @@ function safeObjectKeys(object) {
   }
 }
 
+function safeGetOwnProperty(object, key) {
+  try {
+    return Object.getOwnPropertyDescriptor(object, key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Read ordinary data properties without invoking getters.
+ */
+function safeReadProperty(object, key) {
+  const descriptor = safeGetOwnProperty(object, key);
+
+  if (!descriptor) {
+    return UNREADABLE;
+  }
+
+  if (!Object.hasOwn(descriptor, "value")) {
+    return "[ACCESSOR_NOT_EVALUATED]";
+  }
+
+  return descriptor.value;
+}
+
 /* ============================================================
-   5. ERROR SERIALIZATION
+   6. ERROR SERIALIZATION
 ============================================================ */
 
 function serializeError(error, state, depth) {
@@ -248,13 +364,16 @@ function serializeError(error, state, depth) {
   state.seen.add(error);
 
   try {
+    const name = safeGet(error, "name");
+    const message = safeGet(error, "message");
+
     const output = {
       name: sanitizeString(
-        safeGet(error, "name") || "Error",
+        name === UNREADABLE ? "Error" : name || "Error",
         state.options
       ),
       message: sanitizeString(
-        safeGet(error, "message") || "",
+        message === UNREADABLE ? "" : message || "",
         state.options
       )
     };
@@ -273,18 +392,26 @@ function serializeError(error, state, depth) {
 
     if (
       status !== undefined &&
-      status !== "[UNREADABLE]"
+      status !== UNREADABLE
     ) {
-      output.status = status;
+      output.status = sanitizeValue(
+        status,
+        state,
+        depth + 1
+      );
     }
 
     const statusCode = safeGet(error, "statusCode");
 
     if (
       statusCode !== undefined &&
-      statusCode !== "[UNREADABLE]"
+      statusCode !== UNREADABLE
     ) {
-      output.statusCode = statusCode;
+      output.statusCode = sanitizeValue(
+        statusCode,
+        state,
+        depth + 1
+      );
     }
 
     const stack = safeGet(error, "stack");
@@ -301,15 +428,32 @@ function serializeError(error, state, depth) {
 
     const cause = safeGet(error, "cause");
 
-    if (cause instanceof Error) {
-      output.cause = serializeError(
+    if (cause !== undefined) {
+      output.cause = sanitizeValue(
         cause,
         state,
         depth + 1
       );
-    } else if (cause !== undefined) {
-      output.cause = sanitizeValue(
-        cause,
+    }
+
+    // Include additional enumerable error properties.
+    // This preserves useful diagnostics while applying
+    // the same recursive redaction rules.
+    for (const key of safeObjectKeys(error).slice(
+      0,
+      state.options.maxObjectKeys
+    )) {
+      if (Object.hasOwn(output, key)) {
+        continue;
+      }
+
+      if (shouldRedactKey(key, state.options)) {
+        output[key] = REDACTED;
+        continue;
+      }
+
+      output[key] = sanitizeValue(
+        safeReadProperty(error, key),
         state,
         depth + 1
       );
@@ -322,17 +466,10 @@ function serializeError(error, state, depth) {
 }
 
 /* ============================================================
-   6. RECURSIVE VALUE SANITIZATION
+   7. RECURSIVE VALUE SANITIZATION
 ============================================================ */
 
-function sanitizeValue(
-  value,
-  state = {
-    seen: new WeakSet(),
-    options: {}
-  },
-  depth = 0
-) {
+function sanitizeValue(value, state, depth = 0) {
   const options = state.options;
 
   if (depth > options.maxDepth) {
@@ -374,13 +511,17 @@ function sanitizeValue(
   }
 
   if (value instanceof URL) {
-    return sanitizeUrl(value.toString());
+    return sanitizeUrl(value.toString(), options);
   }
 
   if (value instanceof Date) {
-    return Number.isNaN(value.getTime())
-      ? "[Invalid Date]"
-      : value.toISOString();
+    try {
+      return Number.isNaN(value.getTime())
+        ? "[Invalid Date]"
+        : value.toISOString();
+    } catch {
+      return "[Invalid Date]";
+    }
   }
 
   if (Buffer.isBuffer(value)) {
@@ -407,33 +548,39 @@ function sanitizeValue(
 
   try {
     if (Array.isArray(value)) {
-      return value
-        .slice(0, options.maxArrayItems)
-        .map((item) => sanitizeValue(
-          item,
-          state,
-          depth + 1
-        ));
+      const length = Math.min(
+        value.length,
+        options.maxArrayItems
+      );
+
+      const output = [];
+
+      for (let index = 0; index < length; index++) {
+        output.push(
+          sanitizeValue(value[index], state, depth + 1)
+        );
+      }
+
+      if (value.length > length) {
+        output.push("[ARRAY_ITEMS_TRUNCATED]");
+      }
+
+      return output;
     }
 
     if (value instanceof Map) {
-      const output = {};
-
+      const output = Object.create(null);
       let count = 0;
 
       for (const [key, item] of value.entries()) {
         if (count >= options.maxObjectKeys) {
+          output["[TRUNCATED]"] = true;
           break;
         }
 
         const normalizedKey = safeString(key);
 
-        if (isSensitiveKey(normalizedKey)) {
-          output[normalizedKey] = REDACTED;
-        } else if (
-          options.redactPersonalData &&
-          isPersonalDataKey(normalizedKey)
-        ) {
+        if (shouldRedactKey(normalizedKey, options)) {
           output[normalizedKey] = REDACTED;
         } else {
           output[normalizedKey] = sanitizeValue(
@@ -443,49 +590,52 @@ function sanitizeValue(
           );
         }
 
-        count += 1;
+        count++;
       }
 
       return output;
     }
 
     if (value instanceof Set) {
-      return Array.from(value)
-        .slice(0, options.maxArrayItems)
-        .map((item) => sanitizeValue(
-          item,
-          state,
-          depth + 1
-        ));
+      const output = [];
+      let count = 0;
+
+      for (const item of value.values()) {
+        if (count >= options.maxArrayItems) {
+          output.push("[SET_ITEMS_TRUNCATED]");
+          break;
+        }
+
+        output.push(
+          sanitizeValue(item, state, depth + 1)
+        );
+
+        count++;
+      }
+
+      return output;
     }
 
     const output = Object.create(null);
 
-    const keys = safeObjectKeys(value)
-      .slice(0, options.maxObjectKeys);
+    const keys = safeObjectKeys(value);
+    const limitedKeys = keys.slice(0, options.maxObjectKeys);
 
-    for (const key of keys) {
-      if (
-        options.redactSecrets &&
-        isSensitiveKey(key)
-      ) {
-        output[key] = REDACTED;
-        continue;
-      }
-
-      if (
-        options.redactPersonalData &&
-        isPersonalDataKey(key)
-      ) {
+    for (const key of limitedKeys) {
+      if (shouldRedactKey(key, options)) {
         output[key] = REDACTED;
         continue;
       }
 
       output[key] = sanitizeValue(
-        safeGet(value, key),
+        safeReadProperty(value, key),
         state,
         depth + 1
       );
+    }
+
+    if (keys.length > limitedKeys.length) {
+      output["[TRUNCATED]"] = true;
     }
 
     return output;
@@ -497,7 +647,7 @@ function sanitizeValue(
 }
 
 /* ============================================================
-   7. TIMESTAMP
+   8. TIMESTAMP
 ============================================================ */
 
 function getTimestamp() {
@@ -505,12 +655,13 @@ function getTimestamp() {
 }
 
 /* ============================================================
-   8. OUTPUT HANDLING
+   9. OUTPUT HANDLING
 ============================================================ */
 
 function writeOutput(format, record, options = {}) {
-  const output =
-    record.level === "fatal" || record.level === "error"
+  const stream =
+    record.level === "fatal" ||
+    record.level === "error"
       ? options.stderr
       : options.stdout;
 
@@ -528,15 +679,16 @@ function writeOutput(format, record, options = {}) {
     const details = Object.keys(metadata).length
       ? inspect(metadata, {
           depth: 5,
-          colors: Boolean(output.isTTY),
+          colors: Boolean(stream.isTTY),
           compact: true,
           breakLength: 100,
           maxArrayLength: 50,
-          maxStringLength: 10000
+          maxStringLength: 10000,
+          getters: false
         })
       : "";
 
-    output.write(
+    stream.write(
       `${timestamp} ${level.padEnd(5)} ${message}` +
       `${details ? ` ${details}` : ""}\n`
     );
@@ -544,76 +696,96 @@ function writeOutput(format, record, options = {}) {
     return;
   }
 
-  output.write(`${JSON.stringify(record)}\n`);
+  stream.write(`${JSON.stringify(record)}\n`);
 }
 
 /* ============================================================
-   9. LOGGER CLASS
+   10. LOGGER CLASS
 ============================================================ */
 
 export class MedOrbitsLogger {
   constructor(options = {}) {
-    const isProduction =
+    const production =
       process.env.NODE_ENV === "production";
 
     this.level = normalizeLevel(
       options.level ??
-      getEnvironmentVariable("LOG_LEVEL", "info")
+      getEnvironmentVariable("LOG_LEVEL", DEFAULTS.level)
     );
 
     this.format = normalizeFormat(
       options.format ??
-      getEnvironmentVariable("LOG_FORMAT", "json")
+      getEnvironmentVariable("LOG_FORMAT", DEFAULTS.format)
     );
 
-    this.enabled = options.enabled !== false;
+    this.enabled = readBoolean(
+      options.enabled,
+      DEFAULTS.enabled
+    );
 
     this.redactSecrets = readBoolean(
       options.redactSecrets ??
       process.env.LOG_REDACT_SECRETS,
-      true
+      DEFAULTS.redactSecrets
     );
 
     this.redactPersonalData = readBoolean(
       options.redactPersonalData ??
       process.env.LOG_REDACT_PERSONAL_DATA,
-      true
+      DEFAULTS.redactPersonalData
     );
 
     this.includeStackTraces = readBoolean(
       options.includeStackTraces ??
       process.env.LOG_INCLUDE_STACK_TRACES,
-      !isProduction
+      production
+        ? false
+        : DEFAULTS.includeStackTraces
     );
+
+    // Production cannot enable stack traces through the
+    // environment variable or ordinary constructor options.
+    if (production) {
+      this.includeStackTraces = false;
+    }
 
     this.maxDepth = readPositiveInteger(
       options.maxDepth,
-      MAX_DEPTH_DEFAULT,
+      DEFAULTS.maxDepth,
       50
     );
 
     this.maxArrayItems = readPositiveInteger(
       options.maxArrayItems,
-      MAX_ARRAY_ITEMS_DEFAULT,
+      DEFAULTS.maxArrayItems,
       10000
     );
 
     this.maxObjectKeys = readPositiveInteger(
       options.maxObjectKeys,
-      MAX_OBJECT_KEYS_DEFAULT,
+      DEFAULTS.maxObjectKeys,
       10000
     );
 
     this.maxStringLength = readPositiveInteger(
       options.maxStringLength,
-      MAX_STRING_LENGTH_DEFAULT,
+      DEFAULTS.maxStringLength,
       1000000
     );
 
-    this.stdout = options.stdout ?? process.stdout;
-    this.stderr = options.stderr ?? process.stderr;
+    this.stdout = validateStream(
+      options.stdout ?? process.stdout,
+      "stdout"
+    );
 
-    this.context = this.sanitize(options.context ?? {});
+    this.stderr = validateStream(
+      options.stderr ?? process.stderr,
+      "stderr"
+    );
+
+    this.context = this.sanitize(
+      options.context ?? {}
+    );
   }
 
   getSanitizationOptions() {
@@ -629,10 +801,14 @@ export class MedOrbitsLogger {
   }
 
   sanitize(value) {
-    return sanitizeValue(value, {
-      seen: new WeakSet(),
-      options: this.getSanitizationOptions()
-    });
+    return sanitizeValue(
+      value,
+      {
+        seen: new WeakSet(),
+        options: this.getSanitizationOptions()
+      },
+      0
+    );
   }
 
   shouldLog(level) {
@@ -645,9 +821,7 @@ export class MedOrbitsLogger {
 
   log(level, message, metadata = {}) {
     if (!Object.hasOwn(LOG_LEVELS, level)) {
-      throw new TypeError(
-        `Invalid log level: ${level}`
-      );
+      throw new TypeError(`Invalid log level: ${level}`);
     }
 
     if (!this.shouldLog(level)) {
@@ -659,24 +833,26 @@ export class MedOrbitsLogger {
 
     if (message instanceof Error) {
       normalizedMetadata = {
-        ...(
-          metadata &&
-          typeof metadata === "object" &&
-          !Array.isArray(metadata)
-            ? metadata
-            : {}
-        ),
+        ...(metadata && typeof metadata === "object"
+          ? metadata
+          : {}),
         error: message
       };
 
       normalizedMessage = message.message;
     } else if (
-      message &&
+      message !== null &&
       typeof message === "object" &&
       !Array.isArray(message)
     ) {
+      // Supports:
+      // logger.info({ requestId: "123" }, "Request completed")
       normalizedMetadata = message;
-      normalizedMessage = metadata;
+
+      normalizedMessage =
+        typeof metadata === "string"
+          ? metadata
+          : "";
     }
 
     const safeMetadata = this.sanitize(
@@ -684,19 +860,21 @@ export class MedOrbitsLogger {
     );
 
     const safeContext = this.context &&
-      typeof this.context === "object"
+      typeof this.context === "object" &&
+      !Array.isArray(this.context)
       ? this.context
       : {};
 
+    const metadataRecord =
+      safeMetadata &&
+      typeof safeMetadata === "object" &&
+      !Array.isArray(safeMetadata)
+        ? safeMetadata
+        : { metadata: safeMetadata };
+
     const record = {
       ...safeContext,
-      ...(
-        safeMetadata &&
-        typeof safeMetadata === "object" &&
-        !Array.isArray(safeMetadata)
-          ? safeMetadata
-          : { metadata: safeMetadata }
-      ),
+      ...metadataRecord,
 
       // Reserved fields cannot be overridden by metadata.
       time: getTimestamp(),
@@ -707,10 +885,22 @@ export class MedOrbitsLogger {
       )
     };
 
-    writeOutput(this.format, record, {
-      stdout: this.stdout,
-      stderr: this.stderr
-    });
+    try {
+      writeOutput(this.format, record, {
+        stdout: this.stdout,
+        stderr: this.stderr
+      });
+    } catch {
+      // Avoid logging the original record or exception here:
+      // either could contain sensitive information.
+      try {
+        process.stderr.write(
+          "[MedOrbits Logger] Output stream failure.\n"
+        );
+      } catch {
+        // No further action is safe or useful.
+      }
+    }
   }
 
   fatal(message, metadata = {}) {
@@ -738,17 +928,21 @@ export class MedOrbitsLogger {
   }
 
   child(context = {}) {
+    const sanitizedContext = this.sanitize(context);
+
     const childContext = {
       ...(
         this.context &&
-        typeof this.context === "object"
+        typeof this.context === "object" &&
+        !Array.isArray(this.context)
           ? this.context
           : {}
       ),
       ...(
-        this.sanitize(context) &&
-        typeof this.sanitize(context) === "object"
-          ? this.sanitize(context)
+        sanitizedContext &&
+        typeof sanitizedContext === "object" &&
+        !Array.isArray(sanitizedContext)
+          ? sanitizedContext
           : {}
       )
     };
@@ -771,31 +965,15 @@ export class MedOrbitsLogger {
   }
 
   setLevel(level) {
-    const normalized = String(level)
-      .toLowerCase()
-      .trim();
-
-    if (!Object.hasOwn(LOG_LEVELS, normalized)) {
-      throw new TypeError(
-        `Unsupported log level: ${level}`
-      );
-    }
-
-    this.level = normalized;
+    this.level = normalizeLevel(level);
   }
 
   setFormat(format) {
-    const normalized = normalizeFormat(format);
+    this.format = normalizeFormat(format);
+  }
 
-    if (!LOG_FORMATS.includes(
-      String(format).toLowerCase().trim()
-    )) {
-      throw new TypeError(
-        `Unsupported log format: ${format}`
-      );
-    }
-
-    this.format = normalized;
+  setEnabled(enabled) {
+    this.enabled = Boolean(enabled);
   }
 
   enable() {
@@ -819,7 +997,7 @@ export class MedOrbitsLogger {
 }
 
 /* ============================================================
-   10. FACTORY
+   11. FACTORY
 ============================================================ */
 
 export function createLogger(options = {}) {
@@ -827,7 +1005,7 @@ export function createLogger(options = {}) {
 }
 
 /* ============================================================
-   11. DEFAULT APPLICATION LOGGER
+   12. DEFAULT APPLICATION LOGGER
 ============================================================ */
 
 export const logger = createLogger();
