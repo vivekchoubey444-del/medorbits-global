@@ -1,33 +1,43 @@
 # =============================================================================
 # MEDORBITS GLOBAL | DEPENDENCY MANAGEMENT AUTOMATION
-# File: .github/dependabot.yml
-# Policy: MO-DEPENDENCY-AUTOMATION-001
-# Version: 3.0.0
+# =============================================================================
+#
+# File           : .github/dependabot.yml
+# Policy         : MO-DEPENDENCY-AUTOMATION-001
+# Version        : 4.0.0
+# Status         : ACTIVE
+# Classification : Repository Maintenance and Dependency Security
 #
 # PURPOSE
-#   Automated dependency updates across application, infrastructure,
-#   Python tooling and GitHub Actions.
+#   Automate dependency monitoring and update pull requests across
+#   application, infrastructure, Python tooling and GitHub Actions.
 #
-# ECOSYSTEMS
+# SUPPORTED ECOSYSTEMS
 #   - npm
 #   - pip
 #   - Docker
 #   - GitHub Actions
 #
-# AUTOMATION
-#   - Weekly dependency updates
-#   - Grouped dependency pull requests
-#   - Production and development dependency separation
-#   - GitHub Actions version monitoring
-#   - Docker base image monitoring
-#   - Python dependency monitoring
-#   - Security update compatibility
-#   - Controlled pull request volume
-#   - Consistent commit message conventions
+# AUTOMATION POLICY
+#   - Scheduled dependency updates.
+#   - Grouped dependency pull requests.
+#   - Production and development dependency separation.
+#   - GitHub Actions version monitoring.
+#   - Docker base image monitoring.
+#   - Python dependency monitoring.
+#   - Security update compatibility.
+#   - Controlled pull request volume.
+#   - Consistent commit message conventions.
+#   - Automatic rebase where supported.
+#   - Main branch as the update target.
 #
-# NOTE
-#   Dependabot creates pull requests. It does not automatically merge
-#   dependency updates or modify production deployment credentials.
+# SECURITY
+#   Dependabot creates pull requests.
+#   It does not independently grant repository permissions.
+#   It does not bypass branch protection or required checks.
+#   It does not automatically merge every dependency update.
+#   It does not modify production deployment credentials.
+#
 # =============================================================================
 
 version: 2
@@ -40,6 +50,7 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "main"
 
     schedule:
       interval: "weekly"
@@ -52,6 +63,11 @@ updates:
     versioning-strategy: "increase"
 
     rebase-strategy: "auto"
+
+    labels:
+      - "dependencies"
+      - "npm"
+      - "automated"
 
     commit-message:
       prefix: "deps"
@@ -70,17 +86,13 @@ updates:
         patterns:
           - "*"
 
-      npm-optional:
-        dependency-type: "optional"
-        patterns:
-          - "*"
-
   # ===========================================================================
   # 02. PYTHON DEPENDENCIES
   # ===========================================================================
 
   - package-ecosystem: "pip"
     directory: "/"
+    target-branch: "main"
 
     schedule:
       interval: "weekly"
@@ -91,6 +103,11 @@ updates:
     open-pull-requests-limit: 10
 
     rebase-strategy: "auto"
+
+    labels:
+      - "dependencies"
+      - "python"
+      - "automated"
 
     commit-message:
       prefix: "deps"
@@ -109,6 +126,7 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/"
+    target-branch: "main"
 
     schedule:
       interval: "weekly"
@@ -119,6 +137,12 @@ updates:
     open-pull-requests-limit: 5
 
     rebase-strategy: "auto"
+
+    labels:
+      - "dependencies"
+      - "docker"
+      - "infrastructure"
+      - "automated"
 
     commit-message:
       prefix: "build"
@@ -131,11 +155,12 @@ updates:
           - "*"
 
   # ===========================================================================
-  # 04. GITHUB ACTIONS
+  # 04. GITHUB ACTIONS DEPENDENCIES
   # ===========================================================================
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "main"
 
     schedule:
       interval: "weekly"
@@ -146,6 +171,12 @@ updates:
     open-pull-requests-limit: 15
 
     rebase-strategy: "auto"
+
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "ci"
+      - "automated"
 
     commit-message:
       prefix: "ci"
@@ -158,7 +189,30 @@ updates:
           - "*"
 
 # =============================================================================
+# OPERATIONAL NOTES
+# =============================================================================
+#
+# 1. Dependabot monitors the configured ecosystem manifests and lockfiles.
+#
+# 2. Update pull requests target the main branch.
+#
+# 3. Grouping reduces unnecessary pull request volume.
+#
+# 4. Required CI checks and branch protection remain authoritative.
+#
+# 5. Repository write permissions must be configured separately.
+#
+# 6. Automatic merging, if enabled separately, should require successful
+#    CI checks, applicable security checks and branch protection.
+#
+# 7. Do not grant unrestricted write or delete permissions to dependency
+#    automation merely to enable routine dependency updates.
+#
+# 8. Add additional ecosystem entries only when the corresponding manifest,
+#    lockfile, Dockerfile or workflow configuration exists.
+#
+# =============================================================================
 # END OF MEDORBITS DEPENDENCY AUTOMATION
 # POLICY: MO-DEPENDENCY-AUTOMATION-001
-# VERSION: 3.0.0
+# VERSION: 4.0.0
 # =============================================================================
