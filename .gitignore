@@ -1,7 +1,7 @@
 # ============================================================
 # MEDORBITS -- ENVIRONMENT VARIABLES AND SECRETS
 # Section: 01
-# Version: 4.4.0
+# Version: 5.0.0
 #
 # PURPOSE:
 #   Protect environment configuration, credentials, private
@@ -11,10 +11,11 @@
 #   Never commit real credentials or private key material.
 #   Never use ignore rules to bypass secret scanning.
 #   Commit placeholder-only environment templates.
+#   Review all exceptions before merging.
 #
 # IMPORTANT:
 #   .gitignore does not remove files already tracked by Git.
-#   Use git rm --cached to untrack previously committed files.
+#   Previously tracked secrets must be untracked and rotated.
 # ============================================================
 
 
@@ -22,24 +23,15 @@
 # 01. ENVIRONMENT FILES
 # ------------------------------------------------------------
 
+# Ignore all actual environment files.
 .env
 .env.*
-**/.env
-**/.env.*
 
-# Local environment loaders
-.envrc
-**/.envrc
-
-# Approved placeholder-only environment templates
+# Permit approved placeholder-only templates.
 !.env.example
-!.env.sample
-!.env.template
-!.env.test.example
-!.env.development.example
 !.env.production.example
-!.env.e2e.example
 
+# Nested placeholder templates.
 !**/.env.example
 !**/.env.sample
 !**/.env.template
@@ -48,11 +40,26 @@
 !**/.env.production.example
 !**/.env.e2e.example
 
-# Explicitly keep real E2E environment files private.
+# Explicitly protect real local environment files.
+.env.local
+.env.development
+.env.test
+.env.production
+.env.production.local
 .env.e2e
 .env.e2e.local
+
+**/.env.local
+**/.env.development
+**/.env.test
+**/.env.production
+**/.env.production.local
 **/.env.e2e
 **/.env.e2e.local
+
+# Environment-specific local overrides.
+.env.*.local
+**/.env.*.local
 
 
 # ------------------------------------------------------------
@@ -69,6 +76,7 @@
 
 credentials.json
 credentials.*.json
+
 service-account.json
 serviceAccountKey.json
 service-account-key.json
@@ -78,6 +86,17 @@ service-account-key.json
 **/service-account.json
 **/serviceAccountKey.json
 **/service-account-key.json
+
+# Generic secret configuration files.
+secret.json
+secrets.json
+secrets.yaml
+secrets.yml
+
+**/secret.json
+**/secrets.json
+**/secrets.yaml
+**/secrets.yml
 
 
 # ------------------------------------------------------------
@@ -118,7 +137,7 @@ private-credentials/
 *.keystore
 *.mobileprovision
 
-# Common private-key filenames
+# SSH private keys.
 id_rsa
 id_dsa
 id_ecdsa
@@ -129,6 +148,7 @@ id_ed25519
 **/id_ecdsa
 **/id_ed25519
 
+# Generic private identity files.
 identity
 identity.*
 
@@ -137,58 +157,44 @@ identity.*
 
 
 # ------------------------------------------------------------
-# 05. CERTIFICATES
+# 05. CERTIFICATES AND CERTIFICATE AUTHORITIES
 # ------------------------------------------------------------
 
 *.crt
 *.cer
 *.der
 
-# Local certificate authorities
 .local-ca/
 .private-ca/
+
 **/.local-ca/
 **/.private-ca/
 
-
-# ------------------------------------------------------------
-# 06. PUBLIC KEY EXCEPTIONS
-# ------------------------------------------------------------
-
-# Public SSH keys may be committed when appropriate.
-!*.pub
-!**/*.pub
-
-# Explicitly named public certificates.
-!*.public.crt
-!**/*.public.crt
-
-!*.public.pem
-!**/*.public.pem
-
-# IMPORTANT:
-# Never add broad exceptions for *.pem, *.key or *.p12.
-# A filename alone does not prove that key material is public.
+# Do not automatically allow public-key or certificate
+# exceptions based only on a filename extension.
+# Add individually reviewed public assets explicitly if needed.
 
 
 # ------------------------------------------------------------
-# 07. CLOUD CREDENTIALS
+# 06. CLOUD CREDENTIALS
 # ------------------------------------------------------------
 
+# AWS
 .aws/
-**/.aws/credentials
-**/.aws/config
+**/.aws/
 
+# Azure
 .azure/
 **/.azure/
 
+# Google Cloud
 .gcloud/
 **/.gcloud/
 
 .google/
 **/.google/
 
-# Google Cloud service-account credentials
+# Google Cloud service-account credentials.
 *-service-account*.json
 *-service-account-key*.json
 
@@ -197,29 +203,42 @@ identity.*
 
 
 # ------------------------------------------------------------
-# 08. CLOUD AND DEPLOYMENT SECRET FILES
+# 07. CLOUD AND DEPLOYMENT SECRET FILES
 # ------------------------------------------------------------
 
 .firebase/
-.vercel/.env*
 .netlify/
 .wrangler/
 
 **/.firebase/
-**/.vercel/.env*
 **/.netlify/
 **/.wrangler/
 
+# Vercel local environment files.
+.vercel/.env*
+**/.vercel/.env*
+
+# Hosting and deployment credentials.
+.deploy/
+.deployment/
+deployment-secrets/
+
+**/.deploy/
+**/.deployment/
+**/deployment-secrets/
+
 
 # ------------------------------------------------------------
-# 09. DATABASE AND CONNECTION SECRET FILES
+# 08. DATABASE AND CONNECTION SECRET FILES
 # ------------------------------------------------------------
 
 *.dump.secret
 *.sql.secret
 *.db.secret
 
-# Local database credential files
+*.database.secret
+*.connection.secret
+
 database.credentials
 database.credentials.*
 database.secret
@@ -230,28 +249,48 @@ database.secret.*
 **/database.secret
 **/database.secret.*
 
+# Local database exports and backups.
+*.sql.bak
+*.dump
+*.backup
+*.db-backup
+
+# Database credential configuration.
+.pgpass
+.pg_service.conf
+
+**/.pgpass
+**/.pg_service.conf
+
 
 # ------------------------------------------------------------
-# 10. CONTAINER AND ORCHESTRATION SECRETS
+# 09. CONTAINER AND ORCHESTRATION SECRETS
 # ------------------------------------------------------------
 
-# Local Docker secrets
+# Local Docker secrets.
 .docker/secrets/
 **/.docker/secrets/
 
-# Kubernetes local secret manifests and credentials
+# Kubernetes credentials.
 kubeconfig
 kubeconfig.*
+
 **/kubeconfig
 **/kubeconfig.*
 
-# Terraform variable files may contain secrets.
+# Terraform secret variable files.
 *.tfvars
 *.tfvars.json
 
+# Terraform state may contain sensitive values.
+*.tfstate
+*.tfstate.*
+.terraform/
+**/.terraform/
+
 
 # ------------------------------------------------------------
-# 11. LOCAL AUTHENTICATION AND SESSION MATERIAL
+# 10. LOCAL AUTHENTICATION AND SESSION MATERIAL
 # ------------------------------------------------------------
 
 *.token
@@ -267,35 +306,74 @@ session.json
 **/token.json
 **/session.json
 
+# Local credential stores.
+.netrc
+.git-credentials
+.npmrc.local
+.pypirc
+
+**/.netrc
+**/.git-credentials
+**/.npmrc.local
+**/.pypirc
+
 
 # ------------------------------------------------------------
-# 12. SECURITY POLICY
+# 11. LOCAL TOOLING AND SECRET CONFIGURATION
 # ------------------------------------------------------------
 
-# - Never commit real secrets.
-# - Keep approved templates placeholder-only.
+# Direnv local configuration.
+.envrc
+.direnv/
+
+**/.direnv/
+
+# Local cloud CLI configuration.
+.ssh/
+**/.ssh/
+
+# Local certificate and authentication caches.
+.cert/
+.certs/
+.auth/
+.credentials/
+
+**/.cert/
+**/.certs/
+**/.auth/
+**/.credentials/
+
+
+# ------------------------------------------------------------
+# 12. SECRET PROTECTION POLICY
+# ------------------------------------------------------------
+
+# - Never commit real secrets or credentials.
+# - Keep approved environment templates placeholder-only.
 # - Keep .env.e2e and other real environment files local.
-# - Do not exclude source directories from secret scanning.
-# - Do not use .gitignore as a substitute for secret scanning.
+# - Never exclude application source from secret scanning.
+# - Never disable secret-scanning workflows to pass CI.
+# - Never use broad exceptions for private-key extensions.
 # - Rotate credentials exposed in repository history.
-# - Review all new exceptions before merging.
+# - Review every new ignore exception before merging.
 #
-# Previously tracked files must be explicitly untracked:
+# IMPORTANT:
+# A .gitignore rule does not protect an already tracked file.
+# It also does not prevent secrets from being committed under
+# another filename.
+#
+# Previously tracked files must be untracked explicitly.
+#
+# Example:
 #
 #   git rm --cached -- .env
 #   git rm --cached -- .env.e2e
 #
-# Verify environment-file tracking:
+# For nested files:
 #
-#   git ls-files | grep -E '(^|/)\.env($|\.)'
+#   git rm --cached -- path/to/.env
 #
-# Verify ignore rules:
-#
-#   git check-ignore -v .env .env.e2e
-#
-# Verify the public E2E template is not ignored:
-#
-#   git check-ignore -v .env.e2e.example
+# Then commit the removal and rotate exposed credentials.
 #
 # ============================================================
 # END OF MEDORBITS ENVIRONMENT AND SECRET PROTECTION
