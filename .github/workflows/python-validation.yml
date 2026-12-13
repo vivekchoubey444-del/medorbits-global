@@ -83,11 +83,12 @@ jobs:
       # 2. PYTHON RUNTIME
       # ------------------------------------------------------
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: false
+   
+- name: Set up Python
+  uses: actions/setup-python@v5
+  with:
+    python-version: "3.12"
+    check-latest: false
 
       - name: Display Python runtime
         shell: bash
