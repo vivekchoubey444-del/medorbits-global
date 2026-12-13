@@ -1,57 +1,142 @@
 MedOrbits — Source Directory Documentation
 
 Directory: /src/
-
-MedOrbits source code is organized into modular frontend components that support education resources, medical admissions, application management, official documents, career services, recruitment, and customer support.
-
-This document defines the intended organization, integration boundaries, development standards, and release requirements for the source directory.
-
-Architecture note: The directory tree below is a reference structure. Preserve existing repository paths and filenames unless a deliberate migration is planned.
+Project: MedOrbits
+Runtime: Node.js >= 22
+Module System: ES Modules (ESM)
+Backend Framework: Express 5
 
 ⸻
 
-1. Source Directory Structure
+1. Purpose
+
+The /src/ directory contains the application source code and server-side application modules for MedOrbits.
+
+It provides the foundation for:
+
+* Medical education and admission services.
+* College, university, and course information.
+* Student applications and application tracking.
+* Official document management.
+* Career guidance and recruitment services.
+* Authentication and user management.
+* API integration and application workflows.
+* Customer support and notifications.
+
+The source directory follows a modular architecture designed to separate application initialization, HTTP server management, business logic, configuration, and reusable frontend resources.
+
+Architecture principle: The actual repository implementation is the source of truth. Recommended directories in this document are architectural guidance, not confirmation that those directories or files already exist.
+
+2. Current Source Entry Points
+
+The following files define the current source-level architecture.
+
+File	Responsibility
+index.js	Exposes service metadata and runtime information.
+exports.js	Central public API export point.
+app.js	Configures the Express application, middleware, health endpoints, and error handling.
+server.js	Initializes the HTTP server, PostgreSQL connection pool, startup, and graceful shutdown.
+.gitignore	Excludes local and generated files within /src/.
+.eslintrc.json	Legacy ESLint configuration, if retained.
+
+The root repository eslint.config.js is the preferred ESLint configuration when using ESLint flat config.
+
+Application architecture
+
+The application and server have separate responsibilities:
+
+app.js
+
+* Creates and configures the Express application.
+* Applies security and CORS middleware.
+* Configures request parsing.
+* Provides liveness and readiness endpoints.
+* Mounts application routes.
+* Handles 404 responses and application errors.
+
+server.js
+
+* Loads environment configuration.
+* Initializes the PostgreSQL connection pool.
+* Registers database readiness checks.
+* Starts the HTTP listener.
+* Handles shutdown signals.
+* Closes HTTP and database resources gracefully.
+
+Do not create a second Express application in server.js.
+
+3. Recommended Directory Organization
+
+The following structure is the intended modular organization. Create directories and files only when required by an implemented feature.
 
 src/
 ├── README.md
+├── index.js
+├── exports.js
+├── app.js
+├── server.js
+├── .gitignore
+│
+├── config/
+│   ├── env.js
+│   ├── logger.js
+│   ├── cors.js
+│   ├── security.js
+│   └── README.md
+│
+├── routes/
+│   ├── auth.routes.js
+│   ├── user.routes.js
+│   ├── application.routes.js
+│   ├── document.routes.js
+│   ├── admissions.routes.js
+│   └── README.md
+│
+├── controllers/
+│   └── README.md
+│
+├── services/
+│   └── README.md
+│
+├── models/
+│   └── README.md
+│
+├── middleware/
+│   └── README.md
+│
+├── database/
+│   └── README.md
+│
 ├── js/
 │   ├── README.md
 │   ├── main.js
 │   ├── bootstrap.js
 │   ├── config/
 │   ├── utils/
-│   │   ├── contants.js
-│   │   ├── formatters.js
-│   │   ├── validators.js
-│   │   └── README.md
 │   ├── services/
-│   │   ├── api.services.js
-│   │   ├── auth.services.js
-│   │   ├── application.services.js
-│   │   ├── document.services.js
-│   │   └── README.md
 │   ├── security/
-│   │   ├── input-validation.js
-│   │   └── safe-errors.js
 │   ├── components/
 │   ├── modules/
 │   ├── pages/
 │   ├── state/
 │   ├── accessibility/
 │   └── analytics/
+│
 ├── css/
 │   ├── README.md
-│   ├── base.css
 │   ├── tokens.css
+│   ├── base.css
 │   ├── layout.css
+│   ├── utilities.css
 │   ├── components/
-│   ├── pages/
-│   └── utilities.css
+│   └── pages/
+│
 ├── assets/
 │   ├── images/
 │   ├── icons/
 │   ├── fonts/
 │   └── media/
+│
 ├── data/
 │   ├── README.md
 │   ├── courses.json
@@ -66,166 +151,216 @@ src/
 │   ├── faqs.json
 │   ├── services.json
 │   └── notifications.json
+│
 └── templates/
     ├── components/
     ├── emails/
     └── documents/
 
-Create directories and files only when required. If assets or data already live outside /src/, preserve their existing locations and document the actual paths.
+Important: This is a reference structure, not a mandatory migration. Preserve existing repository paths and filenames. Do not duplicate resources that already exist elsewhere in the repository.
 
-2. Architectural Boundaries
+4. Architectural Boundaries
 
 Layer	Responsibility
-JavaScript	Client-side interactions and application workflows
-CSS	Design tokens, responsive layouts, and visual styling
-Assets	Images, icons, fonts, and static media
-Data	Public structured content used by frontend features
-Templates	Reusable presentation and document templates
+Application	Express application configuration and middleware.
+Server	HTTP lifecycle, database initialization, startup, and shutdown.
+Configuration	Validated environment and application settings.
+Routes	HTTP endpoint definitions and router registration.
+Controllers	Request handling and response coordination.
+Services	Business logic and external integrations.
+Models	Data access and domain representations.
+Middleware	Authentication, authorization, validation, and request processing.
+Database	Connection management, migrations, and database utilities.
+JavaScript	Browser-side interactions and application workflows.
+CSS	Design tokens, responsive layouts, and component styling.
+Assets	Public images, icons, fonts, and media.
+Data	Public structured content.
+Templates	Reusable interface, email, and document templates.
 
-Server-side authorization, database access, private configuration, and authoritative validation belong in the backend—not in browser-delivered source files.
+Server-side authorization, database access, private configuration, and authoritative validation must remain on the backend.
 
-3. JavaScript
+5. JavaScript Modules
 
-Path: /src/js/
+Recommended location: /src/js/
 
-JavaScript modules provide application initialization, reusable UI components, validation, API services, and feature-specific behavior.
+The JavaScript layer supports client-side application initialization, reusable components, API communication, and feature-specific interactions.
 
 Responsibilities include:
 
 * Authentication and account interactions.
-* Education and admission workflows.
+* Medical education and admission workflows.
 * Application creation and status tracking.
-* Official document listings, uploads, and downloads.
-* Career and recruitment features.
-* Support and notification interactions.
+* Document listing and upload interfaces.
+* Career and recruitment interactions.
+* Search, filtering, and pagination.
+* Support and notification interfaces.
 * Accessible loading, success, and error states.
 
-Use ES modules, explicit imports, and clear module boundaries.
-
-Documentation: /src/js/README.md
+Use ES modules with explicit imports and exports.
 
 Shared utilities
 
-The /src/js/utils/ directory contains reusable constants, formatters, and validators.
+Recommended location: /src/js/utils/
 
-Filename note: contants.js is retained above to reflect the supplied reference tree. For a new implementation, prefer the correctly spelled constants.js. Do not rename an existing file until its imports and dependencies have been checked.
+This directory may contain:
+
+* Constants.
+* Formatters.
+* Validators.
+* Reusable helpers.
+
+Use constants.js for new files. If an existing file is named contants.js, verify its imports before renaming it.
 
 API services
 
-The /src/js/services/ directory centralizes backend communication and domain-specific API operations.
+Recommended location: /src/js/services/
 
-Security helpers
+Centralize backend communication and domain-specific API operations.
 
-The /src/js/security/ directory contains frontend validation and safe-error utilities. These improve usability but do not replace backend security controls.
+Suggested modules:
 
-4. CSS and Design System
+* api.services.js
+* auth.services.js
+* application.services.js
+* document.services.js
 
-Path: /src/css/
+A frontend service must not be treated as proof that its corresponding backend endpoint exists.
+
+Security utilities
+
+Recommended location: /src/js/security/
+
+Client-side validation and safe-error helpers improve usability. They do not replace backend authorization, validation, or security controls.
+
+6. CSS and Design System
+
+Recommended location: /src/css/
 
 Organize styles into reusable layers:
 
 * Design tokens: Colors, typography, spacing, radii, shadows, and animation timing.
-* Base styles: Global resets, body styles, typography, and accessibility defaults.
-* Layout styles: Containers, grids, navigation, and responsive page structure.
-* Component styles: Buttons, cards, forms, modals, and notifications.
-* Page styles: Styles specific to individual pages.
-* Utilities: Small, reusable layout and display helpers.
+* Base styles: Resets, typography, body styles, and accessibility defaults.
+* Layout styles: Containers, grids, navigation, and responsive structures.
+* Component styles: Buttons, cards, forms, dialogs, and notifications.
+* Page styles: Page-specific styling.
+* Utilities: Reusable layout and display helpers.
 
 MedOrbits visual standards
 
-* Use the established premium midnight-sapphire visual identity.
-* Maintain strong contrast between text and backgrounds.
-* Avoid pure-white sections where the established design system requires tinted or dark surfaces.
+* Preserve the established premium midnight-sapphire visual identity.
+* Use the approved design tokens consistently.
+* Maintain strong text-to-background contrast.
+* Avoid pure-white or transparent sections where the established design system requires tinted or dark surfaces.
 * Support mobile, tablet, and desktop screens.
 * Respect prefers-reduced-motion.
-* Provide visible focus indicators and accessible interaction states.
+* Provide visible keyboard focus indicators.
 * Prevent horizontal overflow and unintended text clipping.
-* Centralize design tokens rather than duplicating color values across stylesheets.
+* Avoid duplicated design-token definitions.
 
-5. Static Assets
+7. Static Assets
 
-Path: /src/assets/
+Recommended location: /src/assets/
 
-Use descriptive, consistent filenames for images, icons, fonts, and media.
+Organize assets into:
 
-Recommended practices:
+* images/
+* icons/
+* fonts/
+* media/
 
-* Prefer optimized image formats such as WebP or AVIF where supported.
-* Include appropriate alternative text for meaningful images.
-* Use empty alternative text for purely decorative images.
-* Avoid embedding large media files directly in JavaScript.
+Requirements:
+
+* Use descriptive and consistent filenames.
+* Prefer optimized formats such as WebP and AVIF where appropriate.
+* Include alternative text for meaningful images.
+* Use empty alternative text for decorative images.
+* Avoid embedding large media files in JavaScript.
+* Verify asset paths and filename casing.
 * Use appropriately licensed assets.
-* Never store private user documents or server secrets in public asset directories.
-* Verify paths and filename casing before deployment.
+* Never store private student documents, identity records, or server secrets in publicly served asset directories.
 
-Public assets must not contain confidential application data.
+If assets already exist in /assets/ or another repository location, preserve their location and document the actual path.
 
-6. Structured Data
+8. Structured Data
 
-Path: /src/data/
+Recommended location: /src/data/
 
-Structured JSON can provide public educational content, course information, examination resources, career options, FAQs, and catalogue data.
+Public structured data may support:
 
-Example:
+* Courses and educational programs.
+* Colleges and universities.
+* Scholarships.
+* Fee information.
+* Entrance examinations.
+* Document checklists.
+* Career options and jobs.
+* FAQs and notifications.
+* Public consultancy services.
+
+Example JSON record
 
 {
   “id”: “course-example-001”,
   “title”: “Bachelor of Medicine and Bachelor of Surgery”,
   “shortName”: “MBBS”,
   “category”: “medical”,
-  “status”: “published”
+  “status”: “draft”
 }
 
-This example illustrates a possible data shape; it is not an authoritative course record.
+This is an illustrative record, not an authoritative course listing.
 
 Data requirements
 
-* Keep JSON syntactically valid.
+* Maintain valid JSON syntax.
 * Use consistent identifiers and property names.
 * Document required and optional fields.
-* Validate records before publishing.
-* Avoid duplicate identifiers.
-* Use authoritative sources for official admission requirements, deadlines, fees, and eligibility.
-* Include source and verification metadata for information that changes over time.
+* Prevent duplicate identifiers.
+* Validate records before publication.
+* Maintain source and verification metadata for changing information.
+* Verify admission requirements, deadlines, eligibility, and fees against authoritative sources.
 
-Never place credentials, private student records, payment details, or confidential documents in client-accessible data files.
+Never put credentials, private student records, payment information, or confidential documents in browser-accessible JSON files.
 
-Documentation: /src/data/README.md
+9. Templates
 
-7. Templates
+Recommended location: /src/templates/
 
-Path: /src/templates/
+Reusable templates may support:
 
-Templates may provide reusable structures for:
-
-* Shared interface elements.
+* Shared interface components.
 * Transactional emails.
 * Application confirmations.
 * Document layouts.
-* Notifications and printable summaries.
+* Notifications.
+* Printable summaries.
 
-Escape untrusted values in templates and never expose private information to unauthorized recipients.
+Requirements:
 
-For email templates, verify that links, sender identities, and user-specific values are generated by trusted application logic.
+* Escape untrusted values.
+* Verify generated links and recipient information.
+* Avoid exposing confidential application information.
+* Generate user-specific values through trusted application logic.
 
-8. Frontend–Backend Integration
+10. Frontend–Backend Integration
 
-Keep frontend source synchronized with the actual backend implementation.
+Keep frontend modules synchronized with the implemented backend.
 
 Before integrating a feature, verify:
 
 1. The backend route exists.
-2. The HTTP method and URL match.
+2. The HTTP method and URL are correct.
 3. Request and response payloads match the defined schemas.
 4. Authentication and authorization requirements are documented.
 5. Error codes and response formats are consistent.
 6. Upload limits and accepted file types match server configuration.
-7. Relevant endpoints are documented in /api/openapi.yaml, where applicable.
+7. API documentation reflects the implemented endpoint.
 8. Integration tests cover successful and unsuccessful requests.
 
-A frontend service method does not prove that its corresponding backend endpoint exists.
+Where maintained, the API contract should be documented in /api/openapi.yaml.
 
-9. Security Standards
+Do not invent endpoint paths or assume that an undocumented endpoint is implemented.
+
+11. Security Standards
 
 All source code must follow these requirements:
 
@@ -235,47 +370,50 @@ All source code must follow these requirements:
 * Use secure authentication and session-management practices.
 * Protect cookie-authenticated state-changing requests against CSRF where applicable.
 * Avoid unsafe HTML injection.
-* Validate uploaded file content on the server.
+* Validate uploaded file contents on the server.
 * Restrict access to private application and identity documents.
-* Apply appropriate rate limits to sensitive operations.
-* Avoid logging passwords, tokens, payment details, or private document contents.
+* Apply rate limits to sensitive operations.
+* Avoid logging passwords, tokens, payment information, or private document contents.
 * Use HTTPS in production.
-* Apply appropriate retention and privacy policies to personal data.
+* Apply appropriate privacy and data-retention policies.
 
 Security controls must remain effective even when the frontend is bypassed.
 
-10. Accessibility and Responsive Design
+12. Accessibility and Responsive Design
 
-All interactive features should support:
+Interactive features should support:
 
 * Keyboard navigation.
 * Visible focus states.
 * Semantic HTML.
 * Accessible form labels.
 * Screen-reader announcements for meaningful updates.
-* Proper focus management in dialogs.
+* Appropriate focus management in dialogs.
 * Sufficient text and interface contrast.
 * Reduced-motion preferences.
 * Responsive layouts across supported viewport sizes.
 
-Do not rely on color alone to communicate errors, selection, or status.
+Do not rely on color alone to communicate errors, selections, or status.
 
-11. Performance and Maintainability
+13. Performance and Maintainability
 
 * Load only the scripts required by each page.
-* Avoid duplicate event listeners and unnecessary DOM updates.
+* Avoid duplicate event listeners.
+* Minimize unnecessary DOM updates.
 * Use pagination for large result sets.
 * Debounce expensive search operations.
 * Cancel obsolete network requests where practical.
-* Optimize image sizes and font loading.
-* Avoid blocking rendering with unnecessary scripts.
+* Optimize images and font loading.
+* Avoid unnecessary render-blocking scripts.
 * Use caching only when compatible with data freshness and privacy requirements.
-* Keep functions small and module interfaces explicit.
-* Remove obsolete code only after verifying its dependencies.
+* Keep functions focused and module interfaces explicit.
+* Remove obsolete code only after checking its dependencies.
 
-12. Testing Strategy
+14. Testing Strategy
 
-Functional tests
+Functional testing
+
+Test:
 
 * Navigation and page initialization.
 * Form validation and submission.
@@ -285,7 +423,9 @@ Functional tests
 * Document upload and download.
 * Support and notification interactions.
 
-Integration tests
+Integration testing
+
+Test:
 
 * Frontend service and backend route compatibility.
 * Request and response schema compliance.
@@ -295,19 +435,21 @@ Integration tests
 
 Quality and security checks
 
-* JavaScript syntax and module import checks.
-* JSON validation.
-* CSS and responsive-layout checks.
-* Accessibility testing.
-* Dependency vulnerability checks.
-* Authorization and document-access tests.
-* Production asset-path verification.
+Run appropriate checks for:
+
+* JavaScript syntax and module imports.
+* JSON validity.
+* CSS and responsive layouts.
+* Accessibility.
+* Dependency vulnerabilities.
+* Authorization and document access.
+* Production asset paths.
 
 Report tests as passing only after they have actually been executed.
 
-13. Deployment Checklist
+15. Deployment Checklist
 
-Before deploying a release:
+Before releasing a version:
 
 * [ ]	Required source files exist at their expected paths.
 * [ ]	JavaScript imports and exports resolve.
@@ -323,23 +465,25 @@ Before deploying a release:
 * [ ]	Relevant unit and integration tests have been executed.
 * [ ]	Documentation reflects the implemented architecture.
 
-14. Documentation and Maintenance
+16. Documentation Maintenance
 
 Keep documentation close to the code it describes.
 
 Documentation	Purpose
-/src/README.md	Source architecture and shared development standards
-/src/js/README.md	JavaScript modules, services, and client-side conventions
-/src/js/utils/README.md	Constants, formatting, and validation utilities
-/src/js/services/README.md	API services and domain workflows
-/src/data/README.md	Structured data formats and source-verification rules
-/api/README.md	Backend architecture and API integration
-/api/openapi.yaml	Documented API contract, where maintained
+/src/README.md	Source architecture and shared development standards.
+/src/js/README.md	JavaScript modules and client-side conventions.
+/src/js/utils/README.md	Constants, formatting, and validation utilities.
+/src/js/services/README.md	API services and domain workflows.
+/src/data/README.md	Structured data formats and verification requirements.
+/api/README.md	Backend architecture and API integration.
+/api/openapi.yaml	API contract, where maintained.
 
-Update relevant documentation whenever module responsibilities, public interfaces, data schemas, or integration contracts change.
+Update documentation whenever module responsibilities, public interfaces, data schemas, or integration contracts change.
 
-15. Final Principle
+17. Final Architecture Principle
 
-The /src/ directory should provide a consistent, modular, accessible, and maintainable foundation for MedOrbits.
+The /src/ directory must provide a consistent, modular, secure, accessible, and maintainable foundation for MedOrbits.
 
-Source of truth: The actual repository structure, implemented modules, backend routes, data schemas, and deployment configuration. This document describes intended architecture and does not imply that every recommended directory or file already exists.
+The actual repository structure, implemented modules, backend routes, data schemas, and deployment configuration remain the authoritative source of truth.
+
+This document defines development standards and intended architecture. It does not imply that every recommended directory, module, API endpoint, or feature already exists.
