@@ -2,7 +2,7 @@
  * =============================================================================
  * MEDORBITS -- VITEST CONFIGURATION
  * File: /vitest.config.js
- * Version: 4.0.0
+ * Version: 4.1.0
  *
  * Runtime:
  *   Node.js >= 22.13
@@ -11,14 +11,15 @@
  * Capabilities:
  *   - Unit and integration testing
  *   - JavaScript, TypeScript and ESM test discovery
- *   - Node.js test environment by default
+ *   - Node.js environment by default
  *   - V8 coverage with HTML, LCOV and JSON reports
  *   - JUnit reporting in CI
  *   - Configurable workers, concurrency and retry policies
- *   - Explicit discovery and exclusion rules
+ *   - Explicit test discovery and exclusion rules
  *   - Mock cleanup and environment restoration
  *   - Configurable execution timeouts
- *   - Deterministic test ordering
+ *   - Deterministic test sequencing
+ *   - CI protection against focused tests
  *
  * Notes:
  *   - Browser E2E tests are handled separately by Playwright.
@@ -31,7 +32,7 @@
 import { defineConfig } from 'vitest/config';
 
 // =============================================================================
-// ENVIRONMENT
+// 01. ENVIRONMENT
 // =============================================================================
 
 const normalizeBoolean = (value) =>
@@ -52,7 +53,7 @@ const isDebug = normalizeBoolean(
 );
 
 // =============================================================================
-// CONFIGURATION HELPERS
+// 02. CONFIGURATION VALIDATION
 // =============================================================================
 
 function positiveInteger(value, fallback, name) {
@@ -88,14 +89,14 @@ function nonNegativeInteger(value, fallback, name) {
 }
 
 // =============================================================================
-// PATHS
+// 03. REPORT LOCATIONS
 // =============================================================================
 
 const junitReport = 'test-results/vitest-junit.xml';
 const coverageDirectory = 'coverage/vitest';
 
 // =============================================================================
-// EXECUTION SETTINGS
+// 04. EXECUTION SETTINGS
 // =============================================================================
 
 const testTimeout = positiveInteger(
@@ -116,8 +117,8 @@ const teardownTimeout = positiveInteger(
   'VITEST_TEARDOWN_TIMEOUT'
 );
 
-// Retries default to zero so CI does not silently hide flaky tests.
-// Set VITEST_RETRY=1 if retry behavior is explicitly required.
+// Retries are disabled by default.
+// Explicitly enable retries with VITEST_RETRY.
 const retryCount = nonNegativeInteger(
   process.env.VITEST_RETRY,
   0,
@@ -130,16 +131,18 @@ const maxConcurrency = positiveInteger(
   'VITEST_MAX_CONCURRENCY'
 );
 
-const maxWorkers = process.env.VITEST_MAX_WORKERS
-  ? positiveInteger(
-      process.env.VITEST_MAX_WORKERS,
-      undefined,
-      'VITEST_MAX_WORKERS'
-    )
-  : undefined;
+const maxWorkers =
+  process.env.VITEST_MAX_WORKERS !== undefined &&
+  process.env.VITEST_MAX_WORKERS !== ''
+    ? positiveInteger(
+        process.env.VITEST_MAX_WORKERS,
+        undefined,
+        'VITEST_MAX_WORKERS'
+      )
+    : undefined;
 
 // =============================================================================
-// TEST DISCOVERY
+// 05. TEST DISCOVERY
 // =============================================================================
 
 const testFilePatterns = [
@@ -168,12 +171,60 @@ const excludedTestPaths = [
 ];
 
 // =============================================================================
-// CONFIGURATION
+// 06. COVERAGE CONFIGURATION
+// =============================================================================
+
+const coverageInclude = [
+  'src/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'api/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'server/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'routes/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'controllers/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'services/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'models/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'middleware/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'validators/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'utils/**/*.{js,mjs,cjs,ts,mts,cts}',
+  'server.js'
+];
+
+const coverageExclude = [
+  '**/*.test.*',
+  '**/*.spec.*',
+  '**/tests/**',
+  '**/test/**',
+  '**/node_modules/**',
+  '**/dist/**',
+  '**/build/**',
+  '**/coverage/**',
+  '**/*.config.*',
+  '**/generated/**',
+  '**/migrations/**',
+  '**/__fixtures__/**',
+  '**/vendor/**'
+];
+
+// =============================================================================
+// 07. REPORTER CONFIGURATION
+// =============================================================================
+
+const reporters = isCI
+  ? ['default', 'junit']
+  : ['default'];
+
+const outputFile = isCI
+  ? {
+      junit: junitReport
+    }
+  : undefined;
+
+// =============================================================================
+// 08. VITEST CONFIGURATION
 // =============================================================================
 
 export default defineConfig({
   // ---------------------------------------------------------------------------
-  // RESOLUTION
+  // MODULE RESOLUTION
   // ---------------------------------------------------------------------------
 
   resolve: {
@@ -212,20 +263,27 @@ export default defineConfig({
     globals: false,
 
     // -------------------------------------------------------------------------
-    // EXECUTION
+    // EXECUTION ISOLATION
     // -------------------------------------------------------------------------
 
     isolate: true,
 
-    // Keep CI execution serial for predictable resource usage.
-    // Local runs may execute test files in parallel.
+    // CI runs test files sequentially for predictable resource usage.
+    // Local runs can execute test files in parallel.
+
     fileParallelism: !isCI,
 
     maxConcurrency,
 
     ...(maxWorkers !== undefined
-      ? { maxWorkers }
+      ? {
+          maxWorkers
+        }
       : {}),
+
+    // -------------------------------------------------------------------------
+    // TEST SEQUENCING
+    // -------------------------------------------------------------------------
 
     sequence: {
       shuffle: false,
@@ -238,7 +296,9 @@ export default defineConfig({
     // -------------------------------------------------------------------------
 
     testTimeout,
+
     hookTimeout,
+
     teardownTimeout,
 
     // -------------------------------------------------------------------------
@@ -252,24 +312,24 @@ export default defineConfig({
     // -------------------------------------------------------------------------
 
     clearMocks: true,
+
     restoreMocks: true,
+
     mockReset: false,
+
     unstubGlobals: true,
+
     unstubEnvs: true,
 
     // -------------------------------------------------------------------------
     // REPORTERS
     // -------------------------------------------------------------------------
 
-    reporters: isCI
-      ? ['default', 'junit']
-      : ['default'],
+    reporters,
 
-    ...(isCI
+    ...(outputFile
       ? {
-          outputFile: {
-            junit: junitReport
-          }
+          outputFile
         }
       : {}),
 
@@ -293,37 +353,12 @@ export default defineConfig({
         'lcov'
       ],
 
-      include: [
-        'src/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'api/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'server/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'routes/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'controllers/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'services/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'models/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'middleware/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'validators/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'utils/**/*.{js,mjs,cjs,ts,mts,cts}',
-        'server.js'
-      ],
+      include: coverageInclude,
 
-      exclude: [
-        '**/*.test.*',
-        '**/*.spec.*',
-        '**/tests/**',
-        '**/test/**',
-        '**/node_modules/**',
-        '**/dist/**',
-        '**/build/**',
-        '**/coverage/**',
-        '**/*.config.*',
-        '**/generated/**',
-        '**/migrations/**',
-        '**/__fixtures__/**',
-        '**/vendor/**'
-      ],
+      exclude: coverageExclude,
 
       clean: true,
+
       skipFull: true
     },
 
@@ -331,6 +366,7 @@ export default defineConfig({
     // CI SAFETY
     // -------------------------------------------------------------------------
 
+    // Fail if no tests are discovered.
     passWithNoTests: false,
 
     // Prevent accidental .only() from passing in CI.

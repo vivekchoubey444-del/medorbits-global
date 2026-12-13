@@ -1,46 +1,489 @@
+# ==============================================================================
+# MEDORBITS GLOBAL -- GIT IGNORE
+# File: /.gitignore
+# Version: 4.2.0
+#
+# Purpose:
+#   - Prevent secrets and credentials from entering Git.
+#   - Exclude dependencies and generated build artifacts.
+#   - Protect local development and runtime data.
+#   - Keep source code, documentation, and configuration trackable.
+#
+# Runtime:
+#   Node.js >= 22.13.0
+#   npm >= 10.8.0
+#   Python >= 3.12
+#
+# SECURITY:
+#   Never commit real environment files, private keys, credentials,
+#   database dumps, uploaded documents, or production data.
+# ==============================================================================
 
-# Git
-.git
-.gitignore
-.gitattributes
 
-# Environment and secrets
+# ==============================================================================
+# 01. LOCAL GIT AND EDITOR METADATA
+# ==============================================================================
+
+# Git manages its own internal directory.
+# Do not ignore .gitignore or .gitattributes.
+
+.DS_Store
+.AppleDouble
+.LSOverride
+
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*.rej
+*~
+
+# Editor metadata.
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Keep shared editor recommendations if intentionally tracked.
+!.vscode/extensions.json
+!.vscode/settings.json
+
+
+# ==============================================================================
+# 02. ENVIRONMENT VARIABLES AND SECRETS
+# ==============================================================================
+
+# Ignore real environment files.
 .env
 .env.*
+
+# Explicitly allow safe environment templates.
 !.env.example
+!.env.sample
+!.env.template
+!.env.test.example
+!.env.development.example
 !.env.production.example
 
-# Dependencies
-node_modules
+# Local secrets and credentials.
+.secrets/
+secrets/
+credentials/
+private/
+certificates/
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+
+# Cloud and service-account credentials.
+service-account*.json
+*-service-account.json
+gcloud-credentials.json
+firebase-adminsdk*.json
+
+# Private authentication material.
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+
+# Never ignore public documentation or safe examples.
+
+
+# ==============================================================================
+# 03. NODE.JS DEPENDENCIES
+# ==============================================================================
+
+node_modules/
+**/node_modules/
+
+# Package manager logs.
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# npm cache.
+.npm/
+
+# Yarn and pnpm local state.
+.yarn/cache/
+.yarn/unplugged/
+.pnpm-store/
+
+# Preserve package manager configuration and committed lockfiles.
+# package-lock.json
+# npm-shrinkwrap.json
+# yarn.lock
+# pnpm-lock.yaml
+
+
+# ==============================================================================
+# 04. NODE.JS BUILD AND FRAMEWORK OUTPUT
+# ==============================================================================
+
+dist/
+build/
+.next/
+.nuxt/
+.output/
+.turbo/
+.parcel-cache/
+.svelte-kit/
+.angular/
+.grunt/
+.bower_components/
+
+# Bundler caches.
+.esbuild/
+.vite/
+.webpack/
+
+# Generated source maps.
+*.map
+
+
+# ==============================================================================
+# 05. PYTHON ENVIRONMENTS AND DEPENDENCIES
+# ==============================================================================
+
+.venv/
+venv/
+env/
+ENV/
+
+__pypackages__/
+.python-version.local
+
+# Python package build output.
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+
+# Distribution archives.
+*.whl
+*.egg
+
+
+# ==============================================================================
+# 06. PYTHON CACHE AND TYPE CHECKING
+# ==============================================================================
+
+__pycache__/
+**/__pycache__/
+
+*.py[cod]
+*$py.class
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.hypothesis/
+
+.coverage
+.coverage.*
+htmlcov/
+
+# Keep configuration files such as:
+# mypy.ini
+# ruff.toml
+# pyproject.toml
+
+
+# ==============================================================================
+# 07. TEST RESULTS AND REPORTS
+# ==============================================================================
+
+test-results/
+playwright-report/
+playwright/.cache/
+
+coverage/
+.nyc_output/
+
+junit.xml
+pytest.xml
+vitest-report.xml
+
+# Generated test artifacts.
+*.test-output
+*.test-result
+*.snapshot.tmp
+
+
+# ==============================================================================
+# 08. LOGS AND RUNTIME DATA
+# ==============================================================================
+
+logs/
+log/
+*.log
+
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
-# Build output
-coverage
-.nyc_output
-dist
-build
-.next
-.turbo
+# Runtime uploads and downloads.
+storage/uploads/*
+storage/downloads/*
 
-# Runtime data
-logs
-storage/uploads
-storage/downloads
-*.log
+# Preserve directory placeholders.
+!storage/uploads/.gitkeep
+!storage/downloads/.gitkeep
 
-# Local development
-.vscode
-.idea
+# Temporary application data.
+tmp/
+temp/
+.cache/
+.runtime/
+
+
+# ==============================================================================
+# 09. DATABASE FILES AND BACKUPS
+# ==============================================================================
+
+# Local database files.
+*.db
+*.sqlite
+*.sqlite3
+
+# Database dumps and backups.
+*.dump
+*.bak.sql
+*.backup
+*.sql.gz
+
+# Local database storage.
+database/local/
+database/backups/
+db/backups/
+
+# Keep migration and schema source files trackable.
+# migrations/
+# schema/
+
+
+# ==============================================================================
+# 10. UPLOADS AND USER-GENERATED CONTENT
+# ==============================================================================
+
+uploads/
+downloads/
+user-uploads/
+user-content/
+
+# Preserve placeholders where directories are required.
+!uploads/.gitkeep
+!downloads/.gitkeep
+
+# Generated document previews.
+previews/
+thumbnails/
+generated-uploads/
+
+
+# ==============================================================================
+# 11. LOCAL DEVELOPMENT CONFIGURATION
+# ==============================================================================
+
+.vscode/
+.idea/
+.history/
+.project
+.classpath
+.settings/
+
+# Local environment overrides.
+.env.local
+.env.*.local
+
+# Local server configuration.
+server.local.js
+config.local.js
+local.config.json
+
+
+# ==============================================================================
+# 12. OPERATING SYSTEM FILES
+# ==============================================================================
+
 .DS_Store
+.AppleDouble
+.LSOverride
+
 Thumbs.db
+Desktop.ini
+ehthumbs.db
 
-# Tests and reports
-test-results
-playwright-report
+# Windows and macOS temporary metadata.
+._*
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
 
-# Documentation
-README*
-CHANGELOG*
-LICENSE*
+
+# ==============================================================================
+# 13. DOCUMENTATION BUILD OUTPUT
+# ==============================================================================
+
+site/
+_site/
+.sphinx-build/
+.tox/
+.nox/
+
+# Generated documentation output only.
+docs/_build/
+docs/.cache/
+
+# IMPORTANT:
+# README, CHANGELOG, LICENSE, SECURITY, and CONTRIBUTING files
+# must remain eligible for version control.
+
+
+# ==============================================================================
+# 14. SECURITY SCANNING AND LOCAL REPORTS
+# ==============================================================================
+
+# Generated security reports.
+security-report.json
+security-report.html
+bandit-report.json
+pip-audit-report.json
+npm-audit-report.json
+
+# Local scanner caches.
+.semgrep/
+.bandit/
+
+# Do not ignore committed security policy files.
+
+
+# ==============================================================================
+# 15. DEPLOYMENT AND INFRASTRUCTURE STATE
+# ==============================================================================
+
+.terraform/
+terraform.tfstate
+terraform.tfstate.*
+*.tfstate
+*.tfstate.*
+
+# Terraform local override files.
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Deployment credentials and local state.
+.serverless/
+.aws-sam/
+.vercel/
+.netlify/
+
+# Keep infrastructure source and deployment manifests trackable.
+
+
+# ==============================================================================
+# 16. DOCKER AND CONTAINER OUTPUT
+# ==============================================================================
+
+.docker/
+docker-data/
+container-data/
+
+# Local Docker overrides.
+docker-compose.override.yml
+compose.override.yaml
+compose.override.yml
+
+
+# ==============================================================================
+# 17. TEMPORARY AND GENERATED FILES
+# ==============================================================================
+
+*.temp
+*.temporary
+*.cache
+*.old
+*.backup
+*.orig
+*.rej
+
+# Generated archives.
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Temporary exports.
+exports/tmp/
+exports/temp/
+
+
+# ==============================================================================
+# 18. APPLICATION-SPECIFIC LOCAL DATA
+# ==============================================================================
+
+# Local-only application state.
+.local/
+.local-data/
+.runtime-data/
+
+# Development sessions and local authentication state.
+.sessions/
+sessions/
+*.session
+
+# Local application uploads and exports.
+storage/local/
+storage/tmp/
+
+
+# ==============================================================================
+# 19. PRESERVED REPOSITORY FILES
+# ==============================================================================
+
+# These files must remain eligible for version control.
+!.gitignore
+!.gitattributes
+!.editorconfig
+
+!README
+!README.md
+!CHANGELOG.md
+!LICENSE
+!LICENSE.md
+!NOTICE
+!SECURITY.md
+!CONTRIBUTING.md
+
+# Preserve safe package manager lockfiles.
+!package-lock.json
+!npm-shrinkwrap.json
+!yarn.lock
+!pnpm-lock.yaml
+
+# Preserve dependency and tooling configuration.
+!package.json
+!pyproject.toml
+!requirements.txt
+!requirements-dev.txt
+!mypy.ini
+!ruff.toml
+
+
+# ==============================================================================
+# 20. END OF MEDORBITS GIT IGNORE
+# ==============================================================================

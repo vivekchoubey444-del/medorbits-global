@@ -1,65 +1,226 @@
 /**
- * MedOrbits -- Playwright Configuration
- * File: /playwright.config.js
- * Release: 1.2.0
+ * =============================================================================
+ * MEDORBITS -- PLAYWRIGHT CONFIGURATION
+ * File: /playwright.config.mjs
+ * Version: 1.3.0
+ *
+ * Runtime:
+ *   Node.js >= 22.13
+ *   npm >= 10.8
  *
  * Purpose:
- *   Configure browser-based end-to-end testing across Chromium,
- *   Firefox, and WebKit.
+ *   Browser-based end-to-end testing across Chromium, Firefox and WebKit.
  *
  * Requirements:
- *   npm install --save-dev @playwright/test
- *   npx playwright install --with-deps
+ *   @playwright/test
  *
  * Environment:
  *   CI=true
  *   PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000
  *   PLAYWRIGHT_SKIP_WEBSERVER=false
+ *
+ * Architecture:
+ *   - ESM configuration.
+ *   - Browser E2E tests only.
+ *   - Node.js unit tests remain separate.
+ *   - TypeScript checking remains separate.
+ *   - Vitest and Node.js test runners remain independent.
+ * =============================================================================
  */
 
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices } from '@playwright/test';
 
-const CI = process.env.CI === "true";
+// =============================================================================
+// 01. ENVIRONMENT
+// =============================================================================
 
-const BASE_URL =
-  process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
+function normalizeBoolean(value) {
+  return ['true', '1', 'yes', 'on'].includes(
+    String(value ?? '').trim().toLowerCase()
+  );
+}
 
-const SKIP_WEBSERVER =
-  process.env.PLAYWRIGHT_SKIP_WEBSERVER === "true";
+const CI =
+  normalizeBoolean(process.env.CI) ||
+  normalizeBoolean(process.env.GITHUB_ACTIONS);
 
-const REPORT_DIR = "playwright-report";
-const RESULTS_DIR = "test-results";
+const BASE_URL = (
+  process.env.PLAYWRIGHT_BASE_URL ||
+  'http://127.0.0.1:3000'
+).trim();
+
+const SKIP_WEBSERVER = normalizeBoolean(
+  process.env.PLAYWRIGHT_SKIP_WEBSERVER
+);
+
+// =============================================================================
+// 02. PATHS
+// =============================================================================
+
+const TEST_DIRECTORY = './tests';
+
+const REPORT_DIRECTORY = 'playwright-report';
+
+const RESULTS_DIRECTORY = 'test-results';
+
+const OUTPUT_DIRECTORY = `${RESULTS_DIRECTORY}/playwright-artifacts`;
+
+// =============================================================================
+// 03. EXECUTION SETTINGS
+// =============================================================================
+
+const TEST_TIMEOUT = 30_000;
+
+const EXPECT_TIMEOUT = 5_000;
+
+const ACTION_TIMEOUT = 15_000;
+
+const NAVIGATION_TIMEOUT = 30_000;
+
+const SERVER_TIMEOUT = 120_000;
+
+const RETRIES = CI ? 2 : 0;
+
+const WORKERS = CI ? 2 : undefined;
+
+// =============================================================================
+// 04. TEST DISCOVERY
+// =============================================================================
+
+const TEST_MATCH = [
+  '**/*.spec.js',
+  '**/*.spec.mjs',
+  '**/*.spec.ts',
+  '**/*.test.js',
+  '**/*.test.mjs',
+  '**/*.test.ts'
+];
+
+const TEST_IGNORE = [
+  '**/unit/**',
+  '**/units/**',
+  '**/__unit__/**',
+  '**/node_modules/**',
+  '**/dist/**',
+  '**/build/**',
+  '**/coverage/**',
+  '**/fixtures/**',
+  '**/__fixtures__/**',
+  '**/helpers/**',
+  '**/support/**',
+  '**/test-results/**',
+  '**/playwright-report/**',
+  '**/playwright-artifacts/**'
+];
+
+// =============================================================================
+// 05. REPORTERS
+// =============================================================================
+
+const REPORTERS = CI
+  ? [
+      ['list'],
+
+      [
+        'html',
+        {
+          outputFolder: REPORT_DIRECTORY,
+          open: 'never'
+        }
+      ],
+
+      [
+        'junit',
+        {
+          outputFile: `${RESULTS_DIRECTORY}/junit.xml`,
+          includeProjectInTestName: true
+        }
+      ]
+    ]
+  : [
+      ['list'],
+
+      [
+        'html',
+        {
+          outputFolder: REPORT_DIRECTORY,
+          open: 'never'
+        }
+      ]
+    ];
+
+// =============================================================================
+// 06. SHARED BROWSER SETTINGS
+// =============================================================================
+
+const SHARED_USE = {
+  baseURL: BASE_URL,
+
+  headless: true,
+
+  trace: 'retain-on-failure',
+
+  screenshot: 'only-on-failure',
+
+  video: 'retain-on-failure',
+
+  actionTimeout: ACTION_TIMEOUT,
+
+  navigationTimeout: NAVIGATION_TIMEOUT,
+
+  ignoreHTTPSErrors: false,
+
+  acceptDownloads: true,
+
+  viewport: {
+    width: 1440,
+    height: 900
+  },
+
+  colorScheme: 'light',
+
+  locale: 'en-IN',
+
+  timezoneId: 'Asia/Kolkata'
+};
+
+// =============================================================================
+// 07. WEB SERVER
+// =============================================================================
+
+const WEB_SERVER = {
+  command: 'npm run start',
+
+  url: BASE_URL,
+
+  reuseExistingServer: !CI,
+
+  timeout: SERVER_TIMEOUT,
+
+  stdout: 'ignore',
+
+  stderr: 'pipe',
+
+  env: {
+    ...process.env,
+    NODE_ENV: 'test'
+  }
+};
+
+// =============================================================================
+// 08. CONFIGURATION
+// =============================================================================
 
 export default defineConfig({
   // ---------------------------------------------------------------------------
   // TEST DISCOVERY
   // ---------------------------------------------------------------------------
 
-  testDir: "./tests",
+  testDir: TEST_DIRECTORY,
 
-  // Playwright handles browser E2E specifications.
-  // Ordinary unit tests belong to the Node.js test runner or Jest/Vitest.
-  testMatch: [
-    "**/*.spec.js",
-    "**/*.spec.mjs",
-    "**/*.spec.ts",
-    "**/*.test.js",
-    "**/*.test.mjs",
-    "**/*.test.ts",
-  ],
+  testMatch: TEST_MATCH,
 
-  testIgnore: [
-    "**/unit/**",
-    "**/units/**",
-    "**/__unit__/**",
-    "**/node_modules/**",
-    "**/dist/**",
-    "**/build/**",
-    "**/coverage/**",
-    "**/fixtures/**",
-    "**/helpers/**",
-    "**/support/**",
-  ],
+  testIgnore: TEST_IGNORE,
 
   // ---------------------------------------------------------------------------
   // EXECUTION
@@ -69,97 +230,48 @@ export default defineConfig({
 
   forbidOnly: CI,
 
-  retries: CI ? 2 : 0,
+  retries: RETRIES,
 
-  workers: CI ? 2 : undefined,
+  ...(WORKERS !== undefined
+    ? {
+        workers: WORKERS
+      }
+    : {}),
 
-  timeout: 30_000,
+  timeout: TEST_TIMEOUT,
 
-  globalTimeout: CI ? 15 * 60 * 1000 : 0,
+  globalTimeout: CI
+    ? 15 * 60 * 1000
+    : 0,
 
   // ---------------------------------------------------------------------------
   // EXPECTATIONS
   // ---------------------------------------------------------------------------
 
   expect: {
-    timeout: 5_000,
+    timeout: EXPECT_TIMEOUT,
 
     toHaveScreenshot: {
-      animations: "disabled",
-      caret: "hide",
+      animations: 'disabled',
+      caret: 'hide'
     },
 
     toMatchSnapshot: {
-      threshold: 0.2,
-    },
+      threshold: 0.2
+    }
   },
 
   // ---------------------------------------------------------------------------
   // REPORTING
   // ---------------------------------------------------------------------------
 
-  reporter: CI
-    ? [
-        ["list"],
-
-        [
-          "html",
-          {
-            outputFolder: REPORT_DIR,
-            open: "never",
-          },
-        ],
-
-        [
-          "junit",
-          {
-            outputFile: `${RESULTS_DIR}/junit.xml`,
-            includeProjectInTestName: true,
-          },
-        ],
-      ]
-    : [
-        ["list"],
-
-        [
-          "html",
-          {
-            outputFolder: REPORT_DIR,
-            open: "never",
-          },
-        ],
-      ],
+  reporter: REPORTERS,
 
   // ---------------------------------------------------------------------------
-  // SHARED BROWSER SETTINGS
+  // BROWSER SETTINGS
   // ---------------------------------------------------------------------------
 
-  use: {
-    baseURL: BASE_URL,
-
-    headless: true,
-
-    trace: CI
-      ? "retain-on-failure"
-      : "on-first-retry",
-
-    screenshot: "only-on-failure",
-
-    video: "retain-on-failure",
-
-    actionTimeout: 15_000,
-
-    navigationTimeout: 30_000,
-
-    ignoreHTTPSErrors: false,
-
-    acceptDownloads: true,
-
-    viewport: {
-      width: 1440,
-      height: 900,
-    },
-  },
+  use: SHARED_USE,
 
   // ---------------------------------------------------------------------------
   // BROWSER PROJECTS
@@ -167,80 +279,56 @@ export default defineConfig({
 
   projects: [
     {
-      name: "chromium",
-
-      testMatch: [
-        "**/*.spec.js",
-        "**/*.spec.mjs",
-        "**/*.spec.ts",
-        "**/*.test.js",
-        "**/*.test.mjs",
-        "**/*.test.ts",
-      ],
+      name: 'chromium',
 
       use: {
-        ...devices["Desktop Chrome"],
-        browserName: "chromium",
-      },
+        ...devices['Desktop Chrome'],
+        browserName: 'chromium'
+      }
     },
 
     {
-      name: "firefox",
+      name: 'firefox',
 
       use: {
-        ...devices["Desktop Firefox"],
-        browserName: "firefox",
-      },
+        ...devices['Desktop Firefox'],
+        browserName: 'firefox'
+      }
     },
 
     {
-      name: "webkit",
+      name: 'webkit',
 
       use: {
-        ...devices["Desktop Safari"],
-        browserName: "webkit",
-      },
-    },
+        ...devices['Desktop Safari'],
+        browserName: 'webkit'
+      }
+    }
   ],
 
   // ---------------------------------------------------------------------------
   // LOCAL DEVELOPMENT SERVER
   // ---------------------------------------------------------------------------
 
-  webServer: SKIP_WEBSERVER
-    ? undefined
+  ...(SKIP_WEBSERVER
+    ? {}
     : {
-        command: "npm run start",
-
-        url: BASE_URL,
-
-        reuseExistingServer: !CI,
-
-        timeout: 120_000,
-
-        stdout: "ignore",
-
-        stderr: "pipe",
-
-        env: {
-          ...process.env,
-          NODE_ENV: "test",
-        },
-      },
+        webServer: WEB_SERVER
+      }),
 
   // ---------------------------------------------------------------------------
   // OUTPUT
   // ---------------------------------------------------------------------------
 
-  outputDir: `${RESULTS_DIR}/`,
+  outputDir: OUTPUT_DIRECTORY,
 
-  preserveOutput: CI ? "failures-only" : "always",
+  preserveOutput: 'failures-only',
 
   // ---------------------------------------------------------------------------
-  // CI SETTINGS
+  // SNAPSHOT POLICY
   // ---------------------------------------------------------------------------
 
-  forbidOnly: CI,
-
-  updateSnapshots: "missing",
+  updateSnapshots: CI
+    ? 'none'
+    : 'missing'
 });

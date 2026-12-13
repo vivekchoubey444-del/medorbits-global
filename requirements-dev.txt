@@ -2,7 +2,7 @@
 # MEDORBITS -- PYTHON DEVELOPMENT DEPENDENCIES
 # File: /requirements-dev.txt
 # Project version: 4.1.0
-# Configuration revision: 4.1.0
+# Configuration revision: 4.2.0
 #
 # Python compatibility: >=3.12
 #
@@ -14,8 +14,7 @@
 # IMPORTANT:
 #   Development and CI environments only.
 #   Do not install this file in production.
-#   Install requirements.txt separately when application dependencies
-#   are required.
+#   Install requirements.txt separately for application dependencies.
 # =============================================================================
 
 
@@ -64,10 +63,6 @@ pytest-mock>=3.14.0,<4.0.0
 
 # Property-based testing.
 hypothesis>=6.100.0,<7.0.0
-# Code quality and static analysis
-ruff>=0.17.3,<1.0.0
-mypy>=1.11.0,<2.0.0
-bandit>=1.7.10,<2.0.0
 
 
 # -----------------------------------------------------------------------------
@@ -85,10 +80,11 @@ responses>=0.25.0,<1.0.0
 # 07. LINTING, FORMATTING AND STATIC ANALYSIS
 # -----------------------------------------------------------------------------
 
-ruff>=0.11.0,<1.0.0
+# Keep this minimum aligned with the repository's approved Ruff version.
+ruff>=0.17.3,<1.0.0
+
 mypy>=1.15.0,<2.0.0
 
-# Python static analysis.
 pyright>=1.1.390,<2.0.0
 
 
@@ -104,13 +100,13 @@ pip-audit>=2.7.3,<3.0.0
 # 09. CONFIGURATION AND DOCUMENT VALIDATION
 # -----------------------------------------------------------------------------
 
-# Validate JSON, YAML and JSON Schema documents.
+# JSON Schema validation.
 check-jsonschema>=0.30.0,<1.0.0
 
-# YAML formatting and structural linting.
+# YAML linting.
 yamllint>=1.35.0,<2.0.0
 
-# TOML validation and configuration utilities.
+# Python project metadata validation.
 validate-pyproject>=0.24.0,<1.0.0
 
 
@@ -130,15 +126,15 @@ types-beautifulsoup4>=4.12.0,<5.0.0
 pre-commit>=4.0.0,<5.0.0
 codespell>=2.3.0,<3.0.0
 
-# Reproducible pip dependency compilation.
+# Reproducible dependency compilation.
 pip-tools>=7.4.0,<9.0.0
 
 
-# =============================================================================
+# -----------------------------------------------------------------------------
 # 12. OPTIONAL DEVELOPMENT UTILITIES
-# =============================================================================
+# -----------------------------------------------------------------------------
 
-# Install only when required by the project.
+# Install separately when required.
 
 # Parallel pytest execution:
 # pytest-xdist>=3.6.0,<4.0.0
@@ -152,7 +148,7 @@ pip-tools>=7.4.0,<9.0.0
 # Test coverage visualization:
 # coverage-badge>=1.1.0,<2.0.0
 
-# Additional test data generation:
+# Test data factories:
 # factory-boy>=3.3.0,<4.0.0
 
 # Browser-based end-to-end testing:
@@ -168,7 +164,6 @@ pip-tools>=7.4.0,<9.0.0
 # python3.12 -m venv .venv
 # source .venv/bin/activate
 # python -m pip install --upgrade pip
-# python -m pip install -r requirements.txt
 # python -m pip install -r requirements-dev.txt
 #
 # Windows PowerShell:
@@ -176,26 +171,34 @@ pip-tools>=7.4.0,<9.0.0
 # py -3.12 -m venv .venv
 # .venv\Scripts\Activate.ps1
 # python -m pip install --upgrade pip
+# python -m pip install -r requirements-dev.txt
+#
+# Install application dependencies separately when required:
+#
 # python -m pip install -r requirements.txt
-# python -m pip install -r requirements-dev.txt
-#
-# Development tooling only:
-#
-# python -m pip install -r requirements-dev.txt
-#
-# Verify Python compatibility:
-#
-# python --version
 
 
 # =============================================================================
-# 14. TESTING AND COVERAGE
+# 14. DEPENDENCY VALIDATION
 # =============================================================================
 
-# Dependency consistency:
+# Check installed dependency consistency:
 #
 # python -m pip check
 #
+# Inspect installed packages:
+#
+# python -m pip list
+#
+# Inspect dependency tree:
+#
+# python -m pip inspect
+
+
+# =============================================================================
+# 15. TESTING AND COVERAGE
+# =============================================================================
+
 # Discover tests:
 #
 # python -m pytest --collect-only -vv
@@ -235,24 +238,24 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 15. CODE QUALITY VALIDATION
+# 16. CODE QUALITY VALIDATION
 # =============================================================================
 
 # Ruff lint:
 #
 # python -m ruff check .
 #
-# Ruff automatic fixes:
+# Apply safe automatic fixes:
 #
 # python -m ruff check . --fix
 #
-# Ruff formatting:
+# Format Python:
 #
 # python -m ruff format .
 #
 # Verify formatting:
 #
-# python -m ruff format . --check
+# python -m ruff format --check .
 #
 # MyPy:
 #
@@ -272,7 +275,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 16. SECURITY AND CONFIGURATION VALIDATION
+# 17. SECURITY AND CONFIGURATION VALIDATION
 # =============================================================================
 
 # Bandit security analysis:
@@ -287,35 +290,31 @@ pip-tools>=7.4.0,<9.0.0
 #
 # check-jsonschema --check-metaschema config/env.schema.json
 #
-# Validate YAML:
+# YAML validation:
 #
 # yamllint .
 #
-# Validate Python package metadata:
+# Validate Python project metadata:
 #
-# python -m validate_pyproject pyproject.toml
-#
-# Dependency consistency:
-#
-# python -m pip check
+# validate-pyproject pyproject.toml
 
 
 # =============================================================================
-# 17. DEPENDENCY LOCKING
+# 18. DEPENDENCY LOCKING
 # =============================================================================
 
-# Version ranges provide compatibility boundaries, not reproducibility.
+# Version ranges are not reproducible locks.
 #
 # Recommended workflow:
 #
 # 1. Resolve dependencies in a clean Python 3.12 environment.
-# 2. Review the resolved dependency versions.
-# 3. Generate a pinned requirements-dev.lock file.
+# 2. Review resolved package versions.
+# 3. Generate requirements-dev.lock.
 # 4. Test the resolved dependency set.
 # 5. Commit the reviewed lockfile.
 # 6. Install the lockfile in CI.
 #
-# Example compilation:
+# Compile:
 #
 # pip-compile \
 #   --resolver=backtracking \
@@ -333,7 +332,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 18. DEVELOPMENT DEPENDENCY POLICY
+# 19. DEVELOPMENT DEPENDENCY POLICY
 # =============================================================================
 
 # 1. Keep production and development dependencies separate.

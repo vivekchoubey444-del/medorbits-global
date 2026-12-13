@@ -22,9 +22,15 @@
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged --config lint-staged.config.js",
 
+    "lint:python": "ruff check .",
+    "lint:python:fix": "ruff check . --fix",
+
     "format": "prettier --write .",
     "format:write": "prettier --write .",
     "format:check": "prettier --check .",
+
+    "format:python": "ruff format .",
+    "format:python:check": "ruff format --check .",
 
     "typecheck": "tsc --noEmit",
     "check:typescript": "node .github/scripts/check-typescript.mjs",
@@ -74,8 +80,8 @@
     "check:lockfiles:strict": "node tools/validate-lockfiles.js --strict",
     "validate:lockfiles": "node tools/validate-lockfiles.js",
 
-    "check:python": "python3 -m mypy --config-file mypy.ini",
-    "check:python:strict": "python3 -m mypy --strict --config-file mypy.ini",
+    "check:python": "ruff check . && ruff format --check . && python3 -m mypy --config-file mypy.ini",
+    "check:python:strict": "ruff check . --output-format=concise && ruff format --check . && python3 -m mypy --strict --config-file mypy.ini",
 
     "check:security:repo": "python3 .github/scripts/check-secrets.py",
     "check:security": "npm run check:security:repo && npm run security:audit:high",

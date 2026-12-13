@@ -1,71 +1,96 @@
-
 BSD 3-CLAUSE LICENSE
 
 Copyright (c) 2026, MedOrbits
 All rights reserved.
 
+
+REDISTRIBUTION AND USE
+
 Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
+modification, are permitted provided that the following conditions
+are met:
 
-1. Redistributions of source code must retain the above copyright notice,
-   this list of conditions and the following disclaimer.
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions, and the following disclaimer.
 
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions, and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
 
-3. Neither the name of MedOrbits nor the names of its contributors may be
-   used to endorse or promote products derived from this software without
-   specific prior written permission.
+3. Neither the name of MedOrbits nor the names of its contributors
+   may be used to endorse or promote products derived from this
+   software without specific prior written permission.
+
 
 DISCLAIMER OF WARRANTY AND LIABILITY
 
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
 
-IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
-DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION), HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE), ARISING IN ANY WAY OUT OF THE USE OF
-THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+OR BUSINESS INTERRUPTION), HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE), ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
 
 THIRD-PARTY COMPONENTS AND MATERIALS
 
-This license applies only to materials owned by MedOrbits or otherwise
-legally authorized for distribution by MedOrbits under these terms.
+This license applies only to materials owned by MedOrbits or
+otherwise legally authorized for distribution by MedOrbits under
+these terms.
 
-Third-party software, libraries, frameworks, fonts, images, icons, datasets,
-documentation, and other externally sourced materials remain subject to
-their respective copyright notices, licenses, permissions, and terms of use.
+Third-party software, libraries, frameworks, fonts, images, icons,
+datasets, documentation, and other externally sourced materials
+remain subject to their respective copyright notices, licenses,
+permissions, and terms of use.
 
-All applicable third-party license texts, copyright notices, attribution
-requirements, and legally required notices must be preserved and included
-in distributions.
+All applicable third-party license texts, copyright notices,
+attribution requirements, and legally required notices must be
+preserved and included in distributions.
 
-Nothing in this license grants ownership of, or additional rights to,
-third-party materials beyond the permissions granted under their respective
-licenses.
+Nothing in this license grants ownership of, or additional rights
+to, third-party materials beyond the permissions granted under
+their respective licenses.
+
 
 LICENSE SCOPE
 
-The permissions granted by this license apply only to project materials
-that MedOrbits owns or is legally authorized to distribute under the
-BSD 3-Clause License.
+The permissions granted by this license apply only to project
+materials that MedOrbits owns or is legally authorized to distribute
+under the BSD 3-Clause License.
 
-The inclusion of third-party materials in this repository does not
-automatically make those materials subject to this license. Where a
-separate license, copyright notice, or agreement applies to a component,
-that separate instrument governs the relevant material.
+The inclusion of third-party materials in this repository does
+not automatically make those materials subject to this license.
 
-END OF LICENSE
+Where a separate license, copyright notice, agreement, or other
+applicable legal instrument governs a component, that instrument
+continues to govern the relevant material.
+
+No provision of this license shall be interpreted as overriding
+the applicable licensing conditions of third-party materials.
+
+
+PROJECT IDENTITY
 
 MEDORBITS
+
 Education | Admissions | Careers | Recruitment
 
 STUDY | WORK | GROW
 
+
+COPYRIGHT
+
 Copyright (c) 2026, MedOrbits
+All rights reserved.
+
+
+END OF LICENSE
