@@ -1,741 +1,1161 @@
+
 /**
- * ============================================================
- * MEDORBITS -- PAYMENT WEBHOOK ROUTES
- * File: /app/api/webhook/route.js
- * Version: 3.0.0
+ * =============================================================================
+ * MedOrbits Global -- Payment Webhook Infrastructure
+ * =============================================================================
  *
- * Framework: Next.js App Router
- * Runtime: Node.js
- * Database: PostgreSQL
+ * File:        /app/api/webhook/route.js
+ * Version:     3.1.0
+ * Package:     @medorbits/api
+ * Runtime:     Node.js >= 22
+ * Framework:   Next.js App Router
+ * Database:    PostgreSQL
  *
- * Providers:
- *   - Razorpay
- *   - Stripe
+ * SUPPORTED PAYMENT PROVIDERS
+ * -----------------------------------------------------------------------------
+ * 1. Razorpay
+ * 2. Stripe
  *
- * Endpoints:
- *   POST /api/webhook/razorpay
- *   POST /api/webhook/stripe
- *   GET  /api/webhook/health
+ * ENDPOINTS
+ * -----------------------------------------------------------------------------
+ * POST /api/webhook
+ *   Receives and verifies payment-provider events.
  *
- * Requirements:
- *   npm install pg stripe
+ * GET /api/webhook
+ *   Returns a safe webhook service health status.
  *
- * Database:
- *   - payments
- *   - webhook_events
+ * SECURITY
+ * -----------------------------------------------------------------------------
+ * - Verify signatures against the original raw request body.
+ * - Never trust client-supplied payment status.
+ * - Enforce request body size limits.
+ * - Use timing-safe HMAC comparison.
+ * - Verify payment reference, amount and currency.
+ * - Process events transactionally.
+ * - Prevent duplicate webhook processing.
+ * - Never expose webhook secrets.
+ * - Never log payment credentials or complete payloads.
  *
- * SECURITY:
- *   - Verify signatures against the original raw body.
- *   - Never trust browser-submitted payment status.
- *   - Process events transactionally.
- *   - Prevent duplicate webhook processing.
- *   - Never expose provider secrets.
+ * REQUIRED ENVIRONMENT VARIABLES
+ * -----------------------------------------------------------------------------
+ * RAZORPAY_KEY_SECRET
+ * RAZORPAY_WEBHOOK_SECRET
+ * STRIPE_SECRET_KEY
+ * STRIPE_WEBHOOK_SECRET
  *
- * IMPORTANT:
- *   Uses Next.js Request/Response APIs.
- *   Does not use Express Router or express.json().
- * ============================================================
+ * OPTIONAL ENVIRONMENT VARIABLES
+ * -----------------------------------------------------------------------------
+ * RAZORPAY_WEBHOOK_ENABLED=true
+ * STRIPE_WEBHOOK_ENABLED=true
+ * PAYMENT_WEBHOOKS_ENABLED=true
+ * PAYMENT_WEBHOOK_MAX_BYTES=1048576
+ *
+ * DATABASE TABLES
+ * -----------------------------------------------------------------------------
+ * payments
+ * webhook_events
+ *
+ * IMPORTANT
+ * -----------------------------------------------------------------------------
+ * Database column names used below must match the MedOrbits
+ * PostgreSQL schema.
+ *
+ * =============================================================================
  */
 
-import crypto from "node:crypto";
+import {
+  createHmac,
+  timingSafeEqual,
+  createHash,
+} from "node:crypto";
+
 import Stripe from "stripe";
 
-import { transaction } from "../_lib/db.js";
+import {
+  withTransaction,
+} from "../__lib/db.js";
+
+import {
+  json,
+  HttpError,
+  withApiHandler,
+} from "../__lib/http.js";
+
+import {
+  HTTP_STATUS,
+  ERROR_CODES,
+} from "../../../config/constants.js";
+
+// =============================================================================
+// NEXT.JS RUNTIME CONFIGURATION
+// =============================================================================
 
 export const runtime = "nodejs";
+
 export const dynamic = "force-dynamic";
 
-const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
-const TIMESTAMP_TOLERANCE_SECONDS = 300;
+export const revalidate = 0;
 
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+// =============================================================================
+// CONFIGURATION
+// =============================================================================
 
-const stripe =
-  stripeSecretKey && stripeWebhookSecret
-    ? new Stripe(stripeSecretKey)
-    : null;
+const SERVICE_NAME = "medorbits-payment-webhooks";
 
-class WebhookError extends Error {
-  constructor(message, statusCode = 400) {
-    super(message);
-    this.name = "WebhookError";
-    this.statusCode = statusCode;
-  }
-}
+const VERSION = "3.1.0";
 
-function jsonResponse(data, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
-    }
+const DEFAULT_MAX_BYTES = 1_048_576;
+
+const DEFAULT_SIGNATURE_TOLERANCE = 300;
+
+const MAX_BYTES = Number(
+  process.env.PAYMENT_WEBHOOK_MAX_BYTES ??
+    DEFAULT_MAX_BYTES,
+);
+
+const PAYMENT_WEBHOOKS_ENABLED =
+  process.env.PAYMENT_WEBHOOKS_ENABLED !== "false";
+
+const RAZORPAY_ENABLED =
+  PAYMENT_WEBHOOKS_ENABLED &&
+  process.env.RAZORPAY_WEBHOOK_ENABLED !== "false";
+
+const STRIPE_ENABLED =
+  PAYMENT_WEBHOOKS_ENABLED &&
+  process.env.STRIPE_WEBHOOK_ENABLED !== "false";
+
+const RAZORPAY_WEBHOOK_SECRET =
+  process.env.RAZORPAY_WEBHOOK_SECRET;
+
+const RAZORPAY_KEY_SECRET =
+  process.env.RAZORPAY_KEY_SECRET;
+
+const STRIPE_SECRET_KEY =
+  process.env.STRIPE_SECRET_KEY;
+
+const STRIPE_WEBHOOK_SECRET =
+  process.env.STRIPE_WEBHOOK_SECRET;
+
+const stripe = STRIPE_SECRET_KEY
+  ? new Stripe(STRIPE_SECRET_KEY)
+  : null;
+
+// =============================================================================
+// CONSTANTS
+// =============================================================================
+
+const PROVIDERS = Object.freeze({
+  RAZORPAY: "razorpay",
+  STRIPE: "stripe",
+});
+
+const PAYMENT_STATUSES = Object.freeze({
+  PENDING: "pending",
+  PROCESSING: "processing",
+  AUTHORIZED: "authorized",
+  PAID: "paid",
+  FAILED: "failed",
+  REFUNDED: "refunded",
+});
+
+const SUPPORTED_EVENTS = Object.freeze({
+  razorpay: new Set([
+    "payment.authorized",
+    "payment.captured",
+    "payment.failed",
+    "order.paid",
+  ]),
+
+  stripe: new Set([
+    "payment_intent.succeeded",
+    "payment_intent.payment_failed",
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed",
+    "charge.refunded",
+  ]),
+});
+
+// =============================================================================
+// INTERNAL UTILITIES
+// =============================================================================
+
+/**
+ * Create a standardized webhook error.
+ *
+ * @param {string} message
+ * @param {number} status
+ * @param {string} code
+ */
+function webhookError(
+  message,
+  status = HTTP_STATUS.BAD_REQUEST,
+  code = ERROR_CODES.VALIDATION_ERROR,
+) {
+  return new HttpError(message, status, {
+    code,
   });
 }
 
-function safeEqualHex(actual, expected) {
+/**
+ * Check whether a webhook provider is configured.
+ *
+ * @param {string} provider
+ */
+function isProviderConfigured(provider) {
+  if (provider === PROVIDERS.RAZORPAY) {
+    return Boolean(
+      RAZORPAY_ENABLED &&
+      RAZORPAY_WEBHOOK_SECRET &&
+      RAZORPAY_KEY_SECRET,
+    );
+  }
+
+  if (provider === PROVIDERS.STRIPE) {
+    return Boolean(
+      STRIPE_ENABLED &&
+      STRIPE_WEBHOOK_SECRET &&
+      stripe,
+    );
+  }
+
+  return false;
+}
+
+/**
+ * Read raw request body with a strict size limit.
+ *
+ * Signature verification must use these original bytes.
+ *
+ * @param {Request} request
+ * @returns {Promise<Buffer>}
+ */
+async function readRawBody(request) {
   if (
-    typeof actual !== "string" ||
-    typeof expected !== "string" ||
-    !/^[a-f0-9]+$/i.test(actual) ||
-    !/^[a-f0-9]+$/i.test(expected) ||
-    actual.length !== expected.length ||
-    actual.length % 2 !== 0
+    !Number.isSafeInteger(MAX_BYTES) ||
+    MAX_BYTES < 1
+  ) {
+    throw new Error(
+      "Invalid payment webhook body-size configuration.",
+    );
+  }
+
+  const contentLength =
+    request.headers.get("content-length");
+
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength.trim())) {
+      throw webhookError(
+        "Invalid Content-Length header.",
+      );
+    }
+
+    const declaredLength = Number(contentLength);
+
+    if (
+      !Number.isSafeInteger(declaredLength) ||
+      declaredLength > MAX_BYTES
+    ) {
+      throw webhookError(
+        "Webhook payload exceeds the permitted size.",
+        HTTP_STATUS.PAYLOAD_TOO_LARGE,
+      );
+    }
+  }
+
+  const chunks = [];
+
+  let totalBytes = 0;
+
+  const reader = request.body?.getReader();
+
+  if (!reader) {
+    throw webhookError(
+      "Webhook request body is required.",
+    );
+  }
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > MAX_BYTES) {
+        await reader.cancel();
+
+        throw webhookError(
+          "Webhook payload exceeds the permitted size.",
+          HTTP_STATUS.PAYLOAD_TOO_LARGE,
+        );
+      }
+
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (totalBytes === 0) {
+    throw webhookError(
+      "Webhook request body is empty.",
+    );
+  }
+
+  return Buffer.concat(chunks, totalBytes);
+}
+
+/**
+ * Parse JSON without changing the original signed body.
+ *
+ * @param {Buffer} rawBody
+ */
+function parseWebhookJson(rawBody) {
+  try {
+    return JSON.parse(
+      rawBody.toString("utf8"),
+    );
+  } catch {
+    throw webhookError(
+      "Invalid webhook JSON payload.",
+    );
+  }
+}
+
+/**
+ * Constant-time comparison of hexadecimal HMAC values.
+ *
+ * @param {string} received
+ * @param {string} expected
+ */
+function safeHexCompare(received, expected) {
+  if (
+    typeof received !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(received) ||
+    !/^[a-f0-9]{64}$/i.test(expected)
   ) {
     return false;
   }
 
-  return crypto.timingSafeEqual(
-    Buffer.from(actual, "hex"),
-    Buffer.from(expected, "hex")
+  const receivedBuffer = Buffer.from(
+    received,
+    "hex",
+  );
+
+  const expectedBuffer = Buffer.from(
+    expected,
+    "hex",
+  );
+
+  return (
+    receivedBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(
+      receivedBuffer,
+      expectedBuffer,
+    )
   );
 }
 
-async function readRawBody(request) {
-  const contentLength = Number(
-    request.headers.get("content-length") || 0
-  );
+// =============================================================================
+// PROVIDER DETECTION
+// =============================================================================
 
-  if (
-    Number.isFinite(contentLength) &&
-    contentLength > MAX_WEBHOOK_BODY_BYTES
-  ) {
-    throw new WebhookError("Webhook payload too large", 413);
-  }
+/**
+ * Detect provider using its signature header.
+ *
+ * @param {Request} request
+ * @returns {string}
+ */
+function detectProvider(request) {
+  const stripeSignature =
+    request.headers.get("stripe-signature");
 
-  const buffer = Buffer.from(await request.arrayBuffer());
+  const razorpaySignature =
+    request.headers.get("x-razorpay-signature");
 
-  if (buffer.length > MAX_WEBHOOK_BODY_BYTES) {
-    throw new WebhookError("Webhook payload too large", 413);
-  }
-
-  if (buffer.length === 0) {
-    throw new WebhookError("Empty webhook payload");
-  }
-
-  return buffer;
-}
-
-function verifyRazorpaySignature(rawBody, signature) {
-  if (!razorpayWebhookSecret) {
-    throw new WebhookError(
-      "Razorpay webhook is not configured",
-      503
+  if (stripeSignature && razorpaySignature) {
+    throw webhookError(
+      "Ambiguous payment provider signature.",
     );
   }
 
-  if (
-    typeof signature !== "string" ||
-    !/^[a-f0-9]{64}$/i.test(signature)
-  ) {
-    throw new WebhookError("Invalid Razorpay signature", 401);
+  if (stripeSignature) {
+    return PROVIDERS.STRIPE;
   }
 
-  const expected = crypto
-    .createHmac("sha256", razorpayWebhookSecret)
+  if (razorpaySignature) {
+    return PROVIDERS.RAZORPAY;
+  }
+
+  throw webhookError(
+    "Payment provider signature is missing.",
+    HTTP_STATUS.UNAUTHORIZED,
+    ERROR_CODES.AUTHORIZATION_ERROR,
+  );
+}
+
+// =============================================================================
+// RAZORPAY SIGNATURE VERIFICATION
+// =============================================================================
+
+/**
+ * Verify Razorpay webhook signature.
+ *
+ * Algorithm:
+ * HMAC-SHA256(rawBody, RAZORPAY_WEBHOOK_SECRET)
+ *
+ * @param {Buffer} rawBody
+ * @param {string} signature
+ */
+function verifyRazorpaySignature(
+  rawBody,
+  signature,
+) {
+  if (
+    !RAZORPAY_WEBHOOK_SECRET ||
+    !signature
+  ) {
+    throw webhookError(
+      "Razorpay webhook verification failed.",
+      HTTP_STATUS.UNAUTHORIZED,
+      ERROR_CODES.AUTHORIZATION_ERROR,
+    );
+  }
+
+  const expected = createHmac(
+    "sha256",
+    RAZORPAY_WEBHOOK_SECRET,
+  )
     .update(rawBody)
     .digest("hex");
 
-  if (!safeEqualHex(signature, expected)) {
-    throw new WebhookError(
-      "Razorpay signature verification failed",
-      401
+  if (!safeHexCompare(signature, expected)) {
+    throw webhookError(
+      "Invalid Razorpay webhook signature.",
+      HTTP_STATUS.UNAUTHORIZED,
+      ERROR_CODES.AUTHORIZATION_ERROR,
     );
   }
+
+  return true;
 }
 
-function verifyStripeSignature(rawBody, signature) {
-  if (!stripe || !stripeWebhookSecret) {
-    throw new WebhookError(
-      "Stripe webhook is not configured",
-      503
-    );
-  }
+// =============================================================================
+// STRIPE SIGNATURE VERIFICATION
+// =============================================================================
 
-  if (!signature) {
-    throw new WebhookError("Missing Stripe signature", 401);
+/**
+ * Verify Stripe webhook signature.
+ *
+ * Stripe SDK validates:
+ * - Signature authenticity.
+ * - Timestamp.
+ * - Signature tolerance.
+ * - Raw request body.
+ *
+ * @param {Buffer} rawBody
+ * @param {string} signature
+ */
+function verifyStripeSignature(
+  rawBody,
+  signature,
+) {
+  if (
+    !stripe ||
+    !STRIPE_WEBHOOK_SECRET ||
+    !signature
+  ) {
+    throw webhookError(
+      "Stripe webhook verification is unavailable.",
+      HTTP_STATUS.UNAUTHORIZED,
+      ERROR_CODES.AUTHORIZATION_ERROR,
+    );
   }
 
   try {
     return stripe.webhooks.constructEvent(
       rawBody,
       signature,
-      stripeWebhookSecret,
-      TIMESTAMP_TOLERANCE_SECONDS
+      STRIPE_WEBHOOK_SECRET,
+      DEFAULT_SIGNATURE_TOLERANCE,
     );
   } catch {
-    throw new WebhookError(
-      "Stripe signature verification failed",
-      401
+    throw webhookError(
+      "Stripe webhook signature verification failed.",
+      HTTP_STATUS.UNAUTHORIZED,
+      ERROR_CODES.AUTHORIZATION_ERROR,
     );
   }
 }
 
-function parseJson(rawBody) {
-  try {
-    return JSON.parse(rawBody.toString("utf8"));
-  } catch {
-    throw new WebhookError("Invalid JSON webhook payload");
-  }
-}
+// =============================================================================
+// EVENT NORMALIZATION
+// =============================================================================
 
-function normalizeCurrency(currency) {
-  if (
-    typeof currency !== "string" ||
-    !/^[A-Za-z]{3}$/.test(currency)
-  ) {
-    throw new WebhookError("Invalid payment currency");
-  }
+/**
+ * Resolve Razorpay payment information.
+ *
+ * @param {object} event
+ */
+function normalizeRazorpayEvent(event) {
+  const payload = event.payload ?? {};
 
-  return currency.toUpperCase();
-}
+  const payment =
+    payload.payment?.entity ?? {};
 
-function toMajorUnits(amountMinor, currency) {
-  if (
-    !Number.isSafeInteger(amountMinor) ||
-    amountMinor < 0
-  ) {
-    throw new WebhookError("Invalid payment amount");
-  }
+  const order =
+    payload.order?.entity ?? {};
 
-  const zeroDecimalCurrencies = new Set([
-    "bif", "clp", "djf", "gnf", "jpy", "kmf",
-    "krw", "mga", "pyg", "rwf", "ugx", "vnd",
-    "vuv", "xaf", "xof", "xpf"
-  ]);
+  const reference =
+    payment.notes?.payment_reference ??
+    order.notes?.payment_reference ??
+    null;
 
-  const threeDecimalCurrencies = new Set([
-    "bhd", "jod", "kwd", "omr", "tnd"
-  ]);
+  const paymentId = payment.id ?? null;
 
-  const code = String(currency || "").toLowerCase();
+  const orderId =
+    payment.order_id ??
+    order.id ??
+    null;
 
-  const exponent = zeroDecimalCurrencies.has(code)
-    ? 0
-    : threeDecimalCurrencies.has(code)
-      ? 3
-      : 2;
-
-  return amountMinor / (10 ** exponent);
-}
-
-function parseRazorpayEvent(rawBody) {
-  const payload = parseJson(rawBody);
-
-  if (
-    !payload ||
-    typeof payload !== "object" ||
-    typeof payload.event !== "string"
-  ) {
-    throw new WebhookError("Invalid Razorpay event structure");
-  }
-
-  return payload;
-}
-
-function getRazorpayPayment(payload) {
-  return payload?.payload?.payment?.entity ?? null;
-}
-
-function getRazorpayOrderId(payload) {
-  return (
-    payload?.payload?.order?.entity?.id ??
-    getRazorpayPayment(payload)?.order_id ??
-    null
+  const amount = Number(
+    payment.amount ?? order.amount_paid ?? NaN,
   );
-}
 
-function getRazorpayReference(payment) {
-  return (
-    payment?.notes?.payment_reference ??
-    payment?.notes?.reference ??
-    null
-  );
-}
+  const currency =
+    payment.currency ??
+    order.currency ??
+    null;
 
-function mapRazorpayStatus(eventType) {
-  const mapping = {
-    "payment.captured": "captured",
-    "order.paid": "captured",
-    "payment.failed": "failed",
-    "payment.authorized": "authorized"
-  };
+  const eventType = event.event;
 
-  return mapping[eventType] ?? null;
-}
+  let status = null;
 
-function getStripePaymentObject(event) {
-  const object = event?.data?.object;
+  switch (eventType) {
+    case "payment.authorized":
+      status = PAYMENT_STATUSES.AUTHORIZED;
+      break;
 
-  if (!object || typeof object !== "object") {
-    throw new WebhookError("Invalid Stripe event structure");
-  }
+    case "payment.captured":
+    case "order.paid":
+      status = PAYMENT_STATUSES.PAID;
+      break;
 
-  return object;
-}
-
-function mapStripeEvent(event) {
-  const object = getStripePaymentObject(event);
-
-  switch (event.type) {
-    case "payment_intent.succeeded":
-      return {
-        status: "captured",
-        paymentId: object.id,
-        paymentReference:
-          object.metadata?.payment_reference ??
-          object.metadata?.reference ??
-          null,
-        amount: object.amount,
-        currency: object.currency
-      };
-
-    case "payment_intent.payment_failed":
-      return {
-        status: "failed",
-        paymentId: object.id,
-        paymentReference:
-          object.metadata?.payment_reference ??
-          object.metadata?.reference ??
-          null,
-        amount: object.amount,
-        currency: object.currency
-      };
-
-    case "payment_intent.canceled":
-      return {
-        status: "cancelled",
-        paymentId: object.id,
-        paymentReference:
-          object.metadata?.payment_reference ??
-          object.metadata?.reference ??
-          null,
-        amount: object.amount,
-        currency: object.currency
-      };
-
-    case "charge.refunded": {
-      const paymentIntentId =
-        typeof object.payment_intent === "string"
-          ? object.payment_intent
-          : object.payment_intent?.id;
-
-      if (!paymentIntentId) {
-        throw new WebhookError(
-          "Stripe payment intent reference is missing"
-        );
-      }
-
-      const fullyRefunded =
-        Number(object.amount_refunded) >= Number(object.amount);
-
-      return {
-        status: fullyRefunded
-          ? "refunded"
-          : "partially_refunded",
-        paymentId: paymentIntentId,
-        paymentReference:
-          object.metadata?.payment_reference ??
-          object.metadata?.reference ??
-          null,
-        amount: object.amount,
-        currency: object.currency
-      };
-    }
+    case "payment.failed":
+      status = PAYMENT_STATUSES.FAILED;
+      break;
 
     default:
-      return null;
+      break;
   }
-}
 
-function isValidEventId(eventId) {
-  return (
-    typeof eventId === "string" &&
-    eventId.length > 0 &&
-    eventId.length <= 255
-  );
+  return {
+    provider: PROVIDERS.RAZORPAY,
+    eventId:
+      event.id ??
+      null,
+    eventType,
+    paymentReference: reference,
+    providerPaymentId: paymentId,
+    providerOrderId: orderId,
+    amount,
+    currency,
+    status,
+    payload: event,
+  };
 }
 
 /**
- * Process a verified provider event.
+ * Resolve Stripe payment information.
  *
- * The webhook_events table must have a unique constraint
- * on (provider, event_id).
- *
- * Event insertion and payment update are atomic.
+ * @param {object} event
  */
-async function processProviderEvent({
-  provider,
-  eventId,
-  eventType,
-  paymentReference,
-  providerPaymentId,
-  providerOrderId,
-  amount,
-  currency,
-  status,
-  providerPayload
-}) {
-  if (
-    !["razorpay", "stripe"].includes(provider) ||
-    !isValidEventId(eventId) ||
-    !providerPaymentId ||
-    !status
-  ) {
-    throw new WebhookError("Incomplete payment event");
+function normalizeStripeEvent(event) {
+  const object =
+    event.data?.object ?? {};
+
+  let paymentIntentId = null;
+
+  if (typeof object.payment_intent === "string") {
+    paymentIntentId = object.payment_intent;
+  } else if (object.payment_intent?.id) {
+    paymentIntentId = object.payment_intent.id;
+  } else if (object.object === "payment_intent") {
+    paymentIntentId = object.id;
+  } else if (object.object === "charge") {
+    paymentIntentId =
+      typeof object.payment_intent === "string"
+        ? object.payment_intent
+        : object.payment_intent?.id ?? null;
   }
 
-  const allowedStatuses = new Set([
-    "authorized",
-    "captured",
-    "failed",
-    "cancelled",
-    "refunded",
-    "partially_refunded"
+  const reference =
+    object.metadata?.payment_reference ??
+    object.client_reference_id ??
+    null;
+
+  const amount = Number(
+    object.amount_received ??
+    object.amount_total ??
+    object.amount ??
+    NaN,
+  );
+
+  const currency =
+    object.currency ?? null;
+
+  let status = null;
+
+  switch (event.type) {
+    case "payment_intent.succeeded":
+    case "checkout.session.async_payment_succeeded":
+      status = PAYMENT_STATUSES.PAID;
+      break;
+
+    case "checkout.session.completed":
+      status =
+        object.payment_status === "paid"
+          ? PAYMENT_STATUSES.PAID
+          : PAYMENT_STATUSES.PROCESSING;
+      break;
+
+    case "payment_intent.payment_failed":
+    case "checkout.session.async_payment_failed":
+      status = PAYMENT_STATUSES.FAILED;
+      break;
+
+    case "charge.refunded":
+      status = PAYMENT_STATUSES.REFUNDED;
+      break;
+
+    default:
+      break;
+  }
+
+  return {
+    provider: PROVIDERS.STRIPE,
+    eventId: event.id,
+    eventType: event.type,
+    paymentReference: reference,
+    providerPaymentId:
+      paymentIntentId ??
+      object.id ??
+      null,
+    providerOrderId:
+      object.id ?? null,
+    amount,
+    currency,
+    status,
+    payload: event,
+  };
+}
+
+// =============================================================================
+// PAYMENT VALIDATION
+// =============================================================================
+
+/**
+ * Validate normalized payment event.
+ *
+ * @param {object} event
+ */
+function validatePaymentEvent(event) {
+  if (
+    !event.eventType ||
+    typeof event.eventType !== "string"
+  ) {
+    throw webhookError(
+      "Invalid payment event type.",
+    );
+  }
+
+  if (
+    !event.paymentReference ||
+    typeof event.paymentReference !== "string"
+  ) {
+    throw webhookError(
+      "Payment reference is missing.",
+    );
+  }
+
+  if (
+    !event.eventId ||
+    typeof event.eventId !== "string"
+  ) {
+    throw webhookError(
+      "Payment event identifier is missing.",
+    );
+  }
+
+  if (
+    event.status &&
+    !Object.values(PAYMENT_STATUSES).includes(
+      event.status,
+    )
+  ) {
+    throw webhookError(
+      "Unsupported payment status.",
+    );
+  }
+
+  if (
+    event.status &&
+    (
+      !Number.isSafeInteger(event.amount) ||
+      event.amount <= 0 ||
+      !/^[a-z]{3}$/i.test(event.currency ?? "")
+    )
+  ) {
+    throw webhookError(
+      "Invalid payment amount or currency.",
+    );
+  }
+
+  if (
+    event.status &&
+    !event.providerPaymentId
+  ) {
+    throw webhookError(
+      "Provider payment identifier is missing.",
+    );
+  }
+}
+
+/**
+ * Convert provider minor currency units to a decimal amount.
+ *
+ * Currency-specific decimal handling is necessary because
+ * not all currencies use two decimal places.
+ *
+ * @param {number} minorAmount
+ * @param {string} currency
+ */
+function toMajorAmount(minorAmount, currency) {
+  const zeroDecimalCurrencies = new Set([
+    "bif", "clp", "djf", "gnf", "jpy",
+    "kmf", "krw", "mga", "pyg", "rwf",
+    "ugx", "vnd", "vuv", "xaf", "xof",
+    "xpf",
   ]);
 
-  if (!allowedStatuses.has(status)) {
-    return { ignored: true };
-  }
+  const threeDecimalCurrencies = new Set([
+    "bhd", "iqd", "jod", "kwd",
+    "lyd", "omr", "tnd",
+  ]);
 
-  const normalizedCurrency = currency
-    ? normalizeCurrency(currency)
-    : null;
+  const code = currency.toLowerCase();
 
-  return transaction(async (client) => {
-    const eventResult = await client.query(
-      `INSERT INTO webhook_events (
-         provider,
-         event_id,
-         event_type,
-         processing_status,
-         received_at
-       )
-       VALUES ($1, $2, $3, 'processing', NOW())
-       ON CONFLICT (provider, event_id) DO NOTHING
-       RETURNING id`,
-      [provider, eventId, eventType]
+  const decimals =
+    zeroDecimalCurrencies.has(code)
+      ? 0
+      : threeDecimalCurrencies.has(code)
+        ? 3
+        : 2;
+
+  return minorAmount / (10 ** decimals);
+}
+
+// =============================================================================
+// TRANSACTIONAL EVENT PROCESSING
+// =============================================================================
+
+/**
+ * Process a verified event transactionally.
+ *
+ * Requires:
+ *
+ * webhook_events:
+ *   provider
+ *   event_id
+ *   event_type
+ *   payload
+ *   processed_at
+ *
+ * Unique constraint:
+ *   UNIQUE(provider, event_id)
+ *
+ * payments:
+ *   payment_reference
+ *   provider
+ *   provider_order_id
+ *   provider_payment_id
+ *   amount
+ *   currency
+ *   status
+ *   provider_payload
+ *   updated_at
+ *
+ * @param {object} event
+ */
+async function processPaymentEvent(event) {
+  validatePaymentEvent(event);
+
+  const supported =
+    SUPPORTED_EVENTS[event.provider]?.has(
+      event.eventType,
     );
 
-    if (eventResult.rowCount === 0) {
-      return { duplicate: true };
-    }
+  return withTransaction(async (client) => {
+    // -------------------------------------------------------------------------
+    // STEP 1: Deduplicate event.
+    // -------------------------------------------------------------------------
 
-    const paymentResult = await client.query(
-      `SELECT
-         id,
-         payment_reference,
-         provider,
-         provider_order_id,
-         provider_payment_id,
-         amount,
-         currency,
-         payment_status
-       FROM payments
-       WHERE provider = $1
-         AND (
-           ($2::varchar IS NOT NULL AND payment_reference = $2)
-           OR provider_payment_id = $3
-         )
-       FOR UPDATE`,
+    const inserted = await client.query(
+      `
+        INSERT INTO webhook_events (
+          provider,
+          event_id,
+          event_type,
+          payload,
+          processed_at
+        )
+        VALUES ($1, $2, $3, $4::jsonb, NOW())
+        ON CONFLICT (provider, event_id)
+        DO NOTHING
+        RETURNING event_id
+      `,
       [
-        provider,
-        paymentReference ?? null,
-        providerPaymentId
-      ]
+        event.provider,
+        event.eventId,
+        event.eventType,
+        JSON.stringify(event.payload),
+      ],
     );
 
-    if (paymentResult.rowCount !== 1) {
-      throw new WebhookError(
-        "Payment record not found or ambiguous",
-        404
+    if (inserted.rowCount === 0) {
+      return {
+        processed: false,
+        duplicate: true,
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // STEP 2: Record valid but unsupported event types.
+    // -------------------------------------------------------------------------
+
+    if (!supported || !event.status) {
+      return {
+        processed: true,
+        ignored: true,
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // STEP 3: Lock payment record.
+    // -------------------------------------------------------------------------
+
+    const result = await client.query(
+      `
+        SELECT
+          payment_reference,
+          provider,
+          provider_order_id,
+          provider_payment_id,
+          amount,
+          currency,
+          status
+        FROM payments
+        WHERE payment_reference = $1
+        FOR UPDATE
+      `,
+      [event.paymentReference],
+    );
+
+    if (result.rowCount !== 1) {
+      throw new Error(
+        "Webhook payment reference does not match a payment record.",
       );
     }
 
-    const payment = paymentResult.rows[0];
+    const payment = result.rows[0];
+
+    // -------------------------------------------------------------------------
+    // STEP 4: Verify provider association.
+    // -------------------------------------------------------------------------
+
+    if (payment.provider !== event.provider) {
+      throw new Error(
+        "Payment provider does not match the payment record.",
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // STEP 5: Verify payment amount and currency.
+    // -------------------------------------------------------------------------
+
+    const expectedAmount = Number(payment.amount);
+
+    const actualAmount = toMajorAmount(
+      event.amount,
+      event.currency,
+    );
 
     if (
-      payment.provider_payment_id &&
-      payment.provider_payment_id !== providerPaymentId
+      !Number.isFinite(expectedAmount) ||
+      Math.abs(expectedAmount - actualAmount) > 0.000001
     ) {
-      throw new WebhookError(
-        "Provider payment ID mismatch",
-        409
+      throw new Error(
+        "Webhook payment amount does not match the payment record.",
       );
     }
 
     if (
-      providerOrderId &&
+      payment.currency?.toLowerCase() !==
+      event.currency.toLowerCase()
+    ) {
+      throw new Error(
+        "Webhook currency does not match the payment record.",
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // STEP 6: Verify provider order association.
+    // -------------------------------------------------------------------------
+
+    if (
       payment.provider_order_id &&
-      payment.provider_order_id !== providerOrderId
+      event.provider === PROVIDERS.RAZORPAY &&
+      payment.provider_order_id !== event.providerOrderId
     ) {
-      throw new WebhookError(
-        "Provider order ID mismatch",
-        409
+      throw new Error(
+        "Razorpay order identifier mismatch.",
       );
     }
 
-    if (
-      amount !== undefined &&
-      amount !== null &&
-      status !== "refunded" &&
-      status !== "partially_refunded" &&
-      Math.abs(Number(payment.amount) - Number(amount)) > 0.001
-    ) {
-      throw new WebhookError("Payment amount mismatch", 409);
-    }
+    // -------------------------------------------------------------------------
+    // STEP 7: Prevent payment state regression.
+    // -------------------------------------------------------------------------
+
+    const currentStatus = payment.status;
 
     if (
-      normalizedCurrency &&
-      normalizeCurrency(payment.currency) !== normalizedCurrency
+      currentStatus === PAYMENT_STATUSES.REFUNDED &&
+      event.status !== PAYMENT_STATUSES.REFUNDED
     ) {
-      throw new WebhookError("Payment currency mismatch", 409);
+      return {
+        processed: true,
+        ignored: true,
+        reason: "Payment already refunded.",
+      };
     }
 
-    const currentStatus = payment.payment_status;
-
-    const allowedTransitions = {
-      pending: [
-        "authorized",
-        "captured",
-        "failed",
-        "cancelled"
-      ],
-      authorized: [
-        "captured",
-        "failed",
-        "cancelled"
-      ],
-      failed: [
-        "captured"
-      ],
-      captured: [
-        "partially_refunded",
-        "refunded"
-      ],
-      partially_refunded: [
-        "partially_refunded",
-        "refunded"
-      ],
-      refunded: [],
-      cancelled: []
-    };
-
-    const permitted =
-      currentStatus === status ||
-      (allowedTransitions[currentStatus] ?? []).includes(status);
-
-    if (!permitted) {
-      throw new WebhookError(
-        "Invalid payment status transition",
-        409
-      );
+    if (
+      currentStatus === PAYMENT_STATUSES.PAID &&
+      event.status !== PAYMENT_STATUSES.REFUNDED
+    ) {
+      return {
+        processed: true,
+        ignored: true,
+        reason: "Payment already completed.",
+      };
     }
 
-    const updateResult = await client.query(
-      `UPDATE payments
-       SET
-         payment_status = $1,
-         provider_payment_id = COALESCE(provider_payment_id, $2),
-         provider_response = $3::jsonb,
-         paid_at = CASE
-           WHEN $1 = 'captured'
-             THEN COALESCE(paid_at, NOW())
-           ELSE paid_at
-         END,
-         refunded_at = CASE
-           WHEN $1 IN ('refunded', 'partially_refunded')
-             THEN COALESCE(refunded_at, NOW())
-           ELSE refunded_at
-         END,
-         updated_at = NOW()
-       WHERE id = $4
-       RETURNING id, payment_reference, payment_status`,
-      [
-        status,
-        providerPaymentId,
-        JSON.stringify(providerPayload ?? {}),
-        payment.id
-      ]
-    );
+    if (
+      currentStatus === PAYMENT_STATUSES.FAILED &&
+      event.status === PAYMENT_STATUSES.AUTHORIZED
+    ) {
+      return {
+        processed: true,
+        ignored: true,
+        reason: "Invalid payment state transition.",
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // STEP 8: Update payment record.
+    // -------------------------------------------------------------------------
 
     await client.query(
-      `UPDATE webhook_events
-       SET
-         processing_status = 'processed',
-         processed_at = NOW()
-       WHERE provider = $1
-         AND event_id = $2`,
-      [provider, eventId]
+      `
+        UPDATE payments
+        SET
+          status = $1,
+          provider_payment_id = COALESCE(
+            provider_payment_id,
+            $2
+          ),
+          provider_order_id = COALESCE(
+            provider_order_id,
+            $3
+          ),
+          provider_payload = $4::jsonb,
+          updated_at = NOW()
+        WHERE payment_reference = $5
+      `,
+      [
+        event.status,
+        event.providerPaymentId,
+        event.providerOrderId,
+        JSON.stringify(event.payload),
+        event.paymentReference,
+      ],
     );
 
     return {
       processed: true,
-      payment: updateResult.rows[0]
+      duplicate: false,
+      status: event.status,
     };
   });
 }
 
+// =============================================================================
+// RAZORPAY EVENT IDENTIFICATION
+// =============================================================================
+
 /**
- * Razorpay webhook handler.
+ * Generate a stable fallback identifier for Razorpay events
+ * when the provider does not supply an event ID.
+ *
+ * Identical raw payloads produce the same fallback ID.
+ *
+ * @param {Buffer} rawBody
  */
-export async function POST(request) {
-  const url = new URL(request.url);
-  const provider = url.pathname.split("/").filter(Boolean).pop();
+function getRazorpayEventId(rawBody) {
+  return createHash("sha256")
+    .update(rawBody)
+    .digest("hex");
+}
 
-  try {
-    if (!["razorpay", "stripe"].includes(provider)) {
-      return jsonResponse(
-        { success: false, error: "Webhook endpoint not found" },
-        404
-      );
-    }
+// =============================================================================
+// WEBHOOK PROCESSOR
+// =============================================================================
 
-    const rawBody = await readRawBody(request);
+/**
+ * Process incoming webhook request.
+ *
+ * @param {Request} request
+ * @param {{requestId: string}} context
+ */
+async function handleWebhook(request, context) {
+  const provider = detectProvider(request);
 
-    if (provider === "razorpay") {
-      verifyRazorpaySignature(
-        rawBody,
-        request.headers.get("x-razorpay-signature")
-      );
-
-      const payload = parseRazorpayEvent(rawBody);
-      const eventType = payload.event;
-      const status = mapRazorpayStatus(eventType);
-
-      if (!status) {
-        return jsonResponse({
-          success: true,
-          received: true,
-          ignored: true
-        });
-      }
-
-      const payment = getRazorpayPayment(payload);
-
-      if (!payment?.id) {
-        throw new WebhookError(
-          "Razorpay payment ID is missing"
-        );
-      }
-
-      const eventId = request.headers.get(
-        "x-razorpay-event-id"
-      );
-
-      if (!isValidEventId(eventId)) {
-        throw new WebhookError(
-          "Razorpay event ID is missing or invalid"
-        );
-      }
-
-      const result = await processProviderEvent({
-        provider: "razorpay",
-        eventId,
-        eventType,
-        paymentReference: getRazorpayReference(payment),
-        providerPaymentId: payment.id,
-        providerOrderId: getRazorpayOrderId(payload),
-        amount:
-          payment.amount !== undefined
-            ? toMajorUnits(payment.amount, payment.currency)
-            : undefined,
-        currency: payment.currency,
-        status,
-        providerPayload: payload
-      });
-
-      return jsonResponse({
-        success: true,
-        received: true,
-        ...result
-      });
-    }
-
-    // Stripe webhook processing.
-    const event = verifyStripeSignature(
-      rawBody,
-      request.headers.get("stripe-signature")
-    );
-
-    const mapped = mapStripeEvent(event);
-
-    if (!mapped) {
-      return jsonResponse({
-        success: true,
-        received: true,
-        ignored: true
-      });
-    }
-
-    if (!mapped.paymentId) {
-      throw new WebhookError(
-        "Stripe payment ID is missing"
-      );
-    }
-
-    const result = await processProviderEvent({
-      provider: "stripe",
-      eventId: event.id,
-      eventType: event.type,
-      paymentReference: mapped.paymentReference,
-      providerPaymentId: mapped.paymentId,
-      amount:
-        mapped.amount !== undefined
-          ? toMajorUnits(mapped.amount, mapped.currency)
-          : undefined,
-      currency: mapped.currency,
-      status: mapped.status,
-      providerPayload: event
-    });
-
-    return jsonResponse({
-      success: true,
-      received: true,
-      ...result
-    });
-  } catch (error) {
-    const statusCode =
-      Number.isInteger(error?.statusCode) &&
-      error.statusCode >= 400 &&
-      error.statusCode <= 599
-        ? error.statusCode
-        : 500;
-
-    if (statusCode >= 500) {
-      console.error("[MedOrbits Webhook]", {
-        provider,
-        message: error?.message ?? "Unknown webhook error"
-      });
-    }
-
-    return jsonResponse(
+  if (!isProviderConfigured(provider)) {
+    throw new HttpError(
+      "Payment provider webhook is not configured.",
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
       {
-        success: false,
-        error:
-          statusCode >= 500
-            ? "Webhook processing failed"
-            : error.message
+        code: ERROR_CODES.INTERNAL_ERROR,
       },
-      statusCode
     );
   }
-}
 
-/**
- * Webhook service health endpoint.
- *
- * Does not expose secrets or payment information.
- */
-export async function GET() {
-  return jsonResponse({
+  const rawBody = await readRawBody(request);
+
+  let event;
+
+  if (provider === PROVIDERS.RAZORPAY) {
+    verifyRazorpaySignature(
+      rawBody,
+      request.headers.get("x-razorpay-signature"),
+    );
+
+    const parsed = parseWebhookJson(rawBody);
+
+    event = normalizeRazorpayEvent(parsed);
+
+    event.eventId =
+      event.eventId ??
+      request.headers.get("x-razorpay-event-id") ??
+      getRazorpayEventId(rawBody);
+  }
+
+  if (provider === PROVIDERS.STRIPE) {
+    const stripeEvent = verifyStripeSignature(
+      rawBody,
+      request.headers.get("stripe-signature"),
+    );
+
+    event = normalizeStripeEvent(stripeEvent);
+  }
+
+  const result = await processPaymentEvent(event);
+
+  return json({
     success: true,
-    service: "medorbits-payment-webhooks",
-    providers: {
-      razorpay: Boolean(razorpayWebhookSecret),
-      stripe: Boolean(stripe && stripeWebhookSecret)
-    }
+    service: SERVICE_NAME,
+    requestId: context.requestId,
+    provider,
+    received: true,
+    ...result,
   });
 }
+
+// =============================================================================
+// POST: PAYMENT WEBHOOK
+// =============================================================================
+
+/**
+ * Receive payment-provider webhook events.
+ *
+ * POST /api/webhook
+ */
+export async function POST(request) {
+  return withApiHandler(
+    request,
+    handleWebhook,
+  );
+}
+
+// =============================================================================
+// GET: WEBHOOK HEALTH
+// =============================================================================
+
+/**
+ * Return safe webhook service health information.
+ *
+ * Does not expose secrets, keys or database credentials.
+ *
+ * GET /api/webhook
+ */
+export async function GET(request) {
+  return withApiHandler(
+    request,
+    async (_request, context) => {
+      const providers = {
+        razorpay: {
+          enabled: RAZORPAY_ENABLED,
+          configured: isProviderConfigured(
+            PROVIDERS.RAZORPAY,
+          ),
+        },
+
+        stripe: {
+          enabled: STRIPE_ENABLED,
+          configured: isProviderConfigured(
+            PROVIDERS.STRIPE,
+          ),
+        },
+      };
+
+      const configured =
+        Object.values(providers).some(
+          (provider) => provider.configured,
+        );
+
+      return json({
+        success: true,
+
+        service: SERVICE_NAME,
+
+        version: VERSION,
+
+        status: configured
+          ? "operational"
+          : "configuration_required",
+
+        requestId: context.requestId,
+
+        providers,
+      });
+    },
+  );
+}
+
+// =============================================================================
+// END OF FILE
+// =============================================================================

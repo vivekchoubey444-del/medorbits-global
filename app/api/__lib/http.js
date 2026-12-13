@@ -1,14 +1,51 @@
-
 /**
- * MedOrbits -- Shared API HTTP Utilities
- * File: /app/api/__lib/http.js
- * Version: 3.0.1
+ * =============================================================================
+ * MedOrbits Global -- Shared API HTTP Utilities
+ * =============================================================================
  *
- * Requirements:
+ * File:        /app/api/__lib/http.js
+ * Version:     3.1.0
+ * Package:     @medorbits/api
+ * Classification: Internal Infrastructure
+ *
+ * PURPOSE
+ * -----------------------------------------------------------------------------
+ * Centralized HTTP utilities for MedOrbits API endpoints.
+ *
+ * FEATURES
+ * -----------------------------------------------------------------------------
+ * - Standardized JSON responses.
+ * - Structured success and error envelopes.
+ * - HTTP exception handling.
+ * - Request ID generation and correlation.
+ * - Request body size enforcement.
+ * - Strict JSON content-type validation.
+ * - Recursive sensitive-data redaction.
+ * - HTTP method validation.
+ * - Security response headers.
+ * - Safe structured error logging.
+ * - Request cancellation support.
+ * - Standard Web Request / Response compatibility.
+ *
+ * REQUIREMENTS
+ * -----------------------------------------------------------------------------
  * - Node.js >= 22
  * - ES Modules
+ * - Standard Web APIs
  *
- * Compatible with standard Web Request and Response APIs.
+ * DEPENDENCIES
+ * -----------------------------------------------------------------------------
+ * - /config/constants.js
+ *
+ * SECURITY
+ * -----------------------------------------------------------------------------
+ * - Never expose internal stack traces.
+ * - Never expose database credentials.
+ * - Never trust client-supplied request IDs without validation.
+ * - Enforce actual request body size limits.
+ * - Avoid logging request bodies or authentication credentials.
+ *
+ * =============================================================================
  */
 
 import { randomUUID } from "node:crypto";
@@ -18,6 +55,10 @@ import {
   ERROR_CODES,
 } from "../../../config/constants.js";
 
+// =============================================================================
+// CONSTANTS
+// =============================================================================
+
 const DEFAULT_JSON_HEADERS = Object.freeze({
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -26,39 +67,121 @@ const DEFAULT_JSON_HEADERS = Object.freeze({
   "Referrer-Policy": "strict-origin-when-cross-origin",
 });
 
+const REQUEST_ID_HEADER = "X-Request-ID";
+
+const DEFAULT_MAX_BODY_BYTES = 1_048_576;
+
+const MAX_REQUEST_ID_LENGTH = 128;
+
+const REQUEST_ID_PATTERN = /^[a-zA-Z0-9._-]{1,128}$/;
+
 const SENSITIVE_KEYS = new Set([
   "password",
   "passwd",
+  "passphrase",
   "secret",
   "token",
   "access_token",
   "refresh_token",
+  "id_token",
   "authorization",
+  "proxy_authorization",
   "cookie",
+  "set_cookie",
   "session",
+  "session_id",
   "api_key",
   "apikey",
+  "client_secret",
   "private_key",
   "card_number",
+  "cardnumber",
   "cvv",
+  "cvc",
+  "pin",
+  "otp",
+  "totp",
+  "recovery_code",
+  "security_code",
 ]);
 
+const DEFAULT_ERROR_MESSAGE =
+  "An unexpected error occurred.";
+
+const DEFAULT_PUBLIC_ERROR_MESSAGE =
+  "The request could not be completed.";
+
+const JSON_CONTENT_TYPE_PATTERN =
+  /^application\/(?:[a-z0-9!#$&^_.+-]+\+)?json(?:\s*;|$)/i;
+
+// =============================================================================
+// HTTP ERROR CLASS
+// =============================================================================
+
+/**
+ * Standardized HTTP exception.
+ */
 export class HttpError extends Error {
+  /**
+   * @param {string} message
+   * @param {number} [statusCode]
+   * @param {{
+   *   code?: string,
+   *   expose?: boolean,
+   *   details?: unknown,
+   *   cause?: unknown
+   * }} [options]
+   */
   constructor(
     message,
     statusCode = HTTP_STATUS.INTERNAL_SERVER_ERROR,
     options = {},
   ) {
-    super(message, options);
+    if (typeof message !== "string" || !message.trim()) {
+      throw new TypeError(
+        "HTTP error message must be a non-empty string.",
+      );
+    }
+
+    if (!isValidStatusCode(statusCode)) {
+      throw new TypeError(
+        "Invalid HTTP error status code.",
+      );
+    }
+
+    super(message, {
+      cause: options.cause,
+    });
 
     this.name = "HttpError";
+
     this.statusCode = statusCode;
-    this.code = options.code ?? ERROR_CODES.INTERNAL_ERROR;
-    this.expose = options.expose ?? statusCode < 500;
+
+    this.code =
+      options.code ?? ERROR_CODES.INTERNAL_ERROR;
+
+    this.expose =
+      options.expose ?? statusCode < 500;
+
     this.details = options.details;
+
+    Error.captureStackTrace?.(
+      this,
+      HttpError,
+    );
   }
 }
 
+// =============================================================================
+// VALIDATION UTILITIES
+// =============================================================================
+
+/**
+ * Validate HTTP status code.
+ *
+ * @param {number} statusCode
+ * @returns {boolean}
+ */
 function isValidStatusCode(statusCode) {
   return (
     Number.isInteger(statusCode) &&
@@ -67,56 +190,95 @@ function isValidStatusCode(statusCode) {
   );
 }
 
+/**
+ * Validate error code.
+ *
+ * @param {unknown} code
+ * @returns {string}
+ */
+function normalizeErrorCode(code) {
+  if (
+    typeof code === "string" &&
+    /^[A-Z0-9_-]{1,100}$/.test(code)
+  ) {
+    return code;
+  }
+
+  return ERROR_CODES.INTERNAL_ERROR;
+}
+
+/**
+ * Validate request body size configuration.
+ *
+ * @param {number} maxBytes
+ */
+function validateMaxBytes(maxBytes) {
+  if (
+    !Number.isSafeInteger(maxBytes) ||
+    maxBytes < 0
+  ) {
+    throw new TypeError(
+      "maxBytes must be a non-negative safe integer.",
+    );
+  }
+}
+
+/**
+ * Validate a Request object.
+ *
+ * @param {unknown} request
+ */
+function validateRequest(request) {
+  if (
+    !request ||
+    typeof request !== "object" ||
+    typeof request.headers?.get !== "function"
+  ) {
+    throw new TypeError(
+      "A valid Request object is required.",
+    );
+  }
+}
+
+// =============================================================================
+// HEADER UTILITIES
+// =============================================================================
+
+/**
+ * Normalize response headers.
+ *
+ * @param {HeadersInit} [headers]
+ * @returns {Headers}
+ */
 function normalizeHeaders(headers = {}) {
   const result = new Headers(DEFAULT_JSON_HEADERS);
 
-  const suppliedHeaders = new Headers(headers);
+  const supplied = new Headers(headers);
 
-  for (const [name, value] of suppliedHeaders.entries()) {
+  for (const [name, value] of supplied.entries()) {
     result.set(name, value);
   }
 
   return result;
 }
 
-function sanitizeValue(value, seen = new WeakSet()) {
-  if (
-    value === null ||
-    typeof value !== "object"
-  ) {
-    return value;
-  }
-
-  if (seen.has(value)) {
-    return "[Circular]";
-  }
-
-  seen.add(value);
-
-  if (Array.isArray(value)) {
-    return value.map((item) => sanitizeValue(item, seen));
-  }
-
-  const sanitized = {};
-
-  for (const [key, item] of Object.entries(value)) {
-    if (SENSITIVE_KEYS.has(key.toLowerCase())) {
-      sanitized[key] = "[REDACTED]";
-      continue;
-    }
-
-    sanitized[key] = sanitizeValue(item, seen);
-  }
-
-  return sanitized;
-}
-
+/**
+ * Generate or validate a request identifier.
+ *
+ * Client-provided IDs are accepted only when they match
+ * the strict identifier pattern.
+ *
+ * @param {Request} request
+ * @returns {string}
+ */
 function createRequestId(request) {
-  const incoming = request?.headers?.get("x-request-id");
+  const incoming =
+    request?.headers?.get("x-request-id");
 
   if (
-    incoming &&
-    /^[a-zA-Z0-9._-]{1,128}$/.test(incoming)
+    typeof incoming === "string" &&
+    incoming.length <= MAX_REQUEST_ID_LENGTH &&
+    REQUEST_ID_PATTERN.test(incoming)
   ) {
     return incoming;
   }
@@ -124,9 +286,63 @@ function createRequestId(request) {
   return randomUUID();
 }
 
-function createResponse(body, status, headers = {}) {
+/**
+ * Apply standard security headers.
+ *
+ * @param {Headers} headers
+ * @param {object} options
+ */
+function applySecurityHeaders(headers, options = {}) {
+  headers.set(
+    "X-Content-Type-Options",
+    "nosniff",
+  );
+
+  headers.set(
+    "X-Frame-Options",
+    "DENY",
+  );
+
+  headers.set(
+    "Referrer-Policy",
+    "strict-origin-when-cross-origin",
+  );
+
+  if (options.noStore !== false) {
+    headers.set(
+      "Cache-Control",
+      "no-store",
+    );
+  }
+
+  return headers;
+}
+
+// =============================================================================
+// RESPONSE UTILITIES
+// =============================================================================
+
+/**
+ * Create a standard Response object.
+ *
+ * @param {BodyInit|null} body
+ * @param {number} status
+ * @param {HeadersInit} [headers]
+ * @returns {Response}
+ */
+function createResponse(
+  body,
+  status,
+  headers = {},
+) {
   if (!isValidStatusCode(status)) {
-    throw new TypeError("Invalid HTTP status code.");
+    throw new TypeError(
+      "Invalid HTTP status code.",
+    );
+  }
+
+  if (status === 204 || status === 205 || status === 304) {
+    body = null;
   }
 
   return new Response(body, {
@@ -137,6 +353,11 @@ function createResponse(body, status, headers = {}) {
 
 /**
  * Create a standardized JSON response.
+ *
+ * @param {unknown} data
+ * @param {number} [status]
+ * @param {HeadersInit} [headers]
+ * @returns {Response}
  */
 export function json(
   data,
@@ -147,10 +368,10 @@ export function json(
 
   try {
     serialized = JSON.stringify(data);
-  } catch (error) {
+  } catch (cause) {
     throw new TypeError(
       "Response data could not be serialized as JSON.",
-      { cause: error },
+      { cause },
     );
   }
 
@@ -160,11 +381,36 @@ export function json(
     );
   }
 
-  return createResponse(serialized, status, headers);
+  if (
+    status === 204 ||
+    status === 205 ||
+    status === 304
+  ) {
+    return createResponse(
+      null,
+      status,
+      headers,
+    );
+  }
+
+  return createResponse(
+    serialized,
+    status,
+    headers,
+  );
 }
 
 /**
- * Create a successful API response.
+ * Create a standardized successful API response.
+ *
+ * @param {unknown} [data]
+ * @param {{
+ *   status?: number,
+ *   message?: string,
+ *   headers?: HeadersInit,
+ *   meta?: unknown
+ * }} [options]
+ * @returns {Response}
  */
 export function success(
   data = null,
@@ -177,6 +423,21 @@ export function success(
     meta,
   } = options;
 
+  if (
+    typeof message !== "string" ||
+    !message.trim()
+  ) {
+    throw new TypeError(
+      "Success message must be a non-empty string.",
+    );
+  }
+
+  if (status < 200 || status >= 300) {
+    throw new TypeError(
+      "Success responses require a 2xx HTTP status.",
+    );
+  }
+
   const payload = {
     success: true,
     message,
@@ -187,11 +448,125 @@ export function success(
     payload.meta = meta;
   }
 
-  return json(payload, status, headers);
+  return json(
+    payload,
+    status,
+    headers,
+  );
+}
+
+// =============================================================================
+// SENSITIVE DATA SANITIZATION
+// =============================================================================
+
+/**
+ * Determine whether a property is sensitive.
+ *
+ * @param {string} key
+ * @returns {boolean}
+ */
+function isSensitiveKey(key) {
+  const normalized = key
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .toLowerCase();
+
+  return SENSITIVE_KEYS.has(normalized);
 }
 
 /**
+ * Recursively sanitize data.
+ *
+ * Uses an ancestor WeakSet to detect actual circular references
+ * without incorrectly treating repeated references as circular.
+ *
+ * @param {unknown} value
+ * @param {WeakSet<object>} ancestors
+ * @returns {unknown}
+ */
+function sanitizeValue(
+  value,
+  ancestors = new WeakSet(),
+) {
+  if (
+    value === null ||
+    typeof value !== "object"
+  ) {
+    return value;
+  }
+
+  if (ancestors.has(value)) {
+    return "[Circular]";
+  }
+
+  ancestors.add(value);
+
+  try {
+    if (Array.isArray(value)) {
+      return value.map((item) =>
+        sanitizeValue(item, ancestors),
+      );
+    }
+
+    if (
+      value instanceof Date
+    ) {
+      return Number.isNaN(value.getTime())
+        ? null
+        : value.toISOString();
+    }
+
+    if (
+      value instanceof Error
+    ) {
+      return {
+        name: value.name,
+        message: "Internal error",
+      };
+    }
+
+    if (
+      value instanceof Map ||
+      value instanceof Set
+    ) {
+      return "[Unsupported Object]";
+    }
+
+    const sanitized = {};
+
+    for (const [key, item] of Object.entries(value)) {
+      if (isSensitiveKey(key)) {
+        sanitized[key] = "[REDACTED]";
+        continue;
+      }
+
+      sanitized[key] = sanitizeValue(
+        item,
+        ancestors,
+      );
+    }
+
+    return sanitized;
+  } finally {
+    ancestors.delete(value);
+  }
+}
+
+// =============================================================================
+// ERROR RESPONSES
+// =============================================================================
+
+/**
  * Create a standardized API error response.
+ *
+ * @param {string} message
+ * @param {{
+ *   status?: number,
+ *   code?: string,
+ *   details?: unknown,
+ *   headers?: HeadersInit,
+ *   requestId?: string
+ * }} [options]
+ * @returns {Response}
  */
 export function errorResponse(
   message,
@@ -205,10 +580,25 @@ export function errorResponse(
     requestId,
   } = options;
 
+  if (
+    typeof message !== "string" ||
+    !message.trim()
+  ) {
+    throw new TypeError(
+      "Error response message must be a non-empty string.",
+    );
+  }
+
+  if (!isValidStatusCode(status)) {
+    throw new TypeError(
+      "Invalid HTTP status code.",
+    );
+  }
+
   const payload = {
     success: false,
     error: {
-      code,
+      code: normalizeErrorCode(code),
       message,
     },
   };
@@ -217,49 +607,101 @@ export function errorResponse(
     payload.error.details = sanitizeValue(details);
   }
 
-  if (requestId) {
+  if (
+    typeof requestId === "string" &&
+    REQUEST_ID_PATTERN.test(requestId)
+  ) {
     payload.requestId = requestId;
   }
 
-  return json(payload, status, headers);
+  return json(
+    payload,
+    status,
+    headers,
+  );
 }
 
 /**
- * Convert internal errors to safe public API responses.
+ * Safely log an internal error.
+ *
+ * Does not log error messages, SQL, request bodies,
+ * headers, credentials, or stack traces.
+ *
+ * @param {unknown} error
+ * @param {object} options
  */
-export function handleError(error, options = {}) {
+function logError(error, options = {}) {
+  const logger = options.logger ?? console;
+
+  const record = Object.freeze({
+    event: "api.request.error",
+    requestId: options.requestId,
+    errorName:
+      typeof error?.name === "string"
+        ? error.name
+        : "UnknownError",
+    errorCode:
+      normalizeErrorCode(error?.code),
+    statusCode:
+      isValidStatusCode(error?.statusCode)
+        ? error.statusCode
+        : HTTP_STATUS.INTERNAL_SERVER_ERROR,
+  });
+
+  try {
+    logger.error?.(
+      "[MedOrbits API]",
+      record,
+    );
+  } catch {
+    // Logging failures must not break API responses.
+  }
+}
+
+/**
+ * Convert internal errors into safe API responses.
+ *
+ * @param {unknown} error
+ * @param {{
+ *   requestId?: string,
+ *   headers?: HeadersInit,
+ *   logger?: Console
+ * }} [options]
+ * @returns {Response}
+ */
+export function handleError(
+  error,
+  options = {},
+) {
   const {
     requestId,
     headers = {},
-    logger = console,
   } = options;
 
   if (error instanceof HttpError) {
     return errorResponse(
       error.expose
         ? error.message
-        : "An unexpected error occurred.",
+        : DEFAULT_ERROR_MESSAGE,
       {
         status: error.statusCode,
         code: error.code,
-        details: error.expose ? error.details : undefined,
+        details: error.expose
+          ? error.details
+          : undefined,
         requestId,
         headers,
       },
     );
   }
 
-  logger.error?.(
-    "[MedOrbits API] Unhandled request error:",
-    {
-      requestId,
-      name: error?.name,
-      message: error?.message,
-    },
-  );
+  logError(error, {
+    ...options,
+    requestId,
+  });
 
   return errorResponse(
-    "An unexpected error occurred.",
+    DEFAULT_ERROR_MESSAGE,
     {
       status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
       code: ERROR_CODES.INTERNAL_ERROR,
@@ -269,25 +711,135 @@ export function handleError(error, options = {}) {
   );
 }
 
+// =============================================================================
+// REQUEST BODY PARSING
+// =============================================================================
+
+/**
+ * Validate JSON content type.
+ *
+ * Supports application/json and application/*+json.
+ *
+ * @param {string} contentType
+ * @returns {boolean}
+ */
+function isJsonContentType(contentType) {
+  return JSON_CONTENT_TYPE_PATTERN.test(
+    contentType.trim(),
+  );
+}
+
+/**
+ * Read a request body with an enforced byte limit.
+ *
+ * @param {Request} request
+ * @param {number} maxBytes
+ * @returns {Promise<string>}
+ */
+async function readLimitedBody(
+  request,
+  maxBytes,
+) {
+  if (!request.body) {
+    return "";
+  }
+
+  const reader = request.body.getReader();
+
+  const chunks = [];
+
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      if (request.signal?.aborted) {
+        throw new DOMException(
+          "Request was aborted.",
+          "AbortError",
+        );
+      }
+
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > maxBytes) {
+        try {
+          await reader.cancel("Request body too large.");
+        } catch {
+          // Ignore cancellation errors.
+        }
+
+        throw new HttpError(
+          "Request body is too large.",
+          HTTP_STATUS.PAYLOAD_TOO_LARGE,
+          {
+            code: ERROR_CODES.VALIDATION_ERROR,
+          },
+        );
+      }
+
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalBytes);
+
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder(
+    "utf-8",
+    { fatal: true },
+  ).decode(combined);
+}
+
 /**
  * Read and parse a JSON request body.
+ *
+ * Enforces both declared Content-Length and actual streamed
+ * body size. Content-Length is not trusted as the only limit.
+ *
+ * @param {Request} request
+ * @param {{
+ *   maxBytes?: number,
+ *   required?: boolean
+ * }} [options]
+ * @returns {Promise<unknown|null>}
  */
 export async function readJson(
   request,
   options = {},
 ) {
+  validateRequest(request);
+
   const {
-    maxBytes = 1_048_576,
+    maxBytes = DEFAULT_MAX_BODY_BYTES,
     required = true,
   } = options;
 
-  if (!request || typeof request.json !== "function") {
-    throw new TypeError("A valid Request object is required.");
+  validateMaxBytes(maxBytes);
+
+  if (typeof required !== "boolean") {
+    throw new TypeError(
+      "required must be a boolean.",
+    );
   }
 
-  const contentType = request.headers.get("content-type") ?? "";
+  const contentType =
+    request.headers.get("content-type") ?? "";
 
-  if (!contentType.toLowerCase().includes("application/json")) {
+  if (!isJsonContentType(contentType)) {
     throw new HttpError(
       "Content-Type must be application/json.",
       HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE,
@@ -297,15 +849,11 @@ export async function readJson(
     );
   }
 
-  const contentLength = request.headers.get("content-length");
+  const contentLength =
+    request.headers.get("content-length");
 
   if (contentLength !== null) {
-    const declaredLength = Number(contentLength);
-
-    if (
-      !Number.isSafeInteger(declaredLength) ||
-      declaredLength < 0
-    ) {
+    if (!/^\d+$/.test(contentLength.trim())) {
       throw new HttpError(
         "Invalid Content-Length header.",
         HTTP_STATUS.BAD_REQUEST,
@@ -315,7 +863,12 @@ export async function readJson(
       );
     }
 
-    if (declaredLength > maxBytes) {
+    const declaredLength = Number(contentLength);
+
+    if (
+      !Number.isSafeInteger(declaredLength) ||
+      declaredLength > maxBytes
+    ) {
       throw new HttpError(
         "Request body is too large.",
         HTTP_STATUS.PAYLOAD_TOO_LARGE,
@@ -329,26 +882,32 @@ export async function readJson(
   let rawBody;
 
   try {
-    rawBody = await request.text();
+    rawBody = await readLimitedBody(
+      request,
+      maxBytes,
+    );
   } catch (cause) {
+    if (cause instanceof HttpError) {
+      throw cause;
+    }
+
+    if (cause?.name === "AbortError") {
+      throw new HttpError(
+        "Request was cancelled.",
+        HTTP_STATUS.BAD_REQUEST,
+        {
+          code: ERROR_CODES.VALIDATION_ERROR,
+          cause,
+        },
+      );
+    }
+
     throw new HttpError(
       "Unable to read request body.",
       HTTP_STATUS.BAD_REQUEST,
       {
         code: ERROR_CODES.VALIDATION_ERROR,
         cause,
-      },
-    );
-  }
-
-  const actualBytes = Buffer.byteLength(rawBody, "utf8");
-
-  if (actualBytes > maxBytes) {
-    throw new HttpError(
-      "Request body is too large.",
-      HTTP_STATUS.PAYLOAD_TOO_LARGE,
-      {
-        code: ERROR_CODES.VALIDATION_ERROR,
       },
     );
   }
@@ -381,23 +940,55 @@ export async function readJson(
   }
 }
 
+// =============================================================================
+// HTTP METHOD VALIDATION
+// =============================================================================
+
 /**
  * Validate allowed HTTP methods.
+ *
+ * @param {Request} request
+ * @param {string[]} allowedMethods
+ * @returns {boolean}
  */
-export function requireMethod(request, allowedMethods = []) {
-  if (!request || typeof request.method !== "string") {
-    throw new TypeError("A valid Request object is required.");
+export function requireMethod(
+  request,
+  allowedMethods = [],
+) {
+  if (
+    !request ||
+    typeof request.method !== "string"
+  ) {
+    throw new TypeError(
+      "A valid Request object is required.",
+    );
   }
 
-  if (!Array.isArray(allowedMethods) || allowedMethods.length === 0) {
+  if (
+    !Array.isArray(allowedMethods) ||
+    allowedMethods.length === 0
+  ) {
     throw new TypeError(
       "At least one allowed HTTP method is required.",
     );
   }
 
-  const allowed = allowedMethods.map((method) =>
-    String(method).toUpperCase(),
-  );
+  const allowed = [
+    ...new Set(
+      allowedMethods.map((method) => {
+        if (
+          typeof method !== "string" ||
+          !/^[A-Z]+$/i.test(method.trim())
+        ) {
+          throw new TypeError(
+            "Invalid allowed HTTP method.",
+          );
+        }
+
+        return method.toUpperCase();
+      }),
+    ),
+  ];
 
   const actual = request.method.toUpperCase();
 
@@ -417,8 +1008,20 @@ export function requireMethod(request, allowedMethods = []) {
   return true;
 }
 
+// =============================================================================
+// REQUEST CONTEXT
+// =============================================================================
+
 /**
- * Add request ID and security headers to a response.
+ * Add request correlation and security headers.
+ *
+ * @param {Response} response
+ * @param {Request} request
+ * @param {{
+ *   noStore?: boolean,
+ *   requestId?: string
+ * }} [options]
+ * @returns {Response}
  */
 export function withRequestContext(
   response,
@@ -426,84 +1029,150 @@ export function withRequestContext(
   options = {},
 ) {
   if (!(response instanceof Response)) {
-    throw new TypeError("A valid Response object is required.");
+    throw new TypeError(
+      "A valid Response object is required.",
+    );
   }
 
-  const requestId = createRequestId(request);
+  const requestId =
+    options.requestId ?? createRequestId(request);
+
+  if (
+    typeof requestId !== "string" ||
+    !REQUEST_ID_PATTERN.test(requestId)
+  ) {
+    throw new TypeError(
+      "Invalid request ID.",
+    );
+  }
 
   const headers = new Headers(response.headers);
 
-  headers.set("X-Request-ID", requestId);
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("X-Frame-Options", "DENY");
   headers.set(
-    "Referrer-Policy",
-    "strict-origin-when-cross-origin",
+    REQUEST_ID_HEADER,
+    requestId,
   );
 
-  if (options.noStore !== false) {
-    headers.set("Cache-Control", "no-store");
-  }
-
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
+  applySecurityHeaders(
     headers,
-  });
+    options,
+  );
+
+  return new Response(
+    response.body,
+    {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    },
+  );
 }
 
+// =============================================================================
+// API HANDLER WRAPPER
+// =============================================================================
+
 /**
- * Execute an API handler with standardized error handling.
+ * Execute an API handler with centralized error handling.
+ *
+ * Handler signature:
+ *
+ * async function handler(request, { requestId }) {
+ *   return success({ message: "OK" });
+ * }
+ *
+ * @param {Request} request
+ * @param {(
+ *   request: Request,
+ *   context: { requestId: string }
+ * ) => Promise<Response>|Response} handler
+ * @param {{
+ *   logger?: Console,
+ *   noStore?: boolean
+ * }} [options]
+ * @returns {Promise<Response>}
  */
 export async function withApiHandler(
   request,
   handler,
   options = {},
 ) {
+  validateRequest(request);
+
   if (typeof handler !== "function") {
-    throw new TypeError("API handler must be a function.");
+    throw new TypeError(
+      "API handler must be a function.",
+    );
   }
 
   const requestId = createRequestId(request);
 
+  let response;
+
   try {
-    const response = await handler(request, {
-      requestId,
-    });
+    if (request.signal?.aborted) {
+      throw new HttpError(
+        "Request was cancelled.",
+        HTTP_STATUS.BAD_REQUEST,
+        {
+          code: ERROR_CODES.VALIDATION_ERROR,
+        },
+      );
+    }
+
+    response = await handler(
+      request,
+      Object.freeze({
+        requestId,
+      }),
+    );
 
     if (!(response instanceof Response)) {
       throw new TypeError(
         "API handler must return a Response object.",
       );
     }
-
-    return withRequestContext(
-      response,
-      request,
-      options,
-    );
   } catch (error) {
-    const response = handleError(error, {
-      requestId,
-      logger: options.logger ?? console,
-    });
-
-    return withRequestContext(
-      response,
-      request,
-      options,
+    response = handleError(
+      error,
+      {
+        requestId,
+        logger: options.logger ?? console,
+      },
     );
   }
+
+  return withRequestContext(
+    response,
+    request,
+    {
+      noStore: options.noStore,
+      requestId,
+    },
+  );
 }
 
-export default Object.freeze({
+// =============================================================================
+// EXPORTS
+// =============================================================================
+
+const http = Object.freeze({
   HttpError,
+
   json,
   success,
   errorResponse,
   handleError,
+
   readJson,
   requireMethod,
+
   withRequestContext,
   withApiHandler,
 });
+
+export default http;
+
+// =============================================================================
+// END OF FILE
+// =============================================================================
