@@ -142,7 +142,7 @@ jobs:
 
       - name: "Checkout main branch"
         id: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -835,7 +835,7 @@ jobs:
       - name: "Upload commit execution report"
         id: upload-report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-commit-push-${{ github.run_id }}
           path: .commit-push-results/

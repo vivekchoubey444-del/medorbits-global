@@ -220,7 +220,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 1
@@ -230,7 +230,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           check-latest: false
@@ -541,13 +541,13 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 1
 
       - name: Set up Node.js 22 and npm cache
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           check-latest: false
@@ -742,7 +742,7 @@ jobs:
       - name: Upload production build artifacts
         id: upload-build
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-production-build-${{ github.run_id }}
           path: |
@@ -817,14 +817,14 @@ jobs:
     steps:
 
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 1
           persist-credentials: false
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -905,7 +905,7 @@ jobs:
 
       - name: Upload correction results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-correction-results-${{ github.run_id }}
           path: |
@@ -1104,7 +1104,7 @@ jobs:
 
       - name: Upload build report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-production-build-report-${{ github.run_id }}
           path: build-reports/
@@ -1145,7 +1145,7 @@ jobs:
     steps:
 
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -1153,13 +1153,13 @@ jobs:
 
       - name: Download correction artifacts
         if: needs.corrections.outputs.changed == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-correction-results-${{ github.run_id }}
           path: correction-output
 
       - name: Download build report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-production-build-report-${{ github.run_id }}
           path: build-report-output
@@ -1329,7 +1329,7 @@ jobs:
 
       - name: Create correction and report pull request
         id: pull-request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ github.token }}
           base: main

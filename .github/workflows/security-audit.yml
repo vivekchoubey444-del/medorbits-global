@@ -176,13 +176,13 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 1
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: false
@@ -470,7 +470,7 @@ jobs:
 
       - name: Upload dependency audit reports
         if: always() && hashFiles('security-reports/*.json') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-dependency-audit-${{ matrix.name }}-${{ github.run_id }}
           path: security-reports/*.json
@@ -505,7 +505,7 @@ jobs:
     steps:
 
       - name: Checkout repository history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -516,7 +516,7 @@ jobs:
 
       - name: Run Gitleaks secret detection
         id: gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -669,12 +669,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           check-latest: false
@@ -978,7 +978,7 @@ jobs:
 
       - name: Upload Python security reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-python-security-${{ github.run_id }}
           path: |
@@ -1012,12 +1012,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           check-latest: false
@@ -1395,7 +1395,7 @@ jobs:
 
       - name: Upload workflow security report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-workflow-security-${{ github.run_id }}
           path: security-reports/
@@ -1419,12 +1419,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -1566,7 +1566,7 @@ jobs:
 
       - name: Upload repository security inventory
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-repository-security-${{ github.run_id }}
           path: security-reports/
@@ -1721,7 +1721,7 @@ jobs:
             >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload centralized security report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-security-audit-report-${{ github.run_id }}
           path: security-reports/
@@ -1770,7 +1770,7 @@ jobs:
     steps:
 
       - name: Create or update security failure issue
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           DEPENDENCY_RESULT: ${{ needs.dependency-audit.result }}
           SECRET_RESULT: ${{ needs.secret-audit.result }}

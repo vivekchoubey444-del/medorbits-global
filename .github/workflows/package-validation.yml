@@ -121,7 +121,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: true
@@ -131,7 +131,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Configure Node.js"
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           check-latest: true
@@ -530,7 +530,7 @@ jobs:
 
       - name: "Upload Package Validation Reports"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-package-validation-${{ github.run_id }}
           path: |

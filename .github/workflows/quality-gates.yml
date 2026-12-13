@@ -158,19 +158,19 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           check-latest: false
@@ -513,12 +513,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: false
@@ -721,12 +721,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           check-latest: false
@@ -1071,7 +1071,7 @@ jobs:
 
       - name: Upload Python coverage
         if: always() && steps.discover.outputs.has_python_tests == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-python-coverage-${{ github.run_id }}
           path: |
@@ -1118,12 +1118,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -1356,12 +1356,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: false
@@ -1442,7 +1442,7 @@ jobs:
 
       - name: Upload root npm audit report
         if: always() && hashFiles('npm-audit-report.json') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-npm-audit-${{ github.run_id }}
           path: npm-audit-report.json
@@ -1521,12 +1521,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           check-latest: false
@@ -2094,7 +2094,7 @@ jobs:
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload centralized quality report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-quality-report-${{ github.run_id }}
           path: quality-reports/quality-gates-report.md
@@ -2139,7 +2139,7 @@ jobs:
     steps:
 
       - name: Create or update quality failure issue
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           REPOSITORY_RESULT: ${{ needs.repository.result }}
           JAVASCRIPT_RESULT: ${{ needs.javascript.result }}

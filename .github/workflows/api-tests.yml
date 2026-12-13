@@ -188,13 +188,13 @@ jobs:
     steps:
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 1
 
       - name: "Set Up Node.js"
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
           check-latest: false
@@ -503,7 +503,7 @@ jobs:
 
       - name: "Upload API Test Inventory"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-api-inventory-${{ github.run_id }}
           path: api-reports/test-inventory.json
@@ -549,13 +549,13 @@ jobs:
     steps:
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 1
 
       - name: "Set Up Node.js"
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
           check-latest: false
@@ -620,7 +620,7 @@ jobs:
 
       - name: "Upload API Test Results"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-api-test-results-${{ github.run_id }}
           path: |
@@ -786,7 +786,7 @@ jobs:
 
       - name: "Upload API Reports"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-api-report-${{ github.run_id }}
           path: api-reports/
@@ -831,14 +831,14 @@ jobs:
     steps:
 
       - name: "Checkout Trusted Default Branch"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: true
 
       - name: "Set Up Python"
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -955,7 +955,7 @@ jobs:
       - name: "Create Repair Pull Request"
         id: pull-request
         if: steps.changes.outputs.has_changes == 'true'
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ github.token }}
           commit-message: "fix(api): apply safe automated API repair"
@@ -1003,7 +1003,7 @@ jobs:
 
       - name: "Upload Repair Diagnostics"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-api-repair-${{ github.run_id }}
           path: repair-workspace/
@@ -1056,7 +1056,7 @@ jobs:
     steps:
 
       - name: "Create or Update API Failure Issue"
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
           API_TEST_RESULT: ${{ needs.api-tests.result }}

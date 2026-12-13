@@ -231,7 +231,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -243,7 +243,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Configure Node.js"
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: false
@@ -576,13 +576,13 @@ jobs:
     steps:
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
 
       - name: "Configure Node.js"
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
@@ -831,7 +831,7 @@ jobs:
 
       - name: "Upload Build Output"
         if: always() && steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-build-${{ github.run_id }}
           path: |
@@ -873,13 +873,13 @@ jobs:
     steps:
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
 
       - name: "Configure Node.js"
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
@@ -895,7 +895,7 @@ jobs:
           npm ci --include=dev
 
       - name: "Download Build Output"
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-build-${{ github.run_id }}
           path: release-artifacts/build-output
@@ -1012,7 +1012,7 @@ jobs:
           JS
 
       - name: "Upload Release Package"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-release-package-${{ github.run_id }}
           path: release-artifacts/
@@ -1055,13 +1055,13 @@ jobs:
     steps:
 
       - name: "Checkout Release Source"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: "Download Release Package"
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-release-package-${{ github.run_id }}
           path: release-assets
@@ -1102,7 +1102,7 @@ jobs:
 
       - name: "Create or Update GitHub Release"
         id: release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ github.token }}
           tag_name: ${{ steps.tag.outputs.tag }}
@@ -1194,13 +1194,13 @@ jobs:
     steps:
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
 
       - name: "Configure npm Trusted Publishing"
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "22.14.0"
           registry-url: "https://registry.npmjs.org"
@@ -1345,14 +1345,14 @@ jobs:
     steps:
 
       - name: "Checkout Main"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
 
       - name: "Download Release Package"
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-release-package-${{ github.run_id }}
           path: release-download
@@ -1543,7 +1543,7 @@ jobs:
     steps:
 
       - name: "Checkout Production Source"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 1
@@ -1857,7 +1857,7 @@ jobs:
 
       - name: "Upload Enterprise Release Report"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-enterprise-release-report-${{ github.run_id }}
           path: release-report/
