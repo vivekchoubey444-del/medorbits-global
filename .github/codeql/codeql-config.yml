@@ -1,0 +1,95 @@
+# ============================================================
+# MedOrbits -- GitHub CodeQL Configuration
+# File: .github/codeql/codeql-config.yml
+#
+# Purpose:
+#   Configure repository-wide CodeQL security analysis.
+#
+# Compatible with:
+#   GitHub CodeQL Action v4
+#   CodeQL CLI 2.27.x
+#   JavaScript / TypeScript
+#
+# Query suite:
+#   security-extended (selected in the workflow)
+#
+# IMPORTANT:
+#   Keep this file at .github/codeql/codeql-config.yml.
+# ============================================================
+
+name: "MedOrbits CodeQL Security Configuration"
+
+# ------------------------------------------------------------
+# Query configuration
+# ------------------------------------------------------------
+# The workflow selects security-extended.
+# Do not add a second conflicting query-suite selection here.
+# ------------------------------------------------------------
+
+# ------------------------------------------------------------
+# Paths excluded from analysis
+# ------------------------------------------------------------
+# Exclude generated, vendored, dependency, and build output.
+# Application source, API routes, middleware, authentication,
+# payment integrations, and configuration remain in scope.
+# ------------------------------------------------------------
+
+paths-ignore:
+  - "**/node_modules/**"
+  - "**/vendor/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/coverage/**"
+  - "**/.next/**"
+  - "**/.nuxt/**"
+  - "**/.output/**"
+  - "**/out/**"
+  - "**/tmp/**"
+  - "**/temp/**"
+  - "**/.cache/**"
+  - "**/playwright-report/**"
+  - "**/test-results/**"
+  - "**/*.min.js"
+  - "**/*.bundle.js"
+  - "**/*.map"
+  - "**/generated/**"
+  - "**/third_party/**"
+  - "**/fixtures/generated/**"
+
+# ------------------------------------------------------------
+# Paths explicitly included
+# ------------------------------------------------------------
+# These are documentation of the intended application scope.
+# CodeQL analyzes supported source files throughout the
+# repository unless excluded above.
+# ------------------------------------------------------------
+
+paths:
+  - "src/**"
+  - "app/**"
+  - "pages/**"
+  - "api/**"
+  - "server.js"
+  - "scripts/**"
+  - "config/**"
+  - "middleware/**"
+  - "routes/**"
+  - "controllers/**"
+  - "services/**"
+  - "models/**"
+  - "database/**"
+  - "functions/**"
+
+# ------------------------------------------------------------
+# Query filters
+# ------------------------------------------------------------
+# No query filters are applied. This preserves the security
+# coverage selected by the workflow.
+# ------------------------------------------------------------
+
+# ------------------------------------------------------------
+# External query packs
+# ------------------------------------------------------------
+# No custom packs are required for the standard GitHub
+# security-extended query suite.
+# ------------------------------------------------------------
