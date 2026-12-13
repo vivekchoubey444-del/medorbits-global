@@ -1,0 +1,1378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/config-schema.json",
+  "title": "MedOrbits Application Configuration",
+  "description": "Validation schema for the MedOrbits application configuration and runtime defaults.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "version",
+    "description",
+    "environment",
+    "database",
+    "authentication",
+    "security",
+    "logging",
+    "cors",
+    "integrations",
+    "storage",
+    "notifications",
+    "jobs",
+    "health",
+    "monitoring",
+    "features",
+    "localization",
+    "cache",
+    "privacy",
+    "testing",
+    "shutdown"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "const": "MedOrbits Configuration Defaults"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "database": {
+      "$ref": "#/$defs/database"
+    },
+    "authentication": {
+      "$ref": "#/$defs/authentication"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "logging": {
+      "$ref": "#/$defs/logging"
+    },
+    "cors": {
+      "$ref": "#/$defs/cors"
+    },
+    "integrations": {
+      "$ref": "#/$defs/integrations"
+    },
+    "storage": {
+      "$ref": "#/$defs/storage"
+    },
+    "notifications": {
+      "$ref": "#/$defs/notifications"
+    },
+    "jobs": {
+      "$ref": "#/$defs/jobs"
+    },
+    "health": {
+      "$ref": "#/$defs/health"
+    },
+    "monitoring": {
+      "$ref": "#/$defs/monitoring"
+    },
+    "features": {
+      "$ref": "#/$defs/features"
+    },
+    "localization": {
+      "$ref": "#/$defs/localization"
+    },
+    "cache": {
+      "$ref": "#/$defs/cache"
+    },
+    "privacy": {
+      "$ref": "#/$defs/privacy"
+    },
+    "testing": {
+      "$ref": "#/$defs/testing"
+    },
+    "shutdown": {
+      "$ref": "#/$defs/shutdown"
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "absoluteUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "boolean": {
+      "type": "boolean"
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "NODE_ENV",
+        "APP_ENV",
+        "APP_NAME",
+        "APP_VERSION",
+        "HOST",
+        "PORT",
+        "APP_URL",
+        "API_PREFIX",
+        "API_BASE_URL",
+        "TRUST_PROXY",
+        "TIMEZONE",
+        "DEFAULT_LOCALE",
+        "DEFAULT_COUNTRY"
+      ],
+      "properties": {
+        "NODE_ENV": {
+          "enum": [
+            "development",
+            "test",
+            "production"
+          ]
+        },
+        "APP_ENV": {
+          "enum": [
+            "development",
+            "test",
+            "production"
+          ]
+        },
+        "APP_NAME": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "APP_VERSION": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "HOST": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "PORT": {
+          "$ref": "#/$defs/port"
+        },
+        "APP_URL": {
+          "$ref": "#/$defs/absoluteUrl"
+        },
+        "API_PREFIX": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "API_BASE_URL": {
+          "$ref": "#/$defs/absoluteUrl"
+        },
+        "TRUST_PROXY": {
+          "type": "boolean"
+        },
+        "TIMEZONE": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "DEFAULT_LOCALE": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "DEFAULT_COUNTRY": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "client",
+        "host",
+        "port",
+        "name",
+        "user",
+        "password",
+        "url",
+        "ssl",
+        "sslRejectUnauthorized",
+        "pool",
+        "connectionTimeoutMs",
+        "queryTimeoutMs",
+        "statementTimeoutMs",
+        "retry",
+        "autoSync",
+        "autoMigrate",
+        "runMigrationsOnStart",
+        "seedAuto",
+        "seedOnStart",
+        "logging"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "client": {
+          "const": "postgres"
+        },
+        "host": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "port": {
+          "$ref": "#/$defs/port"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "user": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "password": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "testUrl": {
+          "type": "string"
+        },
+        "ssl": {
+          "type": "boolean"
+        },
+        "sslRejectUnauthorized": {
+          "type": "boolean"
+        },
+        "pool": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max",
+            "acquireTimeoutMs",
+            "idleTimeoutMs"
+          ],
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "max": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "acquireTimeoutMs": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "idleTimeoutMs": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          }
+        },
+        "connectionTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "queryTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "statementTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attempts",
+            "delayMs"
+          ],
+          "properties": {
+            "attempts": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "delayMs": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            }
+          }
+        },
+        "autoSync": {
+          "type": "boolean"
+        },
+        "autoMigrate": {
+          "type": "boolean"
+        },
+        "runMigrationsOnStart": {
+          "type": "boolean"
+        },
+        "seedAuto": {
+          "type": "boolean"
+        },
+        "seedOnStart": {
+          "type": "boolean"
+        },
+        "logging": {
+          "type": "boolean"
+        }
+      }
+    },
+    "authentication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jwt",
+        "refreshToken",
+        "session",
+        "password"
+      ],
+      "properties": {
+        "jwt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "secret",
+            "expiresInSeconds",
+            "issuer",
+            "audience"
+          ],
+          "properties": {
+            "secret": {
+              "type": "string"
+            },
+            "expiresInSeconds": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "issuer": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "audience": {
+              "$ref": "#/$defs/nonEmptyString"
+            }
+          }
+        },
+        "refreshToken": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "secret",
+            "expiresInSeconds"
+          ],
+          "properties": {
+            "secret": {
+              "type": "string"
+            },
+            "expiresInSeconds": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          }
+        },
+        "session": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "secret",
+            "name",
+            "maxAge",
+            "httpOnly",
+            "secure",
+            "sameSite",
+            "rolling",
+            "resave",
+            "saveUninitialized"
+          ],
+          "properties": {
+            "secret": {
+              "type": "string"
+            },
+            "name": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "maxAge": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "httpOnly": {
+              "type": "boolean"
+            },
+            "secure": {
+              "type": "boolean"
+            },
+            "sameSite": {
+              "enum": [
+                "strict",
+                "lax",
+                "none"
+              ]
+            },
+            "rolling": {
+              "type": "boolean"
+            },
+            "resave": {
+              "type": "boolean"
+            },
+            "saveUninitialized": {
+              "type": "boolean"
+            }
+          }
+        },
+        "password": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minimumLength",
+            "requireUppercase",
+            "requireLowercase",
+            "requireNumber",
+            "requireSpecialCharacter",
+            "maxFailedAttempts",
+            "lockoutDurationMs"
+          ],
+          "properties": {
+            "minimumLength": {
+              "type": "integer",
+              "minimum": 8
+            },
+            "requireUppercase": {
+              "type": "boolean"
+            },
+            "requireLowercase": {
+              "type": "boolean"
+            },
+            "requireNumber": {
+              "type": "boolean"
+            },
+            "requireSpecialCharacter": {
+              "type": "boolean"
+            },
+            "maxFailedAttempts": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "lockoutDurationMs": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          }
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "httpsOnly",
+        "helmetEnabled",
+        "contentSecurityPolicyEnabled",
+        "corsCredentials",
+        "allowedOrigins",
+        "rateLimit",
+        "upload",
+        "cookies",
+        "csrf"
+      ],
+      "properties": {
+        "httpsOnly": {
+          "type": "boolean"
+        },
+        "helmetEnabled": {
+          "type": "boolean"
+        },
+        "contentSecurityPolicyEnabled": {
+          "type": "boolean"
+        },
+        "corsCredentials": {
+          "type": "boolean"
+        },
+        "allowedOrigins": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/absoluteUrl"
+          }
+        },
+        "rateLimit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "windowMs",
+            "maxRequests"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "windowMs": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "maxRequests": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          }
+        },
+        "upload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxFileSizeMb",
+            "maxFiles",
+            "allowedMimeTypes"
+          ],
+          "properties": {
+            "maxFileSizeMb": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "maxFiles": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "allowedMimeTypes": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/nonEmptyString"
+              }
+            }
+          }
+        },
+        "cookies": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "secure",
+            "httpOnly",
+            "sameSite",
+            "allowInsecureCookies"
+          ],
+          "properties": {
+            "secure": {
+              "type": "boolean"
+            },
+            "httpOnly": {
+              "type": "boolean"
+            },
+            "sameSite": {
+              "enum": [
+                "strict",
+                "lax",
+                "none"
+              ]
+            },
+            "allowInsecureCookies": {
+              "type": "boolean"
+            }
+          }
+        },
+        "csrf": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "cookieName"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "cookieName": {
+              "$ref": "#/$defs/nonEmptyString"
+            }
+          }
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "format",
+        "console",
+        "file",
+        "directory",
+        "maxFiles",
+        "maxSizeMb",
+        "includeTimestamp",
+        "includeRequestId",
+        "redactSensitiveFields",
+        "sensitiveFields"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "fatal",
+            "error",
+            "warn",
+            "info",
+            "debug",
+            "trace"
+          ]
+        },
+        "format": {
+          "enum": [
+            "json",
+            "text"
+          ]
+        },
+        "console": {
+          "type": "boolean"
+        },
+        "file": {
+          "type": "boolean"
+        },
+        "directory": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "maxFiles": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maxSizeMb": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "includeTimestamp": {
+          "type": "boolean"
+        },
+        "includeRequestId": {
+          "type": "boolean"
+        },
+        "redactSensitiveFields": {
+          "type": "boolean"
+        },
+        "sensitiveFields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        }
+      }
+    },
+    "cors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "credentials",
+        "allowedMethods",
+        "allowedHeaders",
+        "exposedHeaders",
+        "maxAgeSeconds"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "credentials": {
+          "type": "boolean"
+        },
+        "allowedMethods": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "OPTIONS",
+              "HEAD"
+            ]
+          }
+        },
+        "allowedHeaders": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "exposedHeaders": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "maxAgeSeconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        }
+      }
+    },
+    "integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "smtp",
+        "razorpay",
+        "stripe",
+        "ai",
+        "redis",
+        "captcha"
+      ],
+      "properties": {
+        "smtp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "host",
+            "port",
+            "secure",
+            "username",
+            "password",
+            "fromName",
+            "fromEmail",
+            "requireTls"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "host": {
+              "type": "string"
+            },
+            "port": {
+              "$ref": "#/$defs/port"
+            },
+            "secure": {
+              "type": "boolean"
+            },
+            "username": {
+              "type": "string"
+            },
+            "password": {
+              "type": "string"
+            },
+            "fromName": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "fromEmail": {
+              "type": "string"
+            },
+            "requireTls": {
+              "type": "boolean"
+            }
+          }
+        },
+        "razorpay": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "keyId",
+            "keySecret",
+            "webhookSecret",
+            "webhookUrl"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "keyId": {
+              "type": "string"
+            },
+            "keySecret": {
+              "type": "string"
+            },
+            "webhookSecret": {
+              "type": "string"
+            },
+            "webhookUrl": {
+              "type": "string"
+            }
+          }
+        },
+        "stripe": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "secretKey",
+            "publishableKey",
+            "webhookSecret",
+            "webhookUrl"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "secretKey": {
+              "type": "string"
+            },
+            "publishableKey": {
+              "type": "string"
+            },
+            "webhookSecret": {
+              "type": "string"
+            },
+            "webhookUrl": {
+              "type": "string"
+            }
+          }
+        },
+        "ai": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "provider",
+            "apiUrl",
+            "apiKey",
+            "model",
+            "timeoutMs",
+            "maxRetries"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "apiUrl": {
+              "type": "string"
+            },
+            "apiKey": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "timeoutMs": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "maxRetries": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            }
+          }
+        },
+        "redis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "url",
+            "host",
+            "port",
+            "password",
+            "database",
+            "tls"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "url": {
+              "type": "string"
+            },
+            "host": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "port": {
+              "$ref": "#/$defs/port"
+            },
+            "password": {
+              "type": "string"
+            },
+            "database": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "tls": {
+              "type": "boolean"
+            }
+          }
+        },
+        "captcha": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "provider",
+            "siteKey",
+            "secretKey"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "siteKey": {
+              "type": "string"
+            },
+            "secretKey": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "uploadDirectory",
+        "documentDirectory",
+        "temporaryDirectory",
+        "maxFileSizeMb",
+        "preserveOriginalFilename",
+        "generateUniqueFilename",
+        "scanUploads",
+        "privateDocuments"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "local",
+            "s3",
+            "cloudinary",
+            "gcs"
+          ]
+        },
+        "uploadDirectory": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "documentDirectory": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "temporaryDirectory": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "maxFileSizeMb": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "preserveOriginalFilename": {
+          "type": "boolean"
+        },
+        "generateUniqueFilename": {
+          "type": "boolean"
+        },
+        "scanUploads": {
+          "type": "boolean"
+        },
+        "privateDocuments": {
+          "type": "boolean"
+        }
+      }
+    },
+    "notifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "email",
+        "sms",
+        "push",
+        "inApp"
+      ],
+      "properties": {
+        "email": {
+          "$ref": "#/$defs/notificationChannel"
+        },
+        "sms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "provider",
+            "apiKey"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "apiKey": {
+              "type": "string"
+            }
+          }
+        },
+        "push": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "inApp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "notificationChannel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "queueEnabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "queueEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "jobs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "concurrency",
+        "schedulerEnabled",
+        "workersEnabled",
+        "retryAttempts",
+        "retryDelayMs"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "schedulerEnabled": {
+          "type": "boolean"
+        },
+        "workersEnabled": {
+          "type": "boolean"
+        },
+        "retryAttempts": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "retryDelayMs": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "path",
+        "readinessPath",
+        "livenessPath",
+        "databaseCheckEnabled",
+        "includeSensitiveDetails"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "readinessPath": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "livenessPath": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "databaseCheckEnabled": {
+          "type": "boolean"
+        },
+        "includeSensitiveDetails": {
+          "type": "boolean"
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "metricsEnabled",
+        "metricsPath",
+        "tracingEnabled",
+        "errorReportingEnabled",
+        "errorReportingDsn"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "metricsEnabled": {
+          "type": "boolean"
+        },
+        "metricsPath": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "tracingEnabled": {
+          "type": "boolean"
+        },
+        "errorReportingEnabled": {
+          "type": "boolean"
+        },
+        "errorReportingDsn": {
+          "type": "string"
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "studentPortal",
+        "collegeDirectory",
+        "universityDirectory",
+        "admissionGuidance",
+        "mbbsAdmissions",
+        "bdsAdmissions",
+        "bamsAdmissions",
+        "paramedicalAdmissions",
+        "scholarships",
+        "hostelDirectory",
+        "careerGuidance",
+        "jobAssistance",
+        "recruitmentServices",
+        "documentManagement",
+        "onlinePayments",
+        "aiAssistant",
+        "notifications",
+        "adminDashboard"
+      ],
+      "properties": {
+        "studentPortal": {
+          "type": "boolean"
+        },
+        "collegeDirectory": {
+          "type": "boolean"
+        },
+        "universityDirectory": {
+          "type": "boolean"
+        },
+        "admissionGuidance": {
+          "type": "boolean"
+        },
+        "mbbsAdmissions": {
+          "type": "boolean"
+        },
+        "bdsAdmissions": {
+          "type": "boolean"
+        },
+        "bamsAdmissions": {
+          "type": "boolean"
+        },
+        "paramedicalAdmissions": {
+          "type": "boolean"
+        },
+        "scholarships": {
+          "type": "boolean"
+        },
+        "hostelDirectory": {
+          "type": "boolean"
+        },
+        "careerGuidance": {
+          "type": "boolean"
+        },
+        "jobAssistance": {
+          "type": "boolean"
+        },
+        "recruitmentServices": {
+          "type": "boolean"
+        },
+        "documentManagement": {
+          "type": "boolean"
+        },
+        "onlinePayments": {
+          "type": "boolean"
+        },
+        "aiAssistant": {
+          "type": "boolean"
+        },
+        "notifications": {
+          "type": "boolean"
+        },
+        "adminDashboard": {
+          "type": "boolean"
+        }
+      }
+    },
+    "localization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "defaultLanguage",
+        "fallbackLanguage",
+        "supportedLanguages"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "defaultLanguage": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "fallbackLanguage": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "supportedLanguages": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}$"
+          }
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "defaultTtlSeconds",
+        "maxEntries"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "defaultTtlSeconds": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maxEntries": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataMinimization",
+        "auditLogging",
+        "maskPersonalInformation",
+        "retainAuditLogs",
+        "allowSensitiveDataInLogs"
+      ],
+      "properties": {
+        "dataMinimization": {
+          "type": "boolean"
+        },
+        "auditLogging": {
+          "type": "boolean"
+        },
+        "maskPersonalInformation": {
+          "type": "boolean"
+        },
+        "retainAuditLogs": {
+          "type": "boolean"
+        },
+        "allowSensitiveDataInLogs": {
+          "type": "boolean"
+        }
+      }
+    },
+    "testing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "databaseEnabled",
+        "allowExternalNetwork",
+        "allowProductionEndpoints",
+        "allowRealPayments",
+        "allowRealEmail",
+        "allowRealAi",
+        "allowProductionTestDatabase",
+        "useSyntheticData"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "databaseEnabled": {
+          "type": "boolean"
+        },
+        "allowExternalNetwork": {
+          "type": "boolean"
+        },
+        "allowProductionEndpoints": {
+          "type": "boolean"
+        },
+        "allowRealPayments": {
+          "type": "boolean"
+        },
+        "allowRealEmail": {
+          "type": "boolean"
+        },
+        "allowRealAi": {
+          "type": "boolean"
+        },
+        "allowProductionTestDatabase": {
+          "type": "boolean"
+        },
+        "useSyntheticData": {
+          "type": "boolean"
+        }
+      }
+    },
+    "shutdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "timeoutMs",
+        "closeDatabase",
+        "closeRedis",
+        "stopWorkers"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "timeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "closeDatabase": {
+          "type": "boolean"
+        },
+        "closeRedis": {
+          "type": "boolean"
+        },
+        "stopWorkers": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
