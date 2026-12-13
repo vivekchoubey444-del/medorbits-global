@@ -124,7 +124,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -134,7 +134,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Configure Node.js"
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
           check-latest: false
@@ -144,7 +144,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Configure Python"
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -537,7 +537,7 @@ jobs:
 
       - name: "Upload Package Validation Report"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-package-validation-${{ github.run_id }}
           path: package-validation/
@@ -574,7 +574,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -584,7 +584,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Configure Node.js"
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
           check-latest: false
@@ -594,7 +594,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Configure Python"
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -617,7 +617,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Download Package Validation Report"
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-package-validation-${{ github.run_id }}
           path: package-validation
@@ -896,7 +896,7 @@ jobs:
 
       - name: "Upload Generated Lockfiles"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-generated-lockfiles-${{ github.run_id }}
           path: lockfile-artifacts/
@@ -909,7 +909,7 @@ jobs:
 
       - name: "Upload Lockfile Generation Report"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-lockfile-report-${{ github.run_id }}
           path: lockfile-report/
@@ -1090,7 +1090,7 @@ jobs:
 
       - name: "Upload Final Automation Report"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-npm-final-report-${{ github.run_id }}
           path: final-report/

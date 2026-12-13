@@ -92,12 +92,12 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -452,7 +452,7 @@ jobs:
 
       - name: Upload generated files
         if: always() && steps.prepare.outputs.generated_files == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-mobile-generated-files
           path: generated-files/
@@ -461,7 +461,7 @@ jobs:
 
       - name: Upload mobile quality reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-mobile-quality-reports
           path: mobile/ci-reports/
@@ -515,13 +515,13 @@ jobs:
     steps:
 
       - name: Checkout default branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
       - name: Download generated mobile files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-mobile-generated-files
           path: generated-files
@@ -553,7 +553,7 @@ jobs:
           echo "Generated files prepared for pull request."
 
       - name: Create or update automated pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ github.token }}
           commit-message: "chore(mobile): generate missing Expo configuration"

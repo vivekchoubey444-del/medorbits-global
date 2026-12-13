@@ -206,7 +206,7 @@ jobs:
     steps:
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -324,7 +324,7 @@ jobs:
 
       - name: "Analyze Dependency Changes"
         id: review
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
           fail-on-scopes: runtime, development, unknown
@@ -466,7 +466,7 @@ jobs:
 
       - name: "Upload Security Reports"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-dependency-security-${{ github.run_id }}
           path: dependency-security-report/
@@ -509,14 +509,14 @@ jobs:
     steps:
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: true
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: "Configure Node.js"
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
           check-latest: false
@@ -672,7 +672,7 @@ jobs:
 
       - name: "Upload Remediation Report"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-dependency-remediation-${{ github.run_id }}
           path: dependency-remediation-report.json
@@ -734,7 +734,7 @@ jobs:
             github.event_name != 'workflow_dispatch' ||
             inputs.create_security_issue != false
           )
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           REVIEW_RESULT: ${{ needs.dependency-review.result }}
         with:
@@ -808,11 +808,11 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
           registry-url: "https://registry.npmjs.org"
@@ -903,11 +903,11 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
           registry-url: "https://npm.pkg.github.com"
@@ -1052,11 +1052,11 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
 
@@ -1114,11 +1114,11 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
 
@@ -1184,7 +1184,7 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -1198,16 +1198,16 @@ jobs:
           fi
 
       - name: "Configure Pages"
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: "Upload Pages Artifact"
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
       - name: "Deploy Pages"
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
 # =============================================================================
 # JOB 10: FINAL SECURITY AND RELEASE GATE
