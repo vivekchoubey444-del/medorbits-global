@@ -144,7 +144,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -282,7 +282,7 @@ jobs:
 
       - name: "Analyze Dependency Changes"
         id: review
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
 
           # Vulnerability policy
@@ -488,7 +488,7 @@ jobs:
 
       - name: "Upload Dependency Security Reports"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-dependency-security-${{ github.run_id }}
           path: dependency-security-report/
@@ -539,7 +539,7 @@ jobs:
             github.event_name != 'workflow_dispatch' ||
             inputs.create_security_issue == true
           )
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           REVIEW_RESULT: ${{ needs.dependency-review.result }}
           COMPARISON_MODE: ${{ needs.dependency-review.outputs.comparison_mode }}
