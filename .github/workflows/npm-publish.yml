@@ -2,47 +2,37 @@
 # MEDORBITS GLOBAL | REPOSITORY-WIDE NPM LOCKFILE AUTOMATION
 # File: .github/workflows/npm-publish.yml
 # Policy: MO-NPM-LOCKFILE-001
-# Version: 7.0.0
+# Version: 8.0.0
 #
 # PURPOSE
-#   Discover package.json files throughout the repository.
-#   Validate each manifest independently.
-#   Generate or refresh package-lock.json for valid packages.
-#   Skip invalid manifests without modifying their contents.
-#   Publish generated lockfiles as downloadable GitHub artifacts.
+#   Discover, validate and generate package-lock.json files throughout
+#   the repository, independently for every valid package.
 #
-# VALIDATION POLICY
-#   - Full repository package discovery.
-#   - Nested package support.
+# AUTOMATION
+#   - Recursive package discovery with directory pruning.
+#   - Root and nested package support.
+#   - Independent manifest validation.
 #   - Public and private package support.
-#   - Flexible package names and versions.
-#   - Optional dependency support.
-#   - Optional scripts support.
-#   - Optional engines support.
-#   - Malformed package.json files are skipped.
-#   - Valid manifests continue independently.
+#   - Optional dependency, script and engine support.
+#   - Existing lockfile refresh and new lockfile generation.
+#   - Unchanged/new/refreshed/failed status tracking.
+#   - Machine-readable JSON reports.
+#   - Downloadable artifacts preserving package directory structure.
 #
 # LOCKFILE POLICY
-#   - Generate package-lock.json beside package.json.
-#   - Use npm package-lock-only mode.
-#   - Do not install application dependencies.
-#   - Do not execute lifecycle scripts.
-#   - Do not delete existing lockfiles.
-#   - Do not overwrite package.json.
-#   - Do not generate lockfiles in /root.
-#
-# PUBLICATION POLICY
-#   - Upload generated lockfiles as GitHub artifacts.
-#   - No automatic npm package publication.
-#   - No automatic repository commits.
-#   - No automatic deployment.
+#   - npm package-lock-only mode.
+#   - No application dependency installation.
+#   - Lifecycle scripts disabled.
+#   - Existing lockfiles preserved if generation fails.
+#   - Original package.json files never modified.
+#   - No lockfiles generated outside the repository.
 #
 # SECURITY
-#   - Least-privilege GitHub permissions.
+#   - Least-privilege permissions.
 #   - No persistent checkout credentials.
 #   - No secrets required.
-#   - No arbitrary repository source rewriting.
-#
+#   - No repository commits.
+#   - No automatic deployment or package publication.
 # =============================================================================
 
 name: "MedOrbits | Repository-Wide NPM Lockfile Automation"
@@ -54,7 +44,6 @@ run-name: "NPM Lockfile Automation | ${{ github.event_name }} | ${{ github.ref_n
 # -----------------------------------------------------------------------------
 
 on:
-
   push:
     branches:
       - "**"
@@ -92,7 +81,7 @@ concurrency:
   cancel-in-progress: true
 
 # -----------------------------------------------------------------------------
-# 04. GLOBAL ENVIRONMENT
+# 04. RUNTIME
 # -----------------------------------------------------------------------------
 
 defaults:
@@ -102,10 +91,12 @@ defaults:
 env:
   CI: "true"
   NODE_ENV: validation
-  NODE_VERSION: "22"
+  NODE_VERSION: "22.13.0"
+  NPM_VERSION: "10.9.0"
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_IGNORE_SCRIPTS: "true"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
 
 # =============================================================================
 # JOB 1: DISCOVER AND VALIDATE PACKAGE MANIFESTS
@@ -114,11 +105,8 @@ env:
 jobs:
 
   discover-and-validate:
-
     name: "Discover and Validate Packages"
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 20
 
     permissions:
@@ -148,7 +136,7 @@ jobs:
       - name: "Configure Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
           check-latest: false
 
       # -----------------------------------------------------------------------
@@ -161,33 +149,26 @@ jobs:
           python-version: "3.12"
 
       # -----------------------------------------------------------------------
-      # 1.4 RUNTIME INFORMATION
+      # 1.4 PIN NPM
       # -----------------------------------------------------------------------
 
-      - name: "Display Runtime Information"
+      - name: "Pin and Verify npm"
         run: |
           set -Eeuo pipefail
 
-          echo "=========================================="
-          echo "MEDORBITS NPM LOCKFILE AUTOMATION"
-          echo "=========================================="
+          npm install --global "npm@${NPM_VERSION}" \
+            --no-audit \
+            --no-fund
 
-          echo "Node.js:"
-          node --version
+          test "$(node --version)" = "v${NODE_VERSION}"
+          test "$(npm --version)" = "${NPM_VERSION}"
 
-          echo "npm:"
-          npm --version
-
-          echo "Python:"
-          python --version
-
-          echo "Repository:"
-          pwd
-
-          echo "=========================================="
+          echo "Node.js: $(node --version)"
+          echo "npm: $(npm --version)"
+          echo "Python: $(python --version)"
 
       # -----------------------------------------------------------------------
-      # 1.5 DISCOVER ALL PACKAGE.JSON FILES
+      # 1.5 DISCOVER ALL PACKAGE MANIFESTS
       # -----------------------------------------------------------------------
 
       - name: "Discover Repository Package Manifests"
@@ -199,6 +180,7 @@ jobs:
 
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
           root = Path.cwd().resolve()
@@ -210,81 +192,81 @@ jobs:
               ".nuxt",
               ".cache",
               ".turbo",
+              ".output",
+              ".vercel",
+              ".netlify",
+              ".parcel-cache",
               "coverage",
               "dist",
               "build",
               "vendor",
               "bower_components",
-              ".vercel",
-              ".netlify"
+              "playwright-report",
+              "test-results",
+              "__pycache__"
           }
 
           manifests = []
 
-          for directory in [root, *root.rglob("*")]:
-              if not directory.is_dir():
+          # Top-down traversal allows excluded directories to be pruned
+          # before their contents are visited.
+          for current, directories, filenames in os.walk(
+              root,
+              topdown=True,
+              followlinks=False
+          ):
+              current_path = Path(current)
+
+              directories[:] = sorted(
+                  directory
+                  for directory in directories
+                  if directory not in excluded
+                  and not (current_path / directory).is_symlink()
+              )
+
+              if "package.json" not in filenames:
                   continue
 
-              if directory.is_symlink():
+              manifest = current_path / "package.json"
+
+              if manifest.is_symlink() or not manifest.is_file():
                   continue
 
               try:
-                  relative = directory.relative_to(root)
+                  relative = manifest.relative_to(root).as_posix()
               except ValueError:
                   continue
 
-              if any(part in excluded for part in relative.parts):
-                  continue
-
-              manifest = directory / "package.json"
-
-              if manifest.is_symlink():
-                  continue
-
-              if manifest.is_file():
-                  manifests.append(
-                      manifest.relative_to(root).as_posix()
-                  )
+              manifests.append(relative)
 
           manifests = sorted(set(manifests))
 
           output = Path(
-              "/tmp/medorbits-package-manifests.json"
+              "package-validation"
           )
 
-          output.write_text(
+          output.mkdir(parents=True, exist_ok=True)
+
+          (output / "discovered-packages.json").write_text(
               json.dumps(manifests, indent=2) + "\n",
               encoding="utf-8"
-          )
-
-          print(f"Discovered package manifests: {len(manifests)}")
-
-          for item in manifests:
-              print(f"  {item}")
-          PY
-
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          manifests = json.loads(
-              Path("/tmp/medorbits-package-manifests.json")
-              .read_text(encoding="utf-8")
           )
 
           with open(
               os.environ["GITHUB_OUTPUT"],
               "a",
               encoding="utf-8"
-          ) as output:
-              output.write(
-                  f"package_count={len(manifests)}\n"
-              )
+          ) as handle:
+              handle.write(f"package_count={len(manifests)}\n")
+
+          print(f"Discovered manifests: {len(manifests)}")
+
+          for manifest in manifests:
+              print(f"[DISCOVERED] {manifest}")
           PY
 
       # -----------------------------------------------------------------------
-      # 1.6 VALIDATE ALL PACKAGE.JSON FILES
+      # 1.6 VALIDATE PACKAGE.JSON FILES INDEPENDENTLY
       # -----------------------------------------------------------------------
 
       - name: "Validate Every Package Manifest"
@@ -295,93 +277,132 @@ jobs:
           python - <<'PY'
           import json
           import os
-          import subprocess
+          import re
           from pathlib import Path
 
           root = Path.cwd().resolve()
 
           manifests = json.loads(
-              Path("/tmp/medorbits-package-manifests.json")
-              .read_text(encoding="utf-8")
+              Path(
+                  "package-validation/discovered-packages.json"
+              ).read_text(encoding="utf-8")
           )
 
           valid = []
           invalid = []
 
-          for relative in manifests:
+          dependency_sections = (
+              "dependencies",
+              "devDependencies",
+              "optionalDependencies",
+              "peerDependencies"
+          )
+
+          def validate_manifest(relative):
               manifest = root / relative
 
+              if manifest.is_symlink():
+                  raise ValueError("Symbolic links are not permitted.")
+
+              if not manifest.is_file():
+                  raise ValueError("Manifest is not a regular file.")
+
+              data = json.loads(
+                  manifest.read_text(encoding="utf-8")
+              )
+
+              if not isinstance(data, dict):
+                  raise ValueError("Manifest must contain a JSON object.")
+
+              if "name" in data:
+                  if not isinstance(data["name"], str) or not data["name"].strip():
+                      raise ValueError("Package name must be a non-empty string.")
+
+              if "version" in data:
+                  if not isinstance(data["version"], str) or not data["version"].strip():
+                      raise ValueError("Package version must be a non-empty string.")
+
+              if "private" in data and not isinstance(data["private"], bool):
+                  raise ValueError("'private' must be a boolean.")
+
+              for section in dependency_sections:
+                  if section not in data:
+                      continue
+
+                  dependencies = data[section]
+
+                  if not isinstance(dependencies, dict):
+                      raise ValueError(f"{section} must be an object.")
+
+                  for name, version in dependencies.items():
+                      if not isinstance(name, str) or not name.strip():
+                          raise ValueError(
+                              f"{section} contains an invalid dependency name."
+                          )
+
+                      if not isinstance(version, str) or not version.strip():
+                          raise ValueError(
+                              f"{section}.{name} must have a non-empty version declaration."
+                          )
+
+              if "scripts" in data:
+                  scripts = data["scripts"]
+
+                  if not isinstance(scripts, dict):
+                      raise ValueError("'scripts' must be an object.")
+
+                  for name, command in scripts.items():
+                      if not isinstance(name, str) or not isinstance(command, str):
+                          raise ValueError(
+                              "Script names and commands must be strings."
+                          )
+
+              if "engines" in data:
+                  engines = data["engines"]
+
+                  if not isinstance(engines, dict):
+                      raise ValueError("'engines' must be an object.")
+
+                  for name, version in engines.items():
+                      if not isinstance(name, str) or not isinstance(version, str):
+                          raise ValueError(
+                              "Engine names and versions must be strings."
+                          )
+
+              return data
+
+          for relative in manifests:
               try:
-                  if manifest.is_symlink():
-                      raise ValueError("Symbolic link is not permitted.")
+                  data = validate_manifest(relative)
 
-                  if not manifest.is_file():
-                      raise ValueError("Not a regular file.")
-
-                  if manifest.stat().st_size == 0:
-                      raise ValueError("Manifest is empty.")
-
-                  result = subprocess.run(
-                      [
-                          "node",
-                          "--input-type=module",
-                          "-e",
-                          """
-                          import fs from 'node:fs';
-
-                          const file = process.argv[1];
-                          const pkg = JSON.parse(
-                            fs.readFileSync(file, 'utf8')
-                          );
-
-                          if (
-                            pkg === null ||
-                            typeof pkg !== 'object' ||
-                            Array.isArray(pkg)
-                          ) {
-                            throw new Error(
-                              'Manifest must contain a JSON object.'
-                            );
-                          }
-                          """,
-                          str(manifest)
-                      ],
-                      capture_output=True,
-                      text=True,
-                      check=False
-                  )
-
-                  if result.returncode != 0:
-                      raise ValueError(
-                          result.stderr.strip()
-                          or "Invalid package manifest."
-                      )
-
-                  valid.append(relative)
+                  valid.append({
+                      "manifest": relative,
+                      "directory": str(Path(relative).parent),
+                      "name": data.get("name"),
+                      "version": data.get("version"),
+                      "private": data.get("private", False)
+                  })
 
                   print(f"[VALID] {relative}")
 
               except Exception as error:
                   invalid.append({
-                      "file": relative,
+                      "manifest": relative,
                       "reason": str(error)
                   })
 
                   print(f"[SKIPPED] {relative}")
-                  print(f"          {error}")
+                  print(f"         {error}")
 
-          output_dir = Path(
-              "package-validation"
-          )
+          output = Path("package-validation")
+          output.mkdir(exist_ok=True)
 
-          output_dir.mkdir(exist_ok=True)
-
-          (output_dir / "valid-packages.json").write_text(
+          (output / "valid-packages.json").write_text(
               json.dumps(valid, indent=2) + "\n",
               encoding="utf-8"
           )
 
-          (output_dir / "invalid-packages.json").write_text(
+          (output / "invalid-packages.json").write_text(
               json.dumps(invalid, indent=2) + "\n",
               encoding="utf-8"
           )
@@ -394,7 +415,7 @@ jobs:
               "invalid_packages": invalid
           }
 
-          (output_dir / "validation-summary.json").write_text(
+          (output / "validation-summary.json").write_text(
               json.dumps(summary, indent=2) + "\n",
               encoding="utf-8"
           )
@@ -403,10 +424,10 @@ jobs:
               os.environ["GITHUB_OUTPUT"],
               "a",
               encoding="utf-8"
-          ) as output:
-              output.write(f"valid_count={len(valid)}\n")
-              output.write(f"invalid_count={len(invalid)}\n")
-              output.write(f"package_count={len(manifests)}\n")
+          ) as handle:
+              handle.write(f"valid_count={len(valid)}\n")
+              handle.write(f"invalid_count={len(invalid)}\n")
+              handle.write(f"package_count={len(manifests)}\n")
 
           print()
           print("==========================================")
@@ -426,68 +447,92 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
+          python - <<'PY'
+          import json
+          from pathlib import Path
 
-          const files = [
-            'package-validation/valid-packages.json',
-            'package-validation/invalid-packages.json'
-          ];
+          root = Path.cwd()
 
-          const valid = fs.existsSync(files[0])
-            ? JSON.parse(fs.readFileSync(files[0], 'utf8'))
-            : [];
+          valid_file = Path(
+              "package-validation/valid-packages.json"
+          )
 
-          const invalid = fs.existsSync(files[1])
-            ? JSON.parse(fs.readFileSync(files[1], 'utf8'))
-            : [];
+          if valid_file.exists():
+              packages = json.loads(
+                  valid_file.read_text(encoding="utf-8")
+              )
+          else:
+              packages = []
 
-          const inventory = [];
+          inventory = []
 
-          for (const relative of valid) {
-            const pkg = JSON.parse(
-              fs.readFileSync(relative, 'utf8')
-            );
+          for item in packages:
+              manifest = root / item["manifest"]
 
-            inventory.push({
-              manifest: relative,
-              name: pkg.name ?? null,
-              version: pkg.version ?? null,
-              private: pkg.private ?? null,
-              dependencies: Object.keys(
-                pkg.dependencies ?? {}
-              ).length,
-              devDependencies: Object.keys(
-                pkg.devDependencies ?? {}
-              ).length,
-              optionalDependencies: Object.keys(
-                pkg.optionalDependencies ?? {}
-              ).length,
-              scripts: Object.keys(
-                pkg.scripts ?? {}
-              ).length
-            });
+              try:
+                  pkg = json.loads(
+                      manifest.read_text(encoding="utf-8")
+                  )
+
+                  inventory.append({
+                      **item,
+                      "dependencies": len(pkg.get("dependencies", {})),
+                      "devDependencies": len(pkg.get("devDependencies", {})),
+                      "optionalDependencies": len(pkg.get("optionalDependencies", {})),
+                      "peerDependencies": len(pkg.get("peerDependencies", {})),
+                      "scripts": len(pkg.get("scripts", {})),
+                      "has_existing_lockfile": (
+                          manifest.parent / "package-lock.json"
+                      ).is_file()
+                  })
+
+              except Exception as error:
+                  inventory.append({
+                      **item,
+                      "inventory_error": str(error)
+                  })
+
+          report = {
+              "repository": "MedOrbits",
+              "generated_at": __import__("datetime").datetime.now(
+                  __import__("datetime").timezone.utc
+              ).isoformat(),
+              "packages": inventory
           }
 
-          const report = {
-            repository: 'MedOrbits',
-            valid_packages: inventory,
-            invalid_packages: invalid,
-            generated_at: new Date().toISOString()
-          };
-
-          fs.writeFileSync(
-            'package-validation/package-inventory.json',
-            JSON.stringify(report, null, 2) + '\n'
-          );
-
-          console.log(
-            JSON.stringify(report, null, 2)
-          );
-          NODE
+          Path("package-validation/package-inventory.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          PY
 
       # -----------------------------------------------------------------------
-      # 1.8 UPLOAD VALIDATION REPORT
+      # 1.8 VALIDATION SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: "Publish Validation Summary"
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+          PACKAGE_COUNT: ${{ steps.validate.outputs.package_count }}
+          VALID_COUNT: ${{ steps.validate.outputs.valid_count }}
+          INVALID_COUNT: ${{ steps.validate.outputs.invalid_count }}
+        run: |
+          {
+            echo "# MedOrbits Package Validation"
+            echo
+            echo "| Metric | Result |"
+            echo "|---|---|"
+            echo "| Status | ${STATUS} |"
+            echo "| Discovered | ${PACKAGE_COUNT:-Unavailable} |"
+            echo "| Valid | ${VALID_COUNT:-Unavailable} |"
+            echo "| Invalid | ${INVALID_COUNT:-Unavailable} |"
+            echo "| Node.js | ${NODE_VERSION} |"
+            echo "| npm | ${NPM_VERSION} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # 1.9 UPLOAD VALIDATION REPORT
       # -----------------------------------------------------------------------
 
       - name: "Upload Package Validation Report"
@@ -504,20 +549,23 @@ jobs:
 # =============================================================================
 
   generate-lockfiles:
-
-    name: "Generate Valid Package Lockfiles"
-
+    name: "Generate and Refresh Package Lockfiles"
     needs:
       - discover-and-validate
 
     if: needs.discover-and-validate.outputs.valid_count != '0'
 
     runs-on: ubuntu-latest
-
     timeout-minutes: 45
 
     permissions:
       contents: read
+
+    outputs:
+      generated_count: ${{ steps.lockfiles.outputs.generated_count }}
+      refreshed_count: ${{ steps.lockfiles.outputs.refreshed_count }}
+      unchanged_count: ${{ steps.lockfiles.outputs.unchanged_count }}
+      failed_count: ${{ steps.lockfiles.outputs.failed_count }}
 
     steps:
 
@@ -538,11 +586,34 @@ jobs:
       - name: "Configure Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.13.0"
           check-latest: false
 
       # -----------------------------------------------------------------------
-      # 2.3 RESTORE VALIDATION REPORT
+      # 2.3 PYTHON
+      # -----------------------------------------------------------------------
+
+      - name: "Configure Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # -----------------------------------------------------------------------
+      # 2.4 PIN NPM
+      # -----------------------------------------------------------------------
+
+      - name: "Pin and Verify npm"
+        run: |
+          set -Eeuo pipefail
+
+          npm install --global "npm@${NPM_VERSION}" \
+            --no-audit \
+            --no-fund
+
+          test "$(npm --version)" = "${NPM_VERSION}"
+
+      # -----------------------------------------------------------------------
+      # 2.5 RESTORE VALIDATION REPORT
       # -----------------------------------------------------------------------
 
       - name: "Download Package Validation Report"
@@ -552,7 +623,7 @@ jobs:
           path: package-validation
 
       # -----------------------------------------------------------------------
-      # 2.4 GENERATE LOCKFILES
+      # 2.6 GENERATE LOCKFILES INDEPENDENTLY
       # -----------------------------------------------------------------------
 
       - name: "Generate Lockfiles for Valid Packages"
@@ -561,8 +632,10 @@ jobs:
           set -Eeuo pipefail
 
           python - <<'PY'
+          import hashlib
           import json
           import os
+          import shutil
           import subprocess
           from pathlib import Path
 
@@ -572,36 +645,70 @@ jobs:
               "package-validation/valid-packages.json"
           )
 
-          valid_packages = json.loads(
+          packages = json.loads(
               valid_file.read_text(encoding="utf-8")
           )
 
+          artifact_root = Path(
+              "lockfile-artifacts"
+          )
+
+          report_root = Path(
+              "lockfile-report"
+          )
+
+          artifact_root.mkdir(parents=True, exist_ok=True)
+          report_root.mkdir(parents=True, exist_ok=True)
+
           generated = []
+          refreshed = []
+          unchanged = []
           failed = []
 
-          for relative in valid_packages:
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+
+          for package in packages:
+              relative = package["manifest"]
               manifest = root / relative
               package_dir = manifest.parent
+              lockfile = package_dir / "package-lock.json"
+
+              print()
+              print("=" * 72)
+              print(f"PACKAGE: {relative}")
+              print("=" * 72)
+
+              original_manifest = None
+              original_lockfile = None
 
               try:
-                  if manifest.is_symlink():
+                  if manifest.is_symlink() or not manifest.is_file():
                       raise RuntimeError(
-                          "Manifest became a symbolic link."
+                          "Manifest is missing or is a symbolic link."
                       )
 
-                  if not manifest.is_file():
+                  original_manifest = manifest.read_bytes()
+                  original_manifest_hash = digest(original_manifest)
+
+                  if lockfile.is_symlink():
                       raise RuntimeError(
-                          "Manifest is no longer available."
+                          "Existing package-lock.json is a symbolic link."
                       )
 
-                  print()
-                  print("=" * 60)
-                  print(f"GENERATING LOCKFILE: {relative}")
-                  print("=" * 60)
+                  if lockfile.exists():
+                      if not lockfile.is_file():
+                          raise RuntimeError(
+                              "Existing lockfile is not a regular file."
+                          )
 
-                  lockfile = package_dir / "package-lock.json"
+                      original_lockfile = lockfile.read_bytes()
 
-                  before_manifest = manifest.read_bytes()
+                  before_hash = (
+                      digest(original_lockfile)
+                      if original_lockfile is not None
+                      else None
+                  )
 
                   command = [
                       "npm",
@@ -611,94 +718,154 @@ jobs:
                       "--no-audit",
                       "--no-fund",
                       "--no-progress",
-                      "--prefix",
-                      str(package_dir)
+                      "--package-lock=true",
+                      "--workspaces=false"
                   ]
+
+                  print("Running package-lock-only generation.")
 
                   result = subprocess.run(
                       command,
-                      cwd=root,
+                      cwd=package_dir,
+                      env={
+                          **os.environ,
+                          "npm_config_ignore_scripts": "true",
+                          "npm_config_audit": "false",
+                          "npm_config_fund": "false",
+                          "npm_config_update_notifier": "false"
+                      },
                       check=False
                   )
 
                   if result.returncode != 0:
                       raise RuntimeError(
-                          f"npm exited with status {result.returncode}"
+                          f"npm exited with status {result.returncode}."
                       )
 
-                  if not lockfile.is_file():
+                  if manifest.read_bytes() != original_manifest:
                       raise RuntimeError(
-                          "npm did not produce package-lock.json."
+                          "package.json changed during generation."
                       )
 
-                  if lockfile.is_symlink():
+                  if not lockfile.is_file() or lockfile.is_symlink():
                       raise RuntimeError(
-                          "Generated lockfile is a symbolic link."
+                          "A regular package-lock.json was not generated."
                       )
 
-                  # Confirm package.json was not modified.
-                  after_manifest = manifest.read_bytes()
-
-                  if before_manifest != after_manifest:
-                      raise RuntimeError(
-                          "package.json changed during lockfile generation."
-                      )
-
-                  # Validate generated lockfile JSON.
                   lock_data = json.loads(
                       lockfile.read_text(encoding="utf-8")
                   )
 
-                  if (
-                      not isinstance(lock_data, dict)
-                      or lock_data.get("lockfileVersion") is None
-                  ):
+                  if not isinstance(lock_data, dict):
                       raise RuntimeError(
-                          "Generated lockfile has invalid structure."
+                          "Generated lockfile is not a JSON object."
                       )
 
-                  generated.append({
-                      "manifest": relative,
-                      "lockfile": lockfile.relative_to(root).as_posix(),
-                      "lockfile_version": lock_data["lockfileVersion"],
-                      "packages": len(
-                          lock_data.get("packages", {})
-                      ),
-                      "status": "generated"
-                  })
+                  if lock_data.get("lockfileVersion") != 3:
+                      raise RuntimeError(
+                          "Expected npm lockfileVersion 3."
+                      )
 
-                  print(
-                      f"[SUCCESS] {lockfile.relative_to(root)}"
+                  if not isinstance(lock_data.get("packages"), dict):
+                      raise RuntimeError(
+                          "Generated lockfile has no valid packages object."
+                      )
+
+                  after_hash = digest(lockfile.read_bytes())
+
+                  if before_hash is None:
+                      status = "generated"
+                      generated.append(relative)
+
+                  elif before_hash == after_hash:
+                      status = "unchanged"
+                      unchanged.append(relative)
+
+                  else:
+                      status = "refreshed"
+                      refreshed.append(relative)
+
+                  # Preserve the repository-relative package structure.
+                  package_relative_dir = package_dir.relative_to(root)
+
+                  if str(package_relative_dir) == ".":
+                      package_relative_dir = Path("_root")
+
+                  staged_lockfile = (
+                      artifact_root /
+                      package_relative_dir /
+                      "package-lock.json"
                   )
 
+                  staged_lockfile.parent.mkdir(
+                      parents=True,
+                      exist_ok=True
+                  )
+
+                  shutil.copy2(lockfile, staged_lockfile)
+
+                  record = {
+                      "manifest": relative,
+                      "lockfile": lockfile.relative_to(root).as_posix(),
+                      "artifact": staged_lockfile.as_posix(),
+                      "name": package.get("name"),
+                      "version": package.get("version"),
+                      "lockfile_version": lock_data["lockfileVersion"],
+                      "package_entries": len(lock_data["packages"]),
+                      "sha256": after_hash,
+                      "status": status
+                  }
+
+                  print(f"[{status.upper()}] {relative}")
+
+                  if status == "generated":
+                      generated[-1] = record
+                  elif status == "refreshed":
+                      refreshed[-1] = record
+                  else:
+                      unchanged[-1] = record
+
               except Exception as error:
+                  # Restore an existing lockfile if generation failed.
+                  # Never remove an original lockfile.
+                  try:
+                      if original_lockfile is not None:
+                          lockfile.write_bytes(original_lockfile)
+
+                      elif lockfile.exists():
+                          if lockfile.is_file() and not lockfile.is_symlink():
+                              lockfile.unlink()
+
+                  except Exception as restore_error:
+                      error = RuntimeError(
+                          f"{error}; lockfile restoration also failed: "
+                          f"{restore_error}"
+                      )
+
                   failed.append({
                       "manifest": relative,
                       "reason": str(error)
                   })
 
-                  print(
-                      f"[FAILED] {relative}: {error}"
-                  )
+                  print(f"[FAILED] {relative}: {error}")
 
-          output_dir = Path(
-              "lockfile-report"
-          )
-
-          output_dir.mkdir(exist_ok=True)
-
-          report = {
+          summary = {
+              "policy": "MO-NPM-LOCKFILE-001",
               "generated": generated,
+              "refreshed": refreshed,
+              "unchanged": unchanged,
               "failed": failed,
-              "summary": {
-                  "attempted": len(valid_packages),
+              "counts": {
+                  "attempted": len(packages),
                   "generated": len(generated),
+                  "refreshed": len(refreshed),
+                  "unchanged": len(unchanged),
                   "failed": len(failed)
               }
           }
 
-          (output_dir / "lockfile-report.json").write_text(
-              json.dumps(report, indent=2) + "\n",
+          (report_root / "lockfile-report.json").write_text(
+              json.dumps(summary, indent=2) + "\n",
               encoding="utf-8"
           )
 
@@ -707,60 +874,81 @@ jobs:
               "a",
               encoding="utf-8"
           ) as output:
-              output.write(
-                  f"generated_count={len(generated)}\n"
-              )
-              output.write(
-                  f"failed_count={len(failed)}\n"
-              )
+              output.write(f"generated_count={len(generated)}\n")
+              output.write(f"refreshed_count={len(refreshed)}\n")
+              output.write(f"unchanged_count={len(unchanged)}\n")
+              output.write(f"failed_count={len(failed)}\n")
 
           print()
-          print("==========================================")
+          print("=" * 72)
           print("LOCKFILE GENERATION SUMMARY")
-          print("==========================================")
-          print(f"Attempted: {len(valid_packages)}")
-          print(f"Generated: {len(generated)}")
-          print(f"Failed:    {len(failed)}")
+          print("=" * 72)
+          print(f"Attempted:  {len(packages)}")
+          print(f"Generated:  {len(generated)}")
+          print(f"Refreshed:  {len(refreshed)}")
+          print(f"Unchanged:  {len(unchanged)}")
+          print(f"Failed:     {len(failed)}")
           PY
 
       # -----------------------------------------------------------------------
-      # 2.5 UPLOAD GENERATED LOCKFILES
+      # 2.7 UPLOAD ONLY SUCCESSFULLY GENERATED LOCKFILES
       # -----------------------------------------------------------------------
 
-      - name: "Publish Generated Package Lockfiles"
+      - name: "Upload Generated Lockfiles"
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: medorbits-generated-lockfiles-${{ github.run_id }}
-          path: |
-            **/package-lock.json
-            !**/node_modules/**
-            lockfile-report/
+          path: lockfile-artifacts/
           if-no-files-found: warn
           retention-days: 90
 
       # -----------------------------------------------------------------------
-      # 2.6 GENERATION SUMMARY
+      # 2.8 UPLOAD GENERATION REPORT
+      # -----------------------------------------------------------------------
+
+      - name: "Upload Lockfile Generation Report"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-lockfile-report-${{ github.run_id }}
+          path: lockfile-report/
+          if-no-files-found: warn
+          retention-days: 90
+
+      # -----------------------------------------------------------------------
+      # 2.9 GENERATION SUMMARY
       # -----------------------------------------------------------------------
 
       - name: "Publish Lockfile Generation Summary"
         if: always()
+        env:
+          GENERATED: ${{ steps.lockfiles.outputs.generated_count }}
+          REFRESHED: ${{ steps.lockfiles.outputs.refreshed_count }}
+          UNCHANGED: ${{ steps.lockfiles.outputs.unchanged_count }}
+          FAILED: ${{ steps.lockfiles.outputs.failed_count }}
         run: |
           {
             echo "# MedOrbits Lockfile Generation"
             echo
-            echo "- Repository-wide package discovery."
-            echo "- Invalid package manifests skipped."
-            echo "- Valid manifests processed independently."
-            echo "- npm package-lock-only mode used."
-            echo "- Lifecycle scripts disabled."
-            echo "- Application dependencies not installed."
-            echo "- Original package.json files preserved."
-            echo "- Generated lockfiles uploaded as artifacts."
-            echo "- No npm package publication performed."
-            echo "- No automatic repository commit performed."
+            echo "| Result | Count |"
+            echo "|---|---:|"
+            echo "| Newly generated | ${GENERATED:-0} |"
+            echo "| Refreshed | ${REFRESHED:-0} |"
+            echo "| Unchanged | ${UNCHANGED:-0} |"
+            echo "| Failed | ${FAILED:-Unavailable} |"
             echo
-            echo "Download the generated lockfiles from the workflow artifacts."
+            echo "## Policy"
+            echo
+            echo "- npm package-lock-only mode."
+            echo "- Lifecycle scripts disabled."
+            echo "- No application dependency installation."
+            echo "- Original package.json files preserved."
+            echo "- Existing lockfiles restored if generation fails."
+            echo "- Only successful lockfiles are staged for download."
+            echo "- No automatic repository commit."
+            echo "- No npm package publication."
+            echo "- No deployment."
           } >> "$GITHUB_STEP_SUMMARY"
 
 # =============================================================================
@@ -768,9 +956,7 @@ jobs:
 # =============================================================================
 
   final-report:
-
     name: "Final Package Automation Report"
-
     needs:
       - discover-and-validate
       - generate-lockfiles
@@ -778,47 +964,243 @@ jobs:
     if: always()
 
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     permissions:
       contents: read
 
     steps:
 
-      - name: "Publish Final Workflow Summary"
+      - name: "Generate Final Automation Report"
         env:
           DISCOVERY_RESULT: ${{ needs.discover-and-validate.result }}
           GENERATION_RESULT: ${{ needs.generate-lockfiles.result }}
           PACKAGE_COUNT: ${{ needs.discover-and-validate.outputs.package_count }}
           VALID_COUNT: ${{ needs.discover-and-validate.outputs.valid_count }}
           INVALID_COUNT: ${{ needs.discover-and-validate.outputs.invalid_count }}
+          GENERATED_COUNT: ${{ needs.generate-lockfiles.outputs.generated_count }}
+          REFRESHED_COUNT: ${{ needs.generate-lockfiles.outputs.refreshed_count }}
+          UNCHANGED_COUNT: ${{ needs.generate-lockfiles.outputs.unchanged_count }}
+          FAILED_COUNT: ${{ needs.generate-lockfiles.outputs.failed_count }}
         run: |
           set -Eeuo pipefail
 
-          {
-            echo "# MedOrbits | NPM Automation Final Report"
-            echo
-            echo "| Metric | Result |"
-            echo "|---|---|"
-            echo "| Discovery | ${DISCOVERY_RESULT:-unknown} |"
-            echo "| Lockfile generation | ${GENERATION_RESULT:-skipped} |"
-            echo "| Discovered manifests | ${PACKAGE_COUNT:-0} |"
-            echo "| Valid manifests | ${VALID_COUNT:-0} |"
-            echo "| Invalid manifests | ${INVALID_COUNT:-0} |"
-            echo
-            echo "## Policy"
-            echo
-            echo "- Invalid manifests are skipped."
-            echo "- Valid manifests are processed independently."
-            echo "- Original manifests are preserved."
-            echo "- Lockfiles are generated beside their manifests."
-            echo "- Generated lockfiles are available as workflow artifacts."
-            echo "- No automatic package publication or deployment occurs."
-            echo
-            echo "Thank you for building with MedOrbits."
-          } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p final-report
+
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          def number(name):
+              try:
+                  return int(os.getenv(name, "0") or "0")
+              except ValueError:
+                  return 0
+
+          data = {
+              "policy": "MO-NPM-LOCKFILE-001",
+              "version": "8.0.0",
+              "repository": os.getenv("GITHUB_REPOSITORY", "MedOrbits"),
+              "run_id": os.getenv("GITHUB_RUN_ID"),
+              "event": os.getenv("GITHUB_EVENT_NAME"),
+              "branch": os.getenv("GITHUB_REF_NAME"),
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "runtime": {
+                  "node": "22.13.0",
+                  "npm": "10.9.0"
+              },
+              "jobs": {
+                  "discovery": os.getenv("DISCOVERY_RESULT"),
+                  "generation": os.getenv("GENERATION_RESULT")
+              },
+              "counts": {
+                  "discovered": number("PACKAGE_COUNT"),
+                  "valid": number("VALID_COUNT"),
+                  "invalid": number("INVALID_COUNT"),
+                  "generated": number("GENERATED_COUNT"),
+                  "refreshed": number("REFRESHED_COUNT"),
+                  "unchanged": number("UNCHANGED_COUNT"),
+                  "failed": number("FAILED_COUNT")
+              }
+          }
+
+          Path("final-report/automation-report.json").write_text(
+              json.dumps(data, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          rows = [
+              "# MedOrbits | NPM Lockfile Automation",
+              "",
+              f"Generated: {data['generated_at']}",
+              "",
+              "## Package discovery",
+              "",
+              "| Metric | Count |",
+              "|---|---:|",
+              f"| Discovered | {data['counts']['discovered']} |",
+              f"| Valid | {data['counts']['valid']} |",
+              f"| Invalid / skipped | {data['counts']['invalid']} |",
+              "",
+              "## Lockfile generation",
+              "",
+              "| Result | Count |",
+              "|---|---:|",
+              f"| Newly generated | {data['counts']['generated']} |",
+              f"| Refreshed | {data['counts']['refreshed']} |",
+              f"| Unchanged | {data['counts']['unchanged']} |",
+              f"| Failed | {data['counts']['failed']} |",
+              "",
+              "## Job results",
+              "",
+              f"- Discovery: {data['jobs']['discovery']}",
+              f"- Generation: {data['jobs']['generation']}",
+              "",
+              "## Automation policy",
+              "",
+              "- Independent package validation.",
+              "- Invalid manifests skipped.",
+              "- Lifecycle scripts disabled.",
+              "- Application dependencies not installed.",
+              "- Existing lockfiles restored after generation failure.",
+              "- Generated lockfiles published as downloadable artifacts.",
+              "- No automatic commits, deployments or package publishing.",
+              ""
+          ]
+
+          Path("final-report/automation-report.md").write_text(
+              "\n".join(rows),
+              encoding="utf-8"
+          )
+
+          print("\n".join(rows))
+          PY
+
+      - name: "Publish Final Report"
+        if: always()
+        run: |
+          set -Eeuo pipefail
+
+          test -s final-report/automation-report.md
+
+          cat final-report/automation-report.md \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "Upload Final Automation Report"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-npm-final-report-${{ github.run_id }}
+          path: final-report/
+          if-no-files-found: error
+          retention-days: 90
 
 # =============================================================================
-# END OF MEDORBITS NPM LOCKFILE AUTOMATION
+# JOB 4: FINAL AUTOMATION GATE
+# =============================================================================
+
+  final-gate:
+    name: "NPM Lockfile Automation Final Gate"
+    needs:
+      - discover-and-validate
+      - generate-lockfiles
+      - final-report
+
+    if: always()
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions: {}
+
+    steps:
+
+      - name: "Evaluate Automation Results"
+        env:
+          DISCOVERY: ${{ needs.discover-and-validate.result }}
+          GENERATION: ${{ needs.generate-lockfiles.result }}
+          REPORT: ${{ needs.final-report.result }}
+          VALID_COUNT: ${{ needs.discover-and-validate.outputs.valid_count }}
+          INVALID_COUNT: ${{ needs.discover-and-validate.outputs.invalid_count }}
+          GENERATED: ${{ needs.generate-lockfiles.outputs.generated_count }}
+          REFRESHED: ${{ needs.generate-lockfiles.outputs.refreshed_count }}
+          UNCHANGED: ${{ needs.generate-lockfiles.outputs.unchanged_count }}
+          FAILED: ${{ needs.generate-lockfiles.outputs.failed_count }}
+        run: |
+          set -Eeuo pipefail
+
+          echo "=========================================="
+          echo "MEDORBITS NPM LOCKFILE FINAL GATE"
+          echo "=========================================="
+
+          echo "Discovery: $DISCOVERY"
+          echo "Generation: $GENERATION"
+          echo "Report: $REPORT"
+
+          echo "Valid: ${VALID_COUNT:-0}"
+          echo "Invalid: ${INVALID_COUNT:-0}"
+          echo "Generated: ${GENERATED:-0}"
+          echo "Refreshed: ${REFRESHED:-0}"
+          echo "Unchanged: ${UNCHANGED:-0}"
+          echo "Failed: ${FAILED:-0}"
+
+          {
+            echo "# Final NPM Automation Gate"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Discovery | ${DISCOVERY} |"
+            echo "| Generation | ${GENERATION} |"
+            echo "| Final report | ${REPORT} |"
+            echo
+            echo "| Lockfile result | Count |"
+            echo "|---|---:|"
+            echo "| Generated | ${GENERATED:-0} |"
+            echo "| Refreshed | ${REFRESHED:-0} |"
+            echo "| Unchanged | ${UNCHANGED:-0} |"
+            echo "| Failed | ${FAILED:-0} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$DISCOVERY" != "success" ]]; then
+            echo "::error::Package discovery or validation failed."
+            exit 1
+          fi
+
+          if [[ "$REPORT" != "success" ]]; then
+            echo "::error::Final report generation failed."
+            exit 1
+          fi
+
+          if [[ "$GENERATION" == "failure" || "$GENERATION" == "cancelled" ]]; then
+            echo "::error::Lockfile generation job did not complete."
+            exit 1
+          fi
+
+          if [[ "$GENERATION" == "skipped" ]]; then
+            if [[ "${VALID_COUNT:-0}" != "0" ]]; then
+              echo "::error::Generation was skipped despite valid packages existing."
+              exit 1
+            fi
+
+            echo "::warning::No valid package manifests were available."
+          fi
+
+          if [[ "${FAILED:-0}" != "0" ]]; then
+            echo "::error::One or more package lockfiles could not be generated."
+            exit 1
+          fi
+
+          echo "=========================================="
+          echo "MEDORBITS NPM LOCKFILE AUTOMATION PASSED"
+          echo "=========================================="
+
+          echo
+          echo "**Final result: PASSED**" >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# END OF MEDORBITS GLOBAL NPM LOCKFILE AUTOMATION
 # POLICY: MO-NPM-LOCKFILE-001
-# VERSION: 7.0.0
+# VERSION: 8.0.0
 # =============================================================================

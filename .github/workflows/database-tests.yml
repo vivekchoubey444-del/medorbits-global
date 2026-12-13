@@ -1,41 +1,52 @@
 # =============================================================================
 # MEDORBITS -- DATABASE QUALITY AND INTEGRATION TESTS
 # File: .github/workflows/database-tests.yml
-# Version: 4.0.0
+# Version: 5.0.0
 #
-# Database: PostgreSQL 16 / 17
 # Runtime: Node.js 22.13.0
 # Package manager: npm 10.9.0
+# Database: PostgreSQL 16 / 17
+#
+# AUTOMATION:
+#   - Pull request validation
+#   - Main and develop branch validation
+#   - Weekly scheduled database tests
+#   - Manual workflow execution
+#   - PostgreSQL 16 and 17 integration matrix
 #
 # QUALITY GATES:
-#   1. Repository and database configuration validation
+#   1. Repository configuration validation
 #   2. package.json / package-lock.json integrity
-#   3. Database adapter and migration discovery
-#   4. Isolated PostgreSQL service provisioning
-#   5. Database readiness and identity verification
-#   6. Runtime dependency installation
-#   7. Migration execution
-#   8. Schema validation
-#   9. Database integration tests
-#  10. Post-test database integrity checks
-#  11. Test artifact collection
-#  12. Consolidated quality gate
+#   3. Database adapter discovery
+#   4. Migration and test discovery
+#   5. Isolated PostgreSQL provisioning
+#   6. Database readiness and identity verification
+#   7. Runtime dependency installation
+#   8. Migration execution
+#   9. Schema validation
+#  10. Database integration tests
+#  11. Post-test database integrity checks
+#  12. Test artifact collection
+#  13. Consolidated quality gate
 #
 # SECURITY:
-#   - No production database credentials
-#   - No production database URL
-#   - No GitHub secrets
 #   - Temporary PostgreSQL databases only
+#   - No production database credentials
+#   - No production database connections
+#   - No GitHub secrets required
 #   - Read-only repository permissions
 #   - Checkout credentials disabled
-#   - No deployment or publishing
-#   - No automatic database or source modifications outside test DB
+#   - No deployment or package publishing
+#   - No automatic source or dependency modifications
 # =============================================================================
 
 name: "MedOrbits -- Database Quality"
 
 on:
   workflow_dispatch:
+
+  schedule:
+    - cron: "30 2 * * 1"
 
   pull_request:
     branches:
@@ -45,6 +56,7 @@ on:
       - ".github/workflows/database-tests.yml"
       - "package.json"
       - "package-lock.json"
+      - "npm-shrinkwrap.json"
       - "prisma/**"
       - "drizzle/**"
       - "migrations/**"
@@ -57,6 +69,7 @@ on:
       - "src/app/api/**"
       - "tests/**"
       - "__tests__/**"
+      - "test/**"
       - "server.js"
       - "server/**"
       - "config/**"
@@ -69,6 +82,7 @@ on:
       - ".github/workflows/database-tests.yml"
       - "package.json"
       - "package-lock.json"
+      - "npm-shrinkwrap.json"
       - "prisma/**"
       - "drizzle/**"
       - "migrations/**"
@@ -81,6 +95,7 @@ on:
       - "src/app/api/**"
       - "tests/**"
       - "__tests__/**"
+      - "test/**"
       - "server.js"
       - "server/**"
       - "config/**"
@@ -102,6 +117,7 @@ env:
   npm_config_audit: "false"
   npm_config_fund: "false"
   npm_config_update_notifier: "false"
+  npm_config_progress: "false"
 
 jobs:
 
@@ -139,9 +155,18 @@ jobs:
       - name: Set up npm
         run: |
           set -Eeuo pipefail
+
           npm install --global npm@10.9.0
+
           node --version
           npm --version
+
+          node -e "
+            const v = process.versions.node.split('.').map(Number);
+            if (v[0] !== 22 || v[1] < 13) {
+              throw new Error('Node.js 22.13.0 or newer within major 22 is required.');
+            }
+          "
 
       - name: Validate required package files
         run: |
@@ -173,15 +198,29 @@ jobs:
             pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
             lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
           } catch (error) {
-            fail(`Invalid package JSON: ${error.message}`);
+            fail(`Invalid package metadata: ${error.message}`);
           }
 
-          if (!pkg.name) {
-            fail('package.json must define a package name.');
+          if (!pkg.name || typeof pkg.name !== 'string') {
+            fail('package.json must define a valid package name.');
           }
 
-          if (!pkg.version) {
-            fail('package.json must define a package version.');
+          if (!pkg.version || typeof pkg.version !== 'string') {
+            fail('package.json must define a valid package version.');
+          }
+
+          if (![2, 3].includes(lock.lockfileVersion)) {
+            fail('package-lock.json must use lockfileVersion 2 or 3.');
+          }
+
+          if (!lock.packages || typeof lock.packages !== 'object') {
+            fail('package-lock.json is missing its packages object.');
+          }
+
+          const root = lock.packages[''];
+
+          if (!root) {
+            fail('package-lock.json is missing its root package entry.');
           }
 
           if (lock.name && lock.name !== pkg.name) {
@@ -192,16 +231,6 @@ jobs:
             fail('package-lock.json version does not match package.json.');
           }
 
-          if (!lock.packages || typeof lock.packages !== 'object') {
-            fail('package-lock.json does not contain a valid packages object.');
-          }
-
-          const root = lock.packages[''];
-
-          if (!root) {
-            fail('package-lock.json is missing its root package entry.');
-          }
-
           if (root.name && root.name !== pkg.name) {
             fail('Lockfile root package name mismatch.');
           }
@@ -210,10 +239,19 @@ jobs:
             fail('Lockfile root package version mismatch.');
           }
 
+          const packageManager = pkg.packageManager ?? '';
+
+          if (
+            packageManager &&
+            !packageManager.startsWith('npm@')
+          ) {
+            fail(`Unexpected package manager declaration: ${packageManager}`);
+          }
+
           console.log(`Package: ${pkg.name}`);
           console.log(`Version: ${pkg.version}`);
-          console.log(`Package manager: ${pkg.packageManager ?? 'not declared'}`);
-          console.log(`Module type: ${pkg.type ?? 'commonjs'}`);
+          console.log(`Lockfile version: ${lock.lockfileVersion}`);
+          console.log(`Package manager: ${packageManager || 'not declared'}`);
           console.log('Package metadata validation: PASS');
           NODE
 
@@ -236,6 +274,7 @@ jobs:
           );
 
           const scripts = pkg.scripts ?? {};
+
           const dependencies = {
             ...pkg.dependencies,
             ...pkg.devDependencies
@@ -250,8 +289,7 @@ jobs:
             'drizzle-kit',
             'typeorm',
             'sequelize',
-            'knex',
-            'mongoose'
+            'knex'
           ];
 
           const detectedPackages = databasePackages.filter(
@@ -263,7 +301,9 @@ jobs:
             scripts['test:db'].trim().length > 0;
 
           if (!hasTestScript) {
-            fail('package.json must define a non-empty test:db script.');
+            fail(
+              'A non-empty test:db script is required in package.json.'
+            );
           }
 
           const hasMigrationScript =
@@ -286,9 +326,12 @@ jobs:
 
           const hasMigrations = migrationDirectories.some(directory => {
             const fullPath = path.resolve(directory);
-            return fs.existsSync(fullPath) &&
+
+            return (
+              fs.existsSync(fullPath) &&
               fs.statSync(fullPath).isDirectory() &&
-              fs.readdirSync(fullPath).length > 0;
+              fs.readdirSync(fullPath).length > 0
+            );
           });
 
           const testDirectories = [
@@ -301,13 +344,28 @@ jobs:
           const hasDatabaseTests = testDirectories.some(directory => {
             if (!fs.existsSync(directory)) return false;
 
-            const entries = fs.readdirSync(directory, {
-              withFileTypes: true
-            });
+            const files = [];
 
-            return entries.some(entry =>
-              entry.isFile() &&
-              /database|db|integration/i.test(entry.name)
+            function walk(current) {
+              for (const entry of fs.readdirSync(current, {
+                withFileTypes: true
+              })) {
+                if (entry.name === 'node_modules') continue;
+
+                const fullPath = path.join(current, entry.name);
+
+                if (entry.isDirectory()) {
+                  walk(fullPath);
+                } else if (entry.isFile()) {
+                  files.push(entry.name);
+                }
+              }
+            }
+
+            walk(directory);
+
+            return files.some(name =>
+              /database|db|integration/i.test(name)
             );
           });
 
@@ -327,23 +385,44 @@ jobs:
             );
           }
 
-          console.log('Detected database packages:', detectedPackages);
+          console.log('Database packages:', detectedPackages);
           console.log('Migration script:', hasMigrationScript);
           console.log('Validation script:', hasValidationScript);
           console.log('Migration directories:', hasMigrations);
           console.log('Database test files:', hasDatabaseTests);
+
+          console.log('Architecture inspection: PASS');
           NODE
 
-      - name: Validate required database test command
+      - name: Verify database test command
         run: |
           set -Eeuo pipefail
-          npm run --if-present
-          echo "The required test:db script has been detected."
+
+          npm run
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(
+            fs.readFileSync('package.json', 'utf8')
+          );
+
+          if (
+            typeof pkg.scripts?.['test:db'] !== 'string' ||
+            !pkg.scripts['test:db'].trim()
+          ) {
+            throw new Error('The test:db command is not configured.');
+          }
+
+          console.log(`Database test command: ${pkg.scripts['test:db']}`);
+          NODE
 
       - name: Write configuration report
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
+          HAS_MIGRATIONS: ${{ steps.inspect.outputs.has_migrations }}
+          HAS_DATABASE_TESTS: ${{ steps.inspect.outputs.has_database_tests }}
         run: |
           {
             echo "## MedOrbits Database Configuration"
@@ -353,6 +432,8 @@ jobs:
             echo "| Configuration validation | ${JOB_STATUS} |"
             echo "| Database | PostgreSQL |"
             echo "| Test command | test:db |"
+            echo "| Migration files | ${HAS_MIGRATIONS:-unknown} |"
+            echo "| Database test files | ${HAS_DATABASE_TESTS:-unknown} |"
             echo "| Production credentials | Not supplied |"
             echo "| Production database | Not connected |"
             echo "| Deployment | Disabled |"
@@ -375,6 +456,7 @@ jobs:
 
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         postgres-version:
           - "16"
@@ -403,6 +485,7 @@ jobs:
       NODE_ENV: test
       CI: "true"
       DATABASE_URL: postgresql://medorbits_test:medorbits_ci_temporary_password@127.0.0.1:5432/medorbits_test
+      TEST_DATABASE_URL: postgresql://medorbits_test:medorbits_ci_temporary_password@127.0.0.1:5432/medorbits_test
       PGHOST: 127.0.0.1
       PGPORT: "5432"
       PGUSER: medorbits_test
@@ -425,22 +508,32 @@ jobs:
       - name: Set up npm
         run: |
           set -Eeuo pipefail
+
           npm install --global npm@10.9.0
+
           node --version
           npm --version
 
       - name: Install PostgreSQL client
         run: |
           set -Eeuo pipefail
+
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends postgresql-client
+
+          sudo apt-get install --yes --no-install-recommends \
+            postgresql-client
+
           psql --version
           pg_isready --version
 
       - name: Install project dependencies
         run: |
           set -Eeuo pipefail
-          npm ci --include=dev --no-audit --no-fund
+
+          npm ci \
+            --include=dev \
+            --no-audit \
+            --no-fund
 
       - name: Verify PostgreSQL readiness
         run: |
@@ -512,7 +605,15 @@ jobs:
             throw new Error('Unexpected database username.');
           }
 
-          console.log('Database URL points to the isolated CI database.');
+          if (url.port !== '5432') {
+            throw new Error('Unexpected database port.');
+          }
+
+          if (process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL) {
+            throw new Error('Test database URL mismatch.');
+          }
+
+          console.log('Database URL safety validation: PASS');
           NODE
 
       - name: Check installed dependency consistency
@@ -543,8 +644,7 @@ jobs:
             'drizzle-kit',
             'typeorm',
             'sequelize',
-            'knex',
-            'mongoose'
+            'knex'
           ];
 
           const detected = candidates.filter(name => all[name]);
@@ -558,11 +658,15 @@ jobs:
 
       - name: Run database migrations
         if: needs.validate.outputs.has_migration_script == 'true'
-        run: npm run db:migrate
+        run: |
+          set -Eeuo pipefail
+          npm run db:migrate
 
       - name: Validate database schema
         if: needs.validate.outputs.has_validation_script == 'true'
-        run: npm run db:validate
+        run: |
+          set -Eeuo pipefail
+          npm run db:validate
 
       - name: Inspect database schema after migrations
         run: |
@@ -576,13 +680,18 @@ jobs:
                 schemaname,
                 COUNT(*) AS table_count
               FROM pg_catalog.pg_tables
-              WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+              WHERE schemaname NOT IN (
+                'pg_catalog',
+                'information_schema'
+              )
               GROUP BY schemaname
               ORDER BY schemaname;
             "
 
       - name: Execute database integration tests
-        run: npm run test:db
+        run: |
+          set -Eeuo pipefail
+          npm run test:db
 
       - name: Verify database connectivity after tests
         if: success()
@@ -635,6 +744,8 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
           POSTGRES_VERSION: ${{ matrix.postgres-version }}
+          HAS_MIGRATIONS: ${{ needs.validate.outputs.has_migrations }}
+          HAS_DATABASE_TESTS: ${{ needs.validate.outputs.has_database_tests }}
         run: |
           {
             echo "## MedOrbits PostgreSQL Integration Results"
@@ -645,8 +756,8 @@ jobs:
             echo "| PostgreSQL | ${POSTGRES_VERSION} |"
             echo "| Database | medorbits_test |"
             echo "| Environment | Temporary CI service |"
-            echo "| Migration | Conditional |"
-            echo "| Schema validation | Conditional |"
+            echo "| Migration files | ${HAS_MIGRATIONS} |"
+            echo "| Database test files | ${HAS_DATABASE_TESTS} |"
             echo "| Production database | Not connected |"
             echo "| Deployment | Disabled |"
           } >> "$GITHUB_STEP_SUMMARY"

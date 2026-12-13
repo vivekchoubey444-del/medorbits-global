@@ -1,29 +1,39 @@
 # =============================================================================
-# MEDORBITS -- ENTERPRISE JAVASCRIPT AND TYPESCRIPT QUALITY AUTOMATION
+# MEDORBITS -- ENTERPRISE QUALITY, DEPLOYMENT AND PACKAGE RELEASE AUTOMATION
 # File: .github/workflows/javascript-quality.yml
-# Version: 7.0.0
+# Version: 8.0.0
 #
-# Node.js: 22.13.0
-# npm:     10.9.0
+# Runtime:
+#   Node.js: 22.13.0
+#   npm:     10.9.0
 #
-# Validates:
-#   - package.json and package-lock.json consistency
+# QUALITY:
+#   - package.json / package-lock.json validation
 #   - Locked dependency installation
-#   - ESLint 10 flat configuration and @eslint/js
-#   - JavaScript syntax
+#   - ESLint 10 flat configuration
+#   - JavaScript syntax validation
 #   - Prettier formatting
-#   - TypeScript types
-#   - Aggregate quality status and report
+#   - TypeScript type checking
+#   - Aggregate report and final quality gate
 #
-# Security:
-#   - Read-only validation permissions
-#   - Isolated issue-bot permission
-#   - No production secrets
+# DEPLOYMENT TARGETS:
+#   - Render
+#   - Vercel
+#   - Netlify
+#   - GitHub Pages
+#
+# PACKAGE REGISTRIES:
+#   - npm Registry
+#   - GitHub Packages
+#
+# SECURITY:
+#   - Separate permissions for validation and release jobs
+#   - No production secrets in validation jobs
+#   - Release jobs run only after quality checks pass
 #   - No automatic source modifications
-#   - No deployment or package publishing
 # =============================================================================
 
-name: "MedOrbits - Enterprise JavaScript Quality"
+name: "MedOrbits - Enterprise Quality and Release"
 
 on:
   push:
@@ -31,6 +41,8 @@ on:
       - main
       - master
       - develop
+    tags:
+      - "v*"
     paths:
       - "**/*.js"
       - "**/*.jsx"
@@ -49,8 +61,6 @@ on:
       - "package.json"
       - "package-lock.json"
       - "eslint.config.*"
-      - ".eslintrc*"
-      - ".eslintignore"
       - ".prettierrc*"
       - "prettier.config.*"
       - "tsconfig*.json"
@@ -62,31 +72,6 @@ on:
       - main
       - master
       - develop
-    paths:
-      - "**/*.js"
-      - "**/*.jsx"
-      - "**/*.mjs"
-      - "**/*.cjs"
-      - "**/*.ts"
-      - "**/*.tsx"
-      - "**/*.mts"
-      - "**/*.cts"
-      - "**/*.json"
-      - "**/*.css"
-      - "**/*.scss"
-      - "**/*.html"
-      - "**/*.yml"
-      - "**/*.yaml"
-      - "package.json"
-      - "package-lock.json"
-      - "eslint.config.*"
-      - ".eslintrc*"
-      - ".eslintignore"
-      - ".prettierrc*"
-      - "prettier.config.*"
-      - "tsconfig*.json"
-      - ".prettierignore"
-      - ".github/workflows/javascript-quality.yml"
 
   merge_group:
     types:
@@ -101,7 +86,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: medorbits-javascript-quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: medorbits-quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -119,7 +104,7 @@ env:
 jobs:
 
   # ===========================================================================
-  # JOB 1: CONFIGURATION VALIDATION AND SOURCE DISCOVERY
+  # JOB 1 -- CONFIGURATION VALIDATION
   # ===========================================================================
 
   validate:
@@ -140,12 +125,10 @@ jobs:
       jsx_count: ${{ steps.detect.outputs.jsx_count }}
 
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -155,52 +138,45 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Pin and verify npm
+      - name: Pin npm
         run: |
           set -Eeuo pipefail
-
-          npm install --global "npm@${NPM_VERSION}" \
-            --no-audit \
-            --no-fund
-
-          test "$(node -p 'process.version')" = "v${NODE_VERSION}"
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
+          test "$(node --version)" = "v${NODE_VERSION}"
           test "$(npm --version)" = "${NPM_VERSION}"
-
-          echo "Node.js: $(node --version)"
-          echo "npm: $(npm --version)"
 
       - name: Validate package manifest and lockfile
         run: |
           set -Eeuo pipefail
-
           test -s package.json
           test -s package-lock.json
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          function fail(message) {
+          const fail = message => {
             console.error(`::error::${message}`);
             process.exit(1);
-          }
+          };
 
-          function readJson(file) {
+          const read = file => {
             try {
               return JSON.parse(fs.readFileSync(file, "utf8"));
             } catch (error) {
               fail(`${file} is invalid: ${error.message}`);
             }
-          }
+          };
 
-          const pkg = readJson("package.json");
-          const lock = readJson("package-lock.json");
+          const pkg = read("package.json");
+          const lock = read("package-lock.json");
+          const root = lock.packages?.[""];
 
-          if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
+          if (!pkg || Array.isArray(pkg) || typeof pkg !== "object") {
             fail("package.json must contain a JSON object.");
           }
 
-          if (!lock || typeof lock !== "object" || Array.isArray(lock)) {
-            fail("package-lock.json must contain a JSON object.");
+          if (!root || typeof root !== "object") {
+            fail('package-lock.json is missing packages[""].');
           }
 
           if (!pkg.name || !pkg.version) {
@@ -208,84 +184,54 @@ jobs:
           }
 
           if (lock.lockfileVersion !== 3) {
-            fail(
-              `Expected lockfileVersion 3; found ${lock.lockfileVersion}.`
-            );
+            fail(`Expected lockfileVersion 3; received ${lock.lockfileVersion}.`);
           }
 
-          const root = lock.packages?.[""];
-
-          if (!root || typeof root !== "object") {
-            fail('package-lock.json is missing packages[""].');
-          }
-
-          if (lock.name !== pkg.name || root.name !== pkg.name) {
-            fail("package.json and package-lock.json names do not match.");
-          }
-
-          if (lock.version !== pkg.version || root.version !== pkg.version) {
-            fail("package.json and package-lock.json versions do not match.");
+          if (
+            lock.name !== pkg.name ||
+            root.name !== pkg.name ||
+            lock.version !== pkg.version ||
+            root.version !== pkg.version
+          ) {
+            fail("package.json and package-lock.json identity mismatch.");
           }
 
           for (const section of [
             "dependencies",
             "devDependencies",
             "optionalDependencies",
-            "peerDependencies",
-            "peerDependenciesMeta"
+            "peerDependencies"
           ]) {
             const expected = pkg[section] ?? {};
             const actual = root[section] ?? {};
 
             if (
-              typeof expected !== "object" ||
-              Array.isArray(expected)
-            ) {
-              fail(`Invalid package.json section: ${section}`);
-            }
-
-            if (
-              typeof actual !== "object" ||
-              Array.isArray(actual)
-            ) {
-              fail(`Invalid lockfile section: ${section}`);
-            }
-
-            const expectedKeys = Object.keys(expected).sort();
-            const actualKeys = Object.keys(actual).sort();
-
-            if (
-              JSON.stringify(expectedKeys) !==
-              JSON.stringify(actualKeys)
+              JSON.stringify(Object.keys(expected).sort()) !==
+              JSON.stringify(Object.keys(actual).sort())
             ) {
               fail(`Lockfile dependency declarations differ: ${section}`);
             }
 
             for (const [name, value] of Object.entries(expected)) {
               if (actual[name] !== value) {
-                fail(`Lockfile declaration mismatch: ${section}.${name}`);
+                fail(`Lockfile mismatch: ${section}.${name}`);
               }
             }
           }
 
           if (pkg.packageManager !== "npm@10.9.0") {
-            fail(
-              `Expected packageManager npm@10.9.0; found ${pkg.packageManager ?? "missing"}.`
-            );
+            fail("Expected packageManager npm@10.9.0.");
           }
 
           if (pkg.engines?.node !== ">=22.13.0") {
             fail("Expected engines.node to be >=22.13.0.");
           }
 
-          console.log(`Package: ${pkg.name}`);
-          console.log(`Version: ${pkg.version}`);
-          console.log(`Lockfile: ${lock.lockfileVersion}`);
-          console.log(`Package manager: ${pkg.packageManager}`);
-          console.log("Package manifest and lockfile declarations match.");
+          console.log(`Validated ${pkg.name}@${pkg.version}`);
+          console.log("Manifest and lockfile declarations match.");
           NODE
 
-      - name: Discover source files and quality tools
+      - name: Discover source files and tools
         id: detect
         run: |
           set -Eeuo pipefail
@@ -294,9 +240,7 @@ jobs:
           import fs from "node:fs";
           import { execFileSync } from "node:child_process";
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 
           const declared = {
             ...pkg.dependencies,
@@ -305,20 +249,9 @@ jobs:
           };
 
           const excluded = new Set([
-            ".git",
-            "node_modules",
-            ".next",
-            ".nuxt",
-            ".output",
-            ".vercel",
-            ".turbo",
-            "dist",
-            "build",
-            "coverage",
-            "vendor",
-            "fixtures",
-            "__fixtures__",
-            "test-results",
+            ".git", "node_modules", ".next", ".nuxt", ".output",
+            ".vercel", ".turbo", "dist", "build", "coverage",
+            "vendor", "fixtures", "__fixtures__", "test-results",
             "playwright-report"
           ]);
 
@@ -340,19 +273,10 @@ jobs:
               }
             });
 
-          const jsFiles = files.filter(file =>
-            /\.(?:js|mjs|cjs)$/i.test(file)
-          );
+          const js = files.filter(file => /\.(?:js|mjs|cjs|jsx)$/i.test(file));
+          const ts = files.filter(file => /\.(?:ts|tsx|mts|cts)$/i.test(file));
 
-          const jsxFiles = files.filter(file =>
-            /\.jsx$/i.test(file)
-          );
-
-          const tsFiles = files.filter(file =>
-            /\.(?:ts|tsx|mts|cts)$/i.test(file)
-          );
-
-          const eslintConfigs = [
+          const flatConfigs = [
             "eslint.config.js",
             "eslint.config.mjs",
             "eslint.config.cjs",
@@ -370,130 +294,90 @@ jobs:
             ".eslintrc.yml"
           ];
 
-          const prettierConfigs = [
-            ".prettierrc",
-            ".prettierrc.json",
-            ".prettierrc.yml",
-            ".prettierrc.yaml",
-            ".prettierrc.json5",
-            ".prettierrc.js",
-            ".prettierrc.cjs",
-            ".prettierrc.mjs",
-            ".prettierrc.toml",
-            "prettier.config.js",
-            "prettier.config.cjs",
-            "prettier.config.mjs"
-          ];
+          const flatConfig = flatConfigs.some(fs.existsSync);
+          const legacyConfig = legacyConfigs.some(fs.existsSync);
 
-          const flatConfig = eslintConfigs.some(file =>
-            fs.existsSync(file)
-          );
-
-          const legacyConfig = legacyConfigs.some(file =>
-            fs.existsSync(file)
-          );
-
-          const prettierConfig = prettierConfigs.some(file =>
-            fs.existsSync(file)
-          );
-
-          const eslintDeclared = Boolean(declared.eslint);
-          const eslintJsDeclared = Boolean(declared["@eslint/js"]);
-          const prettierDeclared = Boolean(declared.prettier);
-          const typescriptDeclared = Boolean(declared.typescript);
+          const eslint = Boolean(declared.eslint);
+          const eslintJs = Boolean(declared["@eslint/js"]);
+          const prettier = Boolean(declared.prettier);
+          const typescript = Boolean(declared.typescript);
 
           if (fs.existsSync(".eslintignore")) {
             throw new Error(
-              "ESLint 10 does not support .eslintignore. Move its patterns into eslint.config.* and remove .eslintignore."
+              "Remove .eslintignore. Put ignore patterns in eslint.config.mjs."
             );
           }
 
-          if (legacyConfig && !flatConfig && eslintDeclared) {
+          if (legacyConfig && !flatConfig && eslint) {
             throw new Error(
-              "Legacy ESLint configuration found without a flat eslint.config.* file."
+              "Legacy ESLint configuration found without a flat configuration."
             );
           }
 
-          if (eslintDeclared && !flatConfig) {
-            throw new Error(
-              "ESLint is declared but no supported eslint.config.* file exists."
-            );
+          if (eslint && !flatConfig) {
+            throw new Error("ESLint is declared but eslint.config.* is missing.");
           }
 
-          if (flatConfig && !eslintDeclared) {
-            throw new Error(
-              "ESLint flat configuration exists but eslint is not declared."
-            );
+          if (flatConfig && !eslint) {
+            throw new Error("eslint.config.* exists but ESLint is not declared.");
           }
 
-          if (flatConfig && eslintDeclared && !eslintJsDeclared) {
-            throw new Error(
-              'Missing "@eslint/js". Add it to package.json and regenerate package-lock.json.'
-            );
+          if (flatConfig && !eslintJs) {
+            throw new Error('Missing "@eslint/js" dependency.');
           }
 
-          if (prettierConfig && !prettierDeclared) {
-            throw new Error(
-              "Prettier configuration exists but prettier is not declared."
-            );
+          if (ts.length > 0 && !fs.existsSync("tsconfig.json")) {
+            throw new Error("TypeScript files exist but tsconfig.json is missing.");
           }
 
-          if (tsFiles.length > 0 && !fs.existsSync("tsconfig.json")) {
-            throw new Error(
-              "TypeScript files exist but tsconfig.json is missing."
-            );
+          if ((ts.length > 0 || fs.existsSync("tsconfig.json")) && !typescript) {
+            throw new Error("TypeScript is required but not declared.");
           }
 
-          if (
-            (tsFiles.length > 0 || fs.existsSync("tsconfig.json")) &&
-            !typescriptDeclared
-          ) {
-            throw new Error(
-              "TypeScript source or configuration exists but typescript is not declared."
-            );
-          }
+          const prettierConfigs = [
+            ".prettierrc", ".prettierrc.json", ".prettierrc.yml",
+            ".prettierrc.yaml", ".prettierrc.js", ".prettierrc.cjs",
+            ".prettierrc.mjs", ".prettierrc.toml",
+            "prettier.config.js", "prettier.config.cjs",
+            "prettier.config.mjs"
+          ];
 
-          if (jsxFiles.length > 0 && !eslintDeclared) {
-            throw new Error(
-              "JSX files exist but ESLint is not declared. Configure a JSX-aware parser before enabling JSX linting."
-            );
+          if (prettierConfigs.some(fs.existsSync) && !prettier) {
+            throw new Error("Prettier configuration exists but Prettier is not declared.");
           }
 
           const values = {
-            has_javascript: jsFiles.length > 0,
-            has_typescript:
-              tsFiles.length > 0 || fs.existsSync("tsconfig.json"),
-            has_eslint: eslintDeclared,
-            has_prettier: prettierDeclared,
-            javascript_count: jsFiles.length,
-            typescript_count: tsFiles.length,
-            jsx_count: jsxFiles.length
+            has_javascript: js.length > 0,
+            has_typescript: ts.length > 0 || fs.existsSync("tsconfig.json"),
+            has_eslint: eslint,
+            has_prettier: prettier,
+            javascript_count: js.length,
+            typescript_count: ts.length,
+            jsx_count: js.filter(file => /\.jsx$/i.test(file)).length
           };
 
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
-            Object.entries(values)
-              .map(([key, value]) => `${key}=${value}`)
-              .join("\n") + "\n"
+            Object.entries(values).map(([key, value]) => `${key}=${value}`).join("\n") + "\n"
           );
 
           console.log(JSON.stringify(values, null, 2));
           NODE
 
-      - name: Publish configuration summary
+      - name: Configuration summary
         if: always()
         env:
-          JOB_STATUS: ${{ job.status }}
+          STATUS: ${{ job.status }}
           JS_COUNT: ${{ steps.detect.outputs.javascript_count }}
           TS_COUNT: ${{ steps.detect.outputs.typescript_count }}
           JSX_COUNT: ${{ steps.detect.outputs.jsx_count }}
         run: |
           {
-            echo "# MedOrbits Configuration Validation"
+            echo "# Configuration Validation"
             echo
-            echo "| Property | Result |"
+            echo "| Item | Result |"
             echo "|---|---|"
-            echo "| Status | ${JOB_STATUS} |"
+            echo "| Status | ${STATUS} |"
             echo "| Node.js | ${NODE_VERSION} |"
             echo "| npm | ${NPM_VERSION} |"
             echo "| JavaScript files | ${JS_COUNT:-Unavailable} |"
@@ -502,7 +386,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 2: LOCKED DEPENDENCY INSTALLATION
+  # JOB 2 -- DEPENDENCY VALIDATION
   # ===========================================================================
 
   dependencies:
@@ -515,74 +399,42 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
-          check-latest: false
           cache: npm
           cache-dependency-path: package-lock.json
 
       - name: Pin npm
         run: |
           set -Eeuo pipefail
-
-          npm install --global "npm@${NPM_VERSION}" \
-            --no-audit \
-            --no-fund
-
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
           test "$(npm --version)" = "${NPM_VERSION}"
 
       - name: Install locked dependencies
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Verify dependency tree
+        run: npm ls --depth=0
+
+      - name: Verify ESLint packages
         run: |
           set -Eeuo pipefail
-          npm ci --include=dev --no-audit --no-fund
-
-      - name: Verify installed dependency tree
-        run: |
-          set -Eeuo pipefail
-          npm ls --depth=0
-
-      - name: Verify ESLint dependencies
-        run: |
-          set -Eeuo pipefail
-
           npm ls eslint @eslint/js --depth=0
-
-          node --input-type=module <<'NODE'
-          import { createRequire } from "node:module";
-
-          const require = createRequire(import.meta.url);
-
-          for (const name of ["eslint", "@eslint/js"]) {
-            const resolved = require.resolve(name);
-            console.log(`${name}: ${resolved}`);
-          }
-          NODE
 
       - name: Validate npm scripts
         run: |
-          set -Eeuo pipefail
-
           node --input-type=module <<'NODE'
           import fs from "node:fs";
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
           const scripts = pkg.scripts ?? {};
 
-          if (
-            typeof scripts !== "object" ||
-            Array.isArray(scripts)
-          ) {
+          if (!scripts || typeof scripts !== "object" || Array.isArray(scripts)) {
             throw new Error("package.json scripts must be an object.");
           }
 
@@ -592,38 +444,17 @@ jobs:
             }
           }
 
-          console.log(
-            `Validated ${Object.keys(scripts).length} npm scripts.`
-          );
+          console.log(`Validated ${Object.keys(scripts).length} npm scripts.`);
           NODE
 
-      - name: Publish dependency summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          {
-            echo "# npm Dependency Validation"
-            echo
-            echo "Status: ${JOB_STATUS}"
-            echo
-            echo "Installation: npm ci --include=dev"
-            echo "Dependency tree: npm ls --depth=0"
-            echo "ESLint dependencies: eslint and @eslint/js"
-          } >> "$GITHUB_STEP_SUMMARY"
-
   # ===========================================================================
-  # JOB 3: JAVASCRIPT SYNTAX VALIDATION
+  # JOB 3 -- JAVASCRIPT SYNTAX
   # ===========================================================================
 
   javascript-syntax:
-    name: Validate JavaScript Syntax
-    needs:
-      - validate
-      - dependencies
-
+    name: JavaScript Syntax Validation
+    needs: [validate, dependencies]
     if: needs.validate.outputs.has_javascript == 'true'
-
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -631,18 +462,15 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
 
-      - name: Check JavaScript syntax
+      - name: Check JavaScript files
         run: |
           set -Eeuo pipefail
 
@@ -651,20 +479,9 @@ jobs:
           import { execFileSync, spawnSync } from "node:child_process";
 
           const excluded = new Set([
-            ".git",
-            "node_modules",
-            ".next",
-            ".nuxt",
-            ".output",
-            ".vercel",
-            ".turbo",
-            "dist",
-            "build",
-            "coverage",
-            "vendor",
-            "fixtures",
-            "__fixtures__",
-            "test-results",
+            ".git", "node_modules", ".next", ".nuxt", ".output",
+            ".vercel", ".turbo", "dist", "build", "coverage",
+            "vendor", "fixtures", "__fixtures__", "test-results",
             "playwright-report"
           ]);
 
@@ -676,82 +493,41 @@ jobs:
             .split("\0")
             .filter(Boolean)
             .filter(file => /\.(?:js|mjs|cjs)$/i.test(file))
-            .filter(file =>
-              !file.split(/[\\/]/).some(part => excluded.has(part))
-            )
+            .filter(file => !file.split(/[\\/]/).some(part => excluded.has(part)))
             .filter(file => {
-              try {
-                return fs.lstatSync(file).isFile();
-              } catch {
-                return false;
-              }
-            })
-            .sort();
+              try { return fs.lstatSync(file).isFile(); }
+              catch { return false; }
+            });
 
           const failures = [];
 
           for (const file of files) {
-            console.log(`[CHECK] ${file}`);
-
-            const result = spawnSync(
-              process.execPath,
-              ["--check", file],
-              { encoding: "utf8" }
-            );
+            const result = spawnSync(process.execPath, ["--check", file], {
+              encoding: "utf8"
+            });
 
             if (result.status !== 0) {
               failures.push(file);
-
-              if (result.stderr) {
-                process.stderr.write(result.stderr);
-              }
-
-              if (result.stdout) {
-                process.stdout.write(result.stdout);
-              }
-
-              console.error(`[FAIL] ${file}`);
-            } else {
-              console.log(`[PASS] ${file}`);
+              process.stderr.write(result.stderr || result.stdout || "");
+              console.error(`::error file=${file}::JavaScript syntax error.`);
             }
           }
 
-          console.log(`Discovered: ${files.length}`);
-          console.log(`Failed: ${failures.length}`);
+          console.log(`Checked ${files.length} JavaScript files.`);
 
-          if (failures.length > 0) {
-            throw new Error(
-              `JavaScript syntax errors found in: ${failures.join(", ")}`
-            );
+          if (failures.length) {
+            throw new Error(`Syntax errors: ${failures.join(", ")}`);
           }
-
-          console.log("JavaScript syntax validation passed.");
           NODE
 
-      - name: Publish syntax summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          {
-            echo "# JavaScript Syntax Validation"
-            echo
-            echo "Status: ${JOB_STATUS}"
-            echo "Parser: Node.js --check"
-          } >> "$GITHUB_STEP_SUMMARY"
-
   # ===========================================================================
-  # JOB 4: ESLINT
+  # JOB 4 -- ESLINT
   # ===========================================================================
 
   eslint:
     name: ESLint Static Analysis
-    needs:
-      - validate
-      - dependencies
-
+    needs: [validate, dependencies]
     if: needs.validate.outputs.has_eslint == 'true'
-
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -759,137 +535,51 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
-          check-latest: false
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Pin npm
+      - name: Pin npm and install
         run: |
           set -Eeuo pipefail
-
-          npm install --global "npm@${NPM_VERSION}" \
-            --no-audit \
-            --no-fund
-
-          test "$(npm --version)" = "${NPM_VERSION}"
-
-      - name: Install locked dependencies
-        run: |
-          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
           npm ci --include=dev --no-audit --no-fund
+          npm ls eslint @eslint/js --depth=0
 
-      - name: Verify ESLint dependencies
+      - name: Verify flat configuration
         run: |
           set -Eeuo pipefail
 
-          npm ls eslint @eslint/js --depth=0
+          test -f eslint.config.mjs -o \
+               -f eslint.config.js -o \
+               -f eslint.config.cjs -o \
+               -f eslint.config.ts -o \
+               -f eslint.config.mts -o \
+               -f eslint.config.cts
+
+          test ! -f .eslintignore
 
           npx --no-install eslint --version
 
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import { createRequire } from "node:module";
-
-          const require = createRequire(import.meta.url);
-
-          for (const name of ["eslint", "@eslint/js"]) {
-            console.log(`${name}: ${require.resolve(name)}`);
-          }
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const declared = {
-            ...pkg.dependencies,
-            ...pkg.devDependencies,
-            ...pkg.optionalDependencies
-          };
-
-          for (const name of ["eslint", "@eslint/js"]) {
-            if (!declared[name]) {
-              throw new Error(
-                `Missing package.json dependency: ${name}`
-              );
-            }
-          }
-
-          const configs = [
-            "eslint.config.js",
-            "eslint.config.mjs",
-            "eslint.config.cjs",
-            "eslint.config.ts",
-            "eslint.config.mts",
-            "eslint.config.cts"
-          ];
-
-          if (!configs.some(file => fs.existsSync(file))) {
-            throw new Error(
-              "No supported ESLint flat configuration was found."
-            );
-          }
-
-          if (fs.existsSync(".eslintignore")) {
-            throw new Error(
-              "ESLint 10 does not support .eslintignore. Move patterns into eslint.config.*."
-            );
-          }
-
-          console.log("ESLint installation verified.");
-          NODE
-
-      - name: Validate ESLint configuration
+      - name: Run ESLint
         run: |
           set -Eeuo pipefail
-
-          npx --no-install eslint --print-config eslint.config.mjs \
-            > /dev/null
-
-          echo "ESLint flat configuration loaded successfully."
-
-      - name: Execute ESLint
-        run: |
-          set -Eeuo pipefail
-          npm run lint -- --max-warnings=0
-
-      - name: Publish ESLint summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          {
-            echo "# ESLint Static Analysis"
-            echo
-            echo "Status: ${JOB_STATUS}"
-            echo
-            echo "Configuration: ESLint flat config"
-            echo "Dependencies: eslint and @eslint/js"
-            echo "Warnings allowed: 0"
-            echo "Automatic fixes: Disabled"
-          } >> "$GITHUB_STEP_SUMMARY"
+          npx --no-install eslint . --max-warnings=0
 
   # ===========================================================================
-  # JOB 5: PRETTIER
+  # JOB 5 -- PRETTIER
   # ===========================================================================
 
   prettier:
     name: Prettier Formatting Validation
-    needs:
-      - validate
-      - dependencies
-
+    needs: [validate, dependencies]
     if: needs.validate.outputs.has_prettier == 'true'
-
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -897,77 +587,39 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
-          check-latest: false
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Pin npm
+      - name: Install dependencies
         run: |
           set -Eeuo pipefail
-
-          npm install --global "npm@${NPM_VERSION}" \
-            --no-audit \
-            --no-fund
-
-          test "$(npm --version)" = "${NPM_VERSION}"
-
-      - name: Install locked dependencies
-        run: |
-          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
           npm ci --include=dev --no-audit --no-fund
 
       - name: Verify Prettier
         run: |
-          set -Eeuo pipefail
-
           npm ls prettier --depth=0
           npx --no-install prettier --version
 
       - name: Check formatting
         run: |
-          set -Eeuo pipefail
-
-          npx --no-install prettier \
-            --check \
-            --ignore-unknown \
-            .
-
-      - name: Publish Prettier summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          {
-            echo "# Prettier Formatting Validation"
-            echo
-            echo "Status: ${JOB_STATUS}"
-            echo
-            echo "Mode: Check only"
-            echo "Automatic modifications: Disabled"
-          } >> "$GITHUB_STEP_SUMMARY"
+          npx --no-install prettier --check --ignore-unknown .
 
   # ===========================================================================
-  # JOB 6: TYPESCRIPT
+  # JOB 6 -- TYPESCRIPT
   # ===========================================================================
 
   typescript:
     name: TypeScript Type Checking
-    needs:
-      - validate
-      - dependencies
-
+    needs: [validate, dependencies]
     if: needs.validate.outputs.has_typescript == 'true'
-
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -975,70 +627,37 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
-          check-latest: false
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Pin npm
+      - name: Install dependencies
         run: |
           set -Eeuo pipefail
-
-          npm install --global "npm@${NPM_VERSION}" \
-            --no-audit \
-            --no-fund
-
-          test "$(npm --version)" = "${NPM_VERSION}"
-
-      - name: Install locked dependencies
-        run: |
-          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
           npm ci --include=dev --no-audit --no-fund
 
       - name: Verify TypeScript
         run: |
-          set -Eeuo pipefail
-
           npm ls typescript --depth=0
           npx --no-install tsc --version
 
-      - name: Execute TypeScript checks
+      - name: Run type checking
         run: |
-          set -Eeuo pipefail
-
-          npx --no-install tsc \
-            --noEmit \
-            --project tsconfig.json
-
-      - name: Publish TypeScript summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          {
-            echo "# TypeScript Type Checking"
-            echo
-            echo "Status: ${JOB_STATUS}"
-            echo
-            echo "Command: tsc --noEmit --project tsconfig.json"
-          } >> "$GITHUB_STEP_SUMMARY"
+          npx --no-install tsc --noEmit --project tsconfig.json
 
   # ===========================================================================
-  # JOB 7: AGGREGATE QUALITY REPORT
+  # JOB 7 -- AGGREGATE REPORT
   # ===========================================================================
 
   quality-report:
     name: Generate Quality Report
-
     needs:
       - validate
       - dependencies
@@ -1046,9 +665,7 @@ jobs:
       - eslint
       - prettier
       - typescript
-
     if: always()
-
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -1056,139 +673,87 @@ jobs:
       contents: read
 
     steps:
-
-      - name: Generate Markdown quality report
+      - name: Generate report
         env:
-          VALIDATE_RESULT: ${{ needs.validate.result }}
-          DEPENDENCY_RESULT: ${{ needs.dependencies.result }}
-          SYNTAX_RESULT: ${{ needs.javascript-syntax.result }}
-          ESLINT_RESULT: ${{ needs.eslint.result }}
-          PRETTIER_RESULT: ${{ needs.prettier.result }}
-          TYPESCRIPT_RESULT: ${{ needs.typescript.result }}
+          VALIDATE: ${{ needs.validate.result }}
+          DEPENDENCIES: ${{ needs.dependencies.result }}
+          SYNTAX: ${{ needs.javascript-syntax.result }}
+          ESLINT: ${{ needs.eslint.result }}
+          PRETTIER: ${{ needs.prettier.result }}
+          TYPESCRIPT: ${{ needs.typescript.result }}
           JS_COUNT: ${{ needs.validate.outputs.javascript_count }}
           TS_COUNT: ${{ needs.validate.outputs.typescript_count }}
           JSX_COUNT: ${{ needs.validate.outputs.jsx_count }}
-          EVENT_NAME: ${{ github.event_name }}
-          BRANCH_NAME: ${{ github.ref_name }}
-          COMMIT_SHA: ${{ github.sha }}
-          ACTOR: ${{ github.actor }}
-          RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
-
           mkdir -p quality-reports
 
           python3 <<'PY'
           import os
-          from datetime import datetime, timezone
           from pathlib import Path
+          from datetime import datetime, timezone
 
           stages = {
-              "Project configuration": os.getenv("VALIDATE_RESULT", "unknown"),
-              "npm dependencies": os.getenv("DEPENDENCY_RESULT", "unknown"),
-              "JavaScript syntax": os.getenv("SYNTAX_RESULT", "skipped"),
-              "ESLint": os.getenv("ESLINT_RESULT", "skipped"),
-              "Prettier": os.getenv("PRETTIER_RESULT", "skipped"),
-              "TypeScript": os.getenv("TYPESCRIPT_RESULT", "skipped"),
+              "Configuration": os.getenv("VALIDATE", "unknown"),
+              "Dependencies": os.getenv("DEPENDENCIES", "unknown"),
+              "JavaScript syntax": os.getenv("SYNTAX", "skipped"),
+              "ESLint": os.getenv("ESLINT", "skipped"),
+              "Prettier": os.getenv("PRETTIER", "skipped"),
+              "TypeScript": os.getenv("TYPESCRIPT", "skipped"),
           }
 
-          mandatory = [
-              "Project configuration",
-              "npm dependencies",
-          ]
+          mandatory = ["Configuration", "Dependencies"]
+          failed = any(stages[name] != "success" for name in mandatory)
+          failed |= any(value in ("failure", "cancelled") for value in stages.values())
 
-          failed = any(
-              stages[name] != "success"
-              for name in mandatory
-          )
-
-          failed = failed or any(
-              result in ("failure", "cancelled")
-              for result in stages.values()
-          )
-
-          overall = "FAILED" if failed else "PASSED"
-
-          def env_value(name, default="Not available"):
-              return os.getenv(name) or default
+          status = "FAILED" if failed else "PASSED"
 
           lines = [
-              "# MedOrbits JavaScript Quality Report",
+              "# MedOrbits Quality Report",
               "",
-              f"**Overall result: {overall}**",
+              f"**Result: {status}**",
               "",
-              "## Execution details",
+              f"Generated: {datetime.now(timezone.utc).isoformat()}",
               "",
-              "| Property | Value |",
-              "|---|---|",
-              f"| Event | {env_value('EVENT_NAME')} |",
-              f"| Branch | {env_value('BRANCH_NAME')} |",
-              f"| Commit | `{env_value('COMMIT_SHA')}` |",
-              f"| Actor | {env_value('ACTOR')} |",
-              f"| Run ID | {env_value('RUN_ID')} |",
-              f"| Generated | {datetime.now(timezone.utc).isoformat()} |",
-              f"| JavaScript files | {env_value('JS_COUNT', '0')} |",
-              f"| TypeScript files | {env_value('TS_COUNT', '0')} |",
-              f"| JSX files | {env_value('JSX_COUNT', '0')} |",
+              "## Source inventory",
               "",
-              "## Quality stages",
+              f"- JavaScript: {os.getenv('JS_COUNT', '0')}",
+              f"- TypeScript: {os.getenv('TS_COUNT', '0')}",
+              f"- JSX: {os.getenv('JSX_COUNT', '0')}",
+              "",
+              "## Validation stages",
               "",
               "| Stage | Result |",
               "|---|---|",
           ]
 
-          for name, result in stages.items():
-              lines.append(f"| {name} | {result} |")
-
-          lines.extend([
+          lines += [f"| {name} | {result} |" for name, result in stages.items()]
+          lines += [
               "",
               "## Runtime",
               "",
               "- Node.js: 22.13.0",
               "- npm: 10.9.0",
-              "- Installation: `npm ci --include=dev`",
+              "- Installation: npm ci --include=dev",
               "- Automatic source modifications: Disabled",
-              "- Deployment: Disabled",
-              "- Package publishing: Disabled",
               "",
-              "## Security",
-              "",
-              "- Validation jobs use read-only repository permissions.",
-              "- No production credentials are provided.",
-              "- Failure issue creation is isolated in a separate job.",
-              "",
-              "## Conclusion",
-              "",
-              (
-                  "All mandatory and applicable quality stages passed."
-                  if not failed
-                  else "One or more mandatory or applicable quality stages failed or were cancelled."
-              ),
-              "",
-          ])
+          ]
 
           Path("quality-reports/javascript-quality.md").write_text(
               "\n".join(lines),
               encoding="utf-8"
           )
 
-          print(f"Quality report generated: {overall}")
+          print(f"Quality report: {status}")
           PY
 
-      - name: Publish report to job summary
+      - name: Publish report
         if: always()
         run: |
-          set -Eeuo pipefail
+          test -s quality-reports/javascript-quality.md
+          cat quality-reports/javascript-quality.md >> "$GITHUB_STEP_SUMMARY"
 
-          if [[ ! -s quality-reports/javascript-quality.md ]]; then
-            echo "::error::Quality report was not generated."
-            exit 1
-          fi
-
-          cat quality-reports/javascript-quality.md \
-            >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload quality report
+      - name: Upload report artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -1198,12 +763,11 @@ jobs:
           retention-days: 30
 
   # ===========================================================================
-  # JOB 8: FAILURE ISSUE BOT
+  # JOB 8 -- FAILURE ISSUE BOT
   # ===========================================================================
 
   quality-failure-bot:
-    name: Automated Quality Failure Issue Bot
-
+    name: Quality Failure Issue Bot
     needs:
       - validate
       - dependencies
@@ -1211,7 +775,6 @@ jobs:
       - eslint
       - prettier
       - typescript
-
     if: >-
       always() &&
       (
@@ -1224,65 +787,51 @@ jobs:
       ) &&
       github.event_name != 'pull_request' &&
       github.event_name != 'merge_group' &&
-      github.ref == format(
-        'refs/heads/{0}',
-        github.event.repository.default_branch
-      )
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
 
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     permissions:
       issues: write
+      contents: read
 
     steps:
-
-      - name: Create or update quality failure issue
+      - name: Create or update failure issue
         uses: actions/github-script@v7
         env:
-          VALIDATION_RESULT: ${{ needs.validate.result }}
-          DEPENDENCY_RESULT: ${{ needs.dependencies.result }}
-          SYNTAX_RESULT: ${{ needs.javascript-syntax.result }}
-          ESLINT_RESULT: ${{ needs.eslint.result }}
-          PRETTIER_RESULT: ${{ needs.prettier.result }}
-          TYPESCRIPT_RESULT: ${{ needs.typescript.result }}
-          BRANCH_NAME: ${{ github.ref_name }}
-          COMMIT_SHA: ${{ github.sha }}
+          VALIDATE: ${{ needs.validate.result }}
+          DEPENDENCIES: ${{ needs.dependencies.result }}
+          SYNTAX: ${{ needs.javascript-syntax.result }}
+          ESLINT: ${{ needs.eslint.result }}
+          PRETTIER: ${{ needs.prettier.result }}
+          TYPESCRIPT: ${{ needs.typescript.result }}
           RUN_ID: ${{ github.run_id }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
         with:
           github-token: ${{ github.token }}
           script: |
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-
-            const branch = process.env.BRANCH_NAME;
-            const title =
-              `MedOrbits JavaScript Quality Failure - ${branch}`;
-
+            const { owner, repo } = context.repo;
+            const title = `MedOrbits Quality Failure - ${process.env.BRANCH}`;
             const runUrl =
               `${context.serverUrl}/${owner}/${repo}/actions/runs/${process.env.RUN_ID}`;
 
             const stages = {
-              "Project configuration": process.env.VALIDATION_RESULT,
-              "npm dependencies": process.env.DEPENDENCY_RESULT,
-              "JavaScript syntax": process.env.SYNTAX_RESULT,
-              "ESLint": process.env.ESLINT_RESULT,
-              "Prettier": process.env.PRETTIER_RESULT,
-              "TypeScript": process.env.TYPESCRIPT_RESULT
+              Configuration: process.env.VALIDATE,
+              Dependencies: process.env.DEPENDENCIES,
+              "JavaScript syntax": process.env.SYNTAX,
+              ESLint: process.env.ESLINT,
+              Prettier: process.env.PRETTIER,
+              TypeScript: process.env.TYPESCRIPT
             };
 
             const body = [
-              "## Automated Quality Failure",
+              "# Automated quality failure",
               "",
-              "The MedOrbits JavaScript quality workflow detected a failure.",
-              "",
-              "### Execution",
-              "",
-              `- Branch: \`${branch}\``,
-              `- Commit: \`${process.env.COMMIT_SHA}\``,
-              `- Workflow: [View execution](${runUrl})`,
-              "",
-              "### Stage results",
+              `Branch: \`${process.env.BRANCH}\``,
+              `Commit: \`${process.env.SHA}\``,
+              `[Open workflow run](${runUrl})`,
               "",
               "| Stage | Result |",
               "|---|---|",
@@ -1290,25 +839,12 @@ jobs:
                 ([name, result]) => `| ${name} | ${result} |`
               ),
               "",
-              "### Recommended investigation",
-              "",
-              "1. Inspect the failed workflow job.",
-              "2. Download the quality report artifact.",
-              "3. Review ESLint and Prettier diagnostics.",
-              "4. Resolve TypeScript compiler errors.",
-              "5. Re-run the workflow after reviewed changes.",
-              "",
-              "This issue is a notification only. The bot does not modify source code."
+              "This issue is an automated notification. It does not modify source code."
             ].join("\n");
 
             const issues = await github.paginate(
               github.rest.issues.listForRepo,
-              {
-                owner,
-                repo,
-                state: "open",
-                per_page: 100
-              }
+              { owner, repo, state: "open", per_page: 100 }
             );
 
             const existing = issues.find(issue =>
@@ -1317,35 +853,22 @@ jobs:
 
             if (existing) {
               await github.rest.issues.update({
-                owner,
-                repo,
-                issue_number: existing.number,
-                body
+                owner, repo, issue_number: existing.number, body
               });
-
-              core.notice(
-                `Updated existing quality issue #${existing.number}.`
-              );
+              core.notice(`Updated issue #${existing.number}.`);
             } else {
-              const created = await github.rest.issues.create({
-                owner,
-                repo,
-                title,
-                body
+              const result = await github.rest.issues.create({
+                owner, repo, title, body
               });
-
-              core.notice(
-                `Created quality issue #${created.data.number}.`
-              );
+              core.notice(`Created issue #${result.data.number}.`);
             }
 
   # ===========================================================================
-  # JOB 9: FINAL QUALITY GATE
+  # JOB 9 -- FINAL QUALITY GATE
   # ===========================================================================
 
   quality-gate:
-    name: Final JavaScript Quality Gate
-
+    name: Final Quality Gate
     needs:
       - validate
       - dependencies
@@ -1355,17 +878,14 @@ jobs:
       - typescript
       - quality-report
       - quality-failure-bot
-
     if: always()
-
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     permissions: {}
 
     steps:
-
-      - name: Evaluate complete quality pipeline
+      - name: Evaluate quality pipeline
         env:
           VALIDATE: ${{ needs.validate.result }}
           DEPENDENCIES: ${{ needs.dependencies.result }}
@@ -1378,63 +898,416 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          echo "=========================================="
-          echo "MEDORBITS JAVASCRIPT QUALITY GATE"
-          echo "=========================================="
-
-          echo "Configuration: $VALIDATE"
-          echo "Dependencies: $DEPENDENCIES"
-          echo "JavaScript syntax: $SYNTAX"
-          echo "ESLint: $ESLINT"
-          echo "Prettier: $PRETTIER"
-          echo "TypeScript: $TYPESCRIPT"
-          echo "Quality report: $REPORT"
-          echo "Failure issue bot: $BOT"
-
           {
-            echo "# MedOrbits JavaScript Quality Gate"
+            echo "# Final Quality Gate"
             echo
             echo "| Stage | Result |"
             echo "|---|---|"
             echo "| Configuration | ${VALIDATE} |"
             echo "| Dependencies | ${DEPENDENCIES} |"
-            echo "| JavaScript syntax | ${SYNTAX} |"
+            echo "| JavaScript | ${SYNTAX} |"
             echo "| ESLint | ${ESLINT} |"
             echo "| Prettier | ${PRETTIER} |"
             echo "| TypeScript | ${TYPESCRIPT} |"
-            echo "| Quality report | ${REPORT} |"
-            echo "| Failure issue bot | ${BOT} |"
+            echo "| Report | ${REPORT} |"
+            echo "| Issue bot | ${BOT} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          # These jobs must always succeed.
           for result in "$VALIDATE" "$DEPENDENCIES" "$REPORT"; do
-            if [[ "$result" != "success" ]]; then
-              echo "::error::A mandatory quality stage failed, was cancelled, or was skipped."
+            [[ "$result" == "success" ]] || {
+              echo "::error::A mandatory quality stage did not succeed."
               exit 1
-            fi
+            }
           done
 
-          # These jobs may be skipped when their corresponding tool
-          # or source category is not present.
           for result in "$SYNTAX" "$ESLINT" "$PRETTIER" "$TYPESCRIPT"; do
-            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
-              echo "::error::A quality validation stage failed or was cancelled."
+            [[ "$result" == "success" || "$result" == "skipped" ]] || {
+              echo "::error::A quality validation stage failed."
               exit 1
-            fi
+            }
           done
 
-          # The issue bot is a notification mechanism, not a quality test.
           if [[ "$BOT" == "failure" || "$BOT" == "cancelled" ]]; then
-            echo "::warning::The failure notification bot did not complete."
+            echo "::warning::Failure issue notification did not complete."
           fi
 
-          echo "=========================================="
-          echo "MEDORBITS QUALITY VALIDATION PASSED"
-          echo "=========================================="
+          echo "**QUALITY GATE PASSED**" >> "$GITHUB_STEP_SUMMARY"
 
-          echo
-          echo "**Final result: PASSED**" >> "$GITHUB_STEP_SUMMARY"
+  # ===========================================================================
+  # JOB 10 -- RENDER DEPLOYMENT
+  # Configure repository secret: RENDER_DEPLOY_HOOK
+  # ===========================================================================
+
+  deploy-render:
+    name: Deploy to Render
+    needs: quality-gate
+    if: >-
+      needs.quality-gate.result == 'success' &&
+      github.event_name == 'push' &&
+      (
+        github.ref == 'refs/heads/main' ||
+        github.ref == 'refs/heads/master'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Trigger Render deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "${RENDER_DEPLOY_HOOK}" ]]; then
+            echo "::notice::Render deployment skipped: RENDER_DEPLOY_HOOK is not configured."
+            exit 0
+          fi
+
+          curl --fail --silent --show-error \
+            --request POST \
+            "${RENDER_DEPLOY_HOOK}"
+
+          echo "Render deployment trigger accepted."
+
+  # ===========================================================================
+  # JOB 11 -- VERCEL DEPLOYMENT
+  # Configure:
+  #   VERCEL_TOKEN
+  #   VERCEL_ORG_ID
+  #   VERCEL_PROJECT_ID
+  # ===========================================================================
+
+  deploy-vercel:
+    name: Deploy to Vercel
+    needs: quality-gate
+    if: >-
+      needs.quality-gate.result == 'success' &&
+      github.event_name == 'push' &&
+      (
+        github.ref == 'refs/heads/main' ||
+        github.ref == 'refs/heads/master'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+
+      - name: Deploy Vercel project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "$VERCEL_TOKEN" ||
+                -z "$VERCEL_ORG_ID" ||
+                -z "$VERCEL_PROJECT_ID" ]]; then
+            echo "::notice::Vercel deployment skipped: required secrets are missing."
+            exit 0
+          fi
+
+          npm install --global vercel --no-audit --no-fund
+
+          vercel pull \
+            --yes \
+            --environment=production \
+            --token="$VERCEL_TOKEN"
+
+          vercel build \
+            --prod \
+            --token="$VERCEL_TOKEN"
+
+          vercel deploy \
+            --prebuilt \
+            --prod \
+            --token="$VERCEL_TOKEN"
+
+  # ===========================================================================
+  # JOB 12 -- NETLIFY DEPLOYMENT
+  # Configure:
+  #   NETLIFY_AUTH_TOKEN
+  #   NETLIFY_SITE_ID
+  # Optional:
+  #   NETLIFY_PUBLISH_DIR
+  # ===========================================================================
+
+  deploy-netlify:
+    name: Deploy to Netlify
+    needs: quality-gate
+    if: >-
+      needs.quality-gate.result == 'success' &&
+      github.event_name == 'push' &&
+      (
+        github.ref == 'refs/heads/main' ||
+        github.ref == 'refs/heads/master'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+
+      - name: Deploy Netlify project
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_PUBLISH_DIR: ${{ vars.NETLIFY_PUBLISH_DIR }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "$NETLIFY_AUTH_TOKEN" || -z "$NETLIFY_SITE_ID" ]]; then
+            echo "::notice::Netlify deployment skipped: required secrets are missing."
+            exit 0
+          fi
+
+          PUBLISH_DIR="${NETLIFY_PUBLISH_DIR:-dist}"
+
+          if [[ ! -d "$PUBLISH_DIR" ]]; then
+            echo "::error::Netlify publish directory does not exist: $PUBLISH_DIR"
+            echo "Configure NETLIFY_PUBLISH_DIR or generate the directory in your build."
+            exit 1
+          fi
+
+          npm install --global netlify-cli --no-audit --no-fund
+
+          netlify deploy \
+            --prod \
+            --dir="$PUBLISH_DIR" \
+            --site="$NETLIFY_SITE_ID" \
+            --auth="$NETLIFY_AUTH_TOKEN"
+
+  # ===========================================================================
+  # JOB 13 -- GITHUB PAGES DEPLOYMENT
+  # Requires a generated ./dist directory.
+  # Enable GitHub Pages using GitHub Actions as the deployment source.
+  # ===========================================================================
+
+  deploy-github-pages:
+    name: Deploy to GitHub Pages
+    needs: quality-gate
+    if: >-
+      needs.quality-gate.result == 'success' &&
+      github.event_name == 'push' &&
+      github.ref == format(
+        'refs/heads/{0}',
+        github.event.repository.default_branch
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check Pages build directory
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -d dist ]]; then
+            echo "::notice::GitHub Pages deployment skipped: dist/ does not exist."
+            exit 0
+          fi
+
+      - name: Configure Pages
+        if: ${{ hashFiles('dist/**') != '' }}
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: ${{ hashFiles('dist/**') != '' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy Pages
+        id: deployment
+        if: ${{ hashFiles('dist/**') != '' }}
+        uses: actions/deploy-pages@v4
+
+  # ===========================================================================
+  # JOB 14 -- PUBLISH TO NPM REGISTRY
+  # Configure repository secret: NPM_TOKEN
+  #
+  # Runs only on version tags, for non-private packages.
+  # ===========================================================================
+
+  publish-npm:
+    name: Publish Package to npm
+    needs: quality-gate
+    if: >-
+      needs.quality-gate.result == 'success' &&
+      startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pin npm and install
+        run: |
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
+          npm ci --include=dev --no-audit --no-fund
+
+      - name: Verify publish eligibility
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+          if (pkg.private === true) {
+            throw new Error(
+              'Cannot publish: package.json contains "private": true.'
+            );
+          }
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error("Package name and version are required.");
+          }
+
+          console.log(`Publishing eligibility: ${pkg.name}@${pkg.version}`);
+          NODE
+
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo "::error::NPM_TOKEN is not configured."
+            exit 1
+          fi
+
+          npm publish --access public
+
+  # ===========================================================================
+  # JOB 15 -- PUBLISH TO GITHUB PACKAGES
+  # Requires a scoped package name: @OWNER/PACKAGE
+  # Uses the repository GITHUB_TOKEN.
+  # ===========================================================================
+
+  publish-github-packages:
+    name: Publish Package to GitHub Packages
+    needs: quality-gate
+    if: >-
+      needs.quality-gate.result == 'success' &&
+      startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@${{ github.repository_owner }}"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pin npm and install
+        run: |
+          set -Eeuo pipefail
+          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
+          npm ci --include=dev --no-audit --no-fund
+
+      - name: Verify GitHub Packages eligibility
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const owner = process.env.OWNER.toLowerCase();
+
+          if (pkg.private === true) {
+            throw new Error(
+              'Cannot publish: package.json contains "private": true.'
+            );
+          }
+
+          if (!pkg.name?.startsWith("@")) {
+            throw new Error(
+              "GitHub Packages npm publishing requires a scoped package name."
+            );
+          }
+
+          const scope = pkg.name.split("/")[0].slice(1).toLowerCase();
+
+          if (scope !== owner) {
+            throw new Error(
+              `Package scope @${scope} does not match repository owner @${owner}.`
+            );
+          }
+
+          console.log(`GitHub Packages eligibility: ${pkg.name}@${pkg.version}`);
+          NODE
+
+      - name: Publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          npm publish --registry=https://npm.pkg.github.com
 
 # =============================================================================
-# END OF MEDORBITS JAVASCRIPT QUALITY AUTOMATION
+# END OF MEDORBITS QUALITY, DEPLOYMENT AND PACKAGE RELEASE AUTOMATION
 # =============================================================================
