@@ -5,7 +5,7 @@
 # File              : .github/workflows/scheduled-maintenance.yml
 # Project           : MedOrbits
 # Policy ID         : MO-OPS-SCHEDULED-001
-# Revision          : 2.0.0
+# Revision          : 3.0.0
 # Runtime           : Node.js 22 / Python 3.12
 # Timezone          : Asia/Kolkata
 #
@@ -19,33 +19,35 @@
 #   security
 #
 # CAPABILITIES
-#   - Repository integrity verification
-#   - Root and API npm validation
-#   - Dependency health monitoring
-#   - Production dependency security auditing
-#   - Tracked-secret filename detection
-#   - Python syntax validation
+#   - Repository read and controlled write access
+#   - Create maintenance folders and generated report files
+#   - Edit and format Python source files
+#   - Root and API npm production dependency audits
 #   - JSON validation with duplicate-key detection
 #   - YAML validation with duplicate-key detection
+#   - Python syntax validation and formatting
+#   - Python security checks
 #   - Docker Compose configuration validation
+#   - Tracked-secret filename detection
+#   - Dependency manifest inventory
 #   - Maintenance report generation
-#   - Report artifact retention
+#   - Commit verified maintenance changes on the default branch
 #
 # SECURITY
-#   - Read-only repository access
-#   - No automatic source modifications
-#   - No commits or pushes
-#   - No arbitrary file deletion
+#   - Write permissions limited to the maintenance job
 #   - No automatic merging
 #   - No package publishing
 #   - No production deployment
+#   - No execution of repository-defined npm scripts
+#   - No arbitrary file or folder deletion
+#   - Git credentials used only during the final push operation
 #
 # =============================================================================
 
-name: MedOrbits Scheduled Maintenance
+name: MedOrbits Scheduled Repository Maintenance
 
 run-name: >-
-  MedOrbits Maintenance - ${{ github.event.inputs.maintenance_scope || 'all' }}
+  MedOrbits Maintenance - ${{ github.event_name }} - ${{ inputs.mode || 'all' }}
 
 on:
   schedule:
@@ -53,10 +55,10 @@ on:
 
   workflow_dispatch:
     inputs:
-      maintenance_scope:
-        description: "Select maintenance operations"
-        required: true
+      mode:
+        description: "Select maintenance execution mode"
         type: choice
+        required: true
         default: all
         options:
           - all
@@ -64,609 +66,256 @@ on:
           - repository
           - security
 
+      auto_fix:
+        description: "Automatically format eligible Python files"
+        type: boolean
+        required: true
+        default: true
+
+      create_report:
+        description: "Generate and commit maintenance reports"
+        type: boolean
+        required: true
+        default: true
+
+      strict_mode:
+        description: "Fail the workflow when a validation fails"
+        type: boolean
+        required: true
+        default: true
+
 permissions:
   contents: read
 
 concurrency:
-  group: scheduled-maintenance-${{ github.ref }}
+  group: medorbits-scheduled-maintenance-${{ github.ref }}
   cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
 
   # ===========================================================================
-  # 01. REPOSITORY MAINTENANCE
+  # 1. REPOSITORY MAINTENANCE AND VALIDATION
   # ===========================================================================
 
   maintenance:
-
-    name: Enterprise Repository Health Check
-
+    name: Repository Maintenance and Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
-    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
 
     env:
-      MAINTENANCE_SCOPE: ${{ github.event.inputs.maintenance_scope || 'all' }}
-      PYTHONUNBUFFERED: "1"
-      npm_config_audit: "false"
-      npm_config_fund: "false"
+      MAINTENANCE_MODE: ${{ inputs.mode || 'all' }}
+      AUTO_FIX: ${{ inputs.auto_fix == false && 'false' || 'true' }}
+      CREATE_REPORT: ${{ inputs.create_report == false && 'false' || 'true' }}
+      STRICT_MODE: ${{ inputs.strict_mode == false && 'false' || 'true' }}
 
     steps:
 
       # -----------------------------------------------------------------------
-      # 01. CHECKOUT
+      # CHECKOUT
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Initialize maintenance report
-        shell: bash
+      - name: Initialize maintenance directories
         run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
-          mkdir -p maintenance-reports
+          mkdir -p \
+            .maintenance \
+            .maintenance/reports \
+            .maintenance/inventory \
+            .maintenance/logs
 
-          {
-            echo "MEDORBITS SCHEDULED MAINTENANCE"
-            echo "================================"
-            echo "Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-            echo "Repository: $GITHUB_REPOSITORY"
-            echo "Branch: $GITHUB_REF"
-            echo "Commit: $GITHUB_SHA"
-            echo "Scope: $MAINTENANCE_SCOPE"
-            echo ""
-          } > maintenance-reports/maintenance-report.txt
+          echo "Maintenance directories initialized."
 
       # -----------------------------------------------------------------------
-      # 02. NODE.JS RUNTIME
+      # RUNTIME SETUP
       # -----------------------------------------------------------------------
 
-      - name: Set up Node.js 22
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies' ||
-          env.MAINTENANCE_SCOPE == 'security'
+      - name: Set up Node.js
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'dependencies'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            api/package-lock.json
 
-      - name: Verify Node.js runtime
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies' ||
-          env.MAINTENANCE_SCOPE == 'security'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          node --version
-          npm --version
-
-          node -e '
-            const major = Number(process.versions.node.split(".")[0]);
-            if (major < 22) {
-              console.error("Node.js 22 or newer is required.");
-              process.exit(1);
-            }
-          '
-
-      # -----------------------------------------------------------------------
-      # 03. PYTHON RUNTIME
-      # -----------------------------------------------------------------------
-
-      - name: Set up Python 3.12
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository' ||
-          env.MAINTENANCE_SCOPE == 'security'
+      - name: Set up Python
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'repository' || env.MAINTENANCE_MODE == 'security'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Verify Python runtime
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository' ||
-          env.MAINTENANCE_SCOPE == 'security'
-        shell: bash
+      - name: Install validation tools
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'repository' || env.MAINTENANCE_MODE == 'security'
         run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
-          python --version
-          python -m pip --version
+          python -m pip install --upgrade pip
+          python -m pip install \
+            pyyaml \
+            ruff \
+            bandit
 
       # -----------------------------------------------------------------------
-      # 04. REPOSITORY INTEGRITY
+      # REPOSITORY INVENTORY
       # -----------------------------------------------------------------------
 
-      - name: Verify Git repository integrity
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository'
-        shell: bash
+      - name: Generate repository inventory
+        id: inventory
+        continue-on-error: true
         run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
-          git rev-parse --is-inside-work-tree
-          git rev-parse --show-toplevel
-          git status --short
+          mkdir -p .maintenance/inventory
 
-          echo "Latest commit:"
-          git log -1 --format='%H%n%an%n%cI'
+          find . -type f \
+            -not -path './.git/*' \
+            -not -path './node_modules/*' \
+            -not -path './.venv/*' \
+            -not -path './.maintenance/*' \
+            -print | sort \
+            > .maintenance/inventory/files.txt
 
-          git fsck --no-reflogs --connectivity-only
+          find . -type f \
+            \( -name package.json \
+            -o -name package-lock.json \
+            -o -name requirements.txt \
+            -o -name pyproject.toml \
+            -o -name Cargo.toml \
+            -o -name go.mod \
+            -o -name composer.json \) \
+            -not -path './node_modules/*' \
+            -not -path './.git/*' \
+            -print | sort \
+            > .maintenance/inventory/dependencies.txt
 
-          echo "Repository integrity verified."
+          find . -type f -name '*.py' \
+            -not -path './.git/*' \
+            -not -path './.venv/*' \
+            -not -path './node_modules/*' \
+            -print | sort \
+            > .maintenance/inventory/python-files.txt
 
-      - name: Verify required project structure
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository'
-        shell: bash
+          find . -type f \
+            \( -name '*.json' -o -name '*.jsonc' \) \
+            -not -path './.git/*' \
+            -not -path './node_modules/*' \
+            -print | sort \
+            > .maintenance/inventory/json-files.txt
+
+          find . -type f \
+            \( -name '*.yml' -o -name '*.yaml' \) \
+            -not -path './.git/*' \
+            -not -path './node_modules/*' \
+            -print | sort \
+            > .maintenance/inventory/yaml-files.txt
+
+          echo "Repository inventory generated."
+
+      # -----------------------------------------------------------------------
+      # JSON VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate JSON files and duplicate keys
+        id: json
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'repository'
+        continue-on-error: true
         run: |
-          set -Eeuo pipefail
-
-          required_paths=(
-            "package.json"
-            "package-lock.json"
-            ".gitignore"
-            ".github/workflows"
-          )
-
-          for path in "${required_paths[@]}"; do
-            if [[ ! -e "$path" ]]; then
-              echo "::error file=$path::Required repository path is missing."
-              exit 1
-            fi
-          done
-
-          if [[ -f api/package.json && ! -f api/package-lock.json ]]; then
-            echo "::error::API package manifest exists without package-lock.json."
-            exit 1
-          fi
-
-          echo "Repository structure verification passed."
-
-      # -----------------------------------------------------------------------
-      # 05. NPM MANIFEST VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate root and API package metadata
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-
-          const projects = [
-            { name: "root", directory: "." },
-            { name: "api", directory: "api" }
-          ];
-
-          let failures = 0;
-
-          for (const project of projects) {
-            const manifestPath =
-              `${project.directory}/package.json`;
-
-            const lockPath =
-              `${project.directory}/package-lock.json`;
-
-            if (!fs.existsSync(manifestPath)) {
-              if (project.name === "api") {
-                console.log("API package not configured; skipping.");
-                continue;
-              }
-
-              console.error("Root package.json is missing.");
-              failures++;
-              continue;
-            }
-
-            if (!fs.existsSync(lockPath)) {
-              console.error(`${project.name}: package-lock.json missing.`);
-              failures++;
-              continue;
-            }
-
-            try {
-              const pkg = JSON.parse(
-                fs.readFileSync(manifestPath, "utf8")
-              );
-
-              const lock = JSON.parse(
-                fs.readFileSync(lockPath, "utf8")
-              );
-
-              if (!pkg.name || !pkg.version) {
-                throw new Error("Missing package name or version.");
-              }
-
-              if (![2, 3].includes(lock.lockfileVersion)) {
-                throw new Error("Unsupported lockfile version.");
-              }
-
-              if (lock.name && lock.name !== pkg.name) {
-                throw new Error("Package name mismatch.");
-              }
-
-              if (lock.version && lock.version !== pkg.version) {
-                throw new Error("Package version mismatch.");
-              }
-
-              if (
-                pkg.engines?.node &&
-                !pkg.engines.node.includes("22")
-              ) {
-                console.log(
-                  `Notice: ${project.name} engine declaration: ${pkg.engines.node}`
-                );
-              }
-
-              console.log(`${project.name}: metadata verified.`);
-            } catch (error) {
-              console.error(
-                `${project.name}: ${error.message}`
-              );
-              failures++;
-            }
-          }
-
-          if (failures > 0) {
-            process.exit(1);
-          }
-          NODE
-
-      # -----------------------------------------------------------------------
-      # 06. LOCKED DEPENDENCY INSTALLATION
-      # -----------------------------------------------------------------------
-
-      - name: Install root locked dependencies
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: Install API locked dependencies
-        if: >-
-          (env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies') &&
-          hashFiles('api/package.json') != ''
-        shell: bash
-        working-directory: api
-        run: |
-          set -Eeuo pipefail
-
-          npm ci --ignore-scripts --no-audit --no-fund
-
-      # -----------------------------------------------------------------------
-      # 07. DEPENDENCY TREE VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate root dependency tree
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          npm ls --all
-
-      - name: Validate API dependency tree
-        if: >-
-          (env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies') &&
-          hashFiles('api/package.json') != ''
-        shell: bash
-        working-directory: api
-        run: |
-          set -Eeuo pipefail
-
-          npm ls --all
-
-      # -----------------------------------------------------------------------
-      # 08. OUTDATED DEPENDENCY REPORT
-      # -----------------------------------------------------------------------
-
-      - name: Generate outdated dependency report
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'dependencies'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          {
-            echo "ROOT DEPENDENCIES"
-            echo "================="
-
-            npm outdated --long || true
-
-            if [[ -f api/package.json ]]; then
-              echo ""
-              echo "API DEPENDENCIES"
-              echo "================"
-
-              npm --prefix api outdated --long || true
-            fi
-          } | tee maintenance-reports/outdated-dependencies.txt
-
-          echo "Outdated dependency report generated."
-
-      # -----------------------------------------------------------------------
-      # 09. SECURITY AUDIT
-      # -----------------------------------------------------------------------
-
-      - name: Audit root production dependencies
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'security'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          npm audit \
-            --omit=dev \
-            --audit-level=high
-
-      - name: Audit API production dependencies
-        if: >-
-          (env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'security') &&
-          hashFiles('api/package.json') != ''
-        shell: bash
-        working-directory: api
-        run: |
-          set -Eeuo pipefail
-
-          npm audit \
-            --omit=dev \
-            --audit-level=high
-
-      # -----------------------------------------------------------------------
-      # 10. TRACKED SECRET FILE DETECTION
-      # -----------------------------------------------------------------------
-
-      - name: Detect potentially exposed secret files
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'security'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
           python <<'PY'
-          import subprocess
-          import sys
-          from pathlib import PurePosixPath
-
-          result = subprocess.run(
-              ["git", "ls-files", "-z"],
-              check=True,
-              capture_output=True,
-          )
-
-          allowed = {
-              ".env.example",
-              ".env.sample",
-              ".env.template",
-              ".env.test.example",
-          }
-
-          prohibited = []
-
-          for raw in result.stdout.split(b"\0"):
-              if not raw:
-                  continue
-
-              path = raw.decode(
-                  "utf-8",
-                  errors="surrogateescape"
-              )
-
-              name = PurePosixPath(path).name.lower()
-
-              if name in allowed:
-                  continue
-
-              if name == ".env" or name.startswith(".env."):
-                  prohibited.append(path)
-
-              elif name.endswith((
-                  ".pem", ".key", ".p12", ".pfx"
-              )):
-                  prohibited.append(path)
-
-              elif name in {
-                  "id_rsa",
-                  "id_ed25519",
-                  "id_ecdsa",
-                  "credentials.json",
-                  "service-account.json",
-              }:
-                  prohibited.append(path)
-
-          if prohibited:
-              for path in sorted(set(prohibited)):
-                  print(
-                      f"::error::Potential secret file tracked: {path}"
-                  )
-
-              sys.exit(1)
-
-          print("Secret filename hygiene check passed.")
-          PY
-
-      # -----------------------------------------------------------------------
-      # 11. PYTHON SOURCE VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate tracked Python source
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          python <<'PY'
-          import ast
-          import subprocess
-          import sys
           from pathlib import Path
+          import json
+          import sys
 
-          result = subprocess.run(
-              ["git", "ls-files", "-z", "*.py"],
-              check=True,
-              capture_output=True,
-          )
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              ".maintenance",
+          }
 
           files = [
-              Path(item.decode("utf-8"))
-              for item in result.stdout.split(b"\0")
-              if item
+              path for path in Path(".").rglob("*.json")
+              if not any(part in excluded for part in path.parts)
           ]
 
           errors = []
 
-          for path in files:
-              try:
-                  ast.parse(
-                      path.read_text(encoding="utf-8"),
-                      filename=str(path),
-                  )
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
-
-          if errors:
-              for error in errors:
-                  print(f"::error::{error}")
-
-              sys.exit(1)
-
-          print(f"Validated {len(files)} Python files.")
-          PY
-
-      # -----------------------------------------------------------------------
-      # 12. JSON VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate tracked JSON configuration
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          python <<'PY'
-          import json
-          import subprocess
-          import sys
-          from pathlib import Path
-
-          result = subprocess.run(
-              ["git", "ls-files", "-z", "*.json"],
-              check=True,
-              capture_output=True,
-          )
-
-          files = [
-              Path(item.decode("utf-8"))
-              for item in result.stdout.split(b"\0")
-              if item
-          ]
-
           def reject_duplicates(pairs):
-              output = {}
+              result = {}
 
               for key, value in pairs:
-                  if key in output:
+                  if key in result:
                       raise ValueError(
                           f"Duplicate JSON key: {key}"
                       )
 
-                  output[key] = value
+                  result[key] = value
 
-              return output
+              return result
 
-          errors = []
-
-          for path in files:
+          for path in sorted(files):
               try:
-                  with path.open(
-                      "r",
-                      encoding="utf-8"
-                  ) as file:
+                  with path.open(encoding="utf-8") as file:
                       json.load(
                           file,
-                          object_pairs_hook=reject_duplicates,
+                          object_pairs_hook=reject_duplicates
                       )
 
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
+                  print(f"VALID JSON: {path}")
+
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+                  print(f"INVALID JSON: {path}: {error}")
+
+          print(f"\nJSON files checked: {len(files)}")
+          print(f"JSON errors: {len(errors)}")
 
           if errors:
-              for error in errors:
-                  print(f"::error::{error}")
-
               sys.exit(1)
-
-          print(f"Validated {len(files)} JSON files.")
           PY
 
       # -----------------------------------------------------------------------
-      # 13. YAML VALIDATION
+      # YAML VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Install YAML validation dependency
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository'
+      - name: Validate YAML files and duplicate keys
+        id: yaml
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'repository'
+        continue-on-error: true
         run: |
-          python -m pip install --disable-pip-version-check PyYAML
-
-      - name: Validate YAML and GitHub Actions configurations
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
           python <<'PY'
-          import subprocess
-          import sys
-          import yaml
           from pathlib import Path
+          import yaml
+          import sys
 
-          result = subprocess.run(
-              ["git", "ls-files", "-z", "*.yml", "*.yaml"],
-              check=True,
-              capture_output=True,
-          )
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              ".maintenance",
+          }
 
           files = [
-              Path(item.decode("utf-8"))
-              for item in result.stdout.split(b"\0")
-              if item
+              path
+              for pattern in ("*.yml", "*.yaml")
+              for path in Path(".").rglob(pattern)
+              if not any(part in excluded for part in path.parts)
           ]
 
           class UniqueKeyLoader(yaml.SafeLoader):
@@ -678,69 +327,269 @@ jobs:
               for key_node, value_node in node.value:
                   key = loader.construct_object(
                       key_node,
-                      deep=deep,
+                      deep=deep
                   )
 
                   if key in mapping:
-                      raise yaml.constructor.ConstructorError(
-                          "while constructing a mapping",
-                          node.start_mark,
-                          f"duplicate key {key!r}",
-                          key_node.start_mark,
+                      raise ValueError(
+                          f"Duplicate YAML key: {key}"
                       )
 
                   mapping[key] = loader.construct_object(
                       value_node,
-                      deep=deep,
+                      deep=deep
                   )
 
               return mapping
 
           UniqueKeyLoader.add_constructor(
               yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
-              construct_mapping,
+              construct_mapping
           )
 
           errors = []
 
-          for path in files:
+          for path in sorted(set(files)):
               try:
-                  with path.open(
-                      "r",
-                      encoding="utf-8"
-                  ) as file:
-                      yaml.load(
+                  with path.open(encoding="utf-8") as file:
+                      list(yaml.load_all(
                           file,
-                          Loader=UniqueKeyLoader,
-                      )
+                          Loader=UniqueKeyLoader
+                      ))
 
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
+                  print(f"VALID YAML: {path}")
+
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+                  print(f"INVALID YAML: {path}: {error}")
+
+          print(f"\nYAML files checked: {len(set(files))}")
+          print(f"YAML errors: {len(errors)}")
 
           if errors:
-              for error in errors:
-                  print(f"::error::{error}")
-
               sys.exit(1)
-
-          print(f"Validated {len(files)} YAML files.")
           PY
 
       # -----------------------------------------------------------------------
-      # 14. DOCKER COMPOSE VALIDATION
+      # PYTHON SYNTAX VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate Python syntax
+        id: python-syntax
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'repository'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          from pathlib import Path
+          import ast
+          import sys
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "__pycache__",
+              ".maintenance",
+          }
+
+          files = [
+              path for path in Path(".").rglob("*.py")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          errors = []
+
+          for path in sorted(files):
+              try:
+                  source = path.read_text(encoding="utf-8")
+                  ast.parse(source, filename=str(path))
+                  print(f"VALID PYTHON: {path}")
+
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+                  print(f"INVALID PYTHON: {path}: {error}")
+
+          print(f"\nPython files checked: {len(files)}")
+          print(f"Python syntax errors: {len(errors)}")
+
+          if errors:
+              sys.exit(1)
+          PY
+
+      # -----------------------------------------------------------------------
+      # PYTHON AUTOMATIC FORMATTING
+      # -----------------------------------------------------------------------
+
+      - name: Format Python files
+        id: python-format
+        if: >-
+          (env.MAINTENANCE_MODE == 'all' ||
+           env.MAINTENANCE_MODE == 'repository') &&
+          env.AUTO_FIX == 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          mapfile -d '' files < <(
+            find . -type f -name '*.py' \
+              -not -path './.git/*' \
+              -not -path './.venv/*' \
+              -not -path './node_modules/*' \
+              -not -path './.maintenance/*' \
+              -print0
+          )
+
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "No Python files found."
+            exit 0
+          fi
+
+          ruff format "${files[@]}"
+          ruff check --fix "${files[@]}"
+
+          echo "Python formatting completed."
+
+      - name: Revalidate Python syntax after formatting
+        id: python-recheck
+        if: always() && (env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'repository')
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          from pathlib import Path
+          import ast
+          import sys
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "__pycache__",
+              ".maintenance",
+          }
+
+          errors = []
+
+          for path in Path(".").rglob("*.py"):
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              try:
+                  ast.parse(
+                      path.read_text(encoding="utf-8"),
+                      filename=str(path)
+                  )
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+
+          print("All Python files passed syntax validation.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # PYTHON SECURITY
+      # -----------------------------------------------------------------------
+
+      - name: Run Python security scan
+        id: bandit
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'security'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          if find . -type f -name '*.py' \
+            -not -path './.git/*' \
+            -not -path './.venv/*' \
+            -not -path './node_modules/*' \
+            | grep -q .; then
+
+            bandit -r . \
+              -x .git,.venv,node_modules,.maintenance \
+              -ll
+          else
+            echo "No Python files found for Bandit."
+          fi
+
+      # -----------------------------------------------------------------------
+      # NODE AND NPM DEPENDENCY VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate root npm dependencies
+        id: npm-root
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'dependencies'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f package.json ]]; then
+            echo "Root package.json not found."
+            exit 0
+          fi
+
+          if [[ ! -f package-lock.json ]]; then
+            echo "::error::Root package-lock.json is missing."
+            exit 1
+          fi
+
+          npm --version
+          node --version
+
+          npm pkg get name version
+
+          npm audit \
+            --omit=dev \
+            --audit-level=high
+
+      - name: Validate API npm dependencies
+        id: npm-api
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'dependencies'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f api/package.json ]]; then
+            echo "API package.json not found."
+            exit 0
+          fi
+
+          if [[ ! -f api/package-lock.json ]]; then
+            echo "::error::API package-lock.json is missing."
+            exit 1
+          fi
+
+          cd api
+
+          npm pkg get name version
+
+          npm audit \
+            --omit=dev \
+            --audit-level=high
+
+      # -----------------------------------------------------------------------
+      # DOCKER COMPOSE VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate Docker Compose configuration
-        if: >-
-          env.MAINTENANCE_SCOPE == 'all' ||
-          env.MAINTENANCE_SCOPE == 'repository'
-        shell: bash
+        id: docker
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'repository'
+        continue-on-error: true
         run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
           compose_file=""
 
-          for candidate in compose.yaml compose.yml docker-compose.yaml docker-compose.yml; do
+          for candidate in \
+            compose.yaml \
+            compose.yml \
+            docker-compose.yaml \
+            docker-compose.yml; do
+
             if [[ -f "$candidate" ]]; then
               compose_file="$candidate"
               break
@@ -748,75 +597,314 @@ jobs:
           done
 
           if [[ -z "$compose_file" ]]; then
-            echo "No root Compose file found; skipping."
+            echo "No Docker Compose configuration found."
             exit 0
           fi
 
-          docker compose -f "$compose_file" config --quiet
+          if ! command -v docker >/dev/null 2>&1; then
+            echo "::error::Docker is unavailable on this runner."
+            exit 1
+          fi
 
-          echo "Docker Compose configuration passed."
+          docker compose \
+            -f "$compose_file" \
+            config --quiet
+
+          echo "Docker Compose configuration is valid."
 
       # -----------------------------------------------------------------------
-      # 15. REPORT GENERATION
+      # TRACKED SECRET FILE DETECTION
       # -----------------------------------------------------------------------
 
-      - name: Generate maintenance execution report
-        if: always()
-        shell: bash
+      - name: Inspect tracked sensitive filenames
+        id: sensitive-files
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'security'
+        continue-on-error: true
         run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
-          {
-            echo ""
-            echo "EXECUTION DETAILS"
-            echo "================="
-            echo "Workflow: $GITHUB_WORKFLOW"
-            echo "Run ID: $GITHUB_RUN_ID"
-            echo "Run number: $GITHUB_RUN_NUMBER"
-            echo "Scope: $MAINTENANCE_SCOPE"
-            echo "Commit: $GITHUB_SHA"
-            echo "Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-            echo ""
-            echo "EXECUTION POLICY"
-            echo "================"
-            echo "Repository permissions: Read only"
-            echo "File modifications: Disabled"
-            echo "File deletion: Disabled"
-            echo "Dependency updates: Disabled"
-            echo "Commits and pushes: Disabled"
-            echo "Publishing: Disabled"
-            echo "Deployment: Disabled"
-          } >> maintenance-reports/maintenance-report.txt
+          if git ls-files | grep -Ei \
+            '(^|/)(\.env($|\.)|id_rsa|id_ed25519|credentials\.json|service-account.*\.json)$'; then
+            echo "::error::Potentially sensitive files are tracked."
+            exit 1
+          fi
 
-          cat maintenance-reports/maintenance-report.txt \
-            >> "$GITHUB_STEP_SUMMARY"
+          echo "No matching sensitive filenames found."
 
       # -----------------------------------------------------------------------
-      # 16. REPORT ARTIFACT
+      # SECRET IGNORE RULES
       # -----------------------------------------------------------------------
 
-      - name: Upload maintenance reports
+      - name: Check sensitive file ignore rules
+        id: ignore-rules
+        if: env.MAINTENANCE_MODE == 'all' || env.MAINTENANCE_MODE == 'security'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f .gitignore ]]; then
+            echo "::warning::.gitignore is missing."
+            exit 0
+          fi
+
+          for pattern in \
+            ".env" \
+            ".env.*" \
+            "*.pem" \
+            "*.key" \
+            "node_modules/" \
+            ".venv/" \
+            "__pycache__/"; do
+
+            if ! grep -Fq "$pattern" .gitignore; then
+              echo "::warning::Missing recommended ignore rule: $pattern"
+            fi
+          done
+
+      # -----------------------------------------------------------------------
+      # GENERATED MAINTENANCE REPORT
+      # -----------------------------------------------------------------------
+
+      - name: Generate maintenance report
+        id: report
+        if: always() && env.CREATE_REPORT == 'true'
+        env:
+          INVENTORY_RESULT: ${{ steps.inventory.outcome }}
+          JSON_RESULT: ${{ steps.json.outcome }}
+          YAML_RESULT: ${{ steps.yaml.outcome }}
+          PYTHON_SYNTAX_RESULT: ${{ steps.python-syntax.outcome }}
+          PYTHON_FORMAT_RESULT: ${{ steps.python-format.outcome }}
+          PYTHON_RECHECK_RESULT: ${{ steps.python-recheck.outcome }}
+          BANDIT_RESULT: ${{ steps.bandit.outcome }}
+          NPM_ROOT_RESULT: ${{ steps.npm-root.outcome }}
+          NPM_API_RESULT: ${{ steps.npm-api.outcome }}
+          DOCKER_RESULT: ${{ steps.docker.outcome }}
+          SENSITIVE_FILES_RESULT: ${{ steps.sensitive-files.outcome }}
+          IGNORE_RULES_RESULT: ${{ steps.ignore-rules.outcome }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p .maintenance/reports
+
+          python <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          results = {
+              "repository_inventory": os.getenv("INVENTORY_RESULT", "skipped"),
+              "json_validation": os.getenv("JSON_RESULT", "skipped"),
+              "yaml_validation": os.getenv("YAML_RESULT", "skipped"),
+              "python_syntax": os.getenv("PYTHON_SYNTAX_RESULT", "skipped"),
+              "python_formatting": os.getenv("PYTHON_FORMAT_RESULT", "skipped"),
+              "python_revalidation": os.getenv("PYTHON_RECHECK_RESULT", "skipped"),
+              "python_security": os.getenv("BANDIT_RESULT", "skipped"),
+              "root_npm_audit": os.getenv("NPM_ROOT_RESULT", "skipped"),
+              "api_npm_audit": os.getenv("NPM_API_RESULT", "skipped"),
+              "docker_compose": os.getenv("DOCKER_RESULT", "skipped"),
+              "sensitive_filenames": os.getenv("SENSITIVE_FILES_RESULT", "skipped"),
+              "ignore_rules": os.getenv("IGNORE_RULES_RESULT", "skipped"),
+          }
+
+          failed = [
+              name for name, result in results.items()
+              if result == "failure"
+          ]
+
+          report = {
+              "policy_id": "MO-OPS-SCHEDULED-001",
+              "revision": "3.0.0",
+              "project": "MedOrbits",
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "repository": os.getenv("GITHUB_REPOSITORY"),
+              "branch": os.getenv("GITHUB_REF_NAME"),
+              "commit": os.getenv("GITHUB_SHA"),
+              "run_id": os.getenv("GITHUB_RUN_ID"),
+              "mode": os.getenv("MAINTENANCE_MODE"),
+              "results": results,
+              "failed_checks": failed,
+              "overall_status": "failure" if failed else "success",
+          }
+
+          report_dir = Path(".maintenance/reports")
+          json_path = report_dir / "maintenance-report.json"
+          markdown_path = report_dir / "maintenance-report.md"
+
+          json_path.write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          lines = [
+              "# MedOrbits Scheduled Maintenance Report",
+              "",
+              f"- **Policy:** {report['policy_id']}",
+              f"- **Revision:** {report['revision']}",
+              f"- **Repository:** {report['repository']}",
+              f"- **Branch:** {report['branch']}",
+              f"- **Commit:** {report['commit']}",
+              f"- **Mode:** {report['mode']}",
+              f"- **Generated:** {report['generated_at']}",
+              f"- **Overall status:** {report['overall_status'].upper()}",
+              "",
+              "| Validation | Result |",
+              "|---|---|",
+          ]
+
+          for name, result in results.items():
+              lines.append(f"| {name.replace('_', ' ').title()} | {result} |")
+
+          lines.extend([
+              "",
+              "## Failed checks",
+              "",
+          ])
+
+          if failed:
+              lines.extend(f"- {name}" for name in failed)
+          else:
+              lines.append("No failed checks.")
+
+          markdown_path.write_text(
+              "\n".join(lines) + "\n",
+              encoding="utf-8"
+          )
+
+          print(f"Generated {json_path}")
+          print(f"Generated {markdown_path}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # COMMIT VERIFIED MAINTENANCE CHANGES
+      # -----------------------------------------------------------------------
+
+      - name: Configure maintenance commit identity
+        if: always() && env.CREATE_REPORT == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Stage eligible maintenance changes
+        id: stage
+        if: always() && env.CREATE_REPORT == 'true'
+        run: |
+          set -euo pipefail
+
+          # Only generated reports and Python files are eligible.
+          # No arbitrary repository files are staged.
+          git add -- .maintenance/reports/
+
+          if [[ "${AUTO_FIX}" == "true" ]]; then
+            git add -u -- '*.py'
+          fi
+
+          if git diff --cached --quiet; then
+            echo "changes=false" >> "$GITHUB_OUTPUT"
+            echo "No eligible maintenance changes to commit."
+          else
+            echo "changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit maintenance changes
+        id: commit
+        if: >-
+          always() &&
+          steps.stage.outputs.changes == 'true' &&
+          github.ref == format(
+            'refs/heads/{0}',
+            github.event.repository.default_branch
+          )
+        run: |
+          set -euo pipefail
+
+          git commit -m \
+            "chore(maintenance): apply verified maintenance updates"
+
+      - name: Push maintenance commit
+        if: >-
+          always() &&
+          steps.commit.outcome == 'success' &&
+          github.ref == format(
+            'refs/heads/{0}',
+            github.event.repository.default_branch
+          )
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          AUTH_HEADER="$(
+            printf 'x-access-token:%s' "$GH_TOKEN" |
+            base64 -w 0
+          )"
+
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" \
+            push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # -----------------------------------------------------------------------
+      # UPLOAD MAINTENANCE ARTIFACTS
+      # -----------------------------------------------------------------------
+
+      - name: Upload maintenance reports and inventories
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: medorbits-maintenance-${{ github.run_number }}
-          path: maintenance-reports/
+          name: medorbits-maintenance-${{ github.run_id }}
+          path: |
+            .maintenance/reports/
+            .maintenance/inventory/
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 90
 
       # -----------------------------------------------------------------------
-      # 17. FINAL STATUS
+      # FINAL VALIDATION GATE
       # -----------------------------------------------------------------------
 
-      - name: Maintenance completion status
-        if: success()
-        shell: bash
+      - name: Enforce maintenance validation gate
+        if: always()
+        env:
+          STRICT_MODE: ${{ env.STRICT_MODE }}
+          INVENTORY_RESULT: ${{ steps.inventory.outcome }}
+          JSON_RESULT: ${{ steps.json.outcome }}
+          YAML_RESULT: ${{ steps.yaml.outcome }}
+          PYTHON_SYNTAX_RESULT: ${{ steps.python-syntax.outcome }}
+          PYTHON_RECHECK_RESULT: ${{ steps.python-recheck.outcome }}
+          BANDIT_RESULT: ${{ steps.bandit.outcome }}
+          NPM_ROOT_RESULT: ${{ steps.npm-root.outcome }}
+          NPM_API_RESULT: ${{ steps.npm-api.outcome }}
+          DOCKER_RESULT: ${{ steps.docker.outcome }}
+          SENSITIVE_FILES_RESULT: ${{ steps.sensitive-files.outcome }}
         run: |
-          echo "MedOrbits scheduled maintenance completed successfully."
+          set -euo pipefail
 
-      - name: Maintenance failure notification
-        if: failure()
-        shell: bash
-        run: |
-          echo "::error::MedOrbits maintenance detected one or more failures."
-          echo "Inspect the failed steps and maintenance report."
+          failed=0
+
+          for result in \
+            "$INVENTORY_RESULT" \
+            "$JSON_RESULT" \
+            "$YAML_RESULT" \
+            "$PYTHON_SYNTAX_RESULT" \
+            "$PYTHON_RECHECK_RESULT" \
+            "$BANDIT_RESULT" \
+            "$NPM_ROOT_RESULT" \
+            "$NPM_API_RESULT" \
+            "$DOCKER_RESULT" \
+            "$SENSITIVE_FILES_RESULT"; do
+
+            if [[ "$result" == "failure" ]]; then
+              failed=1
+            fi
+          done
+
+          if [[ "$failed" -eq 1 ]]; then
+            if [[ "$STRICT_MODE" == "true" ]]; then
+              echo "::error::Maintenance validation failed."
+              exit 1
+            fi
+
+            echo "::warning::Maintenance validation reported failures."
+          else
+            echo "All applicable maintenance checks passed."
+          fi

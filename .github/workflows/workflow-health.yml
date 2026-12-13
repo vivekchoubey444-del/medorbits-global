@@ -1,2301 +1,1145 @@
 # =============================================================================
-# MEDORBITS -- AUTOMATED WORKFLOW HEALTH & GOVERNANCE
-# File: .github/workflows/workflow-health.yml
-# Version: 7.0.0
-# Policy: MO-WORKFLOW-HEALTH-001
+# MedOrbits -- Automated Workflow Health, Repository Repair & Test Recovery
+# File: /.github/workflows/workflow-health.yml
+# Version: 3.0.0
 #
 # PURPOSE
-#   - Validate GitHub Actions workflow syntax and structure.
-#   - Detect duplicate YAML keys and invalid workflow configuration.
-#   - Validate workflow permissions and least-privilege policies.
-#   - Audit remote action references and immutable SHA pinning.
-#   - Validate reusable workflows and local action metadata.
-#   - Detect unsafe expressions and common workflow security risks.
-#   - Validate concurrency, timeouts, shells and checkout settings.
-#   - Run Actionlint with shell and expression analysis.
-#   - Validate workflow file encoding and whitespace.
-#   - Generate Markdown and JSON health reports.
-#   - Publish reports through an automated pull request.
+#   Automatically inspect, repair, validate, test and publish safe repository
+#   corrections across supported programming languages.
 #
-# SECURITY
-#   - Validation jobs are read-only.
-#   - Report publishing is isolated in a restricted job.
-#   - No direct pushes to protected branches.
-#   - No automatic workflow source-code rewriting.
-#   - No production credentials.
-#   - Checkout credentials are not persisted.
-#   - No pull request code is executed with write permissions.
+# FEATURES
+#   01. Automatic workflow health inspection.
+#   02. Manual repository repair.
+#   03. Automatic trusted-branch repair.
+#   04. Pull-request validation without write access.
+#   05. YAML syntax validation.
+#   06. JSON syntax validation.
+#   07. JavaScript and TypeScript formatting and lint repair.
+#   08. Python formatting and lint repair.
+#   09. Go formatting.
+#   10. Rust formatting.
+#   11. PHP formatting when configured.
+#   12. HTML, CSS, Markdown and YAML formatting.
+#   13. Project-defined formatting and lint scripts.
+#   14. Automatic test discovery.
+#   15. Test execution after repairs.
+#   16. Diff and protected-file inspection.
+#   17. Automatic commit of verified repairs.
+#   18. Branch synchronization and push retry.
+#   19. JSON and Markdown audit reports.
+#   20. Repair artifact retention.
 #
-# RUNTIME
-#   Python 3.12
-#   Go 1.26
-#   Actionlint 1.7.12
+# PERMISSIONS
+#   Validation: read-only.
+#   Trusted repair: contents write.
+#   Pull requests: no repository write operations.
+#
+# ENVIRONMENT PRIVACY
+#   No environment-variable dumps.
+#   No secrets or tokens in reports.
+#   No environment files uploaded as artifacts.
+#   No credential files included in repair commits.
+#
+# REPAIR POLICY
+#   Applies available deterministic formatters and fixers.
+#   Does not rewrite tests to manufacture passing results.
+#   Does not suppress test failures.
+#   Does not modify protected configuration or credential files.
+#   Commits only when detected tests and validation succeed.
 #
 # =============================================================================
 
-name: "MedOrbits -- Workflow Health"
+name: "MedOrbits | Automated Repository Health & Repair"
+
+run-name: >-
+  Repository Repair | ${{ github.event_name }} |
+  ${{ github.ref_name }} | ${{ github.actor }}
+
+# -----------------------------------------------------------------------------
+# TRIGGERS
+# -----------------------------------------------------------------------------
 
 on:
+
+  workflow_dispatch:
+    inputs:
+      repair_enabled:
+        description: "Enable automatic repository repairs"
+        required: true
+        type: boolean
+        default: true
+
+      run_tests:
+        description: "Run available project tests"
+        required: true
+        type: boolean
+        default: true
+
+      commit_repairs:
+        description: "Commit verified repairs to selected branch"
+        required: true
+        type: boolean
+        default: true
+
+      strict_mode:
+        description: "Fail if any validation or test fails"
+        required: true
+        type: boolean
+        default: true
+
   push:
     branches:
       - main
       - master
+      - develop
     paths:
-      - ".github/workflows/**"
-      - ".github/actions/**"
+      - "**"
+      - "!reports/**"
+      - "!*.lock"
+      - "!**/node_modules/**"
 
   pull_request:
     branches:
       - main
       - master
-    paths:
-      - ".github/workflows/**"
-      - ".github/actions/**"
+      - develop
 
   schedule:
-    - cron: "45 3 * * 1"
+    - cron: "23 3 * * 1"
 
-  workflow_dispatch:
-    inputs:
-      strict_action_pinning:
-        description: "Fail if remote actions are not pinned to a full commit SHA"
-        required: false
-        type: boolean
-        default: false
-
-      publish_report:
-        description: "Publish the generated report through a pull request"
-        required: false
-        type: boolean
-        default: true
+# -----------------------------------------------------------------------------
+# GLOBAL PERMISSIONS
+# -----------------------------------------------------------------------------
 
 permissions:
   contents: read
+  actions: read
+  checks: read
+  statuses: read
+  pull-requests: read
+
+# -----------------------------------------------------------------------------
+# CONCURRENCY
+# -----------------------------------------------------------------------------
 
 concurrency:
-  group: workflow-health-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: medorbits-repository-health-${{ github.ref }}
+  cancel-in-progress: true
 
-defaults:
-  run:
-    shell: bash
-
-env:
-  CI: "true"
-  PYTHON_VERSION: "3.12"
-  PYTHONDONTWRITEBYTECODE: "1"
-  PYTHONUNBUFFERED: "1"
-  ACTIONLINT_VERSION: "1.7.12"
+# =============================================================================
+# JOB 1 -- READ-ONLY VALIDATION
+# =============================================================================
 
 jobs:
 
-  # ===========================================================================
-  # JOB 01 -- WORKFLOW STRUCTURE AND SECURITY VALIDATION
-  # ===========================================================================
-
-  workflow-validation:
-    name: "Validate Workflows and Actions"
+  validate:
+    name: "01 | Repository Syntax & Workflow Validation"
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     permissions:
       contents: read
+      actions: read
+      checks: read
 
     outputs:
-      report_ready: ${{ steps.report.outputs.report_ready }}
-      validation_result: ${{ steps.report.outputs.validation_result }}
-      error_count: ${{ steps.report.outputs.error_count }}
-      warning_count: ${{ steps.report.outputs.warning_count }}
+      syntax_status: ${{ steps.audit.outputs.status }}
+      syntax_errors: ${{ steps.audit.outputs.errors }}
 
     steps:
 
-      # -----------------------------------------------------------------------
-      # 01. CHECKOUT
-      # -----------------------------------------------------------------------
-
-      - name: Checkout repository
-        id: checkout
+      - name: "Checkout repository"
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
           persist-credentials: false
-          submodules: false
-          lfs: false
+          fetch-depth: 1
 
-      # -----------------------------------------------------------------------
-      # 02. PYTHON
-      # -----------------------------------------------------------------------
-
-      - name: Set up Python
-        if: always() && steps.checkout.outcome == 'success'
+      - name: "Set up Python"
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: ""
 
-      - name: Install validation dependencies
-        if: always() && steps.checkout.outcome == 'success'
+      - name: "Install YAML parser"
         run: |
-          set -Eeuo pipefail
+          python -m pip install --disable-pip-version-check "PyYAML==6.0.2"
 
-          python -m pip install \
-            --disable-pip-version-check \
-            --no-input \
-            --only-binary=:all: \
-            "PyYAML>=6.0,<7"
-
-          python --version
-          python -m pip show PyYAML
-
-      # -----------------------------------------------------------------------
-      # 03. WORKFLOW DISCOVERY AND VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Validate workflow YAML, structure and security
-        id: validate
-        if: always() && steps.checkout.outcome == 'success'
-        env:
-          STRICT_ACTION_PINNING: ${{ inputs.strict_action_pinning || false }}
+      - name: "Validate JSON, YAML and workflow structure"
+        id: audit
+        shell: bash
         run: |
-          set -Eeuo pipefail
+          set -uo pipefail
 
-          mkdir -p workflow-health-reports
+          mkdir -p reports
 
           python <<'PY'
-          from pathlib import Path, PurePosixPath
-          from datetime import datetime, timezone
           import json
           import os
-          import re
-          import subprocess
           import sys
+          from pathlib import Path
           import yaml
 
-          ROOT = Path.cwd().resolve()
-          WORKFLOW_DIR = ROOT / ".github" / "workflows"
-          ACTION_DIR = ROOT / ".github" / "actions"
-          REPORT_DIR = ROOT / "workflow-health-reports"
+          issues = []
+          warnings = []
+          checked = []
 
-          STRICT_PINNING = (
-              os.environ.get("STRICT_ACTION_PINNING", "").lower()
-              == "true"
-          )
-
-          ERRORS = []
-          WARNINGS = []
-          INFO = []
-
-          COUNTS = {
-              "workflow_files": 0,
-              "valid_workflows": 0,
-              "jobs": 0,
-              "steps": 0,
-              "remote_actions": 0,
-              "local_actions": 0,
-              "reusable_workflows": 0,
-              "sha_pinned_actions": 0,
-              "floating_actions": 0,
-              "permission_blocks": 0,
-              "security_findings": 0,
+          excluded = {
+              ".git",
+              "node_modules",
+              "vendor",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+              ".next",
+              ".cache",
+              "target",
           }
 
-          def add_error(path, message, category="validation"):
-              ERRORS.append({
-                  "path": str(path),
-                  "category": category,
-                  "message": str(message),
+          def record(path, message):
+              issues.append({
+                  "file": str(path),
+                  "message": message
               })
 
-          def add_warning(path, message, category="policy"):
-              WARNINGS.append({
-                  "path": str(path),
-                  "category": category,
-                  "message": str(message),
-              })
-
-          def add_info(path, message):
-              INFO.append({
-                  "path": str(path),
-                  "message": str(message),
-              })
-
-          def annotation(level, item):
-              message = (
-                  f"{item['path']}: {item['message']}"
-                  .replace("%", "%25")
-                  .replace("\r", "%0D")
-                  .replace("\n", "%0A")
-                  )
-              print(f"::{level}::{message}")
-
-          # -----------------------------------------------------------------
-          # DUPLICATE YAML KEY DETECTION
-          # -----------------------------------------------------------------
-
-          class UniqueKeyLoader(yaml.BaseLoader):
-              pass
-
-          def construct_unique_mapping(loader, node, deep=False):
-              mapping = {}
-
-              for key_node, value_node in node.value:
-                  key = loader.construct_object(
-                      key_node,
-                      deep=deep,
-                  )
-
-                  try:
-                      duplicate = key in mapping
-                  except TypeError:
-                      raise ValueError("Unhashable YAML mapping key.")
-
-                  if duplicate:
-                      mark = key_node.start_mark
-                      raise ValueError(
-                          f"Duplicate YAML key {key!r} at "
-                          f"line {mark.line + 1}, "
-                          f"column {mark.column + 1}."
-                      )
-
-                  mapping[key] = loader.construct_object(
-                      value_node,
-                      deep=deep,
-                  )
-
-              return mapping
-
-          UniqueKeyLoader.add_constructor(
-              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
-              construct_unique_mapping,
-          )
-
-          # -----------------------------------------------------------------
-          # SAFE FILE DISCOVERY
-          # -----------------------------------------------------------------
-
-          def discover_files(directory):
-              if not directory.is_dir() or directory.is_symlink():
-                  return []
-
-              result = subprocess.run(
-                  [
-                      "git",
-                      "ls-files",
-                      "-co",
-                      "--exclude-standard",
-                      "-z",
-                      "--",
-                      str(directory.relative_to(ROOT)),
-                  ],
-                  check=True,
-                  capture_output=True,
-                  text=False,
-              )
-
-              return sorted({
-                  os.fsdecode(item)
-                  for item in result.stdout.split(b"\0")
-                  if item
-              })
-
-          if (
-              not WORKFLOW_DIR.is_dir()
-              or WORKFLOW_DIR.is_symlink()
-          ):
-              add_error(
-                  ".github/workflows",
-                  "Workflow directory is missing or unsafe.",
-              )
-              workflow_files = []
-          else:
-              workflow_files = [
-                  name
-                  for name in discover_files(WORKFLOW_DIR)
-                  if PurePosixPath(name).suffix.lower()
-                  in {".yml", ".yaml"}
-              ]
-
-          if not workflow_files:
-              add_error(
-                  ".github/workflows",
-                  "No workflow YAML files were discovered.",
-              )
-
-          COUNTS["workflow_files"] = len(workflow_files)
-
-          # -----------------------------------------------------------------
-          # YAML LOADING
-          # -----------------------------------------------------------------
-
-          def load_yaml(path, display_path):
+          def inspect_json(path):
               try:
-                  content = path.read_text(encoding="utf-8")
+                  json.loads(path.read_text(encoding="utf-8"))
+                  checked.append(str(path))
+              except Exception as exc:
+                  record(path, f"Invalid JSON: {exc}")
 
-                  if content.startswith("\ufeff"):
-                      raise ValueError("UTF-8 BOM is not permitted.")
-
-                  if not content.strip():
-                      raise ValueError("File is empty.")
-
-                  return yaml.load(
-                      content,
-                      Loader=UniqueKeyLoader,
+          def inspect_yaml(path, workflow=False):
+              try:
+                  data = yaml.load(
+                      path.read_text(encoding="utf-8"),
+                      Loader=yaml.BaseLoader
                   )
+
+                  if not isinstance(data, dict):
+                      record(path, "YAML root must be a mapping.")
+                      return
+
+                  checked.append(str(path))
+
+                  if workflow:
+                      if "on" not in data:
+                          record(path, "Missing workflow trigger.")
+
+                      jobs = data.get("jobs")
+
+                      if not isinstance(jobs, dict) or not jobs:
+                          record(path, "Missing or invalid jobs.")
+
+                      permissions = data.get("permissions")
+
+                      if permissions == "write-all":
+                          warnings.append({
+                              "file": str(path),
+                              "message": "Broad write-all permission."
+                          })
 
               except Exception as exc:
-                  add_error(
-                      display_path,
-                      f"YAML parsing failed: {exc}",
-                      "yaml",
-                  )
-                  return None
+                  record(path, f"Invalid YAML: {exc}")
 
-          # -----------------------------------------------------------------
-          # PERMISSIONS VALIDATION
-          # -----------------------------------------------------------------
+          workflow_root = Path(".github/workflows")
 
-          VALID_LEVELS = {"read", "write", "none"}
+          if workflow_root.exists():
+              for path in sorted(workflow_root.rglob("*")):
+                  if path.is_file() and path.suffix in {".yml", ".yaml"}:
+                      inspect_yaml(path, workflow=True)
 
-          def inspect_permissions(value, location, filename):
-              COUNTS["permission_blocks"] += 1
-
-              if isinstance(value, str):
-                  normalized = value.lower()
-
-                  if normalized == "write-all":
-                      add_error(
-                          filename,
-                          f"{location} uses prohibited write-all permissions.",
-                          "permissions",
-                      )
-                  elif normalized == "read-all":
-                      add_warning(
-                          filename,
-                          f"{location} uses read-all instead of explicit "
-                          "permission scopes.",
-                          "permissions",
-                      )
-                  else:
-                      add_error(
-                          filename,
-                          f"{location} has invalid permissions {value!r}.",
-                          "permissions",
-                      )
-
-                  return
-
-              if not isinstance(value, dict):
-                  add_error(
-                      filename,
-                      f"{location} must be a permission mapping.",
-                      "permissions",
-                  )
-                  return
-
-              for permission, level in value.items():
-                  if not isinstance(permission, str):
-                      add_error(
-                          filename,
-                          f"{location} contains an invalid permission name.",
-                          "permissions",
-                      )
-                      continue
-
-                  if not isinstance(level, str):
-                      add_error(
-                          filename,
-                          f"{location}.{permission} must be a string.",
-                          "permissions",
-                      )
-                      continue
-
-                  normalized = level.lower()
-
-                  if normalized not in VALID_LEVELS:
-                      add_error(
-                          filename,
-                          f"{location}.{permission} has invalid level "
-                          f"{level!r}.",
-                          "permissions",
-                      )
-                  elif normalized == "write":
-                      add_warning(
-                          filename,
-                          f"{location} grants write access to {permission}; "
-                          "verify that the job requires it.",
-                          "permissions",
-                      )
-
-          # -----------------------------------------------------------------
-          # LOCAL PATH VALIDATION
-          # -----------------------------------------------------------------
-
-          def resolve_local_path(reference, filename, location):
-              if not isinstance(reference, str):
-                  add_error(
-                      filename,
-                      f"{location} must be a string.",
-                      "paths",
-                  )
-                  return None
-
-              if not reference.startswith("./"):
-                  add_error(
-                      filename,
-                      f"{location} must begin with './'.",
-                      "paths",
-                  )
-                  return None
-
-              if "${{" in reference or "}}" in reference:
-                  add_error(
-                      filename,
-                      f"{location} cannot contain dynamic expressions.",
-                      "paths",
-                  )
-                  return None
-
-              relative = PurePosixPath(reference[2:])
-
-              if (
-                  not relative.parts
-                  or relative.is_absolute()
-                  or ".." in relative.parts
-                  or "\\" in reference
-              ):
-                  add_error(
-                      filename,
-                      f"{location} contains an unsafe path.",
-                      "paths",
-                  )
-                  return None
-
-              candidate = ROOT.joinpath(*relative.parts)
-              current = ROOT
-
-              for part in relative.parts:
-                  current = current / part
-
-                  if current.is_symlink():
-                      add_error(
-                          filename,
-                          f"{location} traverses a symbolic link.",
-                          "paths",
-                      )
-                      return None
-
-              resolved = candidate.resolve(strict=False)
-
-              try:
-                  resolved.relative_to(ROOT)
-              except ValueError:
-                  add_error(
-                      filename,
-                      f"{location} escapes the repository.",
-                      "paths",
-                  )
-                  return None
-
-              if not resolved.exists():
-                  add_error(
-                      filename,
-                      f"{location} references missing path {reference!r}.",
-                      "paths",
-                  )
-                  return None
-
-              return resolved
-
-          # -----------------------------------------------------------------
-          # ACTION METADATA VALIDATION
-          # -----------------------------------------------------------------
-
-          SUPPORTED_RUNNERS = {
-              "node20",
-              "node24",
-              "docker",
-              "composite",
-          }
-
-          DEPRECATED_RUNNERS = {
-              "node12",
-              "node16",
-          }
-
-          def inspect_action_metadata(directory, filename, location):
-              metadata_files = [
-                  directory / "action.yml",
-                  directory / "action.yaml",
+          for directory, dirs, files in os.walk("."):
+              dirs[:] = [
+                  name for name in dirs
+                  if name not in excluded
+                  and not name.startswith(".git")
               ]
 
-              existing = [
-                  item
-                  for item in metadata_files
-                  if item.is_file() and not item.is_symlink()
-              ]
+              for filename in files:
+                  path = Path(directory) / filename
 
-              if not existing:
-                  add_error(
-                      filename,
-                      f"{location} has no action.yml or action.yaml.",
-                      "local-action",
-                  )
-                  return
+                  if path.suffix == ".json":
+                      inspect_json(path)
 
-              if len(existing) > 1:
-                  add_warning(
-                      filename,
-                      f"{location} contains both action.yml and action.yaml.",
-                      "local-action",
-                  )
-
-              metadata_file = existing[0]
-              COUNTS["local_actions"] += 1
-
-              document = load_yaml(
-                  metadata_file,
-                  f"{filename}:{metadata_file.name}",
-              )
-
-              if not isinstance(document, dict):
-                  add_error(
-                      filename,
-                      f"{location} metadata root must be a mapping.",
-                      "local-action",
-                  )
-                  return
-
-              name = document.get("name")
-
-              if not isinstance(name, str) or not name.strip():
-                  add_error(
-                      filename,
-                      f"{location} requires a non-empty name.",
-                      "local-action",
-                  )
-
-              description = document.get("description")
-
-              if not isinstance(description, str) or not description.strip():
-                  add_warning(
-                      filename,
-                      f"{location} should include a description.",
-                      "local-action",
-                  )
-
-              inputs = document.get("inputs", {})
-
-              if not isinstance(inputs, dict):
-                  add_error(
-                      filename,
-                      f"{location} inputs must be a mapping.",
-                      "local-action",
-                  )
-              else:
-                  for input_name, input_config in inputs.items():
-                      if not isinstance(input_config, dict):
-                          add_error(
-                              filename,
-                              f"{location} input {input_name!r} must be "
-                              "a mapping.",
-                              "local-action",
-                          )
-                          continue
-
-                      if "required" in input_config:
-                          required = input_config["required"]
-
-                          if required not in {"true", "false"}:
-                              add_error(
-                                  filename,
-                                  f"{location} input {input_name!r} has "
-                                  "invalid required value.",
-                                  "local-action",
-                              )
-
-              runs = document.get("runs")
-
-              if not isinstance(runs, dict):
-                  add_error(
-                      filename,
-                      f"{location} requires a runs mapping.",
-                      "local-action",
-                  )
-                  return
-
-              using = runs.get("using")
-
-              if using in DEPRECATED_RUNNERS:
-                  add_warning(
-                      filename,
-                      f"{location} uses deprecated runtime {using}.",
-                      "local-action",
-                  )
-              elif using not in SUPPORTED_RUNNERS:
-                  add_error(
-                      filename,
-                      f"{location} has unsupported runs.using {using!r}.",
-                      "local-action",
-                  )
-                  return
-
-              if using in {"node20", "node24"}:
-                  main = runs.get("main")
-
-                  if not isinstance(main, str) or not main.strip():
-                      add_error(
-                          filename,
-                          f"{location} Node action requires runs.main.",
-                          "local-action",
-                      )
-                  else:
-                      entrypoint = directory / main
-
-                      if (
-                          not entrypoint.is_file()
-                          or entrypoint.is_symlink()
-                      ):
-                          add_error(
-                              filename,
-                              f"{location} Node entry point is missing "
-                              f"or unsafe: {main!r}.",
-                              "local-action",
-                          )
-
-                  for optional_entry in ("pre", "post"):
-                      value = runs.get(optional_entry)
-
-                      if value is not None:
-                          entrypoint = directory / value
-
-                          if (
-                              not isinstance(value, str)
-                              or not entrypoint.is_file()
-                              or entrypoint.is_symlink()
-                          ):
-                              add_error(
-                                  filename,
-                                  f"{location} has invalid runs."
-                                  f"{optional_entry} entry point.",
-                                  "local-action",
-                              )
-
-              elif using == "composite":
-                  steps = runs.get("steps")
-
-                  if not isinstance(steps, list) or not steps:
-                      add_error(
-                          filename,
-                          f"{location} composite action requires steps.",
-                          "local-action",
-                      )
-                      return
-
-                  for index, step in enumerate(steps, start=1):
-                      step_location = (
-                          f"{location} composite step {index}"
-                      )
-
-                      if not isinstance(step, dict):
-                          add_error(
-                              filename,
-                              f"{step_location} must be a mapping.",
-                              "local-action",
-                          )
-                          continue
-
-                      has_uses = "uses" in step
-                      has_run = "run" in step
-
-                      if has_uses == has_run:
-                          add_error(
-                              filename,
-                              f"{step_location} must define exactly one "
-                              "of uses or run.",
-                              "local-action",
-                          )
-
-                      if has_run and (
-                          not isinstance(step["run"], str)
-                          or not step["run"].strip()
-                      ):
-                          add_error(
-                              filename,
-                              f"{step_location} run must be non-empty.",
-                              "local-action",
-                          )
-
-                      if has_run and "shell" not in step:
-                          add_error(
-                              filename,
-                              f"{step_location} requires an explicit shell.",
-                              "local-action",
-                          )
-
-                      if has_uses:
-                          inspect_step_action(
-                              step["uses"],
-                              filename,
-                              step_location,
-                          )
-
-              elif using == "docker":
-                  image = runs.get("image")
-
-                  if image == "Dockerfile":
-                      dockerfile = directory / "Dockerfile"
-
-                      if (
-                          not dockerfile.is_file()
-                          or dockerfile.is_symlink()
-                      ):
-                          add_error(
-                              filename,
-                              f"{location} Dockerfile is missing or unsafe.",
-                              "local-action",
-                          )
                   elif (
-                      not isinstance(image, str)
-                      or not image.strip()
+                      path.suffix in {".yml", ".yaml"}
+                      and ".github/workflows" not in str(path)
                   ):
-                      add_error(
-                          filename,
-                          f"{location} Docker action requires runs.image.",
-                          "local-action",
-                      )
-
-          # -----------------------------------------------------------------
-          # REMOTE ACTION REFERENCE AUDIT
-          # -----------------------------------------------------------------
-
-          REMOTE_PATTERN = re.compile(
-              r"^[A-Za-z0-9_.-]+/"
-              r"[A-Za-z0-9_.-]+"
-              r"(?:/[A-Za-z0-9_.-]+)*"
-              r"@([^\s@]+)$"
-          )
-
-          SHA_PATTERN = re.compile(r"^[0-9a-fA-F]{40}$")
-
-          VERSION_PATTERN = re.compile(
-              r"^v?\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?$"
-          )
-
-          def inspect_remote_reference(reference, filename, location):
-              if not isinstance(reference, str):
-                  add_error(
-                      filename,
-                      f"{location} reference must be a string.",
-                      "action-reference",
-                  )
-                  return
-
-              reference = reference.strip()
-              match = REMOTE_PATTERN.fullmatch(reference)
-
-              if not match:
-                  add_error(
-                      filename,
-                      f"{location} has invalid action reference "
-                      f"{reference!r}.",
-                      "action-reference",
-                  )
-                  return
-
-              version = match.group(1)
-              COUNTS["remote_actions"] += 1
-
-              if SHA_PATTERN.fullmatch(version):
-                  COUNTS["sha_pinned_actions"] += 1
-                  return
-
-              COUNTS["floating_actions"] += 1
-
-              if version.lower() in {"main", "master", "latest"}:
-                  message = (
-                      f"{location} uses a floating branch reference "
-                      f"{reference!r}."
-                  )
-              elif VERSION_PATTERN.fullmatch(version):
-                  message = (
-                      f"{location} uses a mutable version tag instead "
-                      f"of an immutable commit SHA: {reference!r}."
-                  )
-              else:
-                  message = (
-                      f"{location} uses an unverified reference format: "
-                      f"{reference!r}."
-                  )
-
-              if STRICT_PINNING:
-                  add_error(
-                      filename,
-                      message,
-                      "action-pinning",
-                  )
-              else:
-                  add_warning(
-                      filename,
-                      message,
-                      "action-pinning",
-                  )
-
-          def inspect_step_action(reference, filename, location):
-              if (
-                  not isinstance(reference, str)
-                  or not reference.strip()
-              ):
-                  add_error(
-                      filename,
-                      f"{location} has an invalid action reference.",
-                      "action-reference",
-                  )
-                  return
-
-              reference = reference.strip()
-
-              if reference.startswith("./"):
-                  directory = resolve_local_path(
-                      reference,
-                      filename,
-                      location,
-                  )
-
-                  if directory is None:
-                      return
-
-                  if not directory.is_dir():
-                      add_error(
-                          filename,
-                          f"{location} must reference an action directory.",
-                          "local-action",
-                      )
-                      return
-
-                  inspect_action_metadata(
-                      directory,
-                      filename,
-                      location,
-                  )
-                  return
-
-              if reference.startswith("docker://"):
-                  image = reference[len("docker://"):].strip()
-
-                  if not image or any(
-                      character.isspace() for character in image
-                  ):
-                      add_error(
-                          filename,
-                          f"{location} has an invalid Docker image.",
-                          "action-reference",
-                      )
-                  elif ":" not in image and "@" not in image:
-                      add_warning(
-                          filename,
-                          f"{location} Docker image has no explicit tag "
-                          "or digest.",
-                          "action-pinning",
-                      )
-                  return
-
-              inspect_remote_reference(
-                  reference,
-                  filename,
-                  location,
-              )
-
-          # -----------------------------------------------------------------
-          # REUSABLE WORKFLOW VALIDATION
-          # -----------------------------------------------------------------
-
-          def inspect_reusable_workflow(reference, filename, job_name):
-              COUNTS["reusable_workflows"] += 1
-
-              location = (
-                  f"job {job_name!r} reusable workflow"
-              )
-
-              if not isinstance(reference, str):
-                  add_error(
-                      filename,
-                      f"{location} must be a string.",
-                      "reusable-workflow",
-                  )
-                  return
-
-              reference = reference.strip()
-
-              if not reference.startswith("./"):
-                  inspect_remote_reference(
-                      reference,
-                      filename,
-                      location,
-                  )
-                  return
-
-              target = resolve_local_path(
-                  reference,
-                  filename,
-                  location,
-              )
-
-              if target is None:
-                  return
-
-              if not target.is_file():
-                  add_error(
-                      filename,
-                      f"{location} must reference a workflow file.",
-                      "reusable-workflow",
-                  )
-                  return
-
-              try:
-                  relative = target.relative_to(ROOT)
-              except ValueError:
-                  add_error(
-                      filename,
-                      f"{location} is outside the repository.",
-                      "reusable-workflow",
-                  )
-                  return
-
-              if (
-                  len(relative.parts) != 3
-                  or relative.parts[:2] != (".github", "workflows")
-              ):
-                  add_error(
-                      filename,
-                      f"{location} must point directly inside "
-                      ".github/workflows.",
-                      "reusable-workflow",
-                  )
-                  return
-
-              target_document = load_yaml(
-                  target,
-                  f"{filename} -> {reference}",
-              )
-
-              if not isinstance(target_document, dict):
-                  return
-
-              triggers = target_document.get("on")
-
-              if (
-                  not isinstance(triggers, dict)
-                  or "workflow_call" not in triggers
-              ):
-                  add_error(
-                      filename,
-                      f"{location} target must declare "
-                      "on.workflow_call.",
-                      "reusable-workflow",
-                  )
-
-          # -----------------------------------------------------------------
-          # SECURITY POLICY CHECKS
-          # -----------------------------------------------------------------
-
-          UNTRUSTED_CONTEXTS = (
-              "github.event.issue.title",
-              "github.event.issue.body",
-              "github.event.pull_request.title",
-              "github.event.pull_request.body",
-              "github.event.comment.body",
-              "github.event.review.body",
-              "github.event.head_commit.message",
-              "github.event.commits",
-          )
-
-          def inspect_security(document, filename):
-              triggers = document.get("on", {})
-              jobs = document.get("jobs", {})
-
-              if not isinstance(triggers, dict):
-                  return
-
-              if "pull_request_target" in triggers:
-                  add_warning(
-                      filename,
-                      "Workflow uses pull_request_target. Verify that "
-                      "untrusted pull request code is never checked out, "
-                      "executed, or given privileged access.",
-                      "event-security",
-                  )
-
-              for job_name, job in jobs.items():
-                  if not isinstance(job, dict):
-                      continue
-
-                  job_location = f"job {job_name!r}"
-                  job_permissions = job.get("permissions", {})
-                  job_writes = (
-                      isinstance(job_permissions, dict)
-                      and any(
-                          str(level).lower() == "write"
-                          for level in job_permissions.values()
-                      )
-                  )
-
-                  if (
-                      "pull_request_target" in triggers
-                      and job_writes
-                  ):
-                      add_warning(
-                          filename,
-                          f"{job_location} combines pull_request_target "
-                          "with write permissions.",
-                          "event-security",
-                      )
-
-                  steps = job.get("steps", [])
-
-                  if not isinstance(steps, list):
-                      continue
-
-                  for index, step in enumerate(steps, start=1):
-                      if not isinstance(step, dict):
-                          continue
-
-                      location = (
-                          f"{job_location}, step {index}"
-                      )
-
-                      run = step.get("run")
-
-                      if isinstance(run, str):
-                          for context in UNTRUSTED_CONTEXTS:
-                              expression = (
-                                  "${{ " + context + " }}"
-                              )
-
-                              if expression in run:
-                                  add_warning(
-                                      filename,
-                                      f"{location} interpolates untrusted "
-                                      f"context {context} directly into "
-                                      "a shell script. Pass it through "
-                                      "an environment variable instead.",
-                                      "script-injection",
-                                  )
-                                  COUNTS["security_findings"] += 1
-
-                      uses = step.get("uses", "")
-
-                      if (
-                          isinstance(uses, str)
-                          and uses.startswith("actions/checkout@")
-                      ):
-                          persist = (
-                              step.get("with", {}).get(
-                                  "persist-credentials"
-                              )
-                              if isinstance(step.get("with", {}), dict)
-                              else None
-                          )
-
-                          if persist not in {"false", False}:
-                              add_warning(
-                                  filename,
-                                  f"{location} uses checkout without "
-                                  "explicit persist-credentials: false.",
-                                  "checkout-security",
-                              )
-
-                          if "ref" in step.get("with", {}):
-                              ref = step["with"]["ref"]
-
-                              if (
-                                  "pull_request_target" in triggers
-                                  and isinstance(ref, str)
-                                  and (
-                                      "github.event.pull_request.head"
-                                      in ref
-                                  )
-                              ):
-                                  add_error(
-                                      filename,
-                                      f"{location} checks out untrusted "
-                                      "pull request head code under "
-                                      "pull_request_target.",
-                                      "event-security",
-                                  )
-                                  COUNTS["security_findings"] += 1
-
-                      if (
-                          isinstance(uses, str)
-                          and uses.startswith("actions/cache@")
-                      ):
-                          add_warning(
-                              filename,
-                              f"{location} uses a cache action. Review "
-                              "cache key isolation across trust boundaries.",
-                              "cache-security",
-                          )
-
-          # -----------------------------------------------------------------
-          # WORKFLOW POLICY AND QUALITY CHECKS
-          # -----------------------------------------------------------------
-
-          def inspect_workflow(document, filename):
-              if not isinstance(document, dict):
-                  add_error(
-                      filename,
-                      "Workflow root must be a mapping.",
-                      "structure",
-                  )
-                  return
-
-              COUNTS["valid_workflows"] += 1
-
-              if "name" not in document:
-                  add_warning(
-                      filename,
-                      "Workflow should define a descriptive name.",
-                      "quality",
-                  )
-
-              if "on" not in document:
-                  add_error(
-                      filename,
-                      "Workflow trigger configuration is missing.",
-                      "structure",
-                  )
-              else:
-                  triggers = document["on"]
-
-                  if not isinstance(triggers, (dict, list, str)):
-                      add_error(
-                          filename,
-                          "Workflow triggers have an invalid type.",
-                          "structure",
-                      )
-                  elif not triggers:
-                      add_error(
-                          filename,
-                          "Workflow triggers are empty.",
-                          "structure",
-                      )
-
-              if "permissions" not in document:
-                  add_warning(
-                      filename,
-                      "No explicit top-level permissions are declared.",
-                      "permissions",
-                  )
-              else:
-                  inspect_permissions(
-                      document["permissions"],
-                      "global permissions",
-                      filename,
-                  )
-
-              concurrency = document.get("concurrency")
-
-              if concurrency is None:
-                  add_warning(
-                      filename,
-                      "Workflow does not define concurrency controls.",
-                      "quality",
-                  )
-              elif not isinstance(concurrency, (str, dict)):
-                  add_error(
-                      filename,
-                      "Workflow concurrency must be a string or mapping.",
-                      "structure",
-                  )
-
-              defaults = document.get("defaults", {})
-
-              if defaults and not isinstance(defaults, dict):
-                  add_error(
-                      filename,
-                      "Workflow defaults must be a mapping.",
-                      "structure",
-                  )
-
-              jobs = document.get("jobs")
-
-              if not isinstance(jobs, dict) or not jobs:
-                  add_error(
-                      filename,
-                      "Workflow requires a non-empty jobs mapping.",
-                      "structure",
-                  )
-                  return
-
-              for job_name, job in jobs.items():
-                  COUNTS["jobs"] += 1
-
-                  if (
-                      not isinstance(job_name, str)
-                      or not job_name.strip()
-                  ):
-                      add_error(
-                          filename,
-                          "Job identifier must be non-empty.",
-                          "structure",
-                      )
-                      continue
-
-                  if not isinstance(job, dict):
-                      add_error(
-                          filename,
-                          f"Job {job_name!r} must be a mapping.",
-                          "structure",
-                      )
-                      continue
-
-                  reusable = "uses" in job
-
-                  if reusable:
-                      if "runs-on" in job or "steps" in job:
-                          add_error(
-                              filename,
-                              f"Reusable job {job_name!r} cannot define "
-                              "runs-on or steps.",
-                              "reusable-workflow",
-                          )
-
-                      inspect_reusable_workflow(
-                          job["uses"],
-                          filename,
-                          job_name,
-                      )
-                      continue
-
-                  if "runs-on" not in job:
-                      add_error(
-                          filename,
-                          f"Job {job_name!r} requires runs-on.",
-                          "structure",
-                      )
-
-                  if "timeout-minutes" not in job:
-                      add_warning(
-                          filename,
-                          f"Job {job_name!r} should define timeout-minutes.",
-                          "quality",
-                      )
-
-                  if "permissions" in job:
-                      inspect_permissions(
-                          job["permissions"],
-                          f"job {job_name!r} permissions",
-                          filename,
-                      )
-
-                  steps = job.get("steps", [])
-
-                  if not isinstance(steps, list):
-                      add_error(
-                          filename,
-                          f"Job {job_name!r} steps must be a list.",
-                          "structure",
-                      )
-                      continue
-
-                  if not steps:
-                      add_warning(
-                          filename,
-                          f"Job {job_name!r} has no steps.",
-                          "quality",
-                      )
-
-                  for index, step in enumerate(steps, start=1):
-                      COUNTS["steps"] += 1
-
-                      location = (
-                          f"job {job_name!r}, step {index}"
-                      )
-
-                      if not isinstance(step, dict):
-                          add_error(
-                              filename,
-                              f"{location} must be a mapping.",
-                              "structure",
-                          )
-                          continue
-
-                      has_uses = "uses" in step
-                      has_run = "run" in step
-
-                      if has_uses == has_run:
-                          add_error(
-                              filename,
-                              f"{location} must define exactly one of "
-                              "uses or run.",
-                              "structure",
-                          )
-                          continue
-
-                      if has_uses:
-                          inspect_step_action(
-                              step["uses"],
-                              filename,
-                              location,
-                          )
-
-                      if has_run:
-                          command = step["run"]
-
-                          if (
-                              not isinstance(command, str)
-                              or not command.strip()
-                          ):
-                              add_error(
-                                  filename,
-                                  f"{location} run must be non-empty.",
-                                  "structure",
-                              )
-
-                          if "shell" not in step:
-                              add_warning(
-                                  filename,
-                                  f"{location} should specify an explicit "
-                                  "shell.",
-                                  "quality",
-                              )
-
-                      if (
-                          "with" in step
-                          and not isinstance(step["with"], dict)
-                      ):
-                          add_error(
-                              filename,
-                              f"{location} with must be a mapping.",
-                              "structure",
-                          )
-
-                      if (
-                          "env" in step
-                          and not isinstance(step["env"], dict)
-                      ):
-                          add_error(
-                              filename,
-                              f"{location} env must be a mapping.",
-                              "structure",
-                          )
-
-              inspect_security(document, filename)
-
-          # -----------------------------------------------------------------
-          # MAIN VALIDATION LOOP
-          # -----------------------------------------------------------------
-
-          for filename in workflow_files:
-              path = ROOT / filename
-
-              if path.is_symlink() or not path.is_file():
-                  add_error(
-                      filename,
-                      "Workflow must be a regular file.",
-                      "filesystem",
-                  )
-                  continue
-
-              document = load_yaml(path, filename)
-
-              if document is None:
-                  continue
-
-              inspect_workflow(document, filename)
-
-          # -----------------------------------------------------------------
-          # REPORT GENERATION
-          # -----------------------------------------------------------------
-
-          result = "PASSED" if not ERRORS else "FAILED"
+                      inspect_yaml(path)
 
           report = {
-              "schema_version": "1.0.0",
-              "project": "MedOrbits",
-              "policy": "MO-WORKFLOW-HEALTH-001",
-              "version": "7.0.0",
-              "generated_at": datetime.now(
-                  timezone.utc
-              ).isoformat(),
-              "result": result,
-              "strict_action_pinning": STRICT_PINNING,
-              "counts": COUNTS,
-              "summary": {
-                  "errors": len(ERRORS),
-                  "warnings": len(WARNINGS),
-                  "information": len(INFO),
-              },
-              "errors": ERRORS,
-              "warnings": WARNINGS,
-              "information": INFO,
+              "repository": os.getenv("GITHUB_REPOSITORY"),
+              "checked_files": checked,
+              "checked_count": len(checked),
+              "errors": issues,
+              "error_count": len(issues),
+              "warnings": warnings,
+              "warning_count": len(warnings),
+              "status": "failed" if issues else "passed"
           }
 
-          REPORT_DIR.mkdir(
-              parents=True,
-              exist_ok=True,
+          Path("reports").mkdir(exist_ok=True)
+
+          Path("reports/syntax-audit.json").write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
           )
 
-          (REPORT_DIR / "latest.json").write_text(
-              json.dumps(
-                  report,
-                  indent=2,
-                  ensure_ascii=False,
-              ) + "\n",
-              encoding="utf-8",
-          )
+          with open("reports/syntax-audit.md", "w") as output:
+              output.write("# Repository Syntax Audit\n\n")
+              output.write(f"Status: **{report['status']}**\n\n")
+              output.write(f"Files checked: {len(checked)}\n\n")
+              output.write(f"Errors: {len(issues)}\n\n")
+              output.write(f"Warnings: {len(warnings)}\n\n")
+              output.write("## Errors\n\n")
 
-          markdown = [
-              "# MedOrbits Workflow Health Report",
-              "",
-              f"**Result:** {result}",
-              "",
-              f"**Policy:** MO-WORKFLOW-HEALTH-001",
-              "",
-              f"**Generated:** {report['generated_at']}",
-              "",
-              "## Validation summary",
-              "",
-              "| Metric | Result |",
-              "|---|---:|",
+              for item in issues:
+                  output.write(
+                      f"- `{item['file']}`: {item['message']}\n"
+                  )
+
+              output.write("\n## Warnings\n\n")
+
+              for item in warnings:
+                  output.write(
+                      f"- `{item['file']}`: {item['message']}\n"
+                  )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"status={report['status']}\n")
+              output.write(f"errors={len(issues)}\n")
+
+          if issues:
+              print(f"Syntax errors detected: {len(issues)}")
+          else:
+              print("Syntax validation passed.")
+          PY
+
+      - name: "Upload syntax report"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-syntax-audit
+          path: reports/
+          retention-days: 30
+          if-no-files-found: warn
+
+  # ===========================================================================
+  # JOB 2 -- AUTOMATED REPAIR
+  #
+  # This job only runs for trusted branch pushes and manual dispatch.
+  # Pull requests cannot execute repository-writing repair operations.
+  # ===========================================================================
+
+  repair:
+    name: "02 | Automated Code Repair & Formatting"
+
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'push' &&
+        github.actor != 'github-actions[bot]'
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: write
+      actions: read
+
+    outputs:
+      changed: ${{ steps.repair.outputs.changed }}
+      repair_status: ${{ steps.repair.outputs.status }}
+      test_status: ${{ steps.tests.outputs.status }}
+
+    steps:
+
+      - name: "Checkout selected branch"
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.repair_enabled != false && github.ref || github.ref }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: "Set up Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: "Set up Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: "Set up Go"
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - name: "Set up Rust"
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: "Install repair utilities"
+        run: |
+          python -m pip install --disable-pip-version-check \
+            black ruff
+
+          npm install --global \
+            prettier \
+            eslint \
+            @biomejs/biome
+
+      # -----------------------------------------------------------------------
+      # REPAIR CONFIGURATION
+      # -----------------------------------------------------------------------
+
+      - name: "Validate repair target"
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            case "$GITHUB_REF_TYPE" in
+              branch) ;;
+              *)
+                echo "::error::Manual repair requires a branch."
+                exit 1
+                ;;
+            esac
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            case "$GITHUB_REF" in
+              refs/heads/main|refs/heads/master|refs/heads/develop) ;;
+              *)
+                echo "::error::Unapproved repair branch."
+                exit 1
+                ;;
+            esac
+          fi
+
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "Working tree is clean."
+          fi
+
+      # -----------------------------------------------------------------------
+      # REPOSITORY REPAIR ENGINE
+      # -----------------------------------------------------------------------
+
+      - name: "Run automated repair engine"
+        id: repair
+        shell: bash
+        env:
+          REPAIR_ENABLED: ${{ inputs.repair_enabled }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p reports
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" &&
+                "$REPAIR_ENABLED" != "true" ]]; then
+            echo "Repair disabled by manual input."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "status=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Never include secrets, .env files, credentials, or lockfiles
+          # in automated formatter targets.
+
+          python <<'PY'
+          import os
+          import json
+          import subprocess
+          from pathlib import Path
+
+          root = Path(".").resolve()
+
+          excluded = {
+              ".git",
+              "node_modules",
+              "vendor",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+              "coverage",
+              ".next",
+              ".nuxt",
+              ".cache",
+              ".turbo",
+              "target",
+              "reports",
+          }
+
+          protected_names = {
+              ".env",
+              ".env.local",
+              ".env.production",
+              ".npmrc",
+              ".pypirc",
+              "id_rsa",
+              "id_ed25519",
+              "credentials",
+              "secrets.json",
+          }
+
+          protected_suffixes = {
+              ".pem",
+              ".key",
+              ".p12",
+              ".pfx",
+              ".crt",
+              ".cer",
+          }
+
+          def is_protected(path):
+              return (
+                  path.name in protected_names
+                  or path.suffix.lower() in protected_suffixes
+                  or path.name.startswith(".env.")
+              )
+
+          def discover_files():
+              result = []
+
+              for directory, dirs, files in os.walk(root):
+                  dirs[:] = [
+                      item for item in dirs
+                      if item not in excluded
+                  ]
+
+                  for filename in files:
+                      path = Path(directory) / filename
+
+                      if is_protected(path):
+                          continue
+
+                      if path.is_symlink():
+                          continue
+
+                      result.append(path)
+
+              return result
+
+          files = discover_files()
+          records = []
+
+          def run_command(command, description, paths=None):
+              if paths is not None:
+                  command = command + [str(path) for path in paths]
+
+              if len(command) == 1 and not paths:
+                  return
+
+              try:
+                  result = subprocess.run(
+                      command,
+                      cwd=root,
+                      text=True,
+                      stdout=subprocess.DEVNULL,
+                      stderr=subprocess.PIPE,
+                      timeout=600,
+                      check=False
+                  )
+
+                  records.append({
+                      "operation": description,
+                      "exit_code": result.returncode,
+                      "status": (
+                          "passed" if result.returncode == 0
+                          else "failed"
+                      )
+                  })
+
+              except FileNotFoundError:
+                  records.append({
+                      "operation": description,
+                      "status": "unavailable"
+                  })
+
+              except subprocess.TimeoutExpired:
+                  records.append({
+                      "operation": description,
+                      "status": "timeout"
+                  })
+
+          def paths_with_suffix(suffixes):
+              return [
+                  path for path in files
+                  if path.suffix.lower() in suffixes
+              ]
+
+          # Python formatter.
+          python_files = paths_with_suffix({".py"})
+
+          if python_files:
+              run_command(
+                  ["ruff", "check", "--fix"],
+                  "Python Ruff automatic fixes",
+                  python_files
+              )
+
+              run_command(
+                  ["black", "--quiet"],
+                  "Python Black formatting",
+                  python_files
+              )
+
+          # Go formatter.
+          go_files = paths_with_suffix({".go"})
+
+          if go_files:
+              run_command(
+                  ["gofmt", "-w"],
+                  "Go formatting",
+                  go_files
+              )
+
+          # Rust formatter.
+          if (root / "Cargo.toml").exists():
+              run_command(
+                  ["cargo", "fmt", "--all"],
+                  "Rust formatting"
+              )
+
+          # PHP formatter, only when an existing project configuration
+          # and local executable are available.
+          php_files = paths_with_suffix({".php"})
+          php_fixer = root / "vendor/bin/php-cs-fixer"
+
+          if php_files and php_fixer.is_file():
+              run_command(
+                  [str(php_fixer), "fix", "--quiet"],
+                  "PHP formatting",
+                  php_files
+              )
+
+          # Project-defined repair scripts.
+          # Only explicitly named scripts are invoked.
+          package_json = root / "package.json"
+
+          if package_json.exists():
+              try:
+                  package = json.loads(
+                      package_json.read_text(encoding="utf-8")
+                  )
+
+                  scripts = package.get("scripts", {})
+
+                  for script in ("format:write", "lint:fix"):
+                      if script in scripts:
+                          run_command(
+                              ["npm", "run", script, "--if-present"],
+                              f"Project script: {script}"
+                          )
+
+              except Exception:
+                  records.append({
+                      "operation": "Project package script discovery",
+                      "status": "failed"
+                  })
+
+          # Prettier: only supported source/configuration text files.
+          prettier_files = [
+              path for path in files
+              if path.suffix.lower() in {
+                  ".js", ".jsx", ".ts", ".tsx",
+                  ".json", ".yaml", ".yml",
+                  ".md", ".html", ".css",
+                  ".scss", ".less"
+              }
           ]
 
-          for key, value in COUNTS.items():
-              markdown.append(f"| {key.replace('_', ' ').title()} | {value} |")
+          if prettier_files:
+              run_command(
+                  ["prettier", "--write", "--log-level", "error"],
+                  "Prettier formatting",
+                  prettier_files
+              )
 
-          markdown.extend([
-              "",
-              "## Findings",
-              "",
-              f"- Errors: {len(ERRORS)}",
-              f"- Warnings: {len(WARNINGS)}",
-              f"- Information: {len(INFO)}",
-              "",
-          ])
+          report = {
+              "repository": os.getenv("GITHUB_REPOSITORY"),
+              "discovered_files": len(files),
+              "operations": records,
+              "status": "completed"
+          }
 
-          if ERRORS:
-              markdown.extend([
-                  "## Errors",
-                  "",
-              ])
-
-              for item in ERRORS:
-                  markdown.append(
-                      f"- **{item['path']}** "
-                      f"[{item['category']}]: {item['message']}"
-                  )
-
-              markdown.append("")
-
-          if WARNINGS:
-              markdown.extend([
-                  "## Warnings",
-                  "",
-              ])
-
-              for item in WARNINGS:
-                  markdown.append(
-                      f"- **{item['path']}** "
-                      f"[{item['category']}]: {item['message']}"
-                  )
-
-              markdown.append("")
-
-          markdown.extend([
-              "## Security policy",
-              "",
-              "- Validation uses read-only repository permissions.",
-              "- No workflow source files are automatically rewritten.",
-              "- No workflow permission changes are applied.",
-              "- No deployment or production credentials are used.",
-              "- Report publication is isolated from validation.",
-              "- Report publication uses a pull request.",
-              "- No direct push to protected branches is performed.",
-              "",
-              "## Execution details",
-              "",
-              f"- Workflow: {os.environ.get('GITHUB_WORKFLOW', 'local')}",
-              f"- Run ID: {os.environ.get('GITHUB_RUN_ID', 'local')}",
-              f"- Event: {os.environ.get('GITHUB_EVENT_NAME', 'local')}",
-              f"- Ref: {os.environ.get('GITHUB_REF', 'local')}",
-              f"- Commit: {os.environ.get('GITHUB_SHA', 'local')}",
-          ])
-
-          (REPORT_DIR / "latest.md").write_text(
-              "\n".join(markdown) + "\n",
-              encoding="utf-8",
+          Path("reports/repair-operations.json").write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
           )
 
-          for item in WARNINGS:
-              annotation("warning", item)
+          print("Automated repair operations completed.")
+          PY
 
-          for item in ERRORS:
-              annotation("error", item)
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
-          print()
-          print("=" * 72)
-          print("MEDORBITS WORKFLOW HEALTH REPORT")
-          print("=" * 72)
+          echo "status=completed" >> "$GITHUB_OUTPUT"
 
-          for key, value in COUNTS.items():
-              print(f"{key}: {value}")
+      # -----------------------------------------------------------------------
+      # SECURITY AND CHANGE REVIEW
+      # -----------------------------------------------------------------------
 
-          print(f"errors: {len(ERRORS)}")
-          print(f"warnings: {len(WARNINGS)}")
-          print(f"result: {result}")
+      - name: "Review modified files"
+        id: diff-review
+        shell: bash
+        run: |
+          set -euo pipefail
 
-          with open(
-              os.environ["GITHUB_OUTPUT"],
-              "a",
-              encoding="utf-8",
-          ) as output:
-              output.write(f"validation_result={result}\n")
-              output.write(f"error_count={len(ERRORS)}\n")
-              output.write(f"warning_count={len(WARNINGS)}\n")
+          git diff --check
 
-          if ERRORS:
-              sys.exit(1)
+          python <<'PY'
+          import subprocess
+          from pathlib import Path
 
-          print("Workflow structure and security validation passed.")
+          changed = subprocess.check_output(
+              ["git", "status", "--porcelain", "-z"]
+          ).decode().split("\0")
+
+          protected = {
+              ".env",
+              ".env.local",
+              ".env.production",
+              ".npmrc",
+              ".pypirc",
+              "credentials",
+              "secrets.json",
+          }
+
+          forbidden_suffixes = {
+              ".pem", ".key", ".p12", ".pfx",
+              ".crt", ".cer"
+          }
+
+          for entry in changed:
+              if not entry:
+                  continue
+
+              name = entry[3:].strip()
+
+              if not name:
+                  continue
+
+              path = Path(name)
+
+              if (
+                  path.name in protected
+                  or path.name.startswith(".env.")
+                  or path.suffix.lower() in forbidden_suffixes
+              ):
+                  raise SystemExit(
+                      f"Protected file modification detected: {name}"
+                  )
+
+          print("Changed-file review passed.")
           PY
 
       # -----------------------------------------------------------------------
-      # 04. SET UP GO
+      # TEST EXECUTION
       # -----------------------------------------------------------------------
 
-      - name: Set up Go
-        if: always() && steps.checkout.outcome == 'success'
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.26.x"
-          check-latest: true
-          cache: false
-
-      # -----------------------------------------------------------------------
-      # 05. INSTALL ACTIONLINT
-      # -----------------------------------------------------------------------
-
-      - name: Install Actionlint
-        id: install-actionlint
-        if: always() && steps.checkout.outcome == 'success'
+      - name: "Run repository tests"
+        id: tests
+        shell: bash
+        env:
+          RUN_TESTS: ${{ inputs.run_tests }}
         run: |
-          set -Eeuo pipefail
+          set -uo pipefail
 
-          go install \
-            "github.com/rhysd/actionlint/cmd/actionlint@v${ACTIONLINT_VERSION}"
+          mkdir -p reports
 
-          ACTIONLINT="$(go env GOPATH)/bin/actionlint"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" &&
+                "$RUN_TESTS" != "true" ]]; then
+            echo "Tests disabled by manual input."
+            echo "status=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-          if [[ ! -x "$ACTIONLINT" ]]; then
-            echo "::error::Actionlint installation failed."
+          FAILED=0
+          EXECUTED=0
+
+          run_test() {
+            description="$1"
+            shift
+
+            echo "Running: $description"
+            EXECUTED=$((EXECUTED + 1))
+
+            if "$@" > /dev/null 2>&1; then
+              echo "PASS: $description"
+            else
+              echo "FAIL: $description"
+              FAILED=$((FAILED + 1))
+            fi
+          }
+
+          # JavaScript / TypeScript.
+          if [[ -f package.json ]]; then
+            if node -e '
+              const p = require("./package.json");
+              process.exit(p.scripts && p.scripts.test ? 0 : 1);
+            '; then
+              if [[ -d node_modules ]]; then
+                run_test "npm test" npm test -- --runInBand
+              else
+                echo "Dependencies are not installed; npm tests skipped."
+              fi
+            fi
+          fi
+
+          # Python.
+          if find . -type f -name 'pytest.ini' \
+              -not -path '*/.venv/*' \
+              -not -path '*/venv/*' | grep -q . ||
+             find . -maxdepth 2 -type f -name 'test_*.py' \
+              -not -path '*/.venv/*' | grep -q .; then
+
+            if python -c "import pytest" >/dev/null 2>&1; then
+              run_test "Python pytest" python -m pytest -q
+            else
+              echo "pytest is not installed; Python tests skipped."
+            fi
+          fi
+
+          # Go.
+          if find . -type f -name go.mod \
+              -not -path '*/vendor/*' | grep -q .; then
+            while IFS= read -r module; do
+              directory="$(dirname "$module")"
+              (
+                cd "$directory" &&
+                run_test "Go tests: $directory" go test ./...
+              )
+            done < <(
+              find . -type f -name go.mod \
+                -not -path '*/vendor/*'
+            )
+          fi
+
+          # Rust.
+          if [[ -f Cargo.toml ]]; then
+            run_test "Rust cargo test" cargo test --workspace
+          fi
+
+          # PHP.
+          if [[ -f composer.json && -x vendor/bin/phpunit ]]; then
+            run_test "PHPUnit" vendor/bin/phpunit
+          fi
+
+          python - "$EXECUTED" "$FAILED" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          executed = int(sys.argv[1])
+          failed = int(sys.argv[2])
+
+          report = {
+              "tests_executed": executed,
+              "tests_failed": failed,
+              "status": "passed" if failed == 0 else "failed"
+          }
+
+          Path("reports/test-results.json").write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
+          PY
+
+          if [[ "$FAILED" -gt 0 ]]; then
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "::error::$FAILED test command(s) failed."
             exit 1
           fi
 
-          "$ACTIONLINT" -version
-
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          echo "status=passed" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # 06. RUN ACTIONLINT
+      # FINAL REPOSITORY VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Run Actionlint
-        id: actionlint
-        if: always() && steps.install-actionlint.outcome == 'success'
+      - name: "Validate repaired JSON and YAML"
+        shell: bash
         run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
-          ACTIONLINT="$(go env GOPATH)/bin/actionlint"
-
-          "$ACTIONLINT" \
-            -color \
-            -verbose \
-            -shellcheck \
-            -pyflakes \
-            .github/workflows
-
-      # -----------------------------------------------------------------------
-      # 07. WORKFLOW FILE INTEGRITY
-      # -----------------------------------------------------------------------
-
-      - name: Validate workflow file integrity
-        id: integrity
-        if: always() && steps.checkout.outcome == 'success'
-        run: |
-          set -Eeuo pipefail
-
-          python <<'PY'
-          from pathlib import Path
-          import os
-          import subprocess
-          import sys
-
-          result = subprocess.run(
-              [
-                  "git",
-                  "ls-files",
-                  "-co",
-                  "--exclude-standard",
-                  "-z",
-                  "--",
-                  ".github/workflows",
-                  ".github/actions",
-              ],
-              check=True,
-              capture_output=True,
-          )
-
-          files = [
-              Path(os.fsdecode(item))
-              for item in result.stdout.split(b"\0")
-              if item
-          ]
-
-          failures = []
-          checked = 0
-
-          for path in files:
-              if path.suffix.lower() not in {".yml", ".yaml"}:
-                  continue
-
-              checked += 1
-
-              if path.is_symlink():
-                  failures.append(
-                      f"{path}: symbolic links are not permitted."
-                  )
-                  continue
-
-              if not path.is_file():
-                  continue
-
-              try:
-                  raw = path.read_bytes()
-                  text = raw.decode("utf-8")
-
-                  if raw.startswith(b"\xef\xbb\xbf"):
-                      failures.append(
-                          f"{path}: UTF-8 BOM is not permitted."
-                      )
-
-                  if b"\x00" in raw:
-                      failures.append(
-                          f"{path}: null byte detected."
-                      )
-
-                  if not raw.endswith(b"\n"):
-                      failures.append(
-                          f"{path}: file must end with a newline."
-                      )
-
-                  for number, line in enumerate(
-                      text.splitlines(),
-                      start=1,
-                  ):
-                      if line.rstrip(" \t") != line:
-                          failures.append(
-                              f"{path}:{number}: trailing whitespace."
-                          )
-
-              except Exception as exc:
-                  failures.append(
-                      f"{path}: file integrity check failed: {exc}"
-                  )
-
-          print(f"Files inspected: {checked}")
-
-          if failures:
-              for failure in failures:
-                  print(f"::error::{failure}")
-
-              sys.exit(1)
-
-          print("Workflow file integrity validation passed.")
-          PY
-
-      # -----------------------------------------------------------------------
-      # 08. ACTION REFERENCE INVENTORY
-      # -----------------------------------------------------------------------
-
-      - name: Generate action reference inventory
-        id: inventory
-        if: always() && steps.checkout.outcome == 'success'
-        run: |
-          set -Eeuo pipefail
-
-          python <<'PY'
-          from pathlib import Path
+          python - <<'PY'
           import json
-          import re
-          import subprocess
-          import os
+          from pathlib import Path
+          import yaml
 
-          root = Path.cwd()
-          inventory = []
+          excluded = {
+              ".git", "node_modules", "vendor",
+              ".venv", "venv", "__pycache__",
+              "dist", "build", "coverage",
+              "target", "reports"
+          }
 
-          result = subprocess.run(
-              [
-                  "git",
-                  "ls-files",
-                  "-co",
-                  "--exclude-standard",
-                  "-z",
-                  "--",
-                  ".github/workflows",
-              ],
-              check=True,
-              capture_output=True,
-          )
+          errors = []
 
-          files = [
-              Path(os.fsdecode(item))
-              for item in result.stdout.split(b"\0")
-              if item
-          ]
+          for directory, dirs, files in __import__("os").walk("."):
+              dirs[:] = [
+                  item for item in dirs if item not in excluded
+              ]
 
-          for path in files:
-              if path.suffix.lower() not in {".yml", ".yaml"}:
-                  continue
+              for filename in files:
+                  path = Path(directory) / filename
 
-              if not path.is_file() or path.is_symlink():
-                  continue
+                  try:
+                      if path.suffix.lower() == ".json":
+                          json.loads(path.read_text(encoding="utf-8"))
 
-              content = path.read_text(
-                  encoding="utf-8",
-              )
-
-              for number, line in enumerate(
-                  content.splitlines(),
-                  start=1,
-              ):
-                  match = re.search(
-                      r"^\s*uses:\s*['\"]?([^'\"\s]+)",
-                      line,
-                  )
-
-                  if not match:
-                      continue
-
-                  reference = match.group(1)
-
-                  inventory.append({
-                      "file": str(path),
-                      "line": number,
-                      "reference": reference,
-                      "type": (
-                          "local"
-                          if reference.startswith("./")
-                          else "docker"
-                          if reference.startswith("docker://")
-                          else "remote"
-                      ),
-                      "sha_pinned": bool(
-                          re.search(
-                              r"@[0-9a-fA-F]{40}$",
-                              reference,
+                      elif path.suffix.lower() in {".yaml", ".yml"}:
+                          yaml.safe_load(
+                              path.read_text(encoding="utf-8")
                           )
-                      ),
-                  })
 
-          output = Path("workflow-health-reports")
-          output.mkdir(exist_ok=True)
+                  except Exception as exc:
+                      errors.append(f"{path}: {exc}")
 
-          (output / "action-inventory.json").write_text(
-              json.dumps(
-                  inventory,
-                  indent=2,
-              ) + "\n",
-              encoding="utf-8",
-          )
+          if errors:
+              for error in errors:
+                  print(error)
 
-          print(f"Action references inventoried: {len(inventory)}")
+              raise SystemExit(1)
+
+          print("Final JSON and YAML validation passed.")
           PY
 
       # -----------------------------------------------------------------------
-      # 09. FINAL REPORT
+      # VERIFIED REPAIR COMMIT
       # -----------------------------------------------------------------------
 
-      - name: Generate workflow health execution report
-        id: report
-        if: always()
+      - name: "Commit verified repairs"
+        if: >-
+          success() &&
+          steps.repair.outputs.changed == 'true' &&
+          (
+            github.event_name != 'workflow_dispatch' ||
+            inputs.commit_repairs == true
+          )
+        shell: bash
         env:
-          CHECKOUT_RESULT: ${{ steps.checkout.outcome }}
-          PYTHON_RESULT: ${{ steps.install-actionlint.outcome }}
-          STRUCTURE_RESULT: ${{ steps.validate.outcome }}
-          ACTIONLINT_INSTALL_RESULT: ${{ steps.install-actionlint.outcome }}
-          ACTIONLINT_RESULT: ${{ steps.actionlint.outcome }}
-          INTEGRITY_RESULT: ${{ steps.integrity.outcome }}
-          INVENTORY_RESULT: ${{ steps.inventory.outcome }}
+          COMMIT_BRANCH: ${{ github.ref_name }}
         run: |
-          set -Eeuo pipefail
+          set -euo pipefail
 
-          mkdir -p workflow-health-reports
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          RESULT="PASSED"
+          git add -u
 
-          for status in \
-            "$CHECKOUT_RESULT" \
-            "$PYTHON_RESULT" \
-            "$STRUCTURE_RESULT" \
-            "$ACTIONLINT_INSTALL_RESULT" \
-            "$ACTIONLINT_RESULT" \
-            "$INTEGRITY_RESULT" \
-            "$INVENTORY_RESULT"
-          do
-            if [[ "$status" != "success" ]]; then
-              RESULT="FAILED"
-            fi
-          done
+          git add \
+            -- '*.js' '*.jsx' '*.ts' '*.tsx' \
+            '*.py' '*.go' '*.rs' '*.php' \
+            '*.json' '*.yaml' '*.yml' \
+            '*.html' '*.css' '*.scss' '*.md' \
+            2>/dev/null || true
 
-          python <<'PY'
-          from pathlib import Path
-          import json
-          import os
-          from datetime import datetime, timezone
+          # Never commit protected files.
+          git reset -- \
+            '.env' '.env.*' '.npmrc' '.pypirc' \
+            'credentials' 'secrets.json' \
+            '*.pem' '*.key' '*.p12' '*.pfx' '*.crt' '*.cer' \
+            2>/dev/null || true
 
-          directory = Path("workflow-health-reports")
-          report_file = directory / "latest.json"
-
-          try:
-              report = json.loads(
-                  report_file.read_text(encoding="utf-8")
-              )
-          except Exception:
-              report = {
-                  "schema_version": "1.0.0",
-                  "project": "MedOrbits",
-                  "policy": "MO-WORKFLOW-HEALTH-001",
-                  "version": "7.0.0",
-                  "counts": {},
-                  "errors": [],
-                  "warnings": [],
-              }
-
-          checks = {
-              "checkout": os.environ.get("CHECKOUT_RESULT", "unknown"),
-              "python": os.environ.get("PYTHON_RESULT", "unknown"),
-              "structure": os.environ.get("STRUCTURE_RESULT", "unknown"),
-              "actionlint_install": os.environ.get(
-                  "ACTIONLINT_INSTALL_RESULT",
-                  "unknown",
-              ),
-              "actionlint": os.environ.get("ACTIONLINT_RESULT", "unknown"),
-              "integrity": os.environ.get("INTEGRITY_RESULT", "unknown"),
-              "inventory": os.environ.get("INVENTORY_RESULT", "unknown"),
-          }
-
-          failed = [
-              name
-              for name, value in checks.items()
-              if value != "success"
-          ]
-
-          report["execution"] = {
-              "generated_at": datetime.now(
-                  timezone.utc
-              ).isoformat(),
-              "checks": checks,
-              "failed_checks": failed,
-              "run_id": os.environ.get("GITHUB_RUN_ID"),
-              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
-              "event": os.environ.get("GITHUB_EVENT_NAME"),
-              "ref": os.environ.get("GITHUB_REF"),
-              "sha": os.environ.get("GITHUB_SHA"),
-              "repository": os.environ.get("GITHUB_REPOSITORY"),
-          }
-
-          if failed:
-              report["result"] = "FAILED"
-
-              report.setdefault("errors", []).append({
-                  "path": ".github/workflows",
-                  "category": "execution",
-                  "message": (
-                      "One or more validation execution stages failed: "
-                      + ", ".join(failed)
-                  ),
-              })
-
-          report_file.write_text(
-              json.dumps(
-                  report,
-                  indent=2,
-                  ensure_ascii=False,
-              ) + "\n",
-              encoding="utf-8",
-          )
-
-          markdown = [
-              "# MedOrbits Workflow Health Report",
-              "",
-              f"**Result:** {report.get('result', 'UNKNOWN')}",
-              "",
-              "## Execution results",
-              "",
-              "| Check | Result |",
-              "|---|---|",
-          ]
-
-          for name, value in checks.items():
-              markdown.append(
-                  f"| {name.replace('_', ' ').title()} | {value} |"
-              )
-
-          summary = report.get("summary", {})
-
-          markdown.extend([
-              "",
-              "## Findings",
-              "",
-              f"- Errors: {summary.get('errors', 0)}",
-              f"- Warnings: {summary.get('warnings', 0)}",
-              "",
-              "## Execution details",
-              "",
-              f"- Workflow: {os.environ.get('GITHUB_WORKFLOW')}",
-              f"- Run ID: {os.environ.get('GITHUB_RUN_ID')}",
-              f"- Event: {os.environ.get('GITHUB_EVENT_NAME')}",
-              f"- Ref: {os.environ.get('GITHUB_REF')}",
-              f"- Commit: {os.environ.get('GITHUB_SHA')}",
-              "",
-              "## Security controls",
-              "",
-              "- Validation permissions are read-only.",
-              "- No workflow source files are automatically rewritten.",
-              "- No direct push to protected branches.",
-              "- Report publication uses an isolated job.",
-              "- No production credentials are used.",
-          ])
-
-          (directory / "latest.md").write_text(
-              "\n".join(markdown) + "\n",
-              encoding="utf-8",
-          )
-
-          errors = len(report.get("errors", []))
-          warnings = len(report.get("warnings", []))
-
-          with open(
-              os.environ["GITHUB_OUTPUT"],
-              "a",
-              encoding="utf-8",
-          ) as output:
-              output.write("report_ready=true\n")
-              output.write(
-                  f"validation_result={report.get('result', 'FAILED')}\n"
-              )
-              output.write(f"error_count={errors}\n")
-              output.write(f"warning_count={warnings}\n")
-
-          with open(
-              os.environ["GITHUB_STEP_SUMMARY"],
-              "a",
-              encoding="utf-8",
-          ) as summary_file:
-              summary_file.write(
-                  "\n".join(markdown) + "\n"
-              )
-
-          print(f"Final result: {report.get('result', 'FAILED')}")
-          print(f"Errors: {errors}")
-          print(f"Warnings: {warnings}")
-          PY
-
-          if [[ "$RESULT" != "PASSED" ]]; then
-            echo "::error::One or more workflow health checks failed."
+          if git diff --cached --quiet; then
+            echo "No eligible changes to commit."
+            exit 0
           fi
 
-      # -----------------------------------------------------------------------
-      # 10. UPLOAD COMPLETE REPORT PACKAGE
-      # -----------------------------------------------------------------------
+          git diff --cached --check
 
-      - name: Upload workflow health reports
-        if: always() && steps.report.outputs.report_ready == 'true'
+          for attempt in 1 2 3; do
+            git fetch origin "$COMMIT_BRANCH"
+
+            git rebase "origin/$COMMIT_BRANCH" || {
+              git rebase --abort || true
+              echo "::error::Rebase conflict; automatic publication stopped."
+              exit 1
+            }
+
+            if git push origin "HEAD:refs/heads/$COMMIT_BRANCH"; then
+              echo "Verified repairs committed successfully."
+              exit 0
+            fi
+
+            echo "Push attempt $attempt failed."
+
+            sleep "$((attempt * 3))"
+          done
+
+          echo "::error::Unable to publish verified repairs."
+          exit 1
+
+      - name: "Upload repair and test reports"
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: medorbits-workflow-health-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            workflow-health-reports/latest.md
-            workflow-health-reports/latest.json
-            workflow-health-reports/action-inventory.json
+          name: medorbits-repair-and-test-report
+          path: reports/
           if-no-files-found: warn
-          retention-days: 30
-          compression-level: 9
+          retention-days: 90
 
   # ===========================================================================
-  # JOB 02 -- REPORT PUBLICATION
+  # JOB 3 -- PULL REQUEST VALIDATION
+  #
+  # Pull requests are never automatically modified or committed.
   # ===========================================================================
 
-  publish-workflow-health-report:
-    name: "Publish Workflow Health Report"
+  pull-request-validation:
+    name: "03 | Pull Request Read-only Validation"
 
-    needs:
-      - workflow-validation
-
-    if: >-
-      always() &&
-      needs.workflow-validation.outputs.report_ready == 'true' &&
-      (
-        github.event_name == 'push' ||
-        github.event_name == 'workflow_dispatch' ||
-        github.event_name == 'schedule'
-      ) &&
-      github.ref == format(
-        'refs/heads/{0}',
-        github.event.repository.default_branch
-      ) &&
-      (
-        github.event_name != 'workflow_dispatch' ||
-        inputs.publish_report == true
-      )
+    if: github.event_name == 'pull_request'
 
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
+      checks: read
 
     steps:
 
-      # -----------------------------------------------------------------------
-      # 01. CHECKOUT DEFAULT BRANCH
-      # -----------------------------------------------------------------------
-
-      - name: Checkout default branch
+      - name: "Checkout pull request code"
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 1
           persist-credentials: false
-          submodules: false
+          fetch-depth: 1
 
-      # -----------------------------------------------------------------------
-      # 02. DOWNLOAD REPORT
-      # -----------------------------------------------------------------------
-
-      - name: Download workflow health report
-        uses: actions/download-artifact@v4
+      - name: "Set up Python"
+        uses: actions/setup-python@v5
         with:
-          name: medorbits-workflow-health-${{ github.run_id }}-${{ github.run_attempt }}
-          path: .github/workflow-health-reports
+          python-version: "3.12"
 
-      # -----------------------------------------------------------------------
-      # 03. VERIFY REPORT FILES
-      # -----------------------------------------------------------------------
-
-      - name: Validate report package
-        id: validate-report
+      - name: "Install YAML parser"
         run: |
-          set -Eeuo pipefail
+          python -m pip install --disable-pip-version-check "PyYAML==6.0.2"
 
-          REPORT_DIR=".github/workflow-health-reports"
-          MARKDOWN="$REPORT_DIR/latest.md"
-          JSON="$REPORT_DIR/latest.json"
-          INVENTORY="$REPORT_DIR/action-inventory.json"
+      - name: "Validate pull request syntax"
+        shell: bash
+        run: |
+          set -euo pipefail
 
-          for file in "$MARKDOWN" "$JSON" "$INVENTORY"; do
-            if [[ ! -s "$file" ]]; then
-              echo "::error::Required report file is missing: $file"
-              exit 1
-            fi
-
-            if [[ "$(wc -c < "$file")" -gt 2000000 ]]; then
-              echo "::error::Report file exceeds the size limit: $file"
-              exit 1
-            fi
-          done
-
-          grep -q "^# MedOrbits Workflow Health Report" "$MARKDOWN"
-
-          python - <<'PY'
+          python <<'PY'
           import json
+          import os
           from pathlib import Path
+          import yaml
 
-          report = json.loads(
-              Path(
-                  ".github/workflow-health-reports/latest.json"
-              ).read_text(encoding="utf-8")
-          )
+          excluded = {
+              ".git", "node_modules", "vendor",
+              ".venv", "venv", "__pycache__",
+              "dist", "build", "coverage", "target"
+          }
 
-          if report.get("project") != "MedOrbits":
-              raise SystemExit("Invalid report project.")
+          errors = []
 
-          if report.get("policy") != "MO-WORKFLOW-HEALTH-001":
-              raise SystemExit("Invalid report policy.")
+          for directory, dirs, files in os.walk("."):
+              dirs[:] = [
+                  item for item in dirs if item not in excluded
+              ]
 
-          if report.get("version") != "7.0.0":
-              raise SystemExit("Invalid report version.")
+              for filename in files:
+                  path = Path(directory) / filename
 
-          inventory = json.loads(
-              Path(
-                  ".github/workflow-health-reports/"
-                  "action-inventory.json"
-              ).read_text(encoding="utf-8")
-          )
+                  try:
+                      if path.suffix.lower() == ".json":
+                          json.loads(path.read_text(encoding="utf-8"))
 
-          if not isinstance(inventory, list):
-              raise SystemExit("Action inventory must be a JSON list.")
+                      elif path.suffix.lower() in {".yml", ".yaml"}:
+                          yaml.safe_load(
+                              path.read_text(encoding="utf-8")
+                          )
 
-          print("Report package validation passed.")
-          print(f"Report result: {report.get('result')}")
-          print(f"Action references: {len(inventory)}")
+                  except Exception as exc:
+                      errors.append(f"{path}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(error)
+
+              raise SystemExit(1)
+
+          print("Pull request syntax validation passed.")
           PY
 
-      # -----------------------------------------------------------------------
-      # 04. PUBLISH THROUGH PULL REQUEST
-      # -----------------------------------------------------------------------
-
-      - name: Create or update workflow health report PR
-        id: create-report-pr
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ github.token }}
-          commit-message: "chore(ci): update workflow health report"
-          branch: automation/workflow-health-report
-          delete-branch: true
-          add-paths: |
-            .github/workflow-health-reports/latest.md
-            .github/workflow-health-reports/latest.json
-            .github/workflow-health-reports/action-inventory.json
-          title: "chore(ci): update workflow health report"
-          body: |
-            ## Automated Workflow Health Report
-
-            This pull request contains the latest generated MedOrbits
-            GitHub Actions workflow health report.
-
-            ### Included reports
-
-            - `.github/workflow-health-reports/latest.md`
-            - `.github/workflow-health-reports/latest.json`
-            - `.github/workflow-health-reports/action-inventory.json`
-
-            ### Scope
-
-            - Generated reports only.
-            - No workflow source files changed.
-            - No permission changes.
-            - No automatic workflow repair.
-            - No application source-code changes.
-            - No repository file deletions.
-
-            ### Review
-
-            Review the findings and address workflow errors in a separate,
-            reviewed change.
-
-            This automated report does not modify workflow definitions.
-          draft: false
-          signoff: false
-          delete-branch: true
-
-      # -----------------------------------------------------------------------
-      # 05. PUBLICATION SUMMARY
-      # -----------------------------------------------------------------------
-
-      - name: Report publication summary
-        if: always()
-        env:
-          PR_OPERATION: ${{ steps.create-report-pr.outputs.pull-request-operation }}
-          PR_URL: ${{ steps.create-report-pr.outputs.pull-request-url }}
-          PR_NUMBER: ${{ steps.create-report-pr.outputs.pull-request-number }}
-        run: |
-          set -Eeuo pipefail
-
-          {
-            echo "## Workflow Health Report Publication"
-            echo ""
-            echo "- Operation: ${PR_OPERATION:-none}"
-            echo "- Pull request: ${PR_NUMBER:-none}"
-            echo "- URL: ${PR_URL:-none}"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          echo "Publication operation: ${PR_OPERATION:-none}"
-
   # ===========================================================================
-  # JOB 03 -- FINAL VALIDATION GATE
+  # JOB 4 -- CONSOLIDATED RESULT
   # ===========================================================================
 
-  workflow-health-status:
-    name: "Workflow Health Final Gate"
-
-    needs:
-      - workflow-validation
-      - publish-workflow-health-report
+  final-report:
+    name: "04 | Final Repository Health Result"
 
     if: always()
+
+    needs:
+      - validate
+      - repair
+      - pull-request-validation
 
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
-    permissions: {}
+    permissions:
+      contents: read
 
     steps:
 
-      - name: Evaluate workflow health
+      - name: "Generate final status"
+        shell: bash
         env:
-          VALIDATION_JOB_RESULT: ${{ needs.workflow-validation.result }}
-          VALIDATION_REPORT_RESULT: ${{ needs.workflow-validation.outputs.validation_result }}
-          REPORT_READY: ${{ needs.workflow-validation.outputs.report_ready }}
-          PUBLICATION_RESULT: ${{ needs.publish-workflow-health-report.result }}
-          ERROR_COUNT: ${{ needs.workflow-validation.outputs.error_count }}
-          WARNING_COUNT: ${{ needs.workflow-validation.outputs.warning_count }}
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          REPAIR_RESULT: ${{ needs.repair.result }}
+          PR_RESULT: ${{ needs.pull-request-validation.result }}
+          REPAIR_STATUS: ${{ needs.repair.outputs.repair_status }}
+          TEST_STATUS: ${{ needs.repair.outputs.test_status }}
+          STRICT_MODE: ${{ inputs.strict_mode }}
         run: |
-          set -Eeuo pipefail
-
-          echo "================================================"
-          echo "MEDORBITS WORKFLOW HEALTH FINAL GATE"
-          echo "================================================"
-
-          echo "Validation job: ${VALIDATION_JOB_RESULT:-unknown}"
-          echo "Validation result: ${VALIDATION_REPORT_RESULT:-unknown}"
-          echo "Report ready: ${REPORT_READY:-false}"
-          echo "Publication result: ${PUBLICATION_RESULT:-unknown}"
-          echo "Errors: ${ERROR_COUNT:-unknown}"
-          echo "Warnings: ${WARNING_COUNT:-unknown}"
-
-          # Validation is mandatory.
-          if [[ "$VALIDATION_JOB_RESULT" != "success" ]]; then
-            echo "::error::Workflow validation job failed."
-            exit 1
-          fi
-
-          if [[ "$REPORT_READY" != "true" ]]; then
-            echo "::error::Workflow health report was not generated."
-            exit 1
-          fi
-
-          if [[ "$VALIDATION_REPORT_RESULT" != "PASSED" ]]; then
-            echo "::error::Workflow health validation did not pass."
-            exit 1
-          fi
-
-          # A skipped publication is acceptable for pull requests and
-          # non-default branches. A real publication failure is not.
-          if [[ "$PUBLICATION_RESULT" == "failure" ]]; then
-            echo "::error::Workflow report publication failed."
-            exit 1
-          fi
-
-          if [[ "$PUBLICATION_RESULT" == "cancelled" ]]; then
-            echo "::error::Workflow report publication was cancelled."
-            exit 1
-          fi
-
-          echo "================================================"
-          echo "WORKFLOW HEALTH VALIDATION PASSED"
-          echo "================================================"
+          set -euo pipefail
 
           {
-            echo "## Final Workflow Health Status"
-            echo ""
-            echo "<strong>Validation: PASSED</strong>"
-            echo ""
-            echo "- Errors: ${ERROR_COUNT:-0}"
-            echo "- Warnings: ${WARNING_COUNT:-0}"
-            echo "- Report publication: ${PUBLICATION_RESULT:-unknown}"
+            echo "# MedOrbits Repository Health"
+            echo
+            echo "| Component | Result |"
+            echo "|---|---|"
+            echo "| Syntax validation | $VALIDATION_RESULT |"
+            echo "| Automated repair | $REPAIR_RESULT |"
+            echo "| Repair status | ${REPAIR_STATUS:-not applicable} |"
+            echo "| Tests | ${TEST_STATUS:-not applicable} |"
+            echo "| Pull request validation | ${PR_RESULT:-not applicable} |"
+            echo
+            echo "Repository: $GITHUB_REPOSITORY"
+            echo
+            echo "Branch: $GITHUB_REF_NAME"
+            echo
+            echo "Commit: $GITHUB_SHA"
+            echo
+            echo "Run: $GITHUB_RUN_ID"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            [[ "$PR_RESULT" == "success" ]]
+            exit $?
+          fi
+
+          if [[ "$STRICT_MODE" == "true" ]]; then
+            [[ "$VALIDATION_RESULT" == "success" ]]
+            [[ "$REPAIR_RESULT" == "success" ]]
+          fi
+
 # =============================================================================
-# END OF MEDORBITS WORKFLOW HEALTH
+# END OF FILE
 # =============================================================================

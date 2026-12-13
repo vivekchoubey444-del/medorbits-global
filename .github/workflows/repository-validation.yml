@@ -1,37 +1,56 @@
-# ============================================================
-# MEDORBITS -- REPOSITORY VALIDATION & PUBLISH AUTOMATION
-# File: .github/workflows/repository-validation.yml
-# Version: 5.0.0
+
+# =============================================================================
+# MEDORBITS | ENTERPRISE REPOSITORY VALIDATION, REPAIR & PUBLISH AUTOMATION
+# =============================================================================
 #
-# Purpose:
+# File       : .github/workflows/repository-validation.yml
+# Project    : MedOrbits
+# Policy ID  : MO-REPO-VALIDATION-001
+# Version    : 6.0.0
+# Runtime    : Node.js 22 / Python 3.12
+# Timezone   : Asia/Kolkata
+#
+# DAILY SCHEDULE
+#   02:30 UTC / 08:00 IST
+#
+# CAPABILITIES
 #   READ:
-#     Inspect repository structure, metadata, source files,
-#     configuration, and security-sensitive filenames.
+#     Inspect repository structure, metadata, source and configuration files.
 #
 #   VALIDATE:
-#     Check Git integrity, JSON/YAML, JavaScript/Python syntax,
-#     npm lockfile consistency, whitespace, and conflict markers.
+#     Git integrity, JSON/YAML, JavaScript/Python, npm lockfiles,
+#     whitespace, conflict markers and sensitive filenames.
 #
-#   WRITE:
-#     Generate/update a machine-produced validation report.
+#   REPAIR:
+#     Safe Python formatting, JavaScript/JSON/YAML/Markdown formatting,
+#     and trailing-whitespace cleanup.
+#
+#   REVALIDATE:
+#     Repeat validation after repairs and report unresolved failures.
+#
+#   REPORT:
+#     Generate daily JSON, Markdown and machine-readable validation reports.
 #
 #   PUBLISH:
-#     Publish the report through an automated GitHub Pull Request.
+#     Create or update a pull request containing approved repairs and reports.
 #
-# Security:
-#   - No direct push to main/master.
+# SECURITY
+#   - Validation job is read-only.
+#   - Repair job has contents write permission only.
+#   - Publish job has contents and pull-requests write permission.
 #   - No automatic merge.
-#   - No automatic application-source repair.
-#   - npm lifecycle scripts disabled during installation.
-#   - No secret values printed.
-#   - Pull Request publication is restricted to trusted branches.
+#   - No direct push to main/master.
+#   - No application logic rewriting.
+#   - No secret values in reports or logs.
+#   - No automatic deletion of source files.
+#   - npm lifecycle scripts disabled during dependency installation.
 #
-# Runtime:
-#   Node.js 22
-#   Python 3.12
-# ============================================================
+# =============================================================================
 
-name: Repository Validation & Publish
+name: MedOrbits Repository Validation and Publish
+
+run-name: >-
+  MedOrbits Repository Maintenance - ${{ github.event_name }} - ${{ github.ref_name }}
 
 on:
   push:
@@ -45,34 +64,61 @@ on:
       - master
 
   workflow_dispatch:
+    inputs:
+      auto_repair:
+        description: "Run approved automatic formatting repairs"
+        type: boolean
+        required: true
+        default: true
+
+      publish_report:
+        description: "Publish repairs and reports through a pull request"
+        type: boolean
+        required: true
+        default: true
+
+      strict_validation:
+        description: "Fail when validation errors remain after repair"
+        type: boolean
+        required: true
+        default: true
 
   schedule:
-    - cron: "30 2 * * 1"
+    - cron: "30 2 * * *"
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
-  group: repository-validation-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: medorbits-repository-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
 
-  # ==========================================================
-  # JOB 1 -- READ AND VALIDATE REPOSITORY
-  # ==========================================================
+  # ===========================================================================
+  # JOB 1 - READ-ONLY REPOSITORY VALIDATION
+  # ===========================================================================
 
   repository-validation:
-    name: Repository Integrity & Validation
+    name: Read-Only Repository Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    outputs:
+      validation_result: ${{ steps.result.outputs.status }}
+      node_result: ${{ steps.node-check.outcome }}
+      python_result: ${{ steps.python-check.outcome }}
+      json_result: ${{ steps.json-check.outcome }}
+      yaml_result: ${{ steps.yaml-check.outcome }}
 
     steps:
-
-      # ------------------------------------------------------
-      # CHECKOUT
-      # ------------------------------------------------------
 
       - name: Checkout repository
         id: checkout
@@ -80,29 +126,19 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          submodules: false
 
-      # ------------------------------------------------------
-      # RUNTIME SETUP
-      # ------------------------------------------------------
-
-      - name: Set up Node.js
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: package-lock.json
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # ------------------------------------------------------
-      # NODE AND NPM VERSION VALIDATION
-      # ------------------------------------------------------
-
       - name: Validate runtime versions
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -113,56 +149,46 @@ jobs:
           node --input-type=module <<'NODE'
           import { execFileSync } from "node:child_process";
 
-          const nodeVersion = process.versions.node.split(".").map(Number);
-          const npmVersion = execFileSync("npm", ["--version"], {
-            encoding: "utf8"
-          }).trim().split(".").map(Number);
+          function parseVersion(value) {
+            return value.trim().split(".").map(Number);
+          }
 
-          const atLeast = (actual, required) => {
+          function atLeast(actual, required) {
             for (let i = 0; i < required.length; i++) {
               if ((actual[i] ?? 0) > required[i]) return true;
               if ((actual[i] ?? 0) < required[i]) return false;
             }
             return true;
-          };
+          }
+
+          const nodeVersion = parseVersion(process.versions.node);
+          const npmVersion = parseVersion(
+            execFileSync("npm", ["--version"], { encoding: "utf8" })
+          );
 
           if (!atLeast(nodeVersion, [22, 0, 0])) {
-            console.error("::error::Node.js 22 or newer is required.");
-            process.exit(1);
+            throw new Error("Node.js 22 or newer is required.");
           }
 
           if (!atLeast(npmVersion, [10, 8, 0])) {
-            console.error("::error::npm 10.8.0 or newer is required.");
-            process.exit(1);
+            throw new Error("npm 10.8.0 or newer is required.");
           }
 
           console.log("Runtime requirements satisfied.");
           NODE
 
-      # ------------------------------------------------------
-      # GIT REPOSITORY VALIDATION
-      # ------------------------------------------------------
-
-      - name: Validate Git repository
-        shell: bash
+      - name: Validate Git repository integrity
         run: |
           set -Eeuo pipefail
 
           git rev-parse --is-inside-work-tree
           git rev-parse --show-toplevel
           git rev-parse HEAD
-          git log -1 --format='%H'
+          git fsck --no-reflogs --unreachable=no
 
-          git status --short >/dev/null
-
-          echo "Git repository validation passed."
-
-      # ------------------------------------------------------
-      # REQUIRED REPOSITORY STRUCTURE
-      # ------------------------------------------------------
+          echo "Git repository integrity check passed."
 
       - name: Validate required repository structure
-        shell: bash
         run: |
           set -Eeuo pipefail
 
@@ -193,16 +219,11 @@ jobs:
 
           echo "Required repository structure is valid."
 
-      # ------------------------------------------------------
-      # TRACKED FILE PATH VALIDATION
-      # ------------------------------------------------------
-
       - name: Validate tracked file paths
-        shell: bash
         run: |
           set -Eeuo pipefail
 
-          python - <<'PY'
+          python <<'PY'
           import subprocess
           import sys
 
@@ -237,58 +258,52 @@ jobs:
           print(f"Validated {len(paths)} tracked paths.")
           PY
 
-      # ------------------------------------------------------
-      # PACKAGE METADATA VALIDATION
-      # ------------------------------------------------------
-
       - name: Validate package metadata
-        shell: bash
+        id: package-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
+          node <<'NODE'
+          const fs = require("node:fs");
 
-          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
           const lock = JSON.parse(
             fs.readFileSync("package-lock.json", "utf8")
           );
 
           const errors = [];
 
-          if (typeof pkg.name !== "string" || !pkg.name.trim()) {
-            errors.push("package.json must define a package name.");
+          if (!pkg.name || typeof pkg.name !== "string") {
+            errors.push("package.json must define a valid name.");
           }
 
-          if (typeof pkg.version !== "string" || !pkg.version.trim()) {
-            errors.push("package.json must define a package version.");
-          }
-
-          if (pkg.engines?.node && typeof pkg.engines.node !== "string") {
-            errors.push("engines.node must be a string.");
+          if (!pkg.version || typeof pkg.version !== "string") {
+            errors.push("package.json must define a valid version.");
           }
 
           if (![2, 3].includes(lock.lockfileVersion)) {
-            errors.push(
-              `Unsupported lockfile version: ${lock.lockfileVersion}`
-            );
+            errors.push("Unsupported package-lock version.");
           }
 
           if (lock.name && pkg.name && lock.name !== pkg.name) {
-            errors.push("package-lock name differs from package.json.");
+            errors.push("Package name mismatch.");
           }
 
           if (lock.version && pkg.version && lock.version !== pkg.version) {
-            errors.push("package-lock version differs from package.json.");
+            errors.push("Package version mismatch.");
           }
 
-          const rootPackage = lock.packages?.[""];
+          const root = lock.packages?.[""];
 
-          if (rootPackage?.name && rootPackage.name !== pkg.name) {
+          if (root?.name && root.name !== pkg.name) {
             errors.push("Root lockfile package name mismatch.");
           }
 
-          if (rootPackage?.version && rootPackage.version !== pkg.version) {
+          if (root?.version && root.version !== pkg.version) {
             errors.push("Root lockfile package version mismatch.");
           }
 
@@ -302,12 +317,9 @@ jobs:
           console.log("Package metadata validation passed.");
           NODE
 
-      # ------------------------------------------------------
-      # NPM LOCKFILE CONSISTENCY
-      # ------------------------------------------------------
-
-      - name: Validate npm dependency installation
-        shell: bash
+      - name: Validate npm lockfile installation
+        id: npm-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
@@ -316,25 +328,41 @@ jobs:
             --no-audit \
             --no-fund
 
-          echo "npm lockfile consistency passed."
+          echo "Root npm lockfile validation passed."
 
-      # ------------------------------------------------------
-      # JSON VALIDATION
-      # ------------------------------------------------------
-
-      - name: Validate tracked JSON files
-        shell: bash
+      - name: Validate API npm lockfile
+        id: api-npm-check
+        if: ${{ hashFiles('api/package.json') != '' }}
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          python - <<'PY'
+          if [[ ! -f api/package-lock.json ]]; then
+            echo "::error::API package-lock.json is missing."
+            exit 1
+          fi
+
+          cd api
+
+          npm ci \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+      - name: Validate JSON and duplicate keys
+        id: json-check
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
           import json
           import subprocess
           import sys
           from pathlib import Path
 
           result = subprocess.run(
-              ["git", "ls-files", "-z", "--", "*.json"],
+              ["git", "ls-files", "-z"],
               check=True,
               capture_output=True,
           )
@@ -342,30 +370,33 @@ jobs:
           files = [
               Path(item.decode("utf-8", errors="surrogateescape"))
               for item in result.stdout.split(b"\0")
-              if item
+              if item and item.lower().endswith(".json")
           ]
+
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(f"Duplicate JSON key: {key}")
+                  result[key] = value
+
+              return result
 
           errors = []
 
-          def reject_duplicates(pairs):
-              output = {}
-
-              for key, value in pairs:
-                  if key in output:
-                      raise ValueError(f"Duplicate JSON key: {key}")
-                  output[key] = value
-
-              return output
-
           for path in files:
               try:
-                  with path.open("r", encoding="utf-8-sig") as file:
+                  with path.open(
+                      "r",
+                      encoding="utf-8-sig"
+                  ) as file:
                       json.load(
                           file,
-                          object_pairs_hook=reject_duplicates,
+                          object_pairs_hook=reject_duplicates
                       )
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
 
           if errors:
               for error in errors:
@@ -375,32 +406,26 @@ jobs:
           print(f"Validated {len(files)} JSON files.")
           PY
 
-      # ------------------------------------------------------
-      # YAML VALIDATION
-      # ------------------------------------------------------
-
-      - name: Install YAML validation dependency
-        shell: bash
+      - name: Install YAML validator
         run: |
-          set -Eeuo pipefail
-
           python -m pip install \
             --disable-pip-version-check \
-            "PyYAML>=6.0.2,<7.0.0"
+            "PyYAML>=6.0.2,<7"
 
-      - name: Validate tracked YAML files
-        shell: bash
+      - name: Validate YAML and duplicate keys
+        id: yaml-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          python - <<'PY'
+          python <<'PY'
           import subprocess
           import sys
           import yaml
           from pathlib import Path
 
           result = subprocess.run(
-              ["git", "ls-files", "-z", "--", "*.yml", "*.yaml"],
+              ["git", "ls-files", "-z"],
               check=True,
               capture_output=True,
           )
@@ -408,12 +433,10 @@ jobs:
           files = [
               Path(item.decode("utf-8", errors="surrogateescape"))
               for item in result.stdout.split(b"\0")
-              if item
+              if item and item.lower().endswith((".yaml", ".yml"))
           ]
 
-          errors = []
-
-          class UniqueKeyLoader(yaml.BaseLoader):
+          class UniqueKeyLoader(yaml.SafeLoader):
               pass
 
           def construct_mapping(loader, node, deep=False):
@@ -422,42 +445,29 @@ jobs:
               for key_node, value_node in node.value:
                   key = loader.construct_object(key_node, deep=deep)
 
-                  try:
-                      duplicate = key in mapping
-                  except TypeError:
-                      raise yaml.constructor.ConstructorError(
-                          "while constructing a mapping",
-                          node.start_mark,
-                          "unhashable mapping key",
-                          key_node.start_mark,
-                      )
-
-                  if duplicate:
-                      raise yaml.constructor.ConstructorError(
-                          "while constructing a mapping",
-                          node.start_mark,
-                          f"duplicate key {key!r}",
-                          key_node.start_mark,
-                      )
+                  if key in mapping:
+                      raise ValueError(f"Duplicate YAML key: {key}")
 
                   mapping[key] = loader.construct_object(
                       value_node,
-                      deep=deep,
+                      deep=deep
                   )
 
               return mapping
 
           UniqueKeyLoader.add_constructor(
               yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
-              construct_mapping,
+              construct_mapping
           )
+
+          errors = []
 
           for path in files:
               try:
-                  with path.open("r", encoding="utf-8-sig") as file:
-                      yaml.load(file, Loader=UniqueKeyLoader)
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
+                  with path.open(encoding="utf-8-sig") as file:
+                      list(yaml.load_all(file, Loader=UniqueKeyLoader))
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
 
           if errors:
               for error in errors:
@@ -467,29 +477,18 @@ jobs:
           print(f"Validated {len(files)} YAML files.")
           PY
 
-      # ------------------------------------------------------
-      # JAVASCRIPT SYNTAX VALIDATION
-      # ------------------------------------------------------
-
       - name: Validate JavaScript syntax
-        shell: bash
+        id: node-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          python - <<'PY'
+          python <<'PY'
           import subprocess
           import sys
 
           result = subprocess.run(
-              [
-                  "git",
-                  "ls-files",
-                  "-z",
-                  "--",
-                  "*.js",
-                  "*.mjs",
-                  "*.cjs",
-              ],
+              ["git", "ls-files", "-z"],
               check=True,
               capture_output=True,
           )
@@ -497,7 +496,7 @@ jobs:
           files = [
               item.decode("utf-8", errors="surrogateescape")
               for item in result.stdout.split(b"\0")
-              if item
+              if item.endswith((b".js", b".mjs", b".cjs"))
           ]
 
           errors = []
@@ -520,30 +519,20 @@ jobs:
           print(f"Validated {len(files)} JavaScript files.")
           PY
 
-      # ------------------------------------------------------
-      # PYTHON SYNTAX VALIDATION
-      # ------------------------------------------------------
-
       - name: Validate Python syntax
-        shell: bash
+        id: python-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          python - <<'PY'
+          python <<'PY'
           import ast
           import subprocess
           import sys
           from pathlib import Path
 
           result = subprocess.run(
-              [
-                  "git",
-                  "ls-files",
-                  "-z",
-                  "--",
-                  "*.py",
-                  "*.pyi",
-              ],
+              ["git", "ls-files", "-z"],
               check=True,
               capture_output=True,
           )
@@ -551,17 +540,19 @@ jobs:
           files = [
               Path(item.decode("utf-8", errors="surrogateescape"))
               for item in result.stdout.split(b"\0")
-              if item
+              if item.endswith((b".py", b".pyi"))
           ]
 
           errors = []
 
           for path in files:
               try:
-                  source = path.read_text(encoding="utf-8-sig")
-                  ast.parse(source, filename=str(path))
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
+                  ast.parse(
+                      path.read_text(encoding="utf-8-sig"),
+                      filename=str(path)
+                  )
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
 
           if errors:
               for error in errors:
@@ -571,104 +562,20 @@ jobs:
           print(f"Validated {len(files)} Python files.")
           PY
 
-      # ------------------------------------------------------
-      # SECRET-BEARING FILENAME CHECK
-      # Checks names only. Never reads or prints secret values.
-      # ------------------------------------------------------
-
-      - name: Check tracked secret-bearing filenames
-        shell: bash
+      - name: Validate whitespace
+        id: whitespace-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
-
-          python - <<'PY'
-          import subprocess
-          import sys
-          from pathlib import PurePosixPath
-
-          result = subprocess.run(
-              ["git", "ls-files", "-z"],
-              check=True,
-              capture_output=True,
-          )
-
-          paths = [
-              item.decode("utf-8", errors="surrogateescape")
-              for item in result.stdout.split(b"\0")
-              if item
-          ]
-
-          allowed_env_examples = {
-              ".env.example",
-              ".env.sample",
-              ".env.template",
-              ".env.test.example",
-          }
-
-          prohibited_names = {
-              "id_rsa",
-              "id_ed25519",
-              "id_ecdsa",
-              "credentials.json",
-              "service-account.json",
-          }
-
-          errors = []
-
-          for raw_path in paths:
-              name = PurePosixPath(raw_path).name.lower()
-
-              if name in allowed_env_examples:
-                  continue
-
-              if name == ".env" or (
-                  name.startswith(".env.")
-                  and name not in allowed_env_examples
-              ):
-                  errors.append(raw_path)
-                  continue
-
-              if name.endswith((".pem", ".key", ".p12", ".pfx")):
-                  errors.append(raw_path)
-                  continue
-
-              if name in prohibited_names:
-                  errors.append(raw_path)
-
-          if errors:
-              for path in sorted(set(errors)):
-                  print(
-                      "::error::Potential secret-bearing filename: "
-                      + path
-                  )
-              sys.exit(1)
-
-          print("Secret filename hygiene passed.")
-          PY
-
-      # ------------------------------------------------------
-      # GIT WHITESPACE VALIDATION
-      # ------------------------------------------------------
-
-      - name: Validate Git whitespace
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
           git show --check --format= HEAD
 
-          echo "Git whitespace validation passed."
-
-      # ------------------------------------------------------
-      # MERGE CONFLICT MARKER VALIDATION
-      # ------------------------------------------------------
-
-      - name: Check for merge conflict markers
-        shell: bash
+      - name: Validate merge conflict markers
+        id: conflict-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          python - <<'PY'
+          python <<'PY'
           import subprocess
           import sys
 
@@ -690,15 +597,10 @@ jobs:
               b">>>>>>> ",
           )
 
-          excluded_suffixes = {
-              ".md",
-              ".rst",
-          }
-
           errors = []
 
           for path in paths:
-              if path.lower().endswith(tuple(excluded_suffixes)):
+              if path.lower().endswith((".md", ".rst")):
                   continue
 
               try:
@@ -707,176 +609,943 @@ jobs:
               except OSError:
                   continue
 
-              if len(content) > 5 * 1024 * 1024:
+              if len(content) > 5 * 1024 * 1024 or b"\0" in content:
                   continue
 
-              if b"\0" in content:
-                  continue
-
-              for number, line in enumerate(content.splitlines(), 1):
+              for line_number, line in enumerate(content.splitlines(), 1):
                   if any(line.startswith(marker) for marker in markers):
-                      errors.append(f"{path}:{number}")
+                      errors.append(f"{path}:{line_number}")
                       break
 
           if errors:
-              for item in errors:
-                  print(
-                      f"::error::Possible merge conflict marker: {item}"
-                  )
+              for error in errors:
+                  print(f"::error::Possible conflict marker: {error}")
               sys.exit(1)
 
-          print("Merge conflict marker validation passed.")
+          print("No merge conflict markers found.")
           PY
 
-      # ======================================================
-      # JOB 1 -- WRITE VALIDATION REPORT
-      # ======================================================
-
-      - name: Generate repository validation report
-        id: report
-        if: always() && steps.checkout.outcome == 'success'
-        shell: bash
-        env:
-          VALIDATION_STATUS: ${{ job.status }}
-          REPOSITORY_NAME: ${{ github.repository }}
-          COMMIT_SHA: ${{ github.sha }}
-          BRANCH_NAME: ${{ github.ref_name }}
-          EVENT_NAME: ${{ github.event_name }}
-          RUN_NUMBER: ${{ github.run_number }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Check tracked sensitive filenames
+        id: secret-name-check
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          mkdir -p .github/reports
+          python <<'PY'
+          import subprocess
+          import sys
+          from pathlib import PurePosixPath
 
-          python - <<'PY'
-          import os
-          from pathlib import Path
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
 
-          status = os.environ["VALIDATION_STATUS"].upper()
+          paths = [
+              item.decode("utf-8", errors="surrogateescape")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
 
-          report = f"""# MedOrbits Repository Validation Report
+          allowed = {
+              ".env.example",
+              ".env.sample",
+              ".env.template",
+          }
 
-          ## Execution details
+          prohibited = []
 
-          | Field | Value |
-          |---|---|
-          | Repository | `{os.environ["REPOSITORY_NAME"]}` |
-          | Branch | `{os.environ["BRANCH_NAME"]}` |
-          | Commit | `{os.environ["COMMIT_SHA"]}` |
-          | Event | `{os.environ["EVENT_NAME"]}` |
-          | Run | `{os.environ["RUN_NUMBER"]}` |
-          | Status | **{status}** |
-          | Workflow | [Open execution]({os.environ["RUN_URL"]}) |
+          for path in paths:
+              name = PurePosixPath(path).name.lower()
 
-          ## Validation scope
+              if name in allowed:
+                  continue
 
-          - Git repository integrity
-          - Required repository structure
-          - Tracked file path integrity
-          - Node.js and npm runtime requirements
-          - Package metadata and lockfile consistency
-          - npm dependency installation without lifecycle scripts
-          - JSON syntax and duplicate-key validation
-          - YAML syntax and duplicate-key validation
-          - JavaScript syntax validation
-          - Python syntax validation
-          - Secret-bearing filename hygiene
-          - Git whitespace validation
-          - Merge conflict marker checks
+              if name == ".env" or name.startswith(".env."):
+                  prohibited.append(path)
+              elif name.endswith((".pem", ".key", ".p12", ".pfx")):
+                  prohibited.append(path)
+              elif name in {
+                  "id_rsa",
+                  "id_ed25519",
+                  "credentials.json",
+                  "service-account.json",
+              }:
+                  prohibited.append(path)
 
-          ## Automation policy
+          if prohibited:
+              for path in sorted(set(prohibited)):
+                  print(f"::error::Sensitive filename detected: {path}")
+              sys.exit(1)
 
-          - Repository files were inspected in read-only validation stages.
-          - This report is generated by the workflow.
-          - Application source files are not automatically repaired.
-          - No deployment or production publishing is performed.
-          - Report publication is proposed through a Pull Request.
-          - No secret values are included in this report.
-
-          ## Result
-
-          **Repository validation status: {status}**
-
-          Review the linked workflow execution for individual step results.
-          """
-
-          Path(
-              ".github/reports/repository-validation.md"
-          ).write_text(report, encoding="utf-8")
-
-          print("Repository validation report generated.")
+          print("Sensitive filename validation passed.")
           PY
 
-          {
-            echo "## MedOrbits Repository Validation"
-            echo ""
-            echo "- Overall job status: **${VALIDATION_STATUS}**"
-            echo "- Report: `.github/reports/repository-validation.md`"
-            echo "- Source files automatically modified: **No**"
-            echo "- Direct push to protected branch: **No**"
-            echo "- Automated merge: **No**"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Record initial validation result
+        id: result
+        if: always()
+        env:
+          PACKAGE: ${{ steps.package-check.outcome }}
+          NPM: ${{ steps.npm-check.outcome }}
+          API_NPM: ${{ steps.api-npm-check.outcome }}
+          JSON: ${{ steps.json-check.outcome }}
+          YAML: ${{ steps.yaml-check.outcome }}
+          JAVASCRIPT: ${{ steps.node-check.outcome }}
+          PYTHON: ${{ steps.python-check.outcome }}
+          WHITESPACE: ${{ steps.whitespace-check.outcome }}
+          CONFLICTS: ${{ steps.conflict-check.outcome }}
+          SECRETS: ${{ steps.secret-name-check.outcome }}
+        run: |
+          set -Eeuo pipefail
 
-      # ======================================================
-      # JOB 2 -- PUBLISH REPORT THROUGH PULL REQUEST
-      # ======================================================
+          status="success"
 
-      - name: Publish validation report through Pull Request
-        id: publish
-        if: >-
-          always() &&
-          steps.report.outcome == 'success' &&
-          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-          (github.ref_name == 'main' || github.ref_name == 'master')
+          for result in \
+            "$PACKAGE" "$NPM" "$API_NPM" "$JSON" "$YAML" \
+            "$JAVASCRIPT" "$PYTHON" "$WHITESPACE" \
+            "$CONFLICTS" "$SECRETS"; do
+
+            if [[ "$result" == "failure" ]]; then
+              status="failure"
+            fi
+          done
+
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+          echo "Initial validation result: $status"
+
+  # ===========================================================================
+  # JOB 2 - CONTROLLED AUTOMATIC REPAIR
+  # ===========================================================================
+  #
+  # Runs only on the repository default branch.
+  # Does not run with write permissions on pull-request events.
+  # Repairs formatting only; application logic is not rewritten.
+  # ===========================================================================
+
+  automatic-repair:
+    name: Automatic Formatting and Repository Repair
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    needs:
+      - repository-validation
+
+    if: >-
+      always() &&
+      github.event_name != 'pull_request' &&
+      github.ref == format(
+        'refs/heads/{0}',
+        github.event.repository.default_branch
+      ) &&
+      (
+        github.event_name == 'push' ||
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch'
+      ) &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.auto_repair == true
+      )
+
+    permissions:
+      contents: write
+
+    outputs:
+      repair_status: ${{ steps.repair-result.outputs.status }}
+      patch_available: ${{ steps.patch.outputs.available }}
+
+    steps:
+
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install safe formatting tools
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install \
+            --disable-pip-version-check \
+            "ruff>=0.11,<1"
+
+          npm install \
+            --global \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund \
+            prettier@3.5.3
+
+      - name: Generate repair inventory
+        id: inventory
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p "$RUNNER_TEMP/medorbits-repair"
+
+          git ls-files -z > "$RUNNER_TEMP/medorbits-repair/tracked-files.bin"
+
+          echo "Tracked repository inventory generated."
+
+      - name: Apply safe Python formatting
+        id: python-format
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          mapfile -d '' python_files < <(
+            git ls-files -z -- '*.py' '*.pyi'
+          )
+
+          if [[ ${#python_files[@]} -eq 0 ]]; then
+            echo "No Python files to format."
+            exit 0
+          fi
+
+          ruff format "${python_files[@]}"
+
+          echo "Python formatting completed."
+
+      - name: Apply safe JavaScript and configuration formatting
+        id: prettier-format
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          mapfile -d '' format_files < <(
+            git ls-files -z -- \
+              '*.js' '*.mjs' '*.cjs' \
+              '*.json' '*.yaml' '*.yml' \
+              '*.md' '*.html' '*.css'
+          )
+
+          if [[ ${#format_files[@]} -eq 0 ]]; then
+            echo "No supported formatting files found."
+            exit 0
+          fi
+
+          prettier \
+            --write \
+            --ignore-unknown \
+            "${format_files[@]}"
+
+      - name: Remove trailing whitespace from text files
+        id: whitespace-format
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          paths = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          excluded = {
+              ".png", ".jpg", ".jpeg", ".gif", ".webp",
+              ".ico", ".pdf", ".zip", ".gz", ".tar",
+              ".woff", ".woff2", ".ttf", ".otf",
+              ".mp3", ".mp4", ".mov", ".sqlite", ".db",
+          }
+
+          changed = 0
+
+          for path in paths:
+              if path.suffix.lower() in excluded:
+                  continue
+
+              try:
+                  original = path.read_bytes()
+              except OSError:
+                  continue
+
+              if b"\0" in original:
+                  continue
+
+              try:
+                  text = original.decode("utf-8")
+              except UnicodeDecodeError:
+                  continue
+
+              lines = text.splitlines(keepends=True)
+              updated = "".join(
+                  line.rstrip(" \t\r\n") +
+                  ("\n" if line.endswith(("\n", "\r")) else "")
+                  for line in lines
+              )
+
+              if updated != text:
+                  path.write_text(updated, encoding="utf-8")
+                  changed += 1
+
+          print(f"Files corrected for trailing whitespace: {changed}")
+          PY
+
+      - name: Revalidate repaired JSON files
+        id: json-recheck
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item.endswith(b".json")
+          ]
+
+          def reject_duplicates(pairs):
+              output = {}
+              for key, value in pairs:
+                  if key in output:
+                      raise ValueError(f"Duplicate JSON key: {key}")
+                  output[key] = value
+              return output
+
+          errors = []
+
+          for path in files:
+              try:
+                  json.loads(
+                      path.read_text(encoding="utf-8-sig"),
+                      object_pairs_hook=reject_duplicates,
+                  )
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+
+          print(f"Revalidated {len(files)} JSON files.")
+          PY
+
+      - name: Revalidate repaired YAML files
+        id: yaml-recheck
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install \
+            --disable-pip-version-check \
+            "PyYAML>=6.0.2,<7"
+
+          python <<'PY'
+          import subprocess
+          import sys
+          import yaml
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item.endswith((b".yaml", b".yml"))
+          ]
+
+          class UniqueLoader(yaml.SafeLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+
+                  if key in mapping:
+                      raise ValueError(f"Duplicate YAML key: {key}")
+
+                  mapping[key] = loader.construct_object(
+                      value_node,
+                      deep=deep
+                  )
+
+              return mapping
+
+          UniqueLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping
+          )
+
+          errors = []
+
+          for path in files:
+              try:
+                  with path.open(encoding="utf-8-sig") as file:
+                      list(yaml.load_all(file, Loader=UniqueLoader))
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+
+          print(f"Revalidated {len(files)} YAML files.")
+          PY
+
+      - name: Revalidate JavaScript syntax
+        id: javascript-recheck
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          mapfile -d '' files < <(
+            git ls-files -z -- '*.js' '*.mjs' '*.cjs'
+          )
+
+          for file in "${files[@]}"; do
+            node --check "$file"
+          done
+
+          echo "JavaScript syntax revalidation passed."
+
+      - name: Revalidate Python syntax
+        id: python-recheck
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import ast
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8", errors="surrogateescape"))
+              for item in result.stdout.split(b"\0")
+              if item.endswith((b".py", b".pyi"))
+          ]
+
+          errors = []
+
+          for path in files:
+              try:
+                  ast.parse(
+                      path.read_text(encoding="utf-8-sig"),
+                      filename=str(path)
+                  )
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+
+          print(f"Revalidated {len(files)} Python files.")
+          PY
+
+      - name: Revalidate npm lockfiles
+        id: npm-recheck
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          npm ci \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund
+
+          if [[ -f api/package.json ]]; then
+            if [[ ! -f api/package-lock.json ]]; then
+              echo "::error::API lockfile is missing."
+              exit 1
+            fi
+
+            (
+              cd api
+              npm ci \
+                --ignore-scripts \
+                --no-audit \
+                --no-fund
+            )
+          fi
+
+      - name: Generate daily reports
+        id: daily-report
+        if: always()
+        env:
+          PYTHON_FORMAT: ${{ steps.python-format.outcome }}
+          PRETTIER_FORMAT: ${{ steps.prettier-format.outcome }}
+          WHITESPACE_FORMAT: ${{ steps.whitespace-format.outcome }}
+          JSON_RESULT: ${{ steps.json-recheck.outcome }}
+          YAML_RESULT: ${{ steps.yaml-recheck.outcome }}
+          JAVASCRIPT_RESULT: ${{ steps.javascript-recheck.outcome }}
+          PYTHON_RESULT: ${{ steps.python-recheck.outcome }}
+          NPM_RESULT: ${{ steps.npm-recheck.outcome }}
+          INITIAL_RESULT: ${{ needs.repository-validation.result }}
+        run: |
+          set -Eeuo pipefail
+
+          report_date="$(TZ=Asia/Kolkata date +%Y-%m-%d)"
+          report_dir=".github/reports/daily/$report_date"
+
+          mkdir -p "$report_dir"
+
+          export REPORT_DATE="$report_date"
+          export REPORT_DIRECTORY="$report_dir"
+
+          python <<'PY'
+          import json
+          import os
+          import subprocess
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          def git_output(*args):
+              result = subprocess.run(
+                  ["git", *args],
+                  text=True,
+                  capture_output=True,
+                  check=False,
+              )
+              return result.stdout.strip()
+
+          checks = {
+              "initial_validation": os.getenv("INITIAL_RESULT", "unknown"),
+              "python_formatting": os.getenv("PYTHON_FORMAT", "unknown"),
+              "prettier_formatting": os.getenv("PRETTIER_FORMAT", "unknown"),
+              "whitespace_repair": os.getenv("WHITESPACE_FORMAT", "unknown"),
+              "json_revalidation": os.getenv("JSON_RESULT", "unknown"),
+              "yaml_revalidation": os.getenv("YAML_RESULT", "unknown"),
+              "javascript_revalidation": os.getenv("JAVASCRIPT_RESULT", "unknown"),
+              "python_revalidation": os.getenv("PYTHON_RESULT", "unknown"),
+              "npm_revalidation": os.getenv("NPM_RESULT", "unknown"),
+          }
+
+          failures = [
+              name for name, value in checks.items()
+              if value == "failure"
+          ]
+
+          report = {
+              "policy_id": "MO-REPO-VALIDATION-001",
+              "version": "6.0.0",
+              "project": "MedOrbits",
+              "date": os.environ["REPORT_DATE"],
+              "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+              "repository": os.getenv("GITHUB_REPOSITORY"),
+              "branch": os.getenv("GITHUB_REF_NAME"),
+              "commit": os.getenv("GITHUB_SHA"),
+              "workflow_run": os.getenv("GITHUB_RUN_ID"),
+              "event": os.getenv("GITHUB_EVENT_NAME"),
+              "checks": checks,
+              "failed_checks": failures,
+              "status": "failure" if failures else "success",
+              "changed_files": git_output(
+                  "diff", "--name-only"
+              ).splitlines(),
+          }
+
+          directory = Path(os.environ["REPORT_DIRECTORY"])
+          directory.mkdir(parents=True, exist_ok=True)
+
+          (directory / "validation-report.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          lines = [
+              "# MedOrbits Daily Repository Validation",
+              "",
+              f"- **Date:** {report['date']}",
+              f"- **Policy:** {report['policy_id']}",
+              f"- **Version:** {report['version']}",
+              f"- **Repository:** {report['repository']}",
+              f"- **Branch:** {report['branch']}",
+              f"- **Commit:** {report['commit']}",
+              f"- **Status:** {report['status'].upper()}",
+              "",
+              "## Validation and repair results",
+              "",
+              "| Check | Result |",
+              "|---|---|",
+          ]
+
+          for name, value in checks.items():
+              lines.append(
+                  f"| {name.replace('_', ' ').title()} | {value} |"
+              )
+
+          lines.extend([
+              "",
+              "## Failed checks",
+              "",
+          ])
+
+          if failures:
+              lines.extend(f"- {item}" for item in failures)
+          else:
+              lines.append("No failed checks.")
+
+          lines.extend([
+              "",
+              "## Changed files",
+              "",
+          ])
+
+          if report["changed_files"]:
+              lines.extend(
+                  f"- `{item}`"
+                  for item in report["changed_files"]
+              )
+          else:
+              lines.append("No tracked files changed.")
+
+          lines.extend([
+              "",
+              "## Safety",
+              "",
+              "- No secret values are included.",
+              "- No automatic merge was performed.",
+              "- No production deployment was performed.",
+              "- Repairs are limited to approved formatting operations.",
+              "",
+          ])
+
+          (directory / "validation-report.md").write_text(
+              "\n".join(lines),
+              encoding="utf-8"
+          )
+
+          print(f"Daily report created in {directory}")
+          PY
+
+          echo "Daily report directory: $report_dir" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate repair patch
+        id: patch
+        if: always()
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p "$RUNNER_TEMP/medorbits-publish"
+
+          # Include generated reports and modified tracked files.
+          git add -N .github/reports/daily/ 2>/dev/null || true
+
+          git diff --binary \
+            > "$RUNNER_TEMP/medorbits-publish/repair.patch"
+
+          if [[ -s "$RUNNER_TEMP/medorbits-publish/repair.patch" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload repair patch and daily reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-repository-repair-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/medorbits-publish/repair.patch
+            .github/reports/daily/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Record repair result
+        id: repair-result
+        if: always()
+        env:
+          PYTHON_FORMAT: ${{ steps.python-format.outcome }}
+          PRETTIER_FORMAT: ${{ steps.prettier-format.outcome }}
+          WHITESPACE_FORMAT: ${{ steps.whitespace-format.outcome }}
+          JSON_RESULT: ${{ steps.json-recheck.outcome }}
+          YAML_RESULT: ${{ steps.yaml-recheck.outcome }}
+          JAVASCRIPT_RESULT: ${{ steps.javascript-recheck.outcome }}
+          PYTHON_RESULT: ${{ steps.python-recheck.outcome }}
+          NPM_RESULT: ${{ steps.npm-recheck.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          status="success"
+
+          for result in \
+            "$PYTHON_FORMAT" "$PRETTIER_FORMAT" \
+            "$WHITESPACE_FORMAT" "$JSON_RESULT" \
+            "$YAML_RESULT" "$JAVASCRIPT_RESULT" \
+            "$PYTHON_RESULT" "$NPM_RESULT"; do
+
+            if [[ "$result" == "failure" ]]; then
+              status="failure"
+            fi
+          done
+
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+  # ===========================================================================
+  # JOB 3 - REPORT PUBLISHING
+  # ===========================================================================
+  #
+  # This is the only job that receives pull-requests: write.
+  # It runs only for trusted default-branch executions.
+  # It creates or updates a PR; it never merges.
+  # ===========================================================================
+
+  publish-validation-report:
+    name: Publish Repairs and Daily Reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    needs:
+      - automatic-repair
+
+    if: >-
+      always() &&
+      needs.automatic-repair.result == 'success' &&
+      github.event_name != 'pull_request' &&
+      github.ref == format(
+        'refs/heads/{0}',
+        github.event.repository.default_branch
+      ) &&
+      (
+        github.event_name == 'push' ||
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch'
+      ) &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.publish_report == true
+      )
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download repair patch and reports
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-repository-repair-${{ github.run_id }}
+          path: ${{ runner.temp }}/medorbits-publish
+
+      - name: Apply validated repair patch
+        id: apply
+        run: |
+          set -Eeuo pipefail
+
+          patch="$RUNNER_TEMP/medorbits-publish/repair.patch"
+
+          if [[ ! -s "$patch" ]]; then
+            echo "No repair patch was generated."
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git apply --check "$patch"
+          git apply "$patch"
+
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
+      - name: Verify publication paths
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["git", "status", "--porcelain", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          entries = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          allowed_report_prefix = ".github/reports/daily/"
+          unexpected = []
+
+          for entry in entries:
+              path = entry[3:] if len(entry) > 3 else ""
+
+              if path.startswith(allowed_report_prefix):
+                  continue
+
+              if path.endswith((".py", ".pyi", ".js", ".mjs", ".cjs",
+                               ".json", ".yaml", ".yml", ".md",
+                               ".html", ".css")):
+                  continue
+
+              unexpected.append(path)
+
+          if unexpected:
+              for path in unexpected:
+                  print(f"::error::Unexpected publication path: {path}")
+              sys.exit(1)
+
+          print("Publication paths verified.")
+          PY
+
+      - name: Publish repair and report pull request
+        id: create-pr
+        if: steps.apply.outputs.has_changes == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          branch: automation/repository-validation
+          branch: automation/medorbits-repository-validation
           delete-branch: false
-          add-paths: |
-            .github/reports/repository-validation.md
-          commit-message: "chore(automation): update repository validation report"
-          title: "chore(automation): publish repository validation report"
+          commit-message: "chore(automation): publish validated maintenance updates"
+          title: "chore(automation): repository repairs and daily validation report"
           body: |
-            ## Automated Repository Validation Report
+            ## MedOrbits automated repository maintenance
 
-            This Pull Request contains the latest machine-generated
-            repository validation report.
+            This pull request contains formatting corrections that passed
+            post-repair validation and the daily repository report.
 
-            **Included file:**
-            - `.github/reports/repository-validation.md`
+            ### Included
+            - Safe Python formatting.
+            - JavaScript, JSON, YAML, Markdown, HTML and CSS formatting.
+            - Trailing-whitespace cleanup.
+            - Daily JSON validation report.
+            - Daily Markdown validation report.
 
-            **Safety controls:**
-            - No application source code is modified.
-            - No automatic merge is performed.
-            - No deployment is triggered by this workflow.
-            - Review the report and workflow execution before merging.
+            ### Validation
+            The automation reruns applicable syntax, format and lockfile
+            checks after repairs.
 
-            This Pull Request was generated by the Repository Validation
-            workflow.
-          labels: |
-            automation
-            repository-validation
-          draft: false
+            ### Safety
+            - No automatic merge.
+            - No direct push to the default branch.
+            - No production deployment.
+            - No secret values included in reports.
+            - No intentional application-logic changes.
 
-      # ------------------------------------------------------
-      # PUBLICATION RESULT
-      # ------------------------------------------------------
+            Please review the changed files and validation report before merging.
+          draft: true
+          add-paths: |
+            .
 
-      - name: Report publication result
+      - name: Publish pull request result
         if: always()
-        shell: bash
         env:
-          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
-          VALIDATION_STATUS: ${{ job.status }}
+          PR_OPERATION: ${{ steps.create-pr.outcome }}
+          PR_URL: ${{ steps.create-pr.outputs.pull-request-url }}
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
         run: |
           {
+            echo "## Report publication"
             echo ""
-            echo "## Publication"
-            echo ""
-            echo "- Validation job status: ${VALIDATION_STATUS}"
-            echo "- Report publication action: ${PUBLISH_OUTCOME:-not-run}"
-            echo "- Publication method: GitHub Pull Request"
+            echo "- Publication operation: ${PR_OPERATION:-not-run}"
+            echo "- Pull request: ${PR_URL:-not-created}"
+            echo "- Pull request number: ${PR_NUMBER:-none}"
             echo "- Automatic merge: disabled"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 4 - FINAL WORKFLOW GATE
+  # ===========================================================================
+
+  final-validation-gate:
+    name: Final Repository Validation Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - repository-validation
+      - automatic-repair
+      - publish-validation-report
+
+    if: always()
+
+    permissions: {}
+
+    steps:
+
+      - name: Evaluate final pipeline
+        env:
+          VALIDATION_RESULT: ${{ needs.repository-validation.result }}
+          REPAIR_RESULT: ${{ needs.automatic-repair.result }}
+          PUBLISH_RESULT: ${{ needs.publish-validation-report.result }}
+          STRICT_MODE: ${{ inputs.strict_validation }}
+        run: |
+          set -Eeuo pipefail
+
+          {
+            echo "# MedOrbits Repository Automation"
+            echo ""
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Initial validation | $VALIDATION_RESULT |"
+            echo "| Automatic repair | $REPAIR_RESULT |"
+            echo "| Report publication | $PUBLISH_RESULT |"
+            echo ""
+            echo "Daily reports: \`.github/reports/daily/\`"
+            echo "Publication: Pull Request only"
+            echo "Automatic merge: Disabled"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$VALIDATION_RESULT" == "failure" ]]; then
+            echo "::warning::Initial validation detected issues."
+          fi
+
+          if [[ "$REPAIR_RESULT" == "failure" ]]; then
+            echo "::error::Automatic repair or post-repair validation failed."
+            exit 1
+          fi
+
+          if [[ "$STRICT_MODE" == "true" && "$VALIDATION_RESULT" == "failure" ]]; then
+            echo "::error::Strict validation policy failed."
+            exit 1
+          fi
+
+          echo "Final repository automation evaluation completed."

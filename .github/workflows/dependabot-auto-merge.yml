@@ -5,59 +5,66 @@
 # File              : .github/workflows/dependabot-auto-merge.yml
 # Project           : MedOrbits
 # Policy ID         : MO-SEC-AUTOMERGE-001
-# Revision          : 5.0.0
+# Revision          : 6.0.0
 # Schema            : GitHub Actions
 # Runtime           : GitHub-hosted Ubuntu
 #
 # PURPOSE
-#   Automatically merge eligible Dependabot pull requests after GitHub
-#   confirms that applicable required checks and repository rules pass.
+#   Automatically request GitHub native auto-merge for verified,
+#   eligible Dependabot pull requests.
 #
 # SUPPORTED ECOSYSTEMS
-#   - npm
-#   - GitHub Actions
+#   - npm_and_yarn
+#   - github-actions
 #
 # ELIGIBLE UPDATES
-#   - Routine semantic-version patch updates.
-#   - Routine semantic-version minor updates.
-#   - Security semantic-version patch updates.
-#   - Security semantic-version minor updates.
+#   - Semantic-version patch updates.
+#   - Semantic-version minor updates.
+#   - Eligible security patch updates.
+#   - Eligible security minor updates.
 #
 # MANUAL REVIEW
 #   - Major updates.
 #   - Unknown version classifications.
 #   - Unsupported ecosystems.
-#   - Unverified dependency metadata.
+#   - Missing dependency metadata.
+#   - Unverified Dependabot identity.
+#   - External pull request repositories.
+#   - Unapproved target branches.
 #
 # SECURITY
+#   - pull_request_target with least-privilege permissions.
+#   - No checkout of untrusted pull request code.
+#   - No execution of pull request scripts.
 #   - Dependabot actor and author verification.
 #   - Same-repository PR verification.
 #   - Base branch restrictions.
 #   - PR head SHA revalidation.
-#   - No checkout of untrusted PR code.
-#   - No execution of PR scripts.
 #   - No production secrets.
-#   - Least-privilege job permissions.
 #   - GitHub native auto-merge.
 #   - Squash merge strategy.
 #   - Fail-closed eligibility policy.
 #
 # MERGE REQUIREMENTS
-#   - Repository auto-merge enabled.
+#   - Repository auto-merge enabled where required.
 #   - Required CI checks pass.
 #   - Required reviews obtained.
 #   - Branch protection/rulesets satisfied.
+#   - Merge conflicts resolved.
 #
 # IMPORTANT
-#   This workflow does not bypass branch protection or required reviews.
-#   GitHub determines when the actual merge can be completed.
+#   This workflow requests auto-merge. GitHub controls the actual merge.
+#   It does not bypass branch protection, reviews, or required checks.
 #
 # =============================================================================
 
 name: "MedOrbits | Dependabot Intelligent Auto-Merge"
 
-run-name: >-
-  Dependabot Auto-Merge | PR #${{ github.event.pull_request.number }}
+run-name: "Dependabot Auto-Merge | PR #${{ github.event.pull_request.number }}"
+
+# -----------------------------------------------------------------------------
+# 01. TRIGGERS
+# -----------------------------------------------------------------------------
 
 on:
   pull_request_target:
@@ -67,9 +74,17 @@ on:
       - reopened
       - ready_for_review
 
+# -----------------------------------------------------------------------------
+# 02. GLOBAL PERMISSIONS
+# -----------------------------------------------------------------------------
+
 permissions:
   contents: read
   pull-requests: read
+
+# -----------------------------------------------------------------------------
+# 03. CONCURRENCY
+# -----------------------------------------------------------------------------
 
 concurrency:
   group: medorbits-dependabot-${{ github.event.pull_request.number }}
@@ -79,11 +94,11 @@ defaults:
   run:
     shell: bash
 
-jobs:
+# =============================================================================
+# JOB 01: IDENTITY AND CONTEXT VALIDATION
+# =============================================================================
 
-  # ===========================================================================
-  # 01. IDENTITY AND CONTEXT VALIDATION
-  # ===========================================================================
+jobs:
 
   validate:
 
@@ -101,20 +116,22 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      security-events: read
 
     outputs:
       eligible: ${{ steps.policy.outputs.eligible }}
       update_type: ${{ steps.policy.outputs.update_type }}
       ecosystem: ${{ steps.policy.outputs.ecosystem }}
-      dependency_names: ${{ steps.policy.outputs.dependency_names }}
+      security_alert: ${{ steps.policy.outputs.security_alert }}
+      reason: ${{ steps.policy.outputs.reason }}
 
     steps:
 
       # -----------------------------------------------------------------------
-      # 01. Verify pull request context
+      # 01.1 VERIFY PULL REQUEST CONTEXT
       # -----------------------------------------------------------------------
 
-      - name: Verify repository and pull request
+      - name: "Verify Repository and Pull Request"
         id: context
         env:
           REPOSITORY: ${{ github.repository }}
@@ -155,22 +172,22 @@ jobs:
           esac
 
           if [[ "$PR_STATE" != "open" ]]; then
-            echo "::error::PR is not open."
+            echo "::error::Pull request is not open."
             exit 1
           fi
 
           if [[ "$PR_DRAFT" != "false" ]]; then
-            echo "::error::Draft PRs are not eligible."
+            echo "::error::Draft pull requests are not eligible."
             exit 1
           fi
 
           if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
-            echo "::error::Invalid PR number."
+            echo "::error::Invalid pull request number."
             exit 1
           fi
 
           if [[ ! "$HEAD_SHA" =~ ^[a-f0-9]{40}$ ]]; then
-            echo "::error::Invalid PR head SHA."
+            echo "::error::Invalid pull request head SHA."
             exit 1
           fi
 
@@ -179,125 +196,137 @@ jobs:
           echo "Target branch: $BASE_BRANCH"
 
       # -----------------------------------------------------------------------
-      # 02. Fetch trusted dependency metadata
+      # 01.2 FETCH TRUSTED DEPENDABOT METADATA
       #
-      # IMPORTANT:
-      # No repository checkout is performed.
-      # No pull request code is executed.
+      # No checkout is performed.
+      # No PR code is executed.
       # -----------------------------------------------------------------------
 
-      - name: Fetch Dependabot metadata
+      - name: "Fetch Dependabot Metadata"
         id: metadata
         uses: dependabot/fetch-metadata@v2
         with:
           github-token: ${{ github.token }}
           skip-commit-verification: false
+          alert-lookup: true
 
       # -----------------------------------------------------------------------
-      # 03. Classify dependency update
+      # 01.3 CLASSIFY UPDATE AND SECURITY STATUS
       # -----------------------------------------------------------------------
 
-      - name: Evaluate merge eligibility
+      - name: "Evaluate Merge Eligibility"
         id: policy
         env:
           UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
           PACKAGE_ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
           DEPENDENCY_NAMES: ${{ steps.metadata.outputs.dependency-names }}
-
+          ALERT_STATE: ${{ steps.metadata.outputs.alert-state }}
+          GHSA_ID: ${{ steps.metadata.outputs.ghsa-id }}
         run: |
           set -Eeuo pipefail
 
           eligible=false
+          reason="Manual review required."
 
           update_type="${UPDATE_TYPE:-unknown}"
           ecosystem="${PACKAGE_ECOSYSTEM:-unknown}"
+          alert_state="${ALERT_STATE:-}"
 
-          echo "Update type: $update_type"
           echo "Ecosystem: $ecosystem"
+          echo "Update type: $update_type"
 
           # ---------------------------------------------------------------
-          # Ecosystem allowlist
+          # Supported ecosystems
           # ---------------------------------------------------------------
 
           case "$ecosystem" in
-            npm|github-actions)
-              echo "Approved dependency ecosystem."
+            npm_and_yarn|github-actions)
+              echo "Supported ecosystem verified."
               ;;
             *)
-              echo "::notice::Unsupported ecosystem."
+              reason="Unsupported or unknown package ecosystem."
               ;;
           esac
 
           # ---------------------------------------------------------------
-          # Version classification
-          # ---------------------------------------------------------------
-
-          case "$ecosystem:$update_type" in
-
-            npm:version-update:semver-patch)
-              eligible=true
-              ;;
-
-            npm:version-update:semver-minor)
-              eligible=true
-              ;;
-
-            github-actions:version-update:semver-patch)
-              eligible=true
-              ;;
-
-            github-actions:version-update:semver-minor)
-              eligible=true
-              ;;
-
-            npm:security-update:semver-patch)
-              eligible=true
-              ;;
-
-            npm:security-update:semver-minor)
-              eligible=true
-              ;;
-
-            github-actions:security-update:semver-patch)
-              eligible=true
-              ;;
-
-            github-actions:security-update:semver-minor)
-              eligible=true
-              ;;
-
-            *)
-              eligible=false
-              echo "::notice::Update requires manual review."
-              ;;
-          esac
-
-          # ---------------------------------------------------------------
-          # Metadata validation
+          # Dependency metadata
           # ---------------------------------------------------------------
 
           if [[ -z "${DEPENDENCY_NAMES//[[:space:]]/}" ]]; then
-            echo "::warning::Dependency metadata is missing."
-            eligible=false
+            reason="Dependency names are missing."
+          elif [[ "$ecosystem" != "npm_and_yarn" &&
+                  "$ecosystem" != "github-actions" ]]; then
+            :
+          else
+
+            # -------------------------------------------------------------
+            # Security alert classification
+            # -------------------------------------------------------------
+
+            case "$alert_state" in
+              OPEN)
+                security_alert=true
+                ;;
+              "")
+                security_alert=false
+                ;;
+              FIXED|DISMISSED)
+                security_alert=false
+                reason="Security alert is no longer open."
+                ;;
+              *)
+                security_alert=unknown
+                reason="Security alert state is unknown."
+                ;;
+            esac
+
+            # -------------------------------------------------------------
+            # Semantic version policy
+            # -------------------------------------------------------------
+
+            if [[ "$alert_state" == "" ||
+                  "$alert_state" == "OPEN" ]]; then
+
+              case "$update_type" in
+                version-update:semver-patch|version-update:semver-minor)
+                  eligible=true
+                  reason="Eligible patch or minor update."
+                  ;;
+                *)
+                  eligible=false
+                  reason="Major or unclassified update requires manual review."
+                  ;;
+              esac
+            fi
           fi
+
+          # ---------------------------------------------------------------
+          # Fail-closed metadata checks
+          # ---------------------------------------------------------------
 
           if [[ "$ecosystem" == "unknown" ]]; then
             eligible=false
           fi
 
+          if [[ "$security_alert" == "unknown" ]]; then
+            eligible=false
+          fi
+
+          if [[ -z "${DEPENDENCY_NAMES//[[:space:]]/}" ]]; then
+            eligible=false
+          fi
+
           # ---------------------------------------------------------------
-          # Export validated outputs
+          # Export safe outputs
           # ---------------------------------------------------------------
 
-          echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
-          echo "update_type=$update_type" >> "$GITHUB_OUTPUT"
-          echo "ecosystem=$ecosystem" >> "$GITHUB_OUTPUT"
-
-          names_json="$(
-            jq -cn --arg value "$DEPENDENCY_NAMES" '$value'
-          )"
-
-          echo "dependency_names=$names_json" >> "$GITHUB_OUTPUT"
+          {
+            echo "eligible=$eligible"
+            echo "update_type=$update_type"
+            echo "ecosystem=$ecosystem"
+            echo "security_alert=${security_alert:-false}"
+            echo "reason=$reason"
+          } >> "$GITHUB_OUTPUT"
 
           echo "======================================"
           echo "MEDORBITS MERGE POLICY"
@@ -305,39 +334,45 @@ jobs:
           echo "Eligible: $eligible"
           echo "Ecosystem: $ecosystem"
           echo "Update: $update_type"
+          echo "Security alert: ${security_alert:-false}"
+          echo "Reason: $reason"
 
       # -----------------------------------------------------------------------
-      # 04. Publish validation report
+      # 01.4 VALIDATION REPORT
       # -----------------------------------------------------------------------
 
-      - name: Publish policy report
+      - name: "Publish Validation Report"
         if: always()
         env:
           UPDATE_TYPE: ${{ steps.policy.outputs.update_type }}
           ECOSYSTEM: ${{ steps.policy.outputs.ecosystem }}
           ELIGIBLE: ${{ steps.policy.outputs.eligible }}
+          SECURITY_ALERT: ${{ steps.policy.outputs.security_alert }}
+          REASON: ${{ steps.policy.outputs.reason }}
 
         run: |
           {
             echo "## MedOrbits Dependabot Validation"
-            echo ""
+            echo
             echo "| Attribute | Result |"
             echo "|---|---|"
             echo "| Actor | Dependabot |"
             echo "| Ecosystem | ${ECOSYSTEM:-unknown} |"
             echo "| Update | ${UPDATE_TYPE:-unknown} |"
+            echo "| Security alert | ${SECURITY_ALERT:-unknown} |"
             echo "| Eligibility | ${ELIGIBLE:-false} |"
-            echo ""
+            echo "| Decision | ${REASON:-Manual review required} |"
+            echo
             echo "No pull request code was checked out or executed."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # ===========================================================================
-  # 02. ENABLE GITHUB NATIVE AUTO-MERGE
-  # ===========================================================================
+# =============================================================================
+# JOB 02: REVALIDATE AND ENABLE NATIVE AUTO-MERGE
+# =============================================================================
 
   enable-auto-merge:
 
-    name: "02 | Enable Native Auto-Merge"
+    name: "02 | Enable GitHub Native Auto-Merge"
 
     needs:
       - validate
@@ -356,10 +391,10 @@ jobs:
     steps:
 
       # -----------------------------------------------------------------------
-      # 01. Revalidate current PR through GitHub API
+      # 02.1 REVALIDATE CURRENT PULL REQUEST
       # -----------------------------------------------------------------------
 
-      - name: Revalidate current pull request
+      - name: "Revalidate Current Pull Request"
         id: revalidate
         env:
           GH_TOKEN: ${{ github.token }}
@@ -386,6 +421,7 @@ jobs:
           BASE="$(jq -r '.base.ref // ""' <<< "$PR_DATA")"
           HEAD_SHA="$(jq -r '.head.sha // ""' <<< "$PR_DATA")"
           HEAD_REPO="$(jq -r '.head.repo.full_name // ""' <<< "$PR_DATA")"
+          BASE_REPO="$(jq -r '.base.repo.full_name // ""' <<< "$PR_DATA")"
 
           if [[ "$AUTHOR" != "dependabot[bot]" ]]; then
             echo "::error::Author verification failed."
@@ -412,6 +448,11 @@ jobs:
             exit 1
           fi
 
+          if [[ "$BASE_REPO" != "$REPOSITORY" ]]; then
+            echo "::error::Unexpected base repository."
+            exit 1
+          fi
+
           if [[ "$HEAD_SHA" != "$EXPECTED_SHA" ]]; then
             echo "::error::PR changed during validation. Retry on the next event."
             exit 1
@@ -420,10 +461,10 @@ jobs:
           echo "Current PR independently verified."
 
       # -----------------------------------------------------------------------
-      # 02. Enable native GitHub auto-merge
+      # 02.2 REQUEST SQUASH AUTO-MERGE
       # -----------------------------------------------------------------------
 
-      - name: Request squash auto-merge
+      - name: "Request Squash Auto-Merge"
         id: merge
         env:
           GH_TOKEN: ${{ github.token }}
@@ -431,6 +472,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           UPDATE_TYPE: ${{ needs.validate.outputs.update_type }}
           ECOSYSTEM: ${{ needs.validate.outputs.ecosystem }}
+          SECURITY_ALERT: ${{ needs.validate.outputs.security_alert }}
 
         run: |
           set -Eeuo pipefail
@@ -442,6 +484,7 @@ jobs:
           echo "PR: #$PR_NUMBER"
           echo "Ecosystem: $ECOSYSTEM"
           echo "Update: $UPDATE_TYPE"
+          echo "Security alert: $SECURITY_ALERT"
 
           gh pr merge "$PR_NUMBER" \
             --repo "$REPOSITORY" \
@@ -453,35 +496,37 @@ jobs:
           echo "GitHub accepted the auto-merge request."
 
       # -----------------------------------------------------------------------
-      # 03. Report activation
+      # 02.3 MERGE ACTIVATION REPORT
       # -----------------------------------------------------------------------
 
-      - name: Publish merge activation report
+      - name: "Publish Merge Activation Report"
         if: success()
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           UPDATE_TYPE: ${{ needs.validate.outputs.update_type }}
           ECOSYSTEM: ${{ needs.validate.outputs.ecosystem }}
+          SECURITY_ALERT: ${{ needs.validate.outputs.security_alert }}
 
         run: |
           {
-            echo "## Auto-Merge Successfully Requested"
-            echo ""
+            echo "## GitHub Auto-Merge Successfully Requested"
+            echo
             echo "| Property | Value |"
             echo "|---|---|"
             echo "| Pull request | #$PR_NUMBER |"
             echo "| Ecosystem | $ECOSYSTEM |"
             echo "| Update type | $UPDATE_TYPE |"
+            echo "| Security alert | $SECURITY_ALERT |"
             echo "| Strategy | Squash |"
             echo "| Merge mode | GitHub native auto-merge |"
-            echo ""
+            echo
             echo "GitHub will complete the merge when all applicable"
             echo "branch protection, review and CI requirements pass."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # ===========================================================================
-  # 03. MANUAL REVIEW REPORTING
-  # ===========================================================================
+# =============================================================================
+# JOB 03: MANUAL REVIEW REPORTING
+# =============================================================================
 
   report-policy:
 
@@ -501,11 +546,12 @@ jobs:
 
     steps:
 
-      - name: Report blocked update
+      - name: "Report Blocked Update"
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           UPDATE_TYPE: ${{ needs.validate.outputs.update_type }}
           ECOSYSTEM: ${{ needs.validate.outputs.ecosystem }}
+          REASON: ${{ needs.validate.outputs.reason }}
 
         run: |
           set -Eeuo pipefail
@@ -514,20 +560,21 @@ jobs:
 
           {
             echo "## Manual Review Required"
-            echo ""
+            echo
             echo "| Property | Result |"
             echo "|---|---|"
-            echo "| PR | #$PR_NUMBER |"
+            echo "| Pull request | #$PR_NUMBER |"
             echo "| Ecosystem | ${ECOSYSTEM:-unknown} |"
             echo "| Update | ${UPDATE_TYPE:-unknown} |"
-            echo "| Auto-merge | Blocked |"
-            echo ""
+            echo "| Decision | Blocked |"
+            echo "| Reason | ${REASON:-Manual review required} |"
+            echo
             echo "This update does not satisfy the automatic merge policy."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # ===========================================================================
-  # 04. FINAL AUTOMATION STATUS
-  # ===========================================================================
+# =============================================================================
+# JOB 04: FINAL AUTOMATION STATUS
+# =============================================================================
 
   dependabot-status:
 
@@ -547,7 +594,7 @@ jobs:
 
     steps:
 
-      - name: Evaluate workflow outcome
+      - name: "Evaluate Workflow Outcome"
         env:
           ACTOR: ${{ github.actor }}
           VALIDATION: ${{ needs.validate.result }}
@@ -562,14 +609,12 @@ jobs:
           echo "MEDORBITS AUTOMATION STATUS"
           echo "======================================"
 
-          # Non-Dependabot events are intentionally ignored.
           if [[ "$ACTOR" != "dependabot[bot]" ]]; then
             echo "Not a Dependabot event."
             echo "No merge action required."
             exit 0
           fi
 
-          # A skipped validation job is not accepted for a Dependabot event.
           if [[ "$VALIDATION" != "success" ]]; then
             echo "::error::Dependabot validation did not succeed."
             exit 1
@@ -583,7 +628,7 @@ jobs:
             fi
 
             if [[ "$POLICY_REPORT" != "skipped" ]]; then
-              echo "::error::Unexpected policy reporting result."
+              echo "::error::Unexpected manual-review report result."
               exit 1
             fi
 
@@ -597,7 +642,7 @@ jobs:
             fi
 
             if [[ "$POLICY_REPORT" != "success" ]]; then
-              echo "::error::Manual review report failed."
+              echo "::error::Manual-review report failed."
               exit 1
             fi
 
@@ -609,4 +654,6 @@ jobs:
 
 # =============================================================================
 # END OF MEDORBITS DEPENDABOT INTELLIGENT AUTO-MERGE
+# POLICY: MO-SEC-AUTOMERGE-001
+# VERSION: 6.0.0
 # =============================================================================

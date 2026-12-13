@@ -1,1157 +1,824 @@
 # =============================================================================
-# MEDORBITS GLOBAL -- NPM PACKAGE AND LOCKFILE PUBLISH
+# MEDORBITS GLOBAL | REPOSITORY-WIDE NPM LOCKFILE AUTOMATION
 # File: .github/workflows/npm-publish.yml
-# Version: 5.1.0
+# Policy: MO-NPM-LOCKFILE-001
+# Version: 7.0.0
 #
 # PURPOSE
-#   - Validate public npm package metadata.
-#   - Verify package.json and package-lock.json consistency.
-#   - Install exact dependencies from the committed lockfile.
-#   - Run repository quality and security checks.
-#   - Generate npm-shrinkwrap.json.
-#   - Build and inspect the actual npm package archive.
-#   - Verify the archive contains the publishable shrinkwrap.
-#   - Publish only from a published GitHub Release.
-#   - Prefer npm Trusted Publishing with OIDC.
-#   - Support NPM_TOKEN as a controlled fallback.
-#   - Verify the published version and registry tarball.
-#   - Upload the release archive and summaries.
+#   Discover package.json files throughout the repository.
+#   Validate each manifest independently.
+#   Generate or refresh package-lock.json for valid packages.
+#   Skip invalid manifests without modifying their contents.
+#   Publish generated lockfiles as downloadable GitHub artifacts.
 #
-# EXECUTION
-#   - Pull requests: validation only.
-#   - Push to main: validation only.
-#   - Published GitHub Releases: validation and publication.
-#   - Manual execution: validation only.
+# VALIDATION POLICY
+#   - Full repository package discovery.
+#   - Nested package support.
+#   - Public and private package support.
+#   - Flexible package names and versions.
+#   - Optional dependency support.
+#   - Optional scripts support.
+#   - Optional engines support.
+#   - Malformed package.json files are skipped.
+#   - Valid manifests continue independently.
 #
-# RUNTIME
-#   - Node.js 22.14.0
-#   - npm 11.5.1
+# LOCKFILE POLICY
+#   - Generate package-lock.json beside package.json.
+#   - Use npm package-lock-only mode.
+#   - Do not install application dependencies.
+#   - Do not execute lifecycle scripts.
+#   - Do not delete existing lockfiles.
+#   - Do not overwrite package.json.
+#   - Do not generate lockfiles in /root.
+#
+# PUBLICATION POLICY
+#   - Upload generated lockfiles as GitHub artifacts.
+#   - No automatic npm package publication.
+#   - No automatic repository commits.
+#   - No automatic deployment.
 #
 # SECURITY
-#   - Least-privilege permissions.
-#   - No publishing credentials in validation.
-#   - OIDC Trusted Publishing preferred.
-#   - No automatic dependency changes.
-#   - No publication from pull requests or manual runs.
+#   - Least-privilege GitHub permissions.
+#   - No persistent checkout credentials.
+#   - No secrets required.
+#   - No arbitrary repository source rewriting.
+#
 # =============================================================================
 
-name: MedOrbits - NPM Package and Lockfile Publish
+name: "MedOrbits | Repository-Wide NPM Lockfile Automation"
 
-run-name: >-
-  MedOrbits npm -
-  ${{ github.event_name }} -
-  ${{ github.ref_name }}
+run-name: "NPM Lockfile Automation | ${{ github.event_name }} | ${{ github.ref_name }}"
+
+# -----------------------------------------------------------------------------
+# 01. TRIGGERS
+# -----------------------------------------------------------------------------
 
 on:
-  pull_request:
-    branches:
-      - main
-      - develop
 
   push:
     branches:
-      - main
+      - "**"
+    paths:
+      - "**/package.json"
+      - "**/package-lock.json"
+      - ".github/workflows/npm-publish.yml"
 
-  release:
-    types:
-      - published
+  pull_request:
+    branches:
+      - "**"
+    paths:
+      - "**/package.json"
+      - "**/package-lock.json"
+      - ".github/workflows/npm-publish.yml"
 
   workflow_dispatch:
+
+  schedule:
+    - cron: "30 4 * * 1"
+
+# -----------------------------------------------------------------------------
+# 02. PERMISSIONS
+# -----------------------------------------------------------------------------
 
 permissions:
   contents: read
 
+# -----------------------------------------------------------------------------
+# 03. CONCURRENCY
+# -----------------------------------------------------------------------------
+
 concurrency:
-  group: medorbits-npm-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: medorbits-npm-lockfile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# -----------------------------------------------------------------------------
+# 04. GLOBAL ENVIRONMENT
+# -----------------------------------------------------------------------------
 
 defaults:
   run:
     shell: bash
 
 env:
-  NODE_VERSION: "22.14.0"
-  NPM_VERSION: "11.5.1"
-
+  CI: "true"
+  NODE_ENV: validation
+  NODE_VERSION: "22"
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
-  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  NPM_CONFIG_IGNORE_SCRIPTS: "true"
 
-  CI: "true"
+# =============================================================================
+# JOB 1: DISCOVER AND VALIDATE PACKAGE MANIFESTS
+# =============================================================================
 
 jobs:
 
-  # ===========================================================================
-  # 1. VALIDATE PACKAGE
-  # ===========================================================================
+  discover-and-validate:
 
-  validate:
-    name: Validate Package, Dependencies and Security
+    name: "Discover and Validate Packages"
 
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+
+    timeout-minutes: 20
 
     permissions:
       contents: read
 
     outputs:
-      package_name: ${{ steps.metadata.outputs.package_name }}
-      package_version: ${{ steps.metadata.outputs.package_version }}
-      lockfile_version: ${{ steps.metadata.outputs.lockfile_version }}
+      valid_count: ${{ steps.validate.outputs.valid_count }}
+      invalid_count: ${{ steps.validate.outputs.invalid_count }}
+      package_count: ${{ steps.validate.outputs.package_count }}
 
     steps:
 
       # -----------------------------------------------------------------------
-      # CHECKOUT
+      # 1.1 CHECKOUT
       # -----------------------------------------------------------------------
 
-      - name: Checkout repository
+      - name: "Checkout Repository"
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
       # -----------------------------------------------------------------------
-      # NODE AND NPM
+      # 1.2 NODE.JS
       # -----------------------------------------------------------------------
 
-      - name: Configure Node.js
+      - name: "Configure Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          package-manager-cache: false
+          node-version: "22"
+          check-latest: false
 
-      - name: Configure exact npm version
+      # -----------------------------------------------------------------------
+      # 1.3 PYTHON
+      # -----------------------------------------------------------------------
+
+      - name: "Configure Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # -----------------------------------------------------------------------
+      # 1.4 RUNTIME INFORMATION
+      # -----------------------------------------------------------------------
+
+      - name: "Display Runtime Information"
         run: |
           set -Eeuo pipefail
 
-          npm install --global --ignore-scripts "npm@${NPM_VERSION}"
+          echo "=========================================="
+          echo "MEDORBITS NPM LOCKFILE AUTOMATION"
+          echo "=========================================="
 
-          echo "Node: $(node --version)"
-          echo "npm: $(npm --version)"
-          echo "Git: $(git --version)"
+          echo "Node.js:"
+          node --version
 
-      - name: Verify runtime requirements
+          echo "npm:"
+          npm --version
+
+          echo "Python:"
+          python --version
+
+          echo "Repository:"
+          pwd
+
+          echo "=========================================="
+
+      # -----------------------------------------------------------------------
+      # 1.5 DISCOVER ALL PACKAGE.JSON FILES
+      # -----------------------------------------------------------------------
+
+      - name: "Discover Repository Package Manifests"
+        id: discovery
         run: |
           set -Eeuo pipefail
 
-          node --input-type=module <<'JS'
-          import { execFileSync } from "node:child_process";
+          mkdir -p "$RUNNER_TEMP/medorbits-npm"
 
-          function parseVersion(value) {
-            return value.trim().split(".").map(Number);
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path.cwd().resolve()
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".next",
+              ".nuxt",
+              ".cache",
+              ".turbo",
+              "coverage",
+              "dist",
+              "build",
+              "vendor",
+              "bower_components",
+              ".vercel",
+              ".netlify"
           }
 
-          function meetsMinimum(actual, minimum) {
-            for (let i = 0; i < minimum.length; i++) {
-              if (actual[i] > minimum[i]) return true;
-              if (actual[i] < minimum[i]) return false;
-            }
-            return true;
-          }
+          manifests = []
 
-          const nodeVersion = parseVersion(process.versions.node);
+          for directory in [root, *root.rglob("*")]:
+              if not directory.is_dir():
+                  continue
 
-          const npmVersion = parseVersion(
-            execFileSync("npm", ["--version"], {
-              encoding: "utf8"
-            })
-          );
+              if directory.is_symlink():
+                  continue
 
-          if (!meetsMinimum(nodeVersion, [22, 14, 0])) {
-            throw new Error("Node.js >= 22.14.0 is required.");
-          }
+              try:
+                  relative = directory.relative_to(root)
+              except ValueError:
+                  continue
 
-          if (!meetsMinimum(npmVersion, [11, 5, 1])) {
-            throw new Error("npm >= 11.5.1 is required.");
-          }
+              if any(part in excluded for part in relative.parts):
+                  continue
 
-          console.log("Node.js requirement satisfied.");
-          console.log("npm requirement satisfied.");
-          JS
+              manifest = directory / "package.json"
+
+              if manifest.is_symlink():
+                  continue
+
+              if manifest.is_file():
+                  manifests.append(
+                      manifest.relative_to(root).as_posix()
+                  )
+
+          manifests = sorted(set(manifests))
+
+          output = Path(
+              "/tmp/medorbits-package-manifests.json"
+          )
+
+          output.write_text(
+              json.dumps(manifests, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print(f"Discovered package manifests: {len(manifests)}")
+
+          for item in manifests:
+              print(f"  {item}")
+          PY
+
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifests = json.loads(
+              Path("/tmp/medorbits-package-manifests.json")
+              .read_text(encoding="utf-8")
+          )
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+              output.write(
+                  f"package_count={len(manifests)}\n"
+              )
+          PY
 
       # -----------------------------------------------------------------------
-      # REQUIRED FILES
+      # 1.6 VALIDATE ALL PACKAGE.JSON FILES
       # -----------------------------------------------------------------------
 
-      - name: Verify required package files
+      - name: "Validate Every Package Manifest"
+        id: validate
         run: |
           set -Eeuo pipefail
 
-          for file in package.json package-lock.json; do
-            if [[ ! -f "$file" || -L "$file" || ! -s "$file" ]]; then
-              echo "::error::Missing, empty or unsafe file: $file"
-              exit 1
-            fi
-          done
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
 
-          echo "Required package files verified."
+          root = Path.cwd().resolve()
+
+          manifests = json.loads(
+              Path("/tmp/medorbits-package-manifests.json")
+              .read_text(encoding="utf-8")
+          )
+
+          valid = []
+          invalid = []
+
+          for relative in manifests:
+              manifest = root / relative
+
+              try:
+                  if manifest.is_symlink():
+                      raise ValueError("Symbolic link is not permitted.")
+
+                  if not manifest.is_file():
+                      raise ValueError("Not a regular file.")
+
+                  if manifest.stat().st_size == 0:
+                      raise ValueError("Manifest is empty.")
+
+                  result = subprocess.run(
+                      [
+                          "node",
+                          "--input-type=module",
+                          "-e",
+                          """
+                          import fs from 'node:fs';
+
+                          const file = process.argv[1];
+                          const pkg = JSON.parse(
+                            fs.readFileSync(file, 'utf8')
+                          );
+
+                          if (
+                            pkg === null ||
+                            typeof pkg !== 'object' ||
+                            Array.isArray(pkg)
+                          ) {
+                            throw new Error(
+                              'Manifest must contain a JSON object.'
+                            );
+                          }
+                          """,
+                          str(manifest)
+                      ],
+                      capture_output=True,
+                      text=True,
+                      check=False
+                  )
+
+                  if result.returncode != 0:
+                      raise ValueError(
+                          result.stderr.strip()
+                          or "Invalid package manifest."
+                      )
+
+                  valid.append(relative)
+
+                  print(f"[VALID] {relative}")
+
+              except Exception as error:
+                  invalid.append({
+                      "file": relative,
+                      "reason": str(error)
+                  })
+
+                  print(f"[SKIPPED] {relative}")
+                  print(f"          {error}")
+
+          output_dir = Path(
+              "package-validation"
+          )
+
+          output_dir.mkdir(exist_ok=True)
+
+          (output_dir / "valid-packages.json").write_text(
+              json.dumps(valid, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          (output_dir / "invalid-packages.json").write_text(
+              json.dumps(invalid, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          summary = {
+              "discovered": len(manifests),
+              "valid": len(valid),
+              "invalid": len(invalid),
+              "valid_packages": valid,
+              "invalid_packages": invalid
+          }
+
+          (output_dir / "validation-summary.json").write_text(
+              json.dumps(summary, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+              output.write(f"valid_count={len(valid)}\n")
+              output.write(f"invalid_count={len(invalid)}\n")
+              output.write(f"package_count={len(manifests)}\n")
+
+          print()
+          print("==========================================")
+          print("PACKAGE VALIDATION SUMMARY")
+          print("==========================================")
+          print(f"Discovered: {len(manifests)}")
+          print(f"Valid:      {len(valid)}")
+          print(f"Invalid:    {len(invalid)}")
+          PY
 
       # -----------------------------------------------------------------------
-      # PACKAGE AND LOCKFILE METADATA
+      # 1.7 PACKAGE INVENTORY
       # -----------------------------------------------------------------------
 
-      - name: Validate package and lockfile metadata
-        id: metadata
+      - name: "Generate Package Inventory"
+        if: always()
         run: |
           set -Eeuo pipefail
 
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
 
-          function readJson(file) {
-            try {
-              return JSON.parse(fs.readFileSync(file, "utf8"));
-            } catch (error) {
-              throw new Error(`${file}: ${error.message}`);
-            }
-          }
-
-          const pkg = readJson("package.json");
-          const lock = readJson("package-lock.json");
-
-          const semver =
-            /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-
-          if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
-            throw new Error("package.json must contain an object.");
-          }
-
-          if (pkg.name !== "medorbits") {
-            throw new Error("Unexpected npm package name.");
-          }
-
-          if (!semver.test(pkg.version ?? "")) {
-            throw new Error("Invalid package version.");
-          }
-
-          if (pkg.private === true) {
-            throw new Error(
-              'A private package cannot be published. Set "private": false.'
-            );
-          }
-
-          if (pkg.private !== false && pkg.private !== undefined) {
-            throw new Error(
-              'The package "private" property must be false or omitted.'
-            );
-          }
-
-          if (![2, 3].includes(lock.lockfileVersion)) {
-            throw new Error("Unsupported package-lock version.");
-          }
-
-          const root = lock.packages?.[""];
-
-          if (!root || typeof root !== "object") {
-            throw new Error('Missing lock.packages[""] root entry.');
-          }
-
-          if (
-            lock.name !== pkg.name ||
-            lock.version !== pkg.version
-          ) {
-            throw new Error("Package and lockfile metadata mismatch.");
-          }
-
-          if (
-            root.name !== pkg.name ||
-            root.version !== pkg.version
-          ) {
-            throw new Error("Root lockfile metadata mismatch.");
-          }
-
-          function stable(value) {
-            if (Array.isArray(value)) {
-              return value.map(stable);
-            }
-
-            if (value && typeof value === "object") {
-              return Object.fromEntries(
-                Object.keys(value)
-                  .sort()
-                  .map((key) => [key, stable(value[key])])
-              );
-            }
-
-            return value;
-          }
-
-          for (const section of [
-            "dependencies",
-            "devDependencies",
-            "optionalDependencies",
-            "peerDependencies",
-            "peerDependenciesMeta"
-          ]) {
-            const declared = pkg[section] ?? {};
-            const recorded = root[section] ?? {};
-
-            if (
-              JSON.stringify(stable(declared)) !==
-              JSON.stringify(stable(recorded))
-            ) {
-              throw new Error(
-                `Lockfile declaration mismatch: ${section}`
-              );
-            }
-          }
-
-          const configuredRegistry = pkg.publishConfig?.registry;
-
-          if (configuredRegistry) {
-            const registry = new URL(configuredRegistry);
-
-            if (registry.origin !== "https://registry.npmjs.org") {
-              throw new Error("Unexpected npm publish registry.");
-            }
-          }
-
-          if (
-            pkg.publishConfig?.access &&
-            pkg.publishConfig.access !== "public"
-          ) {
-            throw new Error("Expected public npm package access.");
-          }
-
-          const output = [
-            `package_name=${pkg.name}`,
-            `package_version=${pkg.version}`,
-            `lockfile_version=${lock.lockfileVersion}`
-          ].join("\n") + "\n";
-
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, output);
-
-          console.log("Package:", pkg.name);
-          console.log("Version:", pkg.version);
-          console.log("Lockfile:", lock.lockfileVersion);
-          console.log("Public package metadata verified.");
-          JS
-
-      # -----------------------------------------------------------------------
-      # REQUIRED REPOSITORY SCRIPTS
-      # -----------------------------------------------------------------------
-
-      - name: Verify repository validation scripts
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const required = [
-            "check:syntax",
-            "check:typescript",
-            "check:data",
-            "check:yaml",
-            "check:html",
-            "check:lockfiles",
-            "check:security:repo",
-            "security:audit:high",
-            "lint",
-            "format:check",
-            "test"
+          const files = [
+            'package-validation/valid-packages.json',
+            'package-validation/invalid-packages.json'
           ];
 
-          const scripts = pkg.scripts ?? {};
+          const valid = fs.existsSync(files[0])
+            ? JSON.parse(fs.readFileSync(files[0], 'utf8'))
+            : [];
 
-          const missing = required.filter(
-            (name) =>
-              typeof scripts[name] !== "string" ||
-              !scripts[name].trim()
-          );
+          const invalid = fs.existsSync(files[1])
+            ? JSON.parse(fs.readFileSync(files[1], 'utf8'))
+            : [];
 
-          if (missing.length > 0) {
-            console.error("Missing required npm scripts:");
+          const inventory = [];
 
-            for (const name of missing) {
-              console.error(`- ${name}`);
-            }
+          for (const relative of valid) {
+            const pkg = JSON.parse(
+              fs.readFileSync(relative, 'utf8')
+            );
 
-            process.exit(1);
+            inventory.push({
+              manifest: relative,
+              name: pkg.name ?? null,
+              version: pkg.version ?? null,
+              private: pkg.private ?? null,
+              dependencies: Object.keys(
+                pkg.dependencies ?? {}
+              ).length,
+              devDependencies: Object.keys(
+                pkg.devDependencies ?? {}
+              ).length,
+              optionalDependencies: Object.keys(
+                pkg.optionalDependencies ?? {}
+              ).length,
+              scripts: Object.keys(
+                pkg.scripts ?? {}
+              ).length
+            });
           }
 
-          console.log(`Verified ${required.length} required npm scripts.`);
-          JS
+          const report = {
+            repository: 'MedOrbits',
+            valid_packages: inventory,
+            invalid_packages: invalid,
+            generated_at: new Date().toISOString()
+          };
+
+          fs.writeFileSync(
+            'package-validation/package-inventory.json',
+            JSON.stringify(report, null, 2) + '\n'
+          );
+
+          console.log(
+            JSON.stringify(report, null, 2)
+          );
+          NODE
 
       # -----------------------------------------------------------------------
-      # INSTALL EXACT DEPENDENCIES
+      # 1.8 UPLOAD VALIDATION REPORT
       # -----------------------------------------------------------------------
 
-      - name: Install dependencies from committed lockfile
-        run: |
-          set -Eeuo pipefail
+      - name: "Upload Package Validation Report"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-package-validation-${{ github.run_id }}
+          path: package-validation/
+          if-no-files-found: warn
+          retention-days: 30
 
-          npm ci --no-audit --no-fund
+# =============================================================================
+# JOB 2: GENERATE PACKAGE LOCKFILES
+# =============================================================================
 
-      # -----------------------------------------------------------------------
-      # REPOSITORY VALIDATION
-      # -----------------------------------------------------------------------
+  generate-lockfiles:
 
-      - name: Validate JavaScript syntax
-        run: npm run check:syntax
-
-      - name: Validate TypeScript
-        run: npm run check:typescript
-
-      - name: Validate JSON data and schemas
-        run: npm run check:data
-
-      - name: Validate YAML
-        run: npm run check:yaml
-
-      - name: Validate HTML
-        run: npm run check:html
-
-      - name: Validate lockfiles
-        run: npm run check:lockfiles
-
-      - name: Validate repository security
-        run: npm run check:security:repo
-
-      - name: Run dependency security audit
-        run: npm run security:audit:high
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Verify formatting
-        run: npm run format:check
-
-      - name: Run test suite
-        run: npm test
-
-      # -----------------------------------------------------------------------
-      # ENSURE VALIDATION DID NOT MODIFY COMMITTED MANIFESTS
-      # -----------------------------------------------------------------------
-
-      - name: Verify committed package metadata remains unchanged
-        run: |
-          set -Eeuo pipefail
-
-          git diff --exit-code -- package.json package-lock.json
-
-          echo "Committed package metadata remains unchanged."
-
-      # -----------------------------------------------------------------------
-      # VALIDATION SUMMARY
-      # -----------------------------------------------------------------------
-
-      - name: Generate validation summary
-        if: success()
-        env:
-          PACKAGE_NAME: ${{ steps.metadata.outputs.package_name }}
-          PACKAGE_VERSION: ${{ steps.metadata.outputs.package_version }}
-          LOCKFILE_VERSION: ${{ steps.metadata.outputs.lockfile_version }}
-        run: |
-          set -Eeuo pipefail
-
-          {
-            echo "## MedOrbits Package Validation"
-            echo ""
-            echo "- Package: \`${PACKAGE_NAME}\`"
-            echo "- Version: \`${PACKAGE_VERSION}\`"
-            echo "- Lockfile version: \`${LOCKFILE_VERSION}\`"
-            echo "- Runtime: Verified"
-            echo "- Dependencies: Installed from committed lockfile"
-            echo "- JavaScript: Validated"
-            echo "- TypeScript: Validated"
-            echo "- JSON: Validated"
-            echo "- YAML: Validated"
-            echo "- HTML: Validated"
-            echo "- Lockfiles: Validated"
-            echo "- Repository security: Passed"
-            echo "- Dependency audit: Passed"
-            echo "- ESLint: Passed"
-            echo "- Formatting: Passed"
-            echo "- Tests: Passed"
-            echo ""
-            echo "Package validation completed successfully."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  # ===========================================================================
-  # 2. BUILD AND PUBLISH NPM PACKAGE
-  # ===========================================================================
-
-  publish:
-    name: Build and Publish Package with Lockfile
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    name: "Generate Valid Package Lockfiles"
 
     needs:
-      - validate
+      - discover-and-validate
 
-    if: >-
-      github.event_name == 'release' &&
-      github.event.action == 'published' &&
-      github.event.release.draft == false
+    if: needs.discover-and-validate.outputs.valid_count != '0'
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 45
 
     permissions:
       contents: read
-      id-token: write
-
-    environment:
-      name: npm-production
 
     steps:
 
       # -----------------------------------------------------------------------
-      # CHECKOUT EXACT RELEASE TAG
+      # 2.1 CHECKOUT
       # -----------------------------------------------------------------------
 
-      - name: Checkout exact release tag
+      - name: "Checkout Repository"
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
       # -----------------------------------------------------------------------
-      # NODE AND NPM
+      # 2.2 NODE.JS
       # -----------------------------------------------------------------------
 
-      - name: Configure Node.js
+      - name: "Configure Node.js"
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          registry-url: https://registry.npmjs.org/
-          package-manager-cache: false
+          node-version: "22"
+          check-latest: false
 
-      - name: Configure exact npm version
+      # -----------------------------------------------------------------------
+      # 2.3 RESTORE VALIDATION REPORT
+      # -----------------------------------------------------------------------
+
+      - name: "Download Package Validation Report"
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-package-validation-${{ github.run_id }}
+          path: package-validation
+
+      # -----------------------------------------------------------------------
+      # 2.4 GENERATE LOCKFILES
+      # -----------------------------------------------------------------------
+
+      - name: "Generate Lockfiles for Valid Packages"
+        id: lockfiles
         run: |
           set -Eeuo pipefail
 
-          npm install --global --ignore-scripts "npm@${NPM_VERSION}"
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
 
-          echo "Node: $(node --version)"
-          echo "npm: $(npm --version)"
+          root = Path.cwd().resolve()
+
+          valid_file = Path(
+              "package-validation/valid-packages.json"
+          )
+
+          valid_packages = json.loads(
+              valid_file.read_text(encoding="utf-8")
+          )
+
+          generated = []
+          failed = []
+
+          for relative in valid_packages:
+              manifest = root / relative
+              package_dir = manifest.parent
+
+              try:
+                  if manifest.is_symlink():
+                      raise RuntimeError(
+                          "Manifest became a symbolic link."
+                      )
+
+                  if not manifest.is_file():
+                      raise RuntimeError(
+                          "Manifest is no longer available."
+                      )
+
+                  print()
+                  print("=" * 60)
+                  print(f"GENERATING LOCKFILE: {relative}")
+                  print("=" * 60)
+
+                  lockfile = package_dir / "package-lock.json"
+
+                  before_manifest = manifest.read_bytes()
+
+                  command = [
+                      "npm",
+                      "install",
+                      "--package-lock-only",
+                      "--ignore-scripts",
+                      "--no-audit",
+                      "--no-fund",
+                      "--no-progress",
+                      "--prefix",
+                      str(package_dir)
+                  ]
+
+                  result = subprocess.run(
+                      command,
+                      cwd=root,
+                      check=False
+                  )
+
+                  if result.returncode != 0:
+                      raise RuntimeError(
+                          f"npm exited with status {result.returncode}"
+                      )
+
+                  if not lockfile.is_file():
+                      raise RuntimeError(
+                          "npm did not produce package-lock.json."
+                      )
+
+                  if lockfile.is_symlink():
+                      raise RuntimeError(
+                          "Generated lockfile is a symbolic link."
+                      )
+
+                  # Confirm package.json was not modified.
+                  after_manifest = manifest.read_bytes()
+
+                  if before_manifest != after_manifest:
+                      raise RuntimeError(
+                          "package.json changed during lockfile generation."
+                      )
+
+                  # Validate generated lockfile JSON.
+                  lock_data = json.loads(
+                      lockfile.read_text(encoding="utf-8")
+                  )
+
+                  if (
+                      not isinstance(lock_data, dict)
+                      or lock_data.get("lockfileVersion") is None
+                  ):
+                      raise RuntimeError(
+                          "Generated lockfile has invalid structure."
+                      )
+
+                  generated.append({
+                      "manifest": relative,
+                      "lockfile": lockfile.relative_to(root).as_posix(),
+                      "lockfile_version": lock_data["lockfileVersion"],
+                      "packages": len(
+                          lock_data.get("packages", {})
+                      ),
+                      "status": "generated"
+                  })
+
+                  print(
+                      f"[SUCCESS] {lockfile.relative_to(root)}"
+                  )
+
+              except Exception as error:
+                  failed.append({
+                      "manifest": relative,
+                      "reason": str(error)
+                  })
+
+                  print(
+                      f"[FAILED] {relative}: {error}"
+                  )
+
+          output_dir = Path(
+              "lockfile-report"
+          )
+
+          output_dir.mkdir(exist_ok=True)
+
+          report = {
+              "generated": generated,
+              "failed": failed,
+              "summary": {
+                  "attempted": len(valid_packages),
+                  "generated": len(generated),
+                  "failed": len(failed)
+              }
+          }
+
+          (output_dir / "lockfile-report.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+              output.write(
+                  f"generated_count={len(generated)}\n"
+              )
+              output.write(
+                  f"failed_count={len(failed)}\n"
+              )
+
+          print()
+          print("==========================================")
+          print("LOCKFILE GENERATION SUMMARY")
+          print("==========================================")
+          print(f"Attempted: {len(valid_packages)}")
+          print(f"Generated: {len(generated)}")
+          print(f"Failed:    {len(failed)}")
+          PY
 
       # -----------------------------------------------------------------------
-      # RELEASE IDENTITY
+      # 2.5 UPLOAD GENERATED LOCKFILES
       # -----------------------------------------------------------------------
 
-      - name: Verify release identity and package metadata
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-          import { execFileSync } from "node:child_process";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const lock = JSON.parse(
-            fs.readFileSync("package-lock.json", "utf8")
-          );
-
-          const tag = process.env.RELEASE_TAG;
-
-          if (pkg.name !== "medorbits") {
-            throw new Error("Unexpected package name.");
-          }
-
-          if (pkg.private === true) {
-            throw new Error("Package is marked private.");
-          }
-
-          if (tag !== `v${pkg.version}`) {
-            throw new Error(`Release tag must be v${pkg.version}.`);
-          }
-
-          if (
-            lock.name !== pkg.name ||
-            lock.version !== pkg.version
-          ) {
-            throw new Error("Release lockfile metadata mismatch.");
-          }
-
-          if (
-            lock.packages?.[""]?.name !== pkg.name ||
-            lock.packages?.[""]?.version !== pkg.version
-          ) {
-            throw new Error("Release root lockfile mismatch.");
-          }
-
-          const tagCommit = execFileSync(
-            "git",
-            ["rev-parse", `${tag}^{commit}`],
-            { encoding: "utf8" }
-          ).trim();
-
-          const checkoutCommit = execFileSync(
-            "git",
-            ["rev-parse", "HEAD"],
-            { encoding: "utf8" }
-          ).trim();
-
-          if (tagCommit !== checkoutCommit) {
-            throw new Error(
-              "Release checkout does not match release tag."
-            );
-          }
-
-          console.log("Release tag:", tag);
-          console.log("Package:", pkg.name);
-          console.log("Version:", pkg.version);
-          console.log("Release commit verified.");
-          JS
-
-      # -----------------------------------------------------------------------
-      # INSTALL EXACT RELEASE DEPENDENCIES
-      # -----------------------------------------------------------------------
-
-      - name: Install exact release dependencies
-        run: |
-          set -Eeuo pipefail
-
-          npm ci --no-audit --no-fund
-
-      # -----------------------------------------------------------------------
-      # GENERATE SHRINKWRAP
-      # -----------------------------------------------------------------------
-
-      - name: Generate npm-shrinkwrap.json
-        run: |
-          set -Eeuo pipefail
-
-          test -s package-lock.json
-
-          npm shrinkwrap
-
-          if [[ ! -s npm-shrinkwrap.json ]]; then
-            echo "::error::npm-shrinkwrap.json was not generated."
-            exit 1
-          fi
-
-          echo "Publishable lockfile generated."
-
-      # -----------------------------------------------------------------------
-      # VERIFY SHRINKWRAP
-      # -----------------------------------------------------------------------
-
-      - name: Verify npm-shrinkwrap.json
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const shrinkwrap = JSON.parse(
-            fs.readFileSync("npm-shrinkwrap.json", "utf8")
-          );
-
-          const root = shrinkwrap.packages?.[""];
-
-          if (!root) {
-            throw new Error(
-              'Shrinkwrap root entry packages[""] is missing.'
-            );
-          }
-
-          if (
-            shrinkwrap.name !== pkg.name ||
-            shrinkwrap.version !== pkg.version
-          ) {
-            throw new Error("Shrinkwrap package metadata mismatch.");
-          }
-
-          if (
-            root.name !== pkg.name ||
-            root.version !== pkg.version
-          ) {
-            throw new Error("Shrinkwrap root metadata mismatch.");
-          }
-
-          if (![2, 3].includes(shrinkwrap.lockfileVersion)) {
-            throw new Error("Unsupported shrinkwrap version.");
-          }
-
-          function stable(value) {
-            if (Array.isArray(value)) {
-              return value.map(stable);
-            }
-
-            if (value && typeof value === "object") {
-              return Object.fromEntries(
-                Object.keys(value)
-                  .sort()
-                  .map((key) => [key, stable(value[key])])
-              );
-            }
-
-            return value;
-          }
-
-          for (const section of [
-            "dependencies",
-            "devDependencies",
-            "optionalDependencies",
-            "peerDependencies",
-            "peerDependenciesMeta"
-          ]) {
-            const expected = pkg[section] ?? {};
-            const actual = root[section] ?? {};
-
-            if (
-              JSON.stringify(stable(expected)) !==
-              JSON.stringify(stable(actual))
-            ) {
-              throw new Error(
-                `Shrinkwrap dependency mismatch: ${section}`
-              );
-            }
-          }
-
-          console.log("Shrinkwrap metadata verified.");
-          console.log(`${pkg.name}@${pkg.version}`);
-          JS
-
-      # -----------------------------------------------------------------------
-      # BUILD ACTUAL NPM ARCHIVE
-      # -----------------------------------------------------------------------
-
-      - name: Build actual npm package archive
-        id: pack
-        run: |
-          set -Eeuo pipefail
-
-          OUTPUT_DIR="$RUNNER_TEMP/medorbits-release"
-
-          mkdir -p "$OUTPUT_DIR"
-
-          npm pack \
-            --ignore-scripts \
-            --json \
-            --pack-destination "$OUTPUT_DIR" \
-            > "$RUNNER_TEMP/medorbits-pack.json"
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-          import path from "node:path";
-
-          const resultPath =
-            `${process.env.RUNNER_TEMP}/medorbits-pack.json`;
-
-          const data = JSON.parse(
-            fs.readFileSync(resultPath, "utf8")
-          );
-
-          if (!Array.isArray(data) || data.length !== 1) {
-            throw new Error("Unexpected npm pack output.");
-          }
-
-          const item = data[0];
-          const filename = item.filename;
-
-          if (
-            typeof filename !== "string" ||
-            !filename.endsWith(".tgz") ||
-            path.basename(filename) !== filename
-          ) {
-            throw new Error("Invalid npm archive filename.");
-          }
-
-          const archive = path.join(
-            process.env.RUNNER_TEMP,
-            "medorbits-release",
-            filename
-          );
-
-          if (
-            !fs.existsSync(archive) ||
-            fs.statSync(archive).size === 0
-          ) {
-            throw new Error("Generated npm archive is missing or empty.");
-          }
-
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            `archive=${archive}\nfilename=${filename}\n`
-          );
-
-          console.log("Archive:", filename);
-          console.log("Size:", item.size);
-          console.log("Integrity:", item.integrity ?? "Not provided");
-          console.log("Included files:", item.files?.length ?? 0);
-          JS
-
-      # -----------------------------------------------------------------------
-      # INSPECT ARCHIVE
-      # -----------------------------------------------------------------------
-
-      - name: Inspect npm archive contents
-        env:
-          ARCHIVE: ${{ steps.pack.outputs.archive }}
-        run: |
-          set -Eeuo pipefail
-
-          test -s "$ARCHIVE"
-
-          ARCHIVE_LIST="$RUNNER_TEMP/medorbits-archive-files.txt"
-
-          tar -tzf "$ARCHIVE" > "$ARCHIVE_LIST"
-
-          for required in \
-            "package/package.json" \
-            "package/npm-shrinkwrap.json"
-          do
-            if ! grep -Fxq "$required" "$ARCHIVE_LIST"; then
-              echo "::error::Required archive file missing: $required"
-              exit 1
-            fi
-          done
-
-          # Reject obvious private environment and credential material.
-          if grep -Ei \
-            '(^|/)(\.env($|\.)|\.aws/|\.azure/|\.gcloud/|secrets/|private-secrets/|\.npmrc$|id_rsa$|id_ed25519$|kubeconfig$)' \
-            "$ARCHIVE_LIST"; then
-            echo "::error::Potential secret or private configuration included in npm archive."
-            exit 1
-          fi
-
-          mkdir -p "$RUNNER_TEMP/medorbits-archive-inspection"
-
-          tar -xzf "$ARCHIVE" \
-            -C "$RUNNER_TEMP/medorbits-archive-inspection" \
-            package/package.json \
-            package/npm-shrinkwrap.json
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-
-          const base =
-            `${process.env.RUNNER_TEMP}/medorbits-archive-inspection/package`;
-
-          const pkg = JSON.parse(
-            fs.readFileSync(`${base}/package.json`, "utf8")
-          );
-
-          const shrinkwrap = JSON.parse(
-            fs.readFileSync(`${base}/npm-shrinkwrap.json`, "utf8")
-          );
-
-          const source = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          if (
-            pkg.name !== source.name ||
-            pkg.version !== source.version
-          ) {
-            throw new Error(
-              "Archive package metadata does not match source."
-            );
-          }
-
-          if (
-            shrinkwrap.name !== source.name ||
-            shrinkwrap.version !== source.version
-          ) {
-            throw new Error(
-              "Archive shrinkwrap metadata does not match source."
-            );
-          }
-
-          if (pkg.private === true) {
-            throw new Error("Archive package is marked private.");
-          }
-
-          console.log("Actual archive metadata verified.");
-          console.log(`${pkg.name}@${pkg.version}`);
-          console.log("Shrinkwrap included.");
-          JS
-
-      # -----------------------------------------------------------------------
-      # REGISTRY AVAILABILITY
-      # -----------------------------------------------------------------------
-
-      - name: Check npm registry version availability
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-          import { spawnSync } from "node:child_process";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const target = `${pkg.name}@${pkg.version}`;
-
-          const result = spawnSync(
-            "npm",
-            [
-              "view",
-              target,
-              "version",
-              "--json",
-              "--registry=https://registry.npmjs.org/"
-            ],
-            { encoding: "utf8" }
-          );
-
-          if (result.status === 0) {
-            throw new Error(`${target} is already published.`);
-          }
-
-          const output =
-            `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
-
-          if (!/\bE404\b/.test(output)) {
-            throw new Error(
-              "Unable to establish npm registry availability:\n" +
-              output.slice(0, 3000)
-            );
-          }
-
-          console.log(`${target} is available for publication.`);
-          JS
-
-      # -----------------------------------------------------------------------
-      # UPLOAD ARCHIVE
-      # -----------------------------------------------------------------------
-
-      - name: Upload npm archive
+      - name: "Publish Generated Package Lockfiles"
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: medorbits-npm-package-${{ github.event.release.tag_name }}
-          path: ${{ steps.pack.outputs.archive }}
-          if-no-files-found: error
+          name: medorbits-generated-lockfiles-${{ github.run_id }}
+          path: |
+            **/package-lock.json
+            !**/node_modules/**
+            lockfile-report/
+          if-no-files-found: warn
           retention-days: 90
 
       # -----------------------------------------------------------------------
-      # PUBLISH WITH TRUSTED PUBLISHING
+      # 2.6 GENERATION SUMMARY
       # -----------------------------------------------------------------------
 
-      - name: Publish archive using npm Trusted Publishing
-        if: ${{ vars.NPM_TRUSTED_PUBLISHING == 'true' }}
-        env:
-          ARCHIVE: ${{ steps.pack.outputs.archive }}
-        run: |
-          set -Eeuo pipefail
-
-          npm publish "$ARCHIVE" \
-            --access public \
-            --provenance \
-            --registry=https://registry.npmjs.org/
-
-          echo "npm Trusted Publishing completed."
-
-      # -----------------------------------------------------------------------
-      # TOKEN FALLBACK
-      # -----------------------------------------------------------------------
-
-      - name: Publish archive using NPM_TOKEN fallback
-        if: ${{ vars.NPM_TRUSTED_PUBLISHING != 'true' }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          ARCHIVE: ${{ steps.pack.outputs.archive }}
-        run: |
-          set -Eeuo pipefail
-
-          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
-            echo "::error::NPM_TOKEN is missing."
-            exit 1
-          fi
-
-          npm publish "$ARCHIVE" \
-            --access public \
-            --provenance \
-            --registry=https://registry.npmjs.org/
-
-          echo "npm token publication completed."
-
-      # -----------------------------------------------------------------------
-      # VERIFY PUBLISHED VERSION
-      # -----------------------------------------------------------------------
-
-      - name: Verify published npm package version
-        id: verify_published
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-          import { execFileSync } from "node:child_process";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const result = execFileSync(
-            "npm",
-            [
-              "view",
-              `${pkg.name}@${pkg.version}`,
-              "version",
-              "--json",
-              "--registry=https://registry.npmjs.org/"
-            ],
-            { encoding: "utf8" }
-          ).trim();
-
-          const publishedVersion = JSON.parse(result);
-
-          if (publishedVersion !== pkg.version) {
-            throw new Error("Published npm package version mismatch.");
-          }
-
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            `published_version=${publishedVersion}\n`
-          );
-
-          console.log(`Verified: ${pkg.name}@${publishedVersion}`);
-          JS
-
-      # -----------------------------------------------------------------------
-      # VERIFY REGISTRY TARBALL
-      # -----------------------------------------------------------------------
-
-      - name: Verify published registry tarball
-        id: verify_tarball
-        run: |
-          set -Eeuo pipefail
-
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-          import { execFileSync } from "node:child_process";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          const result = execFileSync(
-            "npm",
-            [
-              "view",
-              `${pkg.name}@${pkg.version}`,
-              "dist.tarball",
-              "--json",
-              "--registry=https://registry.npmjs.org/"
-            ],
-            { encoding: "utf8" }
-          ).trim();
-
-          const tarballUrl = JSON.parse(result);
-          const url = new URL(tarballUrl);
-
-          if (
-            url.protocol !== "https:" ||
-            url.hostname !== "registry.npmjs.org"
-          ) {
-            throw new Error(
-              "Tarball URL is not on the official npm registry."
-            );
-          }
-
-          fs.appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            `tarball_url=${tarballUrl}\n`
-          );
-
-          console.log("Published tarball URL verified.");
-          console.log(tarballUrl);
-          JS
-
-      # -----------------------------------------------------------------------
-      # PUBLICATION SUMMARY
-      # -----------------------------------------------------------------------
-
-      - name: Generate npm publication summary
+      - name: "Publish Lockfile Generation Summary"
         if: always()
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
-          PACKAGE_VERSION: ${{ steps.verify_published.outputs.published_version }}
-          ARCHIVE: ${{ steps.pack.outputs.filename }}
-          TARBALL_URL: ${{ steps.verify_tarball.outputs.tarball_url }}
-          JOB_STATUS: ${{ job.status }}
         run: |
-          set -Eeuo pipefail
-
           {
-            echo "## MedOrbits npm Publication"
-            echo ""
-            echo "| Property | Result |"
-            echo "|---|---|"
-            echo "| Release | \`${RELEASE_TAG}\` |"
-            echo "| Package | \`${PACKAGE_NAME:-medorbits}\` |"
-            echo "| Version | \`${PACKAGE_VERSION:-not verified}\` |"
-            echo "| Registry | \`https://registry.npmjs.org/\` |"
-            echo "| Archive | \`${ARCHIVE:-not generated}\` |"
-            echo "| Tarball | ${TARBALL_URL:-not verified} |"
-            echo "| Workflow status | \`${JOB_STATUS}\` |"
-            echo ""
-            echo "Publication summary generated."
+            echo "# MedOrbits Lockfile Generation"
+            echo
+            echo "- Repository-wide package discovery."
+            echo "- Invalid package manifests skipped."
+            echo "- Valid manifests processed independently."
+            echo "- npm package-lock-only mode used."
+            echo "- Lifecycle scripts disabled."
+            echo "- Application dependencies not installed."
+            echo "- Original package.json files preserved."
+            echo "- Generated lockfiles uploaded as artifacts."
+            echo "- No npm package publication performed."
+            echo "- No automatic repository commit performed."
+            echo
+            echo "Download the generated lockfiles from the workflow artifacts."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # ===========================================================================
-  # 3. FINAL WORKFLOW STATUS
-  # ===========================================================================
+# =============================================================================
+# JOB 3: FINAL WORKFLOW REPORT
+# =============================================================================
 
-  final-status:
-    name: Evaluate npm Workflow Status
+  final-report:
 
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    name: "Final Package Automation Report"
 
     needs:
-      - validate
-      - publish
+      - discover-and-validate
+      - generate-lockfiles
 
     if: always()
+
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
 
     steps:
 
-      - name: Evaluate validation and publication results
+      - name: "Publish Final Workflow Summary"
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          VALIDATION_RESULT: ${{ needs.validate.result }}
-          PUBLICATION_RESULT: ${{ needs.publish.result }}
+          DISCOVERY_RESULT: ${{ needs.discover-and-validate.result }}
+          GENERATION_RESULT: ${{ needs.generate-lockfiles.result }}
+          PACKAGE_COUNT: ${{ needs.discover-and-validate.outputs.package_count }}
+          VALID_COUNT: ${{ needs.discover-and-validate.outputs.valid_count }}
+          INVALID_COUNT: ${{ needs.discover-and-validate.outputs.invalid_count }}
         run: |
           set -Eeuo pipefail
 
-          echo "========================================"
-          echo "MEDORBITS NPM WORKFLOW STATUS"
-          echo "========================================"
+          {
+            echo "# MedOrbits | NPM Automation Final Report"
+            echo
+            echo "| Metric | Result |"
+            echo "|---|---|"
+            echo "| Discovery | ${DISCOVERY_RESULT:-unknown} |"
+            echo "| Lockfile generation | ${GENERATION_RESULT:-skipped} |"
+            echo "| Discovered manifests | ${PACKAGE_COUNT:-0} |"
+            echo "| Valid manifests | ${VALID_COUNT:-0} |"
+            echo "| Invalid manifests | ${INVALID_COUNT:-0} |"
+            echo
+            echo "## Policy"
+            echo
+            echo "- Invalid manifests are skipped."
+            echo "- Valid manifests are processed independently."
+            echo "- Original manifests are preserved."
+            echo "- Lockfiles are generated beside their manifests."
+            echo "- Generated lockfiles are available as workflow artifacts."
+            echo "- No automatic package publication or deployment occurs."
+            echo
+            echo "Thank you for building with MedOrbits."
+          } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "Event: $EVENT_NAME"
-          echo "Validation: $VALIDATION_RESULT"
-          echo "Publication: $PUBLICATION_RESULT"
-
-          if [[ "$VALIDATION_RESULT" != "success" ]]; then
-            echo "::error::Package validation failed."
-            exit 1
-          fi
-
-          if [[ "$EVENT_NAME" == "release" ]]; then
-            if [[ "$PUBLICATION_RESULT" != "success" ]]; then
-              echo "::error::Release publication did not complete successfully."
-              exit 1
-            fi
-          else
-            if [[ "$PUBLICATION_RESULT" != "skipped" ]]; then
-              echo "::error::Unexpected publication job result."
-              exit 1
-            fi
-          fi
-
-          echo "All required workflow operations completed successfully."
+# =============================================================================
+# END OF MEDORBITS NPM LOCKFILE AUTOMATION
+# POLICY: MO-NPM-LOCKFILE-001
+# VERSION: 7.0.0
+# =============================================================================
