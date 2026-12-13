@@ -65,6 +65,8 @@ structlog>=24.1.0,<26.0
 # Retry utilities for transient failures and resilient operations.
 tenacity>=8.2.3,<10.0
 
+# Linting and formatting
+ruff>=0.17.3,<1.0
 
 # ------------------------------------------------------------
 # SECURITY AND CREDENTIAL HANDLING
