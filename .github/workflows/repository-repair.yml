@@ -1920,6 +1920,7 @@ jobs:
           print("JavaScript validation passed.")
           PY
 
+
       # ------------------------------------------------------
       # 12. PYTHON VALIDATION
       # ------------------------------------------------------
@@ -1933,37 +1934,122 @@ jobs:
           import ast
           import subprocess
           import sys
+          import tokenize
           from pathlib import Path
 
           result = subprocess.run(
-              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              [
+                  "git",
+                  "ls-files",
+                  "-co",
+                  "--exclude-standard",
+                  "-z"
+              ],
               check=True,
               capture_output=True
           )
 
           files = [
-              Path(item.decode("utf-8", errors="surrogateescape"))
+              Path(
+                  item.decode(
+                      "utf-8",
+                      errors="surrogateescape"
+                  )
+              )
               for item in result.stdout.split(b"\0")
               if item.endswith((b".py", b".pyi"))
           ]
 
           errors = []
+          validated = 0
 
           for path in files:
               try:
+                  if path.is_symlink():
+                      raise ValueError(
+                          "Python source symlinks are not permitted."
+                      )
+
+                  with tokenize.open(path) as source_file:
+                      source = source_file.read()
+
+                  # Syntax-only validation.
+                  #
+                  # Supported:
+                  # - Triple-double-quoted docstrings.
+                  # - Triple-single-quoted docstrings.
+                  # - Single-quoted strings.
+                  # - Double-quoted strings.
+                  # - Standard hash comments.
+                  # - Unicode comments and docstrings.
+                  #
+                  # No formatting enforcement.
+                  # No quote-style enforcement.
+                  # No automatic source modification.
+
                   ast.parse(
-                      path.read_text(encoding="utf-8-sig"),
-                      filename=str(path)
+                      source,
+                      filename=str(path),
+                      type_comments=True
                   )
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
+
+                  validated += 1
+
+              except SyntaxError as exc:
+                  line = exc.lineno or 1
+                  column = exc.offset or 1
+                  message = (
+                      exc.msg or "Invalid Python syntax"
+                  ).replace("\n", " ")
+
+                  errors.append(
+                      f"{path}:{line}:{column}: {message}"
+                  )
+
+                  print(
+                      f"::error file={path},"
+                      f"line={line},"
+                      f"col={column}::{message}"
+                  )
+
+              except (
+                  UnicodeError,
+                  OSError,
+                  ValueError
+              ) as exc:
+                  message = str(exc).replace("\n", " ")
+
+                  errors.append(
+                      f"{path}: {message}"
+                  )
+
+                  print(
+                      f"::error file={path}::{message}"
+                  )
+
+          print("")
+          print("Python validation summary")
+          print("--------------------------")
+          print(f"Files discovered: {len(files)}")
+          print(f"Files validated: {validated}")
+          print(f"Errors: {len(errors)}")
 
           if errors:
+              print("")
+              print("Python validation failed.")
+
               for error in errors:
-                  print(f"::error::{error}")
+                  print(f" - {error}")
+
               sys.exit(1)
 
+          print("")
           print("Python validation passed.")
+          print("Triple-single-quoted docstrings are supported.")
+          print("Triple-double-quoted docstrings are supported.")
+          print("Standard hash comments are supported.")
+          print("No formatting or quotation-style enforcement.")
+          print("No Python source files were modified.")
           PY
 
       # ------------------------------------------------------

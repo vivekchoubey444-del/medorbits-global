@@ -214,6 +214,7 @@ jobs:
             fi
           done
 
+
   # ============================================================
   # 3. PYTHON SECURITY AND QUALITY AUDIT
   # ============================================================
@@ -221,73 +222,337 @@ jobs:
   python-audit:
     name: Python Security and Quality Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     permissions:
       contents: read
       security-events: write
 
     steps:
+      # ------------------------------------------------------
+      # CHECKOUT
+      # ------------------------------------------------------
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      # ------------------------------------------------------
+      # PYTHON RUNTIME
+      # ------------------------------------------------------
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: false
+
+      - name: Display Python runtime
+        run: |
+          set -Eeuo pipefail
+          python --version
+          python -c "import sys; print(sys.executable)"
+
+      # ------------------------------------------------------
+      # DISCOVER PYTHON FILES
+      # ------------------------------------------------------
 
       - name: Discover Python files
         id: discovery
         run: |
-          count="$(find . -type f -name '*.py' \
-            -not -path './.git/*' \
-            -not -path './.venv/*' \
-            -not -path './node_modules/*' | wc -l)"
+          set -Eeuo pipefail
 
-          echo "count=$count" >> "$GITHUB_OUTPUT"
+          python - <<'PY'
+          import os
+          import subprocess
 
-      - name: Install audit tools
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-co",
+                  "--exclude-standard",
+                  "-z"
+              ],
+              check=True,
+              capture_output=True
+          )
+
+          files = [
+              os.fsdecode(item)
+              for item in result.stdout.split(b"\0")
+              if item.endswith((b".py", b".pyi"))
+          ]
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+              output.write(f"count={len(files)}\n")
+
+          print(f"Discovered {len(files)} Python source files.")
+
+          for path in files:
+              print(path)
+          PY
+
+      # ------------------------------------------------------
+      # INSTALL AUDIT TOOLS
+      # ------------------------------------------------------
+
+      - name: Install Python security tools
         if: steps.discovery.outputs.count != '0'
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install bandit pip-audit pytest pytest-cov ruff
+          set -Eeuo pipefail
+
+          python -m pip install \
+            --disable-pip-version-check \
+            bandit \
+            pip-audit \
+            pytest \
+            pytest-cov \
+            ruff
+
+      # ------------------------------------------------------
+      # PYTHON SYNTAX VALIDATION
+      # ------------------------------------------------------
 
       - name: Validate Python syntax
         if: steps.discovery.outputs.count != '0'
         run: |
-          find . -type f -name '*.py' \
-            -not -path './.git/*' \
-            -not -path './.venv/*' \
-            -not -path './node_modules/*' \
-            -print0 | xargs -0 -r python -m py_compile
+          set -Eeuo pipefail
 
-      - name: Run Ruff
+          python - <<'PY'
+          import ast
+          import os
+          import subprocess
+          import sys
+          import tokenize
+          from pathlib import Path
+
+          result = subprocess.run(
+              [
+                  "git",
+                  "ls-files",
+                  "-co",
+                  "--exclude-standard",
+                  "-z"
+              ],
+              check=True,
+              capture_output=True
+          )
+
+          root = Path.cwd().resolve()
+
+          files = [
+              Path(os.fsdecode(item))
+              for item in result.stdout.split(b"\0")
+              if item.endswith((b".py", b".pyi"))
+          ]
+
+          errors = []
+          validated = 0
+
+          for path in files:
+              try:
+                  if path.is_symlink():
+                      raise ValueError(
+                          "Python source symlinks are not permitted."
+                      )
+
+                  resolved = path.resolve(strict=True)
+                  resolved.relative_to(root)
+
+                  if not resolved.is_file():
+                      continue
+
+                  with tokenize.open(resolved) as source_file:
+                      source = source_file.read()
+
+                  ast.parse(
+                      source,
+                      filename=str(path),
+                      type_comments=True
+                  )
+
+                  validated += 1
+
+              except SyntaxError as exc:
+                  line = exc.lineno or 1
+                  column = exc.offset or 1
+                  message = (
+                      exc.msg or "Invalid Python syntax"
+                  ).replace("\n", " ")
+
+                  errors.append(
+                      f"{path}:{line}:{column}: {message}"
+                  )
+
+                  print(
+                      f"::error file={path},"
+                      f"line={line},"
+                      f"col={column}::{message}"
+                  )
+
+              except (
+                  UnicodeError,
+                  OSError,
+                  ValueError
+              ) as exc:
+                  message = str(exc).replace("\n", " ")
+                  errors.append(f"{path}: {message}")
+
+                  print(
+                      f"::error file={path}::{message}"
+                  )
+
+          print("")
+          print("Python syntax validation")
+          print("------------------------")
+          print(f"Files discovered: {len(files)}")
+          print(f"Files validated: {validated}")
+          print(f"Errors: {len(errors)}")
+
+          if errors:
+              for error in errors:
+                  print(f" - {error}")
+
+              sys.exit(1)
+
+          print("")
+          print("Python syntax validation passed.")
+          print("Triple-double-quoted docstrings are supported.")
+          print("Triple-single-quoted docstrings are supported.")
+          print("Standard hash comments are supported.")
+          print("Single- and double-quoted strings are supported.")
+          print("No source files were modified.")
+          PY
+
+      # ------------------------------------------------------
+      # RUFF CORRECTNESS CHECKS
+      # ------------------------------------------------------
+
+      - name: Run Ruff correctness checks
         if: steps.discovery.outputs.count != '0'
-        run: ruff check . --output-format=github
+        run: |
+          set -Eeuo pipefail
+
+          ruff check . \
+            --select E4,E7,E9,F \
+            --output-format github
+
+      # ------------------------------------------------------
+      # BANDIT SECURITY SCAN
+      # ------------------------------------------------------
 
       - name: Run Bandit security scan
         if: steps.discovery.outputs.count != '0'
-        run: bandit -r . -x .git,.venv,node_modules -ll
+        run: |
+          set -Eeuo pipefail
+
+          bandit -r . \
+            -x .git,.venv,venv,node_modules,dist,build,coverage \
+            -ll
+
+      # ------------------------------------------------------
+      # PYTHON DEPENDENCY AUDIT
+      # ------------------------------------------------------
 
       - name: Audit Python dependencies
         if: steps.discovery.outputs.count != '0'
         run: |
+          set -Eeuo pipefail
+
           if [[ -f requirements.txt ]]; then
             pip-audit -r requirements.txt
+
           elif [[ -f pyproject.toml ]]; then
             pip-audit
+
+          elif [[ -f poetry.lock ]]; then
+            echo "::notice::poetry.lock found; configure a supported dependency export before auditing."
+
+          elif [[ -f Pipfile.lock ]]; then
+            echo "::notice::Pipfile.lock found; configure a supported dependency export before auditing."
+
+          else
+            echo "No supported Python dependency manifest found."
           fi
+
+      # ------------------------------------------------------
+      # PYTHON TESTS
+      # ------------------------------------------------------
 
       - name: Run Python tests
         if: steps.discovery.outputs.count != '0'
         run: |
-          if find . -type f \
-            \( -name 'test_*.py' -o -name '*_test.py' \) \
-            -not -path './.git/*' | grep -q .; then
-            pytest -q
-          else
-            echo "No Python tests discovered."
+          set -Eeuo pipefail
+
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              "dist",
+              "build"
+          }
+
+          tests = []
+
+          for path in Path(".").rglob("*.py"):
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              if (
+                  path.name.startswith("test_")
+                  or path.name.endswith("_test.py")
+              ):
+                  tests.append(path)
+
+          if not tests:
+              print("No Python tests discovered.")
+              sys.exit(0)
+
+          print(f"Discovered {len(tests)} Python test files.")
+
+          result = subprocess.run(
+              [
+                  sys.executable,
+                  "-m",
+                  "pytest",
+                  "-q"
+              ],
+              check=False
+          )
+
+          sys.exit(result.returncode)
+          PY
+
+      # ------------------------------------------------------
+      # VERIFY SOURCE FILES REMAIN UNMODIFIED
+      # ------------------------------------------------------
+
+      - name: Verify Python source files were not modified
+        if: always()
+        run: |
+          set -Eeuo pipefail
+
+          if ! git diff --quiet -- '*.py' '*.pyi'; then
+            echo "::error::Python source files were modified during validation."
+            git diff -- '*.py' '*.pyi'
+            exit 1
           fi
+
+          echo "Python source files remain unchanged."
 
   # ============================================================
   # 4. GITHUB ACTIONS WORKFLOW AUDIT
