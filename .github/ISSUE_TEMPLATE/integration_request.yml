@@ -1,0 +1,417 @@
+# ============================================================
+# MedOrbits -- Integration Request
+# File: /.github/ISSUE_TEMPLATE/integration_request.yml
+#
+# Purpose:
+#   Collect structured requests for external services,
+#   APIs, platforms, payment gateways, and system integrations.
+#
+# Template:
+#   GitHub Issue Forms
+# ============================================================
+
+name: "🔌 Integration Request"
+description: "Propose a new API, service, platform, or system integration."
+title: "[INTEGRATION]: "
+labels:
+  - "type: integration"
+  - "status: triage"
+
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## MedOrbits Integration Request
+
+        Use this form to propose an integration with an external service,
+        API, platform, or internal system.
+
+        **Before submitting:**
+        - Search existing issues to avoid duplicates.
+        - Review the integration's official documentation.
+        - Never submit API keys, passwords, access tokens, private keys,
+          client secrets, or other credentials.
+        - Provide only the technical information necessary to evaluate
+          the integration.
+
+  - type: input
+    id: integration_name
+    attributes:
+      label: Integration name
+      description: Name of the service, provider, API, or platform.
+      placeholder: "Example: Razorpay, Google Maps, DigiLocker"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: integration_category
+    attributes:
+      label: Integration category
+      description: Select the primary category.
+      options:
+        - Payment gateway
+        - Authentication and identity
+        - Government or regulatory service
+        - College or university data
+        - Education platform
+        - Email and communication
+        - SMS and notification service
+        - Cloud storage and document management
+        - Analytics and reporting
+        - AI and machine learning
+        - Maps and geolocation
+        - CRM and business management
+        - Recruitment and job services
+        - Database and infrastructure
+        - Internal MedOrbits service
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: provider
+    attributes:
+      label: Service provider
+      description: Organization or vendor responsible for the integration.
+      placeholder: "Provider or organization name"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: Request type
+      options:
+        - New integration
+        - Existing integration improvement
+        - Replace an existing provider
+        - Integration migration
+        - API version upgrade
+        - Integration troubleshooting
+        - Webhook integration
+        - SDK or package integration
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem_statement
+    attributes:
+      label: Problem or requirement
+      description: Explain the business or technical problem this integration should solve.
+      placeholder: |
+        Describe:
+        - The current limitation
+        - Why an external or internal integration is needed
+        - The expected outcome
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed integration
+      description: Explain how you expect the integration to work.
+      placeholder: |
+        Describe the proposed workflow, system interaction,
+        expected features, and integration approach.
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_cases
+    attributes:
+      label: Primary use cases
+      description: List the main workflows that should be supported.
+      placeholder: |
+        1. User initiates an action.
+        2. MedOrbits communicates with the external service.
+        3. The service returns a response.
+        4. MedOrbits processes and stores the result.
+    validations:
+      required: true
+
+  - type: textarea
+    id: documentation
+    attributes:
+      label: Official documentation
+      description: Provide public documentation, API references, or SDK links.
+      placeholder: |
+        API documentation:
+        Developer portal:
+        SDK documentation:
+        Webhook documentation:
+      render: markdown
+    validations:
+      required: true
+
+  - type: input
+    id: api_base_url
+    attributes:
+      label: API base URL
+      description: Public API base URL, if applicable. Do not provide secret URLs.
+      placeholder: "https://api.example.com/v1"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: integration_protocol
+    attributes:
+      label: Integration protocol
+      options:
+        - REST API
+        - GraphQL
+        - Webhooks
+        - WebSocket
+        - SOAP
+        - SDK or client library
+        - OAuth 2.0 / OpenID Connect
+        - SFTP or file exchange
+        - Database connection
+        - Other
+        - Not yet determined
+    validations:
+      required: true
+
+  - type: dropdown
+    id: authentication_method
+    attributes:
+      label: Authentication method
+      description: Select the documented or expected authentication mechanism.
+      options:
+        - API key
+        - OAuth 2.0
+        - OpenID Connect
+        - JWT
+        - Basic authentication
+        - Mutual TLS
+        - Signed requests
+        - Webhook signature verification
+        - IP allowlisting
+        - No authentication
+        - Other
+        - Not yet determined
+    validations:
+      required: true
+
+  - type: textarea
+    id: permissions_scopes
+    attributes:
+      label: Required permissions and scopes
+      description: Identify the minimum permissions required by the integration.
+      placeholder: |
+        Example:
+        - Read customer profile
+        - Create payment orders
+        - Verify payment status
+        - Receive payment webhooks
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: data_categories
+    attributes:
+      label: Data categories involved
+      description: Select all categories that may be processed or exchanged.
+      options:
+        - label: Public institutional information
+        - label: Student account information
+        - label: Contact information
+        - label: Educational records
+        - label: Application and admission information
+        - label: Uploaded documents
+        - label: Payment and transaction information
+        - label: Authentication information
+        - label: Operational and analytics data
+        - label: Other or not yet determined
+
+  - type: dropdown
+    id: data_direction
+    attributes:
+      label: Data exchange direction
+      options:
+        - MedOrbits to external provider
+        - External provider to MedOrbits
+        - Bidirectional
+        - Event-driven through webhooks
+        - File-based exchange
+        - Not yet determined
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Required environment
+      options:
+        - Development
+        - Testing or sandbox
+        - Staging
+        - Production
+        - All environments
+        - Not yet determined
+    validations:
+      required: true
+
+  - type: textarea
+    id: webhook_requirements
+    attributes:
+      label: Webhook requirements
+      description: Describe expected events, callbacks, verification, and retry behavior.
+      placeholder: |
+        Expected events:
+        Webhook verification:
+        Retry requirements:
+        Idempotency requirements:
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected_response
+    attributes:
+      label: Expected API response or data structure
+      description: Include a sanitized example response if available.
+      placeholder: |
+        {
+          "status": "success",
+          "data": {}
+        }
+      render: json
+    validations:
+      required: false
+
+  - type: textarea
+    id: security_requirements
+    attributes:
+      label: Security and compliance considerations
+      description: Identify relevant security, privacy, and regulatory requirements.
+      placeholder: |
+        Consider:
+        - Encryption in transit and at rest
+        - Credential management
+        - Least-privilege permissions
+        - Personal data minimization
+        - Audit logging
+        - Retention and deletion requirements
+        - Provider security documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: failure_handling
+    attributes:
+      label: Error handling and reliability
+      description: Describe expected failure handling and recovery behavior.
+      placeholder: |
+        - Timeout handling
+        - Retry and backoff policy
+        - Rate-limit handling
+        - Duplicate request protection
+        - Provider downtime behavior
+        - Logging and alerting
+    validations:
+      required: false
+
+  - type: textarea
+    id: testing_requirements
+    attributes:
+      label: Testing requirements
+      description: Describe how the integration should be tested.
+      placeholder: |
+        - Unit tests
+        - API contract tests
+        - Sandbox tests
+        - Authentication tests
+        - Failure and timeout tests
+        - Webhook verification tests
+        - End-to-end tests
+    validations:
+      required: false
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Business priority
+      options:
+        - Critical
+        - High
+        - Medium
+        - Low
+        - Research or evaluation only
+    validations:
+      required: true
+
+  - type: dropdown
+    id: timeline
+    attributes:
+      label: Expected implementation timeline
+      options:
+        - Immediate
+        - Within 1 week
+        - Within 1 month
+        - Within 1 quarter
+        - Future consideration
+        - Not determined
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Define measurable conditions for considering this integration complete.
+      placeholder: |
+        - [ ] Integration works in the required environment.
+        - [ ] Authentication is implemented securely.
+        - [ ] API responses are validated.
+        - [ ] Errors and timeouts are handled.
+        - [ ] Sensitive information is protected.
+        - [ ] Automated tests pass.
+        - [ ] Documentation is updated.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Mention alternative providers, existing solutions, or reasons for selecting this service.
+      placeholder: "Describe alternatives and trade-offs."
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional technical context
+      description: Add architecture diagrams, sanitized logs, related issues, or relevant references.
+      placeholder: "Include any additional non-sensitive information."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: submission_checks
+    attributes:
+      label: Submission checklist
+      options:
+        - label: I checked for an existing issue covering this integration.
+          required: true
+        - label: I reviewed the provider's official documentation.
+          required: true
+        - label: I have not included passwords, API keys, tokens, or private credentials.
+          required: true
+        - label: I have provided enough information for an initial technical review.
+          required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        **Review process**
+
+        MedOrbits maintainers may evaluate feasibility, provider reliability,
+        licensing, security, privacy, API compatibility, implementation cost,
+        and maintenance requirements before approving an integration.
+
+        Submission does not guarantee implementation or production deployment.

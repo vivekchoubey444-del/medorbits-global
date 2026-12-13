@@ -1,0 +1,412 @@
+# ============================================================
+# MedOrbits -- Website Content Update Request
+# File: /.github/ISSUE_TEMPLATE/website_content_update.yml
+#
+# Purpose:
+#   Collect structured website content changes, corrections,
+#   additions, and publishing requests.
+#
+# Template:
+#   GitHub Issue Forms
+# ============================================================
+
+name: "📝 Website Content Update"
+description: "Report incorrect website information or request new or revised content."
+title: "[CONTENT]: "
+labels:
+  - "type: content"
+  - "status: triage"
+
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## MedOrbits Website Content Update
+
+        Use this form to report inaccurate website content, request new
+        content, suggest improvements, or propose updates to existing pages.
+
+        **Important:**
+        - Provide the exact page URL whenever possible.
+        - Include reliable references for factual or regulatory corrections.
+        - Do not submit confidential student information or personal documents.
+        - Content changes are subject to editorial and compliance review.
+
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: Content request type
+      description: Select the purpose of this request.
+      options:
+        - Correct inaccurate information
+        - Update outdated information
+        - Add new website content
+        - Rewrite or improve existing content
+        - Remove obsolete content
+        - Update images or media
+        - Update page layout or content structure
+        - SEO and metadata improvement
+        - Accessibility improvement
+        - Translation or localization
+        - Admission information update
+        - Course or program information update
+        - College or university information update
+        - Fee or scholarship information update
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: page_url
+    attributes:
+      label: Affected page URL
+      description: Enter the complete URL of the page that needs an update.
+      placeholder: "https://medorbits.in/pages/example"
+    validations:
+      required: true
+
+  - type: input
+    id: page_title
+    attributes:
+      label: Page title
+      description: Name or heading of the affected page.
+      placeholder: "Example: MBBS Admission Guide"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: content_section
+    attributes:
+      label: Website section
+      options:
+        - Homepage
+        - About MedOrbits
+        - Courses and programs
+        - MBBS admissions
+        - BDS admissions
+        - BAMS / BHMS / BUMS admissions
+        - Paramedical courses
+        - Colleges and universities
+        - Entrance examinations
+        - Counselling and admission process
+        - Fees and scholarships
+        - Career and job assistance
+        - Student services
+        - News and notifications
+        - Blog and articles
+        - FAQs and help centre
+        - Contact and support
+        - Legal and policy pages
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: current_content
+    attributes:
+      label: Current website content
+      description: Quote or summarize the existing content that needs attention.
+      placeholder: |
+        Paste the current heading, paragraph, table entry,
+        fee figure, date, or other relevant content.
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: proposed_content
+    attributes:
+      label: Proposed replacement or new content
+      description: Provide the exact text or information you recommend publishing.
+      placeholder: |
+        Suggested heading:
+
+        Suggested content:
+
+        Additional notes:
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: issue_description
+    attributes:
+      label: Description and reason for the update
+      description: Explain what is incorrect, missing, outdated, or unclear.
+      placeholder: |
+        Explain:
+        - What needs to change?
+        - Why is the change necessary?
+        - Who is affected by the current content?
+        - What is the expected result?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: content_category
+    attributes:
+      label: Content category
+      options:
+        - General website information
+        - Medical education
+        - Admission eligibility
+        - Entrance examination
+        - Counselling rules
+        - College information
+        - University information
+        - Course duration and structure
+        - Fee structure
+        - Scholarships and financial assistance
+        - Important dates and deadlines
+        - Government regulations
+        - Student guidance
+        - Career opportunities
+        - Institutional announcements
+        - Marketing and promotional content
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: source_references
+    attributes:
+      label: Official sources and references
+      description: Provide the official source supporting the proposed information.
+      placeholder: |
+        Official website:
+        Government notification:
+        Regulatory authority:
+        Official prospectus:
+        Circular or document reference:
+      render: markdown
+    validations:
+      required: false
+
+  - type: dropdown
+    id: source_authority
+    attributes:
+      label: Source authority
+      description: Identify the source type used to support the update.
+      options:
+        - Government department or official portal
+        - Statutory or regulatory authority
+        - Official counselling authority
+        - University or college website
+        - Official admission prospectus
+        - Institutional circular or notification
+        - Verified service provider
+        - Internal MedOrbits documentation
+        - Other
+        - No reference available
+    validations:
+      required: true
+
+  - type: input
+    id: source_publication_date
+    attributes:
+      label: Source publication or notification date
+      description: Enter the date of the supporting document, if available.
+      placeholder: "YYYY-MM-DD"
+    validations:
+      required: false
+
+  - type: input
+    id: academic_session
+    attributes:
+      label: Applicable academic session
+      description: Specify the academic year if the request concerns admissions or education.
+      placeholder: "Example: 2026-27"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: geographic_scope
+    attributes:
+      label: Geographic scope
+      options:
+        - India -- National
+        - Assam
+        - West Bengal
+        - Uttar Pradesh
+        - Other Indian state or union territory
+        - International
+        - Not applicable
+    validations:
+      required: true
+
+  - type: input
+    id: language
+    attributes:
+      label: Required content language
+      description: Specify the language or languages affected.
+      placeholder: "Example: English, Hindi, Bengali, Assamese"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: content_format
+    attributes:
+      label: Content format
+      options:
+        - Text or paragraph
+        - Heading or page title
+        - Table or structured data
+        - Fee structure
+        - Admission notice
+        - FAQ
+        - Blog or article
+        - Image or infographic
+        - PDF or downloadable resource
+        - Video or multimedia
+        - Metadata or SEO
+        - Page layout
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: media_assets
+    attributes:
+      label: Media and asset references
+      description: Provide links to proposed images, documents, or other assets.
+      placeholder: |
+        Image URL:
+        Document URL:
+        Existing asset path:
+        Attribution or licence information:
+    validations:
+      required: false
+
+  - type: textarea
+    id: seo_requirements
+    attributes:
+      label: SEO requirements
+      description: Complete this section if the request involves search optimization.
+      placeholder: |
+        Proposed page title:
+        Meta description:
+        Primary keyword:
+        Secondary keywords:
+        Canonical URL:
+        Suggested internal links:
+    validations:
+      required: false
+
+  - type: textarea
+    id: accessibility_requirements
+    attributes:
+      label: Accessibility requirements
+      description: Mention any accessibility-related content changes.
+      placeholder: |
+        - Alternative text for images
+        - Clear and descriptive link text
+        - Proper heading hierarchy
+        - Readable table structure
+        - Accessible document alternatives
+    validations:
+      required: false
+
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: Update priority
+      options:
+        - Critical -- Incorrect information may cause significant harm
+        - High -- Time-sensitive or admission-related correction
+        - Medium -- Important content improvement
+        - Low -- General editorial enhancement
+        - Scheduled -- Planned future publication
+    validations:
+      required: true
+
+  - type: input
+    id: requested_publish_date
+    attributes:
+      label: Requested publication date
+      description: Provide the preferred date, if applicable.
+      placeholder: "YYYY-MM-DD"
+    validations:
+      required: false
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Expected impact
+      description: Explain how the update will improve the website or user experience.
+      placeholder: |
+        Expected benefits:
+        - Improved information accuracy
+        - Better student understanding
+        - Updated admission guidance
+        - Improved accessibility
+        - Better search visibility
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Define the conditions required to consider this update complete.
+      placeholder: |
+        - [ ] Content has been reviewed.
+        - [ ] Factual claims have been verified.
+        - [ ] Official references have been checked where applicable.
+        - [ ] Academic session and dates are correct.
+        - [ ] Formatting and links have been checked.
+        - [ ] Mobile presentation has been reviewed.
+        - [ ] Accessibility requirements have been considered.
+        - [ ] SEO metadata has been reviewed where applicable.
+        - [ ] Final content has been approved for publication.
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional context
+      description: Add related issues, screenshots, or other non-sensitive information.
+      placeholder: "Include any additional details that may help the reviewer."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: submission_checklist
+    attributes:
+      label: Submission checklist
+      options:
+        - label: I checked for an existing content update issue.
+          required: true
+        - label: I provided the affected page URL.
+          required: true
+        - label: I have not included confidential or sensitive personal information.
+          required: true
+        - label: I have identified supporting sources where factual verification is required.
+          required: true
+        - label: I understand that submission does not guarantee publication.
+          required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## Editorial and Compliance Review
+
+        MedOrbits maintainers may review:
+
+        - Accuracy and reliability of information
+        - Official admission and regulatory references
+        - Academic session applicability
+        - Copyright and media licensing
+        - Privacy and data protection
+        - Accessibility and responsive presentation
+        - SEO and content consistency
+
+        Admission rules, eligibility, fees, deadlines, and regulatory
+        information must be verified against applicable official sources
+        before publication.
+
+        **Submission of a request does not constitute approval or publication.**

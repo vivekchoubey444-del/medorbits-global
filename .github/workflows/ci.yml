@@ -377,6 +377,8 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             npm-shrinkwrap.json
+            
+            
 
       # =======================================================================
       # NODE.JS -- ENGINE VALIDATION
@@ -639,7 +641,9 @@ jobs:
           else
             echo "::notice::No Python dependency manifest detected."
           fi
-
+- name: Audit GitHub Actions dependencies
+  run: |
+    python .github/scripts/check-workflow-dependencies.py --strict
           python -m pip --version
 
       # =======================================================================
