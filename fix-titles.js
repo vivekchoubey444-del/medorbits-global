@@ -1,29 +1,31 @@
 #!/usr/bin/env node
-'use strict';
 
 /**
- * MedOrbits -- Safe Test Title Quote Migration
+ * =============================================================================
+ * MEDORBITS -- SAFE TEST TITLE QUOTE MIGRATION
  * File: /fix-titles.js
- * Version: 3.1.0
+ * Version: 4.0.0
  *
- * Converts eligible single-quoted titles in:
- *   it(...)
- *   test(...)
- *   describe(...)
+ * Runtime:
+ *   Node.js >= 22.13.0
+ *   ES Modules
  *
- * Supported:
+ * PURPOSE:
+ *   Convert eligible single-quoted test titles to double-quoted titles.
+ *
+ * SUPPORTED:
  *   it('loads homepage', () => {});
  *   test('validates input', function () {});
  *   describe('API routes', () => {});
  *
- * Commands:
+ * COMMANDS:
  *   node fix-titles.js
  *   node fix-titles.js --check
  *   node fix-titles.js --write
  *   node fix-titles.js --write --root ./tests
  *   node fix-titles.js --verbose
  *
- * Safety:
+ * SAFETY:
  *   - Dry-run by default.
  *   - Explicit --write required.
  *   - No dependency installation.
@@ -35,13 +37,21 @@
  *   - Original permission bits preserved.
  *   - No automatic line-ending normalization.
  *
- * IMPORTANT:
+ * LIMITATION:
  *   This is a conservative lexical migration, not a full AST codemod.
+ * =============================================================================
  */
 
-const fs = require('node:fs');
-const path = require('node:path');
-const crypto = require('node:crypto');
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+// =============================================================================
+// 01. CONSTANTS
+// =============================================================================
+
+const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 
 const SKIP_DIRS = new Set([
   '.git',
@@ -83,6 +93,10 @@ const stats = {
   errors: 0,
 };
 
+// =============================================================================
+// 02. LOGGING
+// =============================================================================
+
 function log(message) {
   console.log(`[fix-titles] ${message}`);
 }
@@ -91,10 +105,14 @@ function warn(message) {
   console.warn(`[fix-titles] WARNING: ${message}`);
 }
 
-function error(message) {
+function reportError(message) {
   console.error(`[fix-titles] ERROR: ${message}`);
   stats.errors++;
 }
+
+// =============================================================================
+// 03. CLI
+// =============================================================================
 
 function showHelp() {
   console.log(`
@@ -168,6 +186,10 @@ function parseArgs(argv) {
   }
 }
 
+// =============================================================================
+// 04. PATH VALIDATION
+// =============================================================================
+
 function isInsideRoot(root, candidate) {
   const relative = path.relative(root, candidate);
 
@@ -182,13 +204,13 @@ function isInsideRoot(root, candidate) {
 }
 
 function validateRoot(root) {
-  const stat = fs.lstatSync(root);
+  const rootStat = fs.lstatSync(root);
 
-  if (stat.isSymbolicLink()) {
+  if (rootStat.isSymbolicLink()) {
     throw new Error('Root cannot be a symbolic link.');
   }
 
-  if (!stat.isDirectory()) {
+  if (!rootStat.isDirectory()) {
     throw new Error('Selected root is not a directory.');
   }
 
@@ -198,6 +220,10 @@ function validateRoot(root) {
 function isTestFile(filename) {
   return TEST_FILE.test(filename);
 }
+
+// =============================================================================
+// 05. LINE ENDING VALIDATION
+// =============================================================================
 
 function detectLineEnding(content) {
   const hasCRLF = content.includes('\r\n');
@@ -225,9 +251,16 @@ function detectLineEnding(content) {
   };
 }
 
+// =============================================================================
+// 06. STRING CONVERSION
+// =============================================================================
+
 /**
- * Convert the contents of a single-quoted string to
- * equivalent double-quoted string contents.
+ * Convert the contents of a single-quoted JavaScript string
+ * to equivalent double-quoted string contents.
+ *
+ * Existing escape sequences are preserved unless the
+ * single-quote escape becomes unnecessary.
  */
 function convertTitle(title) {
   let output = '';
@@ -264,11 +297,28 @@ function convertTitle(title) {
   return output;
 }
 
+// =============================================================================
+// 07. CANDIDATE DETECTION
+// =============================================================================
+
+const TITLE_PATTERN =
+  /^(\s*(?:it|test|describe)(?:\.\w+)?\s*\(\s*)'((?:\\.|[^'\\])*)'(\s*,.*)$/;
+
+function isPotentialTitleLine(line) {
+  return TITLE_PATTERN.test(line);
+}
+
+// =============================================================================
+// 08. CONSERVATIVE LEXICAL SCANNER
+// =============================================================================
+
 /**
- * Conservatively identify lines that should not be modified.
+ * Identify lines that must not be modified.
  *
- * This scanner does not parse JavaScript template expressions.
- * Ambiguous multiline constructs are skipped.
+ * This scanner intentionally skips ambiguous multiline constructs,
+ * including template literals and multiline string continuations.
+ *
+ * It is not a complete JavaScript parser.
  */
 function findUnsafeLines(lines) {
   const unsafe = new Set();
@@ -281,8 +331,11 @@ function findUnsafeLines(lines) {
     const line = lines[lineIndex];
 
     let i = 0;
+
     let unsafeLine =
-      inBlockComment || inTemplate || inContinuation;
+      inBlockComment ||
+      inTemplate ||
+      inContinuation;
 
     while (i < line.length) {
       if (inBlockComment) {
@@ -340,6 +393,7 @@ function findUnsafeLines(lines) {
 
       if (line[i] === '"' || line[i] === "'") {
         const quote = line[i];
+
         i++;
 
         let closed = false;
@@ -378,8 +432,12 @@ function findUnsafeLines(lines) {
   return unsafe;
 }
 
+// =============================================================================
+// 09. LINE TRANSFORMATION
+// =============================================================================
+
 function transformLine(line, unsafe) {
-  if (unsafe) {
+  if (!TITLE_PATTERN.test(line)) {
     return {
       line,
       changed: false,
@@ -387,10 +445,15 @@ function transformLine(line, unsafe) {
     };
   }
 
-  const pattern =
-    /^(\s*(?:it|test|describe)(?:\.\w+)?\s*\(\s*)'((?:\\.|[^'\\])*)'(\s*,.*)$/;
+  if (unsafe) {
+    return {
+      line,
+      changed: false,
+      skipped: true,
+    };
+  }
 
-  const match = line.match(pattern);
+  const match = line.match(TITLE_PATTERN);
 
   if (!match) {
     return {
@@ -410,8 +473,7 @@ function transformLine(line, unsafe) {
     };
   }
 
-  const updated =
-    `${match[1]}"${converted}"${match[3]}`;
+  const updated = `${match[1]}"${converted}"${match[3]}`;
 
   return {
     line: updated,
@@ -419,6 +481,10 @@ function transformLine(line, unsafe) {
     skipped: false,
   };
 }
+
+// =============================================================================
+// 10. CONTENT TRANSFORMATION
+// =============================================================================
 
 function transformContent(content) {
   const ending = detectLineEnding(content);
@@ -435,6 +501,7 @@ function transformContent(content) {
 
   const newline = ending.newline;
   const lines = content.split(newline);
+
   const unsafeLines = findUnsafeLines(lines);
 
   let changedTitles = 0;
@@ -443,7 +510,7 @@ function transformContent(content) {
   const updatedLines = lines.map((line, index) => {
     const result = transformLine(
       line,
-      unsafeLines.has(index)
+      unsafeLines.has(index),
     );
 
     if (result.changed) {
@@ -464,6 +531,10 @@ function transformContent(content) {
     skippedTitles,
   };
 }
+
+// =============================================================================
+// 11. BACKUP CREATION
+// =============================================================================
 
 function createBackup(file, content) {
   const backupPath = `${file}.bak`;
@@ -489,7 +560,7 @@ function createBackup(file, content) {
       try {
         fs.closeSync(descriptor);
       } catch {
-        // Preserve original error.
+        // Preserve the original error.
       }
     }
 
@@ -498,8 +569,7 @@ function createBackup(file, content) {
         fs.unlinkSync(backupPath);
       } catch (cleanupError) {
         warn(
-          `Incomplete backup could not be removed: ` +
-          cleanupError.message
+          `Incomplete backup could not be removed: ${cleanupError.message}`,
         );
       }
     }
@@ -508,6 +578,10 @@ function createBackup(file, content) {
   }
 }
 
+// =============================================================================
+// 12. ATOMIC FILE REPLACEMENT
+// =============================================================================
+
 function atomicWrite(file, content, originalBuffer, originalStat) {
   const directory = path.dirname(file);
   const basename = path.basename(file);
@@ -515,7 +589,7 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
   const temporaryPath = path.join(
     directory,
     `.${basename}.${process.pid}.` +
-    `${crypto.randomBytes(8).toString('hex')}.tmp`
+      `${crypto.randomBytes(8).toString('hex')}.tmp`,
   );
 
   let descriptor;
@@ -527,7 +601,7 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
 
     fs.fchmodSync(
       descriptor,
-      originalStat.mode & 0o7777
+      originalStat.mode & 0o7777,
     );
 
     fs.fsyncSync(descriptor);
@@ -563,7 +637,7 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
       try {
         fs.closeSync(descriptor);
       } catch {
-        // Preserve original error.
+        // Preserve the original error.
       }
     }
 
@@ -576,6 +650,10 @@ function atomicWrite(file, content, originalBuffer, originalStat) {
     }
   }
 }
+
+// =============================================================================
+// 13. FILE PROCESSING
+// =============================================================================
 
 function processFile(file, root) {
   stats.scanned++;
@@ -612,7 +690,7 @@ function processFile(file, root) {
       return;
     }
   } catch (err) {
-    error(`Could not read ${file}: ${err.message}`);
+    reportError(`Could not read ${file}: ${err.message}`);
     return;
   }
 
@@ -639,8 +717,8 @@ function processFile(file, root) {
   if (!options.write) {
     log(
       `${options.check ? 'CHECK' : 'DRY RUN'} ` +
-      `${path.relative(root, file)}: ` +
-      `${result.changedTitles} title(s) would change`
+        `${path.relative(root, file)}: ` +
+        `${result.changedTitles} title(s) would change`,
     );
 
     stats.changedTitles += result.changedTitles;
@@ -656,7 +734,7 @@ function processFile(file, root) {
       file,
       result.content,
       originalBuffer,
-      originalStat
+      originalStat,
     );
 
     stats.changedFiles++;
@@ -664,16 +742,20 @@ function processFile(file, root) {
 
     log(
       `UPDATED ${path.relative(root, file)}: ` +
-      `${result.changedTitles} title(s); ` +
-      `backup: ${path.basename(backupPath)}`
+        `${result.changedTitles} title(s); ` +
+        `backup: ${path.basename(backupPath)}`,
     );
   } catch (err) {
-    error(
+    reportError(
       `Could not update ${file}: ${err.message}` +
-      (backupPath ? `; original backup: ${backupPath}` : '')
+        (backupPath ? `; original backup: ${backupPath}` : ''),
     );
   }
 }
+
+// =============================================================================
+// 14. DIRECTORY WALKER
+// =============================================================================
 
 function walk(directory, root) {
   let entries;
@@ -683,7 +765,7 @@ function walk(directory, root) {
       withFileTypes: true,
     });
   } catch (err) {
-    error(`Cannot scan ${directory}: ${err.message}`);
+    reportError(`Cannot scan ${directory}: ${err.message}`);
     return;
   }
 
@@ -724,8 +806,13 @@ function walk(directory, root) {
   }
 }
 
+// =============================================================================
+// 15. SUMMARY
+// =============================================================================
+
 function printSummary() {
   console.log('\n--- Migration Summary ---');
+
   console.log(`Test files scanned: ${stats.scanned}`);
   console.log(`Eligible titles: ${stats.matched}`);
   console.log(`Files updated: ${stats.changedFiles}`);
@@ -756,6 +843,10 @@ function printSummary() {
   }
 }
 
+// =============================================================================
+// 16. MAIN
+// =============================================================================
+
 function main() {
   parseArgs(process.argv.slice(2));
 
@@ -767,6 +858,7 @@ function main() {
   const root = validateRoot(options.root);
 
   log(`Root: ${root}`);
+
   log(
     `Mode: ${
       options.check
@@ -774,7 +866,7 @@ function main() {
         : options.write
           ? 'WRITE'
           : 'DRY RUN'
-    }`
+    }`,
   );
 
   walk(root, root);
@@ -798,9 +890,17 @@ function main() {
   return 0;
 }
 
+// =============================================================================
+// 17. EXECUTION
+// =============================================================================
+
 try {
   process.exitCode = main();
 } catch (err) {
   console.error(`[fix-titles] FATAL: ${err.message}`);
   process.exitCode = 1;
 }
+
+// =============================================================================
+// END OF MEDORBITS SAFE TEST TITLE QUOTE MIGRATION
+// =============================================================================

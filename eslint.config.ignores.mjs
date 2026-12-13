@@ -1,41 +1,28 @@
-import { globalIgnores } from "eslint/config";
+import { globalIgnores } from 'eslint/config';
 
 /**
  * =============================================================================
- * MEDORBITS GLOBAL -- ESLINT IGNORE CONFIGURATION
- * File: eslint.config.ignores.mjs
- * Version: 5.0.0
+ * MEDORBITS -- GLOBAL ESLINT IGNORE CONFIGURATION
+ * File: /eslint.config.ignores.mjs
+ * Version: 5.1.0
  *
  * ESLint: 10.x
  * Configuration: Flat Config
+ * Runtime: Node.js >= 22.13.0
+ * Module system: ES Modules
  *
  * PURPOSE:
  *   Centralized global exclusions for ESLint.
  *
- * COVERAGE:
- *   - Node.js dependencies
- *   - Third-party and vendored dependencies
- *   - Build and deployment artifacts
- *   - Generated application assets
- *   - Test and coverage reports
- *   - Runtime caches and temporary files
- *   - Python-generated artifacts
- *   - Logs and debugging output
- *   - Browser testing artifacts
- *   - Environment files and private credentials
- *   - User-generated private data
- *   - Database runtime files
- *   - Operating system and editor artifacts
- *   - Generated documentation
- *
  * SECURITY:
- *   These patterns only control ESLint file discovery.
+ *   These patterns control ESLint file discovery only.
  *   They do not replace .gitignore, secret scanning,
  *   access controls, or repository security policies.
  *
- * IMPORTANT:
- *   Handwritten application source and handwritten
- *   TypeScript declarations remain eligible for linting.
+ * SOURCE PRESERVATION:
+ *   Handwritten JavaScript, TypeScript, and declaration files
+ *   remain eligible for linting unless explicitly generated.
+ *
  * =============================================================================
  */
 
@@ -44,8 +31,9 @@ import { globalIgnores } from "eslint/config";
 // =============================================================================
 
 const dependencyIgnores = [
-  "**/node_modules/",
-  "**/bower_components/"
+  '**/node_modules/',
+  '**/bower_components/',
+  '**/jspm_packages/',
 ];
 
 // =============================================================================
@@ -53,10 +41,10 @@ const dependencyIgnores = [
 // =============================================================================
 
 const vendorIgnores = [
-  "**/vendor/",
-  "**/third_party/",
-  "**/third-party/",
-  "**/external/"
+  '**/vendor/',
+  '**/third_party/',
+  '**/third-party/',
+  '**/external/',
 ];
 
 // =============================================================================
@@ -64,18 +52,20 @@ const vendorIgnores = [
 // =============================================================================
 
 const buildIgnores = [
-  "**/dist/",
-  "**/build/",
-  "**/out/",
-  "**/release/",
-  "**/.release/",
-  "**/.next/",
-  "**/.nuxt/",
-  "**/.output/",
-  "**/.vercel/",
-  "**/.netlify/",
-  "**/.turbo/",
-  "**/storybook-static/"
+  '**/dist/',
+  '**/build/',
+  '**/out/',
+  '**/target/',
+  '**/release/',
+  '**/.release/',
+  '**/debug/',
+  '**/.next/',
+  '**/.nuxt/',
+  '**/.output/',
+  '**/.vercel/output/',
+  '**/.netlify/cache/',
+  '**/.turbo/',
+  '**/storybook-static/',
 ];
 
 // =============================================================================
@@ -83,15 +73,19 @@ const buildIgnores = [
 // =============================================================================
 
 const testArtifactIgnores = [
-  "**/coverage/",
-  "**/.nyc_output/",
-  "**/test-results/",
-  "**/playwright-report/",
-  "**/allure-results/",
-  "**/allure-report/",
-  "**/blob-report/",
-  "**/cypress/videos/",
-  "**/cypress/screenshots/"
+  '**/coverage/',
+  '**/.nyc_output/',
+  '**/test-results/',
+  '**/test-artifacts/',
+  '**/playwright-report/',
+  '**/playwright/.cache/',
+  '**/allure-results/',
+  '**/allure-report/',
+  '**/blob-report/',
+  '**/cypress/videos/',
+  '**/cypress/screenshots/',
+  '**/reports/generated/',
+  '**/coverage-report/',
 ];
 
 // =============================================================================
@@ -99,48 +93,49 @@ const testArtifactIgnores = [
 // =============================================================================
 
 const generatedAssetIgnores = [
-  "public/assets/generated/",
-  "assets/generated/",
-  "**/generated/",
+  'public/assets/generated/',
+  'assets/generated/',
+  '**/generated/',
 
-  "**/*.generated.js",
-  "**/*.generated.cjs",
-  "**/*.generated.mjs",
-  "**/*.generated.jsx",
-  "**/*.generated.ts",
-  "**/*.generated.tsx",
+  '**/*.generated.js',
+  '**/*.generated.cjs',
+  '**/*.generated.mjs',
+  '**/*.generated.jsx',
+  '**/*.generated.ts',
+  '**/*.generated.tsx',
 
-  "**/*.compiled.js",
-  "**/*.compiled.cjs",
-  "**/*.compiled.mjs",
+  '**/*.compiled.js',
+  '**/*.compiled.cjs',
+  '**/*.compiled.mjs',
 
-  "**/*.bundle.js",
-  "**/*.bundle.cjs",
-  "**/*.bundle.mjs",
+  '**/*.bundle.js',
+  '**/*.bundle.cjs',
+  '**/*.bundle.mjs',
+  '**/*.bundle.css',
 
-  "**/*.chunk.js",
-  "**/*.chunk.cjs",
-  "**/*.chunk.mjs",
+  '**/*.chunk.js',
+  '**/*.chunk.cjs',
+  '**/*.chunk.mjs',
 
-  "**/*.min.js",
-  "**/*.min.cjs",
-  "**/*.min.mjs",
-  "**/*.min.jsx",
-  "**/*.min.css",
+  '**/*.min.js',
+  '**/*.min.cjs',
+  '**/*.min.mjs',
+  '**/*.min.jsx',
+  '**/*.min.css',
 
-  "**/*.map"
+  '**/*.map',
 ];
 
 // =============================================================================
 // 06. GENERATED TYPESCRIPT DECLARATIONS
 // =============================================================================
 
-// Handwritten .d.ts, .d.cts and .d.mts files are deliberately preserved.
+// Handwritten declaration files remain eligible for linting.
 
 const generatedDeclarationIgnores = [
-  "**/*.generated.d.ts",
-  "**/*.generated.d.cts",
-  "**/*.generated.d.mts"
+  '**/*.generated.d.ts',
+  '**/*.generated.d.cts',
+  '**/*.generated.d.mts',
 ];
 
 // =============================================================================
@@ -148,14 +143,24 @@ const generatedDeclarationIgnores = [
 // =============================================================================
 
 const cacheIgnores = [
-  "**/.cache/",
-  "**/.parcel-cache/",
-  "**/.turbo/",
-  "**/.eslintcache",
-  "**/.temp/",
-  "**/.tmp/",
-  "**/temp/",
-  "**/tmp/"
+  '**/.cache/',
+  '**/.parcel-cache/',
+  '**/.turbo/',
+  '**/.eslintcache',
+  '**/.temp/',
+  '**/.tmp/',
+  '**/temp/',
+  '**/tmp/',
+  '**/.sass-cache/',
+  '**/.stylelintcache',
+  '**/.vite/',
+  '**/.vitest/',
+  '**/.angular/',
+  '**/.svelte-kit/',
+  '**/.astro/',
+  '**/.docusaurus/',
+  '**/.serverless/',
+  '**/.terraform/',
 ];
 
 // =============================================================================
@@ -163,14 +168,17 @@ const cacheIgnores = [
 // =============================================================================
 
 const pythonArtifactIgnores = [
-  "**/__pycache__/",
-  "**/*.pyc",
-  "**/*.pyo",
-  "**/.venv/",
-  "**/venv/",
-  "**/.pytest_cache/",
-  "**/.mypy_cache/",
-  "**/.ruff_cache/"
+  '**/__pycache__/',
+  '**/*.pyc',
+  '**/*.pyo',
+  '**/*.pyd',
+  '**/.venv/',
+  '**/venv/',
+  '**/.pytest_cache/',
+  '**/.mypy_cache/',
+  '**/.ruff_cache/',
+  '**/.tox/',
+  '**/.nox/',
 ];
 
 // =============================================================================
@@ -178,13 +186,16 @@ const pythonArtifactIgnores = [
 // =============================================================================
 
 const logIgnores = [
-  "**/logs/",
-  "**/*.log",
-  "**/npm-debug.log*",
-  "**/yarn-debug.log*",
-  "**/pnpm-debug.log*",
-  "**/debug.log",
-  "**/error.log"
+  '**/logs/',
+  '**/log/',
+  '**/*.log',
+  '**/*.pid',
+  '**/npm-debug.log*',
+  '**/yarn-debug.log*',
+  '**/yarn-error.log*',
+  '**/pnpm-debug.log*',
+  '**/debug.log',
+  '**/error.log',
 ];
 
 // =============================================================================
@@ -193,59 +204,85 @@ const logIgnores = [
 
 // Actual environment files are excluded.
 //
-// Common environment templates are explicitly re-included so that
-// they remain available for static analysis and configuration review.
+// Approved templates are explicitly re-included.
 //
-// Never put actual credentials in environment templates.
+// IMPORTANT:
+//   Templates must contain placeholders and synthetic values only.
+//   Never place working credentials in example environment files.
 
 const environmentIgnores = [
-  "**/.env",
-  "**/.env.*",
+  '**/.env',
+  '**/.env.*',
 
-  "!**/.env.example",
-  "!**/.env.sample",
-  "!**/.env.template",
+  '!**/.env.example',
+  '!**/.env.sample',
+  '!**/.env.template',
 
-  "!**/.env.example.*",
-  "!**/.env.sample.*",
-  "!**/.env.template.*"
+  '!**/.env.test.example',
+  '!**/.env.development.example',
+  '!**/.env.production.example',
+
+  '!**/.env.example.*',
+  '!**/.env.sample.*',
+  '!**/.env.template.*',
 ];
 
 // =============================================================================
-// 11. PRIVATE CREDENTIALS AND CERTIFICATES
+// 11. PRIVATE CREDENTIAL FILES
 // =============================================================================
+
+// Avoid excluding entire credentials/ and certificates/ directories:
+// they may contain maintained validation or integration source code.
 
 const credentialIgnores = [
-  "**/secrets/",
-  "**/credentials/",
-  "**/certificates/",
+  '**/secrets/',
+  '**/.local-secrets/',
+  '**/private-secrets/',
+  '**/.deployment-secrets/',
+  '**/.deploy-credentials/',
 
-  "**/*.pem",
-  "**/*.key",
-  "**/*.p12",
-  "**/*.pfx",
-  "**/*.p8",
+  '**/*.secret',
+  '**/*.secrets',
+  '**/*.credentials',
 
-  "**/id_rsa",
-  "**/id_ed25519"
+  '**/*.pem',
+  '**/*.key',
+  '**/*.p12',
+  '**/*.pfx',
+  '**/*.p8',
+  '**/*.jks',
+  '**/*.keystore',
+
+  '**/id_rsa',
+  '**/id_dsa',
+  '**/id_ecdsa',
+  '**/id_ed25519',
 ];
 
 // =============================================================================
-// 12. USER-GENERATED AND PRIVATE DATA
+// 12. USER-GENERATED AND PRIVATE RUNTIME DATA
 // =============================================================================
 
 const privateDataIgnores = [
-  "**/uploads/",
-  "**/user-uploads/",
-  "**/user-documents/",
-  "**/private-documents/",
-  "**/storage/private/",
-  "**/backups/",
-  "**/database/backups/",
+  '**/uploads/',
+  '**/user-uploads/',
+  '**/private-uploads/',
+  '**/user-documents/',
+  '**/private-documents/',
+  '**/confidential/',
 
-  "storage/test-uploads/",
-  "storage/test-tmp/",
-  "storage/test-backups/"
+  '**/storage/private/',
+  '**/storage/uploads/',
+  '**/storage/tmp/',
+  '**/storage/test-uploads/',
+  '**/storage/test-tmp/',
+  '**/storage/test-backups/',
+
+  '**/documents/private/',
+  '**/documents/uploads/',
+
+  '**/backups/',
+  '**/database/backups/',
 ];
 
 // =============================================================================
@@ -253,14 +290,16 @@ const privateDataIgnores = [
 // =============================================================================
 
 const databaseArtifactIgnores = [
-  "**/*.sqlite",
-  "**/*.sqlite3",
-  "**/*.db",
-  "**/*.dump",
-  "**/*.bak",
+  '**/*.sqlite',
+  '**/*.sqlite3',
+  '**/*.db',
+  '**/*.dump',
+  '**/*.backup',
+  '**/*.bak',
 
-  "database/runtime/",
-  "database/data/"
+  '**/database/runtime/',
+  '**/database/data/',
+  '**/db/backups/',
 ];
 
 // =============================================================================
@@ -268,9 +307,10 @@ const databaseArtifactIgnores = [
 // =============================================================================
 
 const operatingSystemIgnores = [
-  "**/.DS_Store",
-  "**/Thumbs.db",
-  "**/desktop.ini"
+  '**/.DS_Store',
+  '**/Thumbs.db',
+  '**/desktop.ini',
+  '**/Desktop.ini',
 ];
 
 // =============================================================================
@@ -278,13 +318,13 @@ const operatingSystemIgnores = [
 // =============================================================================
 
 const editorIgnores = [
-  "**/.idea/",
-  "**/*.swp",
-  "**/*.swo",
-  "**/*.swn",
-  "**/*~",
-  "**/*.orig",
-  "**/*.rej"
+  '**/.idea/',
+  '**/*.swp',
+  '**/*.swo',
+  '**/*.swn',
+  '**/*~',
+  '**/*.orig',
+  '**/*.rej',
 ];
 
 // =============================================================================
@@ -292,25 +332,22 @@ const editorIgnores = [
 // =============================================================================
 
 const documentationIgnores = [
-  "**/docs/generated/",
-  "**/documentation/generated/"
+  '**/docs/generated/',
+  '**/documentation/generated/',
+  '**/typedoc/',
+  '**/_api/',
 ];
 
 // =============================================================================
-// 17. ADDITIONAL TOOL OUTPUT
+// 17. VERSION CONTROL AND CONTAINER ARTIFACTS
 // =============================================================================
 
-const toolArtifactIgnores = [
-  "**/.sass-cache/",
-  "**/.stylelintcache",
-  "**/.vite/",
-  "**/.vitest/",
-  "**/.angular/",
-  "**/.svelte-kit/",
-  "**/.astro/",
-  "**/.docusaurus/",
-  "**/.serverless/",
-  "**/.terraform/"
+const repositoryArtifactIgnores = [
+  '**/.git/',
+  '**/.hg/',
+  '**/.svn/',
+  '**/.docker-cache/',
+  '**/.render-cache/',
 ];
 
 // =============================================================================
@@ -334,7 +371,7 @@ export const medorbitsGlobalIgnorePatterns = [
   ...operatingSystemIgnores,
   ...editorIgnores,
   ...documentationIgnores,
-  ...toolArtifactIgnores
+  ...repositoryArtifactIgnores,
 ];
 
 // =============================================================================
@@ -343,16 +380,14 @@ export const medorbitsGlobalIgnorePatterns = [
 
 export const medorbitsGlobalIgnores = globalIgnores(
   medorbitsGlobalIgnorePatterns,
-  "MedOrbits Global Ignore Policy"
+  'MedOrbits Global Ignore Policy',
 );
 
 // =============================================================================
 // 20. DEFAULT EXPORT
 // =============================================================================
 
-export default [
-  medorbitsGlobalIgnores
-];
+export default [medorbitsGlobalIgnores];
 
 // =============================================================================
 // END OF MEDORBITS GLOBAL ESLINT IGNORE CONFIGURATION

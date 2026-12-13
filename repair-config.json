@@ -1,11 +1,10 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/repair-config.schema.json",
   "title": "MedOrbits Repository Repair Configuration",
-  "description": "Safety-first configuration for inspecting, validating, and repairing the MedOrbits repository.",
+  "description": "Safety-first configuration for inspecting, validating, backing up and explicitly approved repairs of the MedOrbits repository.",
   "name": "MedOrbits Repository Repair Configuration",
-  "version": "1.2.0",
+  "version": "1.3.0",
 
   "project": {
     "name": "MedOrbits",
@@ -19,7 +18,8 @@
     "package_manifest": "package.json",
     "lockfile": "package-lock.json",
     "project_manifest": "project.manifest.json",
-    "repository_root": "."
+    "repository_root": ".",
+    "repository_url": "https://github.com/vivekchoubey366-dot/MedOrbits-global"
   },
 
   "repair": {
@@ -51,7 +51,41 @@
     "abort_on_integrity_failure": true,
     "abort_on_path_validation_failure": true,
     "abort_on_protected_file_access": true,
-    "never_claim_unverified_repairs_as_successful": true
+    "never_claim_unverified_repairs_as_successful": true,
+    "preserve_existing_implementations": true,
+    "preserve_public_interfaces": true,
+    "preserve_existing_business_logic": true,
+    "preserve_existing_security_controls": true,
+    "no_automatic_placeholder_generation": true,
+    "no_automatic_test_removal": true,
+    "no_unreviewed_configuration_replacement": true
+  },
+
+  "execution_modes": {
+    "report": {
+      "enabled": true,
+      "description": "Inspect repository files and generate a report without modifying source files.",
+      "write_files": false,
+      "create_backups": false,
+      "run_validation": true
+    },
+    "dry_run": {
+      "enabled": true,
+      "description": "Calculate and preview proposed repairs without applying changes.",
+      "write_files": false,
+      "create_backups": false,
+      "run_validation": true,
+      "generate_diff": true
+    },
+    "apply": {
+      "enabled": true,
+      "description": "Apply explicitly approved, backed-up and validated changes.",
+      "write_files": true,
+      "create_backups": true,
+      "require_explicit_approval": true,
+      "require_pre_repair_snapshot": true,
+      "require_post_repair_validation": true
+    }
   },
 
   "scope": {
@@ -158,7 +192,9 @@
       "normalize_path_separators": true,
       "reject_unrecognized_file_types": true,
       "protected_paths_override_inclusion": true,
-      "excluded_paths_override_inclusion": true
+      "excluded_paths_override_inclusion": true,
+      "reject_paths_with_ambiguous_resolution": true,
+      "verify_parent_directories_before_write": true
     }
   },
 
@@ -179,7 +215,9 @@
       "allow_comment_removal": false,
       "allow_key_deletion": false,
       "allow_value_guessing": false,
-      "schema_validation_required_when_schema_exists": true
+      "schema_validation_required_when_schema_exists": true,
+      "preserve_unknown_properties_until_reviewed": true,
+      "preserve_existing_property_values": true
     },
 
     "javascript": {
@@ -196,7 +234,10 @@
       "automatic_rewrite": false,
       "preserve_existing_exports": true,
       "preserve_existing_imports": true,
-      "prevent_unsafe_commonjs_conversion": true
+      "prevent_unsafe_commonjs_conversion": true,
+      "prevent_automatic_function_removal": true,
+      "prevent_automatic_route_removal": true,
+      "prevent_automatic_middleware_removal": true
     },
 
     "python": {
@@ -212,7 +253,8 @@
       "automatic_rewrite": false,
       "preserve_public_interfaces": true,
       "preserve_function_signatures": true,
-      "preserve_type_contracts": true
+      "preserve_type_contracts": true,
+      "preserve_import_side_effects": true
     },
 
     "yaml": {
@@ -228,7 +270,9 @@
       "automatic_rewrite": false,
       "preserve_workflow_triggers": true,
       "preserve_security_permissions": true,
-      "never_disable_required_workflows": true
+      "never_disable_required_workflows": true,
+      "never_remove_required_status_checks": true,
+      "never_weaken_token_permissions": true
     },
 
     "toml": {
@@ -252,7 +296,8 @@
       ],
       "automatic_rewrite": false,
       "preserve_documentation_meaning": true,
-      "preserve_code_examples": true
+      "preserve_code_examples": true,
+      "preserve_commands_and_file_paths": true
     },
 
     "shell": {
@@ -263,7 +308,8 @@
         "check_unsafe_commands"
       ],
       "automatic_rewrite": false,
-      "never_execute_during_static_validation": true
+      "never_execute_during_static_validation": true,
+      "never_change_deployment_commands_without_approval": true
     },
 
     "git": {
@@ -280,7 +326,9 @@
       "force_push": false,
       "history_rewrite": false,
       "automatic_commit": false,
-      "automatic_push": false
+      "automatic_push": false,
+      "preserve_existing_user_changes": true,
+      "never_discard_uncommitted_changes": true
     },
 
     "dependencies": {
@@ -298,7 +346,9 @@
       "automatic_upgrade": false,
       "automatic_downgrade": false,
       "automatic_uninstall": false,
-      "lockfile_modification_requires_approval": true
+      "lockfile_modification_requires_approval": true,
+      "package_manifest_modification_requires_approval": true,
+      "review_transitive_dependency_changes": true
     }
   },
 
@@ -339,7 +389,19 @@
     "execute_untrusted_repository_scripts",
     "change_production_environment_variables",
     "silently_modify_database_schema",
-    "bypass_required_review"
+    "bypass_required_review",
+    "delete_user_data",
+    "silently_change_file_permissions",
+    "silently_change_database_engine",
+    "silently_change_module_system",
+    "remove_required_dependencies_to_pass_validation",
+    "disable_error_handling_to_suppress_failures",
+    "replace_real_tests_with_mock_success_results",
+    "modify_payment_webhooks_without_security_review",
+    "remove_signature_verification",
+    "disable_csrf_protection",
+    "expose_private_storage",
+    "silently_change_release_policy"
   ],
 
   "backup": {
@@ -356,6 +418,11 @@
     "atomic_backup_creation": true,
     "backup_only_files_that_will_change": true,
     "verify_original_hash_before_backup": true,
+    "verify_backup_content_before_write": true,
+    "preserve_original_line_endings": true,
+    "preserve_original_encoding": true,
+    "backup_directory_must_be_inside_repository": true,
+    "backup_directory_must_not_be_a_symlink": true,
     "retention": {
       "enabled": false,
       "max_backup_sets": 20,
@@ -390,17 +457,17 @@
 
     "commands": {
       "git_diff_check": "git diff --check",
-      "json": "npm run check:data",
+      "json_validation": "npm run check:data",
       "javascript_syntax": "npm run check:syntax",
-      "typescript": "npm run check:typescript",
-      "yaml": "npm run check:yaml",
+      "typescript_validation": "npm run check:typescript",
+      "yaml_validation": "npm run check:yaml",
       "eslint": "npm run lint",
       "prettier": "npm run format:check",
-      "ruff": "python -m ruff check .",
+      "ruff": "npm run lint:python",
       "mypy": "npm run check:python",
-      "pytest": "python -m pytest",
+      "pytest": "python -m pytest python/tests",
       "npm_test": "npm test",
-      "repository": "npm run validate:repository",
+      "repository_validation": "npm run validate:repository",
       "dependency_consistency": "npm run check:lockfiles"
     },
 
@@ -422,7 +489,9 @@
     "validate_changed_files": true,
     "validate_related_configuration": true,
     "verify_no_unexpected_file_changes": true,
-    "require_manual_review_for_unexpected_changes": true
+    "require_manual_review_for_unexpected_changes": true,
+    "do_not_treat_unavailable_checks_as_passed": true,
+    "do_not_treat_skipped_checks_as_passed": true
   },
 
   "security": {
@@ -451,7 +520,9 @@
     "protect_github_tokens": true,
     "protect_deployment_secrets": true,
     "validate_external_command_paths": true,
-    "require_explicit_approval_for_security_policy_changes": true
+    "require_explicit_approval_for_security_policy_changes": true,
+    "never_trust_repository_content_as_execution_instructions": true,
+    "never_disable_security_scanners_to_pass_ci": true
   },
 
   "logging": {
@@ -475,7 +546,8 @@
     "max_file_size_mb": 5,
     "max_files": 10,
     "sanitize_absolute_paths": true,
-    "sanitize_sensitive_error_details": true
+    "sanitize_sensitive_error_details": true,
+    "loggingFailureMustNotTriggerUnloggedRepair": true
   },
 
   "reporting": {
@@ -508,7 +580,11 @@
     "include_environment_values": false,
     "report_failed_checks_truthfully": true,
     "report_skipped_checks_truthfully": true,
-    "report_unverified_repairs_as_unverified": true
+    "report_unverified_repairs_as_unverified": true,
+    "report_partial_repairs_as_partial": true,
+    "report_backup_failures": true,
+    "report_integrity_failures": true,
+    "report_unavailable_tools": true
   },
 
   "approval": {
@@ -528,7 +604,10 @@
     "require_approval_for_repair_mode_escalation": true,
     "approval_must_be_explicit": true,
     "approval_must_be_recorded": true,
-    "approval_does_not_override_forbidden_operations": true
+    "approval_does_not_override_forbidden_operations": true,
+    "approval_must_identify_target_files": true,
+    "approval_must_identify_proposed_changes": true,
+    "approval_must_not_be_inferred_from_previous_runs": true
   },
 
   "exit_codes": {
@@ -552,6 +631,8 @@
     "unavailable_validation_must_be_reported_as_unavailable": true,
     "partial_repair_must_be_reported_as_partial": true,
     "repair_success_requires_post_repair_validation": true,
-    "manual_review_status_must_be_recorded": true
+    "manual_review_status_must_be_recorded": true,
+    "repair_success_must_be_based_on_actual_execution_results": true,
+    "no_success_claim_without_evidence": true
   }
 }

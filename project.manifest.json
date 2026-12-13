@@ -1,20 +1,20 @@
-
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://medorbits.in/schemas/project-manifest.schema.json",
-  "manifestVersion": "3.2.0",
+  "$schema": "https://medorbits.in/schemas/project-manifest.schema.json",
+  "$id": "https://medorbits.in/project.manifest.json",
+  "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "manifestVersion": "3.3.0",
   "project": "MedOrbits",
-  "description": "Authoritative repository architecture, runtime, configuration, validation, security and release policy manifest.",
+  "description": "Authoritative repository architecture, runtime, configuration, validation, security and release governance manifest.",
   "manifestType": "project-manifest",
   "manifestFormat": "json",
   "manifestPath": "/project.manifest.json",
   "created": "2026-11-29",
-  "lastUpdated": "2026-12-12",
+  "lastUpdated": "2026-12-13",
   "maintainerReviewRequired": true,
 
   "metadata": {
     "projectVersion": "3.0.8",
-    "configurationRevision": "3.2.0",
+    "configurationRevision": "3.3.0",
     "manifestStatus": "active",
     "projectLifecycle": "starter-scaffold",
     "sourceOfTruth": "project.manifest.json",
@@ -22,13 +22,16 @@
     "unknownImplementationStatusMustRemainUnverified": true,
     "manifestDoesNotCertifyProductionReadiness": true,
     "packageManifestMustRemainConsistent": true,
-    "lockfileMustMatchPackageManifest": true
+    "lockfileMustMatchPackageManifest": true,
+    "configurationChangesRequireReview": true,
+    "manifestChangesRequireValidation": true,
+    "schemaValidationRequired": true
   },
 
   "package": {
     "name": "medorbits",
     "version": "3.0.8",
-    "type": "all-in-one-repository-starter",
+    "type": "module",
     "status": "starter-scaffold",
     "license": "MIT",
     "licenseFile": "LICENSE",
@@ -40,7 +43,12 @@
     "moduleSystem": "esm",
     "main": "server.js",
     "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManagerVersion": "10.9.0",
+    "publicationPolicy": {
+      "npmPublicationDisabled": true,
+      "privateApplicationRepository": true,
+      "publicWebsiteDeploymentMayBeEnabledSeparately": true
+    }
   },
 
   "release": {
@@ -69,7 +77,9 @@
     "releaseValidationRequired": true,
     "forcePushForbiddenByDefault": true,
     "destructiveGitOperationsForbiddenByDefault": true,
-    "rollbackPlanRequiredForProduction": true
+    "rollbackPlanRequiredForProduction": true,
+    "versionConsistencyRequired": true,
+    "releaseEvidenceRequired": true
   },
 
   "runtime": {
@@ -94,7 +104,8 @@
       "serverEntryPointMustMatchModuleSystem": true,
       "noImplicitModuleSystemConversion": true,
       "commonjsFilesMustUseCjsExtension": true,
-      "moduleResolutionMustBeConsistent": true
+      "moduleResolutionMustBeConsistent": true,
+      "packageJsonTypeMustBeModule": true
     },
 
     "python": {
@@ -111,7 +122,8 @@
       "typeCheckerConfiguration": "mypy.ini",
       "virtualEnvironmentRequired": true,
       "lockFileRequiredForReproducibleCI": true,
-      "productionAndDevelopmentDependenciesMustBeSeparated": true
+      "productionAndDevelopmentDependenciesMustBeSeparated": true,
+      "pythonBytecodeMustNotBeCommitted": true
     },
 
     "entryPoints": {
@@ -144,6 +156,12 @@
         "purpose": "PWA caching and offline functionality",
         "status": "planned",
         "required": false
+      },
+      "pwaRegistration": {
+        "path": "pwa-register.js",
+        "purpose": "Client-side service worker registration",
+        "status": "planned",
+        "required": false
       }
     },
 
@@ -169,7 +187,8 @@
       "checkPythonVersion": "python --version",
       "installDependencies": "npm ci",
       "validate": "npm run validate",
-      "runTests": "npm test",
+      "runNodeTests": "npm test",
+      "runPythonTests": "python -m pytest python/tests",
       "checkDependencies": "npm audit",
       "productionStart": "npm start",
       "commandsMustExistBeforeBeingDeclaredOperational": true
@@ -191,7 +210,8 @@
       "editorConfig": ".editorconfig",
       "prettierConfig": ".prettierrc.json",
       "lintStagedConfig": "lint-staged.config.js",
-      "eslintConfig": "eslint.config.js",
+      "eslintConfig": "eslint.config.mjs",
+      "commitlintConfig": "commitlint.config.js",
       "pythonProjectConfig": "pyproject.toml",
       "pythonRequirements": "requirements.txt",
       "pythonDevelopmentRequirements": "requirements-dev.txt",
@@ -217,7 +237,8 @@
         "legacyConfigurationsMustNotSilentlyOverrideCentralConfiguration": true,
         "legacyFilesMustBeRetiredOnlyAfterSuccessfulMigration": true,
         "configurationMigrationMustPreserveExistingBehaviour": true,
-        "onlyOneActiveConfigurationSourcePerTool": true
+        "onlyOneActiveConfigurationSourcePerTool": true,
+        "configurationFilePathsMustMatchActualRepository": true
       }
     },
 
@@ -250,38 +271,54 @@
     "packageScripts": {
       "start": "node server.js",
       "dev": "nodemon server.js",
+
       "build": "npm run validate:repository && npm run build:documents",
-      "buildDocuments": "node scripts/build-document-index.js",
+      "build:documents": "node scripts/build-document-index.js",
+
       "test": "node scripts/run-ci-tests.js",
-      "testPending": "node --test tests src/tests",
-      "testWatch": "node --test --watch tests/unit",
-      "checkSyntax": "node tools/validate-javascript.js",
-      "checkSyntaxStrict": "node tools/validate-javascript.js --strict",
-      "checkTypescript": "tsc --noEmit --project tsconfig.json",
-      "checkData": "node tools/validate-json.js",
-      "checkDataStrict": "node tools/validate-json.js --strict",
-      "checkYaml": "node tools/validate-yaml.js",
-      "checkHtml": "node tools/validate-html.js",
-      "checkLockfiles": "node tools/validate-lockfiles.js",
-      "checkLockfilesStrict": "node tools/validate-lockfiles.js --strict",
-      "checkPython": "python3 -m mypy --config-file mypy.ini",
-      "checkPythonStrict": "python3 -m mypy --strict --config-file mypy.ini",
-      "checkRepositorySecrets": "python3 .github/scripts/check-secrets.py",
+      "test:node": "node --test tests",
+      "test:pending": "node --test tests src/tests",
+      "test:watch": "node --test --watch tests/unit",
+      "test:python": "python -m pytest python/tests",
+
+      "check:syntax": "node tools/validate-javascript.js",
+      "check:syntax:strict": "node tools/validate-javascript.js --strict",
+      "check:typescript": "tsc --noEmit --project tsconfig.json",
+
+      "check:data": "node tools/validate-json.js",
+      "check:data:strict": "node tools/validate-json.js --strict",
+      "check:yaml": "node tools/validate-yaml.js",
+      "check:html": "node tools/validate-html.js",
+
+      "check:lockfiles": "node tools/validate-lockfiles.js",
+      "check:lockfiles:strict": "node tools/validate-lockfiles.js --strict",
+
+      "check:python": "python -m mypy --config-file mypy.ini",
+      "check:python:strict": "python -m mypy --strict --config-file mypy.ini",
+      "lint:python": "python -m ruff check .",
+      "format:python": "python -m ruff format --check .",
+
+      "check:security:repo": "python .github/scripts/check-secrets.py",
+
       "lint": "eslint .",
-      "lintFix": "eslint . --fix",
-      "lintStaged": "lint-staged --config lint-staged.config.js",
+      "lint:fix": "eslint . --fix",
+      "lint:staged": "lint-staged --config lint-staged.config.js",
+
       "format": "prettier --write .",
-      "formatCheck": "prettier --check .",
+      "format:check": "prettier --check .",
+
       "validate": "npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
-      "validateRepository": "node tools/validate-repository.js",
-      "validateStrict": "node tools/validate-repository.js --strict",
-      "validateLockfiles": "node tools/validate-lockfiles.js",
-      "securityAudit": "npm audit",
-      "securityAuditHigh": "npm audit --audit-level=high",
-      "securityAuditProduction": "npm audit --omit=dev --audit-level=high",
-      "securityAuditFix": "npm audit fix",
+      "validate:repository": "node tools/validate-repository.js",
+      "validate:strict": "node tools/validate-repository.js --strict",
+      "validate:lockfiles": "node tools/validate-lockfiles.js",
+
+      "security:audit": "npm audit",
+      "security:audit:high": "npm audit --audit-level=high",
+      "security:audit:production": "npm audit --omit=dev --audit-level=high",
+      "security:audit:fix": "npm audit fix",
+
       "seed": "node scripts/seed.js",
-      "databaseMigrate": "node scripts/migrate.js"
+      "database:migrate": "node scripts/migrate.js"
     },
 
     "directories": {
@@ -296,7 +333,7 @@
       "nodeTests": "tests",
       "tools": "tools",
       "publicDocuments": "assets/documents",
-      "pwaAssets": "assets/pwa"
+      "pwaAssets": "assets/icons"
     },
 
     "fileStatusPolicy": {
@@ -324,15 +361,16 @@
       "syntax": "npm run check:syntax",
       "json": "npm run check:data",
       "strictJson": "npm run check:data:strict",
-      "pythonTests": "npm test",
-      "pythonLint": "python3 -m ruff check .",
-      "pythonFormat": "python3 -m ruff format --check .",
+      "nodeTests": "npm test",
+      "pythonTests": "python -m pytest python/tests",
+      "pythonLint": "npm run lint:python",
+      "pythonFormat": "npm run format:python",
       "pythonTypes": "npm run check:python",
       "all": "npm run validate",
       "strict": "npm run validate:strict",
       "dependencies": "npm audit",
-      "pythonDependencies": "python3 -m pip check",
-      "pythonSecurity": "python3 -m pip audit",
+      "pythonDependencies": "python -m pip check",
+      "pythonSecurity": "python -m pip audit",
       "npmSecurity": "npm run security:audit",
       "releaseValidation": "make release-validate",
       "stagedFiles": "npm run lint:staged"
@@ -350,7 +388,8 @@
       "validationEvidenceMustBeRecordedForVerifiedStatus": true,
       "validationMustUseDocumentedConfiguration": true,
       "validationMustNotSilentlyModifySourceFiles": true,
-      "environmentDependentChecksMustReportTheirPrerequisites": true
+      "environmentDependentChecksMustReportTheirPrerequisites": true,
+      "validationMustNotSilentlyInstallDependencies": true
     },
 
     "jsonPolicy": {
@@ -359,7 +398,8 @@
       "duplicateObjectKeysForbidden": true,
       "schemaValidationRequiredWhereSchemaExists": true,
       "manifestMustBeValidatedAgainstItsSchema": true,
-      "unknownPropertiesMustBeReviewed": true
+      "unknownPropertiesMustBeReviewed": true,
+      "schemaAndInstanceDocumentsMustBeDistinguished": true
     },
 
     "stagedFilePolicy": {
@@ -445,13 +485,14 @@
     "intendedArchitecture": "postgresql",
     "configuredApplicationDatabase": "must-be-verified",
     "observedPackageDependencies": {
-      "mongoose": true,
-      "pg": false
+      "status": "not-verified",
+      "mongoose": "not-verified",
+      "pg": "not-verified"
     },
-    "mongooseIntegration": "declared-in-package",
-    "postgresDriverDeclared": false,
+    "mongooseIntegration": "not-approved-for-intended-architecture",
+    "postgresDriverDeclared": "must-be-verified",
     "configurationSource": ".env.example",
-    "migrationDirectory": null,
+    "migrationDirectory": "must-be-verified",
     "migrationStrategy": "must-be-verified",
     "automaticProductionMigrations": false,
     "automaticProductionSeeding": false,
@@ -464,7 +505,7 @@
     "migrationRollbackStrategyRequired": true,
     "databaseSchemaVersionMustBeTracked": true,
     "dependencyArchitectureMismatchMustBeResolved": true,
-    "status": "configuration-mismatch"
+    "status": "implementation-unverified"
   },
 
   "api": {
@@ -527,17 +568,21 @@
     "manifest": "manifest.json",
     "serviceWorker": "service-worker.js",
     "registrationScript": "pwa-register.js",
-    "iconDirectory": "assets/pwa",
+    "iconDirectory": "assets/icons",
+    "screenshotsDirectory": "assets/screenshots",
     "startUrl": "/?source=pwa",
     "scope": "/",
     "display": "standalone",
     "offlinePage": "offline.html",
     "installationMetadataMustBeValidated": true,
     "iconFilesMustExistBeforeRelease": true,
+    "maskableIconsMustUseSafePadding": true,
     "serviceWorkerMustNotCachePrivateResponses": true,
     "cacheVersioningRequired": true,
     "oldCacheCleanupMustBeControlled": true,
     "offlineFallbackMustBeVerified": true,
+    "serviceWorkerRegistrationMustBeVerified": true,
+    "manifestPathsMustMatchActualFiles": true,
     "status": "must-be-verified"
   },
 
@@ -587,9 +632,15 @@
       "lifecycleScriptsMustBeReviewed": true,
       "productionAndDevelopmentDependenciesMustBeSeparated": true,
 
+      "intendedDatabaseDriver": {
+        "package": "pg",
+        "requiredForPostgresqlArchitecture": true,
+        "status": "must-be-verified"
+      },
+
       "declaredDependencies": {
         "express": "^4.21.2",
-        "mongoose": "^9.13.4",
+        "pg": "must-be-verified",
         "dotenv": "^16.6.1",
         "bcrypt": "^6.0.0",
         "jsonwebtoken": "^9.0.2",
@@ -614,6 +665,14 @@
         "jsonc-parser": "^3.3.1",
         "ajv": "^8.17.1",
         "ajv-formats": "^3.0.1"
+      },
+
+      "dependencyPolicy": {
+        "postgresqlIsTheOnlyApprovedApplicationDatabase": true,
+        "mongooseMustNotBeAddedWithoutArchitectureApproval": true,
+        "packageVersionsMustBeVerifiedAgainstPackageJson": true,
+        "lockfileMustBeRegeneratedAfterApprovedDependencyChanges": true,
+        "unverifiedVersionsMustNotBeTreatedAsInstalled": true
       }
     },
 
@@ -650,6 +709,9 @@
     "pwaOfflineBehaviourVerified": false,
     "dependencyLockReproducibilityVerified": false,
     "lintStagedHookAutomaticallyInstalled": false,
-    "databaseDependencyArchitectureVerified": false
+    "databaseDependencyArchitectureVerified": false,
+    "allManifestCommandsVerified": false,
+    "allManifestPathsVerified": false,
+    "manifestSchemaPublishedAndValidated": false
   }
 }

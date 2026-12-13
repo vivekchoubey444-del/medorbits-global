@@ -2,10 +2,10 @@
  * =============================================================================
  * MEDORBITS -- ENTERPRISE ESLINT FLAT CONFIGURATION
  * File: /eslint.config.mjs
- * Version: 4.0.0
+ * Version: 5.0.0
  *
  * Requirements:
- *   Node.js >= 22
+ *   Node.js >= 22.13.0
  *   ESLint 10.x
  *
  * Required development dependencies:
@@ -18,7 +18,7 @@
  *   eslint.config.ignores.mjs
  *
  * PROJECT ARCHITECTURE:
- *   - ESM by default
+ *   - ES Modules by default
  *   - CommonJS only in .cjs files
  *   - Node.js backend
  *   - Browser frontend
@@ -26,13 +26,14 @@
  *   - JavaScript, MJS and CJS source
  *
  * VALIDATION:
- *   - Recommended ESLint rules
+ *   - ESLint recommended rules
  *   - Undefined variable detection
  *   - Unused variable detection
  *   - JavaScript correctness
- *   - Node.js security-conscious coding rules
+ *   - Node.js environment validation
  *   - Browser global validation
  *   - Test environment globals
+ *   - CommonJS compatibility
  *   - Prettier compatibility
  *
  * IMPORTANT:
@@ -41,91 +42,96 @@
  * =============================================================================
  */
 
-import js from "@eslint/js";
-import globals from "globals";
-import prettier from "eslint-config-prettier";
+import js from '@eslint/js';
+import globals from 'globals';
+import eslintConfigPrettier from 'eslint-config-prettier/flat';
 
-import medorbitsGlobalIgnores from "./eslint.config.ignores.mjs";
+import medorbitsGlobalIgnores from './eslint.config.ignores.mjs';
 
 // =============================================================================
-// 01. SHARED RULES
+// 01. SHARED JAVASCRIPT RULES
 // =============================================================================
 
 const commonRules = {
-    // -------------------------------------------------------------------------
-    // JavaScript correctness
-    // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // JavaScript correctness
+  // ---------------------------------------------------------------------------
 
-    "no-undef": "error",
-    "no-unreachable": "error",
-    "no-constant-condition": ["error", { checkLoops: false }],
-    "valid-typeof": "error",
-    "use-isnan": "error",
-    "constructor-super": "error",
-    "no-dupe-keys": "error",
-    "no-duplicate-case": "error",
-    "no-func-assign": "error",
-    "no-import-assign": "error",
-    "no-irregular-whitespace": "error",
-    "no-sparse-arrays": "error",
-    "no-unsafe-finally": "error",
-    "no-unsafe-negation": "error",
+  'no-undef': 'error',
+  'no-unreachable': 'error',
+  'no-constant-condition': ['error', { checkLoops: false }],
+  'valid-typeof': 'error',
+  'use-isnan': 'error',
+  'constructor-super': 'error',
+  'no-dupe-keys': 'error',
+  'no-duplicate-case': 'error',
+  'no-func-assign': 'error',
+  'no-import-assign': 'error',
+  'no-irregular-whitespace': 'error',
+  'no-sparse-arrays': 'error',
+  'no-unsafe-finally': 'error',
+  'no-unsafe-negation': 'error',
 
-    // -------------------------------------------------------------------------
-    // Code quality
-    // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Code quality
+  // ---------------------------------------------------------------------------
 
-    eqeqeq: ["error", "always", { null: "ignore" }],
-    curly: ["error", "all"],
-    "default-case-last": "error",
-    "dot-notation": "warn",
-    "no-alert": "warn",
-    "no-caller": "error",
-    "no-eval": "error",
-    "no-extend-native": "error",
-    "no-new-func": "error",
-    "no-new-wrappers": "error",
-    "no-octal": "error",
-    "no-proto": "error",
-    "no-return-await": "error",
-    "no-script-url": "error",
-    "no-sequences": "error",
-    "no-throw-literal": "error",
-    "no-var": "error",
-    "prefer-const": "error",
-    "prefer-template": "warn",
-    "object-shorthand": "warn",
-    yoda: "error",
+  eqeqeq: ['error', 'always', { null: 'ignore' }],
+  curly: ['error', 'all'],
+  'default-case-last': 'error',
+  'dot-notation': 'warn',
+  'no-alert': 'warn',
+  'no-caller': 'error',
+  'no-eval': 'error',
+  'no-extend-native': 'error',
+  'no-new-func': 'error',
+  'no-new-wrappers': 'error',
+  'no-octal': 'error',
+  'no-proto': 'error',
+  'no-script-url': 'error',
+  'no-sequences': 'error',
+  'no-var': 'error',
+  'prefer-const': 'error',
+  'prefer-template': 'warn',
+  'object-shorthand': 'warn',
+  yoda: 'error',
 
-    // -------------------------------------------------------------------------
-    // Unused variables
-    // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Promise handling
+  // ---------------------------------------------------------------------------
 
-    "no-unused-vars": [
-        "warn",
-        {
-            args: "after-used",
-            argsIgnorePattern: "^_",
-            caughtErrors: "none",
-            ignoreRestSiblings: true,
-            varsIgnorePattern: "^_"
-        }
-    ],
+  'prefer-promise-reject-errors': 'error',
 
-    // -------------------------------------------------------------------------
-    // Intentional exceptions
-    // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Unused variables
+  // ---------------------------------------------------------------------------
 
-    "no-control-regex": "off"
+  'no-unused-vars': [
+    'warn',
+    {
+      vars: 'all',
+      args: 'after-used',
+      argsIgnorePattern: '^_',
+      caughtErrors: 'none',
+      ignoreRestSiblings: true,
+      varsIgnorePattern: '^_',
+    },
+  ],
+
+  // ---------------------------------------------------------------------------
+  // Intentional exceptions
+  // ---------------------------------------------------------------------------
+
+  'no-control-regex': 'off',
 };
 
 // =============================================================================
-// 02. LANGUAGE OPTIONS
+// 02. SHARED LANGUAGE OPTIONS
 // =============================================================================
 
 const commonLanguageOptions = {
-    ecmaVersion: "latest",
-    sourceType: "module"
+  ecmaVersion: 'latest',
+  sourceType: 'module',
 };
 
 // =============================================================================
@@ -133,67 +139,67 @@ const commonLanguageOptions = {
 // =============================================================================
 
 const nodeGlobals = {
-    ...globals.node
+  ...globals.node,
 };
 
 const browserGlobals = {
-    ...globals.browser
+  ...globals.browser,
 };
 
 const testGlobals = {
-    ...globals.node,
-    ...globals.jest,
-    ...globals.mocha,
-    ...globals.vitest
+  ...globals.node,
+  ...globals.jest,
+  ...globals.mocha,
+  ...globals.vitest,
 };
 
 // =============================================================================
-// 04. NODE.JS SOURCE DISCOVERY
+// 04. NODE.JS BACKEND SOURCE DISCOVERY
 // =============================================================================
 
 const nodeFiles = [
-    "server.js",
-    "server/**/*.js",
-    "server/**/*.mjs",
+  'server.js',
+  'server/**/*.js',
+  'server/**/*.mjs',
 
-    "src/**/*.js",
-    "src/**/*.mjs",
+  'src/**/*.js',
+  'src/**/*.mjs',
 
-    "api/**/*.js",
-    "api/**/*.mjs",
+  'api/**/*.js',
+  'api/**/*.mjs',
 
-    "controllers/**/*.js",
-    "controllers/**/*.mjs",
+  'controllers/**/*.js',
+  'controllers/**/*.mjs',
 
-    "models/**/*.js",
-    "models/**/*.mjs",
+  'models/**/*.js',
+  'models/**/*.mjs',
 
-    "routes/**/*.js",
-    "routes/**/*.mjs",
+  'routes/**/*.js',
+  'routes/**/*.mjs',
 
-    "middleware/**/*.js",
-    "middleware/**/*.mjs",
+  'middleware/**/*.js',
+  'middleware/**/*.mjs',
 
-    "middlewares/**/*.js",
-    "middlewares/**/*.mjs",
+  'middlewares/**/*.js',
+  'middlewares/**/*.mjs',
 
-    "services/**/*.js",
-    "services/**/*.mjs",
+  'services/**/*.js',
+  'services/**/*.mjs',
 
-    "config/**/*.js",
-    "config/**/*.mjs",
+  'config/**/*.js',
+  'config/**/*.mjs',
 
-    "scripts/**/*.js",
-    "scripts/**/*.mjs",
+  'scripts/**/*.js',
+  'scripts/**/*.mjs',
 
-    "tools/**/*.js",
-    "tools/**/*.mjs",
+  'tools/**/*.js',
+  'tools/**/*.mjs',
 
-    "workers/**/*.js",
-    "workers/**/*.mjs",
+  'workers/**/*.js',
+  'workers/**/*.mjs',
 
-    "jobs/**/*.js",
-    "jobs/**/*.mjs"
+  'jobs/**/*.js',
+  'jobs/**/*.mjs',
 ];
 
 // =============================================================================
@@ -201,14 +207,14 @@ const nodeFiles = [
 // =============================================================================
 
 const browserFiles = [
-    "assets/js/**/*.js",
-    "assets/js/**/*.mjs",
+  'assets/js/**/*.js',
+  'assets/js/**/*.mjs',
 
-    "public/**/*.js",
-    "public/**/*.mjs",
+  'public/**/*.js',
+  'public/**/*.mjs',
 
-    "frontend/**/*.js",
-    "frontend/**/*.mjs"
+  'frontend/**/*.js',
+  'frontend/**/*.mjs',
 ];
 
 // =============================================================================
@@ -216,203 +222,303 @@ const browserFiles = [
 // =============================================================================
 
 const testFiles = [
-    "tests/**/*.{js,mjs,cjs}",
-    "test/**/*.{js,mjs,cjs}",
+  'tests/**/*.{js,mjs,cjs}',
+  'test/**/*.{js,mjs,cjs}',
 
-    "**/*.test.{js,mjs,cjs}",
-    "**/*.spec.{js,mjs,cjs}",
+  '**/*.test.{js,mjs,cjs}',
+  '**/*.spec.{js,mjs,cjs}',
 
-    "**/__tests__/**/*.{js,mjs,cjs}"
+  '**/__tests__/**/*.{js,mjs,cjs}',
 ];
 
 // =============================================================================
-// 07. ESLINT CONFIGURATION
+// 07. ROOT CONFIGURATION AND TOOLING FILES
+// =============================================================================
+
+const toolingFiles = [
+  '*.config.js',
+  '*.config.mjs',
+  '*.config.cjs',
+
+  'eslint.config.js',
+  'eslint.config.mjs',
+  'eslint.config.cjs',
+
+  'commitlint.config.js',
+  'commitlint.config.mjs',
+  'commitlint.config.cjs',
+
+  'prettier.config.js',
+  'prettier.config.mjs',
+  'prettier.config.cjs',
+
+  'scripts/**/*.js',
+  'scripts/**/*.mjs',
+
+  'tools/**/*.js',
+  'tools/**/*.mjs',
+];
+
+// =============================================================================
+// 08. COMMONJS FILE DISCOVERY
+// =============================================================================
+
+const commonjsFiles = ['**/*.cjs'];
+
+// =============================================================================
+// 09. ESLINT FLAT CONFIGURATION
 // =============================================================================
 
 export default [
+  // ===========================================================================
+  // GLOBAL IGNORE CONFIGURATION
+  // ===========================================================================
 
-    // =========================================================================
-    // GLOBAL IGNORE CONFIGURATION
-    // =========================================================================
+  ...medorbitsGlobalIgnores,
 
-    ...medorbitsGlobalIgnores,
+  // ===========================================================================
+  // ESLINT RECOMMENDED RULES
+  // ===========================================================================
 
-    // =========================================================================
-    // BASE JAVASCRIPT CONFIGURATION
-    // =========================================================================
+  {
+    ...js.configs.recommended,
 
-    {
-        name: "medorbits/base-javascript",
+    name: 'medorbits/eslint-recommended',
+  },
 
-        files: ["**/*.{js,mjs,cjs}"],
+  // ===========================================================================
+  // BASE JAVASCRIPT CONFIGURATION
+  // ===========================================================================
 
-        languageOptions: {
-            ...commonLanguageOptions
-        },
+  {
+    name: 'medorbits/base-javascript',
 
-        linterOptions: {
-            reportUnusedDisableDirectives: "error",
-            reportUnusedInlineConfigs: "error"
-        },
+    files: ['**/*.{js,mjs,cjs}'],
 
-        rules: {
-            ...commonRules
-        }
+    languageOptions: {
+      ...commonLanguageOptions,
     },
 
-    // =========================================================================
-    // ESLINT RECOMMENDED RULES
-    // =========================================================================
-
-    {
-        ...js.configs.recommended,
-
-        name: "medorbits/eslint-recommended"
+    linterOptions: {
+      reportUnusedDisableDirectives: 'error',
+      reportUnusedInlineConfigs: 'error',
     },
 
-    // =========================================================================
-    // NODE.JS BACKEND AND TOOLING
-    // =========================================================================
+    rules: {
+      ...commonRules,
+    },
+  },
 
-    {
-        name: "medorbits/node-backend",
+  // ===========================================================================
+  // NODE.JS BACKEND AND TOOLING
+  // ===========================================================================
 
-        files: nodeFiles,
+  {
+    name: 'medorbits/node-backend',
 
-        ignores: [
-            "**/*.cjs",
-            "**/*.test.js",
-            "**/*.test.mjs",
-            "**/*.spec.js",
-            "**/*.spec.mjs"
-        ],
+    files: nodeFiles,
 
-        languageOptions: {
-            ecmaVersion: "latest",
-            sourceType: "module",
+    ignores: [
+      '**/*.cjs',
+      '**/*.test.js',
+      '**/*.test.mjs',
+      '**/*.test.cjs',
+      '**/*.spec.js',
+      '**/*.spec.mjs',
+      '**/*.spec.cjs',
+    ],
 
-            globals: nodeGlobals
-        },
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
 
-        rules: {
-            ...commonRules,
-
-            "no-console": "off"
-        }
+      globals: nodeGlobals,
     },
 
-    // =========================================================================
-    // COMMONJS SOURCE
-    // =========================================================================
+    rules: {
+      ...commonRules,
 
-    {
-        name: "medorbits/commonjs",
+      'no-console': 'off',
+    },
+  },
 
-        files: ["**/*.cjs"],
+  // ===========================================================================
+  // ROOT CONFIGURATION AND TOOLING
+  // ===========================================================================
 
-        languageOptions: {
-            ecmaVersion: "latest",
-            sourceType: "commonjs",
+  {
+    name: 'medorbits/tooling',
 
-            globals: nodeGlobals
-        },
+    files: toolingFiles,
 
-        rules: {
-            ...commonRules,
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
 
-            "no-console": "off"
-        }
+      globals: nodeGlobals,
     },
 
-    // =========================================================================
-    // BROWSER JAVASCRIPT
-    // =========================================================================
+    rules: {
+      ...commonRules,
 
-    {
-        name: "medorbits/browser",
+      'no-console': 'off',
+    },
+  },
 
-        files: browserFiles,
+  // ===========================================================================
+  // COMMONJS SOURCE
+  // ===========================================================================
 
-        ignores: [
-            "assets/js/modules/**/*.js",
-            "assets/js/modules/**/*.mjs",
+  {
+    name: 'medorbits/commonjs',
 
-            "**/*.test.js",
-            "**/*.test.mjs",
+    files: commonjsFiles,
 
-            "**/*.spec.js",
-            "**/*.spec.mjs"
-        ],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'commonjs',
 
-        languageOptions: {
-            ecmaVersion: "latest",
-            sourceType: "module",
-
-            globals: browserGlobals
-        },
-
-        rules: {
-            ...commonRules,
-
-            "no-console": "warn",
-            "no-alert": "warn",
-
-            "no-eval": "error",
-            "no-implied-eval": "error",
-            "no-new-func": "error"
-        }
+      globals: nodeGlobals,
     },
 
-    // =========================================================================
-    // AUTOMATED TEST FILES
-    // =========================================================================
+    rules: {
+      ...commonRules,
 
-    {
-        name: "medorbits/test-files",
+      'no-console': 'off',
+    },
+  },
 
-        files: testFiles,
+  // ===========================================================================
+  // BROWSER JAVASCRIPT
+  // ===========================================================================
 
-        languageOptions: {
-            ecmaVersion: "latest",
-            sourceType: "module",
+  {
+    name: 'medorbits/browser',
 
-            globals: testGlobals
-        },
+    files: browserFiles,
 
-        rules: {
-            ...commonRules,
+    ignores: [
+      'assets/js/modules/**/*.js',
+      'assets/js/modules/**/*.mjs',
 
-            "no-console": "off",
-            "no-unused-expressions": "off"
-        }
+      '**/*.test.js',
+      '**/*.test.mjs',
+      '**/*.test.cjs',
+
+      '**/*.spec.js',
+      '**/*.spec.mjs',
+      '**/*.spec.cjs',
+    ],
+
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+
+      globals: browserGlobals,
     },
 
-    // =========================================================================
-    // ESM MODULES
-    // =========================================================================
+    rules: {
+      ...commonRules,
 
-    {
-        name: "medorbits/esm",
+      'no-console': 'warn',
+      'no-alert': 'warn',
 
-        files: ["**/*.mjs"],
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+    },
+  },
 
-        languageOptions: {
-            ecmaVersion: "latest",
-            sourceType: "module"
-        }
+  // ===========================================================================
+  // AUTOMATED TEST FILES -- ES MODULES
+  // ===========================================================================
+
+  {
+    name: 'medorbits/test-files-esm',
+
+    files: [
+      'tests/**/*.{js,mjs}',
+      'test/**/*.{js,mjs}',
+
+      '**/*.test.{js,mjs}',
+      '**/*.spec.{js,mjs}',
+
+      '**/__tests__/**/*.{js,mjs}',
+    ],
+
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+
+      globals: testGlobals,
     },
 
-    // =========================================================================
-    // PRETTIER COMPATIBILITY
-    // Must remain last so formatting rules are disabled where necessary.
-    // =========================================================================
+    rules: {
+      ...commonRules,
 
-    {
-        ...prettier,
+      'no-console': 'off',
+      'no-unused-expressions': 'off',
+    },
+  },
 
-        name: "medorbits/prettier-compatibility"
-    }
+  // ===========================================================================
+  // AUTOMATED TEST FILES -- COMMONJS
+  // ===========================================================================
 
+  {
+    name: 'medorbits/test-files-commonjs',
+
+    files: [
+      'tests/**/*.cjs',
+      'test/**/*.cjs',
+
+      '**/*.test.cjs',
+      '**/*.spec.cjs',
+
+      '**/__tests__/**/*.cjs',
+    ],
+
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'commonjs',
+
+      globals: testGlobals,
+    },
+
+    rules: {
+      ...commonRules,
+
+      'no-console': 'off',
+      'no-unused-expressions': 'off',
+    },
+  },
+
+  // ===========================================================================
+  // ESM MODULE ENFORCEMENT
+  // ===========================================================================
+
+  {
+    name: 'medorbits/esm',
+
+    files: ['**/*.mjs'],
+
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+    },
+  },
+
+  // ===========================================================================
+  // PRETTIER COMPATIBILITY
+  //
+  // Must remain last so formatting rules are disabled where necessary.
+  // ===========================================================================
+
+  {
+    ...eslintConfigPrettier,
+
+    name: 'medorbits/prettier-compatibility',
+  },
 ];
 
 // =============================================================================

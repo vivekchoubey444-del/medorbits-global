@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
 “””
 ===============================================================================
-MedOrbits — PWA Integration Utility
+MEDORBITS — PROGRESSIVE WEB APP INTEGRATION UTILITY
 File: /install_pwa.py
 Project version: 3.0.4
-Configuration revision: 4.0.0
+Configuration revision: 5.0.0
+
 Python: 3.12+
 
 PURPOSE
@@ -43,16 +46,22 @@ SAFETY
 - Does not generate a missing registration script.
 - Does not execute JavaScript.
 - Does not install dependencies.
+- Does not perform network operations.
 - Does not modify excluded directories.
-- Does not follow symbolic links.
+- Does not intentionally follow symbolic links.
 - Does not modify files during —dry-run or —check.
 
 EXIT CODES
 -———
-0 = Successful operation or validation.
-1 = Validation failure, skipped file, or incomplete operation.
-2 = Invalid configuration or missing required PWA assets.
-130 = Operation interrupted.
+0   Successful operation or validation.
+1   Validation failure, skipped file, or incomplete operation.
+2   Invalid configuration or missing required PWA assets.
+130 Operation interrupted.
+
+IMPORTANT
+———
+This is a conservative HTML integration utility, not a full HTML
+rewriter or JavaScript service-worker generator.
 ===============================================================================
 “””
 
@@ -251,6 +260,9 @@ def validate_root(root: Path) -> Path:
     Validate and normalize the project root.
     “””
 
+    if root.is_symlink():
+        raise ValueError(“Project root cannot be a symbolic link.”)
+
     resolved = root.resolve(strict=True)
 
     if not resolved.is_dir():
@@ -353,10 +365,49 @@ def registration_script_available(root: Path) -> bool:
 
 
 # =============================================================================
-# 06. HTML INSERTION
+# 06. NEWLINE VALIDATION
 # =============================================================================
 
-def insert_into_head(source: str, content: str) -> str:
+def detect_newline(content: str) -> tuple[bool, str, str]:
+    “””
+    Detect the newline convention.
+
+    Mixed newline styles and standalone carriage returns are rejected.
+    “””
+
+    has_crlf = “\r\n” in content
+    without_crlf = content.replace(“\r\n”, “”)
+
+    if “\r” in without_crlf:
+        return (
+            False,
+            “”,
+            “Standalone CR line endings are unsupported.”,
+        )
+
+    has_lf = “\n” in without_crlf
+
+    if has_crlf and has_lf:
+        return (
+            False,
+            “”,
+            “Mixed LF and CRLF line endings.”,
+        )
+
+    newline = “\r\n” if has_crlf else “\n”
+
+    return True, newline, “”
+
+
+# =============================================================================
+# 07. HTML INSERTION
+# =============================================================================
+
+def insert_into_head(
+    source: str,
+    content: str,
+    newline: str,
+) -> str:
     “””
     Insert metadata before the closing head element.
     “””
@@ -370,13 +421,17 @@ def insert_into_head(source: str, content: str) -> str:
         raise ValueError(“Missing closing </head> element.”)
 
     return pattern.sub(
-        lambda match: content + “\n” + match.group(0),
+        lambda match: content + newline + match.group(0),
         source,
         count=1,
     )
 
 
-def insert_before_body(source: str, content: str) -> str:
+def insert_before_body(
+    source: str,
+    content: str,
+    newline: str,
+) -> str:
     “””
     Insert registration script before the closing body element.
     “””
@@ -390,20 +445,21 @@ def insert_before_body(source: str, content: str) -> str:
         raise ValueError(“Missing closing </body> element.”)
 
     return pattern.sub(
-        lambda match: content + “\n” + match.group(0),
+        lambda match: content + newline + match.group(0),
         source,
         count=1,
     )
 
 
 # =============================================================================
-# 07. HTML UPDATE LOGIC
+# 08. HTML UPDATE LOGIC
 # =============================================================================
 
 def update_html(
     source: str,
     *,
     registration_available: bool,
+    newline: str,
 ) -> tuple[str, list[str]]:
     “””
     Add missing PWA metadata without replacing existing references.
@@ -485,37 +541,43 @@ def update_html(
     updated = source
 
     if head_additions:
-        block = “\n  “ + “\n  “.join(head_additions)
-        updated = insert_into_head(updated, block)
+        block = (
+            newline
+            + “  “
+            + (newline + “  “).join(head_additions)
+        )
+
+        updated = insert_into_head(
+            updated,
+            block,
+            newline,
+        )
 
     if body_additions:
-        block = “\n  “ + “\n  “.join(body_additions)
-        updated = insert_before_body(updated, block)
+        block = (
+            newline
+            + “  “
+            + (newline + “  “).join(body_additions)
+        )
+
+        updated = insert_before_body(
+            updated,
+            block,
+            newline,
+        )
 
     return updated, changes
 
 
 # =============================================================================
-# 08. NEWLINE PRESERVATION
+# 09. UTF-8 FILE READING
 # =============================================================================
 
-def detect_newline(content: str) -> str:
+def read_utf8_preserving_newlines(
+    path: Path,
+) -> tuple[str, bytes]:
     “””
-    Detect the dominant newline convention.
-    “””
-
-    crlf_count = content.count(“\r\n”)
-    lf_count = content.count(“\n”) - crlf_count
-
-    if crlf_count > lf_count:
-        return “\r\n”
-
-    return “\n”
-
-
-def read_utf8_preserving_newlines(path: Path) -> str:
-    “””
-    Read UTF-8 content without converting CRLF into LF.
+    Read UTF-8 content without newline conversion.
     “””
 
     raw = path.read_bytes()
@@ -525,16 +587,26 @@ def read_utf8_preserving_newlines(path: Path) -> str:
             “UTF-8 BOM detected; refusing automatic modification.”
         )
 
-    return raw.decode(“utf-8”)
+    source = raw.decode(“utf-8”)
+
+    return source, raw
 
 
 # =============================================================================
-# 09. ATOMIC FILE WRITING
+# 10. ATOMIC FILE WRITING
 # =============================================================================
 
-def atomic_write(path: Path, content: str) -> None:
+def atomic_write(
+    path: Path,
+    content: str,
+    original_bytes: bytes,
+    original_stat: os.stat_result,
+) -> None:
     “””
-    Replace a file atomically while preserving its permissions.
+    Replace a file atomically while preserving permissions.
+
+    Before replacement, verify that the source still has the same
+    file identity and content that were originally inspected.
     “””
 
     if path.is_symlink():
@@ -543,19 +615,21 @@ def atomic_write(path: Path, content: str) -> None:
     if not path.is_file():
         raise ValueError(“Target is not a regular file.”)
 
-    original_stat = path.stat()
+    current_stat = path.stat()
 
-    if not stat.S_ISREG(original_stat.st_mode):
+    if not stat.S_ISREG(current_stat.st_mode):
         raise ValueError(“Target is not a regular file.”)
 
-    newline = detect_newline(
-        read_utf8_preserving_newlines(path)
-    )
+    if (
+        current_stat.st_dev != original_stat.st_dev
+        or current_stat.st_ino != original_stat.st_ino
+    ):
+        raise ValueError(“Source file identity changed.”)
 
-    normalized = content.replace(“\r\n”, “\n”).replace(“\r”, “\n”)
+    current_bytes = path.read_bytes()
 
-    if newline == “\r\n”:
-        normalized = normalized.replace(“\n”, “\r\n”)
+    if current_bytes != original_bytes:
+        raise ValueError(“Source content changed during processing.”)
 
     temporary_path: Path | None = None
 
@@ -570,7 +644,7 @@ def atomic_write(path: Path, content: str) -> None:
             delete=False,
         ) as temporary:
 
-            temporary.write(normalized)
+            temporary.write(content)
             temporary.flush()
             os.fsync(temporary.fileno())
 
@@ -581,8 +655,22 @@ def atomic_write(path: Path, content: str) -> None:
             stat.S_IMODE(original_stat.st_mode),
         )
 
-        os.replace(temporary_path, path)
+        # Recheck source immediately before replacement.
+        if path.is_symlink():
+            raise ValueError(“Source became a symbolic link.”)
 
+        final_stat = path.stat()
+
+        if (
+            final_stat.st_dev != original_stat.st_dev
+            or final_stat.st_ino != original_stat.st_ino
+        ):
+            raise ValueError(“Source identity changed before replacement.”)
+
+        if path.read_bytes() != original_bytes:
+            raise ValueError(“Source content changed before replacement.”)
+
+        os.replace(temporary_path, path)
         temporary_path = None
 
         # Attempt to synchronize the containing directory.
@@ -610,7 +698,7 @@ def atomic_write(path: Path, content: str) -> None:
 
 
 # =============================================================================
-# 10. FILE PROCESSING
+# 11. FILE PROCESSING
 # =============================================================================
 
 def process_file(
@@ -620,15 +708,30 @@ def process_file(
     write: bool,
     registration_available: bool,
 ) -> FileResult:
+    “””
+    Inspect and optionally update one HTML document.
+    “””
 
     relative = path.relative_to(root)
 
     try:
-        original = read_utf8_preserving_newlines(path)
+        original, original_bytes = read_utf8_preserving_newlines(path)
+
+        safe, newline, reason = detect_newline(original)
+
+        if not safe:
+            return FileResult(
+                path=relative,
+                status=“skipped”,
+                message=reason,
+            )
+
+        original_stat = path.stat()
 
         updated, changes = update_html(
             original,
             registration_available=registration_available,
+            newline=newline,
         )
 
         if not changes:
@@ -644,7 +747,12 @@ def process_file(
                 changes=tuple(changes),
             )
 
-        atomic_write(path, updated)
+        atomic_write(
+            path,
+            updated,
+            original_bytes,
+            original_stat,
+        )
 
         return FileResult(
             path=relative,
@@ -666,7 +774,7 @@ def process_file(
 
 
 # =============================================================================
-# 11. COMMAND-LINE ARGUMENTS
+# 12. COMMAND-LINE ARGUMENTS
 # =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
@@ -709,13 +817,13 @@ def parse_arguments() -> argparse.Namespace:
 
 
 # =============================================================================
-# 12. REPORTING
+# 13. REPORTING
 # =============================================================================
 
 def print_header() -> None:
     print(“=“ * 72)
     print(“MEDORBITS | PROGRESSIVE WEB APP INTEGRATION”)
-    print(“Configuration revision: 4.0.0”)
+    print(“Configuration revision: 5.0.0”)
     print(“=“ * 72)
 
 
@@ -758,7 +866,7 @@ def print_summary(summary: IntegrationSummary) -> None:
 
 
 # =============================================================================
-# 13. MAIN EXECUTION
+# 14. MAIN EXECUTION
 # =============================================================================
 
 def main() -> int:
@@ -882,9 +990,7 @@ def main() -> int:
             or summary.skipped
             or not registration_available
         ):
-            print(
-                “[FAILED] PWA validation requires attention.”
-            )
+            print(“[FAILED] PWA validation requires attention.”)
             return 1
 
         print(“[PASSED] PWA metadata validation completed.”)
@@ -913,7 +1019,7 @@ def main() -> int:
 
 
 # =============================================================================
-# 14. ENTRY POINT
+# 15. ENTRY POINT
 # =============================================================================
 
 if __name__ == “__main__”:

@@ -2,7 +2,7 @@
  * =============================================================================
  * MEDORBITS -- ENTERPRISE SERVICE WORKER
  * File: /service-worker.js
- * Version: 4.0.0
+ * Version: 4.1.0
  *
  * Runtime:
  *   Service Worker API
@@ -13,8 +13,7 @@
  *   - Versioned cache namespaces
  *   - Network-first navigation strategy
  *   - Stale-while-revalidate static assets
- *   - Cache-first application shell resources
- *   - Safe cache cleanup
+ *   - Public-response-only caching
  *   - Cache expiration and entry limits
  *   - Strict same-origin request handling
  *   - API, authentication and payment exclusions
@@ -22,7 +21,6 @@
  *   - Offline fallback responses
  *   - Controlled service worker activation
  *   - Client update notifications
- *   - Runtime error isolation
  *   - Explicit service worker messaging
  *   - Cache management safeguards
  *
@@ -30,13 +28,17 @@
  *   - Never caches non-GET requests.
  *   - Never caches cross-origin requests.
  *   - Never caches sensitive endpoints.
- *   - Never caches no-store or private responses.
+ *   - Never caches responses without Cache-Control: public.
+ *   - Never caches no-store, private or no-cache responses.
  *   - Never caches responses containing Set-Cookie.
+ *   - Never caches responses varying by Cookie or Authorization.
  *   - Does not intercept payment or webhook requests.
  *
- * Notes:
+ * Deployment:
  *   - Update SW_VERSION when deploying a new cache generation.
- *   - Keep APP_SHELL aligned with actual deployed resources.
+ *   - Keep APP_SHELL aligned with deployed public resources.
+ *   - Configure public cache headers for cacheable resources.
+ *   - Keep private application responses out of public caches.
  *   - Offline support does not imply offline authentication or payments.
  * =============================================================================
  */
@@ -47,25 +49,31 @@
 // 01. VERSION AND CACHE GOVERNANCE
 // =============================================================================
 
-const SW_VERSION = "4.0.0";
+const SW_VERSION = "4.1.0";
 
 const CACHE_PREFIX = "medorbits";
 
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${SW_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}-pages-${SW_VERSION}`;
 
-const CACHE_NAMES = [
+const CACHE_NAMES = Object.freeze([
   STATIC_CACHE,
   PAGE_CACHE
-];
+]);
+
+const OWNED_CACHE_PATTERN =
+  /^medorbits-(?:static|pages)-/;
 
 const OFFLINE_URL = "/offline.html";
 
 const MAX_PAGE_CACHE_ENTRIES = 30;
 const MAX_STATIC_CACHE_ENTRIES = 150;
 
-const PAGE_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
-const STATIC_CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+const PAGE_CACHE_MAX_AGE =
+  24 * 60 * 60 * 1000;
+
+const STATIC_CACHE_MAX_AGE =
+  30 * 24 * 60 * 60 * 1000;
 
 const FETCH_TIMEOUT_MS = 15000;
 
@@ -73,12 +81,12 @@ const FETCH_TIMEOUT_MS = 15000;
 // 02. APPLICATION SHELL
 // =============================================================================
 
-const APP_SHELL = [
+const APP_SHELL = Object.freeze([
   "/",
   "/index.html",
   "/offline.html",
   "/manifest.json"
-];
+]);
 
 // =============================================================================
 // 03. STATIC RESOURCE POLICY
@@ -98,7 +106,7 @@ const STATIC_DESTINATIONS = new Set([
 // 04. SENSITIVE ROUTE PROTECTION
 // =============================================================================
 
-const NEVER_CACHE_PATHS = [
+const NEVER_CACHE_PATHS = Object.freeze([
   /^\/api(?:\/|$)/i,
   /^\/auth(?:\/|$)/i,
   /^\/login(?:\/|$)/i,
@@ -126,19 +134,23 @@ const NEVER_CACHE_PATHS = [
   /^\/tokens(?:\/|$)/i,
   /^\/password(?:\/|$)/i,
   /^\/reset-password(?:\/|$)/i,
-  /^\/verify(?:\/|$)/i
-];
+  /^\/verify(?:\/|$)/i,
+  /^\/webhooks?(?:\/|$)/i,
+  /^\/private(?:\/|$)/i,
+  /^\/internal(?:\/|$)/i
+]);
 
 // =============================================================================
 // 05. REQUEST EXCLUSIONS
 // =============================================================================
 
-const NEVER_CACHE_HEADERS = [
+const NEVER_CACHE_HEADERS = Object.freeze([
   "authorization",
-  "range"
-];
+  "range",
+  "proxy-authorization"
+]);
 
-const NEVER_CACHE_QUERY_PARAMETERS = [
+const NEVER_CACHE_QUERY_PARAMETERS = Object.freeze([
   "token",
   "access_token",
   "refresh_token",
@@ -153,8 +165,11 @@ const NEVER_CACHE_QUERY_PARAMETERS = [
   "phone",
   "payment_id",
   "order_id",
-  "transaction_id"
-];
+  "transaction_id",
+  "customer_id",
+  "user_id",
+  "applicant_id"
+]);
 
 // =============================================================================
 // 06. GENERAL HELPERS
@@ -171,14 +186,14 @@ function isSensitivePath(pathname) {
 }
 
 function hasSensitiveQuery(url) {
-  return NEVER_CACHE_QUERY_PARAMETERS.some((parameter) =>
-    url.searchParams.has(parameter)
+  return NEVER_CACHE_QUERY_PARAMETERS.some(
+    (parameter) => url.searchParams.has(parameter)
   );
 }
 
 function hasSensitiveRequestHeaders(request) {
-  return NEVER_CACHE_HEADERS.some((header) =>
-    request.headers.has(header)
+  return NEVER_CACHE_HEADERS.some(
+    (header) => request.headers.has(header)
   );
 }
 
@@ -187,7 +202,7 @@ function isCacheableRequest(request, url) {
     return false;
   }
 
-  if (!isSameOrigin(url)) {
+  if (!url || !isSameOrigin(url)) {
     return false;
   }
 
@@ -207,12 +222,28 @@ function isCacheableRequest(request, url) {
     return false;
   }
 
+  if (request.headers.get("Cache-Control")) {
+    const requestCacheControl =
+      request.headers.get("Cache-Control");
+
+    if (/\bno-store\b/i.test(requestCacheControl)) {
+      return false;
+    }
+  }
+
   return true;
 }
 
 // =============================================================================
 // 07. RESPONSE VALIDATION
 // =============================================================================
+
+function hasPublicCacheDirective(response) {
+  const cacheControl =
+    response.headers.get("Cache-Control") || "";
+
+  return /\bpublic\b/i.test(cacheControl);
+}
 
 function isExplicitlyNonCacheable(response) {
   if (!response || !response.headers) {
@@ -234,8 +265,15 @@ function isExplicitlyNonCacheable(response) {
   const pragmaForbidden =
     /\bno-cache\b/i.test(pragma);
 
+  const varyValues = vary
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+
   const varyForbidden =
-    vary.trim() === "*";
+    varyValues.includes("*") ||
+    varyValues.includes("cookie") ||
+    varyValues.includes("authorization");
 
   return (
     cacheControlForbidden ||
@@ -262,6 +300,11 @@ function isCacheableResponse(response) {
     return false;
   }
 
+  // Only explicitly public responses may enter shared caches.
+  if (!hasPublicCacheDirective(response)) {
+    return false;
+  }
+
   return true;
 }
 
@@ -273,7 +316,9 @@ function isCacheablePageResponse(response) {
   const contentType =
     response.headers.get("Content-Type") || "";
 
-  return contentType.toLowerCase().includes("text/html");
+  return contentType
+    .toLowerCase()
+    .includes("text/html");
 }
 
 // =============================================================================
@@ -316,10 +361,7 @@ async function trimCache(cacheName, maxEntries) {
   }
 }
 
-async function cleanupExpiredCache(
-  cacheName,
-  maxAge
-) {
+async function cleanupExpiredCache(cacheName, maxAge) {
   const cache = await caches.open(cacheName);
 
   const requests = await cache.keys();
@@ -352,7 +394,7 @@ async function cleanupExpiredCache(
 // 10. CACHE RESPONSE METADATA
 // =============================================================================
 
-function addCacheMetadata(response) {
+async function addCacheMetadata(response) {
   const headers = new Headers(response.headers);
 
   headers.set(
@@ -360,12 +402,12 @@ function addCacheMetadata(response) {
     String(Date.now())
   );
 
-  return response.clone().then((body) => {
-    return new Response(body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers
-    });
+  const body = response.clone().body;
+
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
   });
 }
 
@@ -395,6 +437,7 @@ async function safeCachePut(
 
     return true;
   } catch {
+    // Cache failures must not break normal network requests.
     return false;
   }
 }
@@ -422,9 +465,13 @@ async function getOfflinePage() {
   try {
     const cache = await caches.open(STATIC_CACHE);
 
-    return (
-      await cache.match(OFFLINE_URL)
-    ) || createOfflineResponse();
+    const offlineRequest = new Request(
+      new URL(OFFLINE_URL, self.location.origin).href
+    );
+
+    const cachedPage = await cache.match(offlineRequest);
+
+    return cachedPage || createOfflineResponse();
   } catch {
     return createOfflineResponse();
   }
@@ -439,7 +486,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(STATIC_CACHE);
 
-      const results = await Promise.allSettled(
+      await Promise.all(
         APP_SHELL.map(async (path) => {
           const url = new URL(
             path,
@@ -447,6 +494,10 @@ self.addEventListener("install", (event) => {
           );
 
           if (!isSameOrigin(url)) {
+            return;
+          }
+
+          if (isSensitivePath(url.pathname)) {
             return;
           }
 
@@ -460,11 +511,9 @@ self.addEventListener("install", (event) => {
             const response = await fetchWithTimeout(request);
 
             if (
-              isCacheableResponse(response) &&
-              (
-                path === OFFLINE_URL ||
-                !isSensitivePath(url.pathname)
-              )
+              path === OFFLINE_URL
+                ? isCacheablePageResponse(response)
+                : isCacheableResponse(response)
             ) {
               await safeCachePut(
                 STATIC_CACHE,
@@ -474,26 +523,18 @@ self.addEventListener("install", (event) => {
               );
             }
           } catch {
-            // An unavailable optional shell resource must not
-            // prevent the remaining resources from installing.
+            // Continue installing other available resources.
           }
         })
       );
-
-      const failedResources = results.filter(
-        (result) => result.status === "rejected"
-      ).length;
 
       await trimCache(
         STATIC_CACHE,
         MAX_STATIC_CACHE_ENTRIES
       );
 
-      await self.skipWaiting();
-
-      if (failedResources > 0) {
-        // Installation continues with available resources.
-      }
+      // Deliberately do not call skipWaiting() automatically.
+      // The active application controls when an update activates.
     })()
   );
 });
@@ -511,7 +552,7 @@ self.addEventListener("activate", (event) => {
         cacheNames
           .filter((name) => {
             return (
-              name.startsWith(`${CACHE_PREFIX}-`) &&
+              OWNED_CACHE_PATTERN.test(name) &&
               !CACHE_NAMES.includes(name)
             );
           })
@@ -580,7 +621,7 @@ async function handleNavigation(request) {
         return cachedPage;
       }
     } catch {
-      // Continue to the offline fallback.
+      // Continue to offline fallback.
     }
 
     return getOfflinePage();
@@ -618,7 +659,7 @@ async function handleStaticAsset(request) {
     .catch(() => null);
 
   if (cachedResponse) {
-    // Network refresh continues in the background.
+    // The update runs independently of the cached response.
     networkUpdate.catch(() => {});
 
     return cachedResponse;
@@ -772,19 +813,5 @@ self.addEventListener("message", (event) => {
 });
 
 // =============================================================================
-// 20. SERVICE WORKER ERROR HANDLING
-// =============================================================================
-
-self.addEventListener("error", () => {
-  // Service worker runtime errors must not expose
-  // application secrets or request contents.
-});
-
-self.addEventListener("unhandledrejection", () => {
-  // Prevent unhandled asynchronous failures from
-  // becoming application-level error responses.
-});
-
-// =============================================================================
-// 21. END OF SERVICE WORKER
+// 20. END OF SERVICE WORKER
 // =============================================================================

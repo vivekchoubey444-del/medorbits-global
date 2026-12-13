@@ -1,7 +1,7 @@
 # ==============================================================================
 # MEDORBITS GLOBAL -- PRETTIER IGNORE RULES
 # File: /.prettierignore
-# Version: 4.3.0
+# Version: 4.3.1
 #
 # Runtime: Node.js >= 22.13.0
 # Formatter: Prettier 3.x
@@ -11,7 +11,7 @@
 #   - Protect local credentials and private runtime data.
 #   - Avoid formatting dependencies and third-party code.
 #   - Preserve binary assets and external resources.
-#   - Keep maintained source and configuration formatable.
+#   - Keep maintained source and configuration files formatable.
 #   - Preserve dependency lockfiles and project manifests.
 #
 # IMPORTANT:
@@ -26,22 +26,11 @@
 # ==============================================================================
 
 node_modules/
-**/node_modules/
-
 vendor/
-**/vendor/
-
 third_party/
-**/third_party/
-
 third-party/
-**/third-party/
-
 bower_components/
-**/bower_components/
-
 jspm_packages/
-**/jspm_packages/
 
 .pnp/
 .pnp.js
@@ -52,64 +41,26 @@ jspm_packages/
 # ==============================================================================
 
 dist/
-**/dist/
-
 build/
-**/build/
-
 out/
-**/out/
-
 target/
-**/target/
-
 release/
-**/release/
-
 debug/
-**/debug/
 
 .next/
-**/.next/
-
 .nuxt/
-**/.nuxt/
-
 .svelte-kit/
-**/.svelte-kit/
-
 .angular/
-**/.angular/
-
 .output/
-**/.output/
-
 .vite/
-**/.vite/
-
 .parcel-cache/
-**/.parcel-cache/
-
 .turbo/
-**/.turbo/
-
 .cache/
-**/.cache/
-
 .storybook-cache/
-**/.storybook-cache/
-
 storybook-static/
-**/storybook-static/
-
 .nx/
-**/.nx/
-
 .grunt/
-**/.grunt/
-
 .gulp/
-**/.gulp/
 
 
 # ==============================================================================
@@ -117,53 +68,28 @@ storybook-static/
 # ==============================================================================
 
 .venv/
-**/.venv/
-
 venv/
-**/venv/
-
 env/
-**/env/
-
 ENV/
-**/ENV/
 
 __pycache__/
-**/__pycache__/
-
 .pytest_cache/
-**/.pytest_cache/
-
 .mypy_cache/
-**/.mypy_cache/
-
 .ruff_cache/
-**/.ruff_cache/
-
 .tox/
-**/.tox/
-
 .nox/
-**/.nox/
 
 *.pyc
 *.pyo
 *.pyd
-
 *.egg-info/
-**/*.egg-info/
 
 htmlcov/
-**/htmlcov/
-
 coverage/
-**/coverage/
-
 .coverage
 .coverage.*
 
 coverage.xml
-
 .python-version.tmp
 
 
@@ -172,40 +98,21 @@ coverage.xml
 # ==============================================================================
 
 test-results/
-**/test-results/
-
 artifacts/
-**/artifacts/
-
 test-artifacts/
-**/test-artifacts/
 
 playwright-report/
-**/playwright-report/
-
 playwright/.cache/
-**/playwright/.cache/
 
 cypress/videos/
-**/cypress/videos/
-
 cypress/screenshots/
-**/cypress/screenshots/
 
 reports/generated/
-**/reports/generated/
-
 coverage-report/
-**/coverage-report/
 
 allure-results/
-**/allure-results/
-
 allure-report/
-**/allure-report/
-
 blob-report/
-**/blob-report/
 
 junit.xml
 test-report.xml
@@ -221,7 +128,6 @@ lcov-report/
 # Actual environment files.
 .env
 .env.*
-
 **/.env
 **/.env.*
 
@@ -242,19 +148,10 @@ lcov-report/
 
 # Secret and credential directories.
 secrets/
-**/secrets/
-
 private-secrets/
-**/private-secrets/
-
 .local-secrets/
-**/.local-secrets/
-
 .deployment-secrets/
-**/.deployment-secrets/
-
 .deploy-credentials/
-**/.deploy-credentials/
 
 # Credential and certificate files.
 *.secret
@@ -278,52 +175,27 @@ id_dsa
 id_ecdsa
 id_ed25519
 
-**/id_rsa
-**/id_dsa
-**/id_ecdsa
-**/id_ed25519
-
 
 # ==============================================================================
 # 06. USER DOCUMENTS AND PRIVATE UPLOADS
 # ==============================================================================
 
 uploads/
-**/uploads/
-
 user-uploads/
-**/user-uploads/
-
 private-uploads/
-**/private-uploads/
-
 user-documents/
-**/user-documents/
-
 private-documents/
-**/private-documents/
-
 confidential/
-**/confidential/
 
 storage/private/
-**/storage/private/
-
 storage/uploads/
-**/storage/uploads/
-
 storage/tmp/
-**/storage/tmp/
-
 storage/test-uploads/
 storage/test-tmp/
 storage/test-backups/
 
 documents/private/
-**/documents/private/
-
 documents/uploads/
-**/documents/uploads/
 
 
 # ==============================================================================
@@ -339,19 +211,11 @@ documents/uploads/
 *.bak
 
 database/backups/
-**/database/backups/
-
 database/runtime/
-**/database/runtime/
-
 database/data/
-**/database/data/
 
 db/backups/
-**/db/backups/
-
 backups/
-**/backups/
 
 # Compressed database backups.
 *.sql.gz
@@ -365,16 +229,9 @@ backups/
 # ==============================================================================
 
 logs/
-**/logs/
-
 log/
-**/log/
-
 tmp/
-**/tmp/
-
 temp/
-**/temp/
 
 *.log
 *.pid
@@ -395,22 +252,15 @@ error.log
 # ==============================================================================
 
 generated/
-**/generated/
-
 runtime/
-**/runtime/
 
 public/generated/
-**/public/generated/
-
 assets/generated/
-**/assets/generated/
 
 *.min.js
 *.min.cjs
 *.min.mjs
 *.min.jsx
-
 *.min.css
 
 *.generated.js
@@ -524,11 +374,8 @@ assets/generated/
 # 11. IDE AND OPERATING SYSTEM FILES
 # ==============================================================================
 
-# IDE workspace data.
 .idea/
-**/.idea/
 
-# Editor temporary files.
 *.swp
 *.swo
 *.swn
@@ -537,15 +384,9 @@ assets/generated/
 *.orig
 *.rej
 
-# Operating system files.
 .DS_Store
-**/.DS_Store
-
 Thumbs.db
-**/Thumbs.db
-
 Desktop.ini
-**/Desktop.ini
 
 
 # ==============================================================================
@@ -553,13 +394,8 @@ Desktop.ini
 # ==============================================================================
 
 .git/
-**/.git/
-
 .hg/
-**/.hg/
-
 .svn/
-**/.svn/
 
 
 # ==============================================================================
@@ -567,25 +403,14 @@ Desktop.ini
 # ==============================================================================
 
 .docker-cache/
-**/.docker-cache/
-
 .render-cache/
-**/.render-cache/
 
 .vercel/output/
-**/.vercel/output/
-
 .netlify/cache/
-**/.netlify/cache/
 
 .terraform/
-**/.terraform/
-
 *.tfstate
 *.tfstate.*
-
-# Keep maintained Docker, Render, Vercel, Netlify and Terraform
-# configuration files eligible for formatting.
 
 
 # ==============================================================================
@@ -593,22 +418,11 @@ Desktop.ini
 # ==============================================================================
 
 docs/generated/
-**/docs/generated/
-
 documentation/generated/
-**/documentation/generated/
 
 site/
-**/site/
-
-public/generated/
-**/public/generated/
-
 _api/
-**/_api/
-
 typedoc/
-**/typedoc/
 
 
 # ==============================================================================
@@ -616,10 +430,7 @@ typedoc/
 # ==============================================================================
 
 data/generated/
-**/data/generated/
-
 config/generated/
-**/config/generated/
 
 *.min.json
 
@@ -632,7 +443,6 @@ config/generated/
 # 16. MAINTAINED DEPENDENCY LOCKFILES
 # ==============================================================================
 
-# IMPORTANT:
 # Keep dependency lockfiles formatable and reviewable.
 #
 # Do not ignore:
@@ -643,16 +453,13 @@ config/generated/
 #   Pipfile.lock
 #   poetry.lock
 #   uv.lock
-#
-# Lockfiles are important reproducibility and dependency
-# integrity artifacts.
 
 
 # ==============================================================================
 # 17. MAINTAINED CONFIGURATION PRESERVATION
 # ==============================================================================
 
-# Keep all manually maintained configuration files eligible
+# Keep manually maintained configuration files eligible
 # for Prettier formatting.
 #
 # Examples:
