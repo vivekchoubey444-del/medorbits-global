@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": false,
   "type": "module",
   "description": "Medical Education Platform - Connect students with colleges and career guidance",
@@ -115,16 +115,20 @@
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
 
-   "check:data": "node tools/validate-json.js",
-  "check:data:strict": "node tools/validate-json.js --strict",
- "check:node": "node scripts/check-node-version.js",
- "check:npm": "node scripts/check-npm-version.js",
- "check:runtime": "npm run check:node && npm run check:npm"
+    "check:data": "node tools/validate-json.js",
+    "check:data:strict": "node tools/validate-json.js --strict",
+
+    "check:node": "node scripts/check-node-version.js",
+    "check:node:strict": "node scripts/check-node-version.js --strict",
+    "check:node:json": "node scripts/check-node-version.js --json",
+
+    "check:npm": "node scripts/check-npm-version.js",
+    "check:runtime": "npm run check:node && npm run check:npm",
+
     "check:migrations": "node scripts/validate-migrations.js",
     "check:migrations:strict": "node scripts/validate-migrations.js --strict",
-    "check:migrations:json": "node scripts/validate-migrations.js --json"
-  "check:node:strict": "node scripts/check-node-version.js --strict",
-  "check:node:json": "node scripts/check-node-version.js --json",
+    "check:migrations:json": "node scripts/validate-migrations.js --json",
+
     "validate:json": "node tools/validate-json.js",
     "validate:json:all": "node tools/validate-json.js --all",
     "validate:json:staged": "node tools/validate-json.js --staged",
