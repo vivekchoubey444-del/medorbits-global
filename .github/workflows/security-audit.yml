@@ -1003,55 +1003,68 @@ jobs:
   # 9. FINAL SECURITY GATE
   # ============================================================
 
-  security-gate:
-    name: Final Security Gate
-    runs-on: ubuntu-latest
+  
+- name: Enforce MedOrbits Security Gate
+  id: security_gate
+  shell: bash
+  env:
+    REPOSITORY_RESULT: ${{ needs.repository-scan.result }}
+    HISTORY_RESULT: ${{ needs.history-scan.result }}
+    REPOSITORY_FINDINGS: ${{ needs.repository-scan.outputs.findings }}
+    HISTORY_FINDINGS: ${{ needs.history-scan.outputs.findings }}
+    FAIL_ON_FINDINGS: ${{ inputs.fail_on_findings }}
+  run: |
+    set -Eeuo pipefail
 
-    needs:
-      - dependency-audit
-      - secret-audit
-      - python-audit
-      - workflow-audit
-      - repository-security
+    REPOSITORY_RESULT="${REPOSITORY_RESULT:-unknown}"
+    HISTORY_RESULT="${HISTORY_RESULT:-unknown}"
 
-    if: always()
+    REPOSITORY_FINDINGS="${REPOSITORY_FINDINGS:-0}"
+    HISTORY_FINDINGS="${HISTORY_FINDINGS:-0}"
 
-    permissions: {}
+    FAIL_ON_FINDINGS="${FAIL_ON_FINDINGS:-true}"
 
-    steps:
-      - name: Enforce security gate
-        env:
-          DEPENDENCY_RESULT: ${{ needs.dependency-audit.result }}
-          SECRET_RESULT: ${{ needs.secret-audit.result }}
-          PYTHON_RESULT: ${{ needs.python-audit.result }}
-          WORKFLOW_RESULT: ${{ needs.workflow-audit.result }}
-          REPOSITORY_RESULT: ${{ needs.repository-security.result }}
-          STRICT_AUDIT: ${{ inputs.strict_audit }}
+    echo "## MedOrbits Security Gate"
+    echo ""
+    echo "| Scan | Result | Findings |"
+    echo "|---|---|---:|"
+    echo "| Repository | $REPOSITORY_RESULT | $REPOSITORY_FINDINGS |"
+    echo "| Git history | $HISTORY_RESULT | $HISTORY_FINDINGS |"
 
-        run: |
-          set -e
+    {
+      echo "## MedOrbits Security Gate"
+      echo ""
+      echo "| Scan | Result | Findings |"
+      echo "|---|---|---:|"
+      echo "| Repository | $REPOSITORY_RESULT | $REPOSITORY_FINDINGS |"
+      echo "| Git history | $HISTORY_RESULT | $HISTORY_FINDINGS |"
+    } >> "$GITHUB_STEP_SUMMARY"
 
-          failed=0
+    if [[ "$REPOSITORY_RESULT" != "success" ||
+          "$HISTORY_RESULT" != "success" ]]; then
+      echo "::error::One or more security scan jobs did not complete successfully."
+      exit 1
+    fi
 
-          for result in \
-            "$DEPENDENCY_RESULT" \
-            "$SECRET_RESULT" \
-            "$PYTHON_RESULT" \
-            "$WORKFLOW_RESULT" \
-            "$REPOSITORY_RESULT"; do
+    for count in "$REPOSITORY_FINDINGS" "$HISTORY_FINDINGS"; do
+      if [[ ! "$count" =~ ^[0-9]+$ ]]; then
+        echo "::error::Invalid security finding count."
+        exit 1
+      fi
+    done
 
-            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
-              failed=1
-            fi
-          done
+    TOTAL_FINDINGS=$((REPOSITORY_FINDINGS + HISTORY_FINDINGS))
 
-          if [[ "$failed" -eq 1 && "$STRICT_AUDIT" == "true" ]]; then
-            echo "::error::Security gate failed. Remediation is required."
-            exit 1
-          fi
+    echo "Total reported findings: $TOTAL_FINDINGS"
 
-          if [[ "$failed" -eq 1 ]]; then
-            echo "::warning::One or more security audits failed."
-          else
-            echo "All security audits passed."
-          fi
+    if [[ "$FAIL_ON_FINDINGS" == "false" ]]; then
+      echo "::warning::Finding-based failure disabled. Findings still require review."
+      exit 0
+    fi
+
+    if (( TOTAL_FINDINGS > 0 )); then
+      echo "::error::Security findings require investigation and remediation."
+      exit 1
+    fi
+
+    echo "Security gate passed."
