@@ -1,78 +1,159 @@
-
 /**
- * ============================================================
+ * ============================================================================
  * MEDORBITS -- LINT-STAGED CONFIGURATION
+ * ============================================================================
+ *
  * File: /lint-staged.config.js
+ * Version: 2.0.0
+ * Runtime: Node.js >= 22.13.0
+ * Module: ECMAScript Modules
  *
- * Purpose:
- *   Run quality checks against staged files before commits.
+ * PURPOSE
  *
- * Requirements:
- *   Node.js >= 22
- *   lint-staged
- *   eslint
- *   prettier
- *   ruff (for Python files)
- * ============================================================
+ * Run automated quality checks against staged files before Git commits.
+ *
+ * QUALITY PIPELINE
+ *
+ * JavaScript / TypeScript:
+ *   - ESLint with zero warnings
+ *   - Prettier formatting validation
+ *
+ * JSON / JSONC:
+ *   - Prettier validation
+ *
+ * CSS / HTML / Frontend:
+ *   - Prettier validation
+ *
+ * Python:
+ *   - Ruff lint validation
+ *   - Ruff formatting validation
+ *
+ * YAML / Markdown / TOML / SQL:
+ *   - Prettier validation
+ *
+ * IMPORTANT
+ *
+ * lint-staged appends staged file paths to each command.
+ * Never manually interpolate filenames into shell commands.
+ *
+ * ============================================================================
  */
 
-const path = require("node:path");
+const ESLINT = "eslint --max-warnings=0";
+const PRETTIER = "prettier --check";
+const RUFF_CHECK = "ruff check";
+const RUFF_FORMAT = "ruff format --check";
 
 /**
- * Execute a command safely with paths supplied by lint-staged.
- *
- * lint-staged appends staged filenames to each command.
- * Do not manually interpolate filenames into shell commands.
+ * File groups are intentionally separated to make
+ * maintenance and future rule expansion straightforward.
  */
-
-const eslintCommand = "eslint --max-warnings=0";
-const prettierCommand = "prettier --check";
-const ruffCommand = "ruff check";
-
-module.exports = {
+const stagedRules = {
+  // --------------------------------------------------------------------------
   // JavaScript and TypeScript
+  // --------------------------------------------------------------------------
+
   "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
-    `${eslintCommand}`,
-    `${prettierCommand}`,
+    ESLINT,
+    PRETTIER
   ],
 
-  // JSON and configuration files
+  // --------------------------------------------------------------------------
+  // JSON and JSONC
+  // --------------------------------------------------------------------------
+
   "*.{json,jsonc}": [
-    `${prettierCommand}`,
+    PRETTIER
   ],
 
-  // Web styling
+  // --------------------------------------------------------------------------
+  // CSS and styling
+  // --------------------------------------------------------------------------
+
   "*.{css,scss,sass,less}": [
-    `${prettierCommand}`,
+    PRETTIER
   ],
 
-  // HTML and frontend templates
+  // --------------------------------------------------------------------------
+  // HTML and frontend components
+  // --------------------------------------------------------------------------
+
   "*.{html,htm,vue,svelte}": [
-    `${prettierCommand}`,
+    PRETTIER
   ],
 
+  // --------------------------------------------------------------------------
   // Markdown documentation
+  // --------------------------------------------------------------------------
+
   "*.md": [
-    `${prettierCommand}`,
+    PRETTIER
   ],
 
+  // --------------------------------------------------------------------------
   // YAML and workflow configuration
+  // --------------------------------------------------------------------------
+
   "*.{yml,yaml}": [
-    `${prettierCommand}`,
+    PRETTIER
   ],
 
-  // Python maintenance scripts
+  // --------------------------------------------------------------------------
+  // Python
+  // --------------------------------------------------------------------------
+
   "*.py": [
-    `${ruffCommand}`,
+    RUFF_CHECK,
+    RUFF_FORMAT
   ],
 
+  // --------------------------------------------------------------------------
   // TOML configuration
+  // --------------------------------------------------------------------------
+
   "*.toml": [
-    `${prettierCommand}`,
+    PRETTIER
   ],
 
+  // --------------------------------------------------------------------------
   // SQL database scripts
+  // --------------------------------------------------------------------------
+
   "*.sql": [
-    `${prettierCommand}`,
+    PRETTIER
   ],
+
+  // --------------------------------------------------------------------------
+  // GraphQL schemas and operations
+  // --------------------------------------------------------------------------
+
+  "*.{graphql,gql}": [
+    PRETTIER
+  ],
+
+  // --------------------------------------------------------------------------
+  // XML and SVG
+  // --------------------------------------------------------------------------
+
+  "*.{xml,svg}": [
+    PRETTIER
+  ],
+
+  // --------------------------------------------------------------------------
+  // Shell scripts
+  // --------------------------------------------------------------------------
+
+  "*.{sh,bash}": [
+    PRETTIER
+  ],
+
+  // --------------------------------------------------------------------------
+  // Configuration and infrastructure
+  // --------------------------------------------------------------------------
+
+  "*.{conf,ini}": [
+    PRETTIER
+  ]
 };
+
+export default stagedRules;
