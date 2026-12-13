@@ -1,21 +1,24 @@
 # ============================================================
-# MEDORBITS -- ENVIRONMENT VARIABLES AND SECRETS
+# MEDORBITS GLOBAL -- ENVIRONMENT AND SECRET PROTECTION
+# File: /.gitignore
 # Section: 01
-# Version: 5.0.0
+# Version: 5.0.1
+# Policy: MO-SEC-ENV-001
 #
 # PURPOSE:
-#   Protect environment configuration, credentials, private
-#   keys, cloud credentials and deployment secrets.
+#   Protect local environment configuration, credentials,
+#   private keys, cloud authentication and deployment secrets.
 #
 # SECURITY POLICY:
-#   Never commit real credentials or private key material.
-#   Never use ignore rules to bypass secret scanning.
-#   Commit placeholder-only environment templates.
-#   Review all exceptions before merging.
+#   - Never commit real credentials or private key material.
+#   - Never bypass secret scanning through ignore rules.
+#   - Commit placeholder-only environment templates.
+#   - Review every exception before merging.
+#   - Rotate credentials exposed in repository history.
 #
 # IMPORTANT:
-#   .gitignore does not remove files already tracked by Git.
-#   Previously tracked secrets must be untracked and rotated.
+#   Git ignore rules do not remove files already tracked.
+#   Git ignore rules do not replace secret scanning.
 # ============================================================
 
 
@@ -23,24 +26,30 @@
 # 01. ENVIRONMENT FILES
 # ------------------------------------------------------------
 
-# Ignore all actual environment files.
+# Ignore environment files by default.
 .env
 .env.*
 
 # Permit approved placeholder-only templates.
 !.env.example
 !.env.production.example
+!.env.development.example
+!.env.test.example
+!.env.e2e.example
+!.env.sample
+!.env.template
 
-# Nested placeholder templates.
+# Permit approved templates in nested directories.
+!*/
 !**/.env.example
+!**/.env.production.example
+!**/.env.development.example
+!**/.env.test.example
+!**/.env.e2e.example
 !**/.env.sample
 !**/.env.template
-!**/.env.test.example
-!**/.env.development.example
-!**/.env.production.example
-!**/.env.e2e.example
 
-# Explicitly protect real local environment files.
+# Explicit local environment files.
 .env.local
 .env.development
 .env.test
@@ -57,7 +66,7 @@
 **/.env.e2e
 **/.env.e2e.local
 
-# Environment-specific local overrides.
+# Local environment overrides.
 .env.*.local
 **/.env.*.local
 
@@ -170,9 +179,8 @@ identity.*
 **/.local-ca/
 **/.private-ca/
 
-# Do not automatically allow public-key or certificate
-# exceptions based only on a filename extension.
-# Add individually reviewed public assets explicitly if needed.
+# Public certificates and keys must be explicitly reviewed
+# before being added to the repository.
 
 
 # ------------------------------------------------------------
@@ -203,7 +211,7 @@ identity.*
 
 
 # ------------------------------------------------------------
-# 07. CLOUD AND DEPLOYMENT SECRET FILES
+# 07. CLOUD AND DEPLOYMENT CONFIGURATION
 # ------------------------------------------------------------
 
 .firebase/
@@ -214,11 +222,11 @@ identity.*
 **/.netlify/
 **/.wrangler/
 
-# Vercel local environment files.
+# Vercel local environment configuration.
 .vercel/.env*
 **/.vercel/.env*
 
-# Hosting and deployment credentials.
+# Deployment credentials.
 .deploy/
 .deployment/
 deployment-secrets/
@@ -229,13 +237,12 @@ deployment-secrets/
 
 
 # ------------------------------------------------------------
-# 08. DATABASE AND CONNECTION SECRET FILES
+# 08. DATABASE AND CONNECTION SECRETS
 # ------------------------------------------------------------
 
 *.dump.secret
 *.sql.secret
 *.db.secret
-
 *.database.secret
 *.connection.secret
 
@@ -255,7 +262,7 @@ database.secret.*
 *.backup
 *.db-backup
 
-# Database credential configuration.
+# PostgreSQL local authentication.
 .pgpass
 .pg_service.conf
 
@@ -278,13 +285,12 @@ kubeconfig.*
 **/kubeconfig
 **/kubeconfig.*
 
-# Terraform secret variable files.
+# Terraform secret variables and state.
 *.tfvars
 *.tfvars.json
-
-# Terraform state may contain sensitive values.
 *.tfstate
 *.tfstate.*
+
 .terraform/
 **/.terraform/
 
@@ -319,7 +325,7 @@ session.json
 
 
 # ------------------------------------------------------------
-# 11. LOCAL TOOLING AND SECRET CONFIGURATION
+# 11. LOCAL TOOLING AND AUTHENTICATION CONFIGURATION
 # ------------------------------------------------------------
 
 # Direnv local configuration.
@@ -328,7 +334,7 @@ session.json
 
 **/.direnv/
 
-# Local cloud CLI configuration.
+# SSH configuration and private material.
 .ssh/
 **/.ssh/
 
@@ -345,35 +351,64 @@ session.json
 
 
 # ------------------------------------------------------------
-# 12. SECRET PROTECTION POLICY
+# 12. LOCAL BACKUP AND SECRET EXPORTS
+# ------------------------------------------------------------
+
+*.secret.bak
+*.credentials.bak
+*.env.bak
+*.env.backup
+
+.env.backup
+.env.old
+
+**/.env.backup
+**/.env.old
+
+
+# ------------------------------------------------------------
+# 13. SECRET PROTECTION POLICY
 # ------------------------------------------------------------
 
 # - Never commit real secrets or credentials.
-# - Keep approved environment templates placeholder-only.
-# - Keep .env.e2e and other real environment files local.
+# - Keep environment templates placeholder-only.
+# - Keep production and E2E secrets outside Git.
 # - Never exclude application source from secret scanning.
 # - Never disable secret-scanning workflows to pass CI.
-# - Never use broad exceptions for private-key extensions.
+# - Never use broad secret-scanner allowlists.
 # - Rotate credentials exposed in repository history.
 # - Review every new ignore exception before merging.
 #
 # IMPORTANT:
-# A .gitignore rule does not protect an already tracked file.
-# It also does not prevent secrets from being committed under
-# another filename.
+# Ignore rules do not protect already tracked files.
+# Ignore rules do not detect secrets in ordinary source files.
 #
-# Previously tracked files must be untracked explicitly.
+# Check tracked environment files:
 #
-# Example:
+#   git ls-files | grep -E '(^|/)\.env($|\.)'
+#
+# Remove tracked environment files from the Git index:
 #
 #   git rm --cached -- .env
 #   git rm --cached -- .env.e2e
 #
-# For nested files:
+# Nested files:
 #
 #   git rm --cached -- path/to/.env
 #
-# Then commit the removal and rotate exposed credentials.
+# Then commit the removal and rotate any exposed credentials.
+#
+# Validate ignore behavior:
+#
+#   git check-ignore -v .env
+#   git check-ignore -v .env.production
+#   git check-ignore -v .env.local
+#
+# Approved templates should remain trackable:
+#
+#   git check-ignore -v .env.example
+#
+# If a template is ignored, review the matching negation rule.
 #
 # ============================================================
 # END OF MEDORBITS ENVIRONMENT AND SECRET PROTECTION
