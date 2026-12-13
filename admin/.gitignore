@@ -1,15 +1,8 @@
-# ============================================================================
 # MEDORBITS -- GIT IGNORE
-# ============================================================================
-# Version: 5.0.0
+# Version: 5.1.0
 # Purpose: Exclude local dependencies, secrets, generated files and artifacts.
-# ============================================================================
 
-
-# ----------------------------------------------------------------------------
 # IDE AND EDITOR
-# ----------------------------------------------------------------------------
-
 .idea/
 .vscode/
 *.swp
@@ -22,11 +15,7 @@
 .classpath
 .settings/
 
-
-# ----------------------------------------------------------------------------
 # OPERATING SYSTEM
-# ----------------------------------------------------------------------------
-
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -37,11 +26,7 @@ $RECYCLE.BIN/
 .Spotlight-V100/
 .Trashes/
 
-
-# ----------------------------------------------------------------------------
 # NODE.JS AND NPM
-# ----------------------------------------------------------------------------
-
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -49,15 +34,9 @@ pnpm-debug.log*
 lerna-debug.log*
 *.tgz
 *.tar.gz
-
 # Keep package-lock.json, npm-shrinkwrap.json and yarn.lock tracked.
-# Reproducible dependency installations require committed lockfiles.
 
-
-# ----------------------------------------------------------------------------
 # PYTHON
-# ----------------------------------------------------------------------------
-
 __pycache__/
 *.py[cod]
 *$py.class
@@ -66,16 +45,12 @@ __pycache__/
 .eggs/
 .python-version
 .python_history
-
-# Virtual environments
 .venv/
 venv/
 ENV/
 env/
 env.bak/
 venv.bak/
-
-# Python tooling
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -88,43 +63,30 @@ htmlcov/
 pip-wheel-metadata/
 site-packages/
 
-
-# ----------------------------------------------------------------------------
 # ENVIRONMENT AND SECRETS
-# ----------------------------------------------------------------------------
-
 .env
 .env.*
 !.env.example
 !.env.*.example
 !.env.production.example
 !.env.development.example
-
 *.local
 *.secret
 *.secrets
 secrets/
 private/
 credentials/
-
-# Private keys and certificates
 *.pem
 *.key
 *.p12
 *.pfx
 *.keystore
-
-# Local credential files
 credentials.json
 secrets.json
 service-account.json
 service-account-key.json
 
-
-# ----------------------------------------------------------------------------
 # BUILD OUTPUT
-# ----------------------------------------------------------------------------
-
 dist/
 build/
 out/
@@ -139,11 +101,7 @@ release/
 artifacts/
 generated/
 
-
-# ----------------------------------------------------------------------------
 # TEST OUTPUT AND COVERAGE
-# ----------------------------------------------------------------------------
-
 coverage/
 .nyc_output/
 test-results/
@@ -154,11 +112,7 @@ test-report.xml
 vitest-report/
 jest-report/
 
-
-# ----------------------------------------------------------------------------
 # LOGS AND TEMPORARY FILES
-# ----------------------------------------------------------------------------
-
 *.log
 logs/
 log/
@@ -174,26 +128,16 @@ log/
 temp/
 tmp/
 
-
-# ----------------------------------------------------------------------------
 # MEDORBITS AUTOBOT OUTPUT
-# ----------------------------------------------------------------------------
-
 reports/autobot/
 reports/generated/
 .autobot-cache/
 .autobot-temp/
 .autobot-state/
 .autobot-logs/
-
-# Keep report documentation if intentionally created.
 !reports/autobot/README.md
 
-
-# ----------------------------------------------------------------------------
 # DATABASE AND LOCAL DATA
-# ----------------------------------------------------------------------------
-
 *.sqlite
 *.sqlite3
 *.db
@@ -201,39 +145,24 @@ reports/generated/
 *.dump
 *.sql.gz
 *.backup.sql
+# Keep database schemas, migrations, fixtures and seed definitions tracked.
 
-# Do not ignore database schema or migration source files.
-# Track migrations, fixtures and seed definitions.
-
-
-# ----------------------------------------------------------------------------
 # UPLOADS AND RUNTIME STORAGE
-# ----------------------------------------------------------------------------
-
 storage/uploads/*
 storage/downloads/*
 storage/temp/*
 storage/cache/*
-
 !storage/uploads/.gitkeep
 !storage/downloads/.gitkeep
 !storage/temp/.gitkeep
 !storage/cache/.gitkeep
 
-
-# ----------------------------------------------------------------------------
 # DOCKER AND CONTAINER OUTPUT
-# ----------------------------------------------------------------------------
-
 .docker/
 docker-data/
 docker-volumes/
 
-
-# ----------------------------------------------------------------------------
 # CLOUD AND INFRASTRUCTURE STATE
-# ----------------------------------------------------------------------------
-
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -243,15 +172,9 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+# Keep .terraform.lock.hcl tracked.
 
-# Terraform lockfile is intentionally trackable.
-# Keep .terraform.lock.hcl in Git.
-
-
-# ----------------------------------------------------------------------------
 # SECURITY AND AUDIT OUTPUT
-# ----------------------------------------------------------------------------
-
 security-reports/
 audit-reports/
 dependency-reports/
@@ -259,23 +182,14 @@ secret-scan-results/
 *.sarif
 *.sarif.json
 
-
-# ----------------------------------------------------------------------------
 # GENERATED DOCUMENTS
-# ----------------------------------------------------------------------------
-
 *.generated.pdf
 *.generated.docx
 *.generated.xlsx
 *.generated.zip
-
 # Preserve original source documents and approved templates.
 
-
-# ----------------------------------------------------------------------------
 # FRAMEWORK AND TOOL CACHES
-# ----------------------------------------------------------------------------
-
 .eslintcache
 .stylelintcache
 .prettier-cache/
@@ -285,11 +199,7 @@ secret-scan-results/
 .tscache/
 *.tsbuildinfo
 
-
-# ----------------------------------------------------------------------------
 # ENVIRONMENT-SPECIFIC CONFIGURATION
-# ----------------------------------------------------------------------------
-
 .envrc
 .direnv/
 .npm/
@@ -297,16 +207,9 @@ secret-scan-results/
 .pnp.*
 .pnpm-store/
 
-
-# ----------------------------------------------------------------------------
 # LOCAL DEVELOPMENT CERTIFICATES
-# ----------------------------------------------------------------------------
-
 .local-certs/
 certs/local/
 certificates/local/
 
-
-# ----------------------------------------------------------------------------
-# END
-# ============================================================================
+# END MEDORBITS GIT IGNORE

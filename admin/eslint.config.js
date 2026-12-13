@@ -1,33 +1,36 @@
 /**
  * ============================================================================
- * MEDORBITS -- ADMIN ESLINT CONFIGURATION
+ * MEDORBITS GLOBAL -- ADMIN ESLINT CONFIGURATION
  * ============================================================================
  *
  * File: admin/eslint.config.js
- * Version: 2.0.0
- * Module: ECMAScript Modules
- * Configuration: ESLint Flat Config
+ * Version: 3.0.0
+ * Policy: MO-ADMIN-ESLINT-001
+ *
+ * MODULE
+ *   ECMAScript Modules (ESM)
+ *
+ * CONFIGURATION
+ *   ESLint Flat Config
  *
  * PURPOSE
- *
- * Provides the Admin application with the central MedOrbits ESLint
- * configuration while preserving the repository-wide standards.
+ *   Inherit the complete repository-wide ESLint configuration for the
+ *   Admin application without duplicating, removing, or overriding rules.
  *
  * DESIGN PRINCIPLES
- *
- * 1. Inherit the complete root ESLint configuration.
- * 2. Preserve the original configuration order.
- * 3. Avoid duplicate rule definitions.
- * 4. Use native ESM imports and exports.
- * 5. Reject invalid root configuration structures.
- * 6. Remain compatible with ESLint flat configuration.
+ *   1. Inherit the complete root ESLint configuration.
+ *   2. Preserve original configuration order.
+ *   3. Avoid duplicate rule definitions.
+ *   4. Use native ESM imports and exports.
+ *   5. Reject invalid root configuration structures.
+ *   6. Preserve root configuration objects without mutation.
+ *   7. Remain compatible with ESLint flat configuration.
  *
  * REQUIREMENTS
- *
- * - Node.js >= 22.13.0
- * - ESLint >= 10
- * - Root eslint.config.js
- * - package.json with "type": "module"
+ *   - Node.js >= 22.13.0
+ *   - ESLint >= 10
+ *   - Root eslint.config.js
+ *   - package.json with "type": "module"
  *
  * ============================================================================
  */
@@ -35,17 +38,40 @@
 import rootConfig from "../eslint.config.js";
 
 /**
- * Admin configuration identity.
+ * Configuration identity.
  *
- * This identifier is descriptive metadata and does not change
- * the inherited root rules.
+ * Descriptive metadata used in validation errors.
  */
 const CONFIG_NAME = "medorbits/admin";
 
 /**
- * Validate the root flat configuration.
+ * Validate an individual flat configuration entry.
  *
- * ESLint flat configuration must be exported as an array.
+ * @param {unknown} entry
+ * @param {number} index
+ * @returns {object}
+ */
+function validateConfigEntry(entry, index) {
+  if (
+    entry === null ||
+    typeof entry !== "object" ||
+    Array.isArray(entry)
+  ) {
+    throw new TypeError(
+      `[${CONFIG_NAME}] Invalid flat configuration entry at index ${index}.`
+    );
+  }
+
+  return entry;
+}
+
+/**
+ * Validate the root ESLint flat configuration.
+ *
+ * ESLint flat configuration must be an array of configuration objects.
+ *
+ * @param {unknown} config
+ * @returns {object[]}
  */
 function validateRootConfig(config) {
   if (!Array.isArray(config)) {
@@ -60,36 +86,36 @@ function validateRootConfig(config) {
     );
   }
 
-  config.forEach((entry, index) => {
-    if (
-      !entry ||
-      typeof entry !== "object" ||
-      Array.isArray(entry)
-    ) {
-      throw new TypeError(
-        `[${CONFIG_NAME}] Invalid flat configuration entry at index ${index}.`
-      );
-    }
-  });
+  config.forEach(validateConfigEntry);
 
   return config;
 }
 
 /**
- * Validate and inherit the repository configuration.
+ * Validate and inherit repository-wide configuration.
  *
- * No root rules are removed, reordered, or silently replaced.
+ * The original root array is never modified.
+ * Its configuration objects are preserved by reference.
  */
 const validatedRootConfig = validateRootConfig(rootConfig);
 
 /**
- * Export Admin ESLint configuration.
+ * Admin ESLint flat configuration.
  *
- * A new array is created to avoid modifying the root configuration array.
- * Individual configuration objects remain inherited without alteration.
+ * The spread operation creates an independent array while preserving
+ * the original order and contents of the root configuration.
  */
 const adminConfig = [
   ...validatedRootConfig
 ];
 
+/**
+ * Export the Admin configuration.
+ */
 export default adminConfig;
+
+/**
+ * ============================================================================
+ * END OF MEDORBITS ADMIN ESLINT CONFIGURATION
+ * ============================================================================
+ */
