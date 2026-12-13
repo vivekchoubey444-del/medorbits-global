@@ -3,7 +3,8 @@
 # CLOUDFLARE PAGES AUTOMATED DEPLOYMENT
 #
 # File: .github/workflows/cloudflare-pages-deployment.yml
-# Version: 2.0.0
+# Version: 3.0.0
+# Policy: MO-DEPLOY-CLOUDFLARE-001
 #
 # PLATFORM
 #   GitHub Actions
@@ -11,9 +12,9 @@
 #   Wrangler CLI v4
 #   Node.js 22+
 #
-# DEPLOYMENT
-#   Production : main
-#   Preview    : Pull requests targeting main
+# DEPLOYMENT STRATEGY
+#   Production : Push to main
+#   Preview    : Internal pull requests targeting main
 #   Manual     : workflow_dispatch on main
 #
 # REQUIRED GITHUB SECRETS
@@ -26,13 +27,21 @@
 # OPTIONAL GITHUB VARIABLES
 #   CLOUDFLARE_BUILD_DIR
 #
+# SECURITY
+#   - Least-privilege GitHub permissions.
+#   - No deployment credentials in the build job.
+#   - No deployment credentials for fork pull requests.
+#   - Build artifact validation before deployment.
+#   - Production deployment restricted to main.
+#   - No repository write permissions.
+#
 # =============================================================================
 
 name: MedOrbits - Cloudflare Pages Deployment
 
 
 # =============================================================================
-# 01. EVENTS
+# 01. WORKFLOW EVENTS
 # =============================================================================
 
 on:
@@ -61,16 +70,20 @@ permissions:
 # =============================================================================
 
 env:
+
   NODE_VERSION: "22"
+
   WRANGLER_VERSION: "4"
 
 
 # =============================================================================
-# 04. CONCURRENCY
+# 04. CONCURRENCY CONTROL
 # =============================================================================
 
 concurrency:
+
   group: cloudflare-pages-${{ github.event.pull_request.number || github.ref }}
+
   cancel-in-progress: true
 
 
@@ -80,25 +93,38 @@ concurrency:
 
 jobs:
 
+
+  # ===========================================================================
+  # JOB 01 -- FRONTEND BUILD
+  # ===========================================================================
+
   build:
 
     name: Build and Validate MedOrbits Frontend
 
     runs-on: ubuntu-latest
 
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     permissions:
       contents: read
 
     outputs:
+
       output_dir: ${{ steps.build_info.outputs.output_dir }}
+
       build_sha: ${{ steps.build_info.outputs.build_sha }}
+
+      artifact_name: ${{ steps.artifact_info.outputs.artifact_name }}
+
+      file_count: ${{ steps.build_info.outputs.file_count }}
+
 
     steps:
 
+
       # -----------------------------------------------------------------------
-      # CHECKOUT
+      # 01. CHECKOUT
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
@@ -111,7 +137,7 @@ jobs:
 
 
       # -----------------------------------------------------------------------
-      # NODE.JS
+      # 02. NODE.JS SETUP
       # -----------------------------------------------------------------------
 
       - name: Setup Node.js
@@ -119,12 +145,12 @@ jobs:
         uses: actions/setup-node@v4
 
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
 
       # -----------------------------------------------------------------------
-      # DEPENDENCY VALIDATION
+      # 03. REPOSITORY STRUCTURE VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate repository dependencies
@@ -135,35 +161,30 @@ jobs:
 
           set -euo pipefail
 
-          test -f package.json || {
-            echo "::error::package.json is missing."
-            exit 1
-          }
+          echo "============================================"
+          echo "MEDORBITS DEPENDENCY VALIDATION"
+          echo "============================================"
 
-          test -f package-lock.json || {
-            echo "::error::package-lock.json is missing."
-            exit 1
-          }
+          for FILE in package.json package-lock.json; do
+
+            if [ ! -f "$FILE" ]; then
+              echo "::error::Required file missing: $FILE"
+              exit 1
+            fi
+
+          done
 
           node --version
-
           npm --version
 
-
-      # -----------------------------------------------------------------------
-      # INSTALL
-      # -----------------------------------------------------------------------
-
-      - name: Install dependencies
-
-        run: npm ci
+          echo "Repository dependency files verified."
 
 
       # -----------------------------------------------------------------------
-      # PACKAGE VALIDATION
+      # 04. PACKAGE METADATA VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate build configuration
+      - name: Validate package metadata
 
         shell: bash
 
@@ -175,12 +196,31 @@ jobs:
 
           import fs from "node:fs";
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
+          const packageFile = "package.json";
+
+          let pkg;
+
+          try {
+            pkg = JSON.parse(
+              fs.readFileSync(packageFile, "utf8")
+            );
+          } catch (error) {
+            console.error("Invalid package.json:", error.message);
+            process.exit(1);
+          }
+
+          if (!pkg.name || typeof pkg.name !== "string") {
+            console.error("Package name is missing or invalid.");
+            process.exit(1);
+          }
+
+          if (!pkg.version || typeof pkg.version !== "string") {
+            console.error("Package version is missing or invalid.");
+            process.exit(1);
+          }
 
           if (!pkg.scripts?.build) {
-            console.error("Build script is missing.");
+            console.error("Required npm build script is missing.");
             process.exit(1);
           }
 
@@ -192,7 +232,19 @@ jobs:
 
 
       # -----------------------------------------------------------------------
-      # FRONTEND BUILD
+      # 05. DEPENDENCY INSTALLATION
+      # -----------------------------------------------------------------------
+
+      - name: Install locked dependencies
+
+        run: npm ci
+
+        env:
+          CI: "true"
+
+
+      # -----------------------------------------------------------------------
+      # 06. FRONTEND BUILD
       # -----------------------------------------------------------------------
 
       - name: Build MedOrbits frontend
@@ -201,10 +253,11 @@ jobs:
 
         env:
           NODE_ENV: production
+          CI: "true"
 
 
       # -----------------------------------------------------------------------
-      # BUILD OUTPUT DISCOVERY
+      # 07. BUILD OUTPUT VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Validate frontend build output
@@ -214,12 +267,20 @@ jobs:
         shell: bash
 
         env:
+
           CONFIGURED_BUILD_DIR: ${{ vars.CLOUDFLARE_BUILD_DIR }}
+
           BUILD_SHA: ${{ github.sha }}
 
         run: |
 
           set -euo pipefail
+
+          echo "============================================"
+          echo "MEDORBITS BUILD OUTPUT VALIDATION"
+          echo "============================================"
+
+          # Resolve the configured output directory.
 
           if [ -n "$CONFIGURED_BUILD_DIR" ]; then
 
@@ -244,14 +305,21 @@ jobs:
 
           fi
 
+          # Allow only explicitly approved output directories.
+
           case "$OUTPUT_DIR" in
+
             dist|build|public)
               ;;
+
             *)
-              echo "::error::Unsupported build output directory."
+              echo "::error::Unsupported build directory: $OUTPUT_DIR"
               exit 1
               ;;
+
           esac
+
+          # Verify directory existence.
 
           if [ ! -d "$OUTPUT_DIR" ]; then
 
@@ -260,12 +328,7 @@ jobs:
 
           fi
 
-          if [ ! -f "$OUTPUT_DIR/index.html" ]; then
-
-            echo "::error::index.html missing from build output."
-            exit 1
-
-          fi
+          # Reject a symbolic-link output directory.
 
           if [ -L "$OUTPUT_DIR" ]; then
 
@@ -274,7 +337,27 @@ jobs:
 
           fi
 
-          FILE_COUNT=$(find "$OUTPUT_DIR" -type f | wc -l)
+          # Require an HTML entry point.
+
+          if [ ! -f "$OUTPUT_DIR/index.html" ]; then
+
+            echo "::error::index.html is missing from $OUTPUT_DIR."
+            exit 1
+
+          fi
+
+          # Reject symbolic links inside the deployment directory.
+
+          if find "$OUTPUT_DIR" -type l -print -quit | grep -q .; then
+
+            echo "::error::Symbolic links are not permitted in build output."
+            exit 1
+
+          fi
+
+          # Count generated files.
+
+          FILE_COUNT=$(find "$OUTPUT_DIR" -type f | wc -l | tr -d ' ')
 
           if [ "$FILE_COUNT" -eq 0 ]; then
 
@@ -283,34 +366,113 @@ jobs:
 
           fi
 
-          echo "output_dir=$OUTPUT_DIR" >> "$GITHUB_OUTPUT"
+          # Export build metadata.
 
-          echo "build_sha=$BUILD_SHA" >> "$GITHUB_OUTPUT"
+          {
+            echo "output_dir=$OUTPUT_DIR"
+            echo "build_sha=$BUILD_SHA"
+            echo "file_count=$FILE_COUNT"
+          } >> "$GITHUB_OUTPUT"
 
           echo "Build directory: $OUTPUT_DIR"
-
           echo "Generated files: $FILE_COUNT"
+          echo "Commit SHA: $BUILD_SHA"
+
+          echo "Build output validation successful."
 
 
       # -----------------------------------------------------------------------
-      # ARTIFACT UPLOAD
+      # 08. ARTIFACT IDENTIFICATION
       # -----------------------------------------------------------------------
 
-      - name: Upload Cloudflare deployment artifact
+      - name: Generate artifact metadata
+
+        id: artifact_info
+
+        shell: bash
+
+        run: |
+
+          set -euo pipefail
+
+          ARTIFACT_NAME="medorbits-cloudflare-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+
+          echo "Artifact: $ARTIFACT_NAME"
+
+
+      # -----------------------------------------------------------------------
+      # 09. ARTIFACT UPLOAD
+      # -----------------------------------------------------------------------
+
+      - name: Upload validated Cloudflare artifact
 
         uses: actions/upload-artifact@v4
 
         with:
-          name: medorbits-cloudflare-build
+
+          name: ${{ steps.artifact_info.outputs.artifact_name }}
+
           path: ${{ steps.build_info.outputs.output_dir }}/
+
           if-no-files-found: error
+
+          include-hidden-files: true
+
           retention-days: 3
+
           compression-level: 6
 
 
-# =============================================================================
-# 06. PRODUCTION DEPLOYMENT
-# =============================================================================
+      # -----------------------------------------------------------------------
+      # 10. BUILD SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Publish build summary
+
+        if: always()
+
+        shell: bash
+
+        env:
+
+          BUILD_RESULT: ${{ job.status }}
+
+          OUTPUT_DIR: ${{ steps.build_info.outputs.output_dir }}
+
+          FILE_COUNT: ${{ steps.build_info.outputs.file_count }}
+
+          BUILD_SHA: ${{ github.sha }}
+
+        run: |
+
+          {
+
+            echo "## MedOrbits Frontend Build"
+
+            echo ""
+
+            echo "| Property | Result |"
+
+            echo "|---|---|"
+
+            echo "| Build status | $BUILD_RESULT |"
+
+            echo "| Output directory | ${OUTPUT_DIR:-Not available} |"
+
+            echo "| Generated files | ${FILE_COUNT:-Not available} |"
+
+            echo "| Commit | \`$BUILD_SHA\` |"
+
+            echo "| Node.js | $NODE_VERSION |"
+
+          } >> "$GITHUB_STEP_SUMMARY"
+
+
+  # ===========================================================================
+  # JOB 02 -- PRODUCTION DEPLOYMENT
+  # ===========================================================================
 
   deploy-production:
 
@@ -342,27 +504,30 @@ jobs:
 
       url: https://${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
 
+
     steps:
 
 
       # -----------------------------------------------------------------------
-      # DOWNLOAD BUILD
+      # 01. DOWNLOAD VALIDATED ARTIFACT
       # -----------------------------------------------------------------------
 
-      - name: Download validated production artifact
+      - name: Download production artifact
 
         uses: actions/download-artifact@v4
 
         with:
-          name: medorbits-cloudflare-build
+
+          name: ${{ needs.build.outputs.artifact_name }}
+
           path: ./cloudflare-output
 
 
       # -----------------------------------------------------------------------
-      # VERIFY ARTIFACT
+      # 02. VERIFY ARTIFACT
       # -----------------------------------------------------------------------
 
-      - name: Validate deployment artifact
+      - name: Validate production artifact
 
         shell: bash
 
@@ -370,25 +535,47 @@ jobs:
 
           set -euo pipefail
 
-          test -f ./cloudflare-output/index.html || {
-            echo "::error::Production artifact is invalid."
+          if [ ! -f "./cloudflare-output/index.html" ]; then
+
+            echo "::error::Production artifact is missing index.html."
             exit 1
-          }
+
+          fi
+
+          if find ./cloudflare-output -type l -print -quit | grep -q .; then
+
+            echo "::error::Production artifact contains symbolic links."
+            exit 1
+
+          fi
+
+          FILE_COUNT=$(find ./cloudflare-output -type f | wc -l | tr -d ' ')
+
+          if [ "$FILE_COUNT" -eq 0 ]; then
+
+            echo "::error::Production artifact is empty."
+            exit 1
+
+          fi
 
           echo "Production artifact verified."
+          echo "Files: $FILE_COUNT"
 
 
       # -----------------------------------------------------------------------
-      # DEPLOYMENT CREDENTIAL VALIDATION
+      # 03. VALIDATE CLOUDFLARE CONFIGURATION
       # -----------------------------------------------------------------------
 
-      - name: Validate Cloudflare credentials
+      - name: Validate Cloudflare deployment credentials
 
         shell: bash
 
         env:
+
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
 
         run: |
@@ -403,19 +590,18 @@ jobs:
 
             if [ -z "${!VARIABLE:-}" ]; then
 
-              echo "::error::Missing required deployment configuration: $VARIABLE"
-
+              echo "::error::Missing required configuration: $VARIABLE"
               exit 1
 
             fi
 
           done
 
-          echo "Cloudflare deployment configuration validated."
+          echo "Cloudflare configuration validated."
 
 
       # -----------------------------------------------------------------------
-      # NODE.JS
+      # 04. NODE.JS SETUP
       # -----------------------------------------------------------------------
 
       - name: Setup Node.js
@@ -423,40 +609,51 @@ jobs:
         uses: actions/setup-node@v4
 
         with:
-          node-version: "22"
+
+          node-version: ${{ env.NODE_VERSION }}
 
 
       # -----------------------------------------------------------------------
-      # CLOUDFLARE PRODUCTION DEPLOYMENT
+      # 05. PRODUCTION DEPLOYMENT
       # -----------------------------------------------------------------------
 
-      - name: Deploy production to Cloudflare Pages
+      - name: Deploy MedOrbits to Cloudflare Pages
 
         shell: bash
 
         env:
+
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
-          GITHUB_SHA: ${{ github.sha }}
+
+          DEPLOYMENT_SHA: ${{ needs.build.outputs.build_sha }}
+
+          WRANGLER_VERSION: ${{ env.WRANGLER_VERSION }}
 
         run: |
 
           set -euo pipefail
 
+          echo "============================================"
+          echo "MEDORBITS PRODUCTION DEPLOYMENT"
+          echo "============================================"
+
           npx --yes --package="wrangler@${WRANGLER_VERSION}" -- \
             wrangler pages deploy ./cloudflare-output \
               --project-name="$CLOUDFLARE_PAGES_PROJECT" \
               --branch=main \
-              --commit-hash="$GITHUB_SHA" \
+              --commit-hash="$DEPLOYMENT_SHA" \
               --commit-message="MedOrbits production deployment"
 
           echo "Production deployment command completed."
 
 
-# =============================================================================
-# 07. PULL REQUEST PREVIEW DEPLOYMENT
-# =============================================================================
+  # ===========================================================================
+  # JOB 03 -- PULL REQUEST PREVIEW DEPLOYMENT
+  # ===========================================================================
 
   deploy-preview:
 
@@ -476,64 +673,69 @@ jobs:
     permissions:
       contents: read
 
+
     steps:
 
 
       # -----------------------------------------------------------------------
-      # DOWNLOAD ARTIFACT
+      # 01. DOWNLOAD PREVIEW ARTIFACT
       # -----------------------------------------------------------------------
 
-      - name: Download validated preview artifact
+      - name: Download preview artifact
 
         uses: actions/download-artifact@v4
 
         with:
-          name: medorbits-cloudflare-build
+
+          name: ${{ needs.build.outputs.artifact_name }}
+
           path: ./cloudflare-output
 
 
       # -----------------------------------------------------------------------
-      # VERIFY PREVIEW ARTIFACT
+      # 02. VERIFY PREVIEW ARTIFACT
       # -----------------------------------------------------------------------
 
       - name: Validate preview artifact
+
+        shell: bash
 
         run: |
 
           set -euo pipefail
 
           test -f ./cloudflare-output/index.html || {
-            echo "::error::Preview artifact is invalid."
+            echo "::error::Preview artifact is missing index.html."
             exit 1
           }
 
+          if find ./cloudflare-output -type l -print -quit | grep -q .; then
 
-      # -----------------------------------------------------------------------
-      # NODE.JS
-      # -----------------------------------------------------------------------
+            echo "::error::Preview artifact contains symbolic links."
+            exit 1
 
-      - name: Setup Node.js
+          fi
 
-        uses: actions/setup-node@v4
-
-        with:
-          node-version: "22"
+          echo "Preview artifact verified."
 
 
       # -----------------------------------------------------------------------
-      # PREVIEW DEPLOYMENT
+      # 03. VALIDATE CLOUDFLARE CONFIGURATION
       # -----------------------------------------------------------------------
 
-      - name: Deploy Cloudflare Pages preview
+      - name: Validate preview deployment configuration
 
         shell: bash
 
         env:
+
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          GITHUB_SHA: ${{ github.sha }}
 
         run: |
 
@@ -549,28 +751,76 @@ jobs:
             if [ -z "${!VARIABLE:-}" ]; then
 
               echo "::error::Missing preview configuration: $VARIABLE"
-
               exit 1
 
             fi
 
           done
 
+          echo "Preview deployment configuration validated."
+
+
+      # -----------------------------------------------------------------------
+      # 04. NODE.JS SETUP
+      # -----------------------------------------------------------------------
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+
+          node-version: ${{ env.NODE_VERSION }}
+
+
+      # -----------------------------------------------------------------------
+      # 05. PREVIEW DEPLOYMENT
+      # -----------------------------------------------------------------------
+
+      - name: Deploy MedOrbits pull request preview
+
+        shell: bash
+
+        env:
+
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+          DEPLOYMENT_SHA: ${{ needs.build.outputs.build_sha }}
+
+          WRANGLER_VERSION: ${{ env.WRANGLER_VERSION }}
+
+        run: |
+
+          set -euo pipefail
+
           PREVIEW_BRANCH="pr-${PR_NUMBER}"
+
+          echo "============================================"
+          echo "MEDORBITS PREVIEW DEPLOYMENT"
+          echo "============================================"
+
+          echo "Pull request: #$PR_NUMBER"
+          echo "Preview branch: $PREVIEW_BRANCH"
 
           npx --yes --package="wrangler@${WRANGLER_VERSION}" -- \
             wrangler pages deploy ./cloudflare-output \
               --project-name="$CLOUDFLARE_PAGES_PROJECT" \
               --branch="$PREVIEW_BRANCH" \
-              --commit-hash="$GITHUB_SHA" \
+              --commit-hash="$DEPLOYMENT_SHA" \
               --commit-message="MedOrbits PR #$PR_NUMBER preview"
 
-          echo "Preview deployment completed."
+          echo "Preview deployment command completed."
 
 
-# =============================================================================
-# 08. DEPLOYMENT SUMMARY
-# =============================================================================
+  # ===========================================================================
+  # JOB 04 -- DEPLOYMENT SUMMARY
+  # ===========================================================================
 
   deployment-summary:
 
@@ -590,11 +840,12 @@ jobs:
     permissions:
       contents: read
 
+
     steps:
 
 
       # -----------------------------------------------------------------------
-      # RESULT COLLECTION
+      # 01. COLLECT DEPLOYMENT RESULTS
       # -----------------------------------------------------------------------
 
       - name: Collect deployment results
@@ -604,9 +855,22 @@ jobs:
         shell: bash
 
         env:
+
           BUILD_RESULT: ${{ needs.build.result }}
+
           PRODUCTION_RESULT: ${{ needs.deploy-production.result }}
+
           PREVIEW_RESULT: ${{ needs.deploy-preview.result }}
+
+          EVENT_NAME: ${{ github.event_name }}
+
+          GIT_REF: ${{ github.ref }}
+
+          BUILD_SHA: ${{ github.sha }}
+
+          BUILD_DIR: ${{ needs.build.outputs.output_dir }}
+
+          FILE_COUNT: ${{ needs.build.outputs.file_count }}
 
         run: |
 
@@ -616,41 +880,159 @@ jobs:
           echo "MEDORBITS CLOUDFLARE DEPLOYMENT"
           echo "============================================"
 
-          echo "Build:      $BUILD_RESULT"
-          echo "Production: $PRODUCTION_RESULT"
-          echo "Preview:    $PREVIEW_RESULT"
+          echo "Event:       $EVENT_NAME"
+          echo "Reference:   $GIT_REF"
+          echo "Commit:      $BUILD_SHA"
+
+          echo "--------------------------------------------"
+
+          echo "Build:       $BUILD_RESULT"
+          echo "Production:  $PRODUCTION_RESULT"
+          echo "Preview:     $PREVIEW_RESULT"
+
+          echo "--------------------------------------------"
+
+          echo "Build directory: ${BUILD_DIR:-Not available}"
+          echo "Generated files: ${FILE_COUNT:-Not available}"
 
           echo "============================================"
 
+          # Build is mandatory for every deployment workflow run.
+
           if [ "$BUILD_RESULT" != "success" ]; then
 
-            echo "::error::Frontend build failed."
-
+            echo "::error::Frontend build did not succeed."
             exit 1
 
           fi
 
-          if [ "$PRODUCTION_RESULT" = "failure" ] ||
-             [ "$PRODUCTION_RESULT" = "cancelled" ]; then
+          # A production deployment must succeed on production events.
 
-            echo "::error::Production deployment did not complete."
+          if {
+            [ "$EVENT_NAME" = "push" ] ||
+            (
+              [ "$EVENT_NAME" = "workflow_dispatch" ] &&
+              [ "$GIT_REF" = "refs/heads/main" ]
+            )
+          }; then
 
+            if [ "$PRODUCTION_RESULT" != "success" ]; then
+
+              echo "::error::Production deployment did not succeed."
+              exit 1
+
+            fi
+
+          fi
+
+          # Internal pull requests must deploy a preview.
+
+          if [ "$EVENT_NAME" = "pull_request" ] &&
+             [ "$PREVIEW_RESULT" != "success" ]; then
+
+            echo "::error::Pull request preview deployment did not succeed."
             exit 1
 
           fi
 
-          if [ "$PREVIEW_RESULT" = "failure" ] ||
-             [ "$PREVIEW_RESULT" = "cancelled" ]; then
+          # External fork pull requests intentionally do not receive
+          # Cloudflare deployment credentials.
 
-            echo "::error::Preview deployment did not complete."
+          if [ "$EVENT_NAME" = "pull_request" ] &&
+             [ "$PREVIEW_RESULT" = "skipped" ]; then
 
-            exit 1
+            echo "Preview deployment skipped or not authorized."
 
           fi
 
-          echo "Deployment pipeline completed successfully."
+          # Manual dispatch on a non-main branch performs validation only.
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] &&
+             [ "$GIT_REF" != "refs/heads/main" ]; then
+
+            echo "::notice::Validation completed without deployment."
+            echo "Manual production deployment is restricted to main."
+
+          fi
+
+          echo "Deployment workflow checks completed."
+
+
+      # -----------------------------------------------------------------------
+      # 02. PUBLISH FINAL SUMMARY
+      # -----------------------------------------------------------------------
+
+      - name: Publish deployment summary
+
+        if: always()
+
+        shell: bash
+
+        env:
+
+          BUILD_RESULT: ${{ needs.build.result }}
+
+          PRODUCTION_RESULT: ${{ needs.deploy-production.result }}
+
+          PREVIEW_RESULT: ${{ needs.deploy-preview.result }}
+
+          EVENT_NAME: ${{ github.event_name }}
+
+          GIT_REF: ${{ github.ref }}
+
+          BUILD_SHA: ${{ github.sha }}
+
+          BUILD_DIR: ${{ needs.build.outputs.output_dir }}
+
+          FILE_COUNT: ${{ needs.build.outputs.file_count }}
+
+        run: |
+
+          {
+
+            echo "# MedOrbits Cloudflare Pages Deployment"
+
+            echo ""
+
+            echo "| Property | Result |"
+
+            echo "|---|---|"
+
+            echo "| Trigger | $EVENT_NAME |"
+
+            echo "| Reference | \`$GIT_REF\` |"
+
+            echo "| Commit | \`$BUILD_SHA\` |"
+
+            echo "| Build | $BUILD_RESULT |"
+
+            echo "| Production | $PRODUCTION_RESULT |"
+
+            echo "| Preview | $PREVIEW_RESULT |"
+
+            echo "| Build directory | ${BUILD_DIR:-Not available} |"
+
+            echo "| Generated files | ${FILE_COUNT:-Not available} |"
+
+            echo ""
+
+            echo "## Deployment Policy"
+
+            echo ""
+
+            echo "- Production deployment is restricted to \`main\`."
+
+            echo "- Preview deployment is restricted to internal pull requests."
+
+            echo "- Fork pull requests do not receive Cloudflare deployment credentials."
+
+            echo "- Manual dispatch outside \`main\` performs validation only."
+
+            echo ""
+
+          } >> "$GITHUB_STEP_SUMMARY"
 
 
 # =============================================================================
-# END OF MEDORBITS CLOUDFLARE DEPLOYMENT WORKFLOW
+# END OF MEDORBITS CLOUDFLARE PAGES DEPLOYMENT
 # =============================================================================

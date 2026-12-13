@@ -7,12 +7,13 @@
 # Project               : MedOrbits
 # Project Identifier    : MEDORBITS
 # Policy ID             : MO-GOV-LABELER-001
-# Policy Revision       : 6.0.0
+# Policy Revision       : 7.0.0
 # Configuration Engine  : actions/labeler@v6
+# Minimum Feature Level : actions/labeler v6.1.0
 # Action Runtime        : Node.js 24
 # Runner Requirement    : GitHub Actions runner v2.327.1 or later
 #
-# Project Version       : 3.1.0
+# Project Version       : 3.2.0
 # Policy Owner          : @vivekchoubey444-del
 # Policy Status         : ACTIVE AFTER VALIDATION
 #
@@ -23,7 +24,7 @@
 #   - Highlight security-sensitive and high-impact changes.
 #   - Identify database, API and infrastructure review requirements.
 #   - Support branch-based classification.
-#   - Preserve manual labels and reviewer decisions.
+#   - Preserve manually applied labels.
 #   - Improve pull-request triage and ownership routing.
 #
 # GOVERNANCE
@@ -35,9 +36,6 @@
 #   Labels do not prove that a change is breaking.
 #
 # =============================================================================
-
-
-# =============================================================================
 # 01. EXECUTION SAFEGUARDS
 # =============================================================================
 
@@ -45,9 +43,8 @@
 max-files-changed: 300
 
 # If the number of newly matched changed-file labels exceeds this limit,
-# the action applies no changed-file labels for that run.
+# no changed-file labels are applied during that run.
 changed-files-labels-limit: 20
-
 
 # =============================================================================
 # 02. APPLICATION ARCHITECTURE
@@ -72,6 +69,7 @@ frontend:
           - "src/pages/**"
           - "src/frontend/**"
           - "src/app/**"
+          - "src/modules/**"
           - "app/**"
           - "**/*.html"
           - "**/*.htm"
@@ -108,6 +106,7 @@ backend:
           - "src/services/**"
           - "src/middleware/**"
           - "src/models/**"
+          - "src/modules/**"
           - "app/server/**"
 
 api:
@@ -750,11 +749,6 @@ monitoring:
 # =============================================================================
 # 14. REVIEW-IMPACT CLASSIFICATION
 # =============================================================================
-#
-# These labels identify additional review requirements.
-# They do not assert that a change is breaking or unsafe.
-#
-# =============================================================================
 
 high-impact:
   - changed-files:
@@ -813,11 +807,6 @@ release-review:
 # =============================================================================
 # 15. BRANCH-BASED CLASSIFICATION
 # =============================================================================
-#
-# These labels can apply independently of changed-file classification.
-# Branch patterns should match your actual naming conventions.
-#
-# =============================================================================
 
 feature:
   - head-branch:
@@ -848,64 +837,30 @@ release-candidate:
 # 16. LABEL REGISTRY
 # =============================================================================
 #
-# Create these labels in GitHub before relying on this policy.
+# Provision these labels in GitHub before relying on this policy.
 #
 # APPLICATION
-#   frontend
-#   backend
-#   api
-#   database
-#   education
-#   data-integrity
+#   frontend, backend, api, database, education, data-integrity
 #
 # SECURITY AND OPERATIONS
-#   security
-#   authentication
-#   privacy
-#   payments
-#   documents
-#   github-actions
-#   ci-cd
-#   infrastructure
-#   monitoring
+#   security, authentication, privacy, payments, documents
+#   github-actions, ci-cd, infrastructure, monitoring
 #
 # PLATFORM SERVICES
-#   ai
-#   search
-#   notifications
-#   careers
-#   consultancy
-#   admissions
+#   ai, search, notifications, careers, consultancy, admissions
 #
 # QUALITY AND DESIGN
-#   tests
-#   quality
-#   accessibility
-#   performance
-#   design
-#   assets
-#   i18n
+#   tests, quality, accessibility, performance, design, assets, i18n
 #
 # CONFIGURATION AND DOCUMENTATION
-#   dependencies
-#   configuration
-#   documentation
-#   governance
-#   release
+#   dependencies, configuration, documentation, governance, release
 #
 # REVIEW IMPACT
-#   high-impact
-#   migration-review
-#   api-contract-review
-#   workflow-review
-#   release-review
+#   high-impact, migration-review, api-contract-review
+#   workflow-review, release-review
 #
 # BRANCH CLASSIFICATION
-#   feature
-#   bug
-#   hotfix
-#   maintenance
-#   release-candidate
+#   feature, bug, hotfix, maintenance, release-candidate
 #
 # =============================================================================
 # 17. OPERATIONAL AND SECURITY REQUIREMENTS
@@ -923,25 +878,27 @@ release-candidate:
 #
 # 4. Use a runner compatible with the Node.js 24 action runtime.
 #
-# 5. Keep the labeler configuration synchronized with real repository paths.
+# 5. Use actions/labeler v6.1.0 or later for the configured file-count limits.
 #
-# 6. Test PRs that touch multiple application areas.
+# 6. Keep the labeler configuration synchronized with real repository paths.
 #
-# 7. Review large PRs manually when file-based labeling is skipped.
+# 7. Test pull requests that touch multiple application areas.
 #
-# 8. Labels must not replace CODEOWNERS or branch protection.
+# 8. Review large pull requests manually when file-based labeling is skipped.
 #
-# 9. Preserve manually applied labels unless explicit synchronization is
-#    intentionally enabled.
+# 9. Preserve manually applied labels unless synchronization is explicitly
+#    enabled in the calling workflow.
 #
-# 10. Do not use labels as the sole authorization mechanism for releases.
+# 10. Labels must not replace CODEOWNERS or branch protection.
+#
+# 11. Do not use labels as the sole authorization mechanism for releases.
 #
 # =============================================================================
 # 18. POLICY MAINTENANCE
 # =============================================================================
 #
 # Policy ID       : MO-GOV-LABELER-001
-# Policy Revision : 6.0.0
+# Policy Revision : 7.0.0
 # Engine          : actions/labeler@v6
 # Runtime         : Node.js 24
 # Status          : ACTIVE AFTER REPOSITORY VALIDATION
