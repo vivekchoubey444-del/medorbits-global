@@ -7,18 +7,35 @@
   "editor.detectIndentation": false,
   "editor.wordWrap": "on",
   "editor.wordWrapColumn": 100,
+  "editor.rulers": [100],
   "editor.minimap.enabled": false,
   "editor.lineNumbers": "on",
   "editor.renderWhitespace": "selection",
   "editor.renderControlCharacters": false,
+  "editor.renderLineHighlight": "all",
   "editor.bracketPairColorization.enabled": true,
   "editor.guides.bracketPairs": "active",
   "editor.guides.indentation": true,
   "editor.stickyScroll.enabled": true,
   "editor.smoothScrolling": true,
   "editor.cursorSmoothCaretAnimation": "on",
+  "editor.cursorBlinking": "smooth",
   "editor.linkedEditing": true,
+  "editor.mouseWheelZoom": false,
   "editor.suggestSelection": "first",
+  "editor.suggest.preview": true,
+  "editor.suggest.showWords": true,
+  "editor.suggest.showSnippets": true,
+  "editor.suggest.showFunctions": true,
+  "editor.suggest.showVariables": true,
+  "editor.suggest.showConstants": true,
+  "editor.suggest.showClasses": true,
+  "editor.suggest.showMethods": true,
+  "editor.suggest.showModules": true,
+  "editor.suggest.showProperties": true,
+  "editor.suggest.showReferences": true,
+  "editor.suggest.showUsers": false,
+  "editor.suggest.showIssues": false,
   "editor.quickSuggestions": {
     "other": "on",
     "comments": "off",
@@ -27,11 +44,14 @@
   "editor.parameterHints.enabled": true,
   "editor.hover.enabled": true,
   "editor.inlineSuggest.enabled": true,
+  "editor.inlineSuggest.showToolbar": "onHover",
   "editor.acceptSuggestionOnEnter": "smart",
+  "editor.acceptSuggestionOnCommitCharacter": true,
+  "editor.tabCompletion": "on",
   "editor.snippetSuggestions": "top",
   "editor.accessibilitySupport": "auto",
-
   "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
   "editor.formatOnPaste": false,
   "editor.formatOnType": false,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
@@ -39,24 +59,42 @@
     "source.fixAll.eslint": "explicit",
     "source.organizeImports": "explicit"
   },
+  "editor.unicodeHighlight.ambiguousCharacters": true,
+  "editor.unicodeHighlight.invisibleCharacters": true,
+  "editor.unicodeHighlight.nonBasicASCII": false,
 
   "files.encoding": "utf8",
   "files.eol": "\n",
   "files.insertFinalNewline": true,
+  "files.trimFinalNewlines": true,
   "files.trimTrailingWhitespace": true,
   "files.autoSave": "off",
   "files.autoGuessEncoding": false,
+  "files.hotExit": "onExit",
+  "files.refactoring.autoSave": false,
+  "files.simpleDialog.enable": false,
 
   "files.associations": {
     "*.yml": "yaml",
     "*.yaml": "yaml",
     "*.sh": "shellscript",
+    "*.bash": "shellscript",
     "*.env": "dotenv",
     "*.env.*": "dotenv",
+    ".env.example": "dotenv",
+    ".env.template": "dotenv",
     "Dockerfile*": "dockerfile",
     "docker-compose*": "dockercompose",
     "compose.yaml": "yaml",
-    "compose.yml": "yaml"
+    "compose.yml": "yaml",
+    "*.mdx": "mdx",
+    "*.sql": "sql",
+    "*.toml": "toml",
+    "*.pyi": "python",
+    "*.spec.js": "javascript",
+    "*.test.js": "javascript",
+    "*.spec.ts": "typescript",
+    "*.test.ts": "typescript"
   },
 
   "files.exclude": {
@@ -81,7 +119,35 @@
     "**/.tox": true,
     "**/.turbo": true,
     "**/test-results": true,
-    "**/playwright-report": true
+    "**/playwright-report": true,
+    "**/.parcel-cache": true,
+    "**/.vite": true,
+    "**/.DS_Store": true,
+    "**/Thumbs.db": true
+  },
+
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/coverage/**": true,
+    "**/.nyc_output/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/.next/**": true,
+    "**/.nuxt/**": true,
+    "**/.output/**": true,
+    "**/.cache/**": true,
+    "**/__pycache__/**": true,
+    "**/.pytest_cache/**": true,
+    "**/.mypy_cache/**": true,
+    "**/.ruff_cache/**": true,
+    "**/.venv/**": true,
+    "**/venv/**": true,
+    "**/.tox/**": true,
+    "**/.turbo/**": true,
+    "**/test-results/**": true,
+    "**/playwright-report/**": true
   },
 
   "search.exclude": {
@@ -104,12 +170,33 @@
     "**/.tox": true,
     "**/.turbo": true,
     "**/test-results": true,
-    "**/playwright-report": true
+    "**/playwright-report": true,
+    "**/.parcel-cache": true,
+    "**/.vite": true
   },
 
   "search.useIgnoreFiles": true,
   "search.useGlobalIgnoreFiles": true,
   "search.followSymlinks": false,
+  "search.smartCase": true,
+  "search.useReplacePreview": true,
+
+  "explorer.confirmDelete": true,
+  "explorer.confirmDragAndDrop": true,
+  "explorer.compactFolders": true,
+  "explorer.sortOrder": "default",
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock",
+    "pyproject.toml": "poetry.lock, uv.lock",
+    "requirements.txt": "requirements-*.txt",
+    "Dockerfile": "docker-compose*, compose*.yaml, compose*.yml",
+    ".env": ".env.*",
+    "tsconfig.json": "tsconfig.*.json",
+    "vite.config.*": "vitest.config.*, vitest.workspace.*",
+    "playwright.config.*": "playwright-report/**, test-results/**"
+  },
 
   "javascript.updateImportsOnFileMove.enabled": "always",
   "typescript.updateImportsOnFileMove.enabled": "always",
@@ -120,9 +207,12 @@
   "typescript.inlayHints.parameterNames.enabled": "all",
   "typescript.inlayHints.variableTypes.enabled": true,
   "typescript.inlayHints.functionLikeReturnTypes.enabled": true,
+  "typescript.inlayHints.propertyDeclarationTypes.enabled": true,
+  "typescript.inlayHints.enumMemberValues.enabled": true,
   "typescript.tsserver.maxTsServerMemory": 4096,
   "typescript.enablePromptUseWorkspaceTsdk": true,
   "typescript.disableAutomaticTypeAcquisition": false,
+  "typescript.updateImportsOnFileMove.enabled": "always",
 
   "eslint.enable": true,
   "eslint.validate": [
@@ -147,10 +237,16 @@
     "html",
     "markdown"
   ],
+  "eslint.codeActionsOnSave.mode": "all",
 
   "prettier.requireConfig": true,
   "prettier.useEditorConfig": true,
   "prettier.enableDebugLogs": false,
+  "prettier.singleQuote": true,
+  "prettier.trailingComma": "all",
+  "prettier.printWidth": 100,
+  "prettier.tabWidth": 2,
+  "prettier.useTabs": false,
 
   "[javascript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -184,7 +280,8 @@
   },
   "[markdown]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true
+    "editor.formatOnSave": true,
+    "editor.wordWrap": "on"
   },
   "[yaml]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -192,7 +289,12 @@
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.tabSize": 4,
-    "editor.insertSpaces": true
+    "editor.insertSpaces": true,
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.fixAll": "explicit",
+      "source.organizeImports": "explicit"
+    }
   },
   "[shellscript]": {
     "editor.tabSize": 2
@@ -203,13 +305,20 @@
   "[toml]": {
     "editor.tabSize": 2
   },
+  "[sql]": {
+    "editor.tabSize": 2
+  },
 
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
   "python.analysis.typeCheckingMode": "basic",
   "python.analysis.autoImportCompletions": true,
   "python.analysis.indexing": true,
   "python.analysis.diagnosticMode": "workspace",
   "python.analysis.completeFunctionParens": true,
   "python.analysis.autoSearchPaths": true,
+  "python.analysis.inlayHints.functionReturnTypes": true,
+  "python.analysis.inlayHints.variableTypes": true,
+  "python.analysis.inlayHints.callArgumentNames": "partial",
   "python.analysis.exclude": [
     "**/node_modules",
     "**/dist",
@@ -221,15 +330,15 @@
     "**/.ruff_cache",
     "**/coverage"
   ],
-
   "python.terminal.activateEnvironment": true,
   "python.testing.pytestEnabled": true,
   "python.testing.unittestEnabled": false,
   "python.testing.pytestArgs": [
     "tests"
   ],
-  "python.testing.autoTestDiscoverOnSaveEnabled": true,
   "python.testing.cwd": "${workspaceFolder}",
+  "python.testing.autoTestDiscoverOnSaveEnabled": true,
+  "python.createEnvironment.trigger": "off",
 
   "ruff.nativeServer": "on",
   "ruff.lint.run": "onType",
@@ -240,7 +349,6 @@
   "yaml.completion": true,
   "yaml.hover": true,
   "yaml.schemaStore.enable": true,
-
   "yaml.schemas": {
     "https://json.schemastore.org/github-workflow.json": [
       ".github/workflows/*.yml",
@@ -248,15 +356,26 @@
     ],
     "https://json.schemastore.org/github-issue-config.json": [
       ".github/ISSUE_TEMPLATE/config.yml"
+    ],
+    "https://json.schemastore.org/dependabot-2.0.json": [
+      ".github/dependabot.yml"
+    ],
+    "https://json.schemastore.org/docker-compose.json": [
+      "compose.yaml",
+      "compose.yml",
+      "docker-compose.yml",
+      "docker-compose.yaml"
     ]
   },
 
   "json.validate.enable": true,
   "json.format.enable": true,
   "json.schemaDownload.enable": true,
+  "json.maxItemsComputed": 10000,
 
   "html.format.indentInnerHtml": false,
   "html.format.wrapLineLength": 100,
+  "html.format.templating": true,
   "html.validate.scripts": true,
   "html.validate.styles": true,
 
@@ -267,6 +386,20 @@
   "css.lint.duplicateProperties": "warning",
   "css.lint.emptyRules": "warning",
   "css.lint.vendorPrefix": "warning",
+  "css.lint.zeroUnits": "warning",
+  "css.lint.importStatement": "warning",
+  "css.lint.float": "warning",
+  "css.lint.idSelector": "warning",
+
+  "markdown.validate.enabled": true,
+  "markdown.validate.fileLinks.enabled": "warning",
+  "markdown.validate.fragmentLinks.enabled": "warning",
+  "markdown.updateLinksOnFileMove.enabled": "always",
+  "markdown.preview.breaks": false,
+  "markdown.preview.linkify": true,
+  "markdown.preview.typographer": true,
+  "markdown.extension.toc.updateOnSave": true,
+  "markdown.extension.tableFormatter.enabled": true,
 
   "npm.enableRunFromFolder": true,
   "npm.packageManager": "npm",
@@ -282,13 +415,25 @@
   "git.mergeEditor": true,
   "git.ignoreLimitWarning": true,
   "git.followTagsWhenSync": false,
+  "git.enableCommitSigning": false,
+  "git.suggestSmartCommit": false,
+  "git.showPushSuccessNotification": true,
+  "git.blame.editorDecoration.enabled": true,
+
+  "diffEditor.ignoreTrimWhitespace": false,
+  "diffEditor.renderSideBySide": true,
+  "diffEditor.wordWrap": "on",
+  "diffEditor.hideUnchangedRegions.enabled": true,
+  "diffEditor.maxComputationTime": 5000,
 
   "terminal.integrated.scrollback": 10000,
   "terminal.integrated.enableMultiLinePasteWarning": "auto",
   "terminal.integrated.confirmOnExit": "never",
   "terminal.integrated.detectLocale": "auto",
   "terminal.integrated.copyOnSelection": false,
-
+  "terminal.integrated.cursorBlinking": true,
+  "terminal.integrated.enablePersistentSessions": true,
+  "terminal.integrated.persistentSessionScrollback": 1000,
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "terminal.integrated.defaultProfile.linux": "bash",
   "terminal.integrated.defaultProfile.osx": "zsh",
@@ -303,6 +448,22 @@
   "workbench.tree.indent": 16,
   "workbench.editor.enablePreview": false,
   "workbench.startupEditor": "welcomePage",
+  "workbench.editor.pinnedTabSizing": "compact",
+  "workbench.editor.tabSizing": "fit",
+  "workbench.editor.limit.enabled": true,
+  "workbench.editor.limit.value": 20,
+  "workbench.editor.limit.perEditorGroup": true,
+  "workbench.tips.enabled": false,
+  "workbench.activityBar.location": "default",
+  "workbench.statusBar.visible": true,
+  "workbench.sideBar.location": "left",
+
+  "breadcrumbs.enabled": true,
+  "breadcrumbs.filePath": "on",
+  "breadcrumbs.symbolPath": "on",
+  "outline.icons": true,
+  "outline.showFiles": true,
+  "outline.showSymbols": true,
 
   "accessibility.signals.lineHasError": {
     "sound": "auto"
@@ -310,21 +471,16 @@
   "accessibility.signals.lineHasWarning": {
     "sound": "auto"
   },
+  "accessibility.signals.onDebugBreak": {
+    "sound": "auto"
+  },
 
   "problems.autoReveal": true,
   "problems.decorations.enabled": true,
   "debug.showInlineBreakpointCandidates": true,
-
-  "explorer.confirmDelete": true,
-  "explorer.confirmDragAndDrop": true,
-  "explorer.compactFolders": true,
-
-  "workbench.editor.limit.enabled": true,
-  "workbench.editor.limit.value": 20,
-  "workbench.editor.limit.perEditorGroup": true,
-
-  "debug.javascript.autoAttachFilter": "smart",
   "debug.onTaskErrors": "prompt",
+  "debug.javascript.autoAttachFilter": "smart",
+  "debug.javascript.usePreview": false,
 
   "telemetry.telemetryLevel": "off"
 }

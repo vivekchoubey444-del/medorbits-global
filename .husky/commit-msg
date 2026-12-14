@@ -1,4 +1,3 @@
-
 #!/usr/bin/env sh
 
 # =============================================================================
@@ -74,7 +73,6 @@ if [ -z "$SUBJECT" ]; then
     exit 1
 fi
 
-# Reject comment-only subjects.
 case "$SUBJECT" in
     \#*)
         echo "$PROJECT_NAME: Commit subject cannot be a Git comment."
@@ -151,7 +149,6 @@ fi
 # 07. BODY VALIDATION
 # -----------------------------------------------------------------------------
 
-# If a body exists, require a blank line between subject and body.
 SECOND_LINE=$(sed -n '2p' "$COMMIT_MSG_FILE")
 
 if [ -n "$SECOND_LINE" ]; then

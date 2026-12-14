@@ -1,167 +1,89 @@
-
 #!/usr/bin/env sh
-
 # =============================================================================
 # MEDORBITS -- POST-CHECKOUT HOOK
 # File: /.husky/post-checkout
-# Version: 1.0.0
-# Runtime: POSIX Shell
+# Version: 2.0.0 | POSIX Shell
 #
-# Git arguments:
-#   $1 = Previous HEAD
-#   $2 = New HEAD
-#   $3 = Branch checkout indicator
-#        1 = Branch checkout
-#        0 = File checkout
-#
-# Responsibilities:
-#   - Detect branch checkouts.
-#   - Identify the current branch and commit.
-#   - Report checkout changes.
-#   - Optionally record local diagnostic logs.
-#   - Never modify repository history or working files.
+# Detects checkouts, reports Git state and supports optional local logging.
+# Does not modify repository history or working files.
 # =============================================================================
 
 set -eu
 
-PROJECT_NAME="MedOrbits"
-HOOK_NAME="post-checkout"
-
-HOOK_LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
-HOOK_VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
-
+PROJECT="MedOrbits"
+HOOK="post-checkout"
+LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
+VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
 LOG_DIR=".husky/logs"
 LOG_FILE="$LOG_DIR/post-checkout.log"
 
-# -----------------------------------------------------------------------------
-# 01. ARGUMENT VALIDATION
-# -----------------------------------------------------------------------------
-
-if [ "$#" -ne 3 ]; then
-    echo "$PROJECT_NAME: Invalid post-checkout hook arguments."
-    exit 0
-fi
+# 01. Validate arguments
+[ "$#" -eq 3 ] || exit 0
 
 OLD_HEAD=$1
 NEW_HEAD=$2
 BRANCH_CHECKOUT=$3
 
 case "$BRANCH_CHECKOUT" in
-    0|1)
-        ;;
-    *)
-        echo "$PROJECT_NAME: Invalid checkout indicator."
-        exit 0
-        ;;
+    0) TYPE="File checkout" ;;
+    1) TYPE="Branch checkout" ;;
+    *) exit 0 ;;
 esac
 
-# -----------------------------------------------------------------------------
-# 02. REPOSITORY VALIDATION
-# -----------------------------------------------------------------------------
+# 02. Validate repository
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    echo "$PROJECT_NAME: Not inside a Git working tree."
-    exit 0
-fi
+# 03. Read repository state
+BRANCH=$(git branch --show-current 2>/dev/null || :)
+COMMIT=$(git rev-parse --verify HEAD 2>/dev/null || :)
 
-REPOSITORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+BRANCH=${BRANCH:-DETACHED-HEAD}
+COMMIT=${COMMIT:-UNAVAILABLE}
 
-# -----------------------------------------------------------------------------
-# 03. CURRENT REPOSITORY STATE
-# -----------------------------------------------------------------------------
-
-CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || true)
-CURRENT_COMMIT=$(git rev-parse --verify HEAD 2>/dev/null || true)
-
-if [ -z "$CURRENT_BRANCH" ]; then
-    CURRENT_BRANCH="DETACHED-HEAD"
-fi
-
-if [ -z "$CURRENT_COMMIT" ]; then
-    CURRENT_COMMIT="UNAVAILABLE"
-fi
-
-# -----------------------------------------------------------------------------
-# 04. CHECKOUT TYPE
-# -----------------------------------------------------------------------------
-
-if [ "$BRANCH_CHECKOUT" = "1" ]; then
-    CHECKOUT_TYPE="Branch checkout"
-else
-    CHECKOUT_TYPE="File checkout"
-fi
-
-# -----------------------------------------------------------------------------
-# 05. REPORT CHECKOUT
-# -----------------------------------------------------------------------------
-
-echo ""
-echo "=============================================="
-echo " MedOrbits: Repository checkout completed"
-echo "=============================================="
-
-printf 'Checkout type : %s\n' "$CHECKOUT_TYPE"
-printf 'Branch        : %s\n' "$CURRENT_BRANCH"
+# 04. Report checkout
+printf '\n==============================================\n'
+printf ' %s: Checkout completed\n' "$PROJECT"
+printf '==============================================\n'
+printf 'Type          : %s\n' "$TYPE"
+printf 'Branch        : %s\n' "$BRANCH"
 printf 'Previous HEAD : %s\n' "$OLD_HEAD"
 printf 'New HEAD      : %s\n' "$NEW_HEAD"
-printf 'Current HEAD  : %s\n' "$CURRENT_COMMIT"
+printf 'Current HEAD  : %s\n' "$COMMIT"
+printf '==============================================\n\n'
 
-echo "=============================================="
-echo ""
-
-# -----------------------------------------------------------------------------
-# 06. OPTIONAL LOCAL LOGGING
-# -----------------------------------------------------------------------------
-
-if [ "$HOOK_LOGGING" = "1" ]; then
-
-    if mkdir -p "$REPOSITORY_ROOT/$LOG_DIR" 2>/dev/null; then
-
-        umask 077
-
-        {
-            printf 'Hook: %s\n' "$HOOK_NAME"
-            printf 'Checkout type: %s\n' "$CHECKOUT_TYPE"
-            printf 'Branch: %s\n' "$CURRENT_BRANCH"
-            printf 'Previous HEAD: %s\n' "$OLD_HEAD"
-            printf 'New HEAD: %s\n' "$NEW_HEAD"
-            printf 'Current HEAD: %s\n' "$CURRENT_COMMIT"
-            printf '%s\n' "----------------------------------------------"
-        } >> "$REPOSITORY_ROOT/$LOG_FILE" 2>/dev/null || {
-            echo "$PROJECT_NAME: Unable to write checkout log."
-        }
-
+# 05. Optional local logging
+if [ "$LOGGING" = "1" ]; then
+    if mkdir -p "$ROOT/$LOG_DIR" 2>/dev/null; then
+        (
+            umask 077
+            {
+                printf 'Hook: %s\n' "$HOOK"
+                printf 'Type: %s\n' "$TYPE"
+                printf 'Branch: %s\n' "$BRANCH"
+                printf 'Previous HEAD: %s\n' "$OLD_HEAD"
+                printf 'New HEAD: %s\n' "$NEW_HEAD"
+                printf 'Current HEAD: %s\n' "$COMMIT"
+                printf '%s\n' '----------------------------------------------'
+            } >> "$ROOT/$LOG_FILE"
+        ) 2>/dev/null || printf '%s: Log write failed.\n' "$PROJECT"
     else
-        echo "$PROJECT_NAME: Unable to create checkout log directory."
+        printf '%s: Log directory creation failed.\n' "$PROJECT"
     fi
 fi
 
-# -----------------------------------------------------------------------------
-# 07. OPTIONAL VERBOSE DIAGNOSTICS
-# -----------------------------------------------------------------------------
-
-if [ "$HOOK_VERBOSE" = "1" ]; then
-
-    echo "Repository:"
-    printf '%s\n' "$REPOSITORY_ROOT"
-
-    echo ""
-    echo "Git status:"
-    git status --short || true
-
-    echo ""
-    echo "Latest commit:"
-    git log -1 --oneline || true
-
-    echo ""
-    echo "Configured hooks path:"
-    git config --get core.hooksPath || true
+# 06. Optional diagnostics
+if [ "$VERBOSE" = "1" ]; then
+    printf 'Repository: %s\n' "$ROOT"
+    printf '\nGit status:\n'
+    git status --short || :
+    printf '\nLatest commit:\n'
+    git log -1 --oneline || :
+    printf '\nHooks path:\n'
+    git config --get core.hooksPath || :
 fi
 
-# -----------------------------------------------------------------------------
-# 08. COMPLETION
-# -----------------------------------------------------------------------------
-
+# 07. Complete
 exit 0
 
 # =============================================================================

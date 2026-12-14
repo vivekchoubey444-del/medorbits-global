@@ -1,0 +1,568 @@
+{
+  "MedOrbits Project Header": {
+    "prefix": "mo-project-header",
+    "description": "Standard MedOrbits source file header",
+    "body": [
+      "/**",
+      " * MedOrbits | ${1:Module Name}",
+      " * File: ${2:src/module/file.js}",
+      " * Version: ${3:1.0.0}",
+      " * Purpose: ${4:Describe module responsibility.}",
+      " * Runtime: Node.js >=22",
+      " * Module System: ES Modules",
+      " */",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Module": {
+    "prefix": "mo-module",
+    "description": "ES module starter",
+    "body": [
+      "/**",
+      " * ${1:Module description}",
+      " */",
+      "",
+      "const ${2:moduleName} = {",
+      "  name: '${3:module}',",
+      "  version: '${4:1.0.0}',",
+      "};",
+      "",
+      "export default ${2:moduleName};"
+    ]
+  },
+
+  "MedOrbits API Controller": {
+    "prefix": "mo-controller",
+    "description": "Express controller with centralized error handling",
+    "body": [
+      "export async function ${1:handlerName}(req, res, next) {",
+      "  try {",
+      "    const result = await ${2:serviceName}(${3:req.params.id});",
+      "",
+      "    return res.status(${4:200}).json({",
+      "      success: true,",
+      "      data: result,",
+      "    });",
+      "  } catch (error) {",
+      "    return next(error);",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Express Route": {
+    "prefix": "mo-route",
+    "description": "Express router endpoint",
+    "body": [
+      "import { Router } from 'express';",
+      "import { ${1:handlerName} } from '${2:../controllers/controller.js}';",
+      "",
+      "const router = Router();",
+      "",
+      "router.${3:get}('${4:/}', ${1:handlerName});",
+      "",
+      "export default router;"
+    ]
+  },
+
+  "MedOrbits Service": {
+    "prefix": "mo-service",
+    "description": "Business logic service",
+    "body": [
+      "export async function ${1:serviceName}(${2:input}) {",
+      "  if (${2:input} == null) {",
+      "    throw new TypeError('Required input is missing.');",
+      "  }",
+      "",
+      "  // Implement business logic.",
+      "  return ${2:input};",
+      "}"
+    ]
+  },
+
+  "MedOrbits Express Middleware": {
+    "prefix": "mo-middleware",
+    "description": "Express middleware starter",
+    "body": [
+      "export function ${1:middlewareName}(req, res, next) {",
+      "  try {",
+      "    // Implement middleware logic.",
+      "    next();",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Request Validation": {
+    "prefix": "mo-validate",
+    "description": "Request validation middleware",
+    "body": [
+      "export function ${1:validateRequest}(req, res, next) {",
+      "  const errors = [];",
+      "",
+      "  // Add schema-based validation here.",
+      "",
+      "  if (errors.length > 0) {",
+      "    return res.status(400).json({",
+      "      success: false,",
+      "      error: {",
+      "        code: 'VALIDATION_ERROR',",
+      "        message: 'Request validation failed.',",
+      "        details: errors,",
+      "      },",
+      "    });",
+      "  }",
+      "",
+      "  return next();",
+      "}"
+    ]
+  },
+
+  "MedOrbits API Success Response": {
+    "prefix": "mo-api-success",
+    "description": "Consistent API success response",
+    "body": [
+      "return res.status(${1:200}).json({",
+      "  success: true,",
+      "  data: ${2:data},",
+      "  meta: {",
+      "    timestamp: new Date().toISOString(),",
+      "  },",
+      "});"
+    ]
+  },
+
+  "MedOrbits API Error Response": {
+    "prefix": "mo-api-error",
+    "description": "Consistent API error response",
+    "body": [
+      "return res.status(${1:400}).json({",
+      "  success: false,",
+      "  error: {",
+      "    code: '${2:INVALID_REQUEST}',",
+      "    message: '${3:Request could not be processed.}',",
+      "  },",
+      "});"
+    ]
+  },
+
+  "MedOrbits Admission Application": {
+    "prefix": "mo-admission",
+    "description": "Admission application data structure",
+    "body": [
+      "const application = {",
+      "  applicationNumber: ${1:null},",
+      "  applicant: {",
+      "    fullName: '${2:}',",
+      "    email: '${3:}',",
+      "    phone: '${4:}',",
+      "    dateOfBirth: '${5:}',",
+      "  },",
+      "  admission: {",
+      "    course: '${6:MBBS}',",
+      "    institution: '${7:}',",
+      "    academicYear: '${8:2026-27}',",
+      "    counsellingAuthority: '${9:}',",
+      "  },",
+      "  status: '${10:pending}',",
+      "  submittedAt: new Date().toISOString(),",
+      "};",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits College Record": {
+    "prefix": "mo-college",
+    "description": "College information record",
+    "body": [
+      "const college = {",
+      "  id: '${1:college-id}',",
+      "  name: '${2:College Name}',",
+      "  institutionType: '${3:government}',",
+      "  state: '${4:}',",
+      "  city: '${5:}',",
+      "  courses: ['${6:MBBS}'],",
+      "  affiliation: '${7:}',",
+      "  recognitionAuthority: '${8:}',",
+      "  officialWebsite: '${9:}',",
+      "  verification: {",
+      "    status: 'pending',",
+      "    source: '${10:}',",
+      "    verifiedAt: null,",
+      "  },",
+      "};",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Course Record": {
+    "prefix": "mo-course",
+    "description": "Course catalogue record",
+    "body": [
+      "const course = {",
+      "  id: '${1:course-id}',",
+      "  name: '${2:Course Name}',",
+      "  category: '${3:medical}',",
+      "  duration: '${4:}',",
+      "  eligibility: '${5:}',",
+      "  entranceExam: '${6:NEET-UG}',",
+      "  qualification: '${7:}',",
+      "  description: '${8:}',",
+      "  status: 'active',",
+      "};",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Fee Structure": {
+    "prefix": "mo-fees",
+    "description": "College and course fee structure",
+    "body": [
+      "const feeStructure = {",
+      "  institutionId: '${1:college-id}',",
+      "  courseId: '${2:course-id}',",
+      "  academicYear: '${3:2026-27}',",
+      "  currency: 'INR',",
+      "  components: {",
+      "    tuition: ${4:0},",
+      "    admission: ${5:0},",
+      "    hostel: ${6:0},",
+      "    other: ${7:0},",
+      "  },",
+      "  source: '${8:official-notification}',",
+      "  verifiedAt: null,",
+      "};",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Document Metadata": {
+    "prefix": "mo-document",
+    "description": "Uploaded document metadata",
+    "body": [
+      "const documentRecord = {",
+      "  id: '${1:document-id}',",
+      "  applicationId: '${2:application-id}',",
+      "  category: '${3:identity}',",
+      "  originalName: '${4:}',",
+      "  storageKey: '${5:}',",
+      "  mimeType: '${6:application/pdf}',",
+      "  sizeBytes: ${7:0},",
+      "  uploadedAt: new Date().toISOString(),",
+      "  verificationStatus: 'pending',",
+      "};",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Audit Event": {
+    "prefix": "mo-audit",
+    "description": "Security-conscious audit event",
+    "body": [
+      "const auditEvent = {",
+      "  eventType: '${1:APPLICATION_UPDATED}',",
+      "  actorId: '${2:}',",
+      "  resourceType: '${3:application}',",
+      "  resourceId: '${4:}',",
+      "  outcome: '${5:success}',",
+      "  correlationId: '${6:}',",
+      "  timestamp: new Date().toISOString(),",
+      "};",
+      "",
+      "// Do not include passwords, tokens, or sensitive personal data.",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Database Transaction": {
+    "prefix": "mo-transaction",
+    "description": "PostgreSQL transaction using a connection pool",
+    "body": [
+      "const client = await pool.connect();",
+      "",
+      "try {",
+      "  await client.query('BEGIN');",
+      "",
+      "  ${1:// Execute transactional database operations.}",
+      "",
+      "  await client.query('COMMIT');",
+      "} catch (error) {",
+      "  await client.query('ROLLBACK');",
+      "  throw error;",
+      "} finally {",
+      "  client.release();",
+      "}"
+    ]
+  },
+
+  "MedOrbits Database Query": {
+    "prefix": "mo-query",
+    "description": "Parameterized PostgreSQL query",
+    "body": [
+      "const result = await pool.query(",
+      "  '${1:SELECT id, name FROM users WHERE id = $1}',",
+      "  [${2:id}]",
+      ");",
+      "",
+      "return result.rows;"
+    ]
+  },
+
+  "MedOrbits Security Environment": {
+    "prefix": "mo-security-env",
+    "description": "Server-side environment variable validation",
+    "body": [
+      "const requiredEnvironmentVariables = [",
+      "  'NODE_ENV',",
+      "  'SESSION_SECRET',",
+      "  'DATABASE_URL',",
+      "];",
+      "",
+      "const missingVariables = requiredEnvironmentVariables.filter(",
+      "  (key) => !process.env[key]",
+      ");",
+      "",
+      "if (missingVariables.length > 0) {",
+      "  throw new Error(",
+      "    `Missing required environment variables: ${missingVariables.join(', ')}`",
+      "  );",
+      "}",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Password Hashing": {
+    "prefix": "mo-password-hash",
+    "description": "Password hashing with Argon2",
+    "body": [
+      "import argon2 from 'argon2';",
+      "",
+      "export async function hashPassword(password) {",
+      "  return argon2.hash(password, {",
+      "    type: argon2.argon2id,",
+      "  });",
+      "}",
+      "",
+      "export async function verifyPassword(hash, password) {",
+      "  return argon2.verify(hash, password);",
+      "}"
+    ]
+  },
+
+  "MedOrbits Localization": {
+    "prefix": "mo-i18n",
+    "description": "Translation dictionary structure",
+    "body": [
+      "export default {",
+      "  common: {",
+      "    loading: '${1:Loading...}',",
+      "    submit: '${2:Submit}',",
+      "    cancel: '${3:Cancel}',",
+      "    save: '${4:Save}',",
+      "  },",
+      "  admission: {",
+      "    title: '${5:Admission Guidance}',",
+      "    application: '${6:Application}',",
+      "    eligibility: '${7:Eligibility}',",
+      "  },",
+      "};"
+    ]
+  },
+
+  "MedOrbits Feature Flag": {
+    "prefix": "mo-feature-flag",
+    "description": "Feature flag configuration",
+    "body": [
+      "export const featureFlags = {",
+      "  ${1:FEATURE_NAME}: {",
+      "    enabled: ${2:false},",
+      "    description: '${3:Feature description}',",
+      "  },",
+      "};"
+    ]
+  },
+
+  "MedOrbits Vitest Test": {
+    "prefix": "mo-test",
+    "description": "Vitest unit test structure",
+    "body": [
+      "import { describe, expect, it } from 'vitest';",
+      "",
+      "describe('${1:Module}', () => {",
+      "  it('${2:should behave correctly}', () => {",
+      "    const result = ${3:actualValue};",
+      "",
+      "    expect(result).toBe(${4:expectedValue});",
+      "  });",
+      "});"
+    ]
+  },
+
+  "MedOrbits Integration Test": {
+    "prefix": "mo-integration-test",
+    "description": "Integration test structure",
+    "body": [
+      "import { beforeAll, afterAll, describe, expect, it } from 'vitest';",
+      "",
+      "describe('${1:Integration Suite}', () => {",
+      "  beforeAll(async () => {",
+      "    ${2:// Initialize test dependencies.}",
+      "  });",
+      "",
+      "  afterAll(async () => {",
+      "    ${3:// Release test dependencies.}",
+      "  });",
+      "",
+      "  it('${4:should complete the workflow}', async () => {",
+      "    const result = await ${5:performOperation}();",
+      "",
+      "    expect(result).toBeDefined();",
+      "  });",
+      "});"
+    ]
+  },
+
+  "MedOrbits Structured Logger": {
+    "prefix": "mo-logger",
+    "description": "Structured application logging",
+    "body": [
+      "logger.${1:info}('${2:Event description}', {",
+      "  module: '${3:module-name}',",
+      "  operation: '${4:operation-name}',",
+      "  correlationId: ${5:correlationId},",
+      "});"
+    ]
+  },
+
+  "MedOrbits Retry Operation": {
+    "prefix": "mo-retry",
+    "description": "Bounded retry for an idempotent operation",
+    "body": [
+      "export async function ${1:retryOperation}({",
+      "  operation,",
+      "  attempts = 3,",
+      "  delayMs = 500,",
+      "}) {",
+      "  let lastError;",
+      "",
+      "  for (let attempt = 1; attempt <= attempts; attempt += 1) {",
+      "    try {",
+      "      return await operation();",
+      "    } catch (error) {",
+      "      lastError = error;",
+      "",
+      "      if (attempt === attempts) {",
+      "        break;",
+      "      }",
+      "",
+      "      await new Promise((resolve) =>",
+      "        setTimeout(resolve, delayMs * attempt)",
+      "      );",
+      "    }",
+      "  }",
+      "",
+      "  throw lastError;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Pagination": {
+    "prefix": "mo-pagination",
+    "description": "Consistent paginated API response metadata",
+    "body": [
+      "const page = Math.max(1, Number(${1:req.query.page}) || 1);",
+      "const limit = Math.min(100, Math.max(1, Number(${2:req.query.limit}) || 20));",
+      "const offset = (page - 1) * limit;",
+      "",
+      "const pagination = {",
+      "  page,",
+      "  limit,",
+      "  total: ${3:total},",
+      "  totalPages: Math.ceil(${3:total} / limit),",
+      "};",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Health Check": {
+    "prefix": "mo-health",
+    "description": "Basic service health check handler",
+    "body": [
+      "export async function healthCheck(req, res, next) {",
+      "  try {",
+      "    return res.status(200).json({",
+      "      success: true,",
+      "      status: 'healthy',",
+      "      service: '${1:medorbits-api}',",
+      "      timestamp: new Date().toISOString(),",
+      "    });",
+      "  } catch (error) {",
+      "    return next(error);",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Error Class": {
+    "prefix": "mo-error-class",
+    "description": "Application error class",
+    "body": [
+      "export class ${1:AppError} extends Error {",
+      "  constructor(message, { statusCode = 500, code = 'INTERNAL_ERROR' } = {}) {",
+      "    super(message);",
+      "    this.name = '${1:AppError}';",
+      "    this.statusCode = statusCode;",
+      "    this.code = code;",
+      "    Error.captureStackTrace?.(this, this.constructor);",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Configuration Object": {
+    "prefix": "mo-config",
+    "description": "Centralized runtime configuration",
+    "body": [
+      "export const config = Object.freeze({",
+      "  environment: process.env.NODE_ENV ?? 'development',",
+      "  port: Number(process.env.PORT ?? 3000),",
+      "  logLevel: process.env.LOG_LEVEL ?? 'info',",
+      "  isProduction: process.env.NODE_ENV === 'production',",
+      "});",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Deprecation Notice": {
+    "prefix": "mo-deprecated",
+    "description": "Deprecation notice for source code",
+    "body": [
+      "/**",
+      " * @deprecated ${1:Use replacementFunction instead.}",
+      " * Planned removal: ${2:Next major release}.",
+      " */"
+    ]
+  },
+
+  "MedOrbits TODO": {
+    "prefix": "mo-todo",
+    "description": "Structured engineering TODO",
+    "body": [
+      "// TODO(${1:team}): ${2:Describe required work.}",
+      "// Priority: ${3:medium}",
+      "// Reference: ${4:issue-or-ticket-id}"
+    ]
+  }
+}

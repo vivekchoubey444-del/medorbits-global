@@ -1,8 +1,8 @@
-
 {
-  "configVersion": "1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "configVersion": "2.0.0",
   "project": "MedOrbits",
-  "description": "Centralized repository security policies for secret detection, sensitive files, dependency auditing, Git security, permissions and compliance.",
+  "description": "Centralized enterprise security policy for secret detection, sensitive files, dependency integrity, Git security, application protection, CI/CD, permissions and compliance.",
   "enabled": true,
 
   "securityPosture": {
@@ -14,7 +14,10 @@
     "failOnUnknownSeverity": true,
     "failOnPolicyViolation": true,
     "requireSecurityValidation": true,
-    "requireAuditTrail": true
+    "requireAuditTrail": true,
+    "requireSecurityReviewForExceptions": true,
+    "requireRemediationTracking": true,
+    "maximumFindingAgeDays": 30
   },
 
   "secretScanning": {
@@ -24,16 +27,22 @@
     "scanStagedContent": true,
     "scanCommitMessages": true,
     "scanOutgoingCommits": true,
-    "scanGitHistory": false,
+    "scanGitHistory": true,
     "scanPullRequests": true,
     "scanArchives": true,
     "scanConfigurationFiles": true,
     "scanSourceFiles": true,
     "scanDocumentation": true,
+    "scanGeneratedFiles": false,
     "rejectDetectedSecrets": true,
     "redactDetectedValues": true,
     "reportFileAndLine": true,
     "neverPrintSecretValues": true,
+    "detectHighEntropyStrings": true,
+    "detectEncodedSecrets": true,
+    "detectCredentialAssignments": true,
+    "scanBinaryFiles": false,
+    "maximumFileSizeBytes": 10485760,
 
     "detection": {
       "genericApiKeys": true,
@@ -50,7 +59,12 @@
       "paymentGatewaySecrets": true,
       "encryptionKeys": true,
       "certificatePrivateKeys": true,
-      "serviceAccountCredentials": true
+      "serviceAccountCredentials": true,
+      "githubTokens": true,
+      "npmTokens": true,
+      "dockerCredentials": true,
+      "genericPasswords": true,
+      "connectionStrings": true
     },
 
     "patterns": [
@@ -70,7 +84,7 @@
       },
       {
         "id": "github-token",
-        "description": "Potential GitHub personal access token.",
+        "description": "Potential GitHub access token.",
         "pattern": "\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b",
         "severity": "critical",
         "action": "block"
@@ -79,6 +93,13 @@
         "id": "github-fine-grained-token",
         "description": "Potential GitHub fine-grained token.",
         "pattern": "\\bgithub_pat_[A-Za-z0-9_]{20,}\\b",
+        "severity": "critical",
+        "action": "block"
+      },
+      {
+        "id": "npm-token",
+        "description": "Potential npm authentication token.",
+        "pattern": "\\bnpm_[A-Za-z0-9]{20,}\\b",
         "severity": "critical",
         "action": "block"
       },
@@ -113,8 +134,11 @@
       "allowGeneratedSecrets": false,
       "requireReasonForException": true,
       "requireSecurityApproval": true,
+      "requireExactFingerprint": true,
+      "requireExpirationDate": true,
       "neverAllowPrivateKeys": true,
-      "neverAllowProductionCredentials": true
+      "neverAllowProductionCredentials": true,
+      "neverAllowRealPaymentCredentials": true
     },
 
     "excludedPaths": [
@@ -146,6 +170,8 @@
     "checkTrackedFiles": true,
     "checkFileContent": true,
     "caseInsensitiveMatching": true,
+    "rejectSymlinkedSensitiveFiles": true,
+    "rejectSensitiveFileArchives": true,
 
     "blockedFiles": [
       ".env",
@@ -211,6 +237,9 @@
     "rejectPlaceholderProductionValues": true,
     "allowLocalDevelopmentOverrides": true,
     "neverExposeEnvironmentValuesInLogs": true,
+    "validateEnvironmentSeparation": true,
+    "validateProductionConfiguration": true,
+    "validateSecretRotationPolicy": true,
 
     "requiredVariables": [
       "DATABASE_URL",
@@ -239,6 +268,8 @@
   "dependencySecurity": {
     "enabled": true,
     "packageManager": "npm",
+    "minimumNodeVersion": "22.0.0",
+    "minimumNpmVersion": "10.8.0",
     "lockfileRequired": true,
     "auditProductionDependencies": true,
     "auditDevelopmentDependencies": true,
@@ -252,13 +283,19 @@
     "checkDirectDependencies": true,
     "checkTransitiveDependencies": true,
     "checkLicenseMetadata": true,
+    "validateLockfileConsistency": true,
+    "validateDependencySources": true,
+    "validateInstallScripts": true,
+    "detectTyposquattingIndicators": true,
+    "requireReproducibleInstallation": true,
 
     "audit": {
       "command": "npm audit --json",
       "timeoutSeconds": 180,
       "networkRequired": true,
       "reportFormat": "json",
-      "neverPrintRegistryCredentials": true
+      "neverPrintRegistryCredentials": true,
+      "failOnMalformedOutput": true
     },
 
     "vulnerabilityPolicy": {
@@ -266,7 +303,7 @@
       "high": "block",
       "moderate": "review",
       "low": "informational",
-      "unknown": "review"
+      "unknown": "block"
     }
   },
 
@@ -279,6 +316,8 @@
     "rejectUnexpectedExecutableScripts": false,
     "requireExecutableHookScripts": true,
     "checkGitExecutableBit": true,
+    "rejectSetuidFiles": true,
+    "rejectSetgidFiles": true,
 
     "permissions": {
       "privateFiles": "0600",
@@ -305,7 +344,13 @@
     "checkGitLfsObjects": true,
     "detectLargeBinaryFiles": true,
     "maximumFileSizeBytes": 10485760,
-    "rejectGitHistoryCredentialExposure": true
+    "rejectGitHistoryCredentialExposure": true,
+    "validateProtectedBranchConfiguration": true,
+    "validateBranchRules": true,
+    "validateCommitRules": true,
+    "validateGitIgnore": true,
+    "validateGitAttributes": true,
+    "rejectUnexpectedGitAlternates": true
   },
 
   "webSecurity": {
@@ -323,7 +368,12 @@
     "requireOutputEncoding": true,
     "requireRateLimiting": true,
     "requireAuthenticationForProtectedRoutes": true,
-    "requireAuthorizationChecks": true
+    "requireAuthorizationChecks": true,
+    "validateRedirectTargets": true,
+    "validateRequestSizeLimits": true,
+    "validateHttpMethodRestrictions": true,
+    "validateErrorInformationDisclosure": true,
+    "validateTransportSecurity": true
   },
 
   "applicationSecurity": {
@@ -339,7 +389,15 @@
     "requireAuditLogging": true,
     "rejectSensitiveDataInLogs": true,
     "requireDatabaseParameterizedQueries": true,
-    "requireServerSidePaymentVerification": true
+    "requireServerSidePaymentVerification": true,
+    "requirePaymentWebhookSignatureVerification": true,
+    "requireWebhookReplayProtection": true,
+    "requireIdempotentPaymentProcessing": true,
+    "requireOwnershipChecks": true,
+    "requireTenantIsolation": true,
+    "requireSessionExpiration": true,
+    "requireAccountLockoutProtection": true,
+    "requireSensitiveActionReauthentication": true
   },
 
   "githubSecurity": {
@@ -355,7 +413,12 @@
     "requireCodeScanning": true,
     "requireBranchProtection": true,
     "requireWorkflowPermissionsReview": true,
-    "minimumWorkflowTokenPermissions": "read"
+    "minimumWorkflowTokenPermissions": "read",
+    "requirePinnedThirdPartyActions": true,
+    "requireWorkflowTimeouts": true,
+    "rejectUntrustedPullRequestCodeExecution": true,
+    "requireProtectedDeploymentEnvironments": true,
+    "requireEnvironmentApprovalForProduction": true
   },
 
   "auditLogging": {
@@ -372,7 +435,10 @@
     "includeRemoteAuthenticationData": false,
     "filePermissions": "0600",
     "maximumLogSizeBytes": 1048576,
-    "retentionDays": 30
+    "retentionDays": 30,
+    "validateLogIntegrity": true,
+    "restrictLogAccess": true,
+    "avoidSensitiveLocalLogRetention": true
   },
 
   "exceptions": {
@@ -384,7 +450,8 @@
     "requireExpirationDate": true,
     "requireAuditRecord": true,
     "neverAllowSecretDisclosure": true,
-    "neverAllowProductionCredentialCommit": true
+    "neverAllowProductionCredentialCommit": true,
+    "neverAllowPrivateKeyCommit": true
   },
 
   "validation": {
@@ -395,10 +462,14 @@
     "validateOnRelease": true,
     "validateConfigurationFiles": true,
     "validateSecurityPolicyFiles": true,
+    "validateBranchRules": true,
+    "validateCommitRules": true,
     "failOnMissingConfiguration": true,
     "failOnInvalidRegularExpressions": true,
     "failOnUnknownPolicyValues": true,
-    "failOnUnsupportedSecurityChecks": true
+    "failOnUnsupportedSecurityChecks": true,
+    "requireExplicitCheckResults": true,
+    "requireCiEnforcement": true
   },
 
   "reporting": {
@@ -410,7 +481,11 @@
     "showSeverity": true,
     "showRemediationGuidance": true,
     "redactSensitiveValues": true,
-    "neverPrintDetectedSecret": true
+    "neverPrintDetectedSecret": true,
+    "includeExecutionDuration": true,
+    "includeValidationProfile": true,
+    "includeToolVersions": true,
+    "includeSkippedChecks": true
   },
 
   "messages": {
@@ -422,6 +497,9 @@
     "unsafeRemote": "[MedOrbits Security] Remote configuration may expose authentication credentials.",
     "configurationInvalid": "[MedOrbits Security] Security configuration is invalid or unsupported.",
     "policyViolation": "[MedOrbits Security] Repository security policy validation failed.",
-    "validationPassed": "[MedOrbits Security] Security validation passed."
+    "validationPassed": "[MedOrbits Security] Security validation passed.",
+    "historySecretDetected": "[MedOrbits Security] Potential credential exposure detected in Git history. Investigate and rotate affected credentials.",
+    "webhookVerificationFailed": "[MedOrbits Security] Payment or webhook signature verification requirements are not satisfied.",
+    "workflowPermissionViolation": "[MedOrbits Security] GitHub Actions workflow permissions exceed the approved security policy."
   }
 }

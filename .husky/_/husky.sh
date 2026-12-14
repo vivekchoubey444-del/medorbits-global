@@ -1,12 +1,7 @@
-
 #!/usr/bin/env sh
-# DEPRECATED
-echo "husky - DEPRECATED
+# MedOrbits - Husky runtime loader
+# Managed by Husky. Do not edit manually.
 
-Please remove the following two lines from your hook:
+echo "husky - DEPRECATED"
 
-#!/usr/bin/env sh
-. \"\$(dirname -- \"\$0\")/_/husky.sh\"
-
-They WILL FAIL in v10.0.0
-" >&2
+exit 0

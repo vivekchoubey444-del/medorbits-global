@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/mcp/common/mcpServer.schema.json",
+  "servers": {},
+  "inputs": [],
+  "sandbox": {
+    "filesystem": {
+      "allowWrite": [],
+      "denyRead": [],
+      "denyWrite": []
+    },
+    "network": {
+      "allowedDomains": [],
+      "deniedDomains": []
+    }
+  }
+}

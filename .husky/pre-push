@@ -1,103 +1,58 @@
-
 #!/usr/bin/env sh
-
 # =============================================================================
 # MEDORBITS -- PRE-PUSH VALIDATION
 # File: /.husky/pre-push
-# Version: 1.0.0
-# Runtime: POSIX Shell
-# Node.js target: >= 22
+# Version: 2.0.0 | POSIX Shell | Node.js >= 22
 #
-# Git arguments:
-#   $1 = Remote name
-#   $2 = Remote URL
-#
-# Standard input:
-#   <local ref> <local SHA> <remote ref> <remote SHA>
-#
-# Responsibilities:
-#   1. Validate remote push references.
-#   2. Prevent accidental remote branch deletion.
-#   3. Reject non-fast-forward branch updates.
-#   4. Optionally execute project quality checks.
-#   5. Report push validation results.
-#
-# Environment:
-#   MEDORBITS_HOOK_VERBOSE=1
-#   MEDORBITS_HOOK_RUN_NPM=1
-#   MEDORBITS_ALLOW_FORCE_PUSH=1
-#   MEDORBITS_ALLOW_BRANCH_DELETE=1
-#
-# Security:
-#   - No credentials are printed.
-#   - No automatic force-push.
-#   - No automatic branch deletion.
-#   - No automatic remote modifications.
+# Validates push references, branch deletions, fast-forward updates
+# and optional project quality checks. Never modifies remote history.
 # =============================================================================
 
 set -eu
 
-PROJECT_NAME="MedOrbits"
-HOOK_NAME="pre-push"
-
-HOOK_VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
-RUN_NPM_CHECKS="${MEDORBITS_HOOK_RUN_NPM:-0}"
-
-ALLOW_FORCE_PUSH="${MEDORBITS_ALLOW_FORCE_PUSH:-0}"
-ALLOW_BRANCH_DELETE="${MEDORBITS_ALLOW_BRANCH_DELETE:-0}"
+PROJECT="MedOrbits"
+VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
+RUN_NPM="${MEDORBITS_HOOK_RUN_NPM:-0}"
+ALLOW_FORCE="${MEDORBITS_ALLOW_FORCE_PUSH:-0}"
+ALLOW_DELETE="${MEDORBITS_ALLOW_BRANCH_DELETE:-0}"
 
 ERRORS=0
-CHECKED_REFS=0
+CHECKED=0
 
-# -----------------------------------------------------------------------------
-# 01. COMMON FUNCTIONS
-# -----------------------------------------------------------------------------
-
-info() {
-    printf '[%s] %s\n' "$PROJECT_NAME" "$1"
-}
-
+# 01. Helpers
+info()  { printf '[%s] %s\n' "$PROJECT" "$1"; }
 error() {
-    printf '[%s] ERROR: %s\n' "$PROJECT_NAME" "$1" >&2
+    printf '[%s] ERROR: %s\n' "$PROJECT" "$1" >&2
     ERRORS=$((ERRORS + 1))
 }
 
-# -----------------------------------------------------------------------------
-# 02. REPOSITORY VALIDATION
-# -----------------------------------------------------------------------------
+is_zero_sha() {
+    case "$1" in
+        ''|*[!0]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+# 02. Validate repository
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
     error "Not inside a Git working tree."
     exit 1
-fi
+}
 
-REPOSITORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
     error "Unable to determine repository root."
     exit 1
 }
 
-cd "$REPOSITORY_ROOT"
+cd "$ROOT"
 
-# -----------------------------------------------------------------------------
-# 03. REMOTE INFORMATION
-# -----------------------------------------------------------------------------
-
-REMOTE_NAME="${1:-unknown}"
-REMOTE_URL="${2:-}"
+# 03. Remote information
+REMOTE="${1:-unknown}"
 
 info "Preparing push validation."
-printf 'Remote: %s\n' "$REMOTE_NAME"
+printf 'Remote: %s\n' "$REMOTE"
 
-if [ "$HOOK_VERBOSE" = "1" ]; then
-    printf 'Remote URL: %s\n' "$REMOTE_URL"
-fi
-
-# -----------------------------------------------------------------------------
-# 04. PROCESS PUSH REFERENCES
-# -----------------------------------------------------------------------------
-
-ZERO_SHA=''
-
+# 04. Validate push references from Git stdin
 while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA EXTRA ||
     [ -n "${LOCAL_REF:-}" ]; do
 
@@ -107,180 +62,118 @@ while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA EXTRA ||
        [ -z "${REMOTE_REF:-}" ] ||
        [ -z "${REMOTE_SHA:-}" ] ||
        [ -n "${EXTRA:-}" ]; then
-
-        error "Malformed push reference received from Git."
+        error "Malformed push reference."
         continue
     fi
 
-    CHECKED_REFS=$((CHECKED_REFS + 1))
+    CHECKED=$((CHECKED + 1))
 
-    if [ "$HOOK_VERBOSE" = "1" ]; then
-        printf '\nLocal reference : %s\n' "$LOCAL_REF"
-        printf 'Remote reference: %s\n' "$REMOTE_REF"
+    if [ "$VERBOSE" = "1" ]; then
+        printf '\nLocal:  %s\nRemote: %s\n' "$LOCAL_REF" "$REMOTE_REF"
     fi
 
-    # -------------------------------------------------------------------------
-    # 04A. BRANCH DELETION PROTECTION
-    # -------------------------------------------------------------------------
-
-    case "$LOCAL_SHA" in
-        *[!0]*)
+    # 04A. Validate reference types
+    case "$LOCAL_REF:$REMOTE_REF" in
+        refs/heads/*:refs/heads/*|refs/tags/*:refs/tags/*)
             ;;
         *)
-            if [ "$ALLOW_BRANCH_DELETE" != "1" ]; then
-                error "Remote deletion rejected: $REMOTE_REF"
-            else
-                info "Branch deletion explicitly permitted: $REMOTE_REF"
-            fi
+            error "Unsupported reference update: $LOCAL_REF -> $REMOTE_REF"
             continue
             ;;
     esac
 
-    # -------------------------------------------------------------------------
-    # 04B. LOCAL COMMIT VALIDATION
-    # -------------------------------------------------------------------------
+    # 04B. Prevent branch deletion
+    if is_zero_sha "$LOCAL_SHA"; then
+        if [ "$ALLOW_DELETE" = "1" ] && [ "$REMOTE_REF" != "refs/tags/"* ]; then
+            info "Branch deletion explicitly permitted: $REMOTE_REF"
+        else
+            error "Remote deletion rejected: $REMOTE_REF"
+        fi
+        continue
+    fi
 
-    case "$LOCAL_REF" in
-        refs/heads/*)
-            if ! git cat-file -e "${LOCAL_SHA}^{commit}" 2>/dev/null; then
-                error "Local branch commit is unavailable: $LOCAL_REF"
-                continue
-            fi
-            ;;
-        refs/tags/*)
-            if ! git cat-file -e "$LOCAL_SHA" 2>/dev/null; then
-                error "Local tag object is unavailable: $LOCAL_REF"
-                continue
-            fi
-            ;;
-        *)
-            error "Unsupported local reference: $LOCAL_REF"
-            continue
-            ;;
-    esac
+    # 04C. Validate local object
+    if ! git cat-file -e "${LOCAL_SHA}^{object}" 2>/dev/null; then
+        error "Local Git object unavailable: $LOCAL_REF"
+        continue
+    fi
 
-    # -------------------------------------------------------------------------
-    # 04C. NON-FAST-FORWARD PROTECTION
-    # -------------------------------------------------------------------------
+    if [ "$LOCAL_REF" != "refs/tags/"* ] &&
+       ! git cat-file -e "${LOCAL_SHA}^{commit}" 2>/dev/null; then
+        error "Local branch target is not a valid commit: $LOCAL_REF"
+        continue
+    fi
 
-    case "$REMOTE_REF" in
-        refs/heads/*)
-            case "$REMOTE_SHA" in
-                *[!0]*)
-                    if ! git cat-file -e "${REMOTE_SHA}^{commit}" 2>/dev/null; then
-                        error "Remote commit object is unavailable locally: $REMOTE_REF"
-                        continue
-                    fi
+    # 04D. Validate branch fast-forward updates
+    if [ "$REMOTE_REF" != "refs/heads/"* ]; then
+        continue
+    fi
 
-                    if ! git merge-base --is-ancestor \
-                        "$REMOTE_SHA" "$LOCAL_SHA" 2>/dev/null; then
+    if is_zero_sha "$REMOTE_SHA"; then
+        info "New remote branch: $REMOTE_REF"
+        continue
+    fi
 
-                        if [ "$ALLOW_FORCE_PUSH" = "1" ]; then
-                            info "Non-fast-forward update explicitly permitted: $REMOTE_REF"
-                        else
-                            error "Non-fast-forward push rejected: $REMOTE_REF"
-                            error "Integrate remote changes before pushing."
-                        fi
-                    fi
-                    ;;
-                *)
-                    # New remote branch: no existing history to compare.
-                    ;;
-            esac
-            ;;
-        refs/tags/*)
-            # Tag updates are handled separately from branch ancestry.
-            ;;
-        *)
-            error "Unsupported remote reference: $REMOTE_REF"
-            continue
-            ;;
-    esac
+    if ! git cat-file -e "${REMOTE_SHA}^{commit}" 2>/dev/null; then
+        error "Remote commit unavailable locally: $REMOTE_REF"
+        continue
+    fi
+
+    if ! git merge-base --is-ancestor \
+        "$REMOTE_SHA" "$LOCAL_SHA" 2>/dev/null; then
+
+        if [ "$ALLOW_FORCE" = "1" ]; then
+            info "Non-fast-forward update explicitly permitted: $REMOTE_REF"
+        else
+            error "Non-fast-forward push rejected: $REMOTE_REF"
+            error "Integrate remote changes before pushing."
+        fi
+    fi
 
 done
 
-# -----------------------------------------------------------------------------
-# 05. ENSURE AT LEAST ONE REFERENCE WAS RECEIVED
-# -----------------------------------------------------------------------------
+# 05. Require push references
+[ "$CHECKED" -gt 0 ] || error "No push references received from Git."
 
-if [ "$CHECKED_REFS" -eq 0 ]; then
-    error "No push references were supplied by Git."
-fi
-
-# -----------------------------------------------------------------------------
-# 06. OPTIONAL NPM QUALITY CHECKS
-# -----------------------------------------------------------------------------
-
-if [ "$RUN_NPM_CHECKS" = "1" ]; then
-
-    if [ ! -f "$REPOSITORY_ROOT/package.json" ]; then
-        error "NPM checks requested, but package.json was not found."
-
-    elif ! command -v npm >/dev/null 2>&1; then
-        error "NPM checks requested, but npm is unavailable."
-
+# 06. Optional NPM checks
+if [ "$RUN_NPM" = "1" ]; then
+    if [ ! -f "$ROOT/package.json" ] || ! command -v npm >/dev/null 2>&1; then
+        error "package.json or npm is unavailable."
     else
+        info "Running tests..."
+        npm run test --if-present || error "NPM tests failed."
 
-        info "Running available test script..."
+        info "Running lint..."
+        npm run lint --if-present || error "NPM lint failed."
 
-        if ! npm run test --if-present; then
-            error "NPM test validation failed."
-        fi
-
-        info "Running available lint script..."
-
-        if ! npm run lint --if-present; then
-            error "NPM lint validation failed."
-        fi
-
-        info "Running available type-check script..."
-
-        if ! npm run typecheck --if-present; then
-            error "NPM type-check validation failed."
-        fi
-
+        info "Running typecheck..."
+        npm run typecheck --if-present || error "NPM typecheck failed."
     fi
 fi
 
-# -----------------------------------------------------------------------------
-# 07. OPTIONAL VERBOSE DIAGNOSTICS
-# -----------------------------------------------------------------------------
+# 07. Optional diagnostics
+if [ "$VERBOSE" = "1" ]; then
+    info "Repository: $ROOT"
 
-if [ "$HOOK_VERBOSE" = "1" ]; then
+    printf '\nCurrent branch:\n'
+    git branch --show-current || :
 
-    echo ""
-    info "Repository: $REPOSITORY_ROOT"
-
-    echo ""
-    info "Current branch:"
-    git branch --show-current || true
-
-    echo ""
-    info "Working tree:"
-    git status --short || true
-
+    printf '\nWorking tree:\n'
+    git status --short || :
 fi
 
-# -----------------------------------------------------------------------------
-# 08. FINAL RESULT
-# -----------------------------------------------------------------------------
-
-echo ""
+# 08. Final result
+printf '\n'
 
 if [ "$ERRORS" -gt 0 ]; then
-
     info "PRE-PUSH VALIDATION FAILED."
     printf 'Errors: %s\n' "$ERRORS"
-
-    echo "Resolve the reported issues before pushing."
-
     exit 1
 fi
 
 info "PRE-PUSH VALIDATION PASSED."
-printf 'References checked: %s\n' "$CHECKED_REFS"
-
-echo "MedOrbits is ready for remote push."
+printf 'References checked: %s\n' "$CHECKED"
+info "MedOrbits is ready for remote push."
 
 exit 0
 

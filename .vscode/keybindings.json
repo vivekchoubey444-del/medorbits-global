@@ -12,16 +12,20 @@
     "command": "workbench.action.files.newUntitledFile"
   },
   {
+    "key": "ctrl+shift+s",
+    "command": "workbench.action.files.saveAs"
+  },
+  {
+    "key": "ctrl+alt+l",
+    "command": "workbench.action.files.save"
+  },
+  {
     "key": "ctrl+shift+b",
     "command": "workbench.action.tasks.build"
   },
   {
     "key": "ctrl+shift+t",
     "command": "workbench.action.tasks.runTask"
-  },
-  {
-    "key": "ctrl+alt+l",
-    "command": "workbench.action.files.save"
   },
   {
     "key": "ctrl+alt+f",
@@ -87,12 +91,54 @@
     "when": "editorTextFocus && !editorReadonly"
   },
   {
+    "key": "ctrl+shift+alt+down",
+    "command": "editor.action.moveLinesDownAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+up",
+    "command": "editor.action.moveLinesUpAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+o",
+    "command": "workbench.action.gotoSymbol"
+  },
+  {
+    "key": "ctrl+p",
+    "command": "workbench.action.quickOpen"
+  },
+  {
+    "key": "ctrl+shift+f",
+    "command": "workbench.action.findInFiles"
+  },
+  {
+    "key": "ctrl+h",
+    "command": "editor.action.startFindReplaceAction",
+    "when": "editorFocus"
+  },
+  {
+    "key": "ctrl+shift+.",
+    "command": "editor.action.quickFix",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+.",
+    "command": "editor.action.quickFix",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
     "key": "f5",
     "command": "workbench.action.debug.start"
   },
   {
     "key": "shift+f5",
     "command": "workbench.action.debug.stop"
+  },
+  {
+    "key": "ctrl+shift+f5",
+    "command": "workbench.action.debug.restart",
+    "when": "inDebugMode"
   },
   {
     "key": "f9",
@@ -115,11 +161,65 @@
     "when": "inDebugMode"
   },
   {
+    "key": "ctrl+shift+f9",
+    "command": "workbench.debug.viewlet.action.removeAllBreakpoints"
+  },
+  {
     "key": "ctrl+`",
     "command": "workbench.action.terminal.toggleTerminal"
   },
   {
     "key": "ctrl+shift+`",
     "command": "workbench.action.terminal.new"
+  },
+  {
+    "key": "ctrl+shift+c",
+    "command": "workbench.action.terminal.openNativeConsole"
+  },
+  {
+    "key": "ctrl+shift+5",
+    "command": "workbench.action.terminal.split"
+  },
+  {
+    "key": "ctrl+shift+w",
+    "command": "workbench.action.closeActiveEditor"
+  },
+  {
+    "key": "ctrl+shift+tab",
+    "command": "workbench.action.previousEditor"
+  },
+  {
+    "key": "ctrl+tab",
+    "command": "workbench.action.nextEditor"
+  },
+  {
+    "key": "ctrl+k ctrl+s",
+    "command": "workbench.action.openGlobalKeybindings"
+  },
+  {
+    "key": "ctrl+shift+v",
+    "command": "markdown.showPreview",
+    "when": "editorLangId == markdown"
+  },
+  {
+    "key": "ctrl+shift+alt+v",
+    "command": "markdown.showPreviewToSide",
+    "when": "editorLangId == markdown"
+  },
+  {
+    "key": "ctrl+shift+f10",
+    "command": "workbench.action.tasks.restartTask"
+  },
+  {
+    "key": "ctrl+shift+escape",
+    "command": "workbench.action.openProcessExplorer"
+  },
+  {
+    "key": "ctrl+shift+alt+g",
+    "command": "git.openChange"
+  },
+  {
+    "key": "ctrl+shift+alt+m",
+    "command": "workbench.actions.view.problems"
   }
 ]

@@ -1,156 +1,90 @@
-
 #!/usr/bin/env sh
-
 # =============================================================================
 # MEDORBITS -- POST-MERGE HOOK
 # File: /.husky/post-merge
-# Version: 1.0.0
-# Runtime: POSIX Shell
+# Version: 2.0.0 | POSIX Shell
 #
-# Git arguments:
-#   $1 = Squash merge indicator
-#        1 = Squash merge
-#        0 = Normal merge
-#
-# Responsibilities:
-#   - Detect completed merge operations.
-#   - Identify merge type and resulting commit.
-#   - Report current branch and repository state.
-#   - Optionally record local diagnostic logs.
-#   - Never automatically push, reset or modify history.
+# Reports completed merges and repository state.
+# Supports optional local logging and diagnostics.
+# Does not push, reset or modify Git history.
 # =============================================================================
 
 set -eu
 
-PROJECT_NAME="MedOrbits"
-HOOK_NAME="post-merge"
-
-HOOK_LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
-HOOK_VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
-
+PROJECT="MedOrbits"
+HOOK="post-merge"
 LOG_DIR=".husky/logs"
 LOG_FILE="post-merge.log"
 
-# -----------------------------------------------------------------------------
-# 01. ARGUMENT VALIDATION
-# -----------------------------------------------------------------------------
+LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
+VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
 
-if [ "$#" -ne 1 ]; then
-    echo "$PROJECT_NAME: Invalid post-merge hook arguments."
-    exit 0
-fi
+# 01. Validate arguments
+[ "$#" -eq 1 ] || exit 0
 
-SQUASH_MERGE=$1
-
-case "$SQUASH_MERGE" in
-    0)
-        MERGE_TYPE="Normal merge"
-        ;;
-    1)
-        MERGE_TYPE="Squash merge"
-        ;;
-    *)
-        echo "$PROJECT_NAME: Invalid squash merge indicator."
-        exit 0
-        ;;
+case "$1" in
+    0) MERGE_TYPE="Normal merge" ;;
+    1) MERGE_TYPE="Squash merge" ;;
+    *) exit 0 ;;
 esac
 
-# -----------------------------------------------------------------------------
-# 02. REPOSITORY VALIDATION
-# -----------------------------------------------------------------------------
+# 02. Validate repository
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    echo "$PROJECT_NAME: Not inside a Git working tree."
-    exit 0
-fi
+# 03. Read repository state
+BRANCH=$(git branch --show-current 2>/dev/null || :)
+COMMIT=$(git rev-parse --verify HEAD 2>/dev/null || :)
+SUBJECT=$(git log -1 --format=%s 2>/dev/null || :)
 
-REPOSITORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+BRANCH=${BRANCH:-DETACHED-HEAD}
+COMMIT=${COMMIT:-UNAVAILABLE}
+SUBJECT=${SUBJECT:-UNAVAILABLE}
 
-# -----------------------------------------------------------------------------
-# 03. CURRENT REPOSITORY INFORMATION
-# -----------------------------------------------------------------------------
-
-CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || true)
-CURRENT_COMMIT=$(git rev-parse --verify HEAD 2>/dev/null || true)
-CURRENT_SUBJECT=$(git log -1 --format=%s 2>/dev/null || true)
-
-if [ -z "$CURRENT_BRANCH" ]; then
-    CURRENT_BRANCH="DETACHED-HEAD"
-fi
-
-if [ -z "$CURRENT_COMMIT" ]; then
-    CURRENT_COMMIT="UNAVAILABLE"
-fi
-
-# -----------------------------------------------------------------------------
-# 04. MERGE SUMMARY
-# -----------------------------------------------------------------------------
-
-echo ""
-echo "=============================================="
-echo " MedOrbits: Git merge completed"
-echo "=============================================="
-
+# 04. Report merge summary
+printf '\n==============================================\n'
+printf ' %s: Merge completed\n' "$PROJECT"
+printf '==============================================\n'
 printf 'Merge type       : %s\n' "$MERGE_TYPE"
-printf 'Current branch   : %s\n' "$CURRENT_BRANCH"
-printf 'Resulting commit : %s\n' "$CURRENT_COMMIT"
-printf 'Commit subject   : %s\n' "$CURRENT_SUBJECT"
+printf 'Current branch   : %s\n' "$BRANCH"
+printf 'Resulting commit : %s\n' "$COMMIT"
+printf 'Commit subject   : %s\n' "$SUBJECT"
+printf '==============================================\n\n'
 
-echo "=============================================="
-echo ""
-
-# -----------------------------------------------------------------------------
-# 05. OPTIONAL LOCAL LOGGING
-# -----------------------------------------------------------------------------
-
-if [ "$HOOK_LOGGING" = "1" ]; then
-
-    if mkdir -p "$REPOSITORY_ROOT/$LOG_DIR" 2>/dev/null; then
-
-        umask 077
-
-        {
-            printf 'Hook: %s\n' "$HOOK_NAME"
-            printf 'Merge type: %s\n' "$MERGE_TYPE"
-            printf 'Branch: %s\n' "$CURRENT_BRANCH"
-            printf 'Commit: %s\n' "$CURRENT_COMMIT"
-            printf 'Subject: %s\n' "$CURRENT_SUBJECT"
-            printf '%s\n' "----------------------------------------------"
-        } >> "$REPOSITORY_ROOT/$LOG_DIR/$LOG_FILE" 2>/dev/null || {
-            echo "$PROJECT_NAME: Unable to write merge log."
-        }
-
+# 05. Optional local logging
+if [ "$LOGGING" = "1" ]; then
+    if mkdir -p "$ROOT/$LOG_DIR" 2>/dev/null; then
+        (
+            umask 077
+            {
+                printf 'Hook: %s\n' "$HOOK"
+                printf 'Merge type: %s\n' "$MERGE_TYPE"
+                printf 'Branch: %s\n' "$BRANCH"
+                printf 'Commit: %s\n' "$COMMIT"
+                printf 'Subject: %s\n' "$SUBJECT"
+                printf '%s\n' '----------------------------------------------'
+            } >> "$ROOT/$LOG_DIR/$LOG_FILE"
+        ) 2>/dev/null || printf '%s: Merge log write failed.\n' "$PROJECT"
     else
-        echo "$PROJECT_NAME: Unable to create merge log directory."
+        printf '%s: Log directory creation failed.\n' "$PROJECT"
     fi
 fi
 
-# -----------------------------------------------------------------------------
-# 06. OPTIONAL VERBOSE DIAGNOSTICS
-# -----------------------------------------------------------------------------
+# 06. Optional diagnostics
+if [ "$VERBOSE" = "1" ]; then
+    printf 'Repository: %s\n' "$ROOT"
 
-if [ "$HOOK_VERBOSE" = "1" ]; then
+    printf '\nWorking tree status:\n'
+    git status --short || :
 
-    echo "Repository:"
-    printf '%s\n' "$REPOSITORY_ROOT"
+    printf '\nLatest commit:\n'
+    git log -1 --oneline || :
 
-    echo ""
-    echo "Working tree status:"
-    git status --short || true
-
-    echo ""
-    echo "Latest commit:"
-    git log -1 --oneline || true
-
-    echo ""
-    echo "Recent history:"
-    git log -5 --oneline --decorate || true
+    printf '\nRecent history:\n'
+    git log -5 --oneline --decorate || :
 fi
 
-# -----------------------------------------------------------------------------
-# 07. COMPLETION
-# -----------------------------------------------------------------------------
-
+# 07. Complete
 exit 0
 
 # =============================================================================

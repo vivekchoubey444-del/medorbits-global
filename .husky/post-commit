@@ -1,124 +1,75 @@
-
 #!/usr/bin/env sh
-
 # =============================================================================
 # MEDORBITS -- POST-COMMIT HOOK
 # File: /.husky/post-commit
-# Version: 1.0.0
-# Runtime: POSIX Shell
+# Version: 2.0.0 | POSIX Shell
 #
-# Purpose:
-#   1. Confirm successful commit execution.
-#   2. Record local commit metadata.
-#   3. Provide commit feedback.
-#   4. Maintain optional local diagnostic logs.
-#   5. Avoid modifying Git history.
-#
-# Security:
-#   - No credentials are collected.
-#   - No external network requests.
-#   - No automatic deployment.
-#   - No modification of committed files.
+# Confirms commits, reports metadata and supports optional local logging.
+# Does not modify Git history or committed files.
 # =============================================================================
 
 set -eu
 
-# -----------------------------------------------------------------------------
-# 01. CONFIGURATION
-# -----------------------------------------------------------------------------
-
-HOOK_NAME="post-commit"
-PROJECT_NAME="MedOrbits"
-
-HUSKY_DIR=".husky"
-LOG_DIR="$HUSKY_DIR/logs"
+PROJECT="MedOrbits"
+HOOK="post-commit"
+LOG_DIR=".husky/logs"
 LOG_FILE="$LOG_DIR/post-commit.log"
 
-# Disable logging by default.
-# Set MEDORBITS_HOOK_LOGGING=1 to enable local diagnostics.
-HOOK_LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
+LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
+VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
 
-# -----------------------------------------------------------------------------
-# 02. REPOSITORY VALIDATION
-# -----------------------------------------------------------------------------
+# 01. Validate repository
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    echo "$PROJECT_NAME: Not inside a Git repository."
-    exit 0
-fi
+# 02. Read commit metadata
+HASH=$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')
+SUBJECT=$(git log -1 --format=%s 2>/dev/null || printf 'unknown')
+AUTHOR=$(git log -1 --format=%an 2>/dev/null || printf 'unknown')
+DATE=$(git log -1 --format=%cI 2>/dev/null || printf 'unknown')
+BRANCH=$(git branch --show-current 2>/dev/null || :)
+BRANCH=${BRANCH:-DETACHED-HEAD}
 
-# -----------------------------------------------------------------------------
-# 03. COMMIT METADATA
-# -----------------------------------------------------------------------------
+# 03. Report successful commit
+printf '\n========================================\n'
+printf ' %s: Commit completed successfully\n' "$PROJECT"
+printf '========================================\n'
+printf 'Commit : %s\n' "$HASH"
+printf 'Branch : %s\n' "$BRANCH"
+printf 'Subject: %s\n' "$SUBJECT"
+printf '========================================\n\n'
 
-COMMIT_HASH=$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')
-COMMIT_SUBJECT=$(git log -1 --format=%s 2>/dev/null || printf 'unknown')
-COMMIT_AUTHOR=$(git log -1 --format=%an 2>/dev/null || printf 'unknown')
-COMMIT_DATE=$(git log -1 --format=%cI 2>/dev/null || printf 'unknown')
-CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || printf 'detached')
-
-# -----------------------------------------------------------------------------
-# 04. SUCCESS NOTIFICATION
-# -----------------------------------------------------------------------------
-
-printf '\n'
-printf '%s\n' "========================================"
-printf '%s\n' " MedOrbits: Commit completed successfully"
-printf '%s\n' "========================================"
-printf 'Commit : %s\n' "$COMMIT_HASH"
-printf 'Branch : %s\n' "$CURRENT_BRANCH"
-printf 'Subject: %s\n' "$COMMIT_SUBJECT"
-printf '%s\n' "========================================"
-printf '\n'
-
-# -----------------------------------------------------------------------------
-# 05. OPTIONAL LOCAL LOGGING
-# -----------------------------------------------------------------------------
-
-if [ "$HOOK_LOGGING" = "1" ]; then
-
-    if mkdir -p "$LOG_DIR" 2>/dev/null; then
-
-        # Restrict log permissions where supported.
-        umask 077
-
-        {
-            printf '%s\n' "----------------------------------------"
-            printf 'Timestamp: %s\n' "$COMMIT_DATE"
-            printf 'Hook: %s\n' "$HOOK_NAME"
-            printf 'Commit: %s\n' "$COMMIT_HASH"
-            printf 'Branch: %s\n' "$CURRENT_BRANCH"
-            printf 'Author: %s\n' "$COMMIT_AUTHOR"
-            printf 'Subject: %s\n' "$COMMIT_SUBJECT"
-            printf '%s\n' "----------------------------------------"
-        } >> "$LOG_FILE" 2>/dev/null || {
-            echo "$PROJECT_NAME: Unable to write local hook log."
-        }
-
+# 04. Optional local logging
+if [ "$LOGGING" = "1" ]; then
+    if mkdir -p "$ROOT/$LOG_DIR" 2>/dev/null; then
+        (
+            umask 077
+            {
+                printf '%s\n' '----------------------------------------'
+                printf 'Timestamp: %s\n' "$DATE"
+                printf 'Hook: %s\n' "$HOOK"
+                printf 'Commit: %s\n' "$HASH"
+                printf 'Branch: %s\n' "$BRANCH"
+                printf 'Author: %s\n' "$AUTHOR"
+                printf 'Subject: %s\n' "$SUBJECT"
+                printf '%s\n' '----------------------------------------'
+            } >> "$ROOT/$LOG_FILE"
+        ) 2>/dev/null || printf '%s: Log write failed.\n' "$PROJECT"
     else
-        echo "$PROJECT_NAME: Unable to initialize local log directory."
+        printf '%s: Log directory creation failed.\n' "$PROJECT"
     fi
 fi
 
-# -----------------------------------------------------------------------------
-# 06. OPTIONAL DEVELOPMENT FEEDBACK
-# -----------------------------------------------------------------------------
+# 05. Optional diagnostics
+if [ "$VERBOSE" = "1" ]; then
+    printf 'Repository status:\n'
+    git status --short || :
 
-if [ "${MEDORBITS_HOOK_VERBOSE:-0}" = "1" ]; then
-
-    echo "Repository status:"
-    git status --short || true
-
-    echo ""
-    echo "Latest commit:"
-    git log -1 --oneline || true
-
+    printf '\nLatest commit:\n'
+    git log -1 --oneline || :
 fi
 
-# -----------------------------------------------------------------------------
-# 07. COMPLETION
-# -----------------------------------------------------------------------------
-
+# 06. Complete
 exit 0
 
 # =============================================================================

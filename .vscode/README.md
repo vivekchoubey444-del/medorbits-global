@@ -11,7 +11,7 @@ Project	MedOrbits
 Website	https://medorbits.in
 Repository	https://github.com/vivekchoubey444-del/MedOrbits
 Configuration Directory	.vscode/
-Last Updated	12 December 2026
+Last Updated	15 December 2026
 
 ⸻
 
@@ -36,7 +36,7 @@ The workspace configuration complements the project’s application architecture
 
 It does not independently enforce application security, authorization, deployment approval or production readiness.
 
-1.1 Primary objectives
+1.1 Primary Objectives
 
 1. Standardize commonly used editor settings.
 2. Reduce repetitive development operations.
@@ -53,7 +53,7 @@ It does not independently enforce application security, authorization, deploymen
 
 This document governs the intended configuration, usage and maintenance of the MedOrbits .vscode/ directory.
 
-2.1 In scope
+2.1 In Scope
 
 * Workspace settings.
 * Extension recommendations.
@@ -65,7 +65,7 @@ This document governs the intended configuration, usage and maintenance of the M
 * Configuration validation.
 * Developer environment troubleshooting.
 
-2.2 Out of scope
+2.2 Out of Scope
 
 * Production server configuration.
 * Database credentials and production secrets.
@@ -83,7 +83,9 @@ These responsibilities remain governed by their respective project configuration
 
 3. Workspace Architecture
 
-3.1 Intended directory structure
+3.1 Intended Directory Structure
+
+The following structure represents the intended workspace architecture. It is not a declaration that every listed file currently exists.
 
 .vscode/
 │
@@ -95,22 +97,26 @@ These responsibilities remain governed by their respective project configuration
 ├── tasks.json
 ├── keybindings.json
 │
-└── snippets/
-    │
-    ├── css.code-snippets
-    ├── github-actions.code-snippets
-    ├── javascript.code-snippets
-    ├── json.code-snippets
-    ├── markdown.code-snippets
-    ├── medorbits.code-snippets
-    ├── python.code-snippets
-    ├── typescript.code-snippets
-    ├── yaml.code-snippets
-    └── html.code-snippets
+├── css.code-snippets
+├── github-actions.code-snippets
+├── html.code-snippets
+├── javascript.code-snippets
+├── json.code-snippets
+├── markdown.code-snippets
+├── medorbits.code-snippets
+├── python.code-snippets
+├── shellscript.code-snippets
+├── sql.code-snippets
+├── typescript.code-snippets
+│
+└── profiles/
+    ├── development.code-profile
+    ├── security.code-profile
+    └── testing.code-profile
 
-Important: This is the intended architecture, not a declaration that every listed file currently exists. Maintain the directory according to the files actually committed to the repository.
+Maintain this directory according to the files actually committed to the repository. Do not create empty placeholder files merely to satisfy documentation.
 
-3.2 Configuration ownership
+3.2 Configuration Ownership
 
 File	Responsibility	Format
 settings.json	Workspace editor settings	JSONC
@@ -118,14 +124,15 @@ extensions.json	Extension recommendations	JSONC
 launch.json	Debugging configurations	JSONC
 tasks.json	Development automation	JSONC
 keybindings.json	Optional shortcut reference	JSONC
-snippets/*.code-snippets	Reusable code templates	JSON-compatible JSON
+*.code-snippets	Reusable code templates	JSON-compatible JSON
+profiles/*.code-profile	Developer environment profiles	VS Code profile export
 README.md	Workspace documentation	Markdown
 
 VS Code uses JSON with Comments (JSONC) for several workspace configuration files.
 
 Do not apply a strict JSON parser indiscriminately to JSONC files.
 
-3.3 Configuration ownership principles
+3.3 Configuration Ownership Principles
 
 * Workspace settings control editor integration.
 * Package manifests control application dependencies and scripts.
@@ -140,7 +147,7 @@ The workspace must not silently become a competing source of truth.
 
 4. Development Environment Requirements
 
-4.1 Supported tooling baseline
+4.1 Supported Tooling Baseline
 
 Component	Requirement
 Visual Studio Code	Current stable release
@@ -154,7 +161,7 @@ TypeScript	Optional, when configured
 PostgreSQL	Only when required by the active backend
 Docker	Optional, when required by the development environment
 
-4.2 Runtime compatibility
+4.2 Runtime Compatibility
 
 The repository’s package.json, lockfiles, Python dependency manifests and CI workflows remain authoritative.
 
@@ -162,7 +169,7 @@ Workspace settings must not independently introduce unsupported runtime requirem
 
 Python interpreter selection must be performed through the VS Code Python environment selection mechanism or the project’s documented environment setup.
 
-4.3 ECMAScript modules
+4.3 ECMAScript Modules
 
 MedOrbits uses an ECMAScript module-oriented Node.js environment.
 
@@ -255,18 +262,18 @@ An extension recommendation does not guarantee that the extension is installed, 
 
 Purpose: Standardize application and script debugging.
 
-Intended configurations
+Intended configurations:
 
 Configuration	Purpose
 MedOrbits: Debug Server	Debug the Node.js application
 MedOrbits: Attach to Node.js	Attach to an existing process
 MedOrbits: Debug Current Node.js File	Debug the active JavaScript file
-MedOrbits: Run Python Repository Validator	Debug repository validation
+MedOrbits: Run Python Repository Validator	Run repository validation
 MedOrbits: Debug Current Python File	Debug the active Python file
 MedOrbits: Debug Python Module	Launch a Python module such as pytest
 MedOrbits: Debug Server and Validator	Run selected debugging configurations together
 
-The configuration names above describe the current intended workspace setup. Keep this inventory synchronized with the actual launch.json.
+The configuration names above describe the intended workspace setup. Keep this inventory synchronized with the actual launch.json.
 
 Node.js debugging
 
@@ -383,21 +390,22 @@ The snippet library promotes consistent, reusable implementation patterns.
 
 Snippets should accelerate development without concealing application logic or encouraging unsafe copy-and-paste practices.
 
-6.2 Snippet inventory
+6.2 Snippet Inventory
 
 Snippet file	Responsibility
 css.code-snippets	Design tokens, layouts, cards, forms, animations and responsive CSS
 github-actions.code-snippets	CI workflows, validation and security automation
+html.code-snippets	Semantic HTML, forms, navigation, SEO and dashboard layouts
 javascript.code-snippets	ESM modules, controllers, services, middleware and tests
 json.code-snippets	Metadata, configuration objects and application data
 markdown.code-snippets	README files and technical documentation
 medorbits.code-snippets	Project-specific admissions and application components
 python.code-snippets	Repository validation, file operations and automation
+shellscript.code-snippets	Shell automation and operational scripts
+sql.code-snippets	Database schemas, queries, transactions and migrations
 typescript.code-snippets	Interfaces, types and TypeScript implementation patterns
-yaml.code-snippets	GitHub Actions and infrastructure configuration
-html.code-snippets	Semantic HTML, forms, navigation, SEO and dashboard layouts
 
-6.3 Example snippet prefixes
+6.3 Example Snippet Prefixes
 
 mo-html
 mo-gh-workflow
@@ -416,7 +424,7 @@ mo-course-card
 
 These are suggested naming conventions. A prefix becomes available only after its corresponding snippet has been defined.
 
-6.4 Snippet development standards
+6.4 Snippet Development Standards
 
 Every snippet should:
 
@@ -429,7 +437,7 @@ Every snippet should:
 7. Follow the project’s actual module and naming conventions.
 8. Be tested in its intended language context.
 
-6.5 Snippet usage
+6.5 Snippet Usage
 
 1. Open the relevant source file.
 2. Type the snippet prefix.
@@ -444,7 +452,7 @@ Snippets are text-generation templates, not executable application functionality
 
 7. Formatting and Code Quality Standards
 
-7.1 Configuration ownership
+7.1 Configuration Ownership
 
 MedOrbits should maintain a single authoritative formatting and linting policy.
 
@@ -456,7 +464,7 @@ npm scripts	package.json
 Python tooling	pyproject.toml or approved Python manifests
 CI validation	.github/workflows/
 
-7.2 Routine validation
+7.2 Routine Validation
 
 Execute only commands supported by the actual repository.
 
@@ -472,17 +480,17 @@ These commands are examples of the intended workflow, not proof that every corre
 
 For a multi-package repository, run commands in the correct package directory and use the relevant lockfile.
 
-7.3 Automatic formatting
+7.3 Automatic Formatting
 
 npx prettier —write .
 
-7.4 Automatic ESLint fixes
+7.4 Automatic ESLint Fixes
 
 npx eslint . —fix
 
 Review all modifications before committing.
 
-7.5 Quality gate requirements
+7.5 Quality Gate Requirements
 
 The local quality gate should:
 
@@ -499,7 +507,7 @@ Local validation is supplementary. GitHub Actions remains the repository’s aut
 
 8. Debugging and Troubleshooting
 
-8.1 Node.js application debugging
+8.1 Node.js Application Debugging
 
 Recommended procedure:
 
@@ -513,7 +521,7 @@ Recommended procedure:
 8. Start debugging.
 9. Inspect application output and breakpoints.
 
-8.2 Python validator debugging
+8.2 Python Validator Debugging
 
 1. Select the correct Python interpreter.
 2. Install required development dependencies.
@@ -522,7 +530,7 @@ Recommended procedure:
 5. Start debugging.
 6. Review errors and stack traces.
 
-8.3 Common troubleshooting matrix
+8.3 Common Troubleshooting Matrix
 
 Problem	Investigation
 Snippets unavailable	Check snippet paths, syntax and language scope
@@ -542,7 +550,7 @@ Python formatter unavailable	Verify Ruff installation and interpreter selection
 
 9. Security and Workspace Trust
 
-9.1 Secret management
+9.1 Secret Management
 
 The .vscode/ directory must not contain production credentials or private operational information.
 
@@ -560,7 +568,7 @@ Never commit:
 
 Use approved environment-variable and secret-management mechanisms.
 
-9.2 Workspace security
+9.2 Workspace Security
 
 Developers must:
 
@@ -573,7 +581,7 @@ Developers must:
 * Keep sensitive files outside version control.
 * Review changes generated by automated fixes.
 
-9.3 Environment files
+9.3 Environment Files
 
 A local .env file may be referenced by debugging configurations.
 
@@ -589,7 +597,7 @@ Never use workspace settings or launch configuration as a substitute for secure 
 
 Workspace snippets and editor tools should reflect the actual MedOrbits backend architecture.
 
-10.1 Database standards
+10.1 Database Standards
 
 For PostgreSQL-based implementations:
 
@@ -605,7 +613,7 @@ If the active project uses MySQL or another database adapter, update database-sp
 
 Do not assume that a database extension establishes a database connection or grants access to production systems.
 
-10.2 API development
+10.2 API Development
 
 API-related snippets should follow the actual project conventions for:
 
@@ -624,7 +632,7 @@ Example API snippets must not imply that authentication or authorization is impl
 
 11. Git and Contribution Workflow
 
-11.1 Recommended workflow
+11.1 Recommended Workflow
 
 git status
 git pull —rebase
@@ -640,7 +648,7 @@ git push
 
 Run only commands that match the repository’s configured tools and scripts.
 
-11.2 Before committing
+11.2 Before Committing
 
 Review:
 
@@ -653,7 +661,7 @@ Review:
 * Formatting changes.
 * Unintended file deletions.
 
-11.3 Generated and local files
+11.3 Generated and Local Files
 
 Do not commit the following unless explicitly required:
 
@@ -683,7 +691,7 @@ Examples:
 
 These files must be treated as JSONC.
 
-12.1 Validation requirements
+12.1 Validation Requirements
 
 The CI pipeline should:
 
@@ -697,7 +705,7 @@ The CI pipeline should:
 
 For VS Code settings, repeated language override sections such as [markdown] should be consolidated into a single object rather than accepted as duplicate keys.
 
-12.2 Recommended tooling
+12.2 Recommended Tooling
 
 jsonc-parser may be used for JSONC validation.
 
@@ -705,7 +713,7 @@ Strict JSON files should retain duplicate-key detection.
 
 Do not solve JSONC validation errors by indiscriminately deleting comments from workspace configuration files.
 
-12.3 Validation scope
+12.3 Validation Scope
 
 The validator must classify every .vscode/*.json file as JSONC, not only settings.json and extensions.json.
 
@@ -723,7 +731,7 @@ Workspace configuration should support developers working on:
 * Linux.
 * macOS.
 
-13.1 Compatibility requirements
+13.1 Compatibility Requirements
 
 * Prefer ${workspaceFolder} instead of machine-specific absolute paths.
 * Use portable npm scripts where possible.
@@ -754,7 +762,7 @@ Update workspace configuration whenever:
 * New snippet libraries are introduced.
 * CI validation rules change.
 
-14.1 Change review
+14.1 Change Review
 
 Workspace changes should be reviewed for:
 
@@ -778,14 +786,14 @@ Version numbers in configuration comments are informational and do not replace a
 
 15. Verification Checklist
 
-Workspace structure
+Workspace Structure
 
 * [ ]	.vscode/ exists.
 * [ ]	All documented configuration files exist or are explicitly marked planned.
 * [ ]	Snippet directories match the documented structure.
 * [ ]	No obsolete workspace files remain.
 
-Configuration validity
+Configuration Validity
 
 * [ ]	JSONC syntax is valid.
 * [ ]	Strict JSON files pass strict parsing.
@@ -795,7 +803,7 @@ Configuration validity
 * [ ]	Task commands match actual project scripts.
 * [ ]	Extension identifiers are verified.
 
-Development quality
+Development Quality
 
 * [ ]	Formatting works.
 * [ ]	ESLint works.
@@ -861,6 +869,8 @@ Authority	Repository configuration and approved engineering policies
 
 ⸻
 
-End of Document
+MEDORBITS
 
-MEDORBITS — Engineering Consistency. Secure Development. Maintainable Software.
+Engineering Consistency. Secure Development. Maintainable Software.
+
+End of Document

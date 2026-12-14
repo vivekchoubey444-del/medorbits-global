@@ -1,95 +1,195 @@
-# ============================================================
-# MedOrbits -- GitHub CodeQL Configuration
+# =============================================================================
+# MedOrbits -- Enterprise GitHub CodeQL Configuration
 # File: .github/codeql/codeql-config.yml
+# Version: 4.0.0
 #
 # Purpose:
-#   Configure repository-wide CodeQL security analysis.
+#   Centralized repository-wide CodeQL security analysis configuration.
 #
-# Compatible with:
+# Compatibility:
 #   GitHub CodeQL Action v4
 #   CodeQL CLI 2.27.x
 #   JavaScript / TypeScript
+#   Python (when enabled in the workflow)
 #
 # Query suite:
-#   security-extended (selected in the workflow)
+#   security-extended
+#   Selected and managed by the GitHub Actions workflow.
+#
+# Security objectives:
+#   - Identify security vulnerabilities in application source.
+#   - Preserve analysis of authentication and authorization logic.
+#   - Inspect API routes, controllers, services and middleware.
+#   - Analyze payment, database and document-processing code.
+#   - Include repository automation and application integrations.
+#   - Exclude generated, vendored and dependency artifacts.
+#
+# Governance:
+#   - Do not suppress findings through broad path exclusions.
+#   - Do not exclude security-sensitive application directories.
+#   - Keep query-suite selection centralized in the workflow.
 #
 # IMPORTANT:
-#   Keep this file at .github/codeql/codeql-config.yml.
-# ============================================================
+#   Keep this file at:
+#   .github/codeql/codeql-config.yml
+# =============================================================================
 
 name: "MedOrbits CodeQL Security Configuration"
 
-# ------------------------------------------------------------
-# Query configuration
-# ------------------------------------------------------------
-# The workflow selects security-extended.
-# Do not add a second conflicting query-suite selection here.
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# QUERY CONFIGURATION
+# -----------------------------------------------------------------------------
+# Query-suite selection is intentionally delegated to the GitHub Actions
+# workflow.
+#
+# Recommended workflow configuration:
+#   queries: security-extended
+#
+# Do not declare another query suite in this configuration file.
+# -----------------------------------------------------------------------------
 
-# ------------------------------------------------------------
-# Paths excluded from analysis
-# ------------------------------------------------------------
-# Exclude generated, vendored, dependency, and build output.
-# Application source, API routes, middleware, authentication,
-# payment integrations, and configuration remain in scope.
-# ------------------------------------------------------------
-
-paths-ignore:
-  - "**/node_modules/**"
-  - "**/vendor/**"
-  - "**/dist/**"
-  - "**/build/**"
-  - "**/coverage/**"
-  - "**/.next/**"
-  - "**/.nuxt/**"
-  - "**/.output/**"
-  - "**/out/**"
-  - "**/tmp/**"
-  - "**/temp/**"
-  - "**/.cache/**"
-  - "**/playwright-report/**"
-  - "**/test-results/**"
-  - "**/*.min.js"
-  - "**/*.bundle.js"
-  - "**/*.map"
-  - "**/generated/**"
-  - "**/third_party/**"
-  - "**/fixtures/generated/**"
-
-# ------------------------------------------------------------
-# Paths explicitly included
-# ------------------------------------------------------------
-# These are documentation of the intended application scope.
-# CodeQL analyzes supported source files throughout the
-# repository unless excluded above.
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# PATHS INCLUDED IN ANALYSIS
+# -----------------------------------------------------------------------------
+# These paths document the intended repository analysis scope.
+#
+# CodeQL analyzes supported source files in the repository by default.
+# The paths property restricts analysis to the listed paths.
+#
+# Keep these entries synchronized with the actual MedOrbits repository.
+# -----------------------------------------------------------------------------
 
 paths:
+  # Main application source
   - "src/**"
   - "app/**"
+  - "apps/**"
   - "pages/**"
+
+  # Backend and API
   - "api/**"
   - "server.js"
-  - "scripts/**"
-  - "config/**"
-  - "middleware/**"
   - "routes/**"
   - "controllers/**"
   - "services/**"
+  - "repositories/**"
+  - "middleware/**"
   - "models/**"
+  - "modules/**"
+
+  # Application configuration and database logic
+  - "config/**"
   - "database/**"
+  - "migrations/**"
+
+  # Shared packages
+  - "packages/**"
+
+  # Application integrations
   - "functions/**"
+  - "function/**"
+  - "openai/**"
+  - "local-agent/**"
 
-# ------------------------------------------------------------
-# Query filters
-# ------------------------------------------------------------
-# No query filters are applied. This preserves the security
-# coverage selected by the workflow.
-# ------------------------------------------------------------
+  # Python application components
+  - "python/**"
 
-# ------------------------------------------------------------
-# External query packs
-# ------------------------------------------------------------
-# No custom packs are required for the standard GitHub
-# security-extended query suite.
-# ------------------------------------------------------------
+  # Repository automation and executable scripts
+  - "scripts/**"
+  - "tools/**"
+  - "hooks/**"
+
+  # Deployment and runtime application code
+  - "runtime/**"
+  - "deployment/**"
+
+# -----------------------------------------------------------------------------
+# PATHS EXCLUDED FROM ANALYSIS
+# -----------------------------------------------------------------------------
+# Exclude generated files, third-party dependencies, build output,
+# caches and test execution artifacts.
+#
+# Application source, authentication, authorization, payment processing,
+# database access and security-sensitive modules remain in scope.
+# -----------------------------------------------------------------------------
+
+paths-ignore:
+  # Dependencies and vendored libraries
+  - "**/node_modules/**"
+  - "**/vendor/**"
+  - "**/third_party/**"
+  - "**/bower_components/**"
+
+  # Build and deployment artifacts
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/out/**"
+  - "**/.output/**"
+  - "**/.next/**"
+  - "**/.nuxt/**"
+  - "**/storybook-static/**"
+
+  # Test and coverage output
+  - "**/coverage/**"
+  - "**/test-results/**"
+  - "**/playwright-report/**"
+  - "**/allure-results/**"
+
+  # Temporary files and caches
+  - "**/tmp/**"
+  - "**/temp/**"
+  - "**/.cache/**"
+  - "**/.turbo/**"
+  - "**/.parcel-cache/**"
+  - "**/.vite/**"
+
+  # Generated source artifacts
+  - "**/generated/**"
+  - "**/fixtures/generated/**"
+  - "**/*.min.js"
+  - "**/*.bundle.js"
+  - "**/*.map"
+
+  # Generated documentation output
+  - "**/docs/generated/**"
+
+# -----------------------------------------------------------------------------
+# QUERY FILTERS
+# -----------------------------------------------------------------------------
+# No query filters are configured.
+#
+# This preserves the findings generated by the selected security-extended
+# query suite, including lower-severity security-relevant results.
+#
+# Do not exclude recommendation-level findings globally without a documented
+# security review and justification.
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# CUSTOM QUERY PACKS
+# -----------------------------------------------------------------------------
+# No custom query packs are currently required.
+#
+# Future custom CodeQL packs may be introduced for:
+#   - MedOrbits-specific authentication patterns.
+#   - Authorization and access-control enforcement.
+#   - Payment and webhook verification.
+#   - Sensitive document access.
+#   - Database query security.
+#
+# Add custom packs only after their queries have been implemented,
+# tested and validated against the supported CodeQL version.
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# CONFIGURATION MAINTENANCE
+# -----------------------------------------------------------------------------
+# 1. Update paths when repository architecture changes.
+# 2. Never exclude authentication or payment source directories.
+# 3. Review every new exclusion through security review.
+# 4. Keep language selection in the CodeQL workflow.
+# 5. Review CodeQL alerts before releasing production changes.
+# 6. Validate configuration against the installed CodeQL CLI.
+#
+# END OF CONFIGURATION
+# =============================================================================

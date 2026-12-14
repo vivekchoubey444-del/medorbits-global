@@ -1,32 +1,21 @@
-
 # =============================================================================
 # MEDORBITS -- HUSKY DIRECTORY GIT IGNORE
 # File: /.husky/.gitignore
-# Version: 1.0.0
-# Purpose:
-#   Exclude runtime logs, temporary files and local diagnostics.
-#   Preserve all source-controlled Husky hooks and configurations.
+# Version: 2.0.0
+# Purpose: Exclude local runtime artifacts while preserving
+#          source-controlled hooks, scripts and configuration.
 # =============================================================================
 
-
-# -----------------------------------------------------------------------------
-# 01. RUNTIME LOGS
-# -----------------------------------------------------------------------------
-
+# 01. Runtime logs
 /logs/*
 !/logs/.gitkeep
-
 *.log
 *.log.*
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
-
-# -----------------------------------------------------------------------------
-# 02. TEMPORARY FILES
-# -----------------------------------------------------------------------------
-
+# 02. Temporary and backup files
 *.tmp
 *.temp
 *.bak
@@ -36,27 +25,19 @@ pnpm-debug.log*
 *.rej
 *.swp
 *.swo
+*~
 
-
-# -----------------------------------------------------------------------------
-# 03. LOCAL DIAGNOSTICS
-# -----------------------------------------------------------------------------
-
+# 03. Local diagnostics and caches
 *.trace
 *.debug
 *.prof
 *.pid
-
 .reports/
 .cache/
 .tmp/
 .temp/
 
-
-# -----------------------------------------------------------------------------
-# 04. LOCAL ENVIRONMENT AND SECRETS
-# -----------------------------------------------------------------------------
-
+# 04. Environment files and secrets
 .env
 .env.*
 !.env.example
@@ -70,51 +51,39 @@ secrets/
 credentials/
 private/
 
-
-# -----------------------------------------------------------------------------
-# 05. GENERATED SECURITY REPORTS
-# -----------------------------------------------------------------------------
-
+# 05. Generated security reports
 security-reports/
 audit-reports/
 secret-scan-results/
 dependency-audit-results/
 
-
-# -----------------------------------------------------------------------------
-# 06. LOCAL EXECUTION DATA
-# -----------------------------------------------------------------------------
-
+# 06. Local execution data
 sessions/
 runtime/
 working-copy/
 .repair-backups/
 .repair-temp/
 
-
-# -----------------------------------------------------------------------------
-# 07. PRESERVE HUSKY SOURCE FILES
-# -----------------------------------------------------------------------------
-
+# 07. Preserve Husky source files
 !README.md
 
 !pre-commit
 !prepare-commit-msg
 !commit-msg
+!applypatch-msg
 !post-commit
 !pre-push
 !post-checkout
 !post-merge
 !post-rewrite
-!applypatch-msg
 
+# 08. Preserve source directories
 !scripts/
 !config/
 
-# Preserve source-control placeholders.
+# Preserve tracked log placeholder
 !logs/
 !logs/.gitkeep
-
 
 # =============================================================================
 # END OF MEDORBITS HUSKY GIT IGNORE

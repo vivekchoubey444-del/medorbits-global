@@ -9,9 +9,14 @@
       "cwd": "${workspaceFolder}",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "--enable-source-maps"
+        "--enable-source-maps",
+        "--unhandled-rejections=strict"
       ],
       "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "NODE_ENV": "development",
+        "NODE_OPTIONS": "--enable-source-maps"
+      },
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
       "sourceMaps": true,
@@ -23,7 +28,6 @@
       "resolveSourceMapLocations": [
         "${workspaceFolder}/**",
         "!**/node_modules/**",
-        "!**/dist/**",
         "!**/coverage/**"
       ],
       "skipFiles": [
@@ -40,7 +44,7 @@
       "address": "127.0.0.1",
       "port": 9229,
       "restart": false,
-      "timeout": 10000,
+      "timeout": 15000,
       "sourceMaps": true,
       "smartStep": true,
       "outFiles": [
@@ -49,7 +53,8 @@
       ],
       "resolveSourceMapLocations": [
         "${workspaceFolder}/**",
-        "!**/node_modules/**"
+        "!**/node_modules/**",
+        "!**/coverage/**"
       ],
       "skipFiles": [
         "<node_internals>/**",
@@ -64,9 +69,13 @@
       "cwd": "${workspaceFolder}",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "--enable-source-maps"
+        "--enable-source-maps",
+        "--unhandled-rejections=strict"
       ],
       "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "NODE_ENV": "development"
+      },
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
       "sourceMaps": true,
@@ -81,16 +90,42 @@
       ]
     },
     {
+      "name": "MedOrbits: Debug Node.js Tests",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--enable-source-maps",
+        "--test"
+      ],
+      "program": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "NODE_ENV": "test",
+        "CI": "true"
+      },
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "sourceMaps": true,
+      "skipFiles": [
+        "<node_internals>/**",
+        "${workspaceFolder}/node_modules/**"
+      ]
+    },
+    {
       "name": "MedOrbits: Run Python Repository Validator",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/.github/scripts/validate-repository.py",
       "cwd": "${workspaceFolder}",
+      "python": "${command:python.interpreterPath}",
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
       "justMyCode": true,
       "redirectOutput": true,
-      "subProcess": false
+      "subProcess": false,
+      "args": []
     },
     {
       "name": "MedOrbits: Debug Current Python File",
@@ -98,6 +133,7 @@
       "request": "launch",
       "program": "${file}",
       "cwd": "${workspaceFolder}",
+      "python": "${command:python.interpreterPath}",
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
       "justMyCode": true,
@@ -110,9 +146,30 @@
       "request": "launch",
       "module": "pytest",
       "args": [
+        "-ra",
+        "--strict-markers",
         "-q"
       ],
       "cwd": "${workspaceFolder}",
+      "python": "${command:python.interpreterPath}",
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "justMyCode": true,
+      "subProcess": false
+    },
+    {
+      "name": "MedOrbits: Debug Python Tests with Coverage",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "--cov",
+        "--cov-report=term-missing",
+        "-ra",
+        "tests"
+      ],
+      "cwd": "${workspaceFolder}",
+      "python": "${command:python.interpreterPath}",
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
       "justMyCode": true,
@@ -125,6 +182,14 @@
       "configurations": [
         "MedOrbits: Debug Server",
         "MedOrbits: Run Python Repository Validator"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "MedOrbits: Full Backend Debug",
+      "configurations": [
+        "MedOrbits: Debug Server",
+        "MedOrbits: Debug Python Tests"
       ],
       "stopAll": true
     }

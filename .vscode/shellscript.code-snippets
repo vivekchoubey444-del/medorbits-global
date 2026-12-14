@@ -1,0 +1,560 @@
+{
+  "MedOrbits Shell Header": {
+    "prefix": "mo-sh-header",
+    "description": "Standard MedOrbits Bash script header",
+    "body": [
+      "#!/usr/bin/env bash",
+      "# =============================================================================",
+      "# MedOrbits | ${1:Script Name}",
+      "# File: ${2:scripts/example.sh}",
+      "# Version: ${3:1.0.0}",
+      "# Purpose: ${4:Describe script responsibility.}",
+      "# Runtime: Bash 4.4+",
+      "# =============================================================================",
+      "",
+      "set -Eeuo pipefail",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Strict Mode": {
+    "prefix": "mo-sh-strict",
+    "description": "Enable strict Bash execution",
+    "body": [
+      "set -Eeuo pipefail",
+      "IFS=$'\\n\\t'"
+    ]
+  },
+
+  "MedOrbits Script Directory": {
+    "prefix": "mo-sh-dir",
+    "description": "Resolve script and repository directories",
+    "body": [
+      "SCRIPT_DIR=\"$(cd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\" && pwd -P)\"",
+      "PROJECT_ROOT=\"$(cd -- \"${SCRIPT_DIR}/../..\" && pwd -P)\"",
+      "",
+      "readonly SCRIPT_DIR PROJECT_ROOT"
+    ]
+  },
+
+  "MedOrbits Logging": {
+    "prefix": "mo-sh-logger",
+    "description": "Structured Bash logging functions",
+    "body": [
+      "log_info() {",
+      "  printf '[INFO] %s\\n' \"$*\"",
+      "}",
+      "",
+      "log_warn() {",
+      "  printf '[WARN] %s\\n' \"$*\" >&2",
+      "}",
+      "",
+      "log_error() {",
+      "  printf '[ERROR] %s\\n' \"$*\" >&2",
+      "}",
+      "",
+      "log_success() {",
+      "  printf '[SUCCESS] %s\\n' \"$*\"",
+      "}"
+    ]
+  },
+
+  "MedOrbits Error Handler": {
+    "prefix": "mo-sh-error",
+    "description": "Central Bash error and exit handling",
+    "body": [
+      "on_error() {",
+      "  local exit_code=$?",
+      "  local line_number=${1:-unknown}",
+      "  log_error \"Command failed at line ${line_number} (exit ${exit_code}).\"",
+      "  exit \"$exit_code\"",
+      "}",
+      "",
+      "trap 'on_error \"$LINENO\"' ERR",
+      "trap 'log_warn \"Script interrupted.\"' INT TERM"
+    ]
+  },
+
+  "MedOrbits Cleanup Trap": {
+    "prefix": "mo-sh-cleanup",
+    "description": "Safe temporary resource cleanup",
+    "body": [
+      "TEMP_DIR=\"\"",
+      "",
+      "cleanup() {",
+      "  if [[ -n \"${TEMP_DIR}\" && -d \"${TEMP_DIR}\" ]]; then",
+      "    rm -rf -- \"${TEMP_DIR}\"",
+      "  fi",
+      "}",
+      "",
+      "trap cleanup EXIT",
+      "",
+      "TEMP_DIR=\"$(mktemp -d)\""
+    ]
+  },
+
+  "MedOrbits Required Command": {
+    "prefix": "mo-sh-require",
+    "description": "Check required command availability",
+    "body": [
+      "require_command() {",
+      "  local command_name=\"$1\"",
+      "",
+      "  if ! command -v \"$command_name\" >/dev/null 2>&1; then",
+      "    log_error \"Required command not found: ${command_name}\"",
+      "    return 127",
+      "  fi",
+      "}",
+      "",
+      "require_command \"${1:node}\""
+    ]
+  },
+
+  "MedOrbits Environment Validation": {
+    "prefix": "mo-sh-env",
+    "description": "Validate required environment variables",
+    "body": [
+      "required_variables=(",
+      "  NODE_ENV",
+      "  DATABASE_URL",
+      "  SESSION_SECRET",
+      ")",
+      "",
+      "validate_environment() {",
+      "  local variable",
+      "  local missing=0",
+      "",
+      "  for variable in \"${required_variables[@]}\"; do",
+      "    if [[ -z \"${!variable:-}\" ]]; then",
+      "      log_error \"Missing environment variable: ${variable}\"",
+      "      missing=1",
+      "    fi",
+      "  done",
+      "",
+      "  return \"$missing\"",
+      "}",
+      "",
+      "validate_environment"
+    ]
+  },
+
+  "MedOrbits Environment File": {
+    "prefix": "mo-sh-env-file",
+    "description": "Load trusted environment file",
+    "body": [
+      "ENV_FILE=\"${1:-${PROJECT_ROOT}/.env}\"",
+      "",
+      "if [[ ! -f \"$ENV_FILE\" ]]; then",
+      "  log_error \"Environment file not found.\"",
+      "  exit 1",
+      "fi",
+      "",
+      "set -a",
+      "source \"$ENV_FILE\"",
+      "set +a"
+    ]
+  },
+
+  "MedOrbits Node Version Check": {
+    "prefix": "mo-sh-node",
+    "description": "Validate Node.js runtime version",
+    "body": [
+      "require_command node",
+      "",
+      "NODE_VERSION=\"$(node --version | sed 's/^v//')\"",
+      "NODE_MAJOR=\"${NODE_VERSION%%.*}\"",
+      "",
+      "if (( NODE_MAJOR < 22 )); then",
+      "  log_error \"Node.js 22 or newer is required. Found ${NODE_VERSION}.\"",
+      "  exit 1",
+      "fi",
+      "",
+      "log_success \"Node.js ${NODE_VERSION} detected.\""
+    ]
+  },
+
+  "MedOrbits NPM Install": {
+    "prefix": "mo-sh-npm-install",
+    "description": "Install locked npm dependencies",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "if [[ ! -f package-lock.json ]]; then",
+      "  log_error \"package-lock.json is required for reproducible installation.\"",
+      "  exit 1",
+      "fi",
+      "",
+      "npm ci",
+      "log_success \"Dependencies installed from lockfile.\""
+    ]
+  },
+
+  "MedOrbits Quality Pipeline": {
+    "prefix": "mo-sh-quality",
+    "description": "Run project quality checks",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "npm run lint",
+      "npm test",
+      "npm run build",
+      "",
+      "log_success \"Quality checks completed.\""
+    ]
+  },
+
+  "MedOrbits Security Audit": {
+    "prefix": "mo-sh-audit",
+    "description": "Run npm dependency security audit",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "npm audit --audit-level=high",
+      "",
+      "log_success \"Dependency audit completed.\""
+    ]
+  },
+
+  "MedOrbits Python Environment": {
+    "prefix": "mo-sh-python",
+    "description": "Create and activate Python virtual environment",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "if [[ ! -d .venv ]]; then",
+      "  python3.12 -m venv .venv",
+      "fi",
+      "",
+      "source .venv/bin/activate",
+      "python --version",
+      "",
+      "log_success \"Python virtual environment activated.\""
+    ]
+  },
+
+  "MedOrbits Python Quality": {
+    "prefix": "mo-sh-python-quality",
+    "description": "Run Ruff and pytest checks",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "ruff check .",
+      "ruff format --check .",
+      "pytest -q",
+      "",
+      "log_success \"Python quality checks completed.\""
+    ]
+  },
+
+  "MedOrbits Docker Build": {
+    "prefix": "mo-sh-docker-build",
+    "description": "Build MedOrbits Docker image",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "docker build \\",
+      "  --pull \\",
+      "  --tag \"${1:medorbits}:local\" \\",
+      "  .",
+      "",
+      "log_success \"Docker image built.\""
+    ]
+  },
+
+  "MedOrbits Docker Compose": {
+    "prefix": "mo-sh-compose",
+    "description": "Run Docker Compose services",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "docker compose config --quiet",
+      "docker compose up -d --build",
+      "",
+      "docker compose ps"
+    ]
+  },
+
+  "MedOrbits Docker Shutdown": {
+    "prefix": "mo-sh-compose-down",
+    "description": "Stop Docker Compose services",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "docker compose down",
+      "",
+      "log_success \"Compose services stopped.\""
+    ]
+  },
+
+  "MedOrbits Health Check": {
+    "prefix": "mo-sh-health",
+    "description": "Check application health endpoint",
+    "body": [
+      "HEALTH_URL=\"${1:-http://127.0.0.1:3000/health}\"",
+      "",
+      "if curl --fail --silent --show-error \\",
+      "  --max-time 10 \\",
+      "  \"$HEALTH_URL\" >/dev/null; then",
+      "  log_success \"Application health check passed.\"",
+      "else",
+      "  log_error \"Application health check failed.\"",
+      "  exit 1",
+      "fi"
+    ]
+  },
+
+  "MedOrbits Database Backup": {
+    "prefix": "mo-sh-db-backup",
+    "description": "PostgreSQL database backup",
+    "body": [
+      "require_command pg_dump",
+      "",
+      ": \"${DATABASE_URL:?DATABASE_URL is required}\"",
+      "",
+      "BACKUP_DIR=\"${1:-${PROJECT_ROOT}/backups}\"",
+      "mkdir -p -- \"$BACKUP_DIR\"",
+      "",
+      "BACKUP_FILE=\"${BACKUP_DIR}/medorbits-$(date -u +%Y%m%dT%H%M%SZ).dump\"",
+      "",
+      "pg_dump \\",
+      "  --format=custom \\",
+      "  --no-password \\",
+      "  --file=\"$BACKUP_FILE\" \\",
+      "  \"$DATABASE_URL\"",
+      "",
+      "chmod 600 \"$BACKUP_FILE\"",
+      "log_success \"Database backup completed.\""
+    ]
+  },
+
+  "MedOrbits Database Restore": {
+    "prefix": "mo-sh-db-restore",
+    "description": "Controlled PostgreSQL database restore",
+    "body": [
+      "require_command pg_restore",
+      "",
+      ": \"${DATABASE_URL:?DATABASE_URL is required}\"",
+      "",
+      "BACKUP_FILE=\"${1:?Provide backup file path}\"",
+      "",
+      "if [[ ! -f \"$BACKUP_FILE\" ]]; then",
+      "  log_error \"Backup file does not exist.\"",
+      "  exit 1",
+      "fi",
+      "",
+      "read -r -p 'Confirm database restore? Type RESTORE: ' confirmation",
+      "",
+      "if [[ \"$confirmation\" != 'RESTORE' ]]; then",
+      "  log_warn \"Restore cancelled.\"",
+      "  exit 1",
+      "fi",
+      "",
+      "pg_restore --no-password --dbname=\"$DATABASE_URL\" \"$BACKUP_FILE\""
+    ]
+  },
+
+  "MedOrbits File Permissions": {
+    "prefix": "mo-sh-permissions",
+    "description": "Set secure file permissions",
+    "body": [
+      "chmod 600 \"${1:.env}\"",
+      "",
+      "log_success \"Restricted file permissions applied.\""
+    ]
+  },
+
+  "MedOrbits Git Status": {
+    "prefix": "mo-sh-git",
+    "description": "Inspect repository status",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "git status --short",
+      "git branch --show-current",
+      "git log -1 --oneline"
+    ]
+  },
+
+  "MedOrbits Git Clean Check": {
+    "prefix": "mo-sh-git-clean",
+    "description": "Check for uncommitted repository changes",
+    "body": [
+      "cd \"$PROJECT_ROOT\"",
+      "",
+      "if [[ -n \"$(git status --porcelain)\" ]]; then",
+      "  log_warn \"Repository contains uncommitted changes.\"",
+      "  git status --short",
+      "  exit 1",
+      "fi",
+      "",
+      "log_success \"Working tree is clean.\""
+    ]
+  },
+
+  "MedOrbits CI Summary": {
+    "prefix": "mo-sh-ci-summary",
+    "description": "GitHub Actions job summary",
+    "body": [
+      "if [[ -n \"${GITHUB_STEP_SUMMARY:-}\" ]]; then",
+      "  {",
+      "    printf '# MedOrbits CI Summary\\n\\n'",
+      "    printf '%s\\n' '- Status: Successful'",
+      "    printf '%s\\n' '- Runtime: Node.js 22+'",
+      "    printf '%s\\n' '- Python: 3.12'",
+      "    printf '\\nGenerated: %s\\n' \"$(date -u +%FT%TZ)\"",
+      "  } >> \"$GITHUB_STEP_SUMMARY\"",
+      "fi"
+    ]
+  },
+
+  "MedOrbits CI Environment": {
+    "prefix": "mo-sh-ci-env",
+    "description": "GitHub Actions environment validation",
+    "body": [
+      "if [[ -z \"${GITHUB_ACTIONS:-}\" ]]; then",
+      "  log_warn \"Running outside GitHub Actions.\"",
+      "else",
+      "  log_info \"GitHub Actions environment detected.\"",
+      "fi",
+      "",
+      "printf 'Runner OS: %s\\n' \"${RUNNER_OS:-local}\""
+    ]
+  },
+
+  "MedOrbits Retry Command": {
+    "prefix": "mo-sh-retry",
+    "description": "Bounded retry for an idempotent shell command",
+    "body": [
+      "retry_command() {",
+      "  local attempts=\"${1:-3}\"",
+      "  local delay=\"${2:-2}\"",
+      "  shift 2",
+      "",
+      "  local attempt",
+      "",
+      "  for (( attempt = 1; attempt <= attempts; attempt++ )); do",
+      "    if \"$@\"; then",
+      "      return 0",
+      "    fi",
+      "",
+      "    if (( attempt < attempts )); then",
+      "      log_warn \"Attempt ${attempt} failed. Retrying...\"",
+      "      sleep \"$delay\"",
+      "    fi",
+      "  done",
+      "",
+      "  log_error \"Command failed after ${attempts} attempts.\"",
+      "  return 1",
+      "}",
+      "",
+      "retry_command 3 2 ${1:curl} --fail --silent https://example.com"
+    ]
+  },
+
+  "MedOrbits Lock File": {
+    "prefix": "mo-sh-lock",
+    "description": "Prevent concurrent script execution",
+    "body": [
+      "LOCK_FILE=\"${TMPDIR:-/tmp}/${1:medorbits-task}.lock\"",
+      "",
+      "exec 9>\"$LOCK_FILE\"",
+      "",
+      "if ! flock -n 9; then",
+      "  log_error \"Another instance is already running.\"",
+      "  exit 1",
+      "fi"
+    ]
+  },
+
+  "MedOrbits Disk Space Check": {
+    "prefix": "mo-sh-disk",
+    "description": "Check available disk space",
+    "body": [
+      "AVAILABLE_KB=\"$(df -Pk \"${1:.}\" | awk 'NR == 2 {print $4}')\"",
+      "MINIMUM_KB=\"${2:-1048576}\"",
+      "",
+      "if (( AVAILABLE_KB < MINIMUM_KB )); then",
+      "  log_error \"Insufficient disk space.\"",
+      "  exit 1",
+      "fi",
+      "",
+      "log_success \"Disk space check passed.\""
+    ]
+  },
+
+  "MedOrbits Archive": {
+    "prefix": "mo-sh-archive",
+    "description": "Create compressed project archive",
+    "body": [
+      "ARCHIVE_DIR=\"${1:-${PROJECT_ROOT}/archives}\"",
+      "mkdir -p -- \"$ARCHIVE_DIR\"",
+      "",
+      "ARCHIVE_FILE=\"${ARCHIVE_DIR}/medorbits-$(date -u +%Y%m%dT%H%M%SZ).tar.gz\"",
+      "",
+      "tar -czf \"$ARCHIVE_FILE\" \\",
+      "  --exclude=node_modules \\",
+      "  --exclude=.git \\",
+      "  --exclude=.env \\",
+      "  --exclude=.venv \\",
+      "  -C \"$PROJECT_ROOT\" .",
+      "",
+      "chmod 600 \"$ARCHIVE_FILE\"",
+      "log_success \"Archive created.\""
+    ]
+  },
+
+  "MedOrbits Usage Help": {
+    "prefix": "mo-sh-usage",
+    "description": "Command-line usage information",
+    "body": [
+      "usage() {",
+      "  cat <<'USAGE'",
+      "${1:MedOrbits utility}",
+      "",
+      "Usage:",
+      "  ${2:script.sh} [OPTIONS]",
+      "",
+      "Options:",
+      "  -h, --help       Display this help",
+      "  -v, --verbose    Enable verbose output",
+      "USAGE",
+      "}",
+      "",
+      "case \"${1:-}\" in",
+      "  -h|--help)",
+      "    usage",
+      "    exit 0",
+      "    ;;",
+      "esac"
+    ]
+  },
+
+  "MedOrbits Argument Validation": {
+    "prefix": "mo-sh-args",
+    "description": "Validate required script arguments",
+    "body": [
+      "if (( $# < ${1:1} )); then",
+      "  log_error \"Insufficient arguments.\"",
+      "  usage",
+      "  exit 2",
+      "fi"
+    ]
+  },
+
+  "MedOrbits Bash Main": {
+    "prefix": "mo-sh-main",
+    "description": "Bash application entry point",
+    "body": [
+      "main() {",
+      "  log_info \"Starting MedOrbits operation...\"",
+      "",
+      "  ${1:echo 'Implement operation here'}",
+      "",
+      "  log_success \"Operation completed.\"",
+      "}",
+      "",
+      "main \"$@\""
+    ]
+  }
+}

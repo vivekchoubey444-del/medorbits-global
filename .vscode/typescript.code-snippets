@@ -1,0 +1,651 @@
+{
+  "MedOrbits TypeScript Header": {
+    "prefix": "mo-ts-header",
+    "description": "Standard MedOrbits TypeScript file header",
+    "body": [
+      "/**",
+      " * MedOrbits | ${1:Module Name}",
+      " * File: ${2:src/module/file.ts}",
+      " * Version: ${3:1.0.0}",
+      " * Purpose: ${4:Describe module responsibility.}",
+      " * Runtime: Node.js >=22",
+      " */",
+      "",
+      "export {};",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Interface": {
+    "prefix": "mo-ts-interface",
+    "description": "Typed application interface",
+    "body": [
+      "export interface ${1:Application} {",
+      "  id: string;",
+      "  name: string;",
+      "  status: ${2:ApplicationStatus};",
+      "  createdAt: Date;",
+      "  updatedAt: Date;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Type Alias": {
+    "prefix": "mo-ts-type",
+    "description": "Reusable TypeScript type alias",
+    "body": [
+      "export type ${1:ApplicationType} = {",
+      "  id: string;",
+      "  name: string;",
+      "  status: ${2:ApplicationStatus};",
+      "};"
+    ]
+  },
+
+  "MedOrbits Enum": {
+    "prefix": "mo-ts-enum",
+    "description": "Application status enum",
+    "body": [
+      "export enum ${1:ApplicationStatus} {",
+      "  PENDING = 'pending',",
+      "  SUBMITTED = 'submitted',",
+      "  UNDER_REVIEW = 'under_review',",
+      "  APPROVED = 'approved',",
+      "  REJECTED = 'rejected',",
+      "  CANCELLED = 'cancelled'",
+      "}"
+    ]
+  },
+
+  "MedOrbits Union Type": {
+    "prefix": "mo-ts-union",
+    "description": "Discriminated union type",
+    "body": [
+      "export type ${1:ApiResult}<T> =",
+      "  | { success: true; data: T }",
+      "  | { success: false; error: { code: string; message: string } };"
+    ]
+  },
+
+  "MedOrbits Generic Function": {
+    "prefix": "mo-ts-generic",
+    "description": "Generic typed function",
+    "body": [
+      "export function ${1:identity}<T>(${2:value}: T): T {",
+      "  return ${2:value};",
+      "}"
+    ]
+  },
+
+  "MedOrbits Generic Repository": {
+    "prefix": "mo-ts-repository",
+    "description": "Generic repository interface",
+    "body": [
+      "export interface Repository<T, ID = string> {",
+      "  findById(id: ID): Promise<T | null>;",
+      "  findAll(): Promise<T[]>;",
+      "  create(data: Omit<T, 'id'>): Promise<T>;",
+      "  update(id: ID, data: Partial<T>): Promise<T | null>;",
+      "  delete(id: ID): Promise<boolean>;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Utility Types": {
+    "prefix": "mo-ts-utility",
+    "description": "Common TypeScript utility types",
+    "body": [
+      "export type ${1:CreateApplication} = Omit<${2:Application}, 'id' | 'createdAt' | 'updatedAt'>;",
+      "",
+      "export type ${3:UpdateApplication} = Partial<${2:Application}>;",
+      "",
+      "export type ${4:ApplicationSummary} = Pick<${2:Application}, 'id' | 'name' | 'status'>;"
+    ]
+  },
+
+  "MedOrbits Constants": {
+    "prefix": "mo-ts-constants",
+    "description": "Immutable typed constants",
+    "body": [
+      "export const ${1:APPLICATION_CONFIG} = {",
+      "  name: 'MedOrbits',",
+      "  version: '${2:3.0.0}',",
+      "  defaultPageSize: 20,",
+      "  maximumPageSize: 100",
+      "} as const;"
+    ]
+  },
+
+  "MedOrbits Express Controller": {
+    "prefix": "mo-ts-controller",
+    "description": "Express TypeScript controller",
+    "body": [
+      "import type { Request, Response, NextFunction } from 'express';",
+      "",
+      "export async function ${1:handlerName}(",
+      "  req: Request,",
+      "  res: Response,",
+      "  next: NextFunction",
+      "): Promise<void> {",
+      "  try {",
+      "    const result = await ${2:serviceName}(req.params.id);",
+      "",
+      "    res.status(200).json({",
+      "      success: true,",
+      "      data: result",
+      "    });",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Express Router": {
+    "prefix": "mo-ts-route",
+    "description": "Typed Express router",
+    "body": [
+      "import { Router } from 'express';",
+      "import { ${1:handlerName} } from '${2:../controllers/controller.js}';",
+      "",
+      "const router = Router();",
+      "",
+      "router.get('${3:/}', ${1:handlerName});",
+      "",
+      "export default router;"
+    ]
+  },
+
+  "MedOrbits Express Middleware": {
+    "prefix": "mo-ts-middleware",
+    "description": "Typed Express middleware",
+    "body": [
+      "import type { Request, Response, NextFunction } from 'express';",
+      "",
+      "export function ${1:middlewareName}(",
+      "  req: Request,",
+      "  res: Response,",
+      "  next: NextFunction",
+      "): void {",
+      "  try {",
+      "    ${2:// Implement middleware logic.}",
+      "    next();",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Service": {
+    "prefix": "mo-ts-service",
+    "description": "Typed business logic service",
+    "body": [
+      "export async function ${1:serviceName}(",
+      "  ${2:input}: ${3:InputType}",
+      "): Promise<${4:OutputType}> {",
+      "  // Implement business logic.",
+      "  ${5:throw new Error('Not implemented');}",
+      "}"
+    ]
+  },
+
+  "MedOrbits API Response": {
+    "prefix": "mo-ts-api-response",
+    "description": "Standard API response types",
+    "body": [
+      "export interface ApiSuccess<T> {",
+      "  success: true;",
+      "  data: T;",
+      "  meta?: {",
+      "    timestamp: string;",
+      "    requestId?: string;",
+      "  };",
+      "}",
+      "",
+      "export interface ApiFailure {",
+      "  success: false;",
+      "  error: {",
+      "    code: string;",
+      "    message: string;",
+      "    details?: unknown;",
+      "  };",
+      "}",
+      "",
+      "export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;"
+    ]
+  },
+
+  "MedOrbits Admission Model": {
+    "prefix": "mo-ts-admission",
+    "description": "Typed admission application model",
+    "body": [
+      "export interface AdmissionApplication {",
+      "  id: string;",
+      "  applicationNumber: string;",
+      "  applicantId: string;",
+      "  courseId: string;",
+      "  collegeId?: string;",
+      "  academicYear: string;",
+      "  status: ApplicationStatus;",
+      "  submittedAt?: Date;",
+      "  createdAt: Date;",
+      "  updatedAt: Date;",
+      "}",
+      "",
+      "export type ApplicationStatus =",
+      "  | 'pending'",
+      "  | 'submitted'",
+      "  | 'under_review'",
+      "  | 'approved'",
+      "  | 'rejected'",
+      "  | 'cancelled';"
+    ]
+  },
+
+  "MedOrbits College Model": {
+    "prefix": "mo-ts-college",
+    "description": "Medical college information model",
+    "body": [
+      "export interface College {",
+      "  id: string;",
+      "  name: string;",
+      "  institutionCode?: string;",
+      "  institutionType: 'government' | 'private' | 'deemed';",
+      "  state: string;",
+      "  city?: string;",
+      "  officialWebsite?: string;",
+      "  recognitionAuthority?: string;",
+      "  verificationStatus: 'pending' | 'verified' | 'rejected';",
+      "}"
+    ]
+  },
+
+  "MedOrbits Course Model": {
+    "prefix": "mo-ts-course",
+    "description": "Course catalogue interface",
+    "body": [
+      "export interface Course {",
+      "  id: string;",
+      "  code: string;",
+      "  name: string;",
+      "  category: string;",
+      "  durationMonths?: number;",
+      "  eligibility?: string;",
+      "  entranceExam?: string;",
+      "  isActive: boolean;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Fee Model": {
+    "prefix": "mo-ts-fees",
+    "description": "Typed fee structure",
+    "body": [
+      "export interface FeeStructure {",
+      "  id: string;",
+      "  collegeId: string;",
+      "  courseId: string;",
+      "  academicYear: string;",
+      "  currency: 'INR';",
+      "  tuitionFee: number;",
+      "  hostelFee: number;",
+      "  otherFee: number;",
+      "  sourceUrl?: string;",
+      "  verifiedAt?: Date;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Pydantic-Compatible Validation Schema": {
+    "prefix": "mo-ts-zod",
+    "description": "Zod request validation schema",
+    "body": [
+      "import { z } from 'zod';",
+      "",
+      "export const ${1:ApplicationSchema} = z.object({",
+      "  name: z.string().trim().min(1).max(150),",
+      "  email: z.string().trim().email().max(254),",
+      "  status: z.enum(['pending', 'submitted', 'approved', 'rejected'])",
+      "}).strict();",
+      "",
+      "export type ${2:ApplicationInput} = z.infer<typeof ${1:ApplicationSchema}>;"
+    ]
+  },
+
+  "MedOrbits Validation Middleware": {
+    "prefix": "mo-ts-validate",
+    "description": "Reusable Zod validation helper",
+    "body": [
+      "import type { Request, Response, NextFunction } from 'express';",
+      "import type { ZodType } from 'zod';",
+      "",
+      "export function validateBody<T>(schema: ZodType<T>) {",
+      "  return (req: Request, res: Response, next: NextFunction): void => {",
+      "    const result = schema.safeParse(req.body);",
+      "",
+      "    if (!result.success) {",
+      "      res.status(400).json({",
+      "        success: false,",
+      "        error: {",
+      "          code: 'VALIDATION_ERROR',",
+      "          message: 'Request validation failed.',",
+      "          details: result.error.issues",
+      "        }",
+      "      });",
+      "      return;",
+      "    }",
+      "",
+      "    res.locals.validatedBody = result.data;",
+      "    next();",
+      "  };",
+      "}"
+    ]
+  },
+
+  "MedOrbits Error Class": {
+    "prefix": "mo-ts-error",
+    "description": "Typed application error",
+    "body": [
+      "export class AppError extends Error {",
+      "  constructor(",
+      "    message: string,",
+      "    public readonly statusCode = 500,",
+      "    public readonly code = 'INTERNAL_ERROR'",
+      "  ) {",
+      "    super(message);",
+      "    this.name = 'AppError';",
+      "    Error.captureStackTrace?.(this, this.constructor);",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Result Type": {
+    "prefix": "mo-ts-result",
+    "description": "Typed success and failure result",
+    "body": [
+      "export type Result<T, E = Error> =",
+      "  | { ok: true; value: T }",
+      "  | { ok: false; error: E };"
+    ]
+  },
+
+  "MedOrbits Async Handler": {
+    "prefix": "mo-ts-async",
+    "description": "Typed asynchronous function",
+    "body": [
+      "export async function ${1:functionName}(",
+      "  ${2:input}: ${3:InputType}",
+      "): Promise<${4:OutputType}> {",
+      "  try {",
+      "    ${5:// Implement asynchronous operation.}",
+      "  } catch (error: unknown) {",
+      "    throw error;",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits Database Transaction": {
+    "prefix": "mo-ts-transaction",
+    "description": "Prisma transaction example",
+    "body": [
+      "const result = await prisma.$transaction(async (tx) => {",
+      "  const ${1:application} = await tx.${2:application}.create({",
+      "    data: ${3:input}",
+      "  });",
+      "",
+      "  return ${1:application};",
+      "});",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Prisma Model": {
+    "prefix": "mo-ts-prisma",
+    "description": "Prisma model starter",
+    "body": [
+      "model ${1:Application} {",
+      "  id        String   @id @default(uuid())",
+      "  name      String",
+      "  status    String   @default(\"pending\")",
+      "  createdAt DateTime @default(now())",
+      "  updatedAt DateTime @updatedAt",
+      "",
+      "  @@map(\"${2:applications}\")",
+      "}"
+    ]
+  },
+
+  "MedOrbits Logger": {
+    "prefix": "mo-ts-logger",
+    "description": "Structured application logging",
+    "body": [
+      "logger.${1:info}('${2:Operation completed}', {",
+      "  module: '${3:module-name}',",
+      "  operation: '${4:operation-name}',",
+      "  correlationId: ${5:correlationId}",
+      "});"
+    ]
+  },
+
+  "MedOrbits Environment Validation": {
+    "prefix": "mo-ts-env",
+    "description": "Typed environment variable validation",
+    "body": [
+      "const requiredVariables = [",
+      "  'DATABASE_URL',",
+      "  'SESSION_SECRET'",
+      "] as const;",
+      "",
+      "for (const variable of requiredVariables) {",
+      "  if (!process.env[variable]) {",
+      "    throw new Error(`Missing environment variable: ${variable}`);",
+      "  }",
+      "}",
+      "",
+      "$0"
+    ]
+  },
+
+  "MedOrbits Pagination": {
+    "prefix": "mo-ts-pagination",
+    "description": "Typed pagination interface",
+    "body": [
+      "export interface Pagination<T> {",
+      "  data: T[];",
+      "  page: number;",
+      "  limit: number;",
+      "  total: number;",
+      "  totalPages: number;",
+      "}",
+      "",
+      "export function createPagination<T>(",
+      "  data: T[],",
+      "  page: number,",
+      "  limit: number,",
+      "  total: number",
+      "): Pagination<T> {",
+      "  return {",
+      "    data,",
+      "    page,",
+      "    limit,",
+      "    total,",
+      "    totalPages: Math.ceil(total / limit)",
+      "  };",
+      "}"
+    ]
+  },
+
+  "MedOrbits Type Guard": {
+    "prefix": "mo-ts-guard",
+    "description": "Reusable TypeScript type guard",
+    "body": [
+      "export function is${1:Application}(",
+      "  value: unknown",
+      "): value is ${2:Application} {",
+      "  return typeof value === 'object' && value !== null &&",
+      "    '${3:id}' in value;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Exhaustive Check": {
+    "prefix": "mo-ts-exhaustive",
+    "description": "Exhaustive union type validation",
+    "body": [
+      "function assertNever(value: never): never {",
+      "  throw new Error(`Unexpected value: ${String(value)}`);",
+      "}",
+      "",
+      "switch (${1:status}) {",
+      "  case 'pending':",
+      "    return ${2:handlePending}();",
+      "  case 'approved':",
+      "    return ${3:handleApproved}();",
+      "  default:",
+      "    return assertNever(${1:status});",
+      "}"
+    ]
+  },
+
+  "MedOrbits Event Interface": {
+    "prefix": "mo-ts-event",
+    "description": "Typed domain event",
+    "body": [
+      "export interface DomainEvent<T = unknown> {",
+      "  readonly eventId: string;",
+      "  readonly eventType: string;",
+      "  readonly occurredAt: Date;",
+      "  readonly payload: T;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Abortable Request": {
+    "prefix": "mo-ts-abort",
+    "description": "Abortable fetch request",
+    "body": [
+      "export async function ${1:fetchData}(",
+      "  url: string,",
+      "  signal?: AbortSignal",
+      "): Promise<${2:ResponseType}> {",
+      "  const response = await fetch(url, {",
+      "    method: 'GET',",
+      "    headers: { Accept: 'application/json' },",
+      "    signal",
+      "  });",
+      "",
+      "  if (!response.ok) {",
+      "    throw new Error(`HTTP error: ${response.status}`);",
+      "  }",
+      "",
+      "  return response.json() as Promise<${2:ResponseType}>;",
+      "}"
+    ]
+  },
+
+  "MedOrbits Vitest Test": {
+    "prefix": "mo-ts-test",
+    "description": "Vitest unit test",
+    "body": [
+      "import { describe, expect, it } from 'vitest';",
+      "",
+      "describe('${1:Module}', () => {",
+      "  it('${2:should behave correctly}', () => {",
+      "    const result = ${3:actualValue};",
+      "",
+      "    expect(result).toEqual(${4:expectedValue});",
+      "  });",
+      "});"
+    ]
+  },
+
+  "MedOrbits Async Test": {
+    "prefix": "mo-ts-async-test",
+    "description": "Vitest asynchronous test",
+    "body": [
+      "import { describe, expect, it } from 'vitest';",
+      "",
+      "describe('${1:Async Module}', () => {",
+      "  it('${2:should complete successfully}', async () => {",
+      "    const result = await ${3:asyncFunction}();",
+      "",
+      "    expect(result).toBeDefined();",
+      "  });",
+      "});"
+    ]
+  },
+
+  "MedOrbits Mock": {
+    "prefix": "mo-ts-mock",
+    "description": "Vitest mock function",
+    "body": [
+      "import { vi } from 'vitest';",
+      "",
+      "const ${1:mockFunction} = vi.fn<(${2:input}: ${3:string}) => ${4:void}>();",
+      "",
+      "${1:mockFunction}.mockReturnValue(${5:undefined});"
+    ]
+  },
+
+  "MedOrbits Dependency Injection": {
+    "prefix": "mo-ts-di",
+    "description": "Constructor dependency injection",
+    "body": [
+      "export class ${1:ApplicationService} {",
+      "  constructor(",
+      "    private readonly ${2:repository}: ${3:ApplicationRepository}",
+      "  ) {}",
+      "",
+      "  async execute(id: string): Promise<${4:Application}> {",
+      "    const result = await this.${2:repository}.findById(id);",
+      "",
+      "    if (!result) {",
+      "      throw new Error('Resource not found.');",
+      "    }",
+      "",
+      "    return result;",
+      "  }",
+      "}"
+    ]
+  },
+
+  "MedOrbits TypeScript Main": {
+    "prefix": "mo-ts-main",
+    "description": "TypeScript application entry point",
+    "body": [
+      "async function main(): Promise<void> {",
+      "  ${1:// Initialize application.}",
+      "}",
+      "",
+      "main().catch((error: unknown) => {",
+      "  console.error('Application startup failed:', error);",
+      "  process.exitCode = 1;",
+      "});"
+    ]
+  },
+
+  "MedOrbits Deprecation": {
+    "prefix": "mo-ts-deprecated",
+    "description": "Deprecation annotation",
+    "body": [
+      "/**",
+      " * @deprecated ${1:Use replacementFunction instead.}",
+      " */"
+    ]
+  },
+
+  "MedOrbits TODO": {
+    "prefix": "mo-ts-todo",
+    "description": "Structured engineering TODO",
+    "body": [
+      "// TODO(${1:team}): ${2:Describe required work.}",
+      "// Priority: ${3:medium}",
+      "// Reference: ${4:issue-id}"
+    ]
+  }
+}

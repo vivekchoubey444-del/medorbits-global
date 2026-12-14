@@ -1,0 +1,313 @@
+{
+  "name": "MedOrbits Development",
+  "icon": "code",
+  "settings": {
+    "workbench.startupEditor": "welcomePage",
+    "workbench.editor.enablePreview": false,
+    "workbench.editor.enablePreviewFromCodeNavigation": false,
+    "workbench.editor.limit.enabled": true,
+    "workbench.editor.limit.value": 12,
+    "workbench.editor.limit.perEditorGroup": true,
+    "workbench.tree.indent": 16,
+    "workbench.list.smoothScrolling": true,
+    "workbench.reduceMotion": "auto",
+
+    "editor.fontSize": 13,
+    "editor.lineHeight": 22,
+    "editor.fontLigatures": true,
+    "editor.fontFamily": "Cascadia Code, Consolas, monospace",
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false,
+    "editor.wordWrap": "bounded",
+    "editor.wordWrapColumn": 100,
+    "editor.rulers": [80, 100, 120],
+    "editor.minimap.enabled": false,
+    "editor.stickyScroll.enabled": true,
+    "editor.bracketPairColorization.enabled": true,
+    "editor.guides.bracketPairs": "active",
+    "editor.guides.indentation": true,
+    "editor.renderWhitespace": "selection",
+    "editor.renderControlCharacters": true,
+    "editor.renderLineHighlight": "all",
+    "editor.cursorBlinking": "smooth",
+    "editor.cursorSmoothCaretAnimation": "on",
+    "editor.smoothScrolling": true,
+    "editor.linkedEditing": true,
+    "editor.inlineSuggest.enabled": true,
+    "editor.parameterHints.enabled": true,
+    "editor.quickSuggestions": {
+      "other": "on",
+      "comments": "off",
+      "strings": "on"
+    },
+    "editor.suggestSelection": "first",
+    "editor.acceptSuggestionOnEnter": "smart",
+    "editor.tabCompletion": "on",
+    "editor.codeActionsOnSave": {
+      "source.fixAll.eslint": "explicit",
+      "source.organizeImports": "explicit"
+    },
+    "editor.formatOnSave": true,
+    "editor.formatOnPaste": false,
+    "editor.formatOnType": false,
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.accessibilitySupport": "auto",
+    "editor.unicodeHighlight.ambiguousCharacters": true,
+    "editor.unicodeHighlight.invisibleCharacters": true,
+
+    "files.encoding": "utf8",
+    "files.eol": "\n",
+    "files.insertFinalNewline": true,
+    "files.trimTrailingWhitespace": true,
+    "files.trimFinalNewlines": true,
+    "files.autoSave": "off",
+    "files.hotExit": "onExit",
+    "files.associations": {
+      "*.jsonc": "jsonc",
+      "*.yaml": "yaml",
+      "*.yml": "yaml",
+      "*.env": "dotenv",
+      ".env.*": "dotenv",
+      "Dockerfile*": "dockerfile",
+      "*.sh": "shellscript",
+      "*.code-profile": "json"
+    },
+
+    "search.useIgnoreFiles": true,
+    "search.useGlobalIgnoreFiles": true,
+    "search.followSymlinks": false,
+    "search.smartCase": true,
+    "search.exclude": {
+      "**/node_modules": true,
+      "**/dist": true,
+      "**/build": true,
+      "**/coverage": true,
+      "**/.git": true,
+      "**/.next": true,
+      "**/.venv": true,
+      "**/__pycache__": true,
+      "**/vendor": true
+    },
+
+    "explorer.confirmDelete": true,
+    "explorer.confirmDragAndDrop": true,
+    "explorer.compactFolders": false,
+    "explorer.sortOrder": "type",
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.patterns": {
+      "package.json": "package-lock.json, npm-shrinkwrap.json",
+      "Dockerfile": "docker-compose*.yml, compose*.yaml",
+      "*.ts": "$(capture).js, $(capture).d.ts",
+      "*.js": "$(capture).js.map"
+    },
+
+    "javascript.updateImportsOnFileMove.enabled": "always",
+    "javascript.preferences.quoteStyle": "single",
+    "javascript.suggest.autoImports": true,
+    "javascript.validate.enable": true,
+    "typescript.updateImportsOnFileMove.enabled": "always",
+    "typescript.preferences.quoteStyle": "single",
+    "typescript.suggest.autoImports": true,
+    "typescript.tsserver.maxTsServerMemory": 4096,
+    "typescript.validate.enable": true,
+
+    "eslint.enable": true,
+    "eslint.format.enable": false,
+    "eslint.validate": [
+      "javascript",
+      "javascriptreact",
+      "typescript",
+      "typescriptreact",
+      "json",
+      "jsonc",
+      "html"
+    ],
+    "eslint.run": "onType",
+    "eslint.workingDirectories": [
+      {
+        "mode": "auto"
+      }
+    ],
+
+    "prettier.requireConfig": true,
+    "prettier.useEditorConfig": true,
+    "prettier.singleQuote": true,
+    "prettier.semi": true,
+    "prettier.trailingComma": "all",
+    "prettier.printWidth": 100,
+    "prettier.tabWidth": 2,
+    "prettier.bracketSpacing": true,
+    "prettier.arrowParens": "always",
+    "prettier.endOfLine": "lf",
+
+    "npm.packageManager": "npm",
+    "npm.autoDetect": "on",
+    "npm.enableRunFromFolder": true,
+    "npm.scriptExplorerAction": "run",
+    "npm.fetchOnlinePackageInfo": false,
+
+    "terminal.integrated.defaultProfile.windows": "PowerShell",
+    "terminal.integrated.defaultProfile.linux": "bash",
+    "terminal.integrated.defaultProfile.osx": "zsh",
+    "terminal.integrated.scrollback": 10000,
+    "terminal.integrated.copyOnSelection": false,
+    "terminal.integrated.enablePersistentSessions": true,
+    "terminal.integrated.confirmOnExit": "hasChildProcesses",
+    "terminal.integrated.env.windows": {
+      "NODE_OPTIONS": "--enable-source-maps"
+    },
+    "terminal.integrated.env.linux": {
+      "NODE_OPTIONS": "--enable-source-maps"
+    },
+    "terminal.integrated.env.osx": {
+      "NODE_OPTIONS": "--enable-source-maps"
+    },
+
+    "debug.javascript.autoAttachFilter": "smart",
+    "debug.javascript.autoAttachSmartPattern": [
+      "${workspaceFolder}/**",
+      "!**/node_modules/**",
+      "!**/dist/**",
+      "!**/build/**"
+    ],
+    "debug.javascript.terminalOptions": {
+      "skipFiles": [
+        "<node_internals>/**",
+        "**/node_modules/**"
+      ]
+    },
+    "debug.onTaskErrors": "showErrors",
+
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.indexing": true,
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestArgs": [
+      "tests"
+    ],
+    "python.analysis.exclude": [
+      "**/node_modules",
+      "**/.venv",
+      "**/__pycache__",
+      "**/dist",
+      "**/build"
+    ],
+
+    "[python]": {
+      "editor.tabSize": 4,
+      "editor.insertSpaces": true,
+      "editor.defaultFormatter": "ms-python.black-formatter",
+      "editor.formatOnSave": true
+    },
+    "[javascript]": {
+      "editor.tabSize": 2,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[javascriptreact]": {
+      "editor.tabSize": 2,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[typescript]": {
+      "editor.tabSize": 2,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[typescriptreact]": {
+      "editor.tabSize": 2,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[json]": {
+      "editor.tabSize": 2,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[jsonc]": {
+      "editor.tabSize": 2,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[yaml]": {
+      "editor.tabSize": 2,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[markdown]": {
+      "editor.wordWrap": "on",
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true
+    },
+    "[shellscript]": {
+      "editor.tabSize": 2,
+      "editor.insertSpaces": true
+    },
+
+    "json.validate.enable": true,
+    "json.schemaDownload.enable": false,
+    "yaml.validate": true,
+    "yaml.completion": true,
+    "yaml.hover": true,
+    "yaml.format.enable": true,
+    "yaml.schemas": {
+      "https://json.schemastore.org/github-workflow.json": ".github/workflows/*.{yml,yaml}",
+      "https://json.schemastore.org/dependabot-2.0.json": ".github/dependabot.yml"
+    },
+
+    "git.autofetch": true,
+    "git.autofetchPeriod": 180,
+    "git.confirmSync": true,
+    "git.enableSmartCommit": false,
+    "git.suggestSmartCommit": false,
+    "git.openRepositoryInParentFolders": "always",
+    "git.showPushSuccessNotification": true,
+    "git.mergeEditor": true,
+    "git.pruneOnFetch": true,
+    "git.ignoreLimitWarning": false,
+    "diffEditor.ignoreTrimWhitespace": false,
+    "diffEditor.renderSideBySide": true,
+
+    "githubPullRequests.createOnPublishBranch": "never",
+    "githubPullRequests.fileListLayout": "tree",
+    "githubActions.pullRequestDescription": true,
+
+    "docker.extension.enableComposeLanguageServer": true,
+    "rest-client.followRedirect": false,
+    "rest-client.previewOption": "exchange",
+    "security.workspace.trust.enabled": true,
+    "security.workspace.trust.startupPrompt": "always",
+
+    "workbench.colorCustomizations": {
+      "editorError.foreground": "#E05252",
+      "editorWarning.foreground": "#D69E36",
+      "editorInfo.foreground": "#4A90C2"
+    },
+
+    "extensions.ignoreRecommendations": false,
+    "extensions.autoUpdate": true,
+    "extensions.autoCheckUpdates": true
+  },
+  "extensions": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "editorconfig.editorconfig",
+    "eamodio.gitlens",
+    "github.vscode-pull-request-github",
+    "github.vscode-github-actions",
+    "github.vscode-codeql",
+    "redhat.vscode-yaml",
+    "ms-azuretools.vscode-docker",
+    "ms-vscode-remote.remote-containers",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-python.debugpy",
+    "ms-python.black-formatter",
+    "ms-python.isort",
+    "humao.rest-client",
+    "usernamehw.errorlens",
+    "streetsidesoftware.code-spell-checker",
+    "gruntfuggly.todo-tree",
+    "davidanson.vscode-markdownlint",
+    "timonwong.shellcheck",
+    "mikestead.dotenv",
+    "bradlc.vscode-tailwindcss"
+  ]
+}

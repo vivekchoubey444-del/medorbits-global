@@ -1,10 +1,10 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "configVersion": "1.0.0",
+  "configVersion": "2.0.0",
   "project": "MedOrbits",
-  "description": "Centralized commit message standards, validation rules and commit governance for the MedOrbits repository.",
+  "description": "Centralized Conventional Commit standards, message validation, scope governance, breaking-change controls and commit metadata policies for the MedOrbits repository.",
   "enabled": true,
+
   "standard": {
     "name": "Conventional Commits",
     "version": "1.0.0",
@@ -14,98 +14,149 @@
     "caseSensitiveTypes": true,
     "allowBreakingChanges": true,
     "allowCustomTypes": false,
-    "allowCustomScopes": true
+    "allowCustomScopes": true,
+    "requireColonSeparator": true,
+    "requireSingleSpaceAfterColon": true,
+    "allowMultipleScopes": false
   },
+
   "types": {
     "feat": {
       "description": "Introduce new functionality.",
       "category": "feature",
-      "allowedScopes": ["auth", "api", "frontend", "backend", "database", "admin", "student", "admission", "payment", "integration", "core"],
+      "allowedScopes": [
+        "auth", "api", "frontend", "backend", "database",
+        "admin", "student", "admission", "payment",
+        "integration", "core", "consultancy", "courses",
+        "colleges", "universities", "scholarships"
+      ],
       "breakingChangeAllowed": true
     },
     "fix": {
       "description": "Fix an existing defect.",
       "category": "bugfix",
-      "allowedScopes": ["auth", "api", "frontend", "backend", "database", "admin", "student", "payment", "core"],
+      "allowedScopes": [
+        "auth", "api", "frontend", "backend", "database",
+        "admin", "student", "payment", "core", "admission",
+        "consultancy", "deployment"
+      ],
       "breakingChangeAllowed": true
     },
     "docs": {
       "description": "Documentation-only changes.",
       "category": "documentation",
-      "allowedScopes": ["readme", "api", "guides", "architecture", "security", "deployment"],
+      "allowedScopes": [
+        "readme", "api", "guides", "architecture",
+        "security", "deployment", "admission", "courses",
+        "compliance"
+      ],
       "breakingChangeAllowed": false
     },
     "style": {
       "description": "Formatting and non-functional style changes.",
       "category": "maintenance",
-      "allowedScopes": ["frontend", "backend", "css", "ui", "formatting"],
+      "allowedScopes": [
+        "frontend", "backend", "css", "ui", "formatting"
+      ],
       "breakingChangeAllowed": false
     },
     "refactor": {
       "description": "Restructure code without changing intended behavior.",
       "category": "maintenance",
-      "allowedScopes": ["api", "frontend", "backend", "database", "core"],
+      "allowedScopes": [
+        "api", "frontend", "backend", "database",
+        "core", "architecture", "services"
+      ],
       "breakingChangeAllowed": true
     },
     "perf": {
       "description": "Improve application or infrastructure performance.",
       "category": "performance",
-      "allowedScopes": ["api", "database", "frontend", "backend", "cache", "core"],
+      "allowedScopes": [
+        "api", "database", "frontend", "backend",
+        "cache", "core", "infrastructure"
+      ],
       "breakingChangeAllowed": true
     },
     "test": {
       "description": "Add or modify automated tests.",
       "category": "testing",
-      "allowedScopes": ["unit", "integration", "e2e", "api", "security", "core"],
+      "allowedScopes": [
+        "unit", "integration", "e2e", "api",
+        "security", "core", "admission"
+      ],
       "breakingChangeAllowed": false
     },
     "build": {
       "description": "Modify build tools or dependencies.",
       "category": "build",
-      "allowedScopes": ["npm", "node", "webpack", "vite", "docker", "dependencies"],
+      "allowedScopes": [
+        "npm", "node", "webpack", "vite",
+        "docker", "dependencies", "runtime"
+      ],
       "breakingChangeAllowed": true
     },
     "ci": {
       "description": "Modify continuous integration or deployment workflows.",
       "category": "automation",
-      "allowedScopes": ["github", "actions", "deployment", "release", "security"],
+      "allowedScopes": [
+        "github", "actions", "deployment",
+        "release", "security", "workflows"
+      ],
       "breakingChangeAllowed": true
     },
     "chore": {
       "description": "Routine maintenance and repository administration.",
       "category": "maintenance",
-      "allowedScopes": ["repository", "config", "dependencies", "scripts", "tooling"],
+      "allowedScopes": [
+        "repository", "config", "dependencies",
+        "scripts", "tooling", "husky"
+      ],
       "breakingChangeAllowed": false
     },
     "revert": {
       "description": "Revert a previous commit.",
       "category": "revert",
-      "allowedScopes": ["api", "frontend", "backend", "database", "core"],
+      "allowedScopes": [
+        "api", "frontend", "backend",
+        "database", "core", "security"
+      ],
       "breakingChangeAllowed": true
     },
     "security": {
       "description": "Security fixes and hardening.",
       "category": "security",
-      "allowedScopes": ["auth", "api", "database", "dependencies", "secrets", "infrastructure", "core"],
+      "allowedScopes": [
+        "auth", "api", "database", "dependencies",
+        "secrets", "infrastructure", "core",
+        "payments", "sessions", "uploads"
+      ],
       "breakingChangeAllowed": true
     }
   },
+
   "scopePolicy": {
     "enabled": true,
     "pattern": "^[a-z0-9]+([._/-][a-z0-9]+)*$",
     "minimumLength": 2,
-    "maximumLength": 30,
+    "maximumLength": 40,
     "allowUppercase": false,
     "allowSpaces": false,
     "allowEmptyScope": false,
     "allowConsecutiveSeparators": false,
+    "allowNestedScopes": true,
+    "allowCustomScopes": true,
+    "validateAgainstTypeScopes": false,
     "reservedScopes": [
       "unknown",
       "misc",
       "temporary",
-      "temp"
+      "temp",
+      "undefined",
+      "null"
     ]
   },
+
   "subjectPolicy": {
     "minimumLength": 10,
     "maximumLength": 100,
@@ -119,6 +170,8 @@
     "allowEmoji": false,
     "allowIssueOnlySubject": false,
     "rejectGenericSubjects": true,
+    "rejectControlCharacters": true,
+    "rejectNewlines": true,
     "forbiddenSubjects": [
       "update",
       "updates",
@@ -132,6 +185,7 @@
       "test changes"
     ]
   },
+
   "messagePolicy": {
     "maximumMessageBytes": 10000,
     "maximumSubjectLines": 1,
@@ -143,10 +197,16 @@
     "allowMarkdownHeadings": true,
     "allowMarkdownLists": true,
     "allowCodeBlocks": true,
-    "rejectEmptyBody": true,
+    "rejectEmptyBody": false,
     "allowCommentLines": true,
-    "allowTrailingBlankLines": true
+    "allowTrailingBlankLines": true,
+    "requireUtf8": true,
+    "rejectByteOrderMark": true,
+    "rejectNullBytes": true,
+    "normalizeLineEndings": true,
+    "maximumFooterLines": 30
   },
+
   "bodyPolicy": {
     "enabled": true,
     "minimumLength": 0,
@@ -156,13 +216,16 @@
     "requireImpactDescription": false,
     "allowBulletLists": true,
     "allowReferences": true,
+    "allowMarkdown": true,
     "forbiddenPatterns": [
-      "password\\s*[:=]\\s*\\S+",
-      "api[_-]?key\\s*[:=]\\s*\\S+",
-      "access[_-]?token\\s*[:=]\\s*\\S+",
-      "secret\\s*[:=]\\s*\\S+"
+      "(?i)password\\s*[:=]\\s*\\S+",
+      "(?i)api[_-]?key\\s*[:=]\\s*\\S+",
+      "(?i)access[_-]?token\\s*[:=]\\s*\\S+",
+      "(?i)secret\\s*[:=]\\s*\\S+",
+      "-----BEGIN [A-Z ]*PRIVATE KEY-----"
     ]
   },
+
   "breakingChanges": {
     "enabled": true,
     "requireExclamationMarkerOrFooter": true,
@@ -170,26 +233,37 @@
     "requireMigrationNotes": true,
     "requireImpactDescription": true,
     "requireDocumentationUpdate": true,
-    "requireReleaseReview": true
+    "requireReleaseReview": true,
+    "requireNonEmptyDescription": true,
+    "validateBreakingChangeType": true
   },
+
   "footerPolicy": {
     "enabled": true,
     "allowIssueReferences": true,
     "allowCoAuthors": true,
     "allowSignedOffBy": true,
     "allowBreakingChangeFooter": true,
+    "rejectDuplicateFooters": true,
+    "rejectMalformedFooters": true,
     "issueReferencePatterns": [
-      "Closes #123",
-      "Fixes #123",
-      "Resolves #123",
-      "Refs #123"
+      "^Closes #[0-9]+$",
+      "^Fixes #[0-9]+$",
+      "^Resolves #[0-9]+$",
+      "^Refs #[0-9]+$"
     ],
     "coAuthorPattern": "^Co-authored-by: .+ <[^<>@\\s]+@[^<>\\s]+>$",
-    "signedOffByPattern": "^Signed-off-by: .+ <[^<>@\\s]+@[^<>\\s]+>$"
+    "signedOffByPattern": "^Signed-off-by: .+ <[^<>@\\s]+@[^<>\\s]+>$",
+    "breakingChangePattern": "^BREAKING CHANGE: .+$"
   },
+
   "issueReferences": {
     "enabled": true,
-    "requireForTypes": ["feat", "fix", "security"],
+    "requireForTypes": [
+      "feat",
+      "fix",
+      "security"
+    ],
     "allowWithoutIssue": true,
     "acceptedKeywords": [
       "Closes",
@@ -197,14 +271,29 @@
       "Resolves",
       "Refs"
     ],
-    "pattern": "(Closes|Fixes|Resolves|Refs) #[0-9]+"
+    "pattern": "(Closes|Fixes|Resolves|Refs) #[0-9]+",
+    "validateReferenceFormat": true,
+    "requireValidRepositoryIssue": false
   },
+
   "mergeCommitPolicy": {
     "validateMergeCommits": false,
     "allowGitGeneratedMessages": true,
     "allowRevertMessages": true,
-    "allowSquashMessages": true
+    "allowSquashMessages": true,
+    "allowRebaseMessages": true,
+    "validateSquashMessages": true,
+    "validateMergeCommitBody": false
   },
+
+  "revertPolicy": {
+    "enabled": true,
+    "requireOriginalCommitReference": true,
+    "requireOriginalSubject": true,
+    "validateRevertFormat": true,
+    "allowGitGeneratedRevertFormat": true
+  },
+
   "validation": {
     "enabled": true,
     "validateOnPrepareCommitMsg": true,
@@ -213,21 +302,30 @@
     "rejectInvalidMessages": true,
     "rejectEmptyMessages": true,
     "rejectOversizedMessages": true,
-    "rejectInvalidScopes": false,
+    "rejectInvalidScopes": true,
     "rejectUnknownTypes": true,
     "rejectCredentialPatterns": true,
     "validateBreakingChanges": true,
     "validateFooterReferences": true,
-    "failOnMissingConfiguration": true
+    "validateSubjectLength": true,
+    "validateBodyLength": true,
+    "validateUtf8": true,
+    "validateMessageEncoding": true,
+    "failOnMissingConfiguration": true,
+    "failOnInvalidConfiguration": true
   },
+
   "exceptions": {
     "enabled": false,
     "allowEmergencyCommits": false,
     "allowTemporaryExceptions": false,
     "requireReason": true,
     "requireAuthorization": true,
-    "requireAuditLog": true
+    "requireAuditLog": true,
+    "requireExpirationDate": true,
+    "neverAllowCredentialDisclosure": true
   },
+
   "logging": {
     "enabled": false,
     "level": "info",
@@ -236,18 +334,22 @@
     "includeCommitHash": false,
     "includeFullMessage": false,
     "excludeCredentials": true,
-    "excludePersonalInformation": true
+    "excludePersonalInformation": true,
+    "redactSensitiveValues": true
   },
+
   "messages": {
     "invalidFormat": "Invalid commit message. Expected type(scope): description.",
     "invalidType": "Commit type is not supported by MedOrbits.",
     "invalidScope": "Commit scope does not satisfy MedOrbits naming rules.",
     "invalidSubject": "Commit subject violates MedOrbits subject policy.",
     "missingBody": "A commit body is required for this type of change.",
-    "missingIssue": "This commit should reference an associated issue.",
+    "missingIssue": "Consider referencing an associated issue for this change.",
     "invalidBreakingChange": "Breaking changes require an appropriate marker or BREAKING CHANGE footer.",
     "oversizedMessage": "Commit message exceeds the maximum permitted size.",
     "credentialDetected": "Potential credential detected in commit message.",
+    "invalidFooter": "Commit footer does not satisfy MedOrbits formatting rules.",
+    "invalidEncoding": "Commit message must use valid UTF-8 encoding.",
     "validationFailed": "Commit message validation failed."
   }
 }

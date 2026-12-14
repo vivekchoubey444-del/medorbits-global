@@ -1,0 +1,63 @@
+# =============================================================================
+# MedOrbits -- JavaScript and TypeScript Security Query Pack
+# File: .github/codeql/packs/javascript/qlpack.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   Define the MedOrbits custom CodeQL query pack for JavaScript
+#   and TypeScript security analysis.
+#
+# Compatibility:
+#   GitHub CodeQL Action v4
+#   CodeQL CLI 2.27.x
+#
+# Language:
+#   JavaScript / TypeScript
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# PACK IDENTITY
+# -----------------------------------------------------------------------------
+
+name: medorbits/javascript-security
+
+version: 1.0.0
+
+description: >
+  MedOrbits JavaScript and TypeScript security query pack.
+  Provides repository-specific security analysis for application
+  code, authentication, authorization, APIs, database access,
+  payment processing, document handling and integrations.
+
+# -----------------------------------------------------------------------------
+# CODEQL LANGUAGE EXTRACTOR
+# -----------------------------------------------------------------------------
+
+extractor: javascript-typescript
+
+# -----------------------------------------------------------------------------
+# DEPENDENCIES
+# -----------------------------------------------------------------------------
+
+dependencies:
+  codeql/javascript-all: "*"
+
+# -----------------------------------------------------------------------------
+# QUERY PACK GOVERNANCE
+# -----------------------------------------------------------------------------
+# Custom queries should be stored under:
+#
+# queries/
+#
+# Query tests should be stored under:
+#
+# tests/
+#
+# Keep generated dependency locks in version control:
+#
+# codeql-pack.lock.yml
+#
+# =============================================================================
+# END OF CONFIGURATION
+# =============================================================================
