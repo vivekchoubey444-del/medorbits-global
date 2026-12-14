@@ -1,0 +1,351 @@
+# =============================================================================
+# MedOrbits -- Repository-wide package.json creation and repair
+# File: .github/workflows/package-creation.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   - Discover npm package projects throughout the repository.
+#   - Create missing package.json files only in identifiable package roots.
+#   - Populate empty manifests using lockfile metadata where available.
+#   - Repair missing or invalid name/version metadata in valid JSON manifests.
+#   - Preserve valid package-specific metadata, scripts and dependencies.
+#   - Commit and push only package.json files changed by this workflow.
+#
+# Safety:
+#   - Does not replace valid, populated package manifests wholesale.
+#   - Does not guess dependencies or scripts.
+#   - Refuses to overwrite non-empty malformed JSON.
+#   - Does not bypass branch protection or repository rulesets.
+# =============================================================================
+
+name: MedOrbits -- Package Manifest Creation and Repair
+
+on:
+  push:
+    paths:
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '**/npm-shrinkwrap.json'
+      - '**/pnpm-lock.yaml'
+      - '**/yarn.lock'
+      - '.github/workflows/package-creation.yml'
+  workflow_dispatch:
+    inputs:
+      scan_all:
+        description: 'Scan every eligible package project'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: package-creation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  create-and-repair:
+    name: Discover, create and repair package manifests
+    if: github.actor != 'github-actions[bot]' && startsWith(github.ref, 'refs/heads/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout triggering branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+
+      - name: Discover and repair package manifests
+        id: repair
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const cp = require('node:child_process');
+
+          const root = process.cwd();
+          const ignored = new Set([
+            '.git', 'node_modules', 'vendor', 'dist', 'build', 'out',
+            'coverage', '.next', '.nuxt', '.output', '.turbo', '.cache',
+            '.parcel-cache', '.vercel', '.netlify', '.venv', 'venv',
+            '__pycache__', '.pytest_cache', '.mypy_cache'
+          ]);
+
+          const rootManifestPath = path.join(root, 'package.json');
+          if (!fs.existsSync(rootManifestPath)) {
+            throw new Error('Root package.json is required as the repository baseline.');
+          }
+
+          const rootManifest = JSON.parse(fs.readFileSync(rootManifestPath, 'utf8'));
+          const fallbackVersion =
+            typeof rootManifest.version === 'string' &&
+            /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(rootManifest.version)
+              ? rootManifest.version
+              : '0.0.0';
+
+          const fallbackEngines = rootManifest.engines &&
+            typeof rootManifest.engines === 'object'
+              ? rootManifest.engines
+              : { node: '>=22.13.0', npm: '>=10.8.0' };
+
+          const changed = new Set();
+          const errors = [];
+          const discovered = new Set();
+
+          function readJson(file) {
+            return JSON.parse(fs.readFileSync(file, 'utf8'));
+          }
+
+          function validName(value) {
+            return typeof value === 'string' &&
+              value.length > 0 &&
+              value.length <= 214 &&
+              /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(value);
+          }
+
+          function validVersion(value) {
+            return typeof value === 'string' &&
+              /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(value);
+          }
+
+          function packageName(relativeDir) {
+            const clean = relativeDir === '.' ? 'medorbits' : relativeDir
+              .split(path.sep)
+              .filter(Boolean)
+              .join('-')
+              .toLowerCase()
+              .replace(/[^a-z0-9._-]+/g, '-')
+              .replace(/^[.-]+|[.-]+$/g, '');
+
+            return clean || 'medorbits-package';
+          }
+
+          function lockMetadata(dir) {
+            for (const filename of ['package-lock.json', 'npm-shrinkwrap.json']) {
+              const lockPath = path.join(dir, filename);
+              if (!fs.existsSync(lockPath)) continue;
+
+              try {
+                const lock = readJson(lockPath);
+                const rootPackage = lock.packages && lock.packages[''];
+                return {
+                  name: (rootPackage && rootPackage.name) || lock.name,
+                  version: (rootPackage && rootPackage.version) || lock.version
+                };
+              } catch (error) {
+                errors.push(`${path.relative(root, lockPath)}: unreadable lockfile (${error.message})`);
+              }
+            }
+            return {};
+          }
+
+          function hasPackageMarkers(dir, entries) {
+            const markerFiles = new Set([
+              'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml',
+              'yarn.lock', 'vite.config.js', 'vite.config.mjs', 'vite.config.ts',
+              'next.config.js', 'next.config.mjs', 'next.config.ts',
+              'nuxt.config.js', 'nuxt.config.ts', 'playwright.config.js',
+              'playwright.config.mjs', 'playwright.config.ts', 'tsconfig.json',
+              'webpack.config.js', 'rollup.config.js', 'rollup.config.mjs',
+              'babel.config.js', 'jest.config.js', 'vitest.config.js',
+              'vitest.config.ts', 'eslint.config.js', 'eslint.config.mjs'
+            ]);
+
+            if (entries.some(entry => markerFiles.has(entry.name))) return true;
+
+            return entries.some(entry =>
+              entry.isDirectory() &&
+              ['src', 'scripts', 'lib', 'app'].includes(entry.name)
+            ) && entries.some(entry =>
+              entry.isFile() &&
+              /\.(?:js|mjs|cjs|ts|tsx|jsx)$/.test(entry.name)
+            );
+          }
+
+          function inferType(dir, entries) {
+            if (entries.some(e => e.isFile() && /\.mjs$/.test(e.name))) return 'module';
+            if (entries.some(e => e.isFile() && /\.cjs$/.test(e.name))) return 'commonjs';
+
+            const sourceFiles = entries
+              .filter(e => e.isFile() && /\.(?:js|ts|tsx|jsx)$/.test(e.name))
+              .slice(0, 12);
+
+            for (const entry of sourceFiles) {
+              const sample = fs.readFileSync(path.join(dir, entry.name), 'utf8').slice(0, 12000);
+              if (/\b(?:import\s.+\sfrom|export\s+(?:default|const|function|class)|import\s*\()/.test(sample)) {
+                return 'module';
+              }
+              if (/\b(?:require\s*\(|module\.exports|exports\.)/.test(sample)) {
+                return 'commonjs';
+              }
+            }
+            return undefined;
+          }
+
+          function createManifest(dir, relDir) {
+            const metadata = lockMetadata(dir);
+            const entries = fs.readdirSync(dir, { withFileTypes: true });
+            const name = validName(metadata.name) ? metadata.name : packageName(relDir);
+            const version = validVersion(metadata.version) ? metadata.version : fallbackVersion;
+
+            const manifest = {
+              name,
+              version,
+              private: true,
+              description: `MedOrbits package: ${relDir === '.' ? 'root project' : relDir}`,
+              engines: { ...fallbackEngines }
+            };
+
+            const type = inferType(dir, entries);
+            if (type) manifest.type = type;
+
+            return manifest;
+          }
+
+          function repairManifest(file, dir, relDir) {
+            const raw = fs.readFileSync(file, 'utf8');
+            const isEmpty = raw.trim().length === 0;
+            let manifest;
+
+            if (isEmpty) {
+              manifest = createManifest(dir, relDir);
+            } else {
+              try {
+                manifest = JSON.parse(raw.replace(/^\uFEFF/, ''));
+              } catch (error) {
+                throw new Error(
+                  `Refusing to overwrite non-empty invalid JSON: ${path.relative(root, file)} (${error.message})`
+                );
+              }
+
+              if (!manifest || Array.isArray(manifest) || typeof manifest !== 'object') {
+                throw new Error(`Manifest root must be a JSON object: ${path.relative(root, file)}`);
+              }
+
+              const lock = lockMetadata(dir);
+              if (!validName(manifest.name)) {
+                manifest.name = validName(lock.name) ? lock.name : packageName(relDir);
+              }
+              if (!validVersion(manifest.version)) {
+                manifest.version = validVersion(lock.version) ? lock.version : fallbackVersion;
+              }
+              if (typeof manifest.private !== 'boolean' &&
+                  !(typeof manifest.private === 'undefined')) {
+                manifest.private = true;
+              }
+              if (!manifest.engines || typeof manifest.engines !== 'object' ||
+                  Array.isArray(manifest.engines)) {
+                manifest.engines = { ...fallbackEngines };
+              }
+            }
+
+            const output = `${JSON.stringify(manifest, null, 2)}\n`;
+            if (output !== raw) {
+              fs.writeFileSync(file, output, { encoding: 'utf8', flag: 'w' });
+              changed.add(path.relative(root, file).split(path.sep).join('/'));
+            }
+          }
+
+          function walk(dir) {
+            let entries;
+            try {
+              entries = fs.readdirSync(dir, { withFileTypes: true });
+            } catch (error) {
+              errors.push(`${path.relative(root, dir)}: cannot read directory (${error.message})`);
+              return;
+            }
+
+            const relDir = path.relative(root, dir) || '.';
+            const manifestPath = path.join(dir, 'package.json');
+
+            if (fs.existsSync(manifestPath)) {
+              discovered.add(manifestPath);
+              try {
+                repairManifest(manifestPath, dir, relDir);
+              } catch (error) {
+                errors.push(error.message);
+              }
+            } else if (dir !== root && hasPackageMarkers(dir, entries)) {
+              try {
+                const manifest = createManifest(dir, relDir);
+                fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+                discovered.add(manifestPath);
+                changed.add(path.relative(root, manifestPath).split(path.sep).join('/'));
+              } catch (error) {
+                errors.push(`${path.relative(root, dir)}: ${error.message}`);
+              }
+            }
+
+            for (const entry of entries) {
+              if (!entry.isDirectory() || ignored.has(entry.name) || entry.isSymbolicLink()) continue;
+              walk(path.join(dir, entry.name));
+            }
+          }
+
+          walk(root);
+
+          const summary = {
+            manifests_discovered: discovered.size,
+            manifests_changed: changed.size,
+            changed_files: [...changed].sort(),
+            errors
+          };
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+            '## Package manifest repair',
+            '',
+            `- Manifests discovered: **${summary.manifests_discovered}**`,
+            `- Manifests created or repaired: **${summary.manifests_changed}**`,
+            `- Errors: **${summary.errors.length}**`,
+            '',
+            ...(summary.changed_files.length
+              ? summary.changed_files.map(file => `- \`${file}\``)
+              : ['- No manifest changes required.']),
+            ...(summary.errors.length
+              ? ['', '### Findings', ...summary.errors.map(error => `- ${error}`)]
+              : [])
+          ].join('\n') + '\n');
+
+          fs.writeFileSync(
+            process.env.RUNNER_TEMP + '/package-manifest-result.json',
+            JSON.stringify(summary, null, 2)
+          );
+
+          if (errors.length) {
+            console.error(errors.join('\n'));
+            process.exitCode = 1;
+          } else {
+            console.log(`Discovered ${discovered.size} manifests; changed ${changed.size}.`);
+          }
+          NODE
+
+      - name: Commit and push package.json changes
+        if: success()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          git add -A -- ':(glob)**/package.json'
+
+          if git diff --cached --quiet; then
+            echo "No staged manifest changes."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git commit -m "chore(packages): create and repair package manifests [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

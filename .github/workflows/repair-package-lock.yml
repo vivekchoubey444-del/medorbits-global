@@ -1,22 +1,24 @@
 # =============================================================================
 # MedOrbits -- Automatic npm Lockfile Repair
 # File: .github/workflows/repair-package-lock.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
-# Purpose:
-#   - Run when any package.json changes anywhere in the repository.
-#   - Discover every independent npm project and workspace root.
-#   - Generate or repair missing/outdated package-lock.json files.
-#   - Commit and push only package-lock.json files to the triggering branch.
-#   - Avoid running unrelated build, lint, test, deployment or publish jobs.
+# PURPOSE
+#   • Trigger on package.json changes anywhere in the repository.
+#   • Discover independent npm projects and workspace roots.
+#   • Generate or repair missing/outdated package-lock.json files.
+#   • Commit and push package-lock.json files only.
+#   • Keep unrelated builds, tests, deployments and publishing out of scope.
 #
-# Security:
-#   - Uses the minimum write permission required to commit repository files.
-#   - npm lifecycle scripts are disabled by the repository generator.
-#   - Does not bypass branch protection or repository rulesets.
+# SECURITY & CHANGE CONTROL
+#   • Minimal repository permission: contents: write.
+#   • Uses the repository's audited lockfile generator.
+#   • npm lifecycle scripts, audit and funding operations are disabled.
+#   • Never stages package.json or unrelated files.
+#   • Does not bypass branch protection or repository rulesets.
 # =============================================================================
 
-name: MedOrbits -- Automatic Package Lock Repair
+name: MedOrbits | Automatic npm Lockfile Repair
 
 on:
   push:
@@ -36,90 +38,153 @@ permissions:
   contents: write
 
 concurrency:
-  group: package-lock-repair-${{ github.ref }}
+  group: medorbits-lockfile-repair-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   repair-lockfiles:
-    name: Discover, generate and commit npm lockfiles
+    name: Discover · Generate · Validate · Commit
+    if: startsWith(github.ref, 'refs/heads/')
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     permissions:
       contents: write
 
+    env:
+      GENERATOR: .github/scripts/generate-lockfiles.py
+      TARGET_REF: ${{ github.ref }}
+      STRICT_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.strict || false }}
+
     steps:
-      - name: Check out triggering branch
+      - name: Checkout triggering branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Set up Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.13.0'
 
-      - name: Set up Python
+      - name: Configure Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: 'pip'
 
-      - name: Verify toolchain
+      - name: Verify and pin toolchain
+        id: toolchain
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+
           npm install --global npm@10.9.0
-          node --version
-          npm --version
-          python --version
-          python -c 'import sys; assert sys.version_info >= (3, 10), "Python 3.10 or newer is required"'
 
-      - name: Generate or repair all npm lockfiles
+          NODE_VERSION="$(node --version)"
+          NPM_VERSION="$(npm --version)"
+          PYTHON_VERSION="$(python --version 2>&1)"
+
+          node -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && (minor < 13 || (minor === 13 && patch < 0)))) process.exit(1)"
+          python -c 'import sys; assert sys.version_info >= (3, 12), "Python 3.12 or newer is required"'
+          python -c 'import sys; assert sys.version_info < (3, 13), "This workflow pins Python 3.12"'
+          test "$NPM_VERSION" = "10.9.0"
+
+          {
+            echo "node=$NODE_VERSION"
+            echo "npm=$NPM_VERSION"
+            echo "python=$PYTHON_VERSION"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "✓ Node.js: $NODE_VERSION"
+          echo "✓ npm: $NPM_VERSION"
+          echo "✓ $PYTHON_VERSION"
+
+      - name: Verify repository generator
+        id: generator-check
         shell: bash
-        env:
-          STRICT_MODE: ${{ inputs.strict || 'false' }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          GENERATOR=".github/scripts/generate-lockfiles.py"
           if [[ ! -f "$GENERATOR" ]]; then
-            echo "::error::Required lockfile generator not found: $GENERATOR"
+            echo "::error title=Lockfile generator missing::$GENERATOR was not found."
             exit 1
           fi
 
+          python - "$GENERATOR" <<'PY'
+          import ast
+          import pathlib
+          import sys
+
+          path = pathlib.Path(sys.argv[1])
+          source = path.read_text(encoding="utf-8")
+          ast.parse(source, filename=str(path))
+
+          required_options = ("--strict", "--no-report")
+          missing = [option for option in required_options if option not in source]
+          if missing:
+              raise SystemExit(
+                  "Repository generator does not advertise expected options: "
+                  + ", ".join(missing)
+              )
+          print(f"✓ Python syntax valid: {path}")
+          PY
+
+      - name: Generate and validate repository lockfiles
+        id: generate
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
           if [[ "$STRICT_MODE" == "true" ]]; then
-            python "$GENERATOR" --strict --no-report
+            echo "Strict generation enabled."
+            python "$GENERATOR" --strict --no-report 2>&1 | tee "$RUNNER_TEMP/lockfile-generator.log"
           else
-            python "$GENERATOR" --no-report
+            echo "Standard generation enabled."
+            python "$GENERATOR" --no-report 2>&1 | tee "$RUNNER_TEMP/lockfile-generator.log"
           fi
 
-      - name: Stage generated package-lock files only
+          echo "completed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Stage package-lock files exclusively
         id: stage
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          # The generator handles workspace roots and skips workspace members.
-          # Stage root and nested package-lock.json files; never stage manifests,
-          # reports, backups, source files, or unrelated working-tree changes.
+          # Workspace members are handled by the repository generator.
+          # This pathspec stages root and nested package-lock.json files only.
           git add -A -- ':(glob)**/package-lock.json'
 
-          if git diff --cached --quiet; then
+          git diff --cached --name-only > "$RUNNER_TEMP/staged-lockfiles.txt"
+
+          if [[ ! -s "$RUNNER_TEMP/staged-lockfiles.txt" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "No package-lock.json changes need committing."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Lockfile changes staged:"
-            git diff --cached --name-only
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            echo "No package-lock.json changes detected."
+            exit 0
           fi
 
-      - name: Configure automation identity
+          # Fail closed if any staged path is not a package-lock.json.
+          if grep -Ev '(^|/)package-lock\.json$' "$RUNNER_TEMP/staged-lockfiles.txt"; then
+            echo "::error::Unexpected file staged. Refusing to commit."
+            exit 1
+          fi
+
+          COUNT="$(wc -l < "$RUNNER_TEMP/staged-lockfiles.txt" | tr -d ' ')"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+
+          echo "Lockfiles staged: $COUNT"
+          cat "$RUNNER_TEMP/staged-lockfiles.txt"
+
+      - name: Configure Git automation identity
         if: steps.stage.outputs.changed == 'true'
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -127,32 +192,86 @@ jobs:
         if: steps.stage.outputs.changed == 'true'
         shell: bash
         run: |
-          set -euo pipefail
-          git commit -m "chore(deps): regenerate npm package lockfiles"
+          set -Eeuo pipefail
 
-      - name: Push lockfile updates to triggering branch
+          git commit \
+            -m "chore(deps): regenerate npm package lockfiles" \
+            -m "Automated repository-wide lockfile synchronization."
+
+      - name: Synchronize with latest branch before push
         if: steps.stage.outputs.changed == 'true'
         shell: bash
         env:
-          TARGET_REF: ${{ github.ref }}
+          BRANCH_REF: ${{ github.ref }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          if [[ "$TARGET_REF" != refs/heads/* ]]; then
-            echo "::error::Automatic lockfile commits are supported only for branch pushes and manual branch runs."
+          BRANCH="${BRANCH_REF#refs/heads/}"
+          git fetch origin "$BRANCH"
+          git rebase "origin/$BRANCH"
+
+      - name: Push lockfile updates
+        if: steps.stage.outputs.changed == 'true'
+        shell: bash
+        env:
+          BRANCH_REF: ${{ github.ref }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$BRANCH_REF" != refs/heads/* ]]; then
+            echo "::error::Push is permitted only to the triggering branch."
             exit 1
           fi
 
-          BRANCH="${TARGET_REF#refs/heads/}"
-          git push origin "HEAD:refs/heads/${BRANCH}"
+          BRANCH="${BRANCH_REF#refs/heads/}"
+          git push origin "HEAD:refs/heads/$BRANCH"
 
-      - name: Report completion
+      - name: Publish compact workflow report
         if: always()
         shell: bash
+        env:
+          JOB_RESULT: ${{ job.status }}
+          LOCKFILES_CHANGED: ${{ steps.stage.outputs.count || '0' }}
+          NODE_VERSION: ${{ steps.toolchain.outputs.node || 'Not available' }}
+          NPM_VERSION: ${{ steps.toolchain.outputs.npm || 'Not available' }}
+          PYTHON_VERSION: ${{ steps.toolchain.outputs.python || 'Not available' }}
+          GENERATION_RESULT: ${{ steps.generate.outputs.completed || 'Not completed' }}
         run: |
+          set -Eeuo pipefail
+
           {
-            echo "## Automatic npm lockfile repair"
-            echo "- Trigger: ${GITHUB_EVENT_NAME}"
-            echo "- Ref: ${GITHUB_REF}"
-            echo "- Result: ${{ job.status }}"
+            echo "# <img alt=\"MedOrbits\" src=\"https://medorbits.in/favicon.ico\" width=\"22\" /> MedOrbits · Lockfile Repair"
+            echo
+            echo "| Check | Result |"
+            echo "|:--|:--|"
+            echo "| Workflow | \`$JOB_RESULT\` |"
+            echo "| Generation | \`$GENERATION_RESULT\` |"
+            echo "| Lockfiles changed | **$LOCKFILES_CHANGED** |"
+            echo "| Node.js | \`$NODE_VERSION\` |"
+            echo "| npm | \`$NPM_VERSION\` |"
+            echo "| Python | \`$PYTHON_VERSION\` |"
+            echo "| Trigger | \`$GITHUB_EVENT_NAME\` |"
+            echo "| Branch | \`$GITHUB_REF_NAME\` |"
+            echo
+            if [[ -s "$RUNNER_TEMP/staged-lockfiles.txt" ]]; then
+              echo "<details>"
+              echo "<summary>Changed lockfiles · $LOCKFILES_CHANGED</summary>"
+              echo
+              sed 's/^/- `/' "$RUNNER_TEMP/staged-lockfiles.txt" | sed 's/$/`/'
+              echo
+              echo "</details>"
+              echo
+            fi
+            if [[ -f "$RUNNER_TEMP/lockfile-generator.log" ]]; then
+              echo "<details>"
+              echo "<summary>Generator output</summary>"
+              echo
+              echo '```text'
+              tail -n 80 "$RUNNER_TEMP/lockfile-generator.log"
+              echo '```'
+              echo
+              echo "</details>"
+            fi
+            echo
+            echo "_Scope: package-lock.json only. No build, test, deploy or npm publish jobs._"
           } >> "$GITHUB_STEP_SUMMARY"
