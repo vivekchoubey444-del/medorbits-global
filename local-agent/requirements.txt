@@ -25,7 +25,7 @@
 
 # Asynchronous HTTP client for API communication,
 # connection pooling, timeouts and hybrid operation.
-httpx>=0.27.0,<1.0
+httpx>=0.29.0,<1.0
 
 
 # ------------------------------------------------------------
@@ -33,13 +33,13 @@ httpx>=0.27.0,<1.0
 # ------------------------------------------------------------
 
 # Load environment variables from .env files.
-python-dotenv>=1.0.1,<2.0
+python-dotenv>=1.2.4,<2.0
 
 # Configuration models, validation and typed data structures.
-pydantic>=2.7.0,<3.0
+pydantic>=2.14.4,<3.0
 
 # YAML configuration file parsing and serialization.
-PyYAML>=6.0.1,<7.0
+PyYAML>=6.0.4,<7.0
 
 
 # ------------------------------------------------------------
@@ -47,7 +47,7 @@ PyYAML>=6.0.1,<7.0
 # ------------------------------------------------------------
 
 # Cross-platform process, CPU, memory and system information.
-psutil>=5.9.8,<8.0
+psutil>=7.2.2,<8.0
 
 
 # ------------------------------------------------------------
@@ -55,7 +55,7 @@ psutil>=5.9.8,<8.0
 # ------------------------------------------------------------
 
 # Structured application logging.
-structlog>=24.1.0,<26.0
+structlog>=26.1.0,<27.0
 
 
 # ------------------------------------------------------------
@@ -63,14 +63,14 @@ structlog>=24.1.0,<26.0
 # ------------------------------------------------------------
 
 # Retry utilities for transient failures and resilient operations.
-tenacity>=8.2.3,<10.0
+tenacity>=9.2.1,<10.0
 
 # Linting and formatting
-ruff>=0.17.3,<1.0
+ruff>=0.17.7,<1.0
 
 # ------------------------------------------------------------
 # SECURITY AND CREDENTIAL HANDLING
 # ------------------------------------------------------------
 
 # Password hashing and verification utilities.
-bcrypt>=4.1.2,<6.0
+bcrypt>=5.1.0,<6.0
