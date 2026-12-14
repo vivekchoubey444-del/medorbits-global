@@ -23,6 +23,8 @@
 #   - Never stages package.json or unrelated files.
 #   - Does not bypass branch protection or repository rulesets.
 #   - Pushes only to the triggering branch.
+#   - Recognizes and validates Unicode in Python tooling.
+#   - Preserves multilingual text, emojis, ZWJ and ZWNJ.
 # =============================================================================
 
 name: MedOrbits | Automatic npm Lockfile Repair
@@ -36,6 +38,7 @@ on:
     paths:
       - '**/package.json'
       - '.github/scripts/generate-lockfiles.py'
+      - '.github/scripts/normalize-unicode.py'
       - '.github/workflows/repair-package-lock.yml'
 
   workflow_dispatch:
@@ -79,6 +82,7 @@ jobs:
 
     env:
       GENERATOR: .github/scripts/generate-lockfiles.py
+      UNICODE_NORMALIZER: .github/scripts/normalize-unicode.py
       TARGET_REF: ${{ github.ref }}
       STRICT_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.strict || false }}
 
@@ -177,9 +181,20 @@ jobs:
 
       # -----------------------------------------------------------------------
       # 05.05 | GENERATOR, UTF-8 AND UNICODE VALIDATION
+      #
+      # Unicode validation policy:
+      #   - Recognize and report all non-ASCII Unicode characters.
+      #   - Preserve legitimate multilingual characters.
+      #   - Preserve emoji and variation selectors.
+      #   - Preserve zero-width joiner (U+200D).
+      #   - Preserve zero-width non-joiner (U+200C).
+      #   - Reject unsupported control and surrogate characters.
+      #   - Reject unsupported invisible formatting characters.
+      #   - Validate Python syntax using AST parsing.
+      #   - Do not modify either Python source file.
       # -----------------------------------------------------------------------
 
-      - name: Verify repository generator and Unicode compatibility
+      - name: Verify generator, UTF-8 and Unicode compatibility
         id: generator-check
         shell: bash
         run: |
@@ -190,7 +205,12 @@ jobs:
             exit 1
           fi
 
-          python - "$GENERATOR" <<'PY'
+          if [[ ! -f "$UNICODE_NORMALIZER" ]]; then
+            echo "::error title=Unicode normalizer missing::$UNICODE_NORMALIZER was not found."
+            exit 1
+          fi
+
+          python - "$GENERATOR" "$UNICODE_NORMALIZER" <<'PY'
           from __future__ import annotations
 
           import ast
@@ -198,172 +218,21 @@ jobs:
           import sys
           import unicodedata
 
-          path = pathlib.Path(sys.argv[1])
+          GENERATOR = pathlib.Path(sys.argv[1])
+          NORMALIZER = pathlib.Path(sys.argv[2])
 
-          print("=" * 72)
-          print("MEDORBITS GENERATOR SOURCE VALIDATION")
-          print("=" * 72)
+          PRESERVED_FORMAT_CHARACTERS = {
+              "\u200c",  # Zero-width non-joiner
+              "\u200d",  # Zero-width joiner
+          }
 
-          # ---------------------------------------------------------
-          # 1. Read source as UTF-8
-          # ---------------------------------------------------------
+          ALLOWED_CONTROL_CHARACTERS = {
+              "\t",
+              "\n",
+              "\r",
+          }
 
-          try:
-              raw = path.read_bytes()
-              source = raw.decode("utf-8", errors="strict")
-
-          except UnicodeDecodeError as exc:
-              raise SystemExit(
-                  f"ERROR: Invalid UTF-8 source encoding: {exc}"
-              )
-
-          if b"\x00" in raw:
-              raise SystemExit(
-                  "ERROR: Null bytes detected in Python source."
-              )
-
-          print(f"PASS: UTF-8 encoding verified: {path}")
-
-          # ---------------------------------------------------------
-          # 2. Detect and identify Unicode characters
-          # ---------------------------------------------------------
-
-          unicode_characters = {}
-
-          for line_number, line in enumerate(
-              source.splitlines(),
-              start=1,
-          ):
-              for column_number, character in enumerate(
-                  line,
-                  start=1,
-              ):
-                  if ord(character) > 127:
-                      key = (
-                          character,
-                          unicodedata.name(
-                              character,
-                              "UNKNOWN UNICODE CHARACTER",
-                          ),
-                      )
-
-                      unicode_characters.setdefault(
-                          key,
-                          [],
-                      ).append(
-                          (line_number, column_number)
-                      )
-
-          print()
-          print("UNICODE CHARACTER INSPECTION")
-          print("-" * 72)
-
-          if unicode_characters:
-              total = sum(
-                  len(positions)
-                  for positions in unicode_characters.values()
-              )
-
-              print(
-                  f"PASS: Recognized {total} Unicode occurrence(s)."
-              )
-
-              for (character, name), positions in sorted(
-                  unicode_characters.items(),
-                  key=lambda item: ord(item[0][0]),
-              ):
-                  locations = ", ".join(
-                      f"{line}:{column}"
-                      for line, column in positions[:10]
-                  )
-
-                  print(
-                      f"U+{ord(character):04X} "
-                      f"{name}: "
-                      f"{character!r} "
-                      f"| Locations: {locations}"
-                  )
-
-                  if len(positions) > 10:
-                      print(
-                          f"  Additional occurrences: "
-                          f"{len(positions) - 10}"
-                      )
-
-          else:
-              print(
-                  "INFO: No non-ASCII Unicode characters detected."
-              )
-
-          # ---------------------------------------------------------
-          # 3. Reject dangerous Unicode control characters
-          # ---------------------------------------------------------
-
-          forbidden = []
-
-          for line_number, line in enumerate(
-              source.splitlines(),
-              start=1,
-          ):
-              for column_number, character in enumerate(
-                  line,
-                  start=1,
-              ):
-                  category = unicodedata.category(character)
-
-                  if category in {"Cc", "Cs"} and character not in {
-                      "\t",
-                      "\n",
-                      "\r",
-                  }:
-                      forbidden.append(
-                          (
-                              line_number,
-                              column_number,
-                              ord(character),
-                              category,
-                          )
-                      )
-
-          if forbidden:
-              for line, column, codepoint, category in forbidden:
-                  print(
-                      f"ERROR: Forbidden character "
-                      f"U+{codepoint:04X} "
-                      f"at {line}:{column} "
-                      f"(category {category})."
-                  )
-
-              raise SystemExit(
-                  "Generator contains forbidden control characters."
-              )
-
-          print()
-          print("PASS: No forbidden Unicode control characters.")
-
-          # ---------------------------------------------------------
-          # 4. Validate Python syntax
-          # ---------------------------------------------------------
-
-          try:
-              ast.parse(
-                  source,
-                  filename=str(path),
-              )
-
-          except SyntaxError as exc:
-              print(
-                  f"ERROR: Python syntax validation failed: {exc}"
-              )
-              raise SystemExit(1)
-
-          print("PASS: Python AST syntax validation.")
-
-          # ---------------------------------------------------------
-          # 5. Verify required CLI options
-          # ---------------------------------------------------------
-
-          required_options = (
+          REQUIRED_GENERATOR_OPTIONS = (
               "--strict",
               "--no-report",
               "--dry-run",
@@ -377,39 +246,319 @@ jobs:
               "--no-workflow-inspection",
           )
 
-          missing = [
-              option
-              for option in required_options
-              if option not in source
-          ]
+          REQUIRED_NORMALIZER_FEATURES = (
+              "--root",
+              "--dry-run",
+              "--strict",
+              "normalize_text",
+              "remaining_issues",
+              "PRESERVED_FORMAT_CHARACTERS",
+          )
 
-          if missing:
-              raise SystemExit(
-                  "ERROR: Required generator options missing: "
-                  + ", ".join(missing)
+          def load_source(path: pathlib.Path) -> str:
+              """Read Python source using strict UTF-8 decoding."""
+
+              try:
+                  raw = path.read_bytes()
+
+              except OSError as exc:
+                  raise SystemExit(
+                      f"ERROR: Cannot read {path}: {exc}"
+                  )
+
+              if b"\x00" in raw:
+                  raise SystemExit(
+                      f"ERROR: Null bytes detected in {path}."
+                  )
+
+              try:
+                  # utf-8-sig accepts an optional UTF-8 BOM.
+                  return raw.decode("utf-8-sig", errors="strict")
+
+              except UnicodeDecodeError as exc:
+                  raise SystemExit(
+                      f"ERROR: Invalid UTF-8 in {path}: {exc}"
+                  )
+
+          def inspect_unicode(
+              path: pathlib.Path,
+              source: str,
+          ) -> int:
+              """Recognize Unicode and reject unsupported characters."""
+
+              occurrences = {}
+              forbidden = []
+              replacement_characters = []
+
+              for line_number, line in enumerate(
+                  source.splitlines(),
+                  start=1,
+              ):
+                  for column_number, character in enumerate(
+                      line,
+                      start=1,
+                  ):
+                      codepoint = ord(character)
+                      category = unicodedata.category(character)
+
+                      if codepoint > 127:
+                          key = (
+                              character,
+                              unicodedata.name(
+                                  character,
+                                  "UNKNOWN UNICODE CHARACTER",
+                              ),
+                              category,
+                          )
+
+                          occurrences.setdefault(
+                              key,
+                              [],
+                          ).append(
+                              (line_number, column_number)
+                          )
+
+                      if character == "\ufffd":
+                          replacement_characters.append(
+                              (line_number, column_number)
+                          )
+
+                      if (
+                          category in {"Cc", "Cs"}
+                          and character not in ALLOWED_CONTROL_CHARACTERS
+                      ):
+                          forbidden.append(
+                              (
+                                  line_number,
+                                  column_number,
+                                  codepoint,
+                                  category,
+                                  "unsupported control/surrogate",
+                              )
+                          )
+
+                      elif (
+                          category == "Cf"
+                          and character not in PRESERVED_FORMAT_CHARACTERS
+                      ):
+                          forbidden.append(
+                              (
+                                  line_number,
+                                  column_number,
+                                  codepoint,
+                                  category,
+                                  "unsupported formatting character",
+                              )
+                          )
+
+              print()
+              print("=" * 76)
+              print(f"UNICODE CHARACTER INSPECTION: {path}")
+              print("=" * 76)
+
+              total = sum(
+                  len(positions)
+                  for positions in occurrences.values()
               )
 
-          print("PASS: Required CLI options detected.")
+              print(f"Unicode occurrences: {total}")
+              print(f"Unique Unicode characters: {len(occurrences)}")
 
-          # ---------------------------------------------------------
-          # 6. Confirm source does not contain replacement characters
-          # ---------------------------------------------------------
+              if not occurrences:
+                  print("INFO: No non-ASCII Unicode characters detected.")
 
-          if "\uFFFD" in source:
-              raise SystemExit(
-                  "ERROR: Unicode replacement character U+FFFD detected."
-              )
+              for (character, name, category), positions in sorted(
+                  occurrences.items(),
+                  key=lambda item: ord(item[0][0]),
+              ):
+                  locations = ", ".join(
+                      f"{line}:{column}"
+                      for line, column in positions[:10]
+                  )
 
-          print("PASS: No Unicode replacement characters detected.")
+                  print(
+                      f"U+{ord(character):04X} "
+                      f"{name} "
+                      f"[{category}] "
+                      f"{character!r} "
+                      f"| Locations: {locations}"
+                  )
+
+                  if len(positions) > 10:
+                      print(
+                          "  Additional occurrences: "
+                          f"{len(positions) - 10}"
+                      )
+
+              if PRESERVED_FORMAT_CHARACTERS.intersection(
+                  character
+                  for character, _, _ in occurrences
+              ):
+                  print()
+                  print(
+                      "PASS: Legitimate ZWJ/ZWNJ characters recognized."
+                  )
+
+              if forbidden:
+                  print()
+                  print("ERROR: Unsupported Unicode characters found.")
+
+                  for (
+                      line,
+                      column,
+                      codepoint,
+                      category,
+                      description,
+                  ) in forbidden:
+                      print(
+                          f"U+{codepoint:04X} "
+                          f"at {line}:{column} "
+                          f"[{category}] {description}"
+                      )
+
+              if replacement_characters:
+                  print()
+                  print(
+                      "ERROR: Unicode replacement character U+FFFD found."
+                  )
+
+                  for line, column in replacement_characters:
+                      print(f"Location: {line}:{column}")
+
+              if forbidden or replacement_characters:
+                  raise SystemExit(
+                      f"Unicode validation failed for {path}."
+                  )
+
+              print()
+              print("PASS: Unicode validation completed.")
+
+              return total
+
+          def validate_python_syntax(
+              path: pathlib.Path,
+              source: str,
+          ) -> None:
+              """Validate Python syntax without executing repository code."""
+
+              try:
+                  ast.parse(
+                      source,
+                      filename=str(path),
+                  )
+
+              except SyntaxError as exc:
+                  raise SystemExit(
+                      f"ERROR: Python syntax failure in {path}: {exc}"
+                  )
+
+              print(f"PASS: Python AST validation: {path}")
+
+          def validate_required_options(
+              path: pathlib.Path,
+              source: str,
+              required: tuple[str, ...],
+          ) -> None:
+              """Check required CLI/implementation markers."""
+
+              missing = [
+                  option
+                  for option in required
+                  if option not in source
+              ]
+
+              if missing:
+                  raise SystemExit(
+                      f"ERROR: Required features missing in {path}: "
+                      + ", ".join(missing)
+                  )
+
+              print(f"PASS: Required features detected: {path}")
+
+          print("=" * 76)
+          print("MEDORBITS GENERATOR SOURCE VALIDATION")
+          print("=" * 76)
+
+          generator_source = load_source(GENERATOR)
+          normalizer_source = load_source(NORMALIZER)
+
+          print(f"PASS: UTF-8 encoding verified: {GENERATOR}")
+          print(f"PASS: UTF-8 encoding verified: {NORMALIZER}")
+
+          generator_unicode_count = inspect_unicode(
+              GENERATOR,
+              generator_source,
+          )
+
+          normalizer_unicode_count = inspect_unicode(
+              NORMALIZER,
+              normalizer_source,
+          )
+
+          validate_python_syntax(
+              GENERATOR,
+              generator_source,
+          )
+
+          validate_python_syntax(
+              NORMALIZER,
+              normalizer_source,
+          )
+
+          validate_required_options(
+              GENERATOR,
+              generator_source,
+              REQUIRED_GENERATOR_OPTIONS,
+          )
+
+          validate_required_options(
+              NORMALIZER,
+              normalizer_source,
+              REQUIRED_NORMALIZER_FEATURES,
+          )
+
+          # Confirm that the normalizer explicitly preserves both joiners.
+          for codepoint in ("\u200c", "\u200d"):
+              if codepoint not in normalizer_source:
+                  raise SystemExit(
+                      "ERROR: Unicode normalizer does not explicitly "
+                      f"preserve U+{ord(codepoint):04X}."
+                  )
+
+          # Confirm that the normalizer does not remove these joiners
+          # through its replacement dictionary.
+          for codepoint in ("\u200c", "\u200d"):
+              if (
+                  f'"{codepoint}": ""' in normalizer_source
+                  or f"'{codepoint}': ''" in normalizer_source
+              ):
+                  raise SystemExit(
+                      "ERROR: Unicode normalizer removes a preserved "
+                      f"joiner U+{ord(codepoint):04X}."
+                  )
 
           print()
-          print("=" * 72)
-          print("GENERATOR VALIDATION PASSED")
-          print("=" * 72)
+          print("=" * 76)
+          print("GENERATOR AND UNICODE VALIDATION PASSED")
+          print("=" * 76)
+          print(
+              f"Generator Unicode occurrences: {generator_unicode_count}"
+          )
+          print(
+              f"Normalizer Unicode occurrences: {normalizer_unicode_count}"
+          )
+          print("Python syntax: PASSED")
+          print("UTF-8 validation: PASSED")
+          print("Unicode recognition: PASSED")
+          print("ZWJ preservation: PASSED")
+          print("ZWNJ preservation: PASSED")
+          print("Required CLI options: PASSED")
           PY
 
-          echo "unicode_validation=passed" >> "$GITHUB_OUTPUT"
-          echo "syntax_validation=passed" >> "$GITHUB_OUTPUT"
+          {
+            echo "unicode_validation=passed"
+            echo "syntax_validation=passed"
+          } >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
       # 05.06 | LOCKFILE GENERATION
@@ -596,6 +745,8 @@ jobs:
           NPM_VERSION: ${{ steps.toolchain.outputs.npm || 'Not available' }}
           PYTHON_VERSION: ${{ steps.toolchain.outputs.python || 'Not available' }}
           GENERATION_RESULT: ${{ steps.generate.outputs.completed || 'Not completed' }}
+          UNICODE_RESULT: ${{ steps.generator-check.outputs.unicode_validation || 'Not completed' }}
+          SYNTAX_RESULT: ${{ steps.generator-check.outputs.syntax_validation || 'Not completed' }}
           STRICT_MODE: ${{ env.STRICT_MODE }}
         run: |
           set -Eeuo pipefail
@@ -609,6 +760,8 @@ jobs:
 
             echo "| Workflow | \`$JOB_RESULT\` |"
             echo "| Generation | \`$GENERATION_RESULT\` |"
+            echo "| Unicode validation | \`$UNICODE_RESULT\` |"
+            echo "| Python syntax validation | \`$SYNTAX_RESULT\` |"
             echo "| Strict mode | \`$STRICT_MODE\` |"
             echo "| Lockfiles changed | **$LOCKFILES_CHANGED** |"
             echo "| Node.js | \`$NODE_VERSION\` |"
@@ -662,6 +815,15 @@ jobs:
             fi
 
             echo
+            echo "## Unicode validation policy"
+            echo
+            echo "- UTF-8 source encoding is checked."
+            echo "- Non-ASCII Unicode characters are identified."
+            echo "- Multilingual characters and emoji are preserved."
+            echo "- ZWJ and ZWNJ are explicitly preserved."
+            echo "- Unsupported control and formatting characters are rejected."
+            echo "- Python syntax is validated without source execution."
+            echo
             echo "_Scope: package-lock.json only. No build, test, deploy or npm publish jobs._"
 
           } >> "$GITHUB_STEP_SUMMARY"
@@ -669,4 +831,3 @@ jobs:
 # =============================================================================
 # END OF MEDORBITS AUTOMATIC NPM LOCKFILE REPAIR
 # =============================================================================
-Keep original and add the unicode to validate here itself so it can recignise the unicode 
