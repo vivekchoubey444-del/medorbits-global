@@ -65,7 +65,6 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-
 # =============================================================================
 # 01 | ENGINE CONFIGURATION
 # =============================================================================
@@ -208,14 +207,12 @@ PACKAGE_NAME = re.compile(
     r”^(?:@[a-z0-9._-]+/)?[a-z0-9._-]+$”
 )
 
-
 # =============================================================================
 # 02 | EXCEPTIONS AND DATA MODELS
 # =============================================================================
 
 class IntegrityError(Exception):
     “””Expected validation, configuration or generation failure.”””
-
 
 @dataclass
 class Finding:
@@ -224,7 +221,6 @@ class Finding:
     project: str
     message: str
     path: str | None = None
-
 
 @dataclass
 class ProjectResult:
@@ -239,7 +235,6 @@ class ProjectResult:
     lockfile_validated: bool = False
     lockfile_existed: bool = False
     error: str | None = None
-
 
 @dataclass
 class Statistics:
@@ -260,7 +255,6 @@ class Statistics:
     workflow_runs_inspected: int = 0
     workflow_failures_detected: int = 0
 
-
 # =============================================================================
 # 03 | GENERAL UTILITIES
 # =============================================================================
@@ -272,10 +266,8 @@ def log(message: str) -> None:
         flush=True,
     )
 
-
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
 
 def relative(path: Path, root: Path = ROOT) -> str:
     try:
@@ -285,14 +277,12 @@ def relative(path: Path, root: Path = ROOT) -> str:
     except (ValueError, OSError, RuntimeError):
         return str(path)
 
-
 def inside(path: Path, root: Path) -> bool:
     try:
         path.resolve(strict=False).relative_to(root.resolve())
         return True
     except (ValueError, OSError, RuntimeError):
         return False
-
 
 def ensure_no_symlink_components(
     path: Path,
@@ -328,7 +318,6 @@ def ensure_no_symlink_components(
                 f”Symbolic links are not permitted: {current}”
             )
 
-
 def reject_symlink(path: Path, label: str) -> None:
     if path.is_symlink():
         raise IntegrityError(
@@ -339,7 +328,6 @@ def reject_symlink(path: Path, label: str) -> None:
         raise IntegrityError(
             f”{label} is not a regular file: {path}”
         )
-
 
 def run_command(
     command: list[str],
@@ -376,7 +364,6 @@ def run_command(
             f”Cannot execute command: {exc}”
         ) from exc
 
-
 def parse_version(value: str) -> tuple[int, int, int]:
     match = re.search(
         r”(?<!\d)v?(\d+)\.(\d+)\.(\d+)”,
@@ -389,7 +376,6 @@ def parse_version(value: str) -> tuple[int, int, int]:
         )
 
     return tuple(map(int, match.groups()))
-
 
 # =============================================================================
 # 04 | TOOLCHAIN VALIDATION
@@ -443,7 +429,6 @@ def check_tool_versions(
         node.stdout.strip(),
         npm.stdout.strip(),
     )
-
 
 # =============================================================================
 # 05 | SAFE JSON PROCESSING
@@ -503,7 +488,6 @@ def remove_trailing_commas(content: str) -> str:
 
     return “”.join(output)
 
-
 def parse_json_bytes(
     raw: bytes,
     path: Path,
@@ -554,7 +538,6 @@ def parse_json_bytes(
 
     return data, repairs
 
-
 def atomic_write(
     path: Path,
     content: bytes,
@@ -596,7 +579,6 @@ def atomic_write(
     finally:
         temporary.unlink(missing_ok=True)
 
-
 # =============================================================================
 # 06 | PACKAGE METADATA VALIDATION
 # =============================================================================
@@ -608,13 +590,11 @@ def valid_package_name(value: Any) -> bool:
         and bool(PACKAGE_NAME.fullmatch(value))
     )
 
-
 def valid_version(value: Any) -> bool:
     return (
         isinstance(value, str)
         and bool(SEMVER.fullmatch(value))
     )
-
 
 def validate_manifest(
     manifest: dict[str, Any],
@@ -700,7 +680,6 @@ def validate_manifest(
             raise IntegrityError(
                 f”Invalid workspace patterns in {path}”
             )
-
 
 # =============================================================================
 # 07 | BACKUP AND RECOVERY MANAGER
@@ -835,7 +814,6 @@ class BackupManager:
 
     def count(self) -> int:
         return len(self.backups)
-
 
 # =============================================================================
 # 08 | RELATED WORKFLOW INSPECTION
@@ -1161,7 +1139,6 @@ class RelatedWorkflowInspector:
         self.inspect_recent_runs()
 
         return self.diagnostics
-
 
 # =============================================================================
 # 09 | MAIN REPOSITORY INTEGRITY ENGINE
@@ -3185,7 +3162,6 @@ class RepositoryLockfileGenerator:
             “ No Git commit, push, publish or pull request is performed.”
         )
 
-
 # =============================================================================
 # 10 | COMMAND-LINE INTERFACE
 # =============================================================================
@@ -3345,7 +3321,6 @@ def parse_args() -> argparse.Namespace:
 
     return args
 
-
 # =============================================================================
 # 11 | APPLICATION ENTRY POINT
 # =============================================================================
@@ -3447,7 +3422,6 @@ def main() -> int:
         )
 
         return 2
-
 
 if __name__ == “__main__”:
     raise SystemExit(main())

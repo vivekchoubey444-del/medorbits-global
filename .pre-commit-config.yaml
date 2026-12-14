@@ -1,37 +1,42 @@
-# ============================================================
-# MEDORBITS -- PRE-COMMIT CONFIGURATION
+# =============================================================================
+# MEDORBITS GLOBAL
 # File: /.pre-commit-config.yaml
+# Version: 2.0.0
+# Policy: MO-PRECOMMIT-QUALITY-001
 #
-# Purpose:
-#   Run consistent quality, formatting, validation and security
-#   checks before changes are committed.
+# PURPOSE
+#   Run repository hygiene, formatting, syntax, quality and security checks
+#   before commits.
 #
-# Compatibility:
-#   Python:       >= 3.10
-#   Framework:    pre-commit
+# COMPATIBILITY
+#   Python: >= 3.10
+#   pre-commit: >= 3.7.0
 #
-# Policy:
-#   - No automatic dependency installation outside pre-commit.
-#   - No secrets or credentials in repository files.
-#   - No destructive formatting or file modification hooks.
-#   - Explicit file targeting and stable hook revisions.
-# ============================================================
+# POLICY
+#   - No credentials or secrets in repository configuration.
+#   - No automatic file rewriting by hooks.
+#   - No dependency installation outside pre-commit environments.
+#   - Stable hook revisions.
+#   - Explicit file targeting.
+#   - Preserve package-lock.json and repository source files.
+# =============================================================================
+
+minimum_pre_commit_version: "3.7.0"
 
 default_language_version:
   python: python3
 
 default_stages:
-  - pre-commit
-
-minimum_pre_commit_version: "3.7.0"
+  - commit
 
 fail_fast: false
 
 repos:
 
-  # ----------------------------------------------------------
-  # 1. General repository hygiene
-  # ----------------------------------------------------------
+  # ===========================================================================
+  # 01. GENERAL REPOSITORY HYGIENE
+  # ===========================================================================
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
@@ -57,21 +62,6 @@ repos:
           - --allow-multiple-documents
 
       - id: check-json
-        exclude: >
-          (?x)^(
-            .*\.schema\.json|
-            .*\.example\.json
-          )$
-
-      - id: end-of-file-fixer
-
-      - id: trailing-whitespace
-        args:
-          - --markdown-linebreak-ext=md
-
-      - id: mixed-line-ending
-        args:
-          - --fix=lf
 
       - id: detect-private-key
 
@@ -82,54 +72,64 @@ repos:
           - --pytest-test-first
         files: ^tests/.*\.py$
 
-  # ----------------------------------------------------------
-  # 2. Python formatting
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 02. PYTHON FORMATTING
+  # ===========================================================================
+
   - repo: https://github.com/psf/black
     rev: 25.1.0
     hooks:
+
       - id: black
         language_version: python3
         args:
+          - --check
           - --line-length=88
           - --target-version=py310
 
-  # ----------------------------------------------------------
-  # 3. Python import sorting
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 03. PYTHON LINTING AND FORMATTING
+  # ===========================================================================
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.13
     hooks:
 
       - id: ruff
         args:
-          - --fix
-          - --exit-non-zero-on-fix
+          - --no-fix
           - --line-length=88
           - --target-version=py310
 
       - id: ruff-format
         args:
+          - --check
           - --line-length=88
           - --target-version=py310
 
-  # ----------------------------------------------------------
-  # 4. Python security analysis
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 04. PYTHON SECURITY ANALYSIS
+  # ===========================================================================
+
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.3
     hooks:
+
       - id: bandit
         args:
-          - --recursive
           - --severity-level=medium
           - --confidence-level=medium
         files: ^(tools|scripts|python|src)/.*\.py$
         exclude: ^(tests|build|dist)/
 
-  # ----------------------------------------------------------
-  # 5. Python dependency and requirements hygiene
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 05. PYTHON SOURCE HYGIENE
+  # ===========================================================================
+
   - repo: https://github.com/pre-commit/pygrep-hooks
     rev: v1.10.0
     hooks:
@@ -144,37 +144,47 @@ repos:
         files: ^(src|python|tools)/.*\.py$
         exclude: ^(tests|scripts)/
 
-  # ----------------------------------------------------------
-  # 6. Markdown quality
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 06. MARKDOWN VALIDATION
+  # ===========================================================================
+
   - repo: https://github.com/igorshubovych/markdownlint-cli
     rev: v0.45.0
     hooks:
+
       - id: markdownlint
         args:
-          - --fix
           - --config
           - .markdownlint.json
 
-  # ----------------------------------------------------------
-  # 7. YAML formatting
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 07. YAML VALIDATION
+  # ===========================================================================
+
   - repo: https://github.com/adrienverge/yamllint
     rev: v1.37.1
     hooks:
+
       - id: yamllint
         args:
           - --strict
-          - -c
+          - --config-file
           - .yamllint.yml
 
-  # ----------------------------------------------------------
-  # 8. JSON formatting
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 08. PRETTIER VALIDATION
+  # ===========================================================================
+
   - repo: https://github.com/pre-commit/mirrors-prettier
     rev: v4.0.0-alpha.8
     hooks:
+
       - id: prettier
+        args:
+          - --check
         types_or:
           - json
           - yaml
@@ -185,28 +195,36 @@ repos:
             .*\.min\.(json|yaml|yml|md)$
           )$
 
-  # ----------------------------------------------------------
-  # 9. Shell script validation
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 09. SHELL SCRIPT VALIDATION
+  # ===========================================================================
+
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.10.0.1
     hooks:
+
       - id: shellcheck
         args:
           - --severity=warning
 
-  # ----------------------------------------------------------
-  # 10. GitHub Actions workflow validation
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 10. GITHUB ACTIONS VALIDATION
+  # ===========================================================================
+
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.7
     hooks:
+
       - id: actionlint
         files: ^\.github/workflows/.*\.ya?ml$
 
-  # ----------------------------------------------------------
-  # 11. Local MedOrbits repository validators
-  # ----------------------------------------------------------
+
+  # ===========================================================================
+  # 11. MEDORBITS REPOSITORY VALIDATORS
+  # ===========================================================================
+
   - repo: local
     hooks:
 
@@ -217,26 +235,30 @@ repos:
         pass_filenames: false
         always_run: true
         stages:
-          - pre-commit
+          - commit
 
       - id: medorbits-workflow-validation
         name: MedOrbits GitHub workflow validation
         entry: python tools/validate_workflows.py
         language: system
         pass_filenames: false
-        files: ^(\.github/workflows/|tools/validate_workflows\.py)
+        files: ^(\.github/workflows/|tools/validate_workflows\.py)$
         stages:
-          - pre-commit
+          - commit
 
       - id: medorbits-education-builder-syntax
         name: MedOrbits education builder syntax
-        entry: python -m py_compile tools/build_education_repository.py
+        entry: >-
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/build_education_repository.py').read_text(encoding='utf-8'))"
         language: system
         pass_filenames: false
         files: ^tools/build_education_repository\.py$
         stages:
-          - pre-commit
+          - commit
 
-# ============================================================
-# END OF CONFIGURATION
-# ============================================================
+
+# =============================================================================
+# END OF MEDORBITS PRE-COMMIT CONFIGURATION
+# POLICY: MO-PRECOMMIT-QUALITY-001
+# VERSION: 2.0.0
+# =============================================================================

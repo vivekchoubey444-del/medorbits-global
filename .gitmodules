@@ -1,0 +1,30 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: .gitmodules
+# Version: 1.0.0
+# Policy: MO-REPOSITORY-MODULES-001
+#
+# PURPOSE
+#   Declare external Git repositories integrated as submodules.
+#
+# RULES
+#   - Every submodule must have a unique name.
+#   - Use a stable, trusted repository URL.
+#   - Use a relative path inside the repository.
+#   - Pin and review submodule commits.
+#   - Never store credentials or access tokens in URLs.
+#   - Do not register ordinary dependencies as Git submodules.
+#
+# STATUS
+#   No Git submodules are currently declared.
+# =============================================================================
+
+# Add a submodule declaration only when required:
+#
+# [submodule "modules/example"]
+#     path = modules/example
+#     url = https://github.com/organization/repository.git
+#
+# =============================================================================
+# END OF MEDORBITS .GITMODULES
+# =============================================================================

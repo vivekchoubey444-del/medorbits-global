@@ -1,4 +1,3 @@
-
 # =============================================================================
 # MEDORBITS | DOCKER BUILD CONTEXT EXCLUSIONS
 # File: .dockerignore
@@ -15,11 +14,9 @@
 #   - Review exceptions against the active Dockerfile.
 # =============================================================================
 
-
 # -----------------------------------------------------------------------------
 # 01. VERSION CONTROL
 # -----------------------------------------------------------------------------
-
 .git
 .git/**
 .gitignore
@@ -30,17 +27,14 @@
 .gitmessage
 .gitkeep
 
-
 # -----------------------------------------------------------------------------
 # 02. LOCAL ENVIRONMENT AND SECRETS
 # -----------------------------------------------------------------------------
-
 .env
 .env.*
 !.env.example
 !.env.production.example
 !.env.development.example
-
 *.pem
 *.key
 *.p12
@@ -50,12 +44,10 @@
 *.der
 *.jks
 *.keystore
-
 secrets/
 private/
 credentials/
 certificates/
-
 .npmrc
 .pypirc
 .netrc
@@ -64,58 +56,45 @@ certificates/
 .azure/
 .gcloud/
 
-
 # -----------------------------------------------------------------------------
 # 03. NODE.JS DEPENDENCIES AND CACHES
 # -----------------------------------------------------------------------------
-
 node_modules/
 **/node_modules/
-
 .npm/
 **/.npm/
-
 .pnpm-store/
 **/.pnpm-store/
-
 .yarn/cache/
 **/.yarn/cache/
-
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
-
 lerna-debug.log*
 *.tsbuildinfo
-
 
 # -----------------------------------------------------------------------------
 # 04. PYTHON ENVIRONMENTS AND CACHES
 # -----------------------------------------------------------------------------
-
 .venv/
 venv/
 env/
 ENV/
-
 **/.venv/
 **/venv/
 **/__pycache__/
 **/*.py[cod]
 **/*$py.class
-
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .pytype/
 .hypothesis/
-
 .coverage
 .coverage.*
 htmlcov/
 .tox/
 .nox/
-
 pip-wheel-metadata/
 wheels/
 *.egg-info/
@@ -123,11 +102,9 @@ wheels/
 dist-python/
 build-python/
 
-
 # -----------------------------------------------------------------------------
 # 05. TEST AND COVERAGE OUTPUT
 # -----------------------------------------------------------------------------
-
 coverage/
 **/coverage/
 coverage-final.json
@@ -141,50 +118,36 @@ playwright/.cache/
 vitest-reports/
 jest-reports/
 
-
 # -----------------------------------------------------------------------------
 # 06. BUILD OUTPUT
 # -----------------------------------------------------------------------------
-
 dist/
 **/dist/
-
 build/
 **/build/
-
 out/
 **/out/
-
 .next/
 **/.next/
-
 .nuxt/
 **/.nuxt/
-
 .svelte-kit/
 **/.svelte-kit/
-
 .turbo/
 **/.turbo/
-
 .parcel-cache/
 **/.parcel-cache/
-
 .vite/
 **/.vite/
-
 .angular/
 **/.angular/
-
 
 # -----------------------------------------------------------------------------
 # 07. FRONTEND AND LOCAL DEVELOPMENT
 # -----------------------------------------------------------------------------
-
 .DS_Store
 Thumbs.db
 Desktop.ini
-
 *.swp
 *.swo
 *.tmp
@@ -192,29 +155,23 @@ Desktop.ini
 *.bak
 *.old
 *~
-
 .idea/
 .vscode/
 .history/
-
 *.log
 logs/
 **/logs/
 
-
 # -----------------------------------------------------------------------------
 # 08. APPLICATION RUNTIME DATA
 # -----------------------------------------------------------------------------
-
 tmp/
 temp/
 runtime/
 cache/
 caches/
-
 *.pid
 *.pid.lock
-
 pids/
 sessions/
 uploads-temp/
@@ -222,16 +179,13 @@ uploads-temp/
 # Do not exclude application-owned persistent uploads unless the
 # Dockerfile and deployment architecture explicitly mount them externally.
 
-
 # -----------------------------------------------------------------------------
 # 09. DATABASE AND BACKUP FILES
 # -----------------------------------------------------------------------------
-
 *.sql.gz
 *.dump
 *.backup
 *.bak.sql
-
 database-backups/
 db-backups/
 backups/
@@ -241,107 +195,88 @@ backups/
 # Keep migration source files and database initialization scripts.
 # Do not exclude migrations/, seeds/ or schema definitions globally.
 
-
 # -----------------------------------------------------------------------------
 # 10. GENERATED DOCUMENTATION AND REPORTS
 # -----------------------------------------------------------------------------
-
 generated-reports/
 validation-reports/
 audit-reports/
 security-reports/
 performance-reports/
-
 *.html.report
 *.json.report
 
 # Keep source documentation and API specifications.
 
-
 # -----------------------------------------------------------------------------
 # 11. OPERATING SYSTEM AND EDITOR ARTIFACTS
 # -----------------------------------------------------------------------------
-
 .AppleDouble
 .LSOverride
 ._*
-
 .Trashes
 .Spotlight-V100
 .fseventsd
-
 .vim/
 *.sublime-workspace
 *.sublime-project
 
-
 # -----------------------------------------------------------------------------
 # 12. DOCKER AND CONTAINER LOCAL ARTIFACTS
 # -----------------------------------------------------------------------------
-
 docker-compose.override.yml
 compose.override.yaml
 compose.override.yml
-
 .docker/
 .dockerignore.local
 
 # Preserve Dockerfile, compose.yaml, compose.yml and production
 # deployment configuration unless explicitly excluded elsewhere.
 
-
 # -----------------------------------------------------------------------------
 # 13. LOCAL TOOLING CONFIGURATION
 # -----------------------------------------------------------------------------
-
 .python-version.local
 .node-version.local
-
 .envrc
 .direnv/
 
 # Preserve project-level configuration:
 # package.json
-package-lock.json
-npm-shrinkwrap.json
-pnpm-lock.yaml
-yarn.lock
-pyproject.toml
-requirements.txt
-requirements-dev.txt
-tsconfig.json
-eslint.config.js
-.prettierrc
-.editorconfig
-
+# package-lock.json
+# npm-shrinkwrap.json
+# pnpm-lock.yaml
+# yarn.lock
+# pyproject.toml
+# requirements.txt
+# requirements-dev.txt
+# tsconfig.json
+# eslint.config.js
+# .prettierrc
+# .editorconfig
 
 # -----------------------------------------------------------------------------
 # 14. LARGE ARCHIVES AND LOCAL EXPORTS
 # -----------------------------------------------------------------------------
-
 *.zip
 *.7z
 *.rar
 *.tar
 *.tar.gz
 *.tgz
-
 exports/
 local-exports/
 downloads/
 artifacts-local/
 
-
 # -----------------------------------------------------------------------------
 # 15. SECURITY AND PERSONAL DATA
 # -----------------------------------------------------------------------------
-
 *.p12
 *.pfx
 *.sqlite
 *.sqlite3
 *.db
-
 personal-data/
 student-private-data/
 admission-private-data/
@@ -350,11 +285,9 @@ identity-documents/
 
 # Do not store real student, patient or identity records in Docker contexts.
 
-
 # -----------------------------------------------------------------------------
 # 16. OPTIONAL AI AND MODEL ARTIFACTS
 # -----------------------------------------------------------------------------
-
 models/
 checkpoints/
 *.onnx
@@ -363,7 +296,6 @@ checkpoints/
 *.safetensors
 
 # Include model files only through an explicitly approved build process.
-
 
 # -----------------------------------------------------------------------------
 # END OF MEDORBITS DOCKER IGNORE POLICY

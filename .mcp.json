@@ -3,10 +3,8 @@
   "mcpServers": {
     "github": {
       "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "tools": ["*"]
+      "url": "https://api.githubcopilot.com/mcp/"
     },
-
     "filesystem": {
       "type": "stdio",
       "command": "npx",
@@ -15,25 +13,20 @@
         "@modelcontextprotocol/server-filesystem",
         "."
       ],
-      "tools": ["*"]
+      "cwd": "."
     },
-
     "playwright": {
       "type": "stdio",
       "command": "npx",
       "args": [
         "-y",
-        "@playwright/mcp@latest"
-      ],
-      "tools": ["*"]
+        "@playwright/mcp"
+      ]
     },
-
     "context7": {
       "type": "http",
-      "url": "https://mcp.context7.com/mcp",
-      "tools": ["*"]
+      "url": "https://mcp.context7.com/mcp"
     },
-
     "postgres": {
       "type": "stdio",
       "command": "npx",
@@ -42,7 +35,9 @@
         "@modelcontextprotocol/server-postgres",
         "${MEDORBITS_DATABASE_URL}"
       ],
-      "tools": ["*"]
+      "env": {
+        "MEDORBITS_DATABASE_URL": "${MEDORBITS_DATABASE_URL}"
+      }
     }
   }
 }
