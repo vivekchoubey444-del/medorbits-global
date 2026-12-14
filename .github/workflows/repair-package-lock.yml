@@ -1,0 +1,158 @@
+# =============================================================================
+# MedOrbits -- Automatic npm Lockfile Repair
+# File: .github/workflows/repair-package-lock.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   - Run when any package.json changes anywhere in the repository.
+#   - Discover every independent npm project and workspace root.
+#   - Generate or repair missing/outdated package-lock.json files.
+#   - Commit and push only package-lock.json files to the triggering branch.
+#   - Avoid running unrelated build, lint, test, deployment or publish jobs.
+#
+# Security:
+#   - Uses the minimum write permission required to commit repository files.
+#   - npm lifecycle scripts are disabled by the repository generator.
+#   - Does not bypass branch protection or repository rulesets.
+# =============================================================================
+
+name: MedOrbits -- Automatic Package Lock Repair
+
+on:
+  push:
+    paths:
+      - '**/package.json'
+      - '.github/scripts/generate-lockfiles.py'
+      - '.github/workflows/repair-package-lock.yml'
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Treat lockfile-generation warnings as errors'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: package-lock-repair-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  repair-lockfiles:
+    name: Discover, generate and commit npm lockfiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out triggering branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global npm@10.9.0
+          node --version
+          npm --version
+          python --version
+          python -c 'import sys; assert sys.version_info >= (3, 10), "Python 3.10 or newer is required"'
+
+      - name: Generate or repair all npm lockfiles
+        shell: bash
+        env:
+          STRICT_MODE: ${{ inputs.strict || 'false' }}
+        run: |
+          set -euo pipefail
+
+          GENERATOR=".github/scripts/generate-lockfiles.py"
+          if [[ ! -f "$GENERATOR" ]]; then
+            echo "::error::Required lockfile generator not found: $GENERATOR"
+            exit 1
+          fi
+
+          if [[ "$STRICT_MODE" == "true" ]]; then
+            python "$GENERATOR" --strict --no-report
+          else
+            python "$GENERATOR" --no-report
+          fi
+
+      - name: Stage generated package-lock files only
+        id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # The generator handles workspace roots and skips workspace members.
+          # Stage root and nested package-lock.json files; never stage manifests,
+          # reports, backups, source files, or unrelated working-tree changes.
+          git add -A -- ':(glob)**/package-lock.json'
+
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No package-lock.json changes need committing."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Lockfile changes staged:"
+            git diff --cached --name-only
+          fi
+
+      - name: Configure automation identity
+        if: steps.stage.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit lockfile updates
+        if: steps.stage.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git commit -m "chore(deps): regenerate npm package lockfiles"
+
+      - name: Push lockfile updates to triggering branch
+        if: steps.stage.outputs.changed == 'true'
+        shell: bash
+        env:
+          TARGET_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$TARGET_REF" != refs/heads/* ]]; then
+            echo "::error::Automatic lockfile commits are supported only for branch pushes and manual branch runs."
+            exit 1
+          fi
+
+          BRANCH="${TARGET_REF#refs/heads/}"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+
+      - name: Report completion
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Automatic npm lockfile repair"
+            echo "- Trigger: ${GITHUB_EVENT_NAME}"
+            echo "- Ref: ${GITHUB_REF}"
+            echo "- Result: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
