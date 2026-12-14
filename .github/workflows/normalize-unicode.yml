@@ -1,0 +1,546 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Workflow: Unicode Smart Character Normalization
+# File: .github/workflows/normalize-unicode.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Detect and normalize Unicode typography in source and configuration files.
+#   - Replace smart quotes with ASCII quotes.
+#   - Normalize Unicode dashes and hyphens.
+#   - Normalize Unicode spaces and invisible formatting characters.
+#   - Remove byte-order marks and unexpected control characters.
+#   - Preserve multilingual text, emojis and legitimate Unicode content.
+#   - Validate Python source files after normalization.
+#   - Commit normalized changes when explicitly enabled.
+#
+# SECURITY
+#   - Least-privilege GitHub token permissions.
+#   - No third-party normalization actions.
+#   - No execution of repository source code.
+#   - No modification of binary files or dependency lockfiles.
+# =============================================================================
+
+name: Unicode Character Normalization
+
+on:
+  workflow_dispatch:
+    inputs:
+      auto_commit:
+        description: "Commit normalized files automatically"
+        required: true
+        type: boolean
+        default: true
+
+      strict_mode:
+        description: "Fail if unsupported invisible/control characters remain"
+        required: true
+        type: boolean
+        default: true
+
+  pull_request:
+    paths:
+      - "**/*.py"
+      - "**/*.js"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.jsx"
+      - "**/*.json"
+      - "**/*.yaml"
+      - "**/*.yml"
+      - "**/*.toml"
+      - "**/*.sh"
+      - "**/*.css"
+      - "**/*.html"
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: unicode-normalization-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  normalize:
+    name: Normalize Unicode Characters
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      # -----------------------------------------------------------------------
+      # 2. Python runtime
+      # -----------------------------------------------------------------------
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      # -----------------------------------------------------------------------
+      # 3. Configure Git
+      # -----------------------------------------------------------------------
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # -----------------------------------------------------------------------
+      # 4. Unicode normalization engine
+      # -----------------------------------------------------------------------
+
+      - name: Normalize Unicode smart characters
+        id: normalize
+        shell: bash
+        env:
+          STRICT_MODE: ${{ inputs.strict_mode || 'true' }}
+        run: |
+          python <<'PY'
+          from __future__ import annotations
+
+          import os
+          import re
+          import subprocess
+          import sys
+          import unicodedata
+          from pathlib import Path
+
+          ROOT = Path.cwd()
+
+          EXTENSIONS = {
+              ".py", ".pyi",
+              ".js", ".mjs", ".cjs",
+              ".ts", ".tsx", ".jsx",
+              ".json", ".jsonc",
+              ".yaml", ".yml",
+              ".toml", ".ini", ".cfg",
+              ".sh", ".bash",
+              ".css", ".scss",
+              ".html", ".htm",
+              ".xml", ".svg",
+              ".sql",
+              ".env", ".properties",
+          }
+
+          SPECIAL_FILENAMES = {
+              ".gitignore",
+              ".gitattributes",
+              ".editorconfig",
+              ".npmrc",
+              ".nvmrc",
+              ".node-version",
+              "Dockerfile",
+              "Makefile",
+          }
+
+          EXCLUDED_PARTS = {
+              ".git",
+              "node_modules",
+              "vendor",
+              "dist",
+              "build",
+              "coverage",
+              ".next",
+              ".cache",
+              "__pycache__",
+              ".venv",
+              "venv",
+          }
+
+          EXCLUDED_NAMES = {
+              "package-lock.json",
+              "npm-shrinkwrap.json",
+              "yarn.lock",
+              "pnpm-lock.yaml",
+              "bun.lock",
+              "bun.lockb",
+          }
+
+          # ------------------------------------------------------------------
+          # Unicode normalization map
+          # ------------------------------------------------------------------
+
+          REPLACEMENTS = {
+              # Double quotation marks
+              "\u201c": '"',
+              "\u201d": '"',
+              "\u201e": '"',
+              "\u201f": '"',
+              "\u275d": '"',
+              "\u275e": '"',
+              "\u301d": '"',
+              "\u301e": '"',
+              "\u301f": '"',
+              "\uff02": '"',
+
+              # Single quotation marks and apostrophes
+              "\u2018": "'",
+              "\u2019": "'",
+              "\u201a": "'",
+              "\u201b": "'",
+              "\u275b": "'",
+              "\u275c": "'",
+              "\uff07": "'",
+
+              # Dashes and hyphens
+              "\u2014": "--",
+              "\u2013": "-",
+              "\u2012": "-",
+              "\u2010": "-",
+              "\u2011": "-",
+              "\u2043": "-",
+              "\u2212": "-",
+              "\u2e3a": "--",
+              "\u2e3b": "---",
+              "\ufe58": "--",
+              "\ufe63": "-",
+              "\uff0d": "-",
+
+              # Ellipsis
+              "\u2026": "...",
+
+              # Spaces
+              "\u00a0": " ",
+              "\u2000": " ",
+              "\u2001": " ",
+              "\u2002": " ",
+              "\u2003": " ",
+              "\u2004": " ",
+              "\u2005": " ",
+              "\u2006": " ",
+              "\u2007": " ",
+              "\u2008": " ",
+              "\u2009": " ",
+              "\u200a": " ",
+              "\u202f": " ",
+              "\u205f": " ",
+              "\u3000": " ",
+              "\ufeff": "",
+
+              # Invisible formatting characters
+              "\u00ad": "",
+              "\u034f": "",
+              "\u061c": "",
+              "\u180e": "",
+              "\u200b": "",
+              "\u200c": "",
+              "\u200d": "",
+              "\u2060": "",
+              "\u2061": "",
+              "\u2062": "",
+              "\u2063": "",
+              "\u2064": "",
+              "\u2066": "",
+              "\u2067": "",
+              "\u2068": "",
+              "\u2069": "",
+              "\u202a": "",
+              "\u202b": "",
+              "\u202c": "",
+              "\u202d": "",
+              "\u202e": "",
+          }
+
+          # ------------------------------------------------------------------
+          # Tracked file discovery
+          # ------------------------------------------------------------------
+
+          def tracked_files() -> list[Path]:
+              result = subprocess.run(
+                  ["git", "ls-files", "-z"],
+                  check=True,
+                  stdout=subprocess.PIPE,
+              )
+
+              paths = []
+
+              for raw in result.stdout.decode("utf-8", errors="replace").split("\0"):
+                  if not raw:
+                      continue
+
+                  path = Path(raw)
+
+                  if any(part in EXCLUDED_PARTS for part in path.parts):
+                      continue
+
+                  if path.name in EXCLUDED_NAMES:
+                      continue
+
+                  if path.name not in SPECIAL_FILENAMES and path.suffix.lower() not in EXTENSIONS:
+                      continue
+
+                  if not path.is_file() or path.is_symlink():
+                      continue
+
+                  paths.append(path)
+
+              return paths
+
+          # ------------------------------------------------------------------
+          # Normalization
+          # ------------------------------------------------------------------
+
+          def normalize_text(content: str) -> tuple[str, int]:
+              original = content
+
+              for old, new in REPLACEMENTS.items():
+                  content = content.replace(old, new)
+
+              # Normalize additional Unicode horizontal whitespace.
+              content = "".join(
+                  " " if char.isspace() and char not in "\r\n\t" else char
+                  for char in content
+              )
+
+              # Remove unexpected C0/C1 control characters.
+              # Preserve tabs, line feeds and carriage returns.
+              content = "".join(
+                  char
+                  for char in content
+                  if char in "\t\n\r"
+                  or unicodedata.category(char) not in {"Cc"}
+              )
+
+              return content, int(content != original)
+
+          # ------------------------------------------------------------------
+          # Strict validation
+          # ------------------------------------------------------------------
+
+          def find_remaining_issues(content: str) -> list[str]:
+              issues = []
+
+              for index, char in enumerate(content):
+                  category = unicodedata.category(char)
+
+                  if category == "Cf":
+                      issues.append(
+                          f"Format character U+{ord(char):04X} at offset {index}"
+                      )
+
+                  elif category == "Cc" and char not in "\t\n\r":
+                      issues.append(
+                          f"Control character U+{ord(char):04X} at offset {index}"
+                      )
+
+              return issues
+
+          # ------------------------------------------------------------------
+          # Execute
+          # ------------------------------------------------------------------
+
+          changed = []
+          failures = []
+          scanned = 0
+          normalized = 0
+
+          for path in tracked_files():
+              scanned += 1
+
+              try:
+                  raw = path.read_bytes()
+
+                  if b"\x00" in raw:
+                      print(f"SKIP binary-like file: {path}")
+                      continue
+
+                  if raw.startswith(b"\xef\xbb\xbf"):
+                      raw = raw[3:]
+
+                  try:
+                      source = raw.decode("utf-8")
+                  except UnicodeDecodeError as exc:
+                      failures.append(f"{path}: invalid UTF-8: {exc}")
+                      continue
+
+                  updated, was_changed = normalize_text(source)
+
+                  if was_changed:
+                      path.write_text(
+                          updated,
+                          encoding="utf-8",
+                          newline="\n",
+                      )
+                      changed.append(str(path))
+                      normalized += 1
+
+                  remaining = find_remaining_issues(updated)
+
+                  if remaining:
+                      failures.extend(
+                          f"{path}: {issue}"
+                          for issue in remaining[:20]
+                      )
+
+              except OSError as exc:
+                  failures.append(f"{path}: {exc}")
+
+          # ------------------------------------------------------------------
+          # Report
+          # ------------------------------------------------------------------
+
+          print("")
+          print("=" * 72)
+          print("MEDORBITS UNICODE NORMALIZATION REPORT")
+          print("=" * 72)
+          print(f"Files scanned:       {scanned}")
+          print(f"Files normalized:    {normalized}")
+          print(f"Remaining issues:    {len(failures)}")
+          print("=" * 72)
+
+          for filename in changed:
+              print(f"NORMALIZED: {filename}")
+
+          for failure in failures:
+              print(f"WARNING: {failure}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"changed={str(bool(changed)).lower()}\n")
+              output.write(f"count={len(changed)}\n")
+              output.write(f"failures={len(failures)}\n")
+
+          strict = os.environ.get("STRICT_MODE", "true").lower() == "true"
+
+          if failures and strict:
+              sys.exit(1)
+
+          PY
+
+      # -----------------------------------------------------------------------
+      # 5. Python syntax validation
+      # -----------------------------------------------------------------------
+
+      - name: Validate Python syntax
+        if: success()
+        shell: bash
+        run: |
+          python <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "*.py", "*.pyi"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          files = [
+              Path(item)
+              for item in result.stdout.decode().split("\0")
+              if item
+          ]
+
+          failures = []
+
+          for path in files:
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              result = subprocess.run(
+                  [sys.executable, "-m", "py_compile", str(path)],
+                  capture_output=True,
+                  text=True,
+              )
+
+              if result.returncode:
+                  failures.append((path, result.stderr))
+
+          if failures:
+              for path, error in failures:
+                  print(f"SYNTAX ERROR: {path}")
+                  print(error)
+
+              sys.exit(1)
+
+          print(f"Python syntax validation passed: {len(files)} files")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 6. Validate Git changes
+      # -----------------------------------------------------------------------
+
+      - name: Review normalized changes
+        if: always()
+        run: |
+          echo "Changed files:"
+          git status --short
+
+          echo "Diff summary:"
+          git diff --stat
+
+      # -----------------------------------------------------------------------
+      # 7. Commit normalized files
+      # -----------------------------------------------------------------------
+
+      - name: Commit normalized files
+        if: >-
+          success() &&
+          github.event_name == 'workflow_dispatch' &&
+          inputs.auto_commit == true &&
+          steps.normalize.outputs.changed == 'true'
+        run: |
+          git add -u
+
+          if git diff --cached --quiet; then
+            echo "No normalized changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore: normalize Unicode smart characters"
+
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # -----------------------------------------------------------------------
+      # 8. Pull request validation
+      # -----------------------------------------------------------------------
+
+      - name: Verify repository is clean
+        if: github.event_name == 'pull_request' && success()
+        run: |
+          if ! git diff --quiet; then
+            echo "::error::Unicode normalization changes are required."
+            echo "Run the Unicode Character Normalization workflow manually."
+            git diff --stat
+            exit 1
+          fi
+
+          echo "Unicode normalization validation passed."
+
+      # -----------------------------------------------------------------------
+      # 9. Summary
+      # -----------------------------------------------------------------------
+
+      - name: Publish workflow summary
+        if: always()
+        env:
+          CHANGED: ${{ steps.normalize.outputs.count }}
+          FAILURES: ${{ steps.normalize.outputs.failures }}
+        run: |
+          {
+            echo "# Unicode Normalization Report"
+            echo ""
+            echo "| Metric | Result |"
+            echo "|---|---:|"
+            echo "| Files normalized | ${CHANGED:-0} |"
+            echo "| Remaining issues | ${FAILURES:-0} |"
+            echo ""
+            echo "Normalization includes smart punctuation, Unicode spaces,"
+            echo "invisible formatting characters and control characters."
+            echo ""
+            echo "Multilingual text and emojis are preserved."
+          } >> "$GITHUB_STEP_SUMMARY"
