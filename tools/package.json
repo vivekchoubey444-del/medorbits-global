@@ -1,0 +1,11 @@
+{
+  "name": "tools",
+  "version": "3.2.1",
+  "private": true,
+  "description": "MedOrbits package: tools",
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0"
+  },
+  "type": "module"
+}

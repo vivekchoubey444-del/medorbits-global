@@ -5,53 +5,39 @@
   "private": true,
   "description": "MedOrbits AI Local Agent - Offline and Online Automation, API Integration, and Intelligent Workflow Management",
   "license": "UNLICENSED",
-
   "type": "module",
-
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10.8.0"
   },
-
   "packageManager": "npm@10.9.0",
-
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
-
     "check:javascript": "node scripts/check-javascript.js --root .",
     "check:json": "node scripts/validate-json.js --root .",
     "check:shell": "bash scripts/check-shell.sh --root .",
-
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-
     "format": "prettier --write \"**/*.{js,jsx,mjs,cjs,json,jsonc,md,yml,yaml,html,css,scss,sh,toml}\"",
     "format:check": "prettier --check \"**/*.{js,jsx,mjs,cjs,json,jsonc,md,yml,yaml,html,css,scss,sh,toml}\"",
-
     "security:audit": "npm audit",
     "security:audit:production": "npm audit --omit=dev",
-
     "lockfile:generate": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
     "lockfile:check": "npm ci --dry-run --ignore-scripts --no-audit --no-fund",
-
     "validate:javascript": "npm run check:javascript && npm run lint",
     "validate:data": "npm run check:json",
     "validate:shell": "npm run check:shell",
     "validate:tests": "npm test",
-
     "validate": "npm run check:javascript && npm run check:json && npm run check:shell && npm run lint && npm test",
-
     "quality": "npm run validate && npm run format:check",
     "ci": "npm run quality && npm run security:audit"
   },
-
   "devDependencies": {
     "eslint": "^9.0.0",
     "prettier": "^3.5.0",
     "lint-staged": "^16.0.0"
   },
-
   "lint-staged": {
     "*.{js,jsx,mjs,cjs}": [
       "eslint --fix",
@@ -64,9 +50,7 @@
       "prettier --write"
     ]
   },
-
   "overrides": {},
-
   "publishConfig": {
     "access": "restricted"
   }

@@ -7,7 +7,6 @@
   "description": "MedOrbits -- Medical Education, Admissions, Student Services and Career Guidance Platform",
   "main": "server.js",
   "packageManager": "npm@10.9.0",
-
   "homepage": "https://medorbits.in",
   "repository": {
     "type": "git",
@@ -16,17 +15,14 @@
   "bugs": {
     "url": "https://github.com/vivekchoubey444-del/medorbits-global/issues"
   },
-
   "engines": {
     "node": ">=22.13.0",
     "npm": ">=10.8.0"
   },
-
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-
   "files": [
     "server.js",
     "modules/",
@@ -68,24 +64,19 @@
     "NOTICE",
     "CHANGELOG.md"
   ],
-
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-
     "dev:frontend": "vite --host 0.0.0.0",
     "build:frontend": "vite build",
     "preview:frontend": "vite preview --host 0.0.0.0",
-
     "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
     "build:production": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:lockfiles:strict && npm run build:documents",
     "build:documents": "node scripts/build-document-index.js",
-
     "build:site": "node scripts/build-site.mjs",
     "build:site:strict": "node scripts/build-site.mjs --strict",
     "build:site:check": "node scripts/build-site.mjs --dry-run",
     "build:site:json": "node scripts/build-site.mjs --json",
-
     "autobot": "node scripts/site-autobot.js",
     "autobot:scan": "node scripts/site-autobot.js --scan",
     "autobot:inventory": "node scripts/site-autobot.js --inventory",
@@ -94,36 +85,28 @@
     "autobot:plan": "node scripts/site-autobot.js --plan scripts/autobot-plan.json",
     "autobot:apply": "node scripts/site-autobot.js --plan scripts/autobot-plan.json --apply",
     "autobot:status": "node scripts/site-autobot.js --git-status",
-
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged --config lint-staged.config.js",
-
     "lint:python": "ruff check .",
     "lint:python:fix": "ruff check . --fix",
-
     "format": "npm run format:write",
     "format:write": "prettier --write .",
     "format:check": "prettier --check .",
     "format:python": "ruff format .",
     "format:python:check": "ruff format --check .",
-
     "typecheck": "tsc --noEmit",
     "check:typescript": "node .github/scripts/check-typescript.mjs",
-
     "test": "node scripts/run-ci-tests.js",
     "test:node": "node --test",
     "test:watch": "node --test --watch tests/unit",
-
     "test:db": "node --test tests/database",
     "test:db:watch": "node --test --watch tests/database",
-
     "test:vitest": "vitest run",
     "test:vitest:ci": "vitest run",
     "test:vitest:watch": "vitest",
     "test:vitest:coverage": "vitest run --coverage",
     "test:vitest:ui": "vitest --ui",
-
     "test:e2e": "playwright test --config=playwright.config.mjs",
     "test:e2e:headed": "playwright test --config=playwright.config.mjs --headed",
     "test:e2e:ui": "playwright test --config=playwright.config.mjs --ui",
@@ -134,77 +117,60 @@
     "test:e2e:all": "playwright test --config=playwright.config.mjs --project=chromium --project=firefox --project=webkit",
     "test:e2e:debug": "playwright test --config=playwright.config.mjs --debug",
     "test:e2e:list": "playwright test --config=playwright.config.mjs --list",
-
     "lockfiles": "python .github/scripts/generate-lockfiles.py",
     "lockfiles:check": "python .github/scripts/generate-lockfiles.py --dry-run",
     "lockfiles:repair": "python .github/scripts/generate-lockfiles.py --repair-only",
     "lockfiles:strict": "python .github/scripts/generate-lockfiles.py --strict",
     "lockfiles:verbose": "python .github/scripts/generate-lockfiles.py --verbose",
     "repair:lockfile": "node scripts/repair-lockfile.mjs",
-
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
-
     "check:data": "node tools/validate-json.js",
     "check:data:strict": "node tools/validate-json.js --strict",
-
     "check:node": "node scripts/check-node-version.js",
     "check:node:strict": "node scripts/check-node-version.js --strict",
     "check:node:json": "node scripts/check-node-version.js --json",
     "check:npm": "node scripts/check-npm-version.js",
     "check:runtime": "npm run check:node && npm run check:npm",
-
     "check:migrations": "node scripts/validate-migrations.js",
     "check:migrations:strict": "node scripts/validate-migrations.js --strict",
     "check:migrations:json": "node scripts/validate-migrations.js --json",
-
     "validate:json": "node tools/validate-json.js",
     "validate:json:all": "node tools/validate-json.js --all",
     "validate:json:staged": "node tools/validate-json.js --staged",
     "validate:json:changed": "node tools/validate-json.js --changed",
     "validate:json:strict": "node tools/validate-json.js --strict",
     "validate:json:report": "node tools/validate-json.js --all --json",
-
     "check:yaml": "node tools/validate-yaml.js",
     "check:html": "node tools/validate-html.js",
-
     "check:lockfiles": "node tools/validate-lockfiles.js",
     "check:lockfiles:strict": "node tools/validate-lockfiles.js --strict",
     "validate:lockfiles": "node tools/validate-lockfiles.js",
-
     "locks:check": "node tools/validate-lockfiles.js",
     "locks:strict": "node tools/validate-lockfiles.js --strict",
     "locks:json": "node tools/validate-lockfiles.js --json",
     "locks:dry-run": "node tools/validate-lockfiles.js --dry-run",
     "locks:write": "node tools/validate-lockfiles.js --write",
     "locks:write:strict": "node tools/validate-lockfiles.js --write --strict",
-
     "check:python": "ruff check . && ruff format --check . && python3 -m mypy --config-file mypy.ini",
     "check:python:strict": "ruff check . --output-format=concise && ruff format --check . && python3 -m mypy --strict --config-file mypy.ini",
-
     "check:security:repo": "python3 .github/scripts/check-secrets.py",
     "check:security": "npm run check:security:repo && npm run security:audit:high",
-
     "validate:repository": "node tools/validate-repository.js",
     "validate:repository:strict": "node tools/validate-repository.js --strict",
     "validate:repository:json": "node tools/validate-repository.js --json",
-
     "validate:strict": "npm run validate:repository:strict",
     "validate": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
     "validate:strict:all": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:data:strict && npm run check:lockfiles:strict && npm run check:python:strict",
     "validate:all": "npm run validate",
-
     "security:audit": "npm audit",
     "security:audit:high": "npm audit --audit-level=high",
     "security:audit:production": "npm audit --omit=dev --audit-level=high",
     "security:audit:fix": "npm audit fix",
-
     "seed": "node scripts/seed.js",
     "db:migrate": "node scripts/migrate.js",
-
     "prepublishOnly": "npm run validate:repository:strict && npm run check:lockfiles:strict && npm test"
   },
-
   "keywords": [
     "medical",
     "medical-education",
@@ -227,10 +193,8 @@
     "subscriptions",
     "payment-integration"
   ],
-
   "author": "MedOrbits Team",
   "license": "MIT",
-
   "dependencies": {
     "express": "^4.22.3",
     "mongoose": "^9.13.4",
@@ -246,21 +210,17 @@
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
   },
-
   "devDependencies": {
     "@eslint/js": "^10.17.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^22.20.8",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
-
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-
     "@cloudflare/vite-plugin": "^2.0.3",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react-swc": "^4.3.3",
-
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "eslint": "^10.17.0",

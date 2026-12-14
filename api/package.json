@@ -12,25 +12,18 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
-
     "db:migrate": "node scripts/migrate.js",
     "db:migrate:check": "node --check scripts/migrate.js",
-
     "lockfile:generate": "node scripts/generate-lockfile.js",
     "lockfile:check": "node -e \"const p=require('./package.json');const l=require('./package-lock.json');if(p.name!==l.name||p.version!==l.version||!l.packages)process.exit(1);console.log('Lockfile metadata valid')\"",
-
     "check": "node --check app.js && node --check routes/auth.js && node --check routes/payments.js && node --check services/auth-service.js && node --check services/payment-service.js",
-
     "test": "node --test tests/*.test.js",
     "test:watch": "node --test --watch tests/*.test.js",
-
     "audit": "npm audit",
     "audit:production": "npm audit --omit=dev",
-
     "validate:json": "node tools/validate-json-schema.js",
     "validate:repository": "python tools/validate_repository.py --strict",
     "validate:workflows": "python tools/validate_workflows.py --strict",
-
     "verify": "npm run check && npm test && npm run audit:production"
   },
   "dependencies": {

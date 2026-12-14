@@ -29,5 +29,9 @@
     "eslint-plugin-react-hooks": "^5.0.0",
     "globals": "^15.0.0",
     "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0"
   }
 }
