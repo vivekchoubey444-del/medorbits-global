@@ -2,45 +2,33 @@ import { globalIgnores } from 'eslint/config';
 
 /**
  * =============================================================================
- * MEDORBITS -- GLOBAL ESLINT IGNORE CONFIGURATION
+ * MEDORBITS | GLOBAL ESLINT IGNORE POLICY
  * File: /eslint.config.ignores.mjs
- * Version: 5.1.0
+ * Version: 5.2.0
  *
- * ESLint: 10.x
- * Configuration: Flat Config
- * Runtime: Node.js >= 22.13.0
- * Module system: ES Modules
+ * Runtime: Node.js >= 22.13.0 | ESLint: 10.x | ESM | Flat Config
  *
- * PURPOSE:
- *   Centralized global exclusions for ESLint.
+ * PURPOSE
+ *   Centralize repository-wide ESLint discovery exclusions.
  *
- * SECURITY:
- *   These patterns control ESLint file discovery only.
- *   They do not replace .gitignore, secret scanning,
- *   access controls, or repository security policies.
+ * SCOPE
+ *   These patterns affect ESLint only. They do not replace .gitignore,
+ *   secret scanning, access controls, or repository security controls.
  *
- * SOURCE PRESERVATION:
- *   Handwritten JavaScript, TypeScript, and declaration files
- *   remain eligible for linting unless explicitly generated.
- *
+ * PRESERVATION
+ *   Handwritten JavaScript, TypeScript, and declaration files remain
+ *   eligible for linting unless explicitly excluded below.
  * =============================================================================
  */
 
 // =============================================================================
-// 01. NODE.JS DEPENDENCIES
+// 01 | DEPENDENCIES AND VENDORED CODE
 // =============================================================================
 
 const dependencyIgnores = [
   '**/node_modules/',
   '**/bower_components/',
   '**/jspm_packages/',
-];
-
-// =============================================================================
-// 02. THIRD-PARTY AND VENDORED DEPENDENCIES
-// =============================================================================
-
-const vendorIgnores = [
   '**/vendor/',
   '**/third_party/',
   '**/third-party/',
@@ -48,7 +36,7 @@ const vendorIgnores = [
 ];
 
 // =============================================================================
-// 03. BUILD AND DEPLOYMENT OUTPUT
+// 02 | BUILD, FRAMEWORK, AND DEPLOYMENT OUTPUT
 // =============================================================================
 
 const buildIgnores = [
@@ -69,7 +57,7 @@ const buildIgnores = [
 ];
 
 // =============================================================================
-// 04. COVERAGE AND TEST REPORTS
+// 03 | TEST AND COVERAGE ARTIFACTS
 // =============================================================================
 
 const testArtifactIgnores = [
@@ -89,13 +77,13 @@ const testArtifactIgnores = [
 ];
 
 // =============================================================================
-// 05. GENERATED APPLICATION ASSETS
+// 04 | GENERATED AND COMPILED ASSETS
 // =============================================================================
 
 const generatedAssetIgnores = [
+  '**/generated/',
   'public/assets/generated/',
   'assets/generated/',
-  '**/generated/',
 
   '**/*.generated.js',
   '**/*.generated.cjs',
@@ -127,7 +115,7 @@ const generatedAssetIgnores = [
 ];
 
 // =============================================================================
-// 06. GENERATED TYPESCRIPT DECLARATIONS
+// 05 | GENERATED TYPESCRIPT DECLARATIONS
 // =============================================================================
 
 // Handwritten declaration files remain eligible for linting.
@@ -139,13 +127,12 @@ const generatedDeclarationIgnores = [
 ];
 
 // =============================================================================
-// 07. CACHE AND TEMPORARY FILES
+// 06 | CACHES AND TEMPORARY FILES
 // =============================================================================
 
 const cacheIgnores = [
   '**/.cache/',
   '**/.parcel-cache/',
-  '**/.turbo/',
   '**/.eslintcache',
   '**/.temp/',
   '**/.tmp/',
@@ -164,7 +151,7 @@ const cacheIgnores = [
 ];
 
 // =============================================================================
-// 08. PYTHON ARTIFACTS
+// 07 | PYTHON RUNTIME AND TOOLING ARTIFACTS
 // =============================================================================
 
 const pythonArtifactIgnores = [
@@ -182,7 +169,7 @@ const pythonArtifactIgnores = [
 ];
 
 // =============================================================================
-// 09. LOGS AND DEBUG OUTPUT
+// 08 | LOGS AND PROCESS OUTPUT
 // =============================================================================
 
 const logIgnores = [
@@ -199,16 +186,11 @@ const logIgnores = [
 ];
 
 // =============================================================================
-// 10. ENVIRONMENT FILES
+// 09 | ENVIRONMENT FILES
 // =============================================================================
 
-// Actual environment files are excluded.
-//
-// Approved templates are explicitly re-included.
-//
-// IMPORTANT:
-//   Templates must contain placeholders and synthetic values only.
-//   Never place working credentials in example environment files.
+// Approved examples may be linted or otherwise discovered.
+// They must contain placeholders and synthetic values only.
 
 const environmentIgnores = [
   '**/.env',
@@ -228,11 +210,8 @@ const environmentIgnores = [
 ];
 
 // =============================================================================
-// 11. PRIVATE CREDENTIAL FILES
+// 10 | CREDENTIALS AND PRIVATE KEYS
 // =============================================================================
-
-// Avoid excluding entire credentials/ and certificates/ directories:
-// they may contain maintained validation or integration source code.
 
 const credentialIgnores = [
   '**/secrets/',
@@ -260,7 +239,7 @@ const credentialIgnores = [
 ];
 
 // =============================================================================
-// 12. USER-GENERATED AND PRIVATE RUNTIME DATA
+// 11 | USER UPLOADS AND PRIVATE RUNTIME DATA
 // =============================================================================
 
 const privateDataIgnores = [
@@ -286,7 +265,7 @@ const privateDataIgnores = [
 ];
 
 // =============================================================================
-// 13. DATABASE RUNTIME ARTIFACTS
+// 12 | DATABASE FILES AND RUNTIME DATA
 // =============================================================================
 
 const databaseArtifactIgnores = [
@@ -303,21 +282,15 @@ const databaseArtifactIgnores = [
 ];
 
 // =============================================================================
-// 14. OPERATING SYSTEM FILES
+// 13 | OPERATING SYSTEM AND EDITOR ARTIFACTS
 // =============================================================================
 
-const operatingSystemIgnores = [
+const workstationIgnores = [
   '**/.DS_Store',
   '**/Thumbs.db',
   '**/desktop.ini',
   '**/Desktop.ini',
-];
 
-// =============================================================================
-// 15. IDE AND EDITOR TEMPORARY FILES
-// =============================================================================
-
-const editorIgnores = [
   '**/.idea/',
   '**/*.swp',
   '**/*.swo',
@@ -328,21 +301,15 @@ const editorIgnores = [
 ];
 
 // =============================================================================
-// 16. GENERATED DOCUMENTATION
+// 14 | GENERATED DOCUMENTATION AND REPOSITORY ARTIFACTS
 // =============================================================================
 
-const documentationIgnores = [
+const repositoryArtifactIgnores = [
   '**/docs/generated/',
   '**/documentation/generated/',
   '**/typedoc/',
   '**/_api/',
-];
 
-// =============================================================================
-// 17. VERSION CONTROL AND CONTAINER ARTIFACTS
-// =============================================================================
-
-const repositoryArtifactIgnores = [
   '**/.git/',
   '**/.hg/',
   '**/.svn/',
@@ -351,12 +318,11 @@ const repositoryArtifactIgnores = [
 ];
 
 // =============================================================================
-// 18. COMBINED GLOBAL IGNORE RULES
+// 15 | COMBINED GLOBAL IGNORE RULES
 // =============================================================================
 
 export const medorbitsGlobalIgnorePatterns = [
   ...dependencyIgnores,
-  ...vendorIgnores,
   ...buildIgnores,
   ...testArtifactIgnores,
   ...generatedAssetIgnores,
@@ -368,14 +334,12 @@ export const medorbitsGlobalIgnorePatterns = [
   ...credentialIgnores,
   ...privateDataIgnores,
   ...databaseArtifactIgnores,
-  ...operatingSystemIgnores,
-  ...editorIgnores,
-  ...documentationIgnores,
+  ...workstationIgnores,
   ...repositoryArtifactIgnores,
 ];
 
 // =============================================================================
-// 19. ESLINT GLOBAL IGNORE CONFIGURATION
+// 16 | ESLINT GLOBAL IGNORE CONFIGURATION
 // =============================================================================
 
 export const medorbitsGlobalIgnores = globalIgnores(
@@ -384,11 +348,11 @@ export const medorbitsGlobalIgnores = globalIgnores(
 );
 
 // =============================================================================
-// 20. DEFAULT EXPORT
+// 17 | DEFAULT EXPORT
 // =============================================================================
 
 export default [medorbitsGlobalIgnores];
 
 // =============================================================================
-// END OF MEDORBITS GLOBAL ESLINT IGNORE CONFIGURATION
+// END OF MEDORBITS GLOBAL ESLINT IGNORE POLICY
 // =============================================================================
