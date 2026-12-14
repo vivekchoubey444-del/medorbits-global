@@ -176,10 +176,10 @@ jobs:
           echo "✓ $PYTHON_VERSION"
 
       # -----------------------------------------------------------------------
-      # 05.05 | GENERATOR VALIDATION
+      # 05.05 | GENERATOR, UTF-8 AND UNICODE VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Verify repository generator
+      - name: Verify repository generator and Unicode compatibility
         id: generator-check
         shell: bash
         run: |
@@ -191,20 +191,190 @@ jobs:
           fi
 
           python - "$GENERATOR" <<'PY'
+          from __future__ import annotations
+
           import ast
           import pathlib
           import sys
+          import unicodedata
 
           path = pathlib.Path(sys.argv[1])
 
-          source = path.read_text(encoding="utf-8")
+          print("=" * 72)
+          print("MEDORBITS GENERATOR SOURCE VALIDATION")
+          print("=" * 72)
 
-          ast.parse(source, filename=str(path))
+          # ---------------------------------------------------------
+          # 1. Read source as UTF-8
+          # ---------------------------------------------------------
+
+          try:
+              raw = path.read_bytes()
+              source = raw.decode("utf-8", errors="strict")
+
+          except UnicodeDecodeError as exc:
+              raise SystemExit(
+                  f"ERROR: Invalid UTF-8 source encoding: {exc}"
+              )
+
+          if b"\x00" in raw:
+              raise SystemExit(
+                  "ERROR: Null bytes detected in Python source."
+              )
+
+          print(f"PASS: UTF-8 encoding verified: {path}")
+
+          # ---------------------------------------------------------
+          # 2. Detect and identify Unicode characters
+          # ---------------------------------------------------------
+
+          unicode_characters = {}
+
+          for line_number, line in enumerate(
+              source.splitlines(),
+              start=1,
+          ):
+              for column_number, character in enumerate(
+                  line,
+                  start=1,
+              ):
+                  if ord(character) > 127:
+                      key = (
+                          character,
+                          unicodedata.name(
+                              character,
+                              "UNKNOWN UNICODE CHARACTER",
+                          ),
+                      )
+
+                      unicode_characters.setdefault(
+                          key,
+                          [],
+                      ).append(
+                          (line_number, column_number)
+                      )
+
+          print()
+          print("UNICODE CHARACTER INSPECTION")
+          print("-" * 72)
+
+          if unicode_characters:
+              total = sum(
+                  len(positions)
+                  for positions in unicode_characters.values()
+              )
+
+              print(
+                  f"PASS: Recognized {total} Unicode occurrence(s)."
+              )
+
+              for (character, name), positions in sorted(
+                  unicode_characters.items(),
+                  key=lambda item: ord(item[0][0]),
+              ):
+                  locations = ", ".join(
+                      f"{line}:{column}"
+                      for line, column in positions[:10]
+                  )
+
+                  print(
+                      f"U+{ord(character):04X} "
+                      f"{name}: "
+                      f"{character!r} "
+                      f"| Locations: {locations}"
+                  )
+
+                  if len(positions) > 10:
+                      print(
+                          f"  Additional occurrences: "
+                          f"{len(positions) - 10}"
+                      )
+
+          else:
+              print(
+                  "INFO: No non-ASCII Unicode characters detected."
+              )
+
+          # ---------------------------------------------------------
+          # 3. Reject dangerous Unicode control characters
+          # ---------------------------------------------------------
+
+          forbidden = []
+
+          for line_number, line in enumerate(
+              source.splitlines(),
+              start=1,
+          ):
+              for column_number, character in enumerate(
+                  line,
+                  start=1,
+              ):
+                  category = unicodedata.category(character)
+
+                  if category in {"Cc", "Cs"} and character not in {
+                      "\t",
+                      "\n",
+                      "\r",
+                  }:
+                      forbidden.append(
+                          (
+                              line_number,
+                              column_number,
+                              ord(character),
+                              category,
+                          )
+                      )
+
+          if forbidden:
+              for line, column, codepoint, category in forbidden:
+                  print(
+                      f"ERROR: Forbidden character "
+                      f"U+{codepoint:04X} "
+                      f"at {line}:{column} "
+                      f"(category {category})."
+                  )
+
+              raise SystemExit(
+                  "Generator contains forbidden control characters."
+              )
+
+          print()
+          print("PASS: No forbidden Unicode control characters.")
+
+          # ---------------------------------------------------------
+          # 4. Validate Python syntax
+          # ---------------------------------------------------------
+
+          try:
+              ast.parse(
+                  source,
+                  filename=str(path),
+              )
+
+          except SyntaxError as exc:
+              print(
+                  f"ERROR: Python syntax validation failed: {exc}"
+              )
+              raise SystemExit(1)
+
+          print("PASS: Python AST syntax validation.")
+
+          # ---------------------------------------------------------
+          # 5. Verify required CLI options
+          # ---------------------------------------------------------
 
           required_options = (
               "--strict",
               "--no-report",
               "--dry-run",
+              "--repair-only",
+              "--project",
+              "--no-repair",
+              "--no-create-missing",
+              "--report-dir",
+              "--backup-dir",
+              "--no-github-annotations",
+              "--no-workflow-inspection",
           )
 
           missing = [
@@ -215,13 +385,31 @@ jobs:
 
           if missing:
               raise SystemExit(
-                  "Repository generator does not advertise expected options: "
+                  "ERROR: Required generator options missing: "
                   + ", ".join(missing)
               )
 
-          print(f"✓ Python syntax valid: {path}")
-          print("✓ Required generator options detected.")
+          print("PASS: Required CLI options detected.")
+
+          # ---------------------------------------------------------
+          # 6. Confirm source does not contain replacement characters
+          # ---------------------------------------------------------
+
+          if "\uFFFD" in source:
+              raise SystemExit(
+                  "ERROR: Unicode replacement character U+FFFD detected."
+              )
+
+          print("PASS: No Unicode replacement characters detected.")
+
+          print()
+          print("=" * 72)
+          print("GENERATOR VALIDATION PASSED")
+          print("=" * 72)
           PY
+
+          echo "unicode_validation=passed" >> "$GITHUB_OUTPUT"
+          echo "syntax_validation=passed" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
       # 05.06 | LOCKFILE GENERATION
@@ -481,3 +669,4 @@ jobs:
 # =============================================================================
 # END OF MEDORBITS AUTOMATIC NPM LOCKFILE REPAIR
 # =============================================================================
+Keep original and add the unicode to validate here itself so it can recignise the unicode 

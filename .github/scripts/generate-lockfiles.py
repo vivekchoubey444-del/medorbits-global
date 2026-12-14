@@ -5,35 +5,35 @@
 # Version: 5.0.0
 #
 # PURPOSE
-#   • Discover independent npm projects and workspace roots recursively.
-#   • Create missing or empty package.json files in identifiable project roots.
-#   • Safely repair UTF-8 BOMs and JSON trailing commas.
-#   • Validate package metadata, dependencies, scripts and workspace patterns.
-#   • Generate, validate and recover package-lock.json files.
-#   • Back up every pre-existing file before modification.
-#   • Retain recovery copies on failure.
-#   • Disable npm lifecycle scripts, audit, funding and update notifications.
-#   • Support dry-run, strict, repair-only, project filters and reports.
-#   • Generate GitHub Actions annotations and step summaries.
+#   - Discover independent npm projects and workspace roots recursively.
+#   - Create missing or empty package.json files in identifiable project roots.
+#   - Safely repair UTF-8 BOMs and JSON trailing commas.
+#   - Validate package metadata, dependencies, scripts and workspace patterns.
+#   - Generate, validate and recover package-lock.json files.
+#   - Back up every pre-existing file before modification.
+#   - Retain recovery copies on failure.
+#   - Disable npm lifecycle scripts, audit, funding and update notifications.
+#   - Support dry-run, strict, repair-only, project filters and reports.
+#   - Generate GitHub Actions annotations and step summaries.
 #
 # REPOSITORY-WIDE REPAIR POLICY
-#   • Inspect existing manifests, lockfiles and workspace definitions.
-#   • Inspect related GitHub Actions workflow definitions after failures.
-#   • Inspect recent related workflow runs when GitHub CLI authentication
+#   - Inspect existing manifests, lockfiles and workspace definitions.
+#   - Inspect related GitHub Actions workflow definitions after failures.
+#   - Inspect recent related workflow runs when GitHub CLI authentication
 #     and actions:read permission are available.
-#   • Correlate package, dependency, lockfile, CI, build, test and deployment
+#   - Correlate package, dependency, lockfile, CI, build, test and deployment
 #     failures before recommending further changes.
-#   • Preserve existing project-specific metadata and dependency declarations.
-#   • Never invent dependency versions, scripts or package metadata.
-#   • Never overwrite non-empty malformed JSON.
-#   • Never blindly rewrite unrelated source or workflow files.
-#   • Report files requiring a separate, validated repair.
+#   - Preserve existing project-specific metadata and dependency declarations.
+#   - Never invent dependency versions, scripts or package metadata.
+#   - Never overwrite non-empty malformed JSON.
+#   - Never blindly rewrite unrelated source or workflow files.
+#   - Report files requiring a separate, validated repair.
 #
 # SAFETY
-#   • Never follow project, manifest, lockfile, backup or report symlinks.
-#   • Never commit, push, publish or create pull requests.
-#   • Never execute package lifecycle scripts during lockfile generation.
-#   • Never silently discard recovery backups after a failed run.
+#   - Never follow project, manifest, lockfile, backup or report symlinks.
+#   - Never commit, push, publish or create pull requests.
+#   - Never execute package lifecycle scripts during lockfile generation.
+#   - Never silently discard recovery backups after a failed run.
 #
 # REQUIREMENTS
 #   Python >= 3.10 | Node.js >= 22.19.0 | npm >= 10.9.0
@@ -211,8 +211,10 @@ PACKAGE_NAME = re.compile(
 # 02 | EXCEPTIONS AND DATA MODELS
 # =============================================================================
 
+
 class IntegrityError(Exception):
     “””Expected validation, configuration or generation failure.”””
+
 
 @dataclass
 class Finding:
@@ -221,6 +223,7 @@ class Finding:
     project: str
     message: str
     path: str | None = None
+
 
 @dataclass
 class ProjectResult:
@@ -235,6 +238,7 @@ class ProjectResult:
     lockfile_validated: bool = False
     lockfile_existed: bool = False
     error: str | None = None
+
 
 @dataclass
 class Statistics:
@@ -255,6 +259,7 @@ class Statistics:
     workflow_runs_inspected: int = 0
     workflow_failures_detected: int = 0
 
+
 # =============================================================================
 # 03 | GENERAL UTILITIES
 # =============================================================================
@@ -266,8 +271,10 @@ def log(message: str) -> None:
         flush=True,
     )
 
+
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
 
 def relative(path: Path, root: Path = ROOT) -> str:
     try:
@@ -277,12 +284,14 @@ def relative(path: Path, root: Path = ROOT) -> str:
     except (ValueError, OSError, RuntimeError):
         return str(path)
 
+
 def inside(path: Path, root: Path) -> bool:
     try:
         path.resolve(strict=False).relative_to(root.resolve())
         return True
     except (ValueError, OSError, RuntimeError):
         return False
+
 
 def ensure_no_symlink_components(
     path: Path,
@@ -318,6 +327,7 @@ def ensure_no_symlink_components(
                 f”Symbolic links are not permitted: {current}”
             )
 
+
 def reject_symlink(path: Path, label: str) -> None:
     if path.is_symlink():
         raise IntegrityError(
@@ -328,6 +338,7 @@ def reject_symlink(path: Path, label: str) -> None:
         raise IntegrityError(
             f”{label} is not a regular file: {path}”
         )
+
 
 def run_command(
     command: list[str],
@@ -364,6 +375,7 @@ def run_command(
             f”Cannot execute command: {exc}”
         ) from exc
 
+
 def parse_version(value: str) -> tuple[int, int, int]:
     match = re.search(
         r”(?<!\d)v?(\d+)\.(\d+)\.(\d+)”,
@@ -376,6 +388,7 @@ def parse_version(value: str) -> tuple[int, int, int]:
         )
 
     return tuple(map(int, match.groups()))
+
 
 # =============================================================================
 # 04 | TOOLCHAIN VALIDATION
@@ -429,6 +442,7 @@ def check_tool_versions(
         node.stdout.strip(),
         npm.stdout.strip(),
     )
+
 
 # =============================================================================
 # 05 | SAFE JSON PROCESSING
@@ -488,6 +502,7 @@ def remove_trailing_commas(content: str) -> str:
 
     return “”.join(output)
 
+
 def parse_json_bytes(
     raw: bytes,
     path: Path,
@@ -538,6 +553,7 @@ def parse_json_bytes(
 
     return data, repairs
 
+
 def atomic_write(
     path: Path,
     content: bytes,
@@ -579,6 +595,7 @@ def atomic_write(
     finally:
         temporary.unlink(missing_ok=True)
 
+
 # =============================================================================
 # 06 | PACKAGE METADATA VALIDATION
 # =============================================================================
@@ -590,11 +607,13 @@ def valid_package_name(value: Any) -> bool:
         and bool(PACKAGE_NAME.fullmatch(value))
     )
 
+
 def valid_version(value: Any) -> bool:
     return (
         isinstance(value, str)
         and bool(SEMVER.fullmatch(value))
     )
+
 
 def validate_manifest(
     manifest: dict[str, Any],
@@ -680,6 +699,7 @@ def validate_manifest(
             raise IntegrityError(
                 f”Invalid workspace patterns in {path}”
             )
+
 
 # =============================================================================
 # 07 | BACKUP AND RECOVERY MANAGER
@@ -814,6 +834,7 @@ class BackupManager:
 
     def count(self) -> int:
         return len(self.backups)
+
 
 # =============================================================================
 # 08 | RELATED WORKFLOW INSPECTION
@@ -1082,7 +1103,7 @@ class RelatedWorkflowInspector:
             if log_result.returncode:
                 self.add(
                     “warning”,
-                    f”{workflow_name} · run {run_id}”,
+                    f”{workflow_name} | run {run_id}”,
                     “Failed to retrieve workflow logs: “
                     + log_result.stdout[-2000:],
                 )
@@ -1121,7 +1142,7 @@ class RelatedWorkflowInspector:
 
             self.add(
                 “warning”,
-                f”{workflow_name} · run {run_id}”,
+                f”{workflow_name} | run {run_id}”,
                 message,
             )
 
@@ -1139,6 +1160,7 @@ class RelatedWorkflowInspector:
         self.inspect_recent_runs()
 
         return self.diagnostics
+
 
 # =============================================================================
 # 09 | MAIN REPOSITORY INTEGRITY ENGINE
@@ -1305,9 +1327,7 @@ class RepositoryLockfileGenerator:
             ):
                 candidates.add(current_path)
 
-        # -————————————————————
         # Workspace member discovery
-        # -————————————————————
 
         for directory in list(candidates):
 
@@ -1367,9 +1387,7 @@ class RepositoryLockfileGenerator:
                             member.resolve()
                         )
 
-        # -————————————————————
         # Strong project marker discovery
-        # -————————————————————
 
         for directory in directories:
 
@@ -2387,9 +2405,7 @@ class RepositoryLockfileGenerator:
             )
         ]
 
-        # -————————————————————
         # Workspace reporting
-        # -————————————————————
 
         for member in members:
 
@@ -2408,9 +2424,7 @@ class RepositoryLockfileGenerator:
                 “no independent lockfile will be generated.”,
             )
 
-        # -————————————————————
         # Filtered project reporting
-        # -————————————————————
 
         for project in projects:
 
@@ -2426,9 +2440,7 @@ class RepositoryLockfileGenerator:
 
                 self.stats.projects_skipped += 1
 
-        # -————————————————————
         # Independent project processing
-        # -————————————————————
 
         for project in targets:
 
@@ -2472,9 +2484,7 @@ class RepositoryLockfileGenerator:
                     project / “package-lock.json”,
                 )
 
-        # -————————————————————
         # Related workflow inspection after failures
-        # -————————————————————
 
         if self.errors():
             self.inspect_related_workflows()
@@ -2871,7 +2881,7 @@ class RepositoryLockfileGenerator:
             )
 
             md.append(
-                f”- **{item.severity.upper()} · “
+                f”- **{item.severity.upper()} | “
                 f”{item.code}** — `{item.project}`: “
                 f”{message}”
             )
@@ -3067,15 +3077,15 @@ class RepositoryLockfileGenerator:
             return
 
         print(
-            “\n╭──────────────────────────────────────────────────────────╮”
+            “\n+-———————————————————+”
         )
 
         print(
-            “│       MEDORBITS · PACKAGE & LOCKFILE INTEGRITY            │”
+            “|       MEDORBITS | PACKAGE & LOCKFILE INTEGRITY           |”
         )
 
         print(
-            “╰──────────────────────────────────────────────────────────╯”
+            “+-———————————————————+”
         )
 
         print(f” Version       : {VERSION}”)
@@ -3092,14 +3102,14 @@ class RepositoryLockfileGenerator:
 
         print(
             f” Manifests     : “
-            f”{self.stats.manifests_created} created · “
-            f”{self.stats.manifests_repaired} repaired · “
+            f”{self.stats.manifests_created} created | “
+            f”{self.stats.manifests_repaired} repaired | “
             f”{self.stats.manifests_validated} validated”
         )
 
         print(
             f” Lockfiles     : “
-            f”{self.stats.lockfiles_generated} generated · “
+            f”{self.stats.lockfiles_generated} generated | “
             f”{self.stats.lockfiles_validated} validated”
         )
 
@@ -3110,7 +3120,7 @@ class RepositoryLockfileGenerator:
 
         print(
             f” Findings      : “
-            f”{self.errors()} errors · “
+            f”{self.errors()} errors | “
             f”{self.warnings()} warnings”
         )
 
@@ -3119,7 +3129,7 @@ class RepositoryLockfileGenerator:
             f”{self.backups.count()} retained”
         )
 
-        print(“─” * 60)
+        print(“-“ * 60)
 
         for item in self.findings:
 
@@ -3138,7 +3148,7 @@ class RepositoryLockfileGenerator:
                 “\n RELATED WORKFLOW DIAGNOSTICS”
             )
 
-            print(“─” * 60)
+            print(“-“ * 60)
 
             for item in self.workflow_diagnostics:
 
@@ -3151,7 +3161,7 @@ class RepositoryLockfileGenerator:
                     f”          {item[‘message’]}”
                 )
 
-        print(“─” * 60)
+        print(“-“ * 60)
 
         print(
             f” RESULT: “
@@ -3161,6 +3171,7 @@ class RepositoryLockfileGenerator:
         print(
             “ No Git commit, push, publish or pull request is performed.”
         )
+
 
 # =============================================================================
 # 10 | COMMAND-LINE INTERFACE
@@ -3321,6 +3332,7 @@ def parse_args() -> argparse.Namespace:
 
     return args
 
+
 # =============================================================================
 # 11 | APPLICATION ENTRY POINT
 # =============================================================================
@@ -3422,6 +3434,7 @@ def main() -> int:
         )
 
         return 2
+
 
 if __name__ == “__main__”:
     raise SystemExit(main())
