@@ -1,79 +1,47 @@
 # =============================================================================
-# MEDORBITS | ENTERPRISE REPOSITORY-WIDE ACCESSIBILITY AUTOMATION
-# =============================================================================
+# MEDORBITS -- ADVANCED CONTINUOUS INTEGRATION
+# File: .github/workflows/ci.yml
+# Version: 4.0.1
+# Policy: MO-CI-QUALITY-001
 #
-# File              : .github/workflows/accessibility.yml
-# Project           : MedOrbits
-# Policy ID         : MO-QA-ACCESSIBILITY-001
-# Revision          : 5.0.0
-# Schema            : GitHub Actions
-# Runtime           : Node.js 22 / Python 3.12
-# Timezone          : UTC / Asia-Kolkata
+# PURPOSE:
+#   Repository-wide quality, compatibility, dependency and security checks.
 #
-# PURPOSE
-#   Perform repository-wide accessibility audits, generate reports,
-#   publish reports through automated pull requests, and enforce
-#   accessibility quality gates.
+# RUNTIME:
+#   Node.js >=22
+#   npm >=10.8.0
+#   Python 3.12
 #
-# STANDARDS
-#   - WCAG 2.0 Level A / AA
-#   - WCAG 2.1 Level A / AA
-#   - WCAG 2.2 Level AA
-#   - WAI-ARIA
-#   - Semantic HTML
-#   - Keyboard navigation observations
+# VALIDATION:
+#   - Node.js lint, typecheck, tests and production build
+#   - Python syntax and smart-quote validation
+#   - Python repair utility validation
+#   - GitHub Actions dependency validation
+#   - Production and optional complete npm audit
+#   - Runtime and dependency reporting
+#   - Test and diagnostic artifact collection
 #
-# AUDIT ENGINES
-#   - axe-core
-#   - Playwright Chromium
-#   - Google Lighthouse
-#
-# AUTOMATION
-#   - Application build
-#   - Multi-page route discovery
-#   - Sitemap discovery
-#   - Accessibility violation detection
-#   - Keyboard focus observations
-#   - Lighthouse accessibility scoring
-#   - JSON / Markdown / HTML report generation
-#   - Automated report publication
-#   - Automated pull-request creation and updates
-#   - Final accessibility quality gate
-#
-# SECURITY
-#   - Read-only default permissions
-#   - Isolated repository write job
-#   - No privileged pull_request_target
-#   - No production secrets
-#   - No automatic application source rewriting
-#   - No arbitrary source deletion
-#   - No production deployment
-#   - No automatic merging of report PRs
-#
-# PUBLICATION
-#   - Default branch only
-#   - Dedicated automation branch
-#   - Generated reports only
-#   - Reviewable pull requests
-#
+# SECURITY:
+#   - Explicit permissions
+#   - No deployment credentials
+#   - No automatic dependency upgrades
+#   - No automatic source modifications
+#   - No secret values printed in CI logs
 # =============================================================================
 
-name: "MedOrbits | Enterprise Accessibility Automation"
-
-run-name: >-
-  Accessibility Audit | ${{ github.event_name }} | ${{ github.ref_name }}
+name: MedOrbits Advanced CI
 
 # =============================================================================
-# 01. TRIGGERS
+# TRIGGERS
 # =============================================================================
 
 on:
-
   push:
     branches:
       - main
       - master
       - develop
+      - development
       - "release/**"
 
   pull_request:
@@ -81,1298 +49,1223 @@ on:
       - main
       - master
       - develop
+      - development
       - "release/**"
+
+  schedule:
+    - cron: "17 2 * * *"
 
   workflow_dispatch:
     inputs:
-      audit_scope:
-        description: "Select accessibility audit scope"
-        required: true
-        default: all
-        type: choice
-        options:
-          - all
-          - homepage
-
-      publish_reports:
-        description: "Publish generated reports on the default branch"
-        required: true
-        default: true
+      run_node:
+        description: "Run Node.js validation"
+        required: false
         type: boolean
+        default: true
 
-  schedule:
-    - cron: "30 2 * * 1"
+      run_python:
+        description: "Run Python validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_security_audit:
+        description: "Run dependency security audit"
+        required: false
+        type: boolean
+        default: true
+
+      full_dependency_audit:
+        description: "Audit development and production dependencies"
+        required: false
+        type: boolean
+        default: false
+
+      fail_on_audit:
+        description: "Fail CI when dependency audit finds vulnerabilities"
+        required: false
+        type: boolean
+        default: false
+
+      upload_artifacts:
+        description: "Upload CI diagnostic artifacts"
+        required: false
+        type: boolean
+        default: true
 
 # =============================================================================
-# 02. GLOBAL SECURITY
+# GLOBAL PERMISSIONS
 # =============================================================================
 
 permissions:
   contents: read
+  checks: write
+  security-events: write
+
+# =============================================================================
+# CONCURRENCY
+# =============================================================================
 
 concurrency:
-  group: medorbits-accessibility-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: medorbits-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-defaults:
-  run:
-    shell: bash
+# =============================================================================
+# GLOBAL ENVIRONMENT
+# =============================================================================
 
 env:
   CI: "true"
-  NODE_VERSION: "22"
-  PYTHON_VERSION: "3.12"
-
-  ACCESSIBILITY_BASE_URL: "http://127.0.0.1:3000"
-
-  ACCESSIBILITY_MAX_PAGES: "200"
-  ACCESSIBILITY_TIMEOUT_MS: "30000"
-
-  ACCESSIBILITY_LIGHTHOUSE_MINIMUM: "0.95"
-
-  ACCESSIBILITY_EXTRA_PATHS: "/"
+  FORCE_COLOR: "1"
+  NODE_ENV: test
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHONUNBUFFERED: "1"
+  PYTHONPYCACHEPREFIX: /tmp/medorbits-python-cache
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
 
 # =============================================================================
-# 03. BUILD APPLICATION
+# JOBS
 # =============================================================================
 
 jobs:
 
-  accessibility-build:
+  # ===========================================================================
+  # CONTINUOUS INTEGRATION
+  # ===========================================================================
 
-    name: "01 | Build Accessibility Application"
-
+  ci:
+    name: MedOrbits -- CI Quality Gates
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     permissions:
       contents: read
+      checks: write
+      security-events: write
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      CI: "true"
+      FORCE_COLOR: "1"
+      NODE_ENV: test
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTHONPYCACHEPREFIX: /tmp/medorbits-python-cache
 
     steps:
 
+      # =======================================================================
+      # CHECKOUT
+      # =======================================================================
+
       - name: Checkout repository
+        id: checkout
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+          clean: true
 
-      - name: Configure Node.js
+      # =======================================================================
+      # INITIALIZE CI REPORTING
+      # =======================================================================
+
+      - name: Initialize CI reporting
+        id: initialize
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p .ci-results
+
+          {
+            echo "# MedOrbits CI Execution"
+            echo ""
+            echo "- Workflow: ${GITHUB_WORKFLOW}"
+            echo "- Run ID: ${GITHUB_RUN_ID}"
+            echo "- Run number: ${GITHUB_RUN_NUMBER}"
+            echo "- Event: ${GITHUB_EVENT_NAME}"
+            echo "- Ref: ${GITHUB_REF}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Runner: ${RUNNER_OS}"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "CI reporting initialized."
+
+      # =======================================================================
+      # REPOSITORY DISCOVERY
+      # =======================================================================
+
+      - name: Discover project runtimes and capabilities
+        id: discover
+        run: |
+          set -Eeuo pipefail
+
+          echo "=============================================="
+          echo "MEDORBITS -- REPOSITORY DISCOVERY"
+          echo "=============================================="
+
+          python3 <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import PurePosixPath
+
+          excluded = {
+              ".git", ".venv", "venv", "env", "node_modules",
+              "__pycache__", "dist", "build", ".next", ".nuxt",
+              "coverage", "htmlcov", ".pytest_cache", ".mypy_cache",
+              ".ruff_cache", ".tox", ".nox", "site-packages",
+              "vendor", "third_party", "generated",
+          }
+
+          result = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              check=True,
+              capture_output=True,
+              timeout=90,
+          )
+
+          files = [
+              os.fsdecode(item)
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          has_python = any(
+              PurePosixPath(filename).suffix.lower() in {".py", ".pyi"}
+              and not excluded.intersection(PurePosixPath(filename).parts)
+              and os.path.isfile(filename)
+              and not os.path.islink(filename)
+              for filename in files
+          )
+
+          has_node = os.path.isfile("package.json")
+          has_lockfile = (
+              os.path.isfile("package-lock.json")
+              or os.path.isfile("npm-shrinkwrap.json")
+          )
+
+          scripts = {}
+          package_name = "not-detected"
+          node_requirement = "not-specified"
+
+          if has_node:
+              with open("package.json", encoding="utf-8") as handle:
+                  package = json.load(handle)
+
+              if not isinstance(package, dict):
+                  raise SystemExit("package.json must be a JSON object.")
+
+              package_name = package.get("name", "unnamed")
+              engines = package.get("engines", {})
+              scripts = package.get("scripts", {})
+
+              if not isinstance(engines, dict):
+                  raise SystemExit("package.json engines must be an object.")
+
+              if not isinstance(scripts, dict):
+                  raise SystemExit("package.json scripts must be an object.")
+
+              node_requirement = engines.get("node", "not-specified")
+
+          outputs = {
+              "has_node": has_node,
+              "has_python": has_python,
+              "has_lockfile": has_lockfile,
+              "has_lint": "lint" in scripts,
+              "has_typecheck": "typecheck" in scripts,
+              "has_test": "test" in scripts,
+              "has_build": "build" in scripts,
+          }
+
+          result_data = {
+              "package_name": package_name,
+              "node_requirement": node_requirement,
+              "has_node": has_node,
+              "has_python": has_python,
+              "has_lockfile": has_lockfile,
+              "scripts": sorted(scripts),
+          }
+
+          with open(
+              ".ci-results/discovery.json",
+              "w",
+              encoding="utf-8",
+          ) as handle:
+              json.dump(result_data, handle, indent=2)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              for key, value in outputs.items():
+                  output.write(f"{key}={'true' if value else 'false'}\n")
+
+          print("Package:", package_name)
+          print("Node requirement:", node_requirement)
+          print("npm scripts:", ", ".join(sorted(scripts)))
+          print("Node.js detected:", has_node)
+          print("Python detected:", has_python)
+          print("Lockfile detected:", has_lockfile)
+          print("Discovery completed.")
+          PY
+
+      # =======================================================================
+      # NODE.JS RUNTIME
+      # =======================================================================
+
+      - name: Set up Node.js 22
+        id: node-runtime
+        if: >
+          steps.discover.outputs.has_node == 'true' &&
+          (github.event_name != 'workflow_dispatch' || inputs.run_node)
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Verify runtime
+      # =======================================================================
+      # NODE.JS ENGINE VALIDATION
+      # =======================================================================
+
+      - name: Validate Node.js and npm versions
+        id: node-engine
+        if: steps.node-runtime.outcome == 'success'
         run: |
           set -Eeuo pipefail
 
           node --version
           npm --version
 
-          node -e '
-            if (Number(process.versions.node.split(".")[0]) < 22) {
-              process.exit(1);
-            }
-          '
+          node <<'JS'
+          const major = Number(process.versions.node.split(".")[0]);
 
-      - name: Validate application configuration
-        run: |
-          set -Eeuo pipefail
-
-          test -f package.json
-          test -f package-lock.json
-
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
-
-          for (const name of ["build", "start"]) {
-            if (!pkg.scripts?.[name]) {
-              console.error(`Missing npm script: ${name}`);
-              process.exit(1);
-            }
+          if (!Number.isInteger(major) || major < 22) {
+            throw new Error("Node.js >=22.0.0 is required.");
           }
 
-          console.log("Application configuration validated.");
-          NODE
+          console.log("Node.js engine validation passed.");
+          JS
 
-      - name: Install locked dependencies
-        run: npm ci
+          npm_version="$(npm --version)"
 
-      - name: Build production application
-        run: npm run build
+          npm_version="$npm_version" node <<'JS'
+          const version = process.env.npm_version;
+          const match = version.match(/^(\d+)\.(\d+)\.(\d+)/);
 
-      - name: Verify production build output
+          if (!match) {
+            throw new Error(`Unable to parse npm version: ${version}`);
+          }
+
+          const current = match.slice(1).map(Number);
+          const required = [10, 8, 0];
+
+          const valid =
+            current[0] > required[0] ||
+            (
+              current[0] === required[0] &&
+              (
+                current[1] > required[1] ||
+                (
+                  current[1] === required[1] &&
+                  current[2] >= required[2]
+                )
+              )
+            );
+
+          if (!valid) {
+            throw new Error(
+              `npm >=10.8.0 is required. Found ${version}.`
+            );
+          }
+
+          console.log("npm engine validation passed.");
+          JS
+
+      # =======================================================================
+      # NODE.JS DEPENDENCIES
+      # =======================================================================
+
+      - name: Install Node.js dependencies
+        id: npm-install
+        if: steps.node-runtime.outcome == 'success'
         run: |
           set -Eeuo pipefail
 
-          found=false
+          if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+            echo "Installing dependencies from lockfile."
 
-          for directory in .next dist build out; do
-            if [[ -d "$directory" ]]; then
-              echo "Build output found: $directory"
-              found=true
-            fi
-          done
+            npm ci --no-audit --no-fund --prefer-offline
+          else
+            echo "::warning::No npm lockfile detected."
 
-          if [[ "$found" != "true" ]]; then
-            echo "::error::No recognized production build directory."
+            npm install \
+              --package-lock=false \
+              --no-audit \
+              --no-fund
+          fi
+
+          echo "Dependency installation completed."
+
+      # =======================================================================
+      # NODE.JS DEPENDENCY INVENTORY
+      # =======================================================================
+
+      - name: Generate Node.js dependency inventory
+        id: npm-inventory
+        if: steps.npm-install.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+
+          npm ls --all --json \
+            > .ci-results/npm-dependencies.json || {
+              echo "::warning::Some dependencies may be missing or invalid."
+              npm ls --depth=0 || true
+            }
+
+          npm list --depth=0 || true
+
+      # =======================================================================
+      # NODE.JS LINT
+      # =======================================================================
+
+      - name: Run JavaScript lint
+        id: node-lint
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_lint == 'true'
+        run: |
+          set -Eeuo pipefail
+          npm run lint
+          echo "JavaScript lint completed."
+
+      - name: Report missing lint script
+        id: node-lint-skip
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_lint != 'true'
+        run: |
+          echo "::notice::No lint script configured in package.json."
+
+      # =======================================================================
+      # NODE.JS TYPECHECK
+      # =======================================================================
+
+      - name: Run JavaScript type checking
+        id: node-typecheck
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_typecheck == 'true'
+        run: |
+          set -Eeuo pipefail
+          npm run typecheck
+          echo "Type checking completed."
+
+      - name: Report missing typecheck script
+        id: node-typecheck-skip
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_typecheck != 'true'
+        run: |
+          echo "::notice::No typecheck script configured."
+
+      # =======================================================================
+      # NODE.JS TESTS
+      # =======================================================================
+
+      - name: Run Node.js tests
+        id: node-tests
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_test == 'true'
+        run: |
+          set -Eeuo pipefail
+          npm run test
+          echo "Node.js tests completed."
+
+      - name: Report missing test script
+        id: node-tests-skip
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_test != 'true'
+        run: |
+          echo "::notice::No test script configured."
+
+      # =======================================================================
+      # NODE.JS BUILD
+      # =======================================================================
+
+      - name: Build Node.js application
+        id: node-build
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_build == 'true'
+        run: |
+          set -Eeuo pipefail
+          npm run build
+          echo "Production build completed."
+
+      - name: Report missing build script
+        id: node-build-skip
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_build != 'true'
+        run: |
+          echo "::notice::No build script configured."
+
+      # =======================================================================
+      # PYTHON RUNTIME
+      # =======================================================================
+
+      - name: Set up Python 3.12
+        id: python-runtime
+        if: >
+          steps.discover.outputs.has_python == 'true' &&
+          (github.event_name != 'workflow_dispatch' || inputs.run_python)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # =======================================================================
+      # PYTHON ENGINE VALIDATION
+      # =======================================================================
+
+      - name: Validate Python runtime
+        id: python-engine
+        if: steps.python-runtime.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+
+          python --version
+
+          python <<'PY'
+          import sys
+
+          if sys.version_info[:2] != (3, 12):
+              raise SystemExit("Python 3.12 is required.")
+
+          print("Python runtime validation passed.")
+          PY
+
+      # =======================================================================
+      # PYTHON DEPENDENCY INSTALLATION
+      # =======================================================================
+
+      - name: Install Python project dependencies
+        id: python-install
+        if: steps.python-runtime.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install -r requirements.txt
+
+          elif [[ -f python/requirements.txt ]]; then
+            python -m pip install -r python/requirements.txt
+
+          elif [[ -f python/pyproject.toml ]]; then
+            python -m pip install ./python
+
+          elif [[ -f pyproject.toml ]]; then
+            python -m pip install .
+
+          elif [[ -f setup.py ]]; then
+            python -m pip install .
+
+          else
+            echo "::notice::No Python dependency manifest detected."
+          fi
+
+          python -m pip --version
+
+          echo "Python dependency installation completed."
+
+      # =======================================================================
+      # PYTHON SOURCE DISCOVERY AND SYNTAX VALIDATION
+      # =======================================================================
+
+      - name: Validate Python source files
+        id: python-syntax
+        if: steps.python-runtime.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import ast
+          import json
+          import os
+          import subprocess
+          import sys
+
+          from pathlib import PurePosixPath
+
+          EXCLUDED_DIRECTORIES = {
+              ".git", ".venv", "venv", "env", "node_modules",
+              "__pycache__", "dist", "build", ".next", ".nuxt",
+              "coverage", "htmlcov", ".pytest_cache", ".mypy_cache",
+              ".ruff_cache", ".tox", ".nox", "site-packages",
+              "eggs", "vendor", "third_party", "generated",
+          }
+
+          PYTHON_EXTENSIONS = {".py", ".pyi"}
+
+          SMART_QUOTES = {
+              "\u201c": "LEFT DOUBLE QUOTATION MARK",
+              "\u201d": "RIGHT DOUBLE QUOTATION MARK",
+              "\u2018": "LEFT SINGLE QUOTATION MARK",
+              "\u2019": "RIGHT SINGLE QUOTATION MARK",
+          }
+
+          def discover_python_files():
+              result = subprocess.run(
+                  [
+                      "git",
+                      "ls-files",
+                      "-co",
+                      "--exclude-standard",
+                      "-z",
+                  ],
+                  check=True,
+                  capture_output=True,
+                  timeout=90,
+              )
+
+              files = []
+
+              for item in result.stdout.split(b"\0"):
+                  if not item:
+                      continue
+
+                  filename = os.fsdecode(item)
+                  path = PurePosixPath(filename)
+
+                  if path.suffix.lower() not in PYTHON_EXTENSIONS:
+                      continue
+
+                  if EXCLUDED_DIRECTORIES.intersection(path.parts):
+                      continue
+
+                  if not os.path.isfile(filename) or os.path.islink(filename):
+                      continue
+
+                  files.append(filename)
+
+              return sorted(set(files))
+
+          def validate_file(filename):
+              issues = []
+              quote_count = 0
+
+              try:
+                  with open(
+                      filename,
+                      "r",
+                      encoding="utf-8-sig",
+                      newline=None,
+                  ) as handle:
+                      source = handle.read()
+
+              except (UnicodeError, OSError) as exc:
+                  return [
+                      f"{filename}: Unable to read source: {exc}"
+                  ], 0
+
+              for line_number, line in enumerate(source.splitlines(), 1):
+                  for character, description in SMART_QUOTES.items():
+                      count = line.count(character)
+
+                      if count:
+                          quote_count += count
+                          issues.append(
+                              f"{filename}:{line_number}: "
+                              f"{description} ({character}) "
+                              f"found {count} time(s)."
+                          )
+
+              try:
+                  ast.parse(
+                      source,
+                      filename=filename,
+                      feature_version=(3, 12),
+                  )
+
+              except SyntaxError as exc:
+                  issues.append(
+                      f"{filename}:{exc.lineno or 0}: "
+                      f"Python syntax error: {exc.msg}"
+                  )
+
+              except (ValueError, TypeError) as exc:
+                  issues.append(
+                      f"{filename}: Python parser error: {exc}"
+                  )
+
+              return issues, quote_count
+
+          def main():
+              if sys.version_info[:2] != (3, 12):
+                  raise SystemExit("Python 3.12 is required.")
+
+              os.makedirs(".ci-results", exist_ok=True)
+
+              files = discover_python_files()
+
+              passed = 0
+              failed = 0
+              quote_count = 0
+              diagnostics = []
+
+              print(f"Python files discovered: {len(files)}")
+
+              for index, filename in enumerate(files, 1):
+                  print(f"[{index}/{len(files)}] {filename}")
+
+                  issues, quotes = validate_file(filename)
+                  quote_count += quotes
+
+                  if issues:
+                      failed += 1
+                      diagnostics.extend(issues)
+                      print(f"[FAIL] {filename}")
+
+                  else:
+                      passed += 1
+                      print(f"[PASS] {filename}")
+
+              report = {
+                  "python_version": sys.version.split()[0],
+                  "files_discovered": len(files),
+                  "files_passed": passed,
+                  "files_failed": failed,
+                  "smart_quote_occurrences": quote_count,
+                  "diagnostics": diagnostics,
+                  "status": "passed" if failed == 0 else "failed",
+              }
+
+              with open(
+                  ".ci-results/python-validation.json",
+                  "w",
+                  encoding="utf-8",
+              ) as handle:
+                  json.dump(report, handle, indent=2)
+
+              summary = os.environ.get("GITHUB_STEP_SUMMARY")
+
+              if summary:
+                  with open(summary, "a", encoding="utf-8") as handle:
+                      handle.write(
+                          "# Python Source Validation\n\n"
+                          "| Metric | Result |\n"
+                          "|---|---:|\n"
+                          f"| Files discovered | {len(files)} |\n"
+                          f"| Passed | {passed} |\n"
+                          f"| Failed | {failed} |\n"
+                          f"| Smart quotes | {quote_count} |\n\n"
+                      )
+
+              for diagnostic in diagnostics:
+                  print(f"::error::{diagnostic}")
+
+              print(f"Files passed: {passed}")
+              print(f"Files failed: {failed}")
+              print(f"Smart quotes: {quote_count}")
+
+              return 1 if failed else 0
+
+          if __name__ == "__main__":
+              sys.exit(main())
+          PY
+
+      # =======================================================================
+      # GITHUB ACTIONS DEPENDENCY VALIDATION
+      # =======================================================================
+
+      - name: Audit GitHub Actions dependencies
+        id: workflow-dependency-audit
+        if: >
+          steps.python-runtime.outcome == 'success' &&
+          steps.python-syntax.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+
+          python .github/scripts/check-workflow-dependencies.py --strict
+
+          echo "GitHub Actions dependency validation completed."
+
+      # =======================================================================
+      # PYTHON SMART-QUOTE REPAIR UTILITY VALIDATION
+      # =======================================================================
+
+      - name: Validate Python smart-quote repair utility
+        id: python-repair-script
+        if: steps.python-runtime.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+
+          REPAIR_SCRIPT="repair-python-quotes.py"
+
+          if [[ ! -f "$REPAIR_SCRIPT" ]]; then
+            echo "::error::Missing utility: $REPAIR_SCRIPT"
             exit 1
           fi
 
-          echo "Production build verified."
-
-# =============================================================================
-# 04. MULTI-PAGE AXE-CORE ACCESSIBILITY AUDIT
-# =============================================================================
-
-  axe-multipage-audit:
-
-    name: "02 | Multi-page axe-core Audit"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-
-    needs:
-      - accessibility-build
-
-    permissions:
-      contents: read
-
-    steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install application dependencies
-        run: npm ci
-
-      - name: Build production application
-        run: npm run build
-
-      - name: Install accessibility tools
-        run: |
-          npm install \
-            --no-save \
-            --package-lock=false \
-            playwright@1.56.1 \
-            axe-core@4.10.2
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      # -----------------------------------------------------------------------
-      # START APPLICATION
-      # -----------------------------------------------------------------------
-
-      - name: Start application
-        run: |
-          set -Eeuo pipefail
-
-          export HOSTNAME=127.0.0.1
-          export HOST=127.0.0.1
-          export PORT=3000
-
-          nohup npm run start \
-            > /tmp/medorbits-accessibility.log 2>&1 &
-
-          echo $! > /tmp/medorbits-accessibility.pid
-
-      - name: Wait for application
-        run: |
-          set -Eeuo pipefail
-
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent \
-              "$ACCESSIBILITY_BASE_URL" > /dev/null; then
-              echo "Application is ready."
-              exit 0
-            fi
-
-            sleep 2
-          done
-
-          cat /tmp/medorbits-accessibility.log || true
-
-          echo "::error::Application startup failed."
-          exit 1
-
-      # -----------------------------------------------------------------------
-      # MULTI-PAGE CRAWLER
-      # -----------------------------------------------------------------------
-
-      - name: Run accessibility crawler
-        run: |
-          set -Eeuo pipefail
-
-          mkdir -p accessibility-reports
-
-          node <<'NODE'
-          const fs = require("node:fs");
-          const path = require("node:path");
-          const { chromium } = require("playwright");
-
-          const BASE = new URL(
-            process.env.ACCESSIBILITY_BASE_URL
-          );
-
-          const MAX_PAGES = Number(
-            process.env.ACCESSIBILITY_MAX_PAGES || 200
-          );
-
-          const TIMEOUT = Number(
-            process.env.ACCESSIBILITY_TIMEOUT_MS || 30000
-          );
-
-          const REPORT_DIR = "accessibility-reports";
-
-          const AXE_SOURCE = require.resolve("axe-core");
-
-          const discovered = new Set();
-          const visited = new Set();
-          const queue = [];
-
-          const results = [];
-          const failures = [];
-
-          function normalizeUrl(value) {
-            try {
-              const url = new URL(value, BASE);
-
-              if (url.origin !== BASE.origin) return null;
-
-              if (!["http:", "https:"].includes(url.protocol)) {
-                return null;
-              }
-
-              url.hash = "";
-
-              if (
-                url.pathname !== "/" &&
-                url.pathname.endsWith("/")
-              ) {
-                url.pathname = url.pathname.replace(/\/+$/, "");
-              }
-
-              return url.href;
-            } catch {
-              return null;
-            }
-          }
-
-          function addPage(value) {
-            const normalized = normalizeUrl(value);
-
-            if (!normalized) return;
-
-            if (discovered.has(normalized)) return;
-
-            if (discovered.size >= MAX_PAGES) return;
-
-            if (normalized.endsWith(".xml")) return;
-
-            discovered.add(normalized);
-            queue.push(normalized);
-          }
-
-          async function discoverSitemap(browser) {
-            for (const sitemap of [
-              "/sitemap.xml",
-              "/sitemap_index.xml"
-            ]) {
-              const page = await browser.newPage();
-
-              try {
-                const response = await page.goto(
-                  new URL(sitemap, BASE).href,
-                  {
-                    waitUntil: "domcontentloaded",
-                    timeout: 10000
-                  }
-                );
-
-                if (!response || !response.ok()) continue;
-
-                const xml = await page.content();
-
-                for (const match of xml.matchAll(
-                  /<loc>(.*?)<\/loc>/g
-                )) {
-                  addPage(
-                    match[1]
-                      .replace(/&amp;/g, "&")
-                      .trim()
-                  );
-                }
-              } catch {
-                console.log(`Sitemap unavailable: ${sitemap}`);
-              } finally {
-                await page.close();
-              }
-            }
-          }
-
-          async function inspectKeyboard(page) {
-            const sequence = [];
-
-            for (let index = 0; index < 12; index++) {
-              await page.keyboard.press("Tab");
-
-              const observation = await page.evaluate(() => {
-                const element = document.activeElement;
-
-                if (!element) return null;
-
-                const style = getComputedStyle(element);
-
-                const name = (
-                  element.getAttribute("aria-label") ||
-                  element.getAttribute("title") ||
-                  element.innerText ||
-                  element.getAttribute("name") ||
-                  element.tagName
-                ).trim().replace(/\s+/g, " ").slice(0, 100);
-
-                return {
-                  tag: element.tagName.toLowerCase(),
-                  name,
-                  role: element.getAttribute("role"),
-                  tabIndex: element.tabIndex,
-                  outlineStyle: style.outlineStyle,
-                  outlineWidth: style.outlineWidth,
-                  boxShadow: style.boxShadow !== "none"
-                };
-              });
-
-              if (observation) sequence.push(observation);
-            }
-
-            return {
-              tabStepsObserved: sequence.length,
-              sequence
-            };
-          }
-
-          async function main() {
-            fs.mkdirSync(REPORT_DIR, {
-              recursive: true
-            });
-
-            addPage(BASE.href);
-
-            const extraPaths = (
-              process.env.ACCESSIBILITY_EXTRA_PATHS || ""
-            )
-              .split(",")
-              .map(value => value.trim())
-              .filter(Boolean);
-
-            for (const item of extraPaths) {
-              addPage(item);
-            }
-
-            const browser = await chromium.launch({
-              headless: true,
-              args: ["--no-sandbox"]
-            });
-
-            try {
-              await discoverSitemap(browser);
-
-              while (
-                queue.length > 0 &&
-                visited.size < MAX_PAGES
-              ) {
-                const currentUrl = queue.shift();
-
-                if (visited.has(currentUrl)) continue;
-
-                visited.add(currentUrl);
-
-                const page = await browser.newPage({
-                  viewport: {
-                    width: 1365,
-                    height: 900
-                  }
-                });
-
-                console.log(
-                  `[${visited.size}/${MAX_PAGES}] ${currentUrl}`
-                );
-
-                try {
-                  const response = await page.goto(currentUrl, {
-                    waitUntil: "domcontentloaded",
-                    timeout: TIMEOUT
-                  });
-
-                  if (!response) {
-                    throw new Error("Missing HTTP response.");
-                  }
-
-                  if (response.status() >= 400) {
-                    throw new Error(
-                      `HTTP ${response.status()}`
-                    );
-                  }
-
-                  await page.waitForLoadState("networkidle", {
-                    timeout: 5000
-                  }).catch(() => {});
-
-                  await page.addScriptTag({
-                    path: AXE_SOURCE
-                  });
-
-                  const axe = await page.evaluate(async () => {
-                    return await window.axe.run(document, {
-                      runOnly: {
-                        type: "tag",
-                        values: [
-                          "wcag2a",
-                          "wcag2aa",
-                          "wcag21a",
-                          "wcag21aa",
-                          "wcag22aa",
-                          "best-practice"
-                        ]
-                      }
-                    });
-                  });
-
-                  const links = await page.locator("a[href]")
-                    .evaluateAll(elements =>
-                      elements.map(element => element.href)
-                    );
-
-                  for (const link of links) {
-                    addPage(link);
-                  }
-
-                  const keyboard = await inspectKeyboard(page);
-
-                  const documentInfo = await page.evaluate(() => ({
-                    title: document.title,
-                    language: document.documentElement.lang,
-                    mainLandmark: !!document.querySelector(
-                      "main, [role='main']"
-                    ),
-                    headingCount: document.querySelectorAll(
-                      "h1,h2,h3,h4,h5,h6"
-                    ).length
-                  }));
-
-                  results.push({
-                    url: currentUrl,
-                    ...documentInfo,
-                    httpStatus: response.status(),
-                    violations: axe.violations,
-                    violationCount: axe.violations.length,
-                    incompleteCount: axe.incomplete.length,
-                    passesCount: axe.passes.length,
-                    keyboard,
-                    auditedAt: new Date().toISOString()
-                  });
-
-                  console.log(
-                    `Violations: ${axe.violations.length}`
-                  );
-
-                } catch (error) {
-                  failures.push({
-                    url: currentUrl,
-                    error: error.message
-                  });
-
-                  console.error(
-                    `Audit failed: ${currentUrl}`,
-                    error.message
-                  );
-
-                } finally {
-                  await page.close();
-                }
-              }
-
-            } finally {
-              await browser.close();
-            }
-
-            const violationTotal = results.reduce(
-              (total, result) =>
-                total + result.violationCount,
-              0
-            );
-
-            const report = {
-              project: "MedOrbits",
-              policy: "MO-QA-ACCESSIBILITY-001",
-              standards: [
-                "WCAG 2.0 A/AA",
-                "WCAG 2.1 A/AA",
-                "WCAG 2.2 AA",
-                "WAI-ARIA",
-                "Semantic HTML"
-              ],
-              baseUrl: BASE.href,
-              pageLimit: MAX_PAGES,
-              discoveredPages: discovered.size,
-              auditedPages: results.length,
-              failedPages: failures.length,
-              violationTotal,
-              results,
-              failures,
-              generatedAt: new Date().toISOString()
-            };
-
-            fs.writeFileSync(
-              path.join(
-                REPORT_DIR,
-                "axe-multipage-report.json"
-              ),
-              JSON.stringify(report, null, 2)
-            );
-
-            const markdown = [
-              "# MedOrbits Accessibility Audit",
-              "",
-              `- Pages discovered: ${discovered.size}`,
-              `- Pages audited: ${results.length}`,
-              `- Failed pages: ${failures.length}`,
-              `- Total violations: ${violationTotal}`,
-              "",
-              "## Page Results",
-              ""
-            ];
-
-            for (const result of results) {
-              markdown.push(
-                `### ${result.title || "Untitled"}`,
-                "",
-                `URL: ${result.url}`,
-                "",
-                `HTTP: ${result.httpStatus}`,
-                "",
-                `Violations: ${result.violationCount}`,
-                "",
-                `Passes: ${result.passesCount}`,
-                "",
-                `Keyboard observations: ${result.keyboard.tabStepsObserved}`,
-                "",
-                `Language: ${result.language || "Missing"}`,
-                "",
-                `Main landmark: ${result.mainLandmark}`,
-                ""
-              );
-
-              for (const violation of result.violations) {
-                markdown.push(
-                  `#### ${violation.impact || "Unknown"}: ${violation.help}`,
-                  "",
-                  `Rule: ${violation.id}`,
-                  "",
-                  `Affected elements: ${violation.nodes.length}`,
-                  "",
-                  `Help: ${violation.helpUrl || ""}`,
-                  ""
-                );
-              }
-
-              markdown.push("#### Keyboard focus sequence", "");
-
-              for (const item of result.keyboard.sequence) {
-                markdown.push(
-                  `- ${item.tag}: ${item.name} | outline: ${item.outlineStyle} ${item.outlineWidth}`
-                );
-              }
-
-              markdown.push("");
-            }
-
-            if (failures.length) {
-              markdown.push("## Page Failures", "");
-
-              for (const failure of failures) {
-                markdown.push(
-                  `- ${failure.url}: ${failure.error}`
-                );
-              }
-            }
-
-            fs.writeFileSync(
-              path.join(
-                REPORT_DIR,
-                "axe-multipage-report.md"
-              ),
-              markdown.join("\n")
-            );
-
-            console.log(
-              `Pages audited: ${results.length}`
-            );
-
-            console.log(
-              `Violations: ${violationTotal}`
-            );
-
-            console.log(
-              `Page failures: ${failures.length}`
-            );
-
-            if (
-              discovered.size >= MAX_PAGES &&
-              queue.length > 0
-            ) {
-              console.log(
-                "::warning::Page limit reached; some pages were not audited."
-              );
-            }
-
-            // Accessibility violations are evaluated by the final gate.
-            // Report generation itself succeeds if crawling completes.
-
-            if (results.length === 0 || failures.length > 0) {
-              process.exitCode = 1;
-            }
-          }
-
-          main().catch(error => {
-            console.error(error);
-            process.exitCode = 1;
-          });
-          NODE
-
-      - name: Upload axe-core reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-axe-multipage-report
-          path: accessibility-reports/
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Stop application
-        if: always()
-        run: |
-          if [[ -f /tmp/medorbits-accessibility.pid ]]; then
-            kill "$(cat /tmp/medorbits-accessibility.pid)" \
-              2>/dev/null || true
+          if [[ -L "$REPAIR_SCRIPT" ]]; then
+            echo "::error::Repair utility cannot be a symbolic link."
+            exit 1
           fi
 
-# =============================================================================
-# 05. LIGHTHOUSE ACCESSIBILITY AUDIT
-# =============================================================================
-
-  lighthouse-audit:
-
-    name: "03 | Lighthouse Accessibility Audit"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    needs:
-      - accessibility-build
-
-    permissions:
-      contents: read
-
-    steps:
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build production application
-        run: npm run build
-
-      - name: Install Lighthouse
-        run: |
-          npm install \
-            --no-save \
-            --package-lock=false \
-            lighthouse@12.8.2
-
-      - name: Start production application
-        run: |
-          set -Eeuo pipefail
-
-          export HOSTNAME=127.0.0.1
-          export HOST=127.0.0.1
-          export PORT=3000
-
-          nohup npm run start \
-            > /tmp/medorbits-lighthouse.log 2>&1 &
-
-          echo $! > /tmp/medorbits-lighthouse.pid
-
-      - name: Wait for application
-        run: |
-          set -Eeuo pipefail
-
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent \
-              "$ACCESSIBILITY_BASE_URL" > /dev/null; then
-              exit 0
-            fi
-
-            sleep 2
-          done
-
-          cat /tmp/medorbits-lighthouse.log || true
-
-          echo "::error::Application did not start."
-          exit 1
-
-      - name: Execute Lighthouse audit
-        run: |
-          set -Eeuo pipefail
-
-          mkdir -p accessibility-reports
-
-          ./node_modules/.bin/lighthouse \
-            "$ACCESSIBILITY_BASE_URL" \
-            --only-categories=accessibility \
-            --output=json \
-            --output=html \
-            --output-path=accessibility-reports/lighthouse \
-            --chrome-flags="--headless --no-sandbox" \
-            --quiet
-
-          echo "Lighthouse reports generated."
-
-      - name: Upload Lighthouse reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-lighthouse-accessibility-report
-          path: accessibility-reports/
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Stop application
-        if: always()
-        run: |
-          if [[ -f /tmp/medorbits-lighthouse.pid ]]; then
-            kill "$(cat /tmp/medorbits-lighthouse.pid)" \
-              2>/dev/null || true
-          fi
-
-# =============================================================================
-# 06. FINAL ACCESSIBILITY QUALITY GATE
-# =============================================================================
-
-  accessibility-status:
-
-    name: "04 | Accessibility Quality Gate"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    needs:
-      - accessibility-build
-      - axe-multipage-audit
-      - lighthouse-audit
-
-    if: always()
-
-    permissions:
-      contents: read
-
-    steps:
-
-      - name: Verify upstream job results
-        env:
-          BUILD_RESULT: ${{ needs.accessibility-build.result }}
-          AXE_RESULT: ${{ needs.axe-multipage-audit.result }}
-          LIGHTHOUSE_RESULT: ${{ needs.lighthouse-audit.result }}
-
-        run: |
-          set -Eeuo pipefail
-
-          echo "Build: $BUILD_RESULT"
-          echo "Axe: $AXE_RESULT"
-          echo "Lighthouse: $LIGHTHOUSE_RESULT"
-
-          for result in \
-            "$BUILD_RESULT" \
-            "$AXE_RESULT" \
-            "$LIGHTHOUSE_RESULT"
-          do
-            if [[ "$result" != "success" ]]; then
-              echo "::error::One or more audit jobs failed."
-              exit 1
-            fi
-          done
-
-      - name: Download axe-core report
-        uses: actions/download-artifact@v4
-        with:
-          name: medorbits-axe-multipage-report
-          path: downloaded/axe
-
-      - name: Download Lighthouse report
-        uses: actions/download-artifact@v4
-        with:
-          name: medorbits-lighthouse-accessibility-report
-          path: downloaded/lighthouse
-
-      - name: Evaluate accessibility findings
-        env:
-          MINIMUM_SCORE: ${{ env.ACCESSIBILITY_LIGHTHOUSE_MINIMUM }}
-
-        run: |
-          set -Eeuo pipefail
-
-          python <<'PY'
-          import json
-          import os
+          python - "$REPAIR_SCRIPT" <<'PY'
+          import ast
+          import pathlib
           import sys
-          from pathlib import Path
 
-          errors = []
+          path = pathlib.Path(sys.argv[1])
+          source = path.read_text(encoding="utf-8-sig")
 
-          axe_path = Path(
-              "downloaded/axe/axe-multipage-report.json"
+          ast.parse(
+              source,
+              filename=str(path),
+              feature_version=(3, 12),
           )
 
-          lighthouse_path = Path(
-              "downloaded/lighthouse/lighthouse.report.json"
-          )
-
-          if not axe_path.is_file():
-              sys.exit("Axe report is missing.")
-
-          if not lighthouse_path.is_file():
-              sys.exit("Lighthouse JSON report is missing.")
-
-          axe = json.loads(
-              axe_path.read_text(encoding="utf-8")
-          )
-
-          lighthouse = json.loads(
-              lighthouse_path.read_text(encoding="utf-8")
-          )
-
-          violation_total = axe.get("violationTotal", 0)
-          failed_pages = axe.get("failedPages", 0)
-          audited_pages = axe.get("auditedPages", 0)
-
-          category = lighthouse.get(
-              "categories", {}
-          ).get("accessibility")
-
-          if not category:
-              sys.exit("Lighthouse accessibility category missing.")
-
-          score = category.get("score")
-
-          if score is None:
-              sys.exit("Lighthouse accessibility score missing.")
-
-          minimum = float(
-              os.environ["MINIMUM_SCORE"]
-          )
-
-          print("===================================")
-          print("MEDORBITS ACCESSIBILITY QUALITY GATE")
-          print("===================================")
-
-          print(f"Pages audited: {audited_pages}")
-          print(f"Page failures: {failed_pages}")
-          print(f"Axe violations: {violation_total}")
-          print(f"Lighthouse score: {score:.2%}")
-          print(f"Minimum score: {minimum:.2%}")
-
-          if audited_pages == 0:
-              errors.append("No pages were audited.")
-
-          if failed_pages > 0:
-              errors.append("One or more page audits failed.")
-
-          if violation_total > 0:
-              errors.append(
-                  f"{violation_total} axe accessibility violations detected."
-              )
-
-          if score < minimum:
-              errors.append(
-                  "Lighthouse accessibility score is below threshold."
-              )
-
-          if errors:
-              for error in errors:
-                  print(f"::error::{error}")
-
-              sys.exit(1)
-
-          print("All accessibility quality gates passed.")
+          print("Repair utility syntax passed.")
           PY
 
-      - name: Publish accessibility gate summary
-        if: always()
-        run: |
-          {
-            echo "# MedOrbits Accessibility Quality Gate"
-            echo ""
-            echo "- Project: MedOrbits"
-            echo "- Policy: MO-QA-ACCESSIBILITY-001"
-            echo "- Standard: WCAG 2.2 AA automated checks"
-            echo "- Engine: axe-core and Lighthouse"
-            echo "- Keyboard observations: Playwright"
-            echo ""
-            echo "See the downloaded audit artifacts for detailed findings."
-          } >> "$GITHUB_STEP_SUMMARY"
+          python "$REPAIR_SCRIPT" --help
+          python "$REPAIR_SCRIPT" --check
 
-# =============================================================================
-# 07. AUTOMATED REPORT PUBLICATION
-# =============================================================================
+          echo "Repair utility validation completed."
 
-  accessibility-publish:
+      # =======================================================================
+      # PYTHON TESTS
+      # =======================================================================
 
-    name: "05 | Publish Accessibility Reports"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    needs:
-      - accessibility-build
-      - axe-multipage-audit
-      - lighthouse-audit
-
-    # Publish only on the trusted default branch.
-    # This job is independent of the quality gate so that reports containing
-    # accessibility findings can still be published for review.
-
-    if: >-
-      always() &&
-      needs.accessibility-build.result == 'success' &&
-      needs.axe-multipage-audit.result == 'success' &&
-      needs.lighthouse-audit.result == 'success' &&
-      github.event_name != 'pull_request' &&
-      github.ref == format(
-        'refs/heads/{0}',
-        github.event.repository.default_branch
-      ) &&
-      (github.event_name != 'workflow_dispatch' ||
-      github.event.inputs.publish_reports == 'true')
-
-    permissions:
-      contents: write
-      pull-requests: write
-
-    steps:
-
-      - name: Checkout trusted default branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-
-      - name: Download axe reports
-        uses: actions/download-artifact@v4
-        with:
-          name: medorbits-axe-multipage-report
-          path: accessibility-reports/axe
-
-      - name: Download Lighthouse reports
-        uses: actions/download-artifact@v4
-        with:
-          name: medorbits-lighthouse-accessibility-report
-          path: accessibility-reports/lighthouse
-
-      - name: Generate publication manifest
-        env:
-          RUN_ID: ${{ github.run_id }}
-          RUN_NUMBER: ${{ github.run_number }}
-          COMMIT_SHA: ${{ github.sha }}
-          BRANCH: ${{ github.ref_name }}
-          EVENT_NAME: ${{ github.event_name }}
-
+      - name: Run Python tests when available
+        id: python-tests
+        if: >
+          steps.python-runtime.outcome == 'success' &&
+          steps.python-install.outcome == 'success'
+        continue-on-error: true
         run: |
           set -Eeuo pipefail
 
-          python <<'PY'
+          if [[ -d tests ]]; then
+            TEST_DIRECTORY="tests"
+
+          elif [[ -d python/tests ]]; then
+            TEST_DIRECTORY="python/tests"
+
+          else
+            echo "::notice::No Python tests directory detected."
+            exit 0
+          fi
+
+          if python -c "import pytest" >/dev/null 2>&1; then
+            python -m pytest "$TEST_DIRECTORY" -q
+
+          else
+            echo "::notice::pytest is not installed; Python tests skipped."
+          fi
+
+      # =======================================================================
+      # NODE.JS PRODUCTION DEPENDENCY AUDIT
+      # =======================================================================
+
+      - name: Audit production Node.js dependencies
+        id: npm-audit-production
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_lockfile == 'true' &&
+          (github.event_name != 'workflow_dispatch' || inputs.run_security_audit)
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          set +e
+
+          npm audit \
+            --omit=dev \
+            --audit-level=high \
+            --json \
+            > .ci-results/npm-audit-production.json
+
+          audit_status=$?
+
+          set -e
+
+          echo "Production audit exit code: $audit_status"
+
+          if [[ "$audit_status" -ne 0 ]]; then
+            echo "::warning::Production dependency audit reported issues."
+          fi
+
+      # =======================================================================
+      # NODE.JS COMPLETE DEPENDENCY AUDIT
+      # =======================================================================
+
+      - name: Audit all Node.js dependencies
+        id: npm-audit-full
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_lockfile == 'true' &&
+          github.event_name == 'workflow_dispatch' &&
+          inputs.run_security_audit &&
+          inputs.full_dependency_audit
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          set +e
+
+          npm audit \
+            --audit-level=high \
+            --json \
+            > .ci-results/npm-audit-full.json
+
+          audit_status=$?
+
+          set -e
+
+          echo "Full dependency audit exit code: $audit_status"
+
+          if [[ "$audit_status" -ne 0 ]]; then
+            echo "::warning::Full dependency audit reported issues."
+          fi
+
+      # =======================================================================
+      # NODE.JS DEPENDENCY UPDATE INVENTORY
+      # =======================================================================
+
+      - name: Generate dependency update inventory
+        id: npm-outdated
+        if: >
+          steps.npm-install.outcome == 'success' &&
+          steps.discover.outputs.has_lockfile == 'true'
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+
+          set +e
+
+          npm outdated --json > .ci-results/npm-outdated.json
+
+          outdated_status=$?
+
+          set -e
+
+          echo "Dependency inventory exit code: $outdated_status"
+
+      # =======================================================================
+      # BUILD OUTPUT INVENTORY
+      # =======================================================================
+
+      - name: Generate build output inventory
+        id: build-inventory
+        if: always()
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p .ci-results
+
+          python3 <<'PY'
           import json
           import os
           from pathlib import Path
-          from datetime import datetime, timezone
 
-          root = Path("accessibility-reports")
+          directories = [
+              "dist",
+              "build",
+              ".next",
+              "coverage",
+              "out",
+          ]
 
-          files = sorted(
-              str(path.relative_to(root))
-              for path in root.rglob("*")
-              if path.is_file()
-              and path.name != "publication-manifest.json"
-          )
+          inventory = []
 
-          manifest = {
-              "project": "MedOrbits",
-              "policy": "MO-QA-ACCESSIBILITY-001",
-              "revision": "5.0.0",
-              "workflow": "accessibility.yml",
-              "run_id": os.environ["RUN_ID"],
-              "run_number": os.environ["RUN_NUMBER"],
-              "commit": os.environ["COMMIT_SHA"],
-              "branch": os.environ["BRANCH"],
-              "event": os.environ["EVENT_NAME"],
-              "generated_at": datetime.now(
-                  timezone.utc
-              ).isoformat(),
-              "report_count": len(files),
-              "reports": files
-          }
+          for directory in directories:
+              path = Path(directory)
 
-          output = root / "publication-manifest.json"
-
-          output.write_text(
-              json.dumps(manifest, indent=2) + "\n",
-              encoding="utf-8"
-          )
-
-          print(json.dumps(manifest, indent=2))
-
-          if not files:
-              raise SystemExit("No reports available for publication.")
-          PY
-
-      - name: Validate generated JSON reports
-        run: |
-          set -Eeuo pipefail
-
-          python <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          errors = []
-
-          for path in Path("accessibility-reports").rglob("*.json"):
-              try:
-                  json.loads(
-                      path.read_text(encoding="utf-8")
-                  )
-
-                  print(f"VALID: {path}")
-
-              except Exception as exc:
-                  errors.append(f"{path}: {exc}")
-
-          if errors:
-              for error in errors:
-                  print(f"::error::{error}")
-
-              sys.exit(1)
-
-          print("All generated JSON reports are valid.")
-          PY
-
-      - name: Verify report publication scope
-        run: |
-          set -Eeuo pipefail
-
-          python <<'PY'
-          from pathlib import Path
-          import sys
-
-          root = Path("accessibility-reports").resolve()
-
-          allowed = {
-              ".json",
-              ".md",
-              ".html"
-          }
-
-          for path in root.rglob("*"):
-              if not path.is_file():
+              if not path.exists() or not path.is_dir():
                   continue
 
-              resolved = path.resolve()
+              count = 0
+              total_size = 0
 
-              if root not in resolved.parents:
-                  sys.exit(
-                      f"Publication path escapes report directory: {path}"
-                  )
+              for root, _, files in os.walk(path, followlinks=False):
+                  for filename in files:
+                      file_path = Path(root) / filename
 
-              if path.suffix.lower() not in allowed:
-                  sys.exit(
-                      f"Unsupported publication file: {path}"
-                  )
+                      if file_path.is_symlink():
+                          continue
 
-          print("Report publication scope verified.")
+                      try:
+                          total_size += file_path.stat().st_size
+                          count += 1
+                      except OSError:
+                          continue
+
+              inventory.append({
+                  "directory": directory,
+                  "file_count": count,
+                  "size_bytes": total_size,
+              })
+
+          with open(
+              ".ci-results/build-inventory.json",
+              "w",
+              encoding="utf-8",
+          ) as handle:
+              json.dump(inventory, handle, indent=2)
+
+          for item in inventory:
+              print(
+                  f"{item['directory']}: "
+                  f"{item['file_count']} files, "
+                  f"{item['size_bytes']} bytes"
+              )
           PY
 
-      - name: Create or update report pull request
-        id: publish
-        uses: peter-evans/create-pull-request@v7
+      # =======================================================================
+      # CI ARTIFACT COLLECTION
+      # =======================================================================
+
+      - name: Upload CI diagnostic artifacts
+        id: upload-artifacts
+        if: >
+          always() &&
+          (
+            github.event_name != 'workflow_dispatch' ||
+            inputs.upload_artifacts
+          )
+        uses: actions/upload-artifact@v4
         with:
-          token: ${{ github.token }}
+          name: medorbits-ci-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            .ci-results/
+            coverage/
+            test-results/
+            junit.xml
+            test-report.xml
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 30
 
-          branch: automation/accessibility-reports
+      # =======================================================================
+      # CI QUALITY GATE SUMMARY
+      # =======================================================================
 
-          base: ${{ github.event.repository.default_branch }}
-
-          delete-branch: false
-
-          add-paths: |
-            accessibility-reports/**
-
-          commit-message: >-
-            chore(accessibility): publish automated audit reports
-
-          title: >-
-            chore(accessibility): update automated accessibility reports
-
-          body: |
-            # MedOrbits Automated Accessibility Report
-
-            This pull request contains generated accessibility reports.
-
-            ## Reports
-
-            - axe-core multi-page JSON report
-            - axe-core Markdown report
-            - Lighthouse JSON report
-            - Lighthouse HTML report
-            - Publication manifest
-
-            ## Standards
-
-            - WCAG 2.0 Level A / AA
-            - WCAG 2.1 Level A / AA
-            - WCAG 2.2 Level AA
-            - WAI-ARIA
-            - Semantic HTML
-            - Keyboard navigation observations
-
-            ## Governance
-
-            - Generated automatically by GitHub Actions.
-            - Only generated accessibility reports are included.
-            - Application source files are not modified.
-            - No arbitrary repository deletion is performed.
-            - This pull request is not automatically merged.
-            - Required repository reviews remain applicable.
-
-            Workflow run:
-
-            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-      - name: Publish report update summary
+      - name: Publish CI quality gate summary
+        id: ci-summary
         if: always()
         env:
-          PR_NUMBER: ${{ steps.publish.outputs.pull-request-number }}
-          PR_URL: ${{ steps.publish.outputs.pull-request-url }}
-          PR_OPERATION: ${{ steps.publish.outputs.pull-request-operation }}
-
-        run: |
-          {
-            echo "## Accessibility Report Publication"
-            echo ""
-            echo "- Pull request: ${PR_NUMBER:-Not created}"
-            echo "- URL: ${PR_URL:-Not available}"
-            echo "- Operation: ${PR_OPERATION:-No changes}"
-            echo ""
-            echo "Publication is restricted to generated reports."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-# =============================================================================
-# 08. FINAL WORKFLOW STATUS
-# =============================================================================
-
-  accessibility-final-status:
-
-    name: "06 | Final Workflow Status"
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    needs:
-      - accessibility-build
-      - axe-multipage-audit
-      - lighthouse-audit
-      - accessibility-status
-
-    if: always()
-
-    permissions: {}
-
-    steps:
-
-      - name: Evaluate all audit results
-        env:
-          BUILD: ${{ needs.accessibility-build.result }}
-          AXE: ${{ needs.axe-multipage-audit.result }}
-          LIGHTHOUSE: ${{ needs.lighthouse-audit.result }}
-          QUALITY_GATE: ${{ needs.accessibility-status.result }}
-
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          DISCOVERY_OUTCOME: ${{ steps.discover.outcome }}
+          NODE_RUNTIME_OUTCOME: ${{ steps.node-runtime.outcome }}
+          NODE_ENGINE_OUTCOME: ${{ steps.node-engine.outcome }}
+          NPM_INSTALL_OUTCOME: ${{ steps.npm-install.outcome }}
+          NODE_LINT_OUTCOME: ${{ steps.node-lint.outcome }}
+          NODE_TYPECHECK_OUTCOME: ${{ steps.node-typecheck.outcome }}
+          NODE_TEST_OUTCOME: ${{ steps.node-tests.outcome }}
+          NODE_BUILD_OUTCOME: ${{ steps.node-build.outcome }}
+          PYTHON_RUNTIME_OUTCOME: ${{ steps.python-runtime.outcome }}
+          PYTHON_ENGINE_OUTCOME: ${{ steps.python-engine.outcome }}
+          PYTHON_INSTALL_OUTCOME: ${{ steps.python-install.outcome }}
+          PYTHON_SYNTAX_OUTCOME: ${{ steps.python-syntax.outcome }}
+          WORKFLOW_AUDIT_OUTCOME: ${{ steps.workflow-dependency-audit.outcome }}
+          PYTHON_REPAIR_OUTCOME: ${{ steps.python-repair-script.outcome }}
+          PYTHON_TEST_OUTCOME: ${{ steps.python-tests.outcome }}
+          NPM_AUDIT_OUTCOME: ${{ steps.npm-audit-production.outcome }}
+          NPM_FULL_AUDIT_OUTCOME: ${{ steps.npm-audit-full.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.upload-artifacts.outcome }}
+          HAS_NODE: ${{ steps.discover.outputs.has_node }}
+          HAS_PYTHON: ${{ steps.discover.outputs.has_python }}
         run: |
           set -Eeuo pipefail
 
-          echo "=========================================="
-          echo "MEDORBITS ACCESSIBILITY FINAL STATUS"
-          echo "=========================================="
-
-          echo "Build: $BUILD"
-          echo "Axe: $AXE"
-          echo "Lighthouse: $LIGHTHOUSE"
-          echo "Quality gate: $QUALITY_GATE"
-
-          for result in \
-            "$BUILD" \
-            "$AXE" \
-            "$LIGHTHOUSE" \
-            "$QUALITY_GATE"
-          do
-            if [[ "$result" != "success" ]]; then
-              echo "::error::Accessibility workflow failed."
-              exit 1
-            fi
-          done
-
-          echo "All accessibility checks passed."
-
           {
-            echo "# MedOrbits Accessibility Automation"
             echo ""
-            echo "<badge>All checks passed</badge>"
+            echo "# MedOrbits -- Advanced CI Quality Gates"
             echo ""
-            echo "| Component | Result |"
+            echo "| Validation | Result |"
             echo "|---|---|"
-            echo "| Application build | PASS |"
-            echo "| axe-core audit | PASS |"
-            echo "| Lighthouse audit | PASS |"
-            echo "| Accessibility quality gate | PASS |"
+            echo "| Checkout | ${CHECKOUT_OUTCOME:-not-run} |"
+            echo "| Repository discovery | ${DISCOVERY_OUTCOME:-not-run} |"
+            echo "| Node.js runtime setup | ${NODE_RUNTIME_OUTCOME:-not-run} |"
+            echo "| Node.js engine | ${NODE_ENGINE_OUTCOME:-not-run} |"
+            echo "| npm installation | ${NPM_INSTALL_OUTCOME:-not-run} |"
+            echo "| JavaScript lint | ${NODE_LINT_OUTCOME:-not-run} |"
+            echo "| JavaScript typecheck | ${NODE_TYPECHECK_OUTCOME:-not-run} |"
+            echo "| Node.js tests | ${NODE_TEST_OUTCOME:-not-run} |"
+            echo "| Production build | ${NODE_BUILD_OUTCOME:-not-run} |"
+            echo "| Python runtime setup | ${PYTHON_RUNTIME_OUTCOME:-not-run} |"
+            echo "| Python engine | ${PYTHON_ENGINE_OUTCOME:-not-run} |"
+            echo "| Python dependencies | ${PYTHON_INSTALL_OUTCOME:-not-run} |"
+            echo "| Python syntax | ${PYTHON_SYNTAX_OUTCOME:-not-run} |"
+            echo "| Actions dependency audit | ${WORKFLOW_AUDIT_OUTCOME:-not-run} |"
+            echo "| Python repair utility | ${PYTHON_REPAIR_OUTCOME:-not-run} |"
+            echo "| Python tests | ${PYTHON_TEST_OUTCOME:-not-run} |"
+            echo "| Production npm audit | ${NPM_AUDIT_OUTCOME:-not-run} |"
+            echo "| Full npm audit | ${NPM_FULL_AUDIT_OUTCOME:-not-run} |"
+            echo "| Artifact upload | ${ARTIFACT_OUTCOME:-not-run} |"
+            echo ""
+            echo "## Detected project capabilities"
+            echo ""
+            echo "- Node.js: ${HAS_NODE:-not-detected}"
+            echo "- Python: ${HAS_PYTHON:-not-detected}"
+            echo ""
+            echo "## Execution details"
+            echo ""
+            echo "- Event: ${GITHUB_EVENT_NAME}"
+            echo "- Branch/ref: ${GITHUB_REF}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Run: ${GITHUB_RUN_NUMBER}"
+            echo "- Attempt: ${GITHUB_RUN_ATTEMPT}"
+            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
+          echo "CI summary published."
+
+      # =======================================================================
+      # FINAL CI STATUS
+      # =======================================================================
+
+      - name: Enforce CI quality gates
+        id: ci-final-status
+        if: always()
+        env:
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          DISCOVERY_OUTCOME: ${{ steps.discover.outcome }}
+          NODE_RUNTIME_OUTCOME: ${{ steps.node-runtime.outcome }}
+          NODE_ENGINE_OUTCOME: ${{ steps.node-engine.outcome }}
+          NPM_INSTALL_OUTCOME: ${{ steps.npm-install.outcome }}
+          NODE_LINT_OUTCOME: ${{ steps.node-lint.outcome }}
+          NODE_TYPECHECK_OUTCOME: ${{ steps.node-typecheck.outcome }}
+          NODE_TEST_OUTCOME: ${{ steps.node-tests.outcome }}
+          NODE_BUILD_OUTCOME: ${{ steps.node-build.outcome }}
+          PYTHON_RUNTIME_OUTCOME: ${{ steps.python-runtime.outcome }}
+          PYTHON_ENGINE_OUTCOME: ${{ steps.python-engine.outcome }}
+          PYTHON_INSTALL_OUTCOME: ${{ steps.python-install.outcome }}
+          PYTHON_SYNTAX_OUTCOME: ${{ steps.python-syntax.outcome }}
+          WORKFLOW_AUDIT_OUTCOME: ${{ steps.workflow-dependency-audit.outcome }}
+          PYTHON_REPAIR_OUTCOME: ${{ steps.python-repair-script.outcome }}
+          HAS_NODE: ${{ steps.discover.outputs.has_node }}
+          HAS_PYTHON: ${{ steps.discover.outputs.has_python }}
+          RUN_NODE: ${{ github.event_name != 'workflow_dispatch' || inputs.run_node }}
+          RUN_PYTHON: ${{ github.event_name != 'workflow_dispatch' || inputs.run_python }}
+          FAIL_ON_AUDIT: ${{ github.event_name == 'workflow_dispatch' && inputs.fail_on_audit }}
+          NPM_AUDIT_OUTCOME: ${{ steps.npm-audit-production.outcome }}
+          NPM_FULL_AUDIT_OUTCOME: ${{ steps.npm-audit-full.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          failed=0
+
+          check_required() {
+            local name="$1"
+            local outcome="$2"
+
+            if [[ "$outcome" != "success" ]]; then
+              echo "::error::$name did not pass. Outcome: ${outcome:-not-run}"
+              failed=1
+            fi
+          }
+
+          check_optional_audit() {
+            local name="$1"
+            local outcome="$2"
+
+            if [[ "$FAIL_ON_AUDIT" == "true" && "$outcome" == "failure" ]]; then
+              echo "::error::$name failed and fail_on_audit is enabled."
+              failed=1
+            elif [[ "$outcome" == "failure" ]]; then
+              echo "::warning::$name reported vulnerabilities or an audit error."
+            fi
+          }
+
+          check_required "Repository checkout" "$CHECKOUT_OUTCOME"
+          check_required "Repository discovery" "$DISCOVERY_OUTCOME"
+
+          if [[ "$HAS_NODE" == "true" && "$RUN_NODE" == "true" ]]; then
+            check_required "Node.js runtime setup" "$NODE_RUNTIME_OUTCOME"
+            check_required "Node.js engine validation" "$NODE_ENGINE_OUTCOME"
+            check_required "npm installation" "$NPM_INSTALL_OUTCOME"
+
+            if [[ "$NPM_INSTALL_OUTCOME" == "success" ]]; then
+
+              if [[ "$NODE_LINT_OUTCOME" != "success" && "$NODE_LINT_OUTCOME" != "skipped" ]]; then
+                check_required "JavaScript lint" "$NODE_LINT_OUTCOME"
+              fi
+
+              if [[ "$NODE_TYPECHECK_OUTCOME" != "success" && "$NODE_TYPECHECK_OUTCOME" != "skipped" ]]; then
+                check_required "JavaScript typecheck" "$NODE_TYPECHECK_OUTCOME"
+              fi
+
+              if [[ "$NODE_TEST_OUTCOME" != "success" && "$NODE_TEST_OUTCOME" != "skipped" ]]; then
+                check_required "Node.js tests" "$NODE_TEST_OUTCOME"
+              fi
+
+              if [[ "$NODE_BUILD_OUTCOME" != "success" && "$NODE_BUILD_OUTCOME" != "skipped" ]]; then
+                check_required "Node.js build" "$NODE_BUILD_OUTCOME"
+              fi
+            fi
+
+            check_optional_audit "Production dependency audit" "$NPM_AUDIT_OUTCOME"
+            check_optional_audit "Full dependency audit" "$NPM_FULL_AUDIT_OUTCOME"
+          fi
+
+          if [[ "$HAS_PYTHON" == "true" && "$RUN_PYTHON" == "true" ]]; then
+            check_required "Python runtime setup" "$PYTHON_RUNTIME_OUTCOME"
+            check_required "Python engine validation" "$PYTHON_ENGINE_OUTCOME"
+            check_required "Python source validation" "$PYTHON_SYNTAX_OUTCOME"
+            check_required "GitHub Actions dependency audit" "$WORKFLOW_AUDIT_OUTCOME"
+            check_required "Python repair utility validation" "$PYTHON_REPAIR_OUTCOME"
+
+            if [[ "$PYTHON_INSTALL_OUTCOME" == "failure" ]]; then
+              echo "::warning::Python dependency installation failed."
+            fi
+          fi
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "=============================================="
+            echo "MEDORBITS CI FAILED"
+            echo "=============================================="
+            exit 1
+          fi
+
+          echo "=============================================="
+          echo "MEDORBITS CI PASSED"
+          echo "=============================================="
+
+      # =======================================================================
+      # FINAL EXECUTION REPORT
+      # =======================================================================
+
+      - name: Publish final execution status
+        id: final-report
+        if: always()
+        env:
+          FINAL_OUTCOME: ${{ steps.ci-final-status.outcome }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$FINAL_OUTCOME" == "success" ]]; then
+            echo "## CI Result: PASSED" >> "$GITHUB_STEP_SUMMARY"
+            echo "MedOrbits CI quality gates completed successfully."
+          else
+            echo "## CI Result: FAILED" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::MedOrbits CI quality gates failed."
+            exit 1
+          fi
+
 # =============================================================================
-# END OF MEDORBITS ACCESSIBILITY AUTOMATION
-# =============================================================================
-#
-# POLICY ID : MO-QA-ACCESSIBILITY-001
-# REVISION  : 5.0.0
-# STATUS    : AUTOMATED AUDIT AND REPORT PUBLICATION
-#
+# END OF MEDORBITS ADVANCED CI
 # =============================================================================

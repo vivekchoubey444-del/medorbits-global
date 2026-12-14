@@ -1,36 +1,28 @@
 # =============================================================================
 # MEDORBITS -- ADVANCED CONTINUOUS INTEGRATION
 # File: .github/workflows/ci.yml
-# Version: 4.0.0
+# Version: 4.0.1
+# Policy: MO-CI-QUALITY-001
 #
-# Purpose:
-#   Automated repository-wide quality, compatibility, dependency and
-#   security validation for the MedOrbits platform.
+# PURPOSE:
+#   Repository-wide quality, compatibility, dependency and security checks.
 #
-# Runtime:
+# RUNTIME:
 #   Node.js >=22
 #   npm >=10.8.0
 #   Python 3.12
 #
-# Automation:
-#   - Push and pull-request validation
-#   - Scheduled daily CI
-#   - Manual execution with configurable validation
-#   - Automatic runtime and project discovery
-#   - Node.js dependency caching
-#   - Python runtime and source discovery
-#   - JavaScript lint, typecheck, tests and production build
+# VALIDATION:
+#   - Node.js lint, typecheck, tests and production build
 #   - Python syntax and smart-quote validation
-#   - Repair utility validation
-#   - Production dependency vulnerability audit
-#   - Optional complete dependency audit
-#   - Dependency and runtime reporting
-#   - Test and build artifact collection
-#   - GitHub Actions job summaries
-#   - CI execution diagnostics
+#   - Python repair utility validation
+#   - GitHub Actions dependency validation
+#   - Production and optional complete npm audit
+#   - Runtime and dependency reporting
+#   - Test and diagnostic artifact collection
 #
-# Security:
-#   - Explicit GitHub permissions
+# SECURITY:
+#   - Explicit permissions
 #   - No deployment credentials
 #   - No automatic dependency upgrades
 #   - No automatic source modifications
@@ -145,11 +137,8 @@ jobs:
   # ===========================================================================
 
   ci:
-
     name: MedOrbits -- CI Quality Gates
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 45
 
     permissions:
@@ -160,10 +149,6 @@ jobs:
     defaults:
       run:
         shell: bash
-
-    # =========================================================================
-    # JOB ENVIRONMENT
-    # =========================================================================
 
     env:
       CI: "true"
@@ -234,37 +219,15 @@ jobs:
           from pathlib import PurePosixPath
 
           excluded = {
-              ".git",
-              ".venv",
-              "venv",
-              "env",
-              "node_modules",
-              "__pycache__",
-              "dist",
-              "build",
-              ".next",
-              ".nuxt",
-              "coverage",
-              "htmlcov",
-              ".pytest_cache",
-              ".mypy_cache",
-              ".ruff_cache",
-              ".tox",
-              ".nox",
-              "site-packages",
-              "vendor",
-              "third_party",
-              "generated",
+              ".git", ".venv", "venv", "env", "node_modules",
+              "__pycache__", "dist", "build", ".next", ".nuxt",
+              "coverage", "htmlcov", ".pytest_cache", ".mypy_cache",
+              ".ruff_cache", ".tox", ".nox", "site-packages",
+              "vendor", "third_party", "generated",
           }
 
           result = subprocess.run(
-              [
-                  "git",
-                  "ls-files",
-                  "-co",
-                  "--exclude-standard",
-                  "-z",
-              ],
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
               check=True,
               capture_output=True,
               timeout=90,
@@ -276,18 +239,13 @@ jobs:
               if item
           ]
 
-          has_python = False
-
-          for filename in files:
-              path = PurePosixPath(filename)
-
-              if excluded.intersection(path.parts):
-                  continue
-
-              if path.suffix.lower() in {".py", ".pyi"}:
-                  if os.path.isfile(filename) and not os.path.islink(filename):
-                      has_python = True
-                      break
+          has_python = any(
+              PurePosixPath(filename).suffix.lower() in {".py", ".pyi"}
+              and not excluded.intersection(PurePosixPath(filename).parts)
+              and os.path.isfile(filename)
+              and not os.path.islink(filename)
+              for filename in files
+          )
 
           has_node = os.path.isfile("package.json")
           has_lockfile = (
@@ -318,10 +276,15 @@ jobs:
 
               node_requirement = engines.get("node", "not-specified")
 
-          has_lint = "lint" in scripts
-          has_typecheck = "typecheck" in scripts
-          has_test = "test" in scripts
-          has_build = "build" in scripts
+          outputs = {
+              "has_node": has_node,
+              "has_python": has_python,
+              "has_lockfile": has_lockfile,
+              "has_lint": "lint" in scripts,
+              "has_typecheck": "typecheck" in scripts,
+              "has_test": "test" in scripts,
+              "has_build": "build" in scripts,
+          }
 
           result_data = {
               "package_name": package_name,
@@ -332,24 +295,16 @@ jobs:
               "scripts": sorted(scripts),
           }
 
-          with open(".ci-results/discovery.json", "w", encoding="utf-8") as handle:
+          with open(
+              ".ci-results/discovery.json",
+              "w",
+              encoding="utf-8",
+          ) as handle:
               json.dump(result_data, handle, indent=2)
-
-          outputs = {
-              "has_node": has_node,
-              "has_python": has_python,
-              "has_lockfile": has_lockfile,
-              "has_lint": has_lint,
-              "has_typecheck": has_typecheck,
-              "has_test": has_test,
-              "has_build": has_build,
-          }
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               for key, value in outputs.items():
-                  output.write(
-                      f"{key}={'true' if value else 'false'}\n"
-                  )
+                  output.write(f"{key}={'true' if value else 'false'}\n")
 
           print("Package:", package_name)
           print("Node requirement:", node_requirement)
@@ -361,7 +316,7 @@ jobs:
           PY
 
       # =======================================================================
-      # NODE.JS 22 -- RUNTIME
+      # NODE.JS RUNTIME
       # =======================================================================
 
       - name: Set up Node.js 22
@@ -372,16 +327,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          check-latest: false
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            npm-shrinkwrap.json
-            
-            
+          cache-dependency-path: package-lock.json
 
       # =======================================================================
-      # NODE.JS -- ENGINE VALIDATION
+      # NODE.JS ENGINE VALIDATION
       # =======================================================================
 
       - name: Validate Node.js and npm versions
@@ -439,7 +389,7 @@ jobs:
           JS
 
       # =======================================================================
-      # NODE.JS -- DEPENDENCY INSTALLATION
+      # NODE.JS DEPENDENCIES
       # =======================================================================
 
       - name: Install Node.js dependencies
@@ -451,24 +401,20 @@ jobs:
           if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
             echo "Installing dependencies from lockfile."
 
-            npm ci \
-              --no-audit \
-              --no-fund \
-              --prefer-offline
+            npm ci --no-audit --no-fund --prefer-offline
           else
             echo "::warning::No npm lockfile detected."
-            echo "Using npm install without changing committed files."
 
             npm install \
+              --package-lock=false \
               --no-audit \
-              --no-fund \
-              --ignore-scripts=false
+              --no-fund
           fi
 
           echo "Dependency installation completed."
 
       # =======================================================================
-      # NODE.JS -- DEPENDENCY INVENTORY
+      # NODE.JS DEPENDENCY INVENTORY
       # =======================================================================
 
       - name: Generate Node.js dependency inventory
@@ -477,20 +423,16 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          npm ls \
-            --all \
-            --json \
+          npm ls --all --json \
             > .ci-results/npm-dependencies.json || {
               echo "::warning::Some dependencies may be missing or invalid."
               npm ls --depth=0 || true
             }
 
-          npm list \
-            --depth=0 \
-            || true
+          npm list --depth=0 || true
 
       # =======================================================================
-      # NODE.JS -- LINT
+      # NODE.JS LINT
       # =======================================================================
 
       - name: Run JavaScript lint
@@ -500,9 +442,7 @@ jobs:
           steps.discover.outputs.has_lint == 'true'
         run: |
           set -Eeuo pipefail
-
           npm run lint
-
           echo "JavaScript lint completed."
 
       - name: Report missing lint script
@@ -514,7 +454,7 @@ jobs:
           echo "::notice::No lint script configured in package.json."
 
       # =======================================================================
-      # NODE.JS -- TYPE CHECK
+      # NODE.JS TYPECHECK
       # =======================================================================
 
       - name: Run JavaScript type checking
@@ -524,9 +464,7 @@ jobs:
           steps.discover.outputs.has_typecheck == 'true'
         run: |
           set -Eeuo pipefail
-
           npm run typecheck
-
           echo "Type checking completed."
 
       - name: Report missing typecheck script
@@ -538,7 +476,7 @@ jobs:
           echo "::notice::No typecheck script configured."
 
       # =======================================================================
-      # NODE.JS -- TESTS
+      # NODE.JS TESTS
       # =======================================================================
 
       - name: Run Node.js tests
@@ -548,9 +486,7 @@ jobs:
           steps.discover.outputs.has_test == 'true'
         run: |
           set -Eeuo pipefail
-
           npm run test
-
           echo "Node.js tests completed."
 
       - name: Report missing test script
@@ -562,7 +498,7 @@ jobs:
           echo "::notice::No test script configured."
 
       # =======================================================================
-      # NODE.JS -- PRODUCTION BUILD
+      # NODE.JS BUILD
       # =======================================================================
 
       - name: Build Node.js application
@@ -572,9 +508,7 @@ jobs:
           steps.discover.outputs.has_build == 'true'
         run: |
           set -Eeuo pipefail
-
           npm run build
-
           echo "Production build completed."
 
       - name: Report missing build script
@@ -586,7 +520,7 @@ jobs:
           echo "::notice::No build script configured."
 
       # =======================================================================
-      # PYTHON 3.12 -- RUNTIME
+      # PYTHON RUNTIME
       # =======================================================================
 
       - name: Set up Python 3.12
@@ -597,11 +531,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          check-latest: false
-          cache: pip
 
       # =======================================================================
-      # PYTHON -- RUNTIME VALIDATION
+      # PYTHON ENGINE VALIDATION
       # =======================================================================
 
       - name: Validate Python runtime
@@ -622,7 +554,7 @@ jobs:
           PY
 
       # =======================================================================
-      # PYTHON -- DEPENDENCY INSTALLATION
+      # PYTHON DEPENDENCY INSTALLATION
       # =======================================================================
 
       - name: Install Python project dependencies
@@ -634,20 +566,29 @@ jobs:
 
           if [[ -f requirements.txt ]]; then
             python -m pip install -r requirements.txt
+
+          elif [[ -f python/requirements.txt ]]; then
+            python -m pip install -r python/requirements.txt
+
+          elif [[ -f python/pyproject.toml ]]; then
+            python -m pip install ./python
+
           elif [[ -f pyproject.toml ]]; then
             python -m pip install .
+
           elif [[ -f setup.py ]]; then
             python -m pip install .
+
           else
             echo "::notice::No Python dependency manifest detected."
           fi
-- name: Audit GitHub Actions dependencies
-  run: |
-    python .github/scripts/check-workflow-dependencies.py --strict
+
           python -m pip --version
 
+          echo "Python dependency installation completed."
+
       # =======================================================================
-      # PYTHON -- SOURCE DISCOVERY AND SYNTAX VALIDATION
+      # PYTHON SOURCE DISCOVERY AND SYNTAX VALIDATION
       # =======================================================================
 
       - name: Validate Python source files
@@ -668,28 +609,11 @@ jobs:
           from pathlib import PurePosixPath
 
           EXCLUDED_DIRECTORIES = {
-              ".git",
-              ".venv",
-              "venv",
-              "env",
-              "node_modules",
-              "__pycache__",
-              "dist",
-              "build",
-              ".next",
-              ".nuxt",
-              "coverage",
-              "htmlcov",
-              ".pytest_cache",
-              ".mypy_cache",
-              ".ruff_cache",
-              ".tox",
-              ".nox",
-              "site-packages",
-              "eggs",
-              "vendor",
-              "third_party",
-              "generated",
+              ".git", ".venv", "venv", "env", "node_modules",
+              "__pycache__", "dist", "build", ".next", ".nuxt",
+              "coverage", "htmlcov", ".pytest_cache", ".mypy_cache",
+              ".ruff_cache", ".tox", ".nox", "site-packages",
+              "eggs", "vendor", "third_party", "generated",
           }
 
           PYTHON_EXTENSIONS = {".py", ".pyi"}
@@ -749,8 +673,11 @@ jobs:
                       newline=None,
                   ) as handle:
                       source = handle.read()
+
               except (UnicodeError, OSError) as exc:
-                  return [f"{filename}: Unable to read source: {exc}"], 0
+                  return [
+                      f"{filename}: Unable to read source: {exc}"
+                  ], 0
 
               for line_number, line in enumerate(source.splitlines(), 1):
                   for character, description in SMART_QUOTES.items():
@@ -770,19 +697,25 @@ jobs:
                       filename=filename,
                       feature_version=(3, 12),
                   )
+
               except SyntaxError as exc:
                   issues.append(
                       f"{filename}:{exc.lineno or 0}: "
                       f"Python syntax error: {exc.msg}"
                   )
+
               except (ValueError, TypeError) as exc:
-                  issues.append(f"{filename}: Python parser error: {exc}")
+                  issues.append(
+                      f"{filename}: Python parser error: {exc}"
+                  )
 
               return issues, quote_count
 
           def main():
               if sys.version_info[:2] != (3, 12):
                   raise SystemExit("Python 3.12 is required.")
+
+              os.makedirs(".ci-results", exist_ok=True)
 
               files = discover_python_files()
 
@@ -803,6 +736,7 @@ jobs:
                       failed += 1
                       diagnostics.extend(issues)
                       print(f"[FAIL] {filename}")
+
                   else:
                       passed += 1
                       print(f"[PASS] {filename}")
@@ -835,8 +769,7 @@ jobs:
                           f"| Files discovered | {len(files)} |\n"
                           f"| Passed | {passed} |\n"
                           f"| Failed | {failed} |\n"
-                          f"| Smart quotes | {quote_count} |\n"
-                          "\n"
+                          f"| Smart quotes | {quote_count} |\n\n"
                       )
 
               for diagnostic in diagnostics:
@@ -853,7 +786,23 @@ jobs:
           PY
 
       # =======================================================================
-      # PYTHON -- SMART-QUOTE REPAIR UTILITY VALIDATION
+      # GITHUB ACTIONS DEPENDENCY VALIDATION
+      # =======================================================================
+
+      - name: Audit GitHub Actions dependencies
+        id: workflow-dependency-audit
+        if: >
+          steps.python-runtime.outcome == 'success' &&
+          steps.python-syntax.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+
+          python .github/scripts/check-workflow-dependencies.py --strict
+
+          echo "GitHub Actions dependency validation completed."
+
+      # =======================================================================
+      # PYTHON SMART-QUOTE REPAIR UTILITY VALIDATION
       # =======================================================================
 
       - name: Validate Python smart-quote repair utility
@@ -897,7 +846,7 @@ jobs:
           echo "Repair utility validation completed."
 
       # =======================================================================
-      # PYTHON -- OPTIONAL TEST DISCOVERY
+      # PYTHON TESTS
       # =======================================================================
 
       - name: Run Python tests when available
@@ -910,17 +859,25 @@ jobs:
           set -Eeuo pipefail
 
           if [[ -d tests ]]; then
-            if python -c "import pytest" >/dev/null 2>&1; then
-              python -m pytest tests -q
-            else
-              echo "::notice::pytest is not installed; Python tests skipped."
-            fi
+            TEST_DIRECTORY="tests"
+
+          elif [[ -d python/tests ]]; then
+            TEST_DIRECTORY="python/tests"
+
           else
             echo "::notice::No Python tests directory detected."
+            exit 0
+          fi
+
+          if python -c "import pytest" >/dev/null 2>&1; then
+            python -m pytest "$TEST_DIRECTORY" -q
+
+          else
+            echo "::notice::pytest is not installed; Python tests skipped."
           fi
 
       # =======================================================================
-      # NODE.JS -- DEPENDENCY SECURITY AUDIT
+      # NODE.JS PRODUCTION DEPENDENCY AUDIT
       # =======================================================================
 
       - name: Audit production Node.js dependencies
@@ -952,7 +909,7 @@ jobs:
           fi
 
       # =======================================================================
-      # NODE.JS -- COMPLETE DEPENDENCY SECURITY AUDIT
+      # NODE.JS COMPLETE DEPENDENCY AUDIT
       # =======================================================================
 
       - name: Audit all Node.js dependencies
@@ -985,7 +942,7 @@ jobs:
           fi
 
       # =======================================================================
-      # NODE.JS -- DEPENDENCY OUTDATED REPORT
+      # NODE.JS DEPENDENCY UPDATE INVENTORY
       # =======================================================================
 
       - name: Generate dependency update inventory
@@ -1016,6 +973,8 @@ jobs:
         if: always()
         run: |
           set -Eeuo pipefail
+
+          mkdir -p .ci-results
 
           python3 <<'PY'
           import json
@@ -1076,7 +1035,7 @@ jobs:
           PY
 
       # =======================================================================
-      # COLLECT CI ARTIFACTS
+      # CI ARTIFACT COLLECTION
       # =======================================================================
 
       - name: Upload CI diagnostic artifacts
@@ -1101,7 +1060,7 @@ jobs:
           retention-days: 30
 
       # =======================================================================
-      # FINAL CI QUALITY GATE SUMMARY
+      # CI QUALITY GATE SUMMARY
       # =======================================================================
 
       - name: Publish CI quality gate summary
@@ -1121,6 +1080,7 @@ jobs:
           PYTHON_ENGINE_OUTCOME: ${{ steps.python-engine.outcome }}
           PYTHON_INSTALL_OUTCOME: ${{ steps.python-install.outcome }}
           PYTHON_SYNTAX_OUTCOME: ${{ steps.python-syntax.outcome }}
+          WORKFLOW_AUDIT_OUTCOME: ${{ steps.workflow-dependency-audit.outcome }}
           PYTHON_REPAIR_OUTCOME: ${{ steps.python-repair-script.outcome }}
           PYTHON_TEST_OUTCOME: ${{ steps.python-tests.outcome }}
           NPM_AUDIT_OUTCOME: ${{ steps.npm-audit-production.outcome }}
@@ -1150,6 +1110,7 @@ jobs:
             echo "| Python engine | ${PYTHON_ENGINE_OUTCOME:-not-run} |"
             echo "| Python dependencies | ${PYTHON_INSTALL_OUTCOME:-not-run} |"
             echo "| Python syntax | ${PYTHON_SYNTAX_OUTCOME:-not-run} |"
+            echo "| Actions dependency audit | ${WORKFLOW_AUDIT_OUTCOME:-not-run} |"
             echo "| Python repair utility | ${PYTHON_REPAIR_OUTCOME:-not-run} |"
             echo "| Python tests | ${PYTHON_TEST_OUTCOME:-not-run} |"
             echo "| Production npm audit | ${NPM_AUDIT_OUTCOME:-not-run} |"
@@ -1174,7 +1135,7 @@ jobs:
           echo "CI summary published."
 
       # =======================================================================
-      # FINAL STATUS
+      # FINAL CI STATUS
       # =======================================================================
 
       - name: Enforce CI quality gates
@@ -1194,6 +1155,7 @@ jobs:
           PYTHON_ENGINE_OUTCOME: ${{ steps.python-engine.outcome }}
           PYTHON_INSTALL_OUTCOME: ${{ steps.python-install.outcome }}
           PYTHON_SYNTAX_OUTCOME: ${{ steps.python-syntax.outcome }}
+          WORKFLOW_AUDIT_OUTCOME: ${{ steps.workflow-dependency-audit.outcome }}
           PYTHON_REPAIR_OUTCOME: ${{ steps.python-repair-script.outcome }}
           HAS_NODE: ${{ steps.discover.outputs.has_node }}
           HAS_PYTHON: ${{ steps.discover.outputs.has_python }}
@@ -1238,6 +1200,7 @@ jobs:
             check_required "npm installation" "$NPM_INSTALL_OUTCOME"
 
             if [[ "$NPM_INSTALL_OUTCOME" == "success" ]]; then
+
               if [[ "$NODE_LINT_OUTCOME" != "success" && "$NODE_LINT_OUTCOME" != "skipped" ]]; then
                 check_required "JavaScript lint" "$NODE_LINT_OUTCOME"
               fi
@@ -1263,6 +1226,7 @@ jobs:
             check_required "Python runtime setup" "$PYTHON_RUNTIME_OUTCOME"
             check_required "Python engine validation" "$PYTHON_ENGINE_OUTCOME"
             check_required "Python source validation" "$PYTHON_SYNTAX_OUTCOME"
+            check_required "GitHub Actions dependency audit" "$WORKFLOW_AUDIT_OUTCOME"
             check_required "Python repair utility validation" "$PYTHON_REPAIR_OUTCOME"
 
             if [[ "$PYTHON_INSTALL_OUTCOME" == "failure" ]]; then
@@ -1282,7 +1246,7 @@ jobs:
           echo "=============================================="
 
       # =======================================================================
-      # FINAL JOB REPORT
+      # FINAL EXECUTION REPORT
       # =======================================================================
 
       - name: Publish final execution status
@@ -1301,3 +1265,7 @@ jobs:
             echo "::error::MedOrbits CI quality gates failed."
             exit 1
           fi
+
+# =============================================================================
+# END OF MEDORBITS ADVANCED CI
+# =============================================================================
