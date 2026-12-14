@@ -1,52 +1,60 @@
 #!/usr/bin/env python3
-# ============================================================
-# MedOrbits — Advanced Python Typographic Quote Repair Engine
+# =============================================================================
+# MEDORBITS GLOBAL | PYTHON TYPOGRAPHIC QUOTE REPAIR ENGINE
 # File: .github/scripts/repair-python-quotes.py
-# Version: 2.0.0
+# Version: 3.0.0
+# Policy: MO-PYTHON-QUOTE-REPAIR-001
+# =============================================================================
 #
-# FEATURES
-#   1. Token-aware typographic quote normalization
-#   2. Smart double-quote repair: “ ”
-#   3. Smart single-quote repair: ‘ ’
-#   4. Preserves legitimate strings and comments
-#   5. Preserves UTF-8 BOM and Python encoding declarations
-#   6. Python AST syntax validation
-#   7. Tokenization validation
-#   8. Atomic file replacement
-#   9. Automatic timestamped backups
-#  10. File permission and metadata preservation
-#  11. Concurrent-change detection before replacement
-#  12. Hard-link and symbolic-link protection
-#  13. Dry-run and write modes
-#  14. Unified diff preview
-#  15. JSON and Markdown reports
-#  16. Git-tracked and untracked file discovery
-#  17. Configurable exclusions and file-size limits
-#  18. Optional compile validation
-#  19. Git whitespace validation
-#  20. Detailed failure reporting
+# PURPOSE
+#   Safely detect and repair typographic quotation marks used incorrectly
+#   as Python string delimiters.
+#
+# CAPABILITIES
+#   01. Token-aware quote normalization
+#   02. Smart double-quote repair
+#   03. Smart single-quote repair
+#   04. String and comment preservation
+#   05. UTF-8 BOM and PEP 263 encoding preservation
+#   06. Python AST and tokenizer validation
+#   07. Atomic file replacement
+#   08. Timestamped backups
+#   09. Permission and metadata preservation
+#   10. Concurrent-change detection
+#   11. Symbolic-link and hard-link protection
+#   12. Dry-run, check and write modes
+#   13. Unified diff previews
+#   14. JSON and Markdown reports
+#   15. Git-tracked and untracked discovery
+#   16. Configurable exclusions and file-size limits
+#   17. Optional compile validation
+#   18. Git whitespace validation
+#   19. Parallel file processing
+#   20. Detailed validation statistics
 #
 # REQUIREMENTS
 #   Python >= 3.10
 #
-# DEFAULT:
-#   Dry-run. No source files are modified.
+# DEFAULT MODE
+#   Dry-run. Source files are not modified.
 #
 # USAGE
 #   python .github/scripts/repair-python-quotes.py
-#   python .github/scripts/repair-python-quotes.py —write
 #   python .github/scripts/repair-python-quotes.py —check
-#   python .github/scripts/repair-python-quotes.py —root .
+#   python .github/scripts/repair-python-quotes.py —write
 #   python .github/scripts/repair-python-quotes.py —write —diff
 #   python .github/scripts/repair-python-quotes.py —write —compile
+#   python .github/scripts/repair-python-quotes.py —root .
 #   python .github/scripts/repair-python-quotes.py —no-report
-# ============================================================
+#
+# =============================================================================
 
 from __future__ import annotations
 
 import argparse
 import ast
 import difflib
+import fnmatch
 import hashlib
 import io
 import json
@@ -65,11 +73,21 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “2.0.0”
+# =============================================================================
+# 01. CONFIGURATION
+# =============================================================================
+
+VERSION = “3.0.0”
+POLICY = “MO-PYTHON-QUOTE-REPAIR-001”
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[2]
 
-DEFAULT_EXCLUDED = {
+PYTHON_EXTENSIONS = frozenset({
+    “.py”,
+    “.pyi”,
+})
+
+DEFAULT_EXCLUDED = frozenset({
     “.git”,
     “.venv”,
     “venv”,
@@ -92,34 +110,7 @@ DEFAULT_EXCLUDED = {
     “site-packages”,
     “htmlcov”,
     “.tox”,
-}
-
-PYTHON_EXTENSIONS = {“.py”, “.pyi”}
-
-# Only these token types are considered protected.
-# Smart quotes inside strings and comments are intentionally preserved.
-PROTECTED_TOKENS = {
-    tokenize.STRING,
-    tokenize.COMMENT,
-    tokenize.NL,
-    tokenize.NEWLINE,
-    tokenize.INDENT,
-    tokenize.DEDENT,
-    tokenize.ENDMARKER,
-    tokenize.ENCODING,
-}
-
-# Opening and closing typographic marks are normalized to
-# ordinary Python string delimiters.
-REPLACEMENTS = {
-    “\u201c”: ‘”’,
-    “\u201d”: ‘”’,
-    “\u2018”: “’”,
-    “\u2019”: “’”,
-}
-
-MAX_FILE_SIZE = 5 * 1024 * 1024
-DEFAULT_WORKERS = min(8, max(1, os.cpu_count() or 1))
+})
 
 BACKUP_DIRECTORY = Path(
     “.github-backups/python-quote-repair”
@@ -129,10 +120,46 @@ REPORT_DIRECTORY = Path(
     “.github/reports/python-quote-repair”
 )
 
+MAX_FILE_SIZE = 5 * 1024 * 1024
+DEFAULT_WORKERS = min(8, max(1, os.cpu_count() or 1))
 
-# ============================================================
-# DATA MODELS
-# ============================================================
+DEFAULT_TIMEOUT = 120
+MAX_WORKERS = 32
+
+EXIT_SUCCESS = 0
+EXIT_VALIDATION_FAILURE = 1
+EXIT_CONFIGURATION_ERROR = 2
+
+
+# =============================================================================
+# 02. TYPOGRAPHIC REPLACEMENTS
+# =============================================================================
+
+# Only malformed quote delimiters are normalized.
+# Existing strings and comments remain untouched.
+
+REPLACEMENTS = {
+    “\u201c”: ‘”’,
+    “\u201d”: ‘”’,
+    “\u2018”: “’”,
+    “\u2019”: “’”,
+}
+
+PROTECTED_TOKENS = frozenset({
+    tokenize.STRING,
+    tokenize.COMMENT,
+    tokenize.NL,
+    tokenize.NEWLINE,
+    tokenize.INDENT,
+    tokenize.DEDENT,
+    tokenize.ENDMARKER,
+    tokenize.ENCODING,
+})
+
+
+# =============================================================================
+# 03. DATA MODELS
+# =============================================================================
 
 @dataclass
 class FileResult:
@@ -158,24 +185,40 @@ class RepairSummary:
     failed: int = 0
     syntax_passed: int = 0
     syntax_failed: int = 0
+    compile_passed: int = 0
+    compile_failed: int = 0
     replacements: int = 0
+    git_check_failed: int = 0
     results: list[FileResult] = field(default_factory=list)
 
     @property
     def successful(self) -> bool:
-        return self.failed == 0 and self.syntax_failed == 0
+        return (
+            self.failed == 0
+            and self.syntax_failed == 0
+            and self.compile_failed == 0
+            and self.git_check_failed == 0
+        )
 
 
 class RepairError(Exception):
     “””Raised when a source file cannot safely be repaired.”””
 
 
-# ============================================================
-# GENERAL HELPERS
-# ============================================================
+# =============================================================================
+# 04. LOGGING AND UTILITIES
+# =============================================================================
 
-def log(message: str) -> None:
+def log(message: str = “”) -> None:
     print(f”[quote-repair] {message}”, flush=True)
+
+
+def log_error(message: str = “”) -> None:
+    print(
+        f”[quote-repair] ERROR: {message}”,
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 def sha256_bytes(content: bytes) -> str:
@@ -184,6 +227,44 @@ def sha256_bytes(content: bytes) -> str:
 
 def utc_timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def timestamp_slug() -> str:
+    return datetime.now(timezone.utc).strftime(
+        “%Y%m%dT%H%M%S%fZ”
+    )
+
+
+def safe_relative(path: Path, root: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def is_inside_root(path: Path, root: Path) -> bool:
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def validate_relative_directory(
+    directory: Path,
+    name: str,
+) -> Path:
+    if directory.is_absolute():
+        raise RepairError(
+            f”{name} must be relative to the repository root.”
+        )
+
+    if any(part in (“”, “.”, “..”) for part in directory.parts):
+        raise RepairError(
+            f”{name} contains an invalid path component.”
+        )
+
+    return directory
 
 
 def is_excluded(
@@ -202,16 +283,9 @@ def is_excluded(
     )
 
 
-def safe_relative(path: Path, root: Path) -> str:
-    try:
-        return path.relative_to(root).as_posix()
-    except ValueError:
-        return str(path)
-
-
-# ============================================================
-# FILE DISCOVERY
-# ============================================================
+# =============================================================================
+# 05. FILE DISCOVERY
+# =============================================================================
 
 def discover_python_files(
     root: Path,
@@ -227,64 +301,207 @@ def discover_python_files(
     ):
         current_path = Path(current)
 
-        directories[:] = [
+        directories[:] = sorted(
             directory
             for directory in directories
             if directory not in excluded
             and not (current_path / directory).is_symlink()
-        ]
+        )
 
-        for filename in filenames:
-            if Path(filename).suffix.lower() not in PYTHON_EXTENSIONS:
+        for filename in sorted(filenames):
+            candidate = current_path / filename
+
+            if candidate.suffix.lower() not in PYTHON_EXTENSIONS:
                 continue
 
-            path = current_path / filename
+            relative = safe_relative(candidate, root)
 
-            if path.is_symlink():
+            if candidate.is_symlink():
                 skipped.append(
-                    f”{safe_relative(path, root)}: symbolic link”
+                    f”{relative}: symbolic link”
                 )
-                continue
-
-            if not path.is_file():
-                continue
-
-            if is_excluded(path, root, excluded):
                 continue
 
             try:
-                if path.stat().st_size > maximum_size:
+                information = candidate.lstat()
+
+                if not stat.S_ISREG(information.st_mode):
                     skipped.append(
-                        f”{safe_relative(path, root)}: file exceeds size limit”
+                        f”{relative}: not a regular file”
                     )
                     continue
+
+                if information.st_size > maximum_size:
+                    skipped.append(
+                        f”{relative}: exceeds size limit”
+                    )
+                    continue
+
+                if is_excluded(candidate, root, excluded):
+                    continue
+
+                discovered.append(candidate)
+
             except OSError as exc:
                 skipped.append(
-                    f”{safe_relative(path, root)}: stat failed: {exc}”
+                    f”{relative}: filesystem inspection failed: {exc}”
                 )
-                continue
-
-            discovered.append(path.resolve())
 
     return sorted(set(discovered)), skipped
 
 
-# ============================================================
-# SOURCE ENCODING
-# ============================================================
+def filter_included_files(
+    files: list[Path],
+    root: Path,
+    patterns: list[str],
+) -> list[Path]:
+    if not patterns:
+        return files
+
+    selected: list[Path] = []
+
+    for path in files:
+        relative = safe_relative(path, root)
+
+        if any(
+            fnmatch.fnmatchcase(relative, pattern)
+            for pattern in patterns
+        ):
+            selected.append(path)
+
+    return selected
+
+
+# =============================================================================
+# 06. GIT FILE DISCOVERY
+# =============================================================================
+
+def discover_git_files(
+    root: Path,
+) -> tuple[list[Path], list[str]]:
+    git = shutil.which(“git”)
+
+    if not git:
+        return [], [“Git executable unavailable.”]
+
+    try:
+        result = subprocess.run(
+            [
+                git,
+                “ls-files”,
+                “—cached”,
+                “—others”,
+                “—exclude-standard”,
+                “-z”,
+            ],
+            cwd=root,
+            capture_output=True,
+            text=False,
+            timeout=DEFAULT_TIMEOUT,
+            check=False,
+            shell=False,
+        )
+
+    except (OSError, subprocess.SubprocessError) as exc:
+        return [], [f”Git discovery failed: {exc}”]
+
+    if result.returncode != 0:
+        message = result.stderr.decode(
+            “utf-8”,
+            errors=“replace”,
+        ).strip()
+
+        return [], [
+            message or “Git file discovery failed.”
+        ]
+
+    paths: list[Path] = []
+    skipped: list[str] = []
+
+    for raw_path in result.stdout.split(b”\0”):
+        if not raw_path:
+            continue
+
+        try:
+            relative = os.fsdecode(raw_path)
+
+            if Path(relative).suffix.lower() not in PYTHON_EXTENSIONS:
+                continue
+
+            candidate = root / relative
+
+            if candidate.is_symlink():
+                skipped.append(
+                    f”{relative}: symbolic link”
+                )
+                continue
+
+            if candidate.is_file():
+                paths.append(candidate)
+
+        except (OSError, ValueError) as exc:
+            skipped.append(
+                f”Invalid Git path: {exc}”
+            )
+
+    return sorted(set(paths)), skipped
+
+
+def discover_files(
+    root: Path,
+    excluded: set[str],
+    maximum_size: int,
+    mode: str,
+) -> tuple[list[Path], list[str]]:
+    if mode == “filesystem”:
+        return discover_python_files(
+            root,
+            excluded,
+            maximum_size,
+        )
+
+    git_files, git_skips = discover_git_files(root)
+
+    selected: list[Path] = []
+    skipped = list(git_skips)
+
+    for path in git_files:
+        if is_excluded(path, root, excluded):
+            continue
+
+        try:
+            information = path.lstat()
+
+            if not stat.S_ISREG(information.st_mode):
+                skipped.append(
+                    f”{safe_relative(path, root)}: not a regular file”
+                )
+                continue
+
+            if information.st_size > maximum_size:
+                skipped.append(
+                    f”{safe_relative(path, root)}: exceeds size limit”
+                )
+                continue
+
+            selected.append(path)
+
+        except OSError as exc:
+            skipped.append(
+                f”{safe_relative(path, root)}: {exc}”
+            )
+
+    return sorted(set(selected)), skipped
+
+
+# =============================================================================
+# 07. SOURCE ENCODING
+# =============================================================================
 
 def decode_python_source(
     original_bytes: bytes,
 ) -> tuple[str, str]:
-    “””
-    Detect the source encoding using Python’s own tokenizer.
-
-    This supports:
-      - UTF-8
-      - UTF-8 BOM
-      - PEP 263 encoding declarations
-      - Other supported Python source encodings
-    “””
+    “””Detect Python source encoding using the standard tokenizer.”””
 
     try:
         encoding, _ = tokenize.detect_encoding(
@@ -311,28 +528,76 @@ def encode_python_source(
 ) -> bytes:
     try:
         return source.encode(encoding)
+
     except (UnicodeEncodeError, LookupError) as exc:
         raise RepairError(
             f”Unable to encode repaired source: {exc}”
         ) from exc
 
 
-# ============================================================
-# TOKEN-AWARE NORMALIZATION
-# ============================================================
+# =============================================================================
+# 08. PYTHON VALIDATION
+# =============================================================================
+
+def validate_python_source(
+    source: str,
+    filename: str,
+) -> None:
+    try:
+        ast.parse(
+            source,
+            filename=filename,
+            type_comments=True,
+        )
+
+        list(
+            tokenize.generate_tokens(
+                io.StringIO(source).readline
+            )
+        )
+
+    except (
+        SyntaxError,
+        tokenize.TokenError,
+        IndentationError,
+        ValueError,
+    ) as exc:
+        raise RepairError(
+            f”Python syntax validation failed: {exc}”
+        ) from exc
+
+
+def validate_compile(
+    source: str,
+    filename: str,
+) -> None:
+    try:
+        compile(
+            source,
+            filename,
+            “exec”,
+            dont_inherit=True,
+        )
+
+    except (SyntaxError, ValueError, TypeError) as exc:
+        raise RepairError(
+            f”Compile validation failed: {exc}”
+        ) from exc
+
+
+# =============================================================================
+# 09. TOKEN-AWARE QUOTE NORMALIZATION
+# =============================================================================
 
 def normalize_source(
     source: str,
     filename: str,
 ) -> tuple[str, int]:
     “””
-    Normalize typographic quote characters only when Python’s
-    tokenizer identifies them as ERRORTOKEN characters.
+    Replace typographic quote ERRORTOKEN characters only.
 
-    Existing Python strings and comments are protected.
-
-    If other syntax errors exist, the repaired output must still
-    pass AST validation before it can be written.
+    STRING and COMMENT tokens are protected. The complete repaired source
+    must pass AST and tokenizer validation before it can be written.
     “””
 
     try:
@@ -378,9 +643,11 @@ def normalize_source(
                 “Unexpected quotation token length.”
             )
 
-        replacements.append(
-            (start_row, start_column, replacement)
-        )
+        replacements.append((
+            start_row,
+            start_column,
+            replacement,
+        ))
 
     if not replacements:
         validate_python_source(source, filename)
@@ -388,12 +655,11 @@ def normalize_source(
 
     lines = source.splitlines(keepends=True)
 
-    replacements.sort(
+    for row, column, replacement in sorted(
+        replacements,
         key=lambda item: (item[0], item[1]),
         reverse=True,
-    )
-
-    for row, column, replacement in replacements:
+    ):
         line_index = row - 1
 
         if not 0 <= line_index < len(lines):
@@ -408,9 +674,7 @@ def normalize_source(
                 “Tokenizer returned an invalid character position.”
             )
 
-        original_character = line[column]
-
-        if original_character not in REPLACEMENTS:
+        if line[column] not in REPLACEMENTS:
             raise RepairError(
                 “Source changed during quote normalization.”
             )
@@ -423,46 +687,17 @@ def normalize_source(
 
     updated = “”.join(lines)
 
-    validate_python_source(updated, filename)
+    validate_python_source(
+        updated,
+        filename,
+    )
 
     return updated, len(replacements)
 
 
-# ============================================================
-# PYTHON VALIDATION
-# ============================================================
-
-def validate_python_source(
-    source: str,
-    filename: str,
-) -> None:
-    try:
-        ast.parse(
-            source,
-            filename=filename,
-        )
-
-        # Additional tokenizer pass catches lexical issues.
-        list(
-            tokenize.generate_tokens(
-                io.StringIO(source).readline
-            )
-        )
-
-    except (
-        SyntaxError,
-        tokenize.TokenError,
-        IndentationError,
-        ValueError,
-    ) as exc:
-        raise RepairError(
-            f”Python syntax validation failed: {exc}”
-        ) from exc
-
-
-# ============================================================
-# UNIFIED DIFF
-# ============================================================
+# =============================================================================
+# 10. UNIFIED DIFF
+# =============================================================================
 
 def create_diff(
     original: str,
@@ -479,40 +714,129 @@ def create_diff(
     )
 
 
-# ============================================================
-# BACKUP MANAGEMENT
-# ============================================================
+# =============================================================================
+# 11. FILESYSTEM SAFETY
+# =============================================================================
+
+def verify_regular_file(path: Path) -> os.stat_result:
+    try:
+        information = path.lstat()
+    except OSError as exc:
+        raise RepairError(
+            f”Unable to inspect source file: {exc}”
+        ) from exc
+
+    if stat.S_ISLNK(information.st_mode):
+        raise RepairError(
+            “Symbolic links are not accepted.”
+        )
+
+    if not stat.S_ISREG(information.st_mode):
+        raise RepairError(
+            “Source is not a regular file.”
+        )
+
+    if information.st_nlink > 1:
+        raise RepairError(
+            “File has multiple hard links; refusing modification.”
+        )
+
+    return information
+
+
+def verify_repository_path(
+    path: Path,
+    root: Path,
+) -> None:
+    try:
+        resolved_root = root.resolve(strict=True)
+        resolved_path = path.resolve(strict=True)
+
+    except OSError as exc:
+        raise RepairError(
+            f”Unable to resolve file path: {exc}”
+        ) from exc
+
+    if not is_inside_root(resolved_path, resolved_root):
+        raise RepairError(
+            “Resolved file is outside the repository.”
+        )
+
+    current = root
+
+    for component in path.relative_to(root).parts:
+        current = current / component
+
+        if current.is_symlink():
+            raise RepairError(
+                “Symbolic-link path component detected.”
+            )
+
+
+def ensure_safe_directory(
+    root: Path,
+    relative_directory: Path,
+    name: str,
+) -> Path:
+    validate_relative_directory(
+        relative_directory,
+        name,
+    )
+
+    current = root
+
+    for component in relative_directory.parts:
+        current = current / component
+
+        if current.exists() or current.is_symlink():
+            if current.is_symlink():
+                raise RepairError(
+                    f”{name} contains a symbolic link.”
+                )
+
+            if not current.is_dir():
+                raise RepairError(
+                    f”{name} contains a non-directory component.”
+                )
+        else:
+            current.mkdir()
+
+    resolved = current.resolve(strict=True)
+
+    if not is_inside_root(resolved, root):
+        raise RepairError(
+            f”{name} resolves outside the repository.”
+        )
+
+    return resolved
+
+
+# =============================================================================
+# 12. BACKUP MANAGEMENT
+# =============================================================================
 
 def create_backup(
     path: Path,
     original_bytes: bytes,
     root: Path,
     backup_directory: Path,
+    original_stat: os.stat_result,
 ) -> Path:
-    timestamp = datetime.now(
-        timezone.utc
-    ).strftime(“%Y%m%dT%H%M%S%fZ”)
+    destination = ensure_safe_directory(
+        root,
+        backup_directory,
+        “Backup directory”,
+    )
 
+    timestamp = timestamp_slug()
     relative = path.relative_to(root)
 
-    backup = (
-        root
-        / backup_directory
-        / timestamp
-        / relative
-    )
+    backup = destination / timestamp / relative
 
     backup.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
-
-    original_stat = path.lstat()
-
-    if not stat.S_ISREG(original_stat.st_mode):
-        raise RepairError(
-            “Refusing to back up a non-regular file.”
-        )
 
     if backup.exists() or backup.is_symlink():
         raise RepairError(
@@ -524,7 +848,7 @@ def create_backup(
     if hasattr(os, “O_NOFOLLOW”):
         flags |= os.O_NOFOLLOW
 
-    descriptor = None
+    descriptor: int | None = None
 
     try:
         descriptor = os.open(
@@ -545,6 +869,13 @@ def create_backup(
             follow_symlinks=False,
         )
 
+        if sha256_bytes(backup.read_bytes()) != sha256_bytes(
+            original_bytes
+        ):
+            raise RepairError(
+                “Backup integrity verification failed.”
+            )
+
     except Exception:
         if descriptor is not None:
             os.close(descriptor)
@@ -559,45 +890,39 @@ def create_backup(
     return backup
 
 
-# ============================================================
-# ATOMIC WRITING
-# ============================================================
+# =============================================================================
+# 13. ATOMIC FILE REPLACEMENT
+# =============================================================================
 
 def atomic_write(
     path: Path,
     content: bytes,
     expected_hash: str,
+    original_stat: os.stat_result,
 ) -> None:
-    “””
-    Replace the original file atomically.
-
-    The original file is checked immediately before replacement.
-    If its contents have changed since reading, replacement stops.
-    “””
-
-    original_stat = path.lstat()
-
-    if not stat.S_ISREG(original_stat.st_mode):
-        raise RepairError(
-            “Refusing to modify a non-regular file.”
-        )
-
-    if original_stat.st_nlink > 1:
-        raise RepairError(
-            “File has multiple hard links; refusing atomic replacement.”
-        )
-
-    current_hash = sha256_bytes(path.read_bytes())
-
-    if current_hash != expected_hash:
-        raise RepairError(
-            “File changed during repair; refusing replacement.”
-        )
+    “””Write to a same-directory temporary file and atomically replace.”””
 
     temporary_path: Path | None = None
     descriptor: int | None = None
 
     try:
+        current_stat = verify_regular_file(path)
+
+        if (
+            current_stat.st_dev != original_stat.st_dev
+            or current_stat.st_ino != original_stat.st_ino
+        ):
+            raise RepairError(
+                “File identity changed during repair.”
+            )
+
+        current_bytes = path.read_bytes()
+
+        if sha256_bytes(current_bytes) != expected_hash:
+            raise RepairError(
+                “File content changed during repair.”
+            )
+
         descriptor, temporary_name = tempfile.mkstemp(
             prefix=f”.{path.name}.”,
             suffix=“.tmp”,
@@ -612,27 +937,23 @@ def atomic_write(
             handle.flush()
             os.fsync(handle.fileno())
 
-        current_stat = path.lstat()
-
-        if (
-            current_stat.st_dev != original_stat.st_dev
-            or current_stat.st_ino != original_stat.st_ino
-            or not stat.S_ISREG(current_stat.st_mode)
-        ):
-            raise RepairError(
-                “File identity changed during repair.”
-            )
-
-        if sha256_bytes(path.read_bytes()) != expected_hash:
-            raise RepairError(
-                “File content changed before replacement.”
-            )
-
         shutil.copystat(
             path,
             temporary_path,
             follow_symlinks=False,
         )
+
+        # Recheck immediately before replacement.
+        current_stat = verify_regular_file(path)
+
+        if (
+            current_stat.st_dev != original_stat.st_dev
+            or current_stat.st_ino != original_stat.st_ino
+            or sha256_bytes(path.read_bytes()) != expected_hash
+        ):
+            raise RepairError(
+                “Source changed before atomic replacement.”
+            )
 
         os.replace(
             temporary_path,
@@ -666,16 +987,18 @@ def atomic_write(
                 pass
 
 
-# ============================================================
-# SINGLE FILE REPAIR
-# ============================================================
+# =============================================================================
+# 14. SINGLE-FILE PROCESSING
+# =============================================================================
 
-def repair_file(
+def process_file(
     path: Path,
     root: Path,
     *,
-    write: bool,
+    mode: str,
     show_diff: bool,
+    run_compile: bool,
+    no_backup: bool,
     backup_directory: Path,
 ) -> FileResult:
     relative = safe_relative(path, root)
@@ -685,16 +1008,12 @@ def repair_file(
         status=“pending”,
     )
 
-    if path.is_symlink() or not path.is_file():
-        raise RepairError(
-            “File is missing or is a symbolic link.”
-        )
+    verify_repository_path(path, root)
+    original_stat = verify_regular_file(path)
 
-    original_stat = path.lstat()
-
-    if not stat.S_ISREG(original_stat.st_mode):
+    if original_stat.st_size > MAX_FILE_SIZE:
         raise RepairError(
-            “Refusing non-regular file.”
+            “File exceeds the configured maximum size.”
         )
 
     original_bytes = path.read_bytes()
@@ -702,8 +1021,28 @@ def repair_file(
 
     result.original_hash = original_hash
 
-    source, encoding = decode_python_source(original_bytes)
+    source, encoding = decode_python_source(
+        original_bytes
+    )
+
     result.encoding = encoding
+
+    if mode == “check”:
+        validate_python_source(
+            source,
+            relative,
+        )
+
+        if run_compile:
+            validate_compile(
+                source,
+                relative,
+            )
+
+        result.status = “syntax-valid”
+        result.updated_hash = original_hash
+
+        return result
 
     updated, replacement_count = normalize_source(
         source,
@@ -712,21 +1051,32 @@ def repair_file(
 
     result.replacements = replacement_count
 
-    if source == updated:
-        result.status = “unchanged”
-        result.updated_hash = original_hash
-        return result
-
     updated_bytes = encode_python_source(
         updated,
         encoding,
     )
 
-    # Validate the exact bytes that will be written.
-    final_source, _ = decode_python_source(updated_bytes)
-    validate_python_source(final_source, relative)
+    # Validate the exact encoded content that would be written.
+    final_source, _ = decode_python_source(
+        updated_bytes
+    )
+
+    validate_python_source(
+        final_source,
+        relative,
+    )
+
+    if run_compile:
+        validate_compile(
+            final_source,
+            relative,
+        )
 
     result.updated_hash = sha256_bytes(updated_bytes)
+
+    if source == updated:
+        result.status = “unchanged”
+        return result
 
     if show_diff:
         result.diff = create_diff(
@@ -735,35 +1085,41 @@ def repair_file(
             relative,
         )
 
-    if not write:
+    if mode == “dry-run”:
         result.status = “would-repair”
         return result
 
-    if original_stat.st_nlink > 1:
-        raise RepairError(
-            “File has multiple hard links; refusing modification.”
+    if not no_backup:
+        backup = create_backup(
+            path,
+            original_bytes,
+            root,
+            backup_directory,
+            original_stat,
         )
 
-    backup = create_backup(
-        path,
-        original_bytes,
-        root,
-        backup_directory,
-    )
-
-    result.backup = safe_relative(backup, root)
+        result.backup = safe_relative(
+            backup,
+            root,
+        )
 
     try:
         atomic_write(
             path,
             updated_bytes,
             expected_hash=original_hash,
+            original_stat=original_stat,
         )
 
     except Exception as exc:
+        backup_message = (
+            f” Backup retained at {result.backup}.”
+            if result.backup
+            else “”
+        )
+
         raise RepairError(
-            f”Replacement failed; backup retained at “
-            f”{result.backup}: {exc}”
+            f”Replacement failed: {exc}.{backup_message}”
         ) from exc
 
     result.status = “repaired”
@@ -771,66 +1127,34 @@ def repair_file(
     return result
 
 
-# ============================================================
-# OPTIONAL COMPILE VALIDATION
-# ============================================================
-
-def validate_compile(
-    files: list[Path],
-    root: Path,
-) -> tuple[int, int, list[str]]:
-    passed = 0
-    failed = 0
-    errors: list[str] = []
-
-    for path in files:
-        if path.is_symlink():
-            continue
-
-        try:
-            source, _ = decode_python_source(
-                path.read_bytes()
-            )
-
-            compile(
-                source,
-                safe_relative(path, root),
-                “exec”,
-                dont_inherit=True,
-            )
-
-            passed += 1
-
-        except Exception as exc:
-            failed += 1
-            errors.append(
-                f”{safe_relative(path, root)}: {exc}”
-            )
-
-    return passed, failed, errors
-
-
-# ============================================================
-# GIT VALIDATION
-# ============================================================
+# =============================================================================
+# 15. GIT WHITESPACE VALIDATION
+# =============================================================================
 
 def validate_git_whitespace(
     root: Path,
 ) -> tuple[bool, str]:
     git = shutil.which(“git”)
 
-    if not git or not (root / “.git”).exists():
+    if not git:
+        return True, “Git unavailable; whitespace check skipped.”
+
+    if not (root / “.git”).exists():
         return True, “Git metadata unavailable; check skipped.”
 
     try:
         completed = subprocess.run(
-            [git, “diff”, “—check”],
+            [
+                git,
+                “diff”,
+                “—check”,
+            ],
             cwd=root,
             capture_output=True,
             text=True,
             encoding=“utf-8”,
             errors=“replace”,
-            timeout=120,
+            timeout=DEFAULT_TIMEOUT,
             check=False,
             shell=False,
         )
@@ -842,41 +1166,43 @@ def validate_git_whitespace(
         return False, str(exc)
 
     output = “\n”.join(
-        item for item in (
+        item
+        for item in (
             completed.stdout.strip(),
             completed.stderr.strip(),
-        ) if item
+        )
+        if item
     )
 
     return completed.returncode == 0, output
 
 
-# ============================================================
-# REPORT GENERATION
-# ============================================================
+# =============================================================================
+# 16. REPORT GENERATION
+# =============================================================================
 
 def generate_report(
     root: Path,
     summary: RepairSummary,
     *,
-    write: bool,
+    mode: str,
     report_directory: Path,
 ) -> tuple[Path, Path]:
-    destination = root / report_directory
-
-    destination.mkdir(
-        parents=True,
-        exist_ok=True,
+    destination = ensure_safe_directory(
+        root,
+        report_directory,
+        “Report directory”,
     )
 
     timestamp = utc_timestamp()
 
-    payload = {
+    payload: dict[str, Any] = {
         “tool”: “MedOrbits Python Typographic Quote Repair”,
         “version”: VERSION,
+        “policy”: POLICY,
         “timestamp”: timestamp,
         “repository”: str(root),
-        “mode”: “write” if write else “dry-run”,
+        “mode”: mode,
         “status”: “passed” if summary.successful else “failed”,
         “summary”: {
             “discovered”: summary.discovered,
@@ -888,6 +1214,9 @@ def generate_report(
             “failed”: summary.failed,
             “syntax_passed”: summary.syntax_passed,
             “syntax_failed”: summary.syntax_failed,
+            “compile_passed”: summary.compile_passed,
+            “compile_failed”: summary.compile_failed,
+            “git_check_failed”: summary.git_check_failed,
             “replacements”: summary.replacements,
         },
         “files”: [
@@ -900,7 +1229,11 @@ def generate_report(
     markdown_path = destination / “quote-repair-report.md”
 
     json_path.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + “\n”,
+        json.dumps(
+            payload,
+            indent=2,
+            ensure_ascii=False,
+        ) + “\n”,
         encoding=“utf-8”,
     )
 
@@ -908,9 +1241,9 @@ def generate_report(
         “# MedOrbits Python Quote Repair Report”,
         “”,
         f”- Version: `{VERSION}`”,
+        f”- Policy: `{POLICY}`”,
         f”- Timestamp: `{timestamp}`”,
-        f”- Repository: `{root}`”,
-        f”- Mode: `{payload[‘mode’]}`”,
+        f”- Mode: `{mode}`”,
         f”- Status: **{payload[‘status’].upper()}**”,
         “”,
         “## Summary”,
@@ -926,6 +1259,8 @@ def generate_report(
         f”| Failed | {summary.failed} |”,
         f”| Syntax passed | {summary.syntax_passed} |”,
         f”| Syntax failed | {summary.syntax_failed} |”,
+        f”| Compile passed | {summary.compile_passed} |”,
+        f”| Compile failed | {summary.compile_failed} |”,
         f”| Replacements | {summary.replacements} |”,
         “”,
         “## File results”,
@@ -942,10 +1277,14 @@ def generate_report(
         ])
 
         if item.backup:
-            lines.append(f”- Backup: `{item.backup}`”)
+            lines.append(
+                f”- Backup: `{item.backup}`”
+            )
 
         for error in item.errors:
-            lines.append(f”- Error: {error}”)
+            lines.append(
+                f”- Error: {error}”
+            )
 
         lines.append(“”)
 
@@ -957,16 +1296,17 @@ def generate_report(
     return json_path, markdown_path
 
 
-# ============================================================
-# ARGUMENT PARSER
-# ============================================================
+# =============================================================================
+# 17. ARGUMENT PARSER
+# =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             “MedOrbits advanced Python typographic quote “
             “repair and validation engine.”
-        )
+        ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
@@ -985,7 +1325,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         “—check”,
         action=“store_true”,
-        help=“Validate Python syntax without modifying files.”,
+        help=“Validate existing Python syntax without repairing.”,
     )
 
     parser.add_argument(
@@ -997,7 +1337,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         “—compile”,
         action=“store_true”,
-        help=“Run Python compile validation.”,
+        help=“Run compile validation on the candidate source.”,
     )
 
     parser.add_argument(
@@ -1015,7 +1355,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         “—no-backup”,
         action=“store_true”,
-        help=“Disable backups. Only valid with explicit —write.”,
+        help=“Disable backups; requires explicit —write.”,
     )
 
     parser.add_argument(
@@ -1036,14 +1376,21 @@ def parse_arguments() -> argparse.Namespace:
         “—exclude”,
         action=“append”,
         default=[],
-        help=“Additional excluded directory name. Repeatable.”,
+        help=“Additional excluded directory name; repeatable.”,
     )
 
     parser.add_argument(
         “—include”,
         action=“append”,
         default=[],
-        help=“Only process matching relative paths. Repeatable.”,
+        help=“Only process matching relative paths; repeatable.”,
+    )
+
+    parser.add_argument(
+        “—discovery”,
+        choices=(“filesystem”, “git”),
+        default=“filesystem”,
+        help=“Select filesystem or Git-based discovery.”,
     )
 
     parser.add_argument(
@@ -1057,13 +1404,13 @@ def parse_arguments() -> argparse.Namespace:
         “—workers”,
         type=int,
         default=DEFAULT_WORKERS,
-        help=“Reserved worker limit for future extensions.”,
+        help=“Maximum concurrent file-processing workers.”,
     )
 
     parser.add_argument(
         “—fail-on-change”,
         action=“store_true”,
-        help=“Return exit code 1 if dry-run finds changes.”,
+        help=“Return exit code 1 when dry-run detects repair candidates.”,
     )
 
     parser.add_argument(
@@ -1075,236 +1422,186 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-# ============================================================
-# MAIN
-# ============================================================
+# =============================================================================
+# 18. ARGUMENT VALIDATION
+# =============================================================================
 
-def main() -> int:
-    args = parse_arguments()
-
+def validate_arguments(args: argparse.Namespace) -> None:
     if args.write and args.check:
-        print(
-            “ERROR: —write and —check cannot be combined.”,
-            file=sys.stderr,
+        raise RepairError(
+            “—write and —check cannot be combined.”
         )
-        return 2
 
     if args.no_backup and not args.write:
-        print(
-            “ERROR: —no-backup requires explicit —write.”,
-            file=sys.stderr,
+        raise RepairError(
+            “—no-backup requires explicit —write.”
         )
-        return 2
 
     if args.max_size <= 0:
-        print(
-            “ERROR: —max-size must be greater than zero.”,
-            file=sys.stderr,
+        raise RepairError(
+            “—max-size must be greater than zero.”
         )
-        return 2
 
-    if args.workers < 1:
-        print(
-            “ERROR: —workers must be at least 1.”,
-            file=sys.stderr,
+    if not 1 <= args.workers <= MAX_WORKERS:
+        raise RepairError(
+            f”—workers must be between 1 and {MAX_WORKERS}.”
         )
-        return 2
 
-    root = args.root.expanduser().resolve()
-
-    if not root.is_dir():
-        print(
-            f”ERROR: Repository root does not exist: {root}”,
-            file=sys.stderr,
+    if not args.include and args.fail_on_change and args.check:
+        raise RepairError(
+            “—fail-on-change is not applicable to —check.”
         )
-        return 2
 
-    excluded = DEFAULT_EXCLUDED | set(args.exclude)
-
-    summary = RepairSummary()
-
-    print()
-    print(“=“ * 68)
-    print(“MEDORBITS PYTHON TYPOGRAPHIC QUOTE REPAIR”)
-    print(“=“ * 68)
-    print(f”Version:    {VERSION}”)
-    print(f”Root:       {root}”)
-    print(f”Mode:       {‘WRITE’ if args.write else ‘CHECK’ if args.check else ‘DRY RUN’}”)
-    print(f”Backup:     {‘Disabled’ if args.no_backup else ‘Enabled’}”)
-    print(f”Max size:   {args.max_size:,} bytes”)
-    print(“=“ * 68)
-    print()
-
-    files, discovery_skips = discover_python_files(
-        root,
-        excluded,
-        args.max_size,
+    validate_relative_directory(
+        args.backup_dir,
+        “Backup directory”,
     )
 
-    summary.discovered = len(files)
-    summary.skipped = len(discovery_skips)
+    validate_relative_directory(
+        args.report_dir,
+        “Report directory”,
+    )
 
-    for message in discovery_skips:
-        print(f”[SKIPPED] {message}”)
+    if args.backup_dir == args.report_dir:
+        raise RepairError(
+            “Backup and report directories must be different.”
+        )
 
-    if args.include:
-        selected = []
+    for pattern in args.include:
+        if not pattern or Path(pattern).is_absolute():
+            raise RepairError(
+                f”Invalid include pattern: {pattern!r}”
+            )
 
-        for path in files:
-            relative = safe_relative(path, root)
 
-            if any(
-                path.match(pattern)
-                or relative == pattern
-                for pattern in args.include
-            ):
-                selected.append(path)
+# =============================================================================
+# 19. PARALLEL PROCESSING
+# =============================================================================
 
-        files = selected
-
-    print(f”Files selected: {len(files)}”)
-    print()
-
-    for path in files:
-        relative = safe_relative(path, root)
-
+def process_files(
+    files: list[Path],
+    root: Path,
+    args: argparse.Namespace,
+    mode: str,
+) -> list[FileResult]:
+    def worker(path: Path) -> FileResult:
         try:
-            if args.check:
-                source, encoding = decode_python_source(
-                    path.read_bytes()
-                )
+            return process_file(
+                path,
+                root,
+                mode=mode,
+                show_diff=args.diff,
+                run_compile=args.compile,
+                no_backup=args.no_backup,
+                backup_directory=args.backup_dir,
+            )
 
-                validate_python_source(source, relative)
-
-                summary.checked += 1
-                summary.syntax_passed += 1
-                summary.unchanged += 1
-
-                result = FileResult(
-                    path=relative,
-                    status=“syntax-valid”,
-                    encoding=encoding,
-                    original_hash=sha256_bytes(path.read_bytes()),
-                    updated_hash=sha256_bytes(path.read_bytes()),
-                )
-
-            else:
-                result = repair_file(
-                    path,
-                    root,
-                    write=args.write,
-                    show_diff=args.diff,
-                    backup_directory=args.backup_dir,
-                )
-
-                summary.checked += 1
-
-                if result.status == “unchanged”:
-                    summary.unchanged += 1
-                    summary.syntax_passed += 1
-
-                elif result.status == “would-repair”:
-                    summary.requiring_repair += 1
-                    summary.syntax_passed += 1
-
-                elif result.status == “repaired”:
-                    summary.repaired += 1
-                    summary.syntax_passed += 1
-
-                summary.replacements += result.replacements
-
-            if result.status in {
-                “would-repair”,
-                “repaired”,
-            }:
-                print(
-                    f”[{result.status.upper()}] {relative} “
-                    f”({result.replacements} replacements)”
-                )
-
-            elif result.status == “unchanged”:
-                print(f”[OK] {relative}”)
-
-            if args.diff and result.diff:
-                print(result.diff, end=“”)
-
-            summary.results.append(result)
-
-        except (
-            OSError,
-            UnicodeError,
-            RepairError,
-        ) as exc:
-            summary.checked += 1
-            summary.failed += 1
-            summary.syntax_failed += 1
-
-            result = FileResult(
-                path=relative,
+        except Exception as exc:
+            return FileResult(
+                path=safe_relative(path, root),
                 status=“failed”,
                 errors=[str(exc)],
             )
 
-            summary.results.append(result)
+    if args.workers == 1 or len(files) < 2:
+        return [
+            worker(path)
+            for path in files
+        ]
 
-            print(
-                f”[ERROR] {relative}: {exc}”,
-                file=sys.stderr,
-            )
-
-    # Optional full compile validation.
-    if args.compile:
-        print()
-        log(“Running compile validation.”)
-
-        compile_passed, compile_failed, compile_errors = (
-            validate_compile(files, root)
+    with ThreadPoolExecutor(
+        max_workers=args.workers,
+        thread_name_prefix=“quote-repair”,
+    ) as executor:
+        return list(
+            executor.map(worker, files)
         )
 
-        summary.syntax_passed = compile_passed
-        summary.syntax_failed += compile_failed
 
-        for error in compile_errors:
-            print(f”[COMPILE ERROR] {error}”, file=sys.stderr)
+# =============================================================================
+# 20. SUMMARY AGGREGATION
+# =============================================================================
 
-        if compile_failed:
-            summary.failed += compile_failed
+def aggregate_results(
+    summary: RepairSummary,
+    results: list[FileResult],
+    *,
+    mode: str,
+    compile_enabled: bool,
+) -> None:
+    summary.results = results
+    summary.checked = len(results)
 
-    # Optional Git whitespace check.
-    if not args.no_git_check:
-        print()
-        log(“Checking Git whitespace.”)
-
-        git_ok, git_message = validate_git_whitespace(root)
-
-        if git_message:
-            print(git_message)
-
-        if not git_ok:
+    for result in results:
+        if result.status == “failed”:
             summary.failed += 1
+            summary.syntax_failed += 1
+            continue
 
-    # Generate reports.
-    if not args.no_report:
-        try:
-            json_report, markdown_report = generate_report(
-                root,
-                summary,
-                write=args.write,
-                report_directory=args.report_dir,
+        summary.syntax_passed += 1
+
+        if result.status == “syntax-valid”:
+            summary.unchanged += 1
+
+        elif result.status == “unchanged”:
+            summary.unchanged += 1
+
+        elif result.status == “would-repair”:
+            summary.requiring_repair += 1
+
+        elif result.status == “repaired”:
+            summary.repaired += 1
+
+        summary.replacements += result.replacements
+
+        if compile_enabled:
+            summary.compile_passed += 1
+
+    if compile_enabled:
+        summary.compile_failed = sum(
+            1
+            for result in results
+            if result.status == “failed”
+        )
+
+
+def print_file_results(
+    results: list[FileResult],
+    *,
+    show_diff: bool,
+) -> None:
+    for result in results:
+        if result.status == “failed”:
+            for error in result.errors:
+                log_error(
+                    f”{result.path}: {error}”
+                )
+
+            continue
+
+        if result.status == “syntax-valid”:
+            log(f”[VALID] {result.path}”)
+
+        elif result.status == “unchanged”:
+            log(f”[OK] {result.path}”)
+
+        elif result.status == “would-repair”:
+            log(
+                f”[WOULD REPAIR] {result.path} “
+                f”({result.replacements} replacements)”
             )
 
-            print()
-            log(f”JSON report: {json_report}”)
-            log(f”Markdown report: {markdown_report}”)
-
-        except OSError as exc:
-            summary.failed += 1
-            print(
-                f”[REPORT ERROR] {exc}”,
-                file=sys.stderr,
+        elif result.status == “repaired”:
+            log(
+                f”[REPAIRED] {result.path} “
+                f”({result.replacements} replacements)”
             )
 
-    # Final summary.
+        if show_diff and result.diff:
+            print(result.diff, end=“”)
+
+
+def print_summary(summary: RepairSummary) -> None:
     print()
     print(“=“ * 68)
     print(“MEDORBITS QUOTE REPAIR SUMMARY”)
@@ -1319,33 +1616,204 @@ def main() -> int:
     print(f”Failed:              {summary.failed}”)
     print(f”Syntax passed:       {summary.syntax_passed}”)
     print(f”Syntax failed:       {summary.syntax_failed}”)
+    print(f”Compile passed:      {summary.compile_passed}”)
+    print(f”Compile failed:      {summary.compile_failed}”)
+    print(f”Git check failures:  {summary.git_check_failed}”)
     print(f”Replacements:        {summary.replacements}”)
 
     print(“-“ * 68)
-
-    successful = summary.successful
-
     print(
-        “RESULT: “
-        + (“PASSED” if successful else “FAILED”)
+        f”RESULT: {‘PASSED’ if summary.successful else ‘FAILED’}”
     )
-
     print(“=“ * 68)
 
-    if not args.write and not args.check:
+
+# =============================================================================
+# 21. MAIN EXECUTION
+# =============================================================================
+
+def main() -> int:
+    args = parse_arguments()
+
+    try:
+        validate_arguments(args)
+
+        root = args.root.expanduser().resolve(strict=True)
+
+        if not root.is_dir():
+            raise RepairError(
+                f”Repository root is not a directory: {root}”
+            )
+
+        excluded = set(DEFAULT_EXCLUDED)
+        excluded.update(args.exclude)
+
+    except (OSError, RepairError) as exc:
+        log_error(str(exc))
+        return EXIT_CONFIGURATION_ERROR
+
+    mode = (
+        “write”
+        if args.write
+        else “check”
+        if args.check
+        else “dry-run”
+    )
+
+    print()
+    print(“=“ * 68)
+    print(“MEDORBITS PYTHON TYPOGRAPHIC QUOTE REPAIR”)
+    print(“=“ * 68)
+    print(f”Version:      {VERSION}”)
+    print(f”Policy:       {POLICY}”)
+    print(f”Root:         {root}”)
+    print(f”Mode:         {mode.upper()}”)
+    print(f”Discovery:    {args.discovery}”)
+    print(f”Workers:      {args.workers}”)
+    print(f”Backup:       {‘Disabled’ if args.no_backup else ‘Enabled’}”)
+    print(f”Maximum size: {args.max_size:,} bytes”)
+    print(“=“ * 68)
+    print()
+
+    # -————————————————————————
+    # Discovery
+    # -————————————————————————
+
+    try:
+        files, discovery_skips = discover_files(
+            root,
+            excluded,
+            args.max_size,
+            args.discovery,
+        )
+
+        files = filter_included_files(
+            files,
+            root,
+            args.include,
+        )
+
+    except Exception as exc:
+        log_error(f”File discovery failed: {exc}”)
+        return EXIT_CONFIGURATION_ERROR
+
+    summary = RepairSummary(
+        discovered=len(files),
+        skipped=len(discovery_skips),
+    )
+
+    for message in discovery_skips:
+        log(f”[SKIPPED] {message}”)
+
+    log(f”Files selected: {len(files)}”)
+
+    # -————————————————————————
+    # File processing
+    # -————————————————————————
+
+    results = process_files(
+        files,
+        root,
+        args,
+        mode,
+    )
+
+    print_file_results(
+        results,
+        show_diff=args.diff,
+    )
+
+    aggregate_results(
+        summary,
+        results,
+        mode=mode,
+        compile_enabled=args.compile,
+    )
+
+    # -————————————————————————
+    # Git whitespace validation
+    # -————————————————————————
+
+    if not args.no_git_check:
+        log(“Checking Git whitespace.”)
+
+        git_ok, git_message = validate_git_whitespace(root)
+
+        if git_message:
+            print(git_message)
+
+        if not git_ok:
+            summary.git_check_failed += 1
+            summary.failed += 1
+
+    # -————————————————————————
+    # Report generation
+    # -————————————————————————
+
+    if not args.no_report:
+        try:
+            json_report, markdown_report = generate_report(
+                root,
+                summary,
+                mode=mode,
+                report_directory=args.report_dir,
+            )
+
+            log(f”JSON report: {json_report}”)
+            log(f”Markdown report: {markdown_report}”)
+
+        except Exception as exc:
+            summary.failed += 1
+            log_error(f”Report generation failed: {exc}”)
+
+    # -————————————————————————
+    # Final summary
+    # -————————————————————————
+
+    print_summary(summary)
+
+    if mode == “dry-run”:
         print(
             “\nDry-run completed. Use —write to apply validated corrections.”
         )
 
+    # -————————————————————————
+    # Exit status
+    # -————————————————————————
+
     if (
         args.fail_on_change
-        and not args.write
+        and mode == “dry-run”
         and summary.requiring_repair > 0
     ):
-        return 1
+        return EXIT_VALIDATION_FAILURE
 
-    return 0 if successful else 1
+    return (
+        EXIT_SUCCESS
+        if summary.successful
+        else EXIT_VALIDATION_FAILURE
+    )
 
+
+# =============================================================================
+# 22. PROCESS ENTRY POINT
+# =============================================================================
 
 if __name__ == “__main__”:
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+
+    except KeyboardInterrupt:
+        log_error(“Interrupted by user.”)
+        raise SystemExit(EXIT_CONFIGURATION_ERROR)
+
+    except Exception as exc:
+        log_error(f”Unexpected execution failure: {exc}”)
+        raise SystemExit(EXIT_CONFIGURATION_ERROR)
+
+
+# =============================================================================
+# END OF MEDORBITS PYTHON TYPOGRAPHIC QUOTE REPAIR ENGINE
+# POLICY: MO-PYTHON-QUOTE-REPAIR-001
+# VERSION: 3.0.0
+# =============================================================================

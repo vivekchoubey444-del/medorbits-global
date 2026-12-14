@@ -2,47 +2,45 @@
 # =============================================================================
 # MedOrbits | Repository Package & Lockfile Integrity Engine
 # File: .github/scripts/generate-lockfiles.py
-# Version: 5.0.0
+# Version: 5.1.0
 #
 # PURPOSE
-#   - Discover independent npm projects and workspace roots recursively.
-#   - Create missing or empty package.json files in identifiable project roots.
+#   - Discover independent npm projects and workspace roots.
+#   - Identify workspace members without generating duplicate lockfiles.
+#   - Create conservative manifests for identifiable project roots.
 #   - Safely repair UTF-8 BOMs and JSON trailing commas.
 #   - Validate package metadata, dependencies, scripts and workspace patterns.
-#   - Generate, validate and recover package-lock.json files.
-#   - Back up every pre-existing file before modification.
-#   - Retain recovery copies on failure.
+#   - Generate and validate npm package-lock.json files.
+#   - Back up pre-existing files before modification.
+#   - Restore modified files after failed execution.
+#   - Remove only unchanged files created by the failed execution.
 #   - Disable npm lifecycle scripts, audit, funding and update notifications.
 #   - Support dry-run, strict, repair-only, project filters and reports.
 #   - Generate GitHub Actions annotations and step summaries.
-#
-# REPOSITORY-WIDE REPAIR POLICY
-#   - Inspect existing manifests, lockfiles and workspace definitions.
-#   - Inspect related GitHub Actions workflow definitions after failures.
-#   - Inspect recent related workflow runs when GitHub CLI authentication
-#     and actions:read permission are available.
-#   - Correlate package, dependency, lockfile, CI, build, test and deployment
-#     failures before recommending further changes.
-#   - Preserve existing project-specific metadata and dependency declarations.
-#   - Never invent dependency versions, scripts or package metadata.
-#   - Never overwrite non-empty malformed JSON.
-#   - Never blindly rewrite unrelated source or workflow files.
-#   - Report files requiring a separate, validated repair.
+#   - Inspect related workflow definitions and recent failed workflow runs.
 #
 # SAFETY
 #   - Never follow project, manifest, lockfile, backup or report symlinks.
-#   - Never commit, push, publish or create pull requests.
-#   - Never execute package lifecycle scripts during lockfile generation.
+#   - Never overwrite non-empty malformed JSON.
 #   - Never silently discard recovery backups after a failed run.
+#   - Never execute npm lifecycle scripts during lockfile generation.
+#   - Never commit, push, publish or create pull requests.
+#   - Never overwrite a file changed concurrently by another process.
 #
 # REQUIREMENTS
-#   Python >= 3.10 | Node.js >= 22.19.0 | npm >= 10.9.0
+#   Python >= 3.10
+#   Node.js >= 22.19.0
+#   npm >= 10.9.0
 #
 # EXIT CODES
 #   0 = Success
-#   1 = Validation/generation failure
-#   2 = Configuration/environment failure
+#   1 = Validation or generation failure
+#   2 = Configuration or environment failure
 #   130 = Interrupted
+#
+# DEFAULT
+#   Executes validation and lockfile generation.
+#   Use —dry-run for a non-destructive inspection.
 # =============================================================================
 
 from __future__ import annotations
@@ -56,20 +54,22 @@ import logging
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+
 # =============================================================================
-# 01 | ENGINE CONFIGURATION
+# 01 | CONFIGURATION
 # =============================================================================
 
-VERSION = “5.0.0”
+VERSION = “5.1.0”
 
 LOGGER = logging.getLogger(“medorbits.package_integrity”)
 
@@ -117,6 +117,7 @@ IGNORED_DIRECTORIES = {
     “.parcel-cache”,
     “.pytest_cache”,
     “.mypy_cache”,
+    “.ruff_cache”,
     “coverage”,
     “dist”,
     “build”,
@@ -126,6 +127,7 @@ IGNORED_DIRECTORIES = {
     “.vercel”,
     “.netlify”,
     “.github-backups”,
+    “site-packages”,
 }
 
 PROJECT_MARKERS = {
@@ -207,10 +209,10 @@ PACKAGE_NAME = re.compile(
     r”^(?:@[a-z0-9._-]+/)?[a-z0-9._-]+$”
 )
 
-# =============================================================================
-# 02 | EXCEPTIONS AND DATA MODELS
-# =============================================================================
 
+# =============================================================================
+# 02 | DATA MODELS
+# =============================================================================
 
 class IntegrityError(Exception):
     “””Expected validation, configuration or generation failure.”””
@@ -276,6 +278,14 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def timestamp() -> str:
+    return utc_now().strftime(“%Y%m%dT%H%M%S%fZ”)
+
+
 def relative(path: Path, root: Path = ROOT) -> str:
     try:
         return path.resolve(strict=False).relative_to(
@@ -297,11 +307,8 @@ def ensure_no_symlink_components(
     path: Path,
     root: Path,
 ) -> None:
-    “””
-    Reject symlinks in the path and its existing parent components.
+    “””Reject symlinks in a repository-relative path.”””
 
-    This check must happen before resolving the target path.
-    “””
     root = root.absolute()
     path = path.absolute()
 
@@ -312,12 +319,12 @@ def ensure_no_symlink_components(
             f”Path is outside repository root: {path}”
         ) from exc
 
-    current = root
-
-    if current.is_symlink():
+    if root.is_symlink():
         raise IntegrityError(
-            f”Repository root is a symbolic link: {current}”
+            f”Repository root is a symbolic link: {root}”
         )
+
+    current = root
 
     for component in relative_path.parts:
         current = current / component
@@ -328,7 +335,10 @@ def ensure_no_symlink_components(
             )
 
 
-def reject_symlink(path: Path, label: str) -> None:
+def reject_symlink(
+    path: Path,
+    label: str,
+) -> None:
     if path.is_symlink():
         raise IntegrityError(
             f”Refusing symbolic link for {label}: {path}”
@@ -338,6 +348,33 @@ def reject_symlink(path: Path, label: str) -> None:
         raise IntegrityError(
             f”{label} is not a regular file: {path}”
         )
+
+
+def read_regular_file(
+    path: Path,
+    label: str,
+    maximum_size: int | None = None,
+) -> bytes:
+    reject_symlink(path, label)
+
+    if not path.is_file():
+        raise IntegrityError(
+            f”{label} does not exist: {path}”
+        )
+
+    file_stat = path.lstat()
+
+    if not stat.S_ISREG(file_stat.st_mode):
+        raise IntegrityError(
+            f”{label} is not a regular file: {path}”
+        )
+
+    if maximum_size is not None and file_stat.st_size > maximum_size:
+        raise IntegrityError(
+            f”{label} exceeds size limit: {path}”
+        )
+
+    return path.read_bytes()
 
 
 def run_command(
@@ -360,8 +397,11 @@ def run_command(
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
+            encoding=“utf-8”,
+            errors=“replace”,
             check=False,
             timeout=timeout,
+            shell=False,
         )
 
     except subprocess.TimeoutExpired as exc:
@@ -390,6 +430,18 @@ def parse_version(value: str) -> tuple[int, int, int]:
     return tuple(map(int, match.groups()))
 
 
+def markdown_escape(value: Any) -> str:
+    text = str(value)
+
+    return (
+        text.replace(“\\”, “\\\\”)
+        .replace(“|”, “\\|”)
+        .replace(“\r”, “ “)
+        .replace(“\n”, “ “)
+        .replace(“`”, “’”)
+    )
+
+
 # =============================================================================
 # 04 | TOOLCHAIN VALIDATION
 # =============================================================================
@@ -397,7 +449,6 @@ def parse_version(value: str) -> tuple[int, int, int]:
 def check_tool_versions(
     root: Path,
 ) -> tuple[str, str]:
-
     if not shutil.which(“node”) or not shutil.which(“npm”):
         raise IntegrityError(
             “Node.js and npm must both be available in PATH.”
@@ -449,7 +500,7 @@ def check_tool_versions(
 # =============================================================================
 
 def remove_trailing_commas(content: str) -> str:
-    “””Remove commas immediately preceding } or ] without touching strings.”””
+    “””Remove JSON trailing commas without modifying quoted strings.”””
 
     output: list[str] = []
 
@@ -465,10 +516,8 @@ def remove_trailing_commas(content: str) -> str:
 
             if escaped:
                 escaped = False
-
             elif char == “\\”:
                 escaped = True
-
             elif char == ‘”’:
                 in_string = False
 
@@ -507,7 +556,6 @@ def parse_json_bytes(
     raw: bytes,
     path: Path,
 ) -> tuple[dict[str, Any], list[str]]:
-
     try:
         content = raw.decode(“utf-8”)
 
@@ -535,10 +583,7 @@ def parse_json_bytes(
 
         try:
             data = json.loads(repaired)
-            content = repaired
-            repairs.append(
-                “Removed JSON trailing comma(s)”
-            )
+            repairs.append(“Removed JSON trailing comma(s)”)
 
         except json.JSONDecodeError as exc:
             raise IntegrityError(
@@ -557,7 +602,9 @@ def parse_json_bytes(
 def atomic_write(
     path: Path,
     content: bytes,
+    expected_hash: str | None = None,
 ) -> None:
+    “””Atomically replace a regular file without overwriting concurrent edits.”””
 
     if path.is_symlink():
         raise IntegrityError(
@@ -569,7 +616,25 @@ def atomic_write(
             f”Parent directory does not exist: {path.parent}”
         )
 
-    fd, temporary_name = tempfile.mkstemp(
+    original_stat = None
+
+    if path.exists():
+        original_stat = path.lstat()
+
+        if not stat.S_ISREG(original_stat.st_mode):
+            raise IntegrityError(
+                f”Refusing to replace non-regular file: {path}”
+            )
+
+        if expected_hash is not None:
+            current_hash = sha256(path.read_bytes())
+
+            if current_hash != expected_hash:
+                raise IntegrityError(
+                    f”File changed before replacement: {path}”
+                )
+
+    descriptor, temporary_name = tempfile.mkstemp(
         prefix=f”.{path.name}.”,
         suffix=“.tmp”,
         dir=path.parent,
@@ -578,22 +643,54 @@ def atomic_write(
     temporary = Path(temporary_name)
 
     try:
-        with os.fdopen(fd, “wb”) as handle:
+        with os.fdopen(descriptor, “wb”) as handle:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
 
-        if path.exists():
+        if original_stat is not None:
             shutil.copystat(
                 path,
                 temporary,
                 follow_symlinks=False,
             )
 
+            current_stat = path.lstat()
+
+            if (
+                current_stat.st_dev != original_stat.st_dev
+                or current_stat.st_ino != original_stat.st_ino
+            ):
+                raise IntegrityError(
+                    f”File identity changed before replacement: {path}”
+                )
+
+            if expected_hash is not None:
+                if sha256(path.read_bytes()) != expected_hash:
+                    raise IntegrityError(
+                        f”File content changed before replacement: {path}”
+                    )
+
         os.replace(temporary, path)
+        temporary = None
+
+        try:
+            directory_fd = os.open(
+                path.parent,
+                os.O_RDONLY,
+            )
+
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+
+        except OSError:
+            pass
 
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 # =============================================================================
@@ -619,7 +716,6 @@ def validate_manifest(
     manifest: dict[str, Any],
     path: Path,
 ) -> None:
-
     if not valid_package_name(manifest.get(“name”)):
         raise IntegrityError(
             f”Missing or invalid npm package name: {path}”
@@ -643,23 +739,27 @@ def validate_manifest(
         “engines”,
     )
 
-    for field in object_fields:
-        value = manifest.get(field)
+    for field_name in object_fields:
+        value = manifest.get(field_name)
 
         if value is not None and not isinstance(value, dict):
             raise IntegrityError(
-                f”package.json field {field!r} “
+                f”package.json field {field_name!r} “
                 f”must be an object: {path}”
             )
 
-    for field in (
+    for field_name in (
         “dependencies”,
         “devDependencies”,
         “optionalDependencies”,
         “peerDependencies”,
     ):
-        for name, version in manifest.get(field, {}).items():
+        dependencies = manifest.get(field_name, {})
 
+        if not isinstance(dependencies, dict):
+            continue
+
+        for name, version in dependencies.items():
             if not isinstance(name, str) or not name.strip():
                 raise IntegrityError(
                     f”Invalid dependency name in {path}: {name!r}”
@@ -706,19 +806,17 @@ def validate_manifest(
 # =============================================================================
 
 class BackupManager:
-
     def __init__(
         self,
         root: Path,
         backup_dir: Path,
     ) -> None:
-
         self.root = root.resolve()
         self.directory = self.root / backup_dir
         self.backups: dict[Path, Path] = {}
+        self.backup_hashes: dict[Path, str] = {}
 
     def backup(self, path: Path) -> Path:
-
         ensure_no_symlink_components(
             path,
             self.root,
@@ -760,7 +858,7 @@ class BackupManager:
             path.relative_to(self.root).parts
         )
 
-        fd, name = tempfile.mkstemp(
+        descriptor, name = tempfile.mkstemp(
             prefix=f”{safe_name}.”,
             suffix=“.backup”,
             dir=self.directory,
@@ -770,7 +868,7 @@ class BackupManager:
 
         try:
             with (
-                os.fdopen(fd, “wb”) as target,
+                os.fdopen(descriptor, “wb”) as target,
                 path.open(“rb”) as source,
             ):
                 shutil.copyfileobj(source, target)
@@ -783,26 +881,44 @@ class BackupManager:
                 follow_symlinks=False,
             )
 
+            original_hash = sha256(path.read_bytes())
+            backup_hash = sha256(backup_path.read_bytes())
+
+            if original_hash != backup_hash:
+                raise IntegrityError(
+                    f”Backup verification failed: {backup_path}”
+                )
+
         except Exception:
             backup_path.unlink(missing_ok=True)
             raise
 
         self.backups[path] = backup_path
+        self.backup_hashes[path] = backup_hash
 
         return backup_path
 
     def restore(self, original: Path) -> None:
-
         original = original.resolve(strict=False)
 
         backup_path = self.backups.get(original)
+        expected_hash = self.backup_hashes.get(original)
 
         if (
             backup_path is None
+            or expected_hash is None
             or not backup_path.is_file()
+            or backup_path.is_symlink()
         ):
             raise IntegrityError(
                 f”Recovery backup unavailable: {original}”
+            )
+
+        backup_data = backup_path.read_bytes()
+
+        if sha256(backup_data) != expected_hash:
+            raise IntegrityError(
+                f”Recovery backup integrity check failed: {backup_path}”
             )
 
         if original.is_symlink():
@@ -810,59 +926,48 @@ class BackupManager:
                 f”Refusing restore through symlink: {original}”
             )
 
+        current_hash = (
+            sha256(original.read_bytes())
+            if original.is_file()
+            else None
+        )
+
         atomic_write(
             original,
-            backup_path.read_bytes(),
+            backup_data,
+            expected_hash=current_hash,
         )
 
     def discard(self, original: Path) -> None:
+        key = original.resolve(strict=False)
 
-        backup_path = self.backups.pop(
-            original.resolve(strict=False),
-            None,
-        )
+        backup_path = self.backups.pop(key, None)
+        self.backup_hashes.pop(key, None)
 
         if backup_path:
             backup_path.unlink(missing_ok=True)
 
     def cleanup_successful(self) -> None:
-
         for backup_path in self.backups.values():
             backup_path.unlink(missing_ok=True)
 
         self.backups.clear()
+        self.backup_hashes.clear()
 
     def count(self) -> int:
         return len(self.backups)
 
 
 # =============================================================================
-# 08 | RELATED WORKFLOW INSPECTION
+# 08 | RELATED WORKFLOW INSPECTOR
 # =============================================================================
 
 class RelatedWorkflowInspector:
-    “””
-    Read-only inspection of related repository workflows.
-
-    Local workflow files:
-        Always inspected after a processing failure.
-
-    Recent GitHub Actions runs:
-        Inspected only when GitHub Actions, gh and an authenticated token
-        are available.
-
-    Required GitHub permission:
-        actions: read
-
-    This class does not modify workflow files or GitHub runs.
-    “””
+    “””Read-only inspection of local and recent GitHub Actions workflows.”””
 
     def __init__(self, root: Path) -> None:
-
         self.root = root.resolve()
-        self.workflow_dir = (
-            self.root / WORKFLOW_DIRECTORY
-        )
+        self.workflow_dir = self.root / WORKFLOW_DIRECTORY
 
         self.diagnostics: list[dict[str, Any]] = []
 
@@ -876,7 +981,6 @@ class RelatedWorkflowInspector:
         source: str,
         message: str,
     ) -> None:
-
         self.diagnostics.append({
             “severity”: severity,
             “source”: source,
@@ -884,7 +988,6 @@ class RelatedWorkflowInspector:
         })
 
     def inspect_workflow_files(self) -> None:
-
         if not self.workflow_dir.exists():
             self.add(
                 “info”,
@@ -907,14 +1010,13 @@ class RelatedWorkflowInspector:
             return
 
         for path in sorted(self.workflow_dir.iterdir()):
-
             if path.suffix.lower() not in {“.yml”, “.yaml”}:
                 continue
 
             if path.is_symlink() or not path.is_file():
                 self.add(
                     “warning”,
-                    str(path.relative_to(self.root)),
+                    relative(path, self.root),
                     “Skipped unsafe or non-regular workflow file.”,
                 )
                 continue
@@ -923,7 +1025,7 @@ class RelatedWorkflowInspector:
                 if path.stat().st_size > MAX_MANIFEST_SIZE:
                     self.add(
                         “warning”,
-                        str(path.relative_to(self.root)),
+                        relative(path, self.root),
                         “Workflow file exceeds inspection size limit.”,
                     )
                     continue
@@ -934,38 +1036,34 @@ class RelatedWorkflowInspector:
 
                 self.workflow_files_inspected += 1
 
-                lowered = content.lower()
-
                 matched = [
                     keyword
                     for keyword in RELATED_WORKFLOW_KEYWORDS
-                    if keyword in lowered
+                    if keyword in content.lower()
                 ]
 
                 if matched:
                     self.add(
                         “info”,
-                        str(path.relative_to(self.root)),
-                        “Related workflow definition inspected. “
-                        “Matching terms: “
+                        relative(path, self.root),
+                        “Related workflow inspected. Matching terms: “
                         + “, “.join(matched),
                     )
 
             except (OSError, UnicodeDecodeError) as exc:
                 self.add(
                     “warning”,
-                    str(path.relative_to(self.root)),
+                    relative(path, self.root),
                     f”Could not inspect workflow: {exc}”,
                 )
 
     def inspect_recent_runs(self) -> None:
-
         if not os.environ.get(“GITHUB_ACTIONS”):
             self.add(
                 “info”,
                 “GitHub Actions”,
-                “Remote workflow-log inspection skipped: “
-                “script is not running inside GitHub Actions.”,
+                “Remote workflow inspection skipped: “
+                “not running inside GitHub Actions.”,
             )
             return
 
@@ -973,22 +1071,7 @@ class RelatedWorkflowInspector:
             self.add(
                 “warning”,
                 “GitHub Actions”,
-                “GitHub CLI is unavailable. “
-                “Remote workflow logs were not inspected.”,
-            )
-            return
-
-        token = (
-            os.environ.get(“GH_TOKEN”)
-            or os.environ.get(“GITHUB_TOKEN”)
-        )
-
-        if not token:
-            self.add(
-                “warning”,
-                “GitHub Actions”,
-                “No GitHub CLI token is available. “
-                “Provide GH_TOKEN or GITHUB_TOKEN with actions:read.”,
+                “GitHub CLI is unavailable.”,
             )
             return
 
@@ -1005,6 +1088,30 @@ class RelatedWorkflowInspector:
         env = os.environ.copy()
         env[“GH_PAGER”] = “cat”
         env[“PAGER”] = “cat”
+
+        token = (
+            os.environ.get(“GH_TOKEN”)
+            or os.environ.get(“GITHUB_TOKEN”)
+        )
+
+        if token:
+            env[“GH_TOKEN”] = token
+
+        auth = run_command(
+            [“gh”, “auth”, “status”],
+            self.root,
+            env=env,
+            timeout=WORKFLOW_COMMAND_TIMEOUT,
+        )
+
+        if auth.returncode:
+            self.add(
+                “warning”,
+                “GitHub Actions”,
+                “GitHub CLI is not authenticated. “
+                “Provide a token with actions:read permission.”,
+            )
+            return
 
         command = [
             “gh”,
@@ -1033,14 +1140,13 @@ class RelatedWorkflowInspector:
                 “warning”,
                 “GitHub Actions”,
                 “Could not retrieve workflow runs. “
-                “Check token authentication and actions:read permission. “
+                “Check actions:read permission. “
                 + result.stdout[-2000:],
             )
             return
 
         try:
             runs = json.loads(result.stdout)
-
         except json.JSONDecodeError:
             self.add(
                 “warning”,
@@ -1058,7 +1164,6 @@ class RelatedWorkflowInspector:
             return
 
         for run in runs:
-
             if not isinstance(run, dict):
                 continue
 
@@ -1099,6 +1204,7 @@ class RelatedWorkflowInspector:
             )
 
             self.workflow_runs_inspected += 1
+            self.workflow_failures_detected += 1
 
             if log_result.returncode:
                 self.add(
@@ -1119,60 +1225,51 @@ class RelatedWorkflowInspector:
                 if WORKFLOW_ERROR_PATTERN.search(line)
             ]
 
-            self.workflow_failures_detected += 1
+            details = [
+                f”Branch: {run.get(‘headBranch’, ‘unknown’)}”,
+                f”Commit: {run.get(‘headSha’, ‘unknown’)}”,
+                f”Created: {run.get(‘createdAt’, ‘unknown’)}”,
+            ]
 
             if relevant_lines:
-                message = (
-                    f”Related failed workflow detected.\n”
-                    f”Branch: {run.get(‘headBranch’, ‘unknown’)}\n”
-                    f”Commit: {run.get(‘headSha’, ‘unknown’)}\n”
-                    f”Created: {run.get(‘createdAt’, ‘unknown’)}\n”
-                    “Relevant log excerpts:\n”
-                    + “\n”.join(
-                        relevant_lines[:MAX_WORKFLOW_FINDINGS]
-                    )
-                )
+                details.extend([
+                    “Relevant log excerpts:”,
+                    *relevant_lines[:MAX_WORKFLOW_FINDINGS],
+                ])
             else:
-                message = (
-                    f”Related failed workflow detected.\n”
-                    f”Branch: {run.get(‘headBranch’, ‘unknown’)}\n”
-                    f”Commit: {run.get(‘headSha’, ‘unknown’)}\n”
+                details.append(
                     “No matching error lines were extracted.”
                 )
 
             self.add(
                 “warning”,
                 f”{workflow_name} | run {run_id}”,
-                message,
+                “Related failed workflow detected.\n”
+                + “\n”.join(details),
             )
 
         if self.workflow_runs_inspected == 0:
             self.add(
                 “info”,
                 “GitHub Actions”,
-                “No recent failed related workflow runs “
-                “were found within the inspected run limit.”,
+                “No related failed workflow runs were inspected.”,
             )
 
     def inspect(self) -> list[dict[str, Any]]:
-
         self.inspect_workflow_files()
         self.inspect_recent_runs()
-
         return self.diagnostics
 
 
 # =============================================================================
-# 09 | MAIN REPOSITORY INTEGRITY ENGINE
+# 09 | REPOSITORY INTEGRITY ENGINE
 # =============================================================================
 
 class RepositoryLockfileGenerator:
-
     def __init__(
         self,
         args: argparse.Namespace,
     ) -> None:
-
         self.root = args.root.resolve()
 
         self.strict = args.strict
@@ -1181,7 +1278,6 @@ class RepositoryLockfileGenerator:
         self.repair_only = args.repair_only
 
         self.create_missing = not args.no_create_missing
-
         self.verbose = args.verbose
         self.project_filter = args.project
 
@@ -1213,14 +1309,14 @@ class RepositoryLockfileGenerator:
         self.node_version: str | None = None
         self.npm_version: str | None = None
 
-        self.created_paths: list[Path] = []
+        self.created_files: dict[Path, str] = {}
 
         self.workflow_diagnostics: list[
             dict[str, Any]
         ] = []
 
-        self.workflow_inspector = (
-            RelatedWorkflowInspector(self.root)
+        self.workflow_inspector = RelatedWorkflowInspector(
+            self.root
         )
 
     # -————————————————————————
@@ -1235,7 +1331,6 @@ class RepositoryLockfileGenerator:
         message: str,
         path: Path | None = None,
     ) -> None:
-
         self.findings.append(
             Finding(
                 severity=severity,
@@ -1254,7 +1349,6 @@ class RepositoryLockfileGenerator:
         self,
         project: Path,
     ) -> ProjectResult | None:
-
         key = relative(project, self.root)
 
         return next(
@@ -1266,18 +1360,21 @@ class RepositoryLockfileGenerator:
             None,
         )
 
+    def register_created_file(self, path: Path) -> None:
+        if not path.is_file() or path.is_symlink():
+            raise IntegrityError(
+                f”Cannot register unsafe created file: {path}”
+            )
+
+        self.created_files[path.resolve()] = sha256(
+            path.read_bytes()
+        )
+
     # -————————————————————————
     # 09.2 | PROJECT DISCOVERY
     # -————————————————————————
 
     def candidate_directories(self) -> list[Path]:
-        “””
-        Find manifests, lockfiles, workspace members and strong project roots.
-
-        Symlink directories are excluded. Report and backup directories are
-        excluded from discovery.
-        “””
-
         candidates: set[Path] = set()
         workspace_specs: list[
             tuple[Path, list[str]]
@@ -1298,7 +1395,6 @@ class RepositoryLockfileGenerator:
             self.root,
             followlinks=False,
         ):
-
             current_path = Path(current)
 
             names[:] = sorted(
@@ -1306,13 +1402,10 @@ class RepositoryLockfileGenerator:
                 for name in names
                 if (
                     name not in IGNORED_DIRECTORIES
-                    and not (
-                        current_path / name
-                    ).is_symlink()
-                    and (
-                        current_path / name
-                    ).resolve(strict=False)
-                    not in excluded_paths
+                    and not (current_path / name).is_symlink()
+                    and (current_path / name).resolve(
+                        strict=False
+                    ) not in excluded_paths
                 )
             )
 
@@ -1327,10 +1420,7 @@ class RepositoryLockfileGenerator:
             ):
                 candidates.add(current_path)
 
-        # Workspace member discovery
-
         for directory in list(candidates):
-
             manifest_path = directory / “package.json”
 
             if not manifest_path.is_file():
@@ -1343,13 +1433,15 @@ class RepositoryLockfileGenerator:
                 )
 
                 manifest, _ = parse_json_bytes(
-                    manifest_path.read_bytes(),
+                    read_regular_file(
+                        manifest_path,
+                        “workspace package.json”,
+                        MAX_MANIFEST_SIZE,
+                    ),
                     manifest_path,
                 )
 
-                patterns = self.workspace_patterns(
-                    manifest
-                )
+                patterns = self.workspace_patterns(manifest)
 
                 if patterns:
                     workspace_specs.append(
@@ -1364,9 +1456,7 @@ class RepositoryLockfileGenerator:
                 )
 
         for workspace_root, patterns in workspace_specs:
-
             for pattern in patterns:
-
                 pattern_path = (
                     workspace_root / pattern
                 ).as_posix()
@@ -1375,7 +1465,6 @@ class RepositoryLockfileGenerator:
                     pattern_path,
                     recursive=True,
                 ):
-
                     member = Path(match)
 
                     if (
@@ -1383,14 +1472,14 @@ class RepositoryLockfileGenerator:
                         and not member.is_symlink()
                         and inside(member, self.root)
                     ):
-                        candidates.add(
-                            member.resolve()
+                        ensure_no_symlink_components(
+                            member,
+                            self.root,
                         )
 
-        # Strong project marker discovery
+                        candidates.add(member.resolve())
 
         for directory in directories:
-
             if directory in candidates:
                 continue
 
@@ -1429,13 +1518,9 @@ class RepositoryLockfileGenerator:
                 subdirs & {“src”, “app”, “lib”}
             )
 
-            if (
-                has_config
-                and (has_source or has_source_tree)
-            ):
+            if has_config and (has_source or has_source_tree):
                 candidates.add(directory)
 
-        # Root is always the baseline project.
         candidates.add(self.root)
 
         return sorted(
@@ -1447,17 +1532,10 @@ class RepositoryLockfileGenerator:
     def workspace_patterns(
         manifest: dict[str, Any],
     ) -> list[str]:
-
-        workspaces = manifest.get(
-            “workspaces”,
-            [],
-        )
+        workspaces = manifest.get(“workspaces”, [])
 
         if isinstance(workspaces, dict):
-            workspaces = workspaces.get(
-                “packages”,
-                [],
-            )
+            workspaces = workspaces.get(“packages”, [])
 
         if not isinstance(workspaces, list):
             return []
@@ -1465,10 +1543,7 @@ class RepositoryLockfileGenerator:
         return [
             item.strip().replace(“\\”, “/“)
             for item in workspaces
-            if (
-                isinstance(item, str)
-                and item.strip()
-            )
+            if isinstance(item, str) and item.strip()
         ]
 
     # -————————————————————————
@@ -1479,40 +1554,34 @@ class RepositoryLockfileGenerator:
         self,
         project: Path,
     ) -> tuple[str, str, dict[str, str]]:
-
-        root_manifest_path = (
-            self.root / “package.json”
-        )
-
+        root_manifest_path = self.root / “package.json”
         root_data: dict[str, Any] = {}
 
-        if project != self.root:
+        if project != self.root and root_manifest_path.is_file():
+            try:
+                reject_symlink(
+                    root_manifest_path,
+                    “root package.json”,
+                )
 
-            if root_manifest_path.is_file():
-
-                try:
-                    reject_symlink(
+                root_data, _ = parse_json_bytes(
+                    read_regular_file(
                         root_manifest_path,
                         “root package.json”,
-                    )
+                        MAX_MANIFEST_SIZE,
+                    ),
+                    root_manifest_path,
+                )
 
-                    root_data, _ = parse_json_bytes(
-                        root_manifest_path.read_bytes(),
-                        root_manifest_path,
-                    )
-
-                except Exception:
-                    root_data = {}
+            except Exception:
+                root_data = {}
 
         if project == self.root:
             name = “medorbits”
-            version = “3.2.1”
+            version = “0.0.0”
 
         else:
-            rel = relative(
-                project,
-                self.root,
-            )
+            rel = relative(project, self.root)
 
             name = re.sub(
                 r”[^a-z0-9._-]+”,
@@ -1523,7 +1592,7 @@ class RepositoryLockfileGenerator:
             name = name or “medorbits-package”
 
             version = str(
-                root_data.get(“version”, “3.2.1”)
+                root_data.get(“version”, “0.0.0”)
             )
 
         if not valid_version(version):
@@ -1550,12 +1619,10 @@ class RepositoryLockfileGenerator:
         self,
         project: Path,
     ) -> dict[str, Any]:
-
         for filename in (
             “package-lock.json”,
             “npm-shrinkwrap.json”,
         ):
-
             path = project / filename
 
             if not path.is_file():
@@ -1563,15 +1630,13 @@ class RepositoryLockfileGenerator:
 
             reject_symlink(path, filename)
 
-            if path.stat().st_size > MAX_LOCKFILE_SIZE:
-                raise IntegrityError(
-                    f”Lockfile exceeds size limit: {path}”
-                )
-
-            lock, _ = parse_json_bytes(
-                path.read_bytes(),
+            raw = read_regular_file(
                 path,
+                filename,
+                MAX_LOCKFILE_SIZE,
             )
+
+            lock, _ = parse_json_bytes(raw, path)
 
             packages = lock.get(“packages”, {})
 
@@ -1598,21 +1663,16 @@ class RepositoryLockfileGenerator:
         self,
         project: Path,
     ) -> dict[str, Any]:
-
-        name, version, engines = (
-            self.fallback_metadata(project)
+        name, version, engines = self.fallback_metadata(
+            project
         )
 
         metadata = self.lock_metadata(project)
 
-        if valid_package_name(
-            metadata.get(“name”)
-        ):
+        if valid_package_name(metadata.get(“name”)):
             name = metadata[“name”]
 
-        if valid_version(
-            metadata.get(“version”)
-        ):
+        if valid_version(metadata.get(“version”)):
             version = metadata[“version”]
 
         manifest: dict[str, Any] = {
@@ -1637,21 +1697,14 @@ class RepositoryLockfileGenerator:
             and not item.is_symlink()
         ]
 
-        if any(
-            item.suffix == “.mjs”
-            for item in files
-        ):
+        if any(item.suffix == “.mjs” for item in files):
             manifest[“type”] = “module”
 
-        elif any(
-            item.suffix == “.cjs”
-            for item in files
-        ):
+        elif any(item.suffix == “.cjs” for item in files):
             manifest[“type”] = “commonjs”
 
         else:
             for item in files:
-
                 if item.suffix not in {
                     “.js”,
                     “.ts”,
@@ -1677,6 +1730,14 @@ class RepositoryLockfileGenerator:
                     manifest[“type”] = “module”
                     break
 
+        self.add_finding(
+            “warning”,
+            “FALLBACK_PACKAGE_METADATA”,
+            project,
+            “A missing manifest requires conservative fallback metadata. “
+            “Review the generated name and version before release.”,
+        )
+
         return manifest
 
     # -————————————————————————
@@ -1690,7 +1751,6 @@ class RepositoryLockfileGenerator:
         *,
         created: bool = False,
     ) -> None:
-
         path = project / “package.json”
 
         ensure_no_symlink_components(
@@ -1698,39 +1758,25 @@ class RepositoryLockfileGenerator:
             self.root,
         )
 
-        validate_manifest(
-            manifest,
-            path,
-        )
+        validate_manifest(manifest, path)
 
         serialized = (
             json.dumps(
                 manifest,
                 indent=2,
-                ensure_ascii=False,
+                ensure_ascii=True,
             )
             + “\n”
         )
 
-        try:
-            round_trip = json.loads(serialized)
-
-        except json.JSONDecodeError as exc:
-            raise IntegrityError(
-                “Generated package.json serialization “
-                f”is invalid: {exc}”
-            ) from exc
-
-        validate_manifest(
-            round_trip,
-            path,
-        )
+        round_trip = json.loads(serialized)
+        validate_manifest(round_trip, path)
 
         output = serialized.encode(“utf-8”)
 
         if self.dry_run:
             log(
-                f”DRY RUN: would “
+                “DRY RUN: would “
                 f”{‘create’ if created else ‘repair’} “
                 f”{relative(path, self.root)}”
             )
@@ -1738,18 +1784,20 @@ class RepositoryLockfileGenerator:
 
         if path.exists():
             self.backups.backup(path)
-
+            expected_hash = sha256(path.read_bytes())
         else:
-            self.created_paths.append(path)
+            expected_hash = None
 
         atomic_write(
             path,
             output,
+            expected_hash=expected_hash,
         )
 
         if created:
-
             self.stats.manifests_created += 1
+
+            self.register_created_file(path)
 
             result = self.result_for(project)
 
@@ -1765,7 +1813,6 @@ class RepositoryLockfileGenerator:
             )
 
         else:
-
             self.stats.manifests_repaired += 1
 
             result = self.result_for(project)
@@ -1785,7 +1832,6 @@ class RepositoryLockfileGenerator:
         self,
         project: Path,
     ) -> dict[str, Any]:
-
         path = project / “package.json”
 
         ensure_no_symlink_components(
@@ -1793,10 +1839,7 @@ class RepositoryLockfileGenerator:
             self.root,
         )
 
-        reject_symlink(
-            path,
-            “package.json”,
-        )
+        reject_symlink(path, “package.json”)
 
         if not inside(path, self.root):
             raise IntegrityError(
@@ -1804,15 +1847,12 @@ class RepositoryLockfileGenerator:
             )
 
         if not path.exists():
-
             if not self.create_missing:
                 raise IntegrityError(
                     f”Missing package.json: {path}”
                 )
 
-            manifest = self.create_manifest_data(
-                project
-            )
+            manifest = self.create_manifest_data(project)
 
             self.save_manifest(
                 project,
@@ -1821,26 +1861,21 @@ class RepositoryLockfileGenerator:
             )
 
             self.stats.manifests_validated += 1
-
             return manifest
 
-        if path.stat().st_size > MAX_MANIFEST_SIZE:
-            raise IntegrityError(
-                f”package.json exceeds size limit: {path}”
-            )
-
-        raw = path.read_bytes()
+        raw = read_regular_file(
+            path,
+            “package.json”,
+            MAX_MANIFEST_SIZE,
+        )
 
         if not raw.strip():
-
             if not self.create_missing:
                 raise IntegrityError(
                     f”Empty package.json: {path}”
                 )
 
-            manifest = self.create_manifest_data(
-                project
-            )
+            manifest = self.create_manifest_data(project)
 
             self.save_manifest(
                 project,
@@ -1849,16 +1884,11 @@ class RepositoryLockfileGenerator:
             )
 
             self.stats.manifests_validated += 1
-
             return manifest
 
-        manifest, repairs = parse_json_bytes(
-            raw,
-            path,
-        )
+        manifest, repairs = parse_json_bytes(raw, path)
 
         if repairs:
-
             if not self.repair:
                 raise IntegrityError(
                     f”Safe JSON repair needed in {path}; “
@@ -1870,10 +1900,7 @@ class RepositoryLockfileGenerator:
                 manifest,
             )
 
-        validate_manifest(
-            manifest,
-            path,
-        )
+        validate_manifest(manifest, path)
 
         self.stats.manifests_validated += 1
 
@@ -1889,22 +1916,14 @@ class RepositoryLockfileGenerator:
         list[Path],
         dict[Path, dict[str, Any]],
     ]:
-
         candidates = self.candidate_directories()
 
-        manifests: dict[
-            Path,
-            dict[str, Any],
-        ] = {}
-
+        manifests: dict[Path, dict[str, Any]] = {}
         results: list[Path] = []
 
-        self.stats.directories_scanned = len(
-            candidates
-        )
+        self.stats.directories_scanned = len(candidates)
 
         for project in candidates:
-
             if (
                 not project.is_dir()
                 or project.is_symlink()
@@ -1922,23 +1941,15 @@ class RepositoryLockfileGenerator:
             self.projects.append(result)
 
             try:
-                manifest = self.load_or_create_manifest(
-                    project
-                )
+                manifest = self.load_or_create_manifest(project)
 
-                result.name = str(
-                    manifest.get(“name”, “”)
-                )
-
-                result.version = manifest.get(
-                    “version”
-                )
+                result.name = str(manifest.get(“name”, “”))
+                result.version = manifest.get(“version”)
 
                 manifests[project] = manifest
                 results.append(project)
 
             except Exception as exc:
-
                 result.status = “failed”
                 result.error = str(exc)
 
@@ -1950,20 +1961,14 @@ class RepositoryLockfileGenerator:
                     project / “package.json”,
                 )
 
-        self.stats.projects_discovered = len(
-            results
-        )
+        self.stats.projects_discovered = len(results)
 
         return results, manifests
 
     def workspace_classification(
         self,
         manifests: dict[Path, dict[str, Any]],
-    ) -> tuple[
-        set[Path],
-        dict[Path, Path],
-    ]:
-
+    ) -> tuple[set[Path], dict[Path, Path]]:
         roots = [
             (
                 project,
@@ -1977,11 +1982,9 @@ class RepositoryLockfileGenerator:
         member_roots: dict[Path, Path] = {}
 
         for project in manifests:
-
             matches: list[Path] = []
 
             for root, patterns in roots:
-
                 if (
                     project == root
                     or not inside(project, root)
@@ -1995,14 +1998,10 @@ class RepositoryLockfileGenerator:
                 )
 
                 for pattern in patterns:
-
                     normalized = pattern.rstrip(“/“)
 
                     if (
-                        fnmatch.fnmatchcase(
-                            rel,
-                            normalized,
-                        )
+                        fnmatch.fnmatchcase(rel, normalized)
                         or fnmatch.fnmatchcase(
                             rel,
                             normalized + “/**”,
@@ -2012,7 +2011,6 @@ class RepositoryLockfileGenerator:
                         break
 
             if matches:
-
                 selected_root = max(
                     matches,
                     key=lambda item: len(item.parts),
@@ -2032,7 +2030,6 @@ class RepositoryLockfileGenerator:
         project: Path,
         manifest: dict[str, Any],
     ) -> None:
-
         path = project / “package-lock.json”
 
         ensure_no_symlink_components(
@@ -2040,39 +2037,29 @@ class RepositoryLockfileGenerator:
             self.root,
         )
 
-        reject_symlink(
-            path,
-            “package-lock.json”,
-        )
+        reject_symlink(path, “package-lock.json”)
 
-        if (
-            not path.is_file()
-            or not inside(path, self.root)
-        ):
+        if not path.is_file() or not inside(path, self.root):
             raise IntegrityError(
                 “Generated package-lock.json missing “
                 f”or unsafe: {path}”
             )
 
-        if path.stat().st_size > MAX_LOCKFILE_SIZE:
+        raw = read_regular_file(
+            path,
+            “package-lock.json”,
+            MAX_LOCKFILE_SIZE,
+        )
+
+        if raw.startswith(b”\xef\xbb\xbf”):
             raise IntegrityError(
-                f”package-lock.json exceeds size limit: {path}”
+                f”Lockfile contains UTF-8 BOM: {path}”
             )
 
         try:
-            raw = path.read_bytes()
-
-            if raw.startswith(b”\xef\xbb\xbf”):
-                raise IntegrityError(
-                    f”Lockfile contains UTF-8 BOM: {path}”
-                )
-
-            lock = json.loads(
-                raw.decode(“utf-8”)
-            )
+            lock = json.loads(raw.decode(“utf-8”))
 
         except (
-            OSError,
             UnicodeDecodeError,
             json.JSONDecodeError,
         ) as exc:
@@ -2109,14 +2096,10 @@ class RepositoryLockfileGenerator:
         root_package = packages[“”]
 
         for key in (“name”, “version”):
-
             expected = manifest.get(key)
             actual = root_package.get(key)
 
-            if (
-                expected is not None
-                and actual != expected
-            ):
+            if expected is not None and actual != expected:
                 raise IntegrityError(
                     f”Lockfile {key} mismatch: “
                     f”expected {expected!r}, “
@@ -2124,7 +2107,6 @@ class RepositoryLockfileGenerator:
                 )
 
         for package_path, metadata in packages.items():
-
             if (
                 not isinstance(package_path, str)
                 or not isinstance(metadata, dict)
@@ -2133,9 +2115,7 @@ class RepositoryLockfileGenerator:
                     f”Invalid package entry in {path}”
                 )
 
-            normalized = PurePosixPath(
-                package_path
-            )
+            normalized = PurePosixPath(package_path)
 
             if (
                 package_path.startswith(“/“)
@@ -2164,7 +2144,6 @@ class RepositoryLockfileGenerator:
     # -————————————————————————
 
     def npm_env(self) -> dict[str, str]:
-
         env = os.environ.copy()
 
         env.update({
@@ -2189,7 +2168,6 @@ class RepositoryLockfileGenerator:
         project: Path,
         manifest: dict[str, Any],
     ) -> None:
-
         manifest_path = project / “package.json”
         lockfile = project / “package-lock.json”
 
@@ -2203,15 +2181,8 @@ class RepositoryLockfileGenerator:
             self.root,
         )
 
-        reject_symlink(
-            manifest_path,
-            “package.json”,
-        )
-
-        reject_symlink(
-            lockfile,
-            “package-lock.json”,
-        )
+        reject_symlink(manifest_path, “package.json”)
+        reject_symlink(lockfile, “package-lock.json”)
 
         if self.dry_run:
             log(
@@ -2220,9 +2191,13 @@ class RepositoryLockfileGenerator:
             )
             return
 
-        manifest_before = manifest_path.read_bytes()
-        manifest_hash = sha256(manifest_before)
+        manifest_before = read_regular_file(
+            manifest_path,
+            “package.json”,
+            MAX_MANIFEST_SIZE,
+        )
 
+        manifest_hash = sha256(manifest_before)
         had_lockfile = lockfile.exists()
 
         if had_lockfile:
@@ -2240,7 +2215,6 @@ class RepositoryLockfileGenerator:
         ]
 
         try:
-
             result = run_command(
                 command,
                 project,
@@ -2250,10 +2224,7 @@ class RepositoryLockfileGenerator:
             self.stats.npm_commands_executed += 1
 
             if result.stdout:
-                LOGGER.info(
-                    “%s”,
-                    result.stdout.rstrip(),
-                )
+                LOGGER.info(“%s”, result.stdout.rstrip())
 
             if result.returncode:
                 raise IntegrityError(
@@ -2263,9 +2234,7 @@ class RepositoryLockfileGenerator:
                     f”{result.stdout[-6000:]}”
                 )
 
-            if sha256(
-                manifest_path.read_bytes()
-            ) != manifest_hash:
+            if sha256(manifest_path.read_bytes()) != manifest_hash:
                 raise IntegrityError(
                     “npm unexpectedly modified package.json: “
                     f”{manifest_path}”
@@ -2277,6 +2246,9 @@ class RepositoryLockfileGenerator:
             )
 
             self.stats.lockfiles_generated += 1
+
+            if not had_lockfile:
+                self.register_created_file(lockfile)
 
             result_record = self.result_for(project)
 
@@ -2293,28 +2265,22 @@ class RepositoryLockfileGenerator:
             )
 
         except Exception:
-
             if had_lockfile:
                 self.backups.restore(lockfile)
 
-            elif (
-                lockfile.exists()
-                and not lockfile.is_symlink()
-            ):
+            elif lockfile.exists() and not lockfile.is_symlink():
                 lockfile.unlink()
 
             if (
                 manifest_path.exists()
                 and not manifest_path.is_symlink()
+                and manifest_path.read_bytes() != manifest_before
             ):
-                if (
-                    manifest_path.read_bytes()
-                    != manifest_before
-                ):
-                    atomic_write(
-                        manifest_path,
-                        manifest_before,
-                    )
+                atomic_write(
+                    manifest_path,
+                    manifest_before,
+                    expected_hash=sha256(manifest_path.read_bytes()),
+                )
 
             raise
 
@@ -2326,7 +2292,6 @@ class RepositoryLockfileGenerator:
         self,
         projects: list[Path],
     ) -> list[Path]:
-
         if not self.project_filter:
             return projects
 
@@ -2341,8 +2306,7 @@ class RepositoryLockfileGenerator:
             project
             for project in projects
             if (
-                relative(project, self.root)
-                == requested
+                relative(project, self.root) == requested
                 or relative(project, self.root).startswith(
                     requested + “/“
                 )
@@ -2363,7 +2327,6 @@ class RepositoryLockfileGenerator:
     # -————————————————————————
 
     def process(self) -> None:
-
         projects, manifests = self.discover()
 
         if not projects:
@@ -2371,8 +2334,8 @@ class RepositoryLockfileGenerator:
                 “No eligible npm projects or package roots discovered.”
             )
 
-        members, member_roots = (
-            self.workspace_classification(manifests)
+        members, member_roots = self.workspace_classification(
+            manifests
         )
 
         self.stats.workspace_members = len(members)
@@ -2383,9 +2346,7 @@ class RepositoryLockfileGenerator:
             if project not in members
         ]
 
-        self.stats.independent_projects = len(
-            independent
-        )
+        self.stats.independent_projects = len(independent)
 
         selected = self.filter_projects(projects)
         selected_set = set(selected)
@@ -2405,10 +2366,7 @@ class RepositoryLockfileGenerator:
             )
         ]
 
-        # Workspace reporting
-
         for member in members:
-
             result = self.result_for(member)
 
             if result:
@@ -2424,15 +2382,8 @@ class RepositoryLockfileGenerator:
                 “no independent lockfile will be generated.”,
             )
 
-        # Filtered project reporting
-
         for project in projects:
-
-            if (
-                project not in targets
-                and project not in members
-            ):
-
+            if project not in targets and project not in members:
                 result = self.result_for(project)
 
                 if result:
@@ -2440,22 +2391,16 @@ class RepositoryLockfileGenerator:
 
                 self.stats.projects_skipped += 1
 
-        # Independent project processing
-
         for project in targets:
-
             result_record = self.result_for(project)
             manifest = manifests[project]
 
             try:
-
                 if self.repair_only:
-
                     if result_record:
                         result_record.status = “manifest-validated”
 
                 else:
-
                     self.generate_lockfile(
                         project,
                         manifest,
@@ -2471,7 +2416,6 @@ class RepositoryLockfileGenerator:
                 self.stats.projects_processed += 1
 
             except Exception as exc:
-
                 if result_record:
                     result_record.status = “failed”
                     result_record.error = str(exc)
@@ -2484,8 +2428,6 @@ class RepositoryLockfileGenerator:
                     project / “package-lock.json”,
                 )
 
-        # Related workflow inspection after failures
-
         if self.errors():
             self.inspect_related_workflows()
 
@@ -2494,7 +2436,6 @@ class RepositoryLockfileGenerator:
     # -————————————————————————
 
     def inspect_related_workflows(self) -> None:
-
         if not self.workflow_inspection_enabled:
             self.workflow_diagnostics = [{
                 “severity”: “info”,
@@ -2507,7 +2448,6 @@ class RepositoryLockfileGenerator:
             return
 
         try:
-
             self.workflow_diagnostics = (
                 self.workflow_inspector.inspect()
             )
@@ -2525,7 +2465,6 @@ class RepositoryLockfileGenerator:
             )
 
         except Exception as exc:
-
             LOGGER.exception(
                 “Related workflow inspection failed.”
             )
@@ -2537,7 +2476,7 @@ class RepositoryLockfileGenerator:
             })
 
     # -————————————————————————
-    # 09.12 | STATUS AND FINDING COUNTS
+    # 09.12 | FINDING COUNTS AND STRICT MODE
     # -————————————————————————
 
     def errors(self) -> int:
@@ -2553,33 +2492,26 @@ class RepositoryLockfileGenerator:
         )
 
     def finalize_strict(self) -> None:
-
         if not self.strict:
             return
 
         for finding in self.findings:
-
             if finding.severity == “warning”:
                 finding.severity = “error”
-                finding.code = (
-                    f”STRICT_{finding.code}”
-                )
+                finding.code = f”STRICT_{finding.code}”
 
     # -————————————————————————
     # 09.13 | REPORT DATA
     # -————————————————————————
 
     def report_data(self) -> dict[str, Any]:
-
         return {
             “tool”: (
                 “MedOrbits Repository Package “
                 “& Lockfile Integrity Engine”
             ),
             “version”: VERSION,
-            “timestamp”: datetime.now(
-                timezone.utc
-            ).isoformat(),
+            “timestamp”: utc_now().isoformat(),
             “repository”: str(self.root),
             “status”: (
                 “FAILED”
@@ -2614,9 +2546,9 @@ class RepositoryLockfileGenerator:
             ),
             “recovery”: {
                 “backups_retained”: self.backups.count(),
-                “created_manifests”: [
+                “created_files”: [
                     relative(path, self.root)
-                    for path in self.created_paths
+                    for path in self.created_files
                 ],
             },
         }
@@ -2626,10 +2558,7 @@ class RepositoryLockfileGenerator:
     # -————————————————————————
 
     def github_summary(self) -> None:
-
-        target = os.environ.get(
-            “GITHUB_STEP_SUMMARY”
-        )
+        target = os.environ.get(“GITHUB_STEP_SUMMARY”)
 
         if not target:
             return
@@ -2656,7 +2585,7 @@ class RepositoryLockfileGenerator:
 
         for key, value in asdict(self.stats).items():
             lines.append(
-                f”| {key.replace(‘_’, ‘ ‘).title()} “
+                f”| {markdown_escape(key.replace(‘_’, ‘ ‘).title())} “
                 f”| **{value}** |”
             )
 
@@ -2668,27 +2597,18 @@ class RepositoryLockfileGenerator:
 
         if not self.findings:
             lines.append(“No findings.”)
-
         else:
-
             lines.extend([
                 “| Severity | Code | Project | Message |”,
                 “|:—|:—|:—|:—|”,
             ])
 
             for item in self.findings[:200]:
-
-                message = (
-                    item.message
-                    .replace(“|”, “\\|”)
-                    .replace(“\n”, “ “)
-                )
-
                 lines.append(
-                    f”| {item.severity} “
-                    f”| `{item.code}` “
-                    f”| `{item.project}` “
-                    f”| {message} |”
+                    f”| {markdown_escape(item.severity)} “
+                    f”| `{markdown_escape(item.code)}` “
+                    f”| `{markdown_escape(item.project)}` “
+                    f”| {markdown_escape(item.message)} |”
                 )
 
         lines.extend([
@@ -2701,20 +2621,12 @@ class RepositoryLockfileGenerator:
             lines.append(
                 “No workflow diagnostics were collected.”
             )
-
         else:
-
             for item in self.workflow_diagnostics:
-
-                message = (
-                    str(item[“message”])
-                    .replace(“|”, “\\|”)
-                    .replace(“\n”, “ “)
-                )
-
                 lines.append(
-                    f”- **{item[‘severity’].upper()}** “
-                    f”`{item[‘source’]}` — {message}”
+                    f”- **{markdown_escape(item[‘severity’].upper())}** “
+                    f”`{markdown_escape(item[‘source’])}` - “
+                    f”{markdown_escape(item[‘message’])}”
                 )
 
         lines.extend([
@@ -2722,10 +2634,7 @@ class RepositoryLockfileGenerator:
             “## Recovery”,
             “”,
             f”- Retained backups: **{self.backups.count()}**”,
-            (
-                “- Git operations: **Not performed** “
-                “(no commit, push, publish or pull request).”
-            ),
+            “- Git operations: **Not performed**.”,
             “”,
         ])
 
@@ -2734,9 +2643,7 @@ class RepositoryLockfileGenerator:
                 “a”,
                 encoding=“utf-8”,
             ) as handle:
-                handle.write(
-                    “\n”.join(lines) + “\n”
-                )
+                handle.write(“\n”.join(lines) + “\n”)
 
         except OSError as exc:
             LOGGER.warning(
@@ -2749,7 +2656,6 @@ class RepositoryLockfileGenerator:
     # -————————————————————————
 
     def github_annotations(self) -> None:
-
         if (
             not self.github_annotations_enabled
             or not os.environ.get(“GITHUB_ACTIONS”)
@@ -2757,11 +2663,7 @@ class RepositoryLockfileGenerator:
             return
 
         for item in self.findings:
-
-            if item.severity not in {
-                “error”,
-                “warning”,
-            }:
+            if item.severity not in {“error”, “warning”}:
                 continue
 
             props = []
@@ -2796,13 +2698,10 @@ class RepositoryLockfileGenerator:
     # -————————————————————————
 
     def write_reports(self) -> None:
-
         if not self.report_enabled:
             return
 
-        directory = (
-            self.root / self.report_dir
-        )
+        directory = self.root / self.report_dir
 
         ensure_no_symlink_components(
             directory,
@@ -2819,17 +2718,14 @@ class RepositoryLockfileGenerator:
             exist_ok=True,
         )
 
-        stamp = datetime.now(
-            timezone.utc
-        ).strftime(“%Y%m%dT%H%M%SZ”)
-
+        stamp = timestamp()
         data = self.report_data()
 
         json_text = (
             json.dumps(
                 data,
                 indent=2,
-                ensure_ascii=False,
+                ensure_ascii=True,
             )
             + “\n”
         )
@@ -2850,18 +2746,17 @@ class RepositoryLockfileGenerator:
                 f”| npm: `{self.npm_version}`”
             ),
             “”,
-            “## Project summary”,
+            “## Project Summary”,
             “”,
             “| Project | Package | Status | Manifest | Lockfile |”,
             “|:—|:—|:—|:—|:—|”,
         ]
 
         for item in self.projects:
-
             md.append(
-                f”| `{item.path}` “
-                f”| `{item.name or ‘unknown’}` “
-                f”| {item.status} “
+                f”| `{markdown_escape(item.path)}` “
+                f”| `{markdown_escape(item.name or ‘unknown’)}` “
+                f”| {markdown_escape(item.status)} “
                 f”| {‘created’ if item.manifest_created else ‘checked’} “
                 f”| {‘validated’ if item.lockfile_validated else ‘not generated’} |”
             )
@@ -2873,36 +2768,24 @@ class RepositoryLockfileGenerator:
         ])
 
         for item in self.findings:
-
-            message = (
-                item.message
-                .replace(“\n”, “ “)
-                .replace(“|”, “\\|”)
-            )
-
             md.append(
-                f”- **{item.severity.upper()} | “
-                f”{item.code}** — `{item.project}`: “
-                f”{message}”
+                f”- **{markdown_escape(item.severity.upper())} | “
+                f”{markdown_escape(item.code)}** - “
+                f”`{markdown_escape(item.project)}`: “
+                f”{markdown_escape(item.message)}”
             )
 
         md.extend([
             “”,
-            “## Related workflow diagnostics”,
+            “## Related Workflow Diagnostics”,
             “”,
         ])
 
         for item in self.workflow_diagnostics:
-
-            message = (
-                str(item[“message”])
-                .replace(“\n”, “ “)
-                .replace(“|”, “\\|”)
-            )
-
             md.append(
-                f”- **{item[‘severity’].upper()}** “
-                f”`{item[‘source’]}` — {message}”
+                f”- **{markdown_escape(item[‘severity’].upper())}** “
+                f”`{markdown_escape(item[‘source’])}` - “
+                f”{markdown_escape(item[‘message’])}”
             )
 
         md.extend([
@@ -2914,11 +2797,12 @@ class RepositoryLockfileGenerator:
             “”,
         ])
 
-        for suffix, content in (
+        outputs = (
             (“json”, json_text),
             (“md”, “\n”.join(md) + “\n”),
-        ):
+        )
 
+        for suffix, content in outputs:
             path = (
                 directory
                 / f”package-lock-report-{stamp}.{suffix}”
@@ -2929,7 +2813,7 @@ class RepositoryLockfileGenerator:
                     f”Refusing to overwrite report: {path}”
                 )
 
-            fd, temporary_name = tempfile.mkstemp(
+            descriptor, temporary_name = tempfile.mkstemp(
                 prefix=f”.{path.name}.”,
                 dir=directory,
             )
@@ -2937,22 +2821,16 @@ class RepositoryLockfileGenerator:
             temporary = Path(temporary_name)
 
             try:
-
                 with os.fdopen(
-                    fd,
+                    descriptor,
                     “w”,
                     encoding=“utf-8”,
                 ) as handle:
-
                     handle.write(content)
                     handle.flush()
                     os.fsync(handle.fileno())
 
-                # Hard-link creation avoids replacing an existing report.
-                os.link(
-                    temporary,
-                    path,
-                )
+                os.link(temporary, path)
 
             finally:
                 temporary.unlink(missing_ok=True)
@@ -2961,18 +2839,10 @@ class RepositoryLockfileGenerator:
     # 09.17 | ROLLBACK
     # -————————————————————————
 
-    def rollback_created_manifests(self) -> None:
-        “””
-        Restore every pre-existing file modified during this run.
+    def rollback_created_files(self) -> None:
+        “””Restore previous files and remove unchanged files created by this run.”””
 
-        Newly created manifests are removed only when they were created
-        by this run. Recovery backups are deliberately retained.
-        “””
-
-        for original in reversed(
-            list(self.backups.backups)
-        ):
-
+        for original in reversed(list(self.backups.backups)):
             try:
                 self.backups.restore(original)
 
@@ -2983,22 +2853,35 @@ class RepositoryLockfileGenerator:
                     exc,
                 )
 
-        for path in reversed(
-            self.created_paths
+        for path, expected_hash in reversed(
+            list(self.created_files.items())
         ):
-
             try:
+                if path.is_symlink():
+                    LOGGER.error(
+                        “Refusing rollback through symlink: %s”,
+                        path,
+                    )
+                    continue
 
-                if (
-                    path.is_file()
-                    and not path.is_symlink()
-                ):
-                    path.unlink()
+                if not path.is_file():
+                    continue
+
+                current_hash = sha256(path.read_bytes())
+
+                if current_hash != expected_hash:
+                    LOGGER.error(
+                        “Created file changed after generation; “
+                        “leaving it untouched: %s”,
+                        path,
+                    )
+                    continue
+
+                path.unlink()
 
             except OSError as exc:
                 LOGGER.error(
-                    “Could not remove newly created “
-                    “manifest %s: %s”,
+                    “Could not remove created file %s: %s”,
                     path,
                     exc,
                 )
@@ -3008,7 +2891,6 @@ class RepositoryLockfileGenerator:
     # -————————————————————————
 
     def run(self) -> bool:
-
         if (
             not self.root.is_dir()
             or self.root.is_symlink()
@@ -3022,7 +2904,6 @@ class RepositoryLockfileGenerator:
         )
 
         self.process()
-
         self.finalize_strict()
 
         self.findings.sort(
@@ -3049,23 +2930,19 @@ class RepositoryLockfileGenerator:
         json_output: bool = False,
         quiet: bool = False,
     ) -> None:
-
         data = self.report_data()
 
         if json_output:
-
             print(
                 json.dumps(
                     data,
                     indent=2,
-                    ensure_ascii=False,
+                    ensure_ascii=True,
                 )
             )
-
             return
 
         if quiet:
-
             print(
                 f”{data[‘status’]}: “
                 f”{self.stats.projects_processed} processed, “
@@ -3073,104 +2950,74 @@ class RepositoryLockfileGenerator:
                 f”{self.stats.lockfiles_generated} lockfiles generated, “
                 f”{self.errors()} errors.”
             )
-
             return
 
+        print()
+        print(“=“ * 68)
+        print(“MEDORBITS | PACKAGE & LOCKFILE INTEGRITY”)
+        print(“=“ * 68)
+
         print(
-            “\n+-———————————————————+”
+            f”Version       : {VERSION}”
         )
-
         print(
-            “|       MEDORBITS | PACKAGE & LOCKFILE INTEGRITY           |”
+            f”Node.js / npm : {self.node_version} / {self.npm_version}”
         )
-
         print(
-            “+-———————————————————+”
+            f”Projects      : {self.stats.projects_discovered}”
         )
-
-        print(f” Version       : {VERSION}”)
-
         print(
-            f” Node.js / npm : “
-            f”{self.node_version} / {self.npm_version}”
+            f”Independent   : {self.stats.independent_projects}”
         )
-
         print(
-            f” Projects      : “
-            f”{self.stats.projects_discovered}”
+            f”Workspaces    : {self.stats.workspace_members}”
         )
-
         print(
-            f” Manifests     : “
-            f”{self.stats.manifests_created} created | “
+            f”Manifests     : {self.stats.manifests_created} created | “
             f”{self.stats.manifests_repaired} repaired | “
             f”{self.stats.manifests_validated} validated”
         )
-
         print(
-            f” Lockfiles     : “
-            f”{self.stats.lockfiles_generated} generated | “
+            f”Lockfiles     : {self.stats.lockfiles_generated} generated | “
             f”{self.stats.lockfiles_validated} validated”
         )
-
         print(
-            f” Workspaces    : “
-            f”{self.stats.workspace_members} members”
+            f”Backups       : {self.backups.count()} retained”
         )
-
         print(
-            f” Findings      : “
-            f”{self.errors()} errors | “
+            f”Findings      : {self.errors()} errors | “
             f”{self.warnings()} warnings”
         )
 
-        print(
-            f” Backups       : “
-            f”{self.backups.count()} retained”
-        )
-
-        print(“-“ * 60)
+        print(“-“ * 68)
 
         for item in self.findings:
-
             print(
-                f” {item.severity.upper():7} “
+                f”[{item.severity.upper()}] “
                 f”{item.code}: {item.project}”
             )
-
-            print(
-                f”          {item.message}”
-            )
+            print(f”  {item.message}”)
 
         if self.workflow_diagnostics:
-
-            print(
-                “\n RELATED WORKFLOW DIAGNOSTICS”
-            )
-
-            print(“-“ * 60)
+            print()
+            print(“RELATED WORKFLOW DIAGNOSTICS”)
+            print(“-“ * 68)
 
             for item in self.workflow_diagnostics:
-
                 print(
-                    f” {item[‘severity’].upper():7} “
+                    f”[{item[‘severity’].upper()}] “
                     f”{item[‘source’]}”
                 )
+                print(f”  {item[‘message’]}”)
 
-                print(
-                    f”          {item[‘message’]}”
-                )
-
-        print(“-“ * 60)
-
+        print(“-“ * 68)
         print(
-            f” RESULT: “
-            f”{‘FAILED’ if self.errors() else ‘PASSED’}”
+            f”RESULT: {‘FAILED’ if self.errors() else ‘PASSED’}”
         )
-
         print(
-            “ No Git commit, push, publish or pull request is performed.”
+            “Git operations: none.”
         )
+        print(“=“ * 68)
 
 
 # =============================================================================
@@ -3178,15 +3025,12 @@ class RepositoryLockfileGenerator:
 # =============================================================================
 
 def parse_args() -> argparse.Namespace:
-
     parser = argparse.ArgumentParser(
         description=(
             “MedOrbits repository package manifest “
             “and npm lockfile integrity engine.”
         ),
-        formatter_class=(
-            argparse.ArgumentDefaultsHelpFormatter
-        ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
@@ -3204,7 +3048,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—dry-run”,
         action=“store_true”,
-        help=“Inspect and report without modifying manifests or lockfiles.”,
+        help=“Inspect without modifying manifests or lockfiles.”,
     )
 
     parser.add_argument(
@@ -3228,10 +3072,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—repair-only”,
         action=“store_true”,
-        help=(
-            “Create/repair and validate manifests “
-            “without generating lockfiles.”
-        ),
+        help=“Validate manifests without generating lockfiles.”,
     )
 
     parser.add_argument(
@@ -3255,7 +3096,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—no-report”,
         action=“store_true”,
-        help=“Do not create JSON or Markdown report files.”,
+        help=“Do not create report files.”,
     )
 
     parser.add_argument(
@@ -3281,10 +3122,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         “—no-workflow-inspection”,
         action=“store_true”,
-        help=(
-            “Disable related workflow definition and “
-            “workflow-run inspection after failures.”
-        ),
+        help=“Disable related workflow inspection after failures.”,
     )
 
     parser.add_argument(
@@ -3314,7 +3152,6 @@ def parse_args() -> argparse.Namespace:
         (“—report-dir”, args.report_dir),
         (“—backup-dir”, args.backup_dir),
     ):
-
         if (
             value.is_absolute()
             or “..” in value.parts
@@ -3338,7 +3175,6 @@ def parse_args() -> argparse.Namespace:
 # =============================================================================
 
 def main() -> int:
-
     args = parse_args()
 
     logging.basicConfig(
@@ -3369,12 +3205,9 @@ def main() -> int:
 
     args.root = root
 
-    generator = RepositoryLockfileGenerator(
-        args
-    )
+    generator = RepositoryLockfileGenerator(args)
 
     try:
-
         passed = generator.run()
 
         generator.print_report(
@@ -3385,7 +3218,6 @@ def main() -> int:
         generator.write_reports()
 
         if passed:
-
             if not args.dry_run:
                 generator.backups.cleanup_successful()
 
@@ -3395,9 +3227,7 @@ def main() -> int:
 
             return 0
 
-        # Restore previous files and remove only manifests
-        # created by this failed execution.
-        generator.rollback_created_manifests()
+        generator.rollback_created_files()
 
         log(
             “Failures detected. Recovery backups have been retained.”
@@ -3406,18 +3236,16 @@ def main() -> int:
         return 1
 
     except KeyboardInterrupt:
-
-        generator.rollback_created_manifests()
+        generator.rollback_created_files()
 
         log(
-            “Interrupted; recovery backups retained.”
+            “Interrupted. Recovery backups have been retained.”
         )
 
         return 130
 
     except IntegrityError as exc:
-
-        generator.rollback_created_manifests()
+        generator.rollback_created_files()
 
         log(
             f”ERROR: {exc}”
@@ -3426,8 +3254,7 @@ def main() -> int:
         return 2
 
     except Exception:
-
-        generator.rollback_created_manifests()
+        generator.rollback_created_files()
 
         LOGGER.exception(
             “Unexpected integrity-engine failure.”
